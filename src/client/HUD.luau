@@ -64,7 +64,7 @@ end
 
 -- 「+ 장점  − 단점」 한 줄
 local function proCon(race)
-	return string.format('<font color="#78DC8C">+ %s</font>   <font color="#F06E64">− %s</font>', race.pro, race.con)
+	return string.format('<font color="#78DC8C">+ %s</font>\n<font color="#F06E64">− %s</font>', race.pro, race.con)
 end
 
 function HUD.start(camera)
@@ -183,9 +183,9 @@ function HUD.start(camera)
 
 	-- 종족 뽑기 연출: 이름이 돌다가 멈춤 → 장단점 한 줄 → 확인
 	local function showRaceReveal(raceId: string, onDone: () -> ())
-		local box, close = modal(UDim2.fromOffset(360, 210))
+		local box, close = modal(UDim2.fromOffset(380, 230))
 		local nameText = text({ Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 56), Text = "", TextSize = 46, Font = Enum.Font.GothamBlack, Parent = box })
-		local line = text({ Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 0, 22), Text = "", TextSize = 16, RichText = true, Font = Enum.Font.GothamMedium, Parent = box })
+		local line = text({ Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 44), Text = "", TextSize = 16, RichText = true, Font = Enum.Font.GothamMedium, Parent = box })
 		local ok = button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(140, 38), Visible = false,
 			BackgroundColor3 = GOLD, Text = "확인", TextSize = 17, TextColor3 = PANEL, Parent = box })
 
@@ -220,23 +220,23 @@ function HUD.start(camera)
 		if not race then
 			return
 		end
-		local box, close = modal(UDim2.fromOffset(320, 250), true)
+		local box, close = modal(UDim2.fromOffset(340, 270), true)
 		text({ Size = UDim2.new(1, 0, 0, 34), Text = race.name, TextSize = 28, TextColor3 = race.color, Font = Enum.Font.GothamBlack, Parent = box })
-		text({ Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 20), Text = proCon(race), TextSize = 14, RichText = true, Font = Enum.Font.GothamMedium, Parent = box })
-		text({ Position = UDim2.fromOffset(0, 72), Size = UDim2.new(1, 0, 0, 20), Text = "뽑기 " .. (player:GetAttribute("RaceRerolls") or 0), TextSize = 15, TextColor3 = GOLD, Parent = box })
+		text({ Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 40), Text = proCon(race), TextSize = 14, RichText = true, Font = Enum.Font.GothamMedium, Parent = box })
+		text({ Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 20), Text = "뽑기 " .. (player:GetAttribute("RaceRerolls") or 0), TextSize = 15, TextColor3 = GOLD, Parent = box })
 
 		local ticket = Products.list.RaceTicket
-		local reroll = button({ Position = UDim2.fromOffset(0, 104), Size = UDim2.new(0.5, -5, 0, 40), BackgroundColor3 = Color3.fromRGB(110, 80, 190), Text = "다시 뽑기", TextSize = 16, Parent = box })
-		local buy = button({ Position = UDim2.new(0.5, 5, 0, 104), Size = UDim2.new(0.5, -5, 0, 40), BackgroundColor3 = Color3.fromRGB(60, 120, 70), Text = "변경권", TextSize = 16, Parent = box })
+		local reroll = button({ Position = UDim2.fromOffset(0, 120), Size = UDim2.new(0.5, -5, 0, 40), BackgroundColor3 = Color3.fromRGB(110, 80, 190), Text = "다시 뽑기", TextSize = 16, Parent = box })
+		local buy = button({ Position = UDim2.new(0.5, 5, 0, 120), Size = UDim2.new(0.5, -5, 0, 40), BackgroundColor3 = Color3.fromRGB(60, 120, 70), Text = "변경권", TextSize = 16, Parent = box })
 		if ticket.id == 0 then
 			buy.BackgroundColor3 = CARD
 			buy.TextColor3 = DIM
 		end
 		local codeBox = new("TextBox", {
-			Position = UDim2.fromOffset(0, 160), Size = UDim2.new(1, -78, 0, 34), BackgroundColor3 = CARD, PlaceholderText = "코드",
+			Position = UDim2.fromOffset(0, 176), Size = UDim2.new(1, -78, 0, 34), BackgroundColor3 = CARD, PlaceholderText = "코드",
 			PlaceholderColor3 = DIM, Text = "", ClearTextOnFocus = false, Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = Color3.new(1, 1, 1), Parent = box,
 		}, { corner(8) })
-		local redeem = button({ Position = UDim2.new(1, -70, 0, 160), Size = UDim2.fromOffset(70, 34), BackgroundColor3 = GOLD, Text = "입력", TextSize = 15, TextColor3 = PANEL, Parent = box })
+		local redeem = button({ Position = UDim2.new(1, -70, 0, 176), Size = UDim2.fromOffset(70, 34), BackgroundColor3 = GOLD, Text = "입력", TextSize = 15, TextColor3 = PANEL, Parent = box })
 
 		reroll.Activated:Connect(function()
 			if (player:GetAttribute("RaceRerolls") or 0) <= 0 then
