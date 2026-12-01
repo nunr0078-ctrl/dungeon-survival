@@ -1,0 +1,327 @@
+-- 1층 수정동굴 운영: 지형 생성, 몬스터 무리·고블린 덫 배치, 포탈 비석, 입장, 계층군주 경보(수정이 붉게)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
+local Workspace = game:GetService("Workspace")
+
+local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
+local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local PlayerData = require(script.Parent.PlayerData)
+local MonsterService = require(script.Parent.MonsterService)
+local CaveGenerator = require(script.Parent.CaveGenerator)
+
+local Floor1Service = {}
+Floor1Service.cave = nil :: any
+Floor1Service.statusPlayer = nil :: ((Player, any) -> ())?
+Floor1Service.damagePlayer = nil :: ((Player, number, Vector3) -> ())?
+
+local generation = 0
+local trapFolder: Folder
+local occupied: { [number]: boolean } = {} -- 몬스터 무리가 있는 칸 (시작 위치에서 피함)
+
+local function notify(player: Player, text: string)
+	Remotes.CombatEvent:FireClient(player, { t = "note", text = text })
+end
+
+local function playerRoot(player: Player): BasePart?
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if hum and root and hum.Health > 0 then
+		return root
+	end
+	return nil
+end
+
+---------------------------------------------------------------- 고블린 덫
+local function placeTrap(pos: Vector3)
+	local trap = Instance.new("Part")
+	trap.Name = "GoblinTrap"
+	trap.Size = Vector3.new(3, 0.25, 3)
+	trap.Anchored = true
+	trap.CanCollide = false
+	trap.CanQuery = false
+	trap.CanTouch = false
+	trap.Material = Enum.Material.WoodPlanks
+	trap.Color = Color3.fromRGB(78, 62, 48)
+	trap.Transparency = 0.82 -- 어둠 속에선 잘 안 보인다 (요정·수인은 화면에서 보임)
+	trap.CFrame = CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, math.random() * math.pi, 0)
+	CollectionService:AddTag(trap, "GoblinTrap")
+	trap.Parent = trapFolder
+	return trap
+end
+
+local function triggerTrap(trap: BasePart, player: Player)
+	trap:Destroy()
+	local cfg = Monsters.TRAP
+	local root = playerRoot(player)
+	if Floor1Service.damagePlayer then
+		Floor1Service.damagePlayer(player, cfg.damage, trap.Position)
+	end
+	if Floor1Service.statusPlayer then
+		Floor1Service.statusPlayer(player, { root = cfg.root, poison = cfg.poison })
+	end
+	if root then
+		Remotes.CombatEvent:FireAllClients({ t = "burst", pos = trap.Position + Vector3.new(0, 0.5, 0), r = 2, color = Color3.fromRGB(150, 110, 70), dur = 0.3 })
+	end
+	notify(player, "덫!")
+end
+
+local function groundPoint(cell, spread: number): Vector3
+	local cave = Floor1Service.cave
+	local base = cell.pos
+	for _ = 1, 8 do
+		local a = math.random() * math.pi * 2
+		local p = base + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random() * spread
+		local hit = Workspace:Raycast(p + Vector3.new(0, 8, 0), Vector3.new(0, -20, 0))
+		if hit and hit.Instance == Workspace.Terrain and hit.Material ~= Enum.Material.Water and not cave:isSafe(p) then
+			return hit.Position
+		end
+	end
+	return base
+end
+
+---------------------------------------------------------------- 몬스터 무리
+local function spawnGroupAt(cell, id: string, gen: number)
+	local size = Floor1.GROUP_SIZE[id]
+	local count = math.random(size[1], size[2])
+	local positions = {}
+	for _ = 1, count do
+		table.insert(positions, groundPoint(cell, 6))
+	end
+	if id == "Goblin" then -- 고블린은 근처에 덫을 깔아 둔다
+		local traps = Floor1.TRAPS_PER_GOBLIN_GROUP
+		for _ = 1, math.random(traps[1], traps[2]) do
+			placeTrap(groundPoint(cell, 12))
+		end
+	end
+	MonsterService.spawnGroup(id, positions, function()
+		task.delay(Floor1.GROUP_RESPAWN, function()
+			if generation == gen then
+				spawnGroupAt(cell, id, gen)
+			end
+		end)
+	end)
+end
+
+local function populate(gen: number)
+	local cave = Floor1Service.cave
+	table.clear(occupied)
+	for k, cell in cave.cells do
+		if k ~= 0 and not cell.isPortal and math.random() < Floor1.GROUP_CHANCE then
+			local id
+			if cell.ring <= Floor1.RING_CENTER then
+				-- 중심부: 네 종이 모두 나온다
+				id = Floor1.QUADRANT_MONSTER[Floor1.DIRS[math.random(1, 4)]]
+			else
+				id = Floor1.QUADRANT_MONSTER[cell.dir]
+			end
+			occupied[k] = true
+			spawnGroupAt(cell, id, gen)
+		end
+	end
+end
+
+---------------------------------------------------------------- 포탈 비석
+local function plazaSpawnCFrame(): CFrame
+	local spawn = Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	if spawn then
+		return spawn.CFrame + Vector3.new(0, 4, 0)
+	end
+	return CFrame.new(0, 6, 0)
+end
+
+local function goSecondFloor(player: Player, portal)
+	-- 2층은 아직 없다: 광장으로 돌려보낸다
+	local char = player.Character
+	if char then
+		char:PivotTo(plazaSpawnCFrame())
+	end
+	notify(player, string.format("2층 「%s」 준비 중 · 광장으로 귀환", portal.to))
+end
+
+local function openPortal(player: Player, portal)
+	if portal.opened then
+		return
+	end
+	portal.opened = true
+	local stele = portal.stele
+	local center = stele.Position + portal.facing * 4 + Vector3.new(0, 0.5, 0)
+	local orb = Instance.new("Part")
+	orb.Name = "PortalOrb"
+	orb.Shape = Enum.PartType.Ball
+	orb.Material = Enum.Material.Neon
+	orb.Color = Color3.fromRGB(235, 228, 255)
+	orb.Anchored = true
+	orb.CanCollide = false
+	orb.Size = Vector3.new(0.5, 0.5, 0.5)
+	orb.Transparency = 0.15
+	orb.CFrame = CFrame.new(center)
+	orb.Parent = portal.stele.Parent
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(220, 210, 255)
+	light.Range = 22
+	light.Brightness = 2
+	light.Parent = orb
+	TweenService:Create(orb, TweenInfo.new(0.8, Enum.EasingStyle.Back), { Size = Vector3.new(6, 6, 6) }):Play()
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "들어가기"
+	prompt.ObjectText = "2층 · " .. portal.to
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = orb
+	prompt.Triggered:Connect(function(p)
+		goSecondFloor(p, portal)
+	end)
+
+	PlayerData.addExp(player, Floor1.FIRST_PORTAL_EXP)
+	Remotes.CombatEvent:FireClient(player, { t = "note", text = string.format("포탈 첫 개방 +%d EXP", Floor1.FIRST_PORTAL_EXP) })
+end
+
+local function setupPortals()
+	for _, portal in Floor1Service.cave.portals do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "손 대기"
+		prompt.ObjectText = "포탈 비석"
+		prompt.HoldDuration = 0.8
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = portal.stele
+		prompt.Triggered:Connect(function(player)
+			if portal.opened then
+				return
+			end
+			openPortal(player, portal)
+			prompt.Enabled = false
+		end)
+	end
+end
+
+---------------------------------------------------------------- 공개 함수
+function Floor1Service.generate(seed: number?)
+	generation += 1
+	local gen = generation
+	MonsterService.clearAll()
+	if trapFolder then
+		trapFolder:ClearAllChildren()
+	end
+	local s = seed or (os.time() + math.random(1, 100000))
+	local t0 = os.clock()
+	local cave = CaveGenerator.generate(s)
+	Floor1Service.cave = cave
+	MonsterService.nav = cave
+	Workspace:SetAttribute("Floor1Seed", s)
+	setupPortals()
+	populate(gen)
+	print(string.format("[Floor1] 생성 완료 seed=%d, %.2f초, 수정 %d개, 빛 %d개", s, os.clock() - t0, #cave.crystals, #cave.lights))
+	return cave
+end
+
+-- 1층으로 들어간다. 원작처럼 시작 위치는 무작위
+function Floor1Service.enter(player: Player)
+	local cave = Floor1Service.cave
+	local char = player.Character
+	if not cave or not char then
+		return
+	end
+	-- 몬스터 무리가 있는 칸과 그 이웃 칸은 피한다 (들어오자마자 둘러싸이지 않게)
+	local avoid = {}
+	for k in occupied do
+		for _, d in { 0, 1, -1, 100, -100 } do
+			avoid[k + d] = true
+		end
+	end
+	local pos, cell = cave:randomStart(avoid)
+	char:PivotTo(CFrame.new(pos))
+	notify(player, "1층 수정동굴 · " .. Floor1.DIR_NAME[cell.dir] .. "쪽 구역")
+end
+
+-- 계층군주가 소환되면 땅이 울리고 수정 빛이 보라 → 빨강으로 바뀐다 (원작)
+function Floor1Service.setAlert(on: boolean)
+	local cave = Floor1Service.cave
+	if not cave then
+		return
+	end
+	local info = TweenInfo.new(2.5)
+	for _, part in cave.crystals do
+		if part.Parent then
+			local base = part:GetAttribute("BaseColor")
+			TweenService:Create(part, info, { Color = if on then Floor1.ALERT_COLOR else base }):Play()
+		end
+	end
+	for _, light in cave.lights do
+		if light.Parent then
+			local base = light:GetAttribute("BaseColor")
+			TweenService:Create(light, info, { Color = if on then Floor1.ALERT_COLOR else base }):Play()
+		end
+	end
+	if on then
+		for _, p in Players:GetPlayers() do
+			local root = playerRoot(p)
+			if root and Floor1.contains(root.Position) then
+				Remotes.CombatEvent:FireClient(p, { t = "shake", dur = 2.5 })
+				notify(p, "땅이 울린다 · 수정이 붉게 물든다")
+			end
+		end
+	end
+	Workspace:SetAttribute("Floor1Alert", on)
+end
+
+function Floor1Service.start()
+	trapFolder = Instance.new("Folder")
+	trapFolder.Name = "Traps"
+	trapFolder.Parent = Workspace
+
+	Floor1Service.generate()
+
+	-- 광장 던전 입구에 「1층 입장」 (매칭·전용 서버 텔레포트는 다음 단계)
+	local gate = Workspace:FindFirstChild("Plaza") and Workspace.Plaza:FindFirstChild("DungeonGate")
+	local portalPart = gate and gate:FindFirstChild("Portal")
+	if portalPart then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "입장"
+		prompt.ObjectText = "던전 1층 · 수정동굴"
+		prompt.HoldDuration = 0.5
+		prompt.MaxActivationDistance = 12
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = portalPart
+		prompt.Triggered:Connect(function(player)
+			if (player:GetAttribute("Job") or "") == "" then
+				notify(player, "먼저 직업을 고르세요")
+				return
+			end
+			Floor1Service.enter(player)
+		end)
+	end
+
+	-- 덫 밟기 검사
+	task.spawn(function()
+		local radius = Monsters.TRAP.radius
+		while true do
+			task.wait(0.1)
+			local traps = trapFolder:GetChildren()
+			if #traps > 0 then
+				for _, player in Players:GetPlayers() do
+					local root = playerRoot(player)
+					if root and Floor1.contains(root.Position) then
+						local feet = root.Position
+						for _, trap in traps do
+							if trap.Parent and trap:IsA("BasePart") then
+								local d = Vector3.new(trap.Position.X - feet.X, 0, trap.Position.Z - feet.Z).Magnitude
+								if d <= radius and math.abs(trap.Position.Y - feet.Y) < 6 then
+									triggerTrap(trap, player)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+return Floor1Service

@@ -384,6 +384,8 @@ function CombatClient.start()
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(255, 90, 90), 20)
 			hurtFlash.BackgroundTransparency = 0.7
 			TweenService:Create(hurtFlash, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+		elseif t == "poisoned" then
+			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(130, 220, 90), 16)
 		elseif t == "dodged" then
 			popNumber(e.pos, "회피!", Color3.fromRGB(150, 220, 255), 20)
 		elseif t == "dash" then

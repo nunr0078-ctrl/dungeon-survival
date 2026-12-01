@@ -22,13 +22,16 @@
 | `src/client/ShoulderCamera.luau` | StarterPlayerScripts.Client.ShoulderCamera | 숄더뷰 카메라 |
 | `src/client/HUD.luau` | StarterPlayerScripts.Client.HUD | 상태 패널, 종족 뽑기 연출, 직업 선택 |
 | `src/shared/Config/Combat.luau` | ReplicatedStorage.Shared.Config.Combat | 전투 수치, 자원 방식 2종(soul / soul_stamina), 스탯 공식 |
-| `src/shared/Config/Monsters.luau` | ReplicatedStorage.Shared.Config.Monsters | 1층 몬스터 4종(고블린·구울·노움·칼날늑대) |
+| `src/shared/Config/Monsters.luau` | ReplicatedStorage.Shared.Config.Monsters | 1층 몬스터 4종(고블린·구울·노움·칼날늑대)과 고블린 덫 |
+| `src/shared/Config/Floor1.luau` | ReplicatedStorage.Shared.Config.Floor1 | 1층 수정동굴 설정(원작 기준: 방위 몬스터, 포탈 4개, 고정 장소, 구역별 밝기) |
+| `src/server/CaveGenerator.luau` | ServerScriptService.Server.CaveGenerator | 1층 동굴 미로 생성(지형·수정·기념비·포탈 비석·고정 장소), 몬스터 길찾기 |
+| `src/server/Floor1Service.luau` | ServerScriptService.Server.Floor1Service | 1층 운영: 생성, 몬스터 무리·덫, 포탈 비석, 입장, 계층군주 경보 |
+| `src/client/DungeonClient.luau` | StarterPlayerScripts.Client.DungeonClient | 던전 화면: 구역별 조명, 손불빛, 나침반, 감지 종족 덫·노움 보기, 흔들림 |
 | `src/server/CombatService.luau` | ServerScriptService.Server.CombatService | 기본 공격·회피·스킬 판정, 자원, 플레이어 피해 |
 | `src/server/Skills.luau` | ServerScriptService.Server.Skills | 스킬 구현 12개 (직업당 Lv 1·3·6) |
-| `src/server/MonsterService.luau` | ServerScriptService.Server.MonsterService | 몬스터 스폰·AI·상태 이상·보상·리스폰 |
+| `src/server/MonsterService.luau` | ServerScriptService.Server.MonsterService | 몬스터 생김새·무리·AI(원작 행동)·사망 연출·보상 |
 | `src/server/DevCommands.luau` | ServerScriptService.Server.DevCommands | 스튜디오 전용 채팅 명령 |
 | `src/client/CombatClient.luau` | StarterPlayerScripts.Client.CombatClient | 전투 UI·입력·이펙트 |
-| `tools/build_arena.luau` | (한 번 실행) | 1층 테스트 사냥터 (600,0,0) |
 | `tools/build_plaza.luau` | (한 번 실행) | 광장 임시 맵 생성기 |
 
 ## 스튜디오 테스트 메모
@@ -41,11 +44,15 @@
 - [x] 뼈대: 데이터 저장, 종족 랜덤 뽑기, 직업 선택, 숄더뷰, 광장 임시 맵
 - [x] 종족 다시 뽑기: 처음 2회 무료 + 코드 + 종족 변경권(상품 id 입력 전까지 준비 중)
 - [x] 전투 프로토타입 v0: 기본 공격·회피·스킬 바 6칸·1층 몬스터 4종·테스트 사냥터 (직업당 스킬 3개 구현, 나머지 「준비 중」)
+- [x] 1층 수정동굴 원작대로 재제작: 서버마다 새 동굴 미로, 벽·천장의 보라빛 수정, 가운데 기념비 공동(안전지대), 바깥 암흑지대, 방위별 포탈 비석 4개, 고정 장소 3곳, 몬스터 네 종 원작 행동, 고블린 덫
 - [ ] 전투 프로토타입 다음: 나머지 스킬(Lv 10·15·22)·패시브, 전투 자원 방식 결정, 모바일 버튼 배치 점검
 - [ ] 매칭·던전 서버 텔레포트
 
 ## 전투 테스트 (스튜디오)
 
-- 채팅 명령: `/loadout [레벨]`(스킬 3랭크+스킬 바, 기본 Lv 22), `/lv N`, `/arena`(사냥터 이동), `/heal`, `/killall`, `/mode soul|soul_stamina`(자원 방식 비교)
+- 채팅 명령: `/loadout [레벨]`(스킬 3랭크+스킬 바, 기본 Lv 22), `/lv N`, `/arena`(1층 무작위 위치로 입장), `/regen [시드]`(1층 새로 만들기), `/portal`(가까운 포탈 비석으로), `/lord`(계층군주 경보: 수정이 붉게), `/heal`, `/killall`, `/mode soul|soul_stamina`(자원 방식 비교)
+- 광장 던전 입구에서 「입장」을 눌러도 1층으로 간다 (매칭·전용 서버는 다음 단계)
+- 스튜디오 도구에서는 `ServerStorage.DevCommand:Fire(player, "/arena")` 로 같은 명령을 보낼 수 있다
 - 조작: 좌클릭 기본 공격(누르고 있으면 연속) · 1~6 스킬 · Q 또는 왼쪽 Ctrl 회피 · 모바일은 오른쪽 버튼
-- 사냥터 방위: 북 고블린 / 동 구울 / 남 노움 / 서 칼날늑대 / 가운데 안전지대
+- 1층 방위(원작): 북 고블린 / 동 칼날늑대 / 남 구울 / 서 노움 / 중심부는 넷 다 / 가운데 기념비 공동은 안전지대
+- 1층은 서버가 열릴 때마다 지형이 새로 생긴다 (place 파일에는 동굴이 저장되지 않음, 위치 X=3000)

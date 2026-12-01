@@ -1,7 +1,10 @@
 -- 개발 전용 채팅 명령 (스튜디오에서만 켜진다. 출시 빌드에서는 동작하지 않음)
 --   /loadout [레벨]  직업 스킬 전부 3랭크 + 스킬 바 채우기 (기본 Lv 22)
 --   /lv 숫자         레벨 설정
---   /arena           1층 테스트 사냥터로 이동
+--   /arena           1층 수정동굴 무작위 위치로 입장
+--   /regen [시드]    1층 지형을 새로 만든다
+--   /lord            계층군주 경보(수정이 붉게) 켜고 끄기
+--   /portal          가장 가까운 포탈 비석 앞으로
 --   /heal            체력·자원 가득
 --   /killall         몬스터 전부 제거 (리스폰 없음)
 --   /mode soul|soul_stamina   전투 자원 방식 바꾸기
@@ -17,6 +20,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local CombatService = require(script.Parent.CombatService)
 local MonsterService = require(script.Parent.MonsterService)
+local Floor1Service = require(script.Parent.Floor1Service)
 
 local DevCommands = {}
 
@@ -56,13 +60,26 @@ local function handle(player: Player, message: string)
 		CombatService.refreshStats(player, true)
 		say(player, "Lv " .. level)
 	elseif cmd == "arena" then
-		local arena = Workspace:FindFirstChild("Floor1Test")
-		local spawn = arena and arena:FindFirstChild("PlayerSpawn") :: BasePart?
-		local char = player.Character
-		if spawn and char then
-			char:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
-		else
-			say(player, "사냥터가 없어요")
+		Floor1Service.enter(player)
+	elseif cmd == "regen" then
+		Floor1Service.generate(tonumber(rest))
+		Floor1Service.enter(player)
+	elseif cmd == "lord" then
+		Floor1Service.setAlert(not Workspace:GetAttribute("Floor1Alert"))
+	elseif cmd == "portal" then
+		local cave = Floor1Service.cave
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if cave and root then
+			local best, bestD = nil, math.huge
+			for _, portal in cave.portals do
+				local d = (portal.pos - root.Position).Magnitude
+				if d < bestD then
+					best, bestD = portal, d
+				end
+			end
+			if best then
+				player.Character:PivotTo(CFrame.new(best.pos + best.facing * 8 + Vector3.new(0, 4, 0)))
+			end
 		end
 	elseif cmd == "heal" then
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -95,6 +112,11 @@ function DevCommands.start()
 		hook(p)
 	end
 	Players.PlayerAdded:Connect(hook)
+	-- 스튜디오 도구에서 채팅 없이 명령을 보낼 수 있는 통로: ServerStorage.DevCommand:Fire(player, "/arena")
+	local bindable = Instance.new("BindableEvent")
+	bindable.Name = "DevCommand"
+	bindable.Event:Connect(handle)
+	bindable.Parent = game:GetService("ServerStorage")
 end
 
 return DevCommands

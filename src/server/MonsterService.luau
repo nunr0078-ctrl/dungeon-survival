@@ -1,4 +1,4 @@
--- 몬스터: 스폰·AI(추격·공격·거리 유지)·상태 이상·사망 보상·리스폰
+-- 몬스터: 생김새·무리·AI(원작 1층 네 종의 행동)·동굴 길찾기·상태 이상·사망 연출·보상
 -- 서버가 전부 처리한다. 체력은 rec.hp 가 원본이고 Humanoid.Health 는 표시용.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,12 +12,27 @@ local PlayerData = require(script.Parent.PlayerData)
 local MonsterService = {}
 MonsterService.active = {} :: { [Model]: any }
 
--- CombatService 가 연결해 주는 함수들 (서로 require 하면 순환이라서)
-MonsterService.damagePlayer = nil :: ((Player, number, Vector3) -> ())? -- (player, 피해, 공격자 위치)
-MonsterService.onDamaged = nil :: ((Player?, any, number, boolean) -> ())? -- 피해 숫자 표시용
-MonsterService.isHidden = nil :: ((Player) -> boolean)? -- 연막 등으로 몬스터 눈에 안 띄는 상태
+-- 다른 서비스가 연결해 주는 함수들 (서로 require 하면 순환이라서)
+MonsterService.damagePlayer = nil :: ((Player, number, Vector3) -> ())?
+MonsterService.statusPlayer = nil :: ((Player, any) -> ())? -- {poison={dps,dur}, root=초, slow={mult,dur}}
+MonsterService.onDamaged = nil :: ((Player?, any, number, boolean) -> ())?
+MonsterService.isHidden = nil :: ((Player) -> boolean)? -- 연막 등
+MonsterService.nav = nil :: any -- 동굴(cave): nextPoint / isSafe
+MonsterService.activeRange = 150
 
 local folder: Folder
+
+local LOS_PARAMS = RaycastParams.new()
+LOS_PARAMS.FilterType = Enum.RaycastFilterType.Include
+LOS_PARAMS.FilterDescendantsInstances = { Workspace.Terrain }
+
+local function hasLOS(a: Vector3, b: Vector3): boolean
+	local dir = b - a
+	if dir.Magnitude < 1 then
+		return true
+	end
+	return Workspace:Raycast(a, dir, LOS_PARAMS) == nil
+end
 
 local function flatDist(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
@@ -33,7 +48,6 @@ local function playerParts(player: Player)
 	return nil, nil
 end
 
--- 간단한 선속도(돌진·넉백): 잠깐 붙였다가 지운다
 local function pushRoot(root: BasePart, velocity: Vector3, duration: number)
 	local att = Instance.new("Attachment")
 	att.Parent = root
@@ -50,50 +64,129 @@ local function pushRoot(root: BasePart, velocity: Vector3, duration: number)
 	end)
 end
 
-local function buildModel(def, id: string, cf: CFrame)
+---------------------------------------------------------------- 생김새
+local function buildModel(def, cf: CFrame)
 	local s = def.scale
 	local model = Instance.new("Model")
 	model.Name = def.name
 
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
-	root.Size = Vector3.new(2 * s, 2 * s, 1 * s)
+	root.Size = Vector3.new(2, 2, 1) * s
 	root.Transparency = 1
+	root.CanCollide = true
 	root.CFrame = cf
 	root.Parent = model
 	model.PrimaryPart = root
 
-	local function piece(name: string, size: Vector3, offset: Vector3, shape: Enum.PartType?, color: Color3?)
+	local visual = {}
+	local function piece(name: string, size: Vector3, offset: CFrame, color: Color3, opts: { [string]: any }?)
 		local p = Instance.new("Part")
 		p.Name = name
-		p.Size = size
-		p.Color = color or def.color
+		p.Size = size * s
+		p.Color = color
 		p.Material = Enum.Material.SmoothPlastic
 		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
 		p.Massless = true
-		if shape then
-			p.Shape = shape
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		for k, v in opts or {} do
+			pcall(function()
+				(p :: any)[k] = v
+			end)
 		end
-		p.CFrame = cf * CFrame.new(offset)
+		p.CFrame = cf * CFrame.new(offset.Position * s) * offset.Rotation
 		p.Parent = model
 		local w = Instance.new("WeldConstraint")
 		w.Part0 = root
 		w.Part1 = p
 		w.Parent = p
+		table.insert(visual, p)
 		return p
 	end
+	local ball = { Shape = Enum.PartType.Ball }
+	local neonEye = { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon }
+	local c = def.color
+	local dark = c:Lerp(Color3.new(0, 0, 0), 0.35)
 
-	piece("Body", Vector3.new(2 * s, 3 * s, 1.2 * s), Vector3.new(0, 0.3 * s, 0))
-	piece("Legs", Vector3.new(1.4 * s, 0.8 * s, 0.8 * s), Vector3.new(0, -1.6 * s, 0), nil, def.color:Lerp(Color3.new(0, 0, 0), 0.35))
-	piece("Head", Vector3.new(1.1 * s, 1.1 * s, 1.1 * s), Vector3.new(0, 2.35 * s, 0), Enum.PartType.Ball)
-	piece("EyeL", Vector3.new(0.25 * s, 0.25 * s, 0.1 * s), Vector3.new(-0.25 * s, 2.45 * s, -0.55 * s), Enum.PartType.Ball, Color3.fromRGB(255, 220, 90)).Material = Enum.Material.Neon
-	piece("EyeR", Vector3.new(0.25 * s, 0.25 * s, 0.1 * s), Vector3.new(0.25 * s, 2.45 * s, -0.55 * s), Enum.PartType.Ball, Color3.fromRGB(255, 220, 90)).Material = Enum.Material.Neon
+	if def.kind == "goblin" then
+		-- 1m도 안 되는 작은 고블린, 큰 머리와 뾰족한 귀, 짧은 단검
+		piece("Body", Vector3.new(1.6, 1.8, 1.1), CFrame.new(0, -0.1, 0), c)
+		piece("Head", Vector3.new(1.5, 1.5, 1.5), CFrame.new(0, 1.55, -0.1), c, ball)
+		piece("EarL", Vector3.new(0.2, 0.5, 1.1), CFrame.new(-0.85, 1.75, 0) * CFrame.Angles(0, 0, 0.9), c)
+		piece("EarR", Vector3.new(0.2, 0.5, 1.1), CFrame.new(0.85, 1.75, 0) * CFrame.Angles(0, 0, -0.9), c)
+		piece("EyeL", Vector3.new(0.28, 0.28, 0.2), CFrame.new(-0.32, 1.65, -0.75), Color3.fromRGB(255, 210, 60), neonEye)
+		piece("EyeR", Vector3.new(0.28, 0.28, 0.2), CFrame.new(0.32, 1.65, -0.75), Color3.fromRGB(255, 210, 60), neonEye)
+		piece("Rag", Vector3.new(1.7, 0.7, 1.2), CFrame.new(0, -0.8, 0), Color3.fromRGB(92, 70, 50))
+		piece("LegL", Vector3.new(0.5, 0.9, 0.5), CFrame.new(-0.4, -1.45, 0), dark)
+		piece("LegR", Vector3.new(0.5, 0.9, 0.5), CFrame.new(0.4, -1.45, 0), dark)
+		piece("Dagger", Vector3.new(0.15, 0.15, 1.3), CFrame.new(1.0, -0.1, -0.7), Color3.fromRGB(150, 160, 150), { Material = Enum.Material.Metal })
+	elseif def.kind == "ghoul" then
+		-- 사람 체형인데 네 발로 기어 다닌다: 썩은 피부, 텅 빈 눈두덩, 긴 손톱
+		piece("Body", Vector3.new(2.0, 1.4, 4.0), CFrame.new(0, 0.1, 0.2) * CFrame.Angles(0.12, 0, 0), c)
+		piece("Spine", Vector3.new(0.5, 0.4, 3.4), CFrame.new(0, 0.85, 0.3), dark)
+		piece("Head", Vector3.new(1.5, 1.5, 1.5), CFrame.new(0, 0.55, -2.4), c, ball)
+		piece("SocketL", Vector3.new(0.4, 0.4, 0.2), CFrame.new(-0.32, 0.7, -3.1), Color3.fromRGB(10, 8, 10), ball)
+		piece("SocketR", Vector3.new(0.4, 0.4, 0.2), CFrame.new(0.32, 0.7, -3.1), Color3.fromRGB(10, 8, 10), ball)
+		piece("Jaw", Vector3.new(0.9, 0.3, 0.6), CFrame.new(0, 0.05, -2.9), dark)
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.5, 2.2, 0.5), CFrame.new(0.85 * side, -1.0, -1.4) * CFrame.Angles(0.25, 0, 0), c)
+			piece("Leg", Vector3.new(0.55, 2.0, 0.55), CFrame.new(0.85 * side, -1.1, 1.6) * CFrame.Angles(-0.2, 0, 0), dark)
+			for n = -1, 1 do
+				piece("Claw", Vector3.new(0.12, 0.12, 0.9), CFrame.new(0.85 * side + 0.15 * n, -2.05, -2.0), Color3.fromRGB(225, 220, 200))
+			end
+		end
+	elseif def.kind == "gnome" then
+		-- 진흙 인형: 울퉁불퉁한 덩어리
+		local mud = { Shape = Enum.PartType.Ball, Material = Enum.Material.Mud }
+		piece("Body", Vector3.new(2.8, 2.8, 2.8), CFrame.new(0, 0, 0), c, mud)
+		piece("Belly", Vector3.new(1.6, 1.6, 1.6), CFrame.new(0.3, -0.6, -0.9), c:Lerp(Color3.new(1, 1, 1), 0.06), mud)
+		piece("Head", Vector3.new(1.9, 1.9, 1.9), CFrame.new(0, 1.9, -0.1), c, mud)
+		piece("ArmL", Vector3.new(1.2, 1.2, 1.2), CFrame.new(-1.7, 0.1, -0.2), dark, mud)
+		piece("ArmR", Vector3.new(1.2, 1.2, 1.2), CFrame.new(1.7, 0.1, -0.2), dark, mud)
+		piece("FootL", Vector3.new(1, 0.8, 1.2), CFrame.new(-0.7, -1.5, 0), dark, { Material = Enum.Material.Mud })
+		piece("FootR", Vector3.new(1, 0.8, 1.2), CFrame.new(0.7, -1.5, 0), dark, { Material = Enum.Material.Mud })
+		piece("EyeL", Vector3.new(0.3, 0.3, 0.2), CFrame.new(-0.35, 2.05, -0.95), Color3.fromRGB(20, 14, 10), ball)
+		piece("EyeR", Vector3.new(0.3, 0.3, 0.2), CFrame.new(0.35, 2.05, -0.95), Color3.fromRGB(20, 14, 10), ball)
+	else -- wolf
+		-- 칼날늑대: 등에 칼날이 돋은 늑대
+		piece("Body", Vector3.new(1.8, 1.6, 4.4), CFrame.new(0, 0.3, 0), c)
+		piece("Head", Vector3.new(1.4, 1.3, 1.6), CFrame.new(0, 0.9, -2.7), c)
+		piece("Snout", Vector3.new(0.8, 0.7, 1.1), CFrame.new(0, 0.65, -3.8), dark)
+		piece("EarL", Vector3.new(0.3, 0.7, 0.3), CFrame.new(-0.45, 1.75, -2.4), dark)
+		piece("EarR", Vector3.new(0.3, 0.7, 0.3), CFrame.new(0.45, 1.75, -2.4), dark)
+		piece("EyeL", Vector3.new(0.25, 0.25, 0.2), CFrame.new(-0.38, 1.05, -3.45), Color3.fromRGB(255, 200, 60), neonEye)
+		piece("EyeR", Vector3.new(0.25, 0.25, 0.2), CFrame.new(0.38, 1.05, -3.45), Color3.fromRGB(255, 200, 60), neonEye)
+		for _, side in { -1, 1 } do
+			piece("LegF", Vector3.new(0.5, 2.2, 0.5), CFrame.new(0.65 * side, -1.4, -1.5), dark)
+			piece("LegB", Vector3.new(0.5, 2.2, 0.5), CFrame.new(0.65 * side, -1.4, 1.5), dark)
+		end
+		piece("Tail", Vector3.new(0.4, 0.4, 2), CFrame.new(0, 0.7, 2.9) * CFrame.Angles(0.5, 0, 0), dark)
+		for n = 0, 3 do
+			piece("Blade", Vector3.new(0.12, 1.3, 1.0), CFrame.new(0, 1.55, -1.3 + n * 0.95) * CFrame.Angles(-0.4, 0, 0),
+				Color3.fromRGB(205, 215, 230), { Material = Enum.Material.Metal })
+		end
+	end
+
+	-- 발이 땅에 닿게 HipHeight 계산
+	local lowest = 0
+	for _, p in visual do
+		local rel = root.CFrame:PointToObjectSpace(p.Position)
+		local bottom = rel.Y - p.Size.Y / 2
+		if p.Shape == Enum.PartType.Ball then
+			bottom = rel.Y - p.Size.X / 2
+		end
+		lowest = math.min(lowest, bottom)
+	end
+	local hipHeight = math.max(0.1, -lowest - root.Size.Y / 2)
 
 	local hum = Instance.new("Humanoid")
 	hum.MaxHealth = def.hp
 	hum.Health = def.hp
 	hum.WalkSpeed = def.speed
-	hum.HipHeight = 1.2 * s
+	hum.HipHeight = hipHeight
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	hum.BreakJointsOnDeath = false
@@ -104,9 +197,8 @@ local function buildModel(def, id: string, cf: CFrame)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Bar"
 	gui.Size = UDim2.fromOffset(90, 26)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.6 * s, 0)
-	gui.AlwaysOnTop = false
-	gui.MaxDistance = 70
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.6 * s, 0)
+	gui.MaxDistance = 60
 	gui.Adornee = root
 	gui.Parent = model
 	local nameLabel = Instance.new("TextLabel")
@@ -131,35 +223,113 @@ local function buildModel(def, id: string, cf: CFrame)
 	fill.BorderSizePixel = 0
 	fill.Parent = back
 
-	model:SetAttribute("MonsterId", id)
-	return model, hum, root, fill
+	return model, hum, root, fill, gui, visual, hipHeight
 end
 
 local function groundY(pos: Vector3): number
-	local hit = Workspace:Raycast(pos + Vector3.new(0, 60, 0), Vector3.new(0, -200, 0))
+	local hit = Workspace:Raycast(pos + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), LOS_PARAMS)
 	return hit and hit.Position.Y or pos.Y
 end
 
-function MonsterService.spawn(id: string, pos: Vector3, spawnPart: BasePart?)
-	local def = Monsters.list[id]
-	if not def then
-		return nil
+---------------------------------------------------------------- 숨기·드러내기 (노움)
+local function setHidden(rec, hidden: boolean)
+	rec.hidden = hidden
+	rec.model:SetAttribute("Hidden", hidden)
+	rec.bar.Enabled = not hidden
+	for _, p in rec.visual do
+		if hidden then
+			p.Transparency = 0.9
+		else
+			TweenService:Create(p, TweenInfo.new(0.35), { Transparency = 0 }):Play()
+		end
 	end
-	local y = groundY(pos) + 2.2 * def.scale + 0.1
-	local cf = CFrame.new(pos.X, y, pos.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
-	local model, hum, root, fill = buildModel(def, id, cf)
+end
+
+---------------------------------------------------------------- 생성·무리
+local function spawnOne(id: string, pos: Vector3, group)
+	local def = Monsters.list[id]
+	local gy = groundY(pos)
+	local model, hum, root, fill, bar, visual, hip = buildModel(def, CFrame.new(pos.X, gy + 10, pos.Z))
+	local y = gy + root.Size.Y / 2 + hip + 0.05
+	model:PivotTo(CFrame.new(pos.X, y, pos.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
+	model:SetAttribute("MonsterId", id)
 	model.Parent = folder
 	root:SetNetworkOwner(nil)
 
 	local rec = {
-		id = id, def = def, model = model, hum = hum, root = root, fill = fill,
+		id = id, def = def, model = model, hum = hum, root = root, fill = fill, bar = bar, visual = visual,
 		hp = def.hp, dead = false, home = Vector3.new(pos.X, y, pos.Z),
-		target = nil :: Player?, attacking = false, nextAttack = 0, nextWander = 0,
-		damagers = {} :: { [Player]: number }, status = {}, nextDot = 0,
-		spawnPart = spawnPart,
+		target = nil :: Player?, attacking = false, nextAttack = 0, nextThrow = 0, nextWander = 0,
+		damagers = {} :: { [Player]: number }, status = {}, nextDot = 0, group = group,
+		hidden = false, sleeping = false, lastSeen = 0,
 	}
 	MonsterService.active[model] = rec
+	if def.kind == "gnome" then
+		setHidden(rec, true)
+	end
+	if group then
+		table.insert(group.members, rec)
+		group.alive += 1
+	end
 	return rec
+end
+
+-- 무리 하나를 만든다. positions = 위치 목록. onWiped = 전멸했을 때 불릴 함수
+function MonsterService.spawnGroup(id: string, positions: { Vector3 }, onWiped: (() -> ())?)
+	local group = { id = id, members = {}, alive = 0, onWiped = onWiped }
+	for _, pos in positions do
+		spawnOne(id, pos, group)
+	end
+	return group
+end
+
+function MonsterService.spawn(id: string, pos: Vector3)
+	return spawnOne(id, pos, nil)
+end
+
+local function alertGroup(rec, player: Player)
+	local group = rec.group
+	if not group then
+		rec.target = player
+		return
+	end
+	for _, m in group.members do
+		if not m.dead and m.target == nil then
+			m.target = player
+			if m.hidden then
+				setHidden(m, false)
+			end
+		end
+	end
+	rec.target = player
+end
+
+---------------------------------------------------------------- 사망: 빛나는 먼지로 부서진다 (원작)
+local function crumble(rec)
+	rec.root.Anchored = true
+	local att = Instance.new("Attachment")
+	att.Position = Vector3.new(0, 0.5, 0)
+	att.Parent = rec.root
+	local pe = Instance.new("ParticleEmitter")
+	pe.Rate = 0
+	pe.LightEmission = 1
+	pe.Color = ColorSequence.new(Color3.fromRGB(225, 210, 255), Color3.fromRGB(255, 255, 255))
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) })
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+	pe.Lifetime = NumberRange.new(0.6, 1.3)
+	pe.Speed = NumberRange.new(2, 8)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Acceleration = Vector3.new(0, 3, 0)
+	pe.Drag = 2.5
+	pe.Parent = att
+	pe:Emit(math.floor(30 * rec.def.scale + 15))
+	for _, p in rec.visual do
+		TweenService:Create(p, TweenInfo.new(0.25), { Transparency = 1, Size = p.Size * 0.6 }):Play()
+	end
+	rec.bar:Destroy()
+	task.delay(1.6, function()
+		rec.model:Destroy()
+	end)
 end
 
 local function killMonster(rec)
@@ -178,31 +348,17 @@ local function killMonster(rec)
 			Remotes.CombatEvent:FireClient(player, { t = "reward", exp = def.exp, gold = gold })
 		end
 	end
+	crumble(rec)
 
-	for _, part in rec.model:GetDescendants() do
-		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
-			TweenService:Create(part, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+	local group = rec.group
+	if group then
+		group.alive -= 1
+		if group.alive <= 0 and group.onWiped then
+			task.spawn(group.onWiped)
 		end
-	end
-	local bar = rec.model:FindFirstChild("Bar")
-	if bar then
-		bar:Destroy()
-	end
-	task.delay(0.9, function()
-		rec.model:Destroy()
-	end)
-
-	local spawnPart = rec.spawnPart
-	if spawnPart and spawnPart.Parent then
-		task.delay(Monsters.RESPAWN_TIME, function()
-			if spawnPart.Parent then
-				MonsterService.spawnNear(spawnPart)
-			end
-		end)
 	end
 end
 
--- 피해를 준다. 실제로 깎인 피해량을 돌려준다.
 function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boolean?): number?
 	if rec.dead then
 		return nil
@@ -211,10 +367,13 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	rec.hp -= amount
 	rec.hum.Health = math.max(rec.hp, 0)
 	rec.fill.Size = UDim2.fromScale(math.clamp(rec.hp / rec.def.hp, 0, 1), 1)
+	if rec.hidden then
+		setHidden(rec, false)
+	end
 	if attacker then
 		rec.damagers[attacker] = (rec.damagers[attacker] or 0) + amount
 		if not rec.target then
-			rec.target = attacker
+			alertGroup(rec, attacker)
 		end
 	end
 	if MonsterService.onDamaged then
@@ -237,15 +396,46 @@ function MonsterService.knockback(rec, dir: Vector3, dist: number, duration: num
 	pushRoot(rec.root, flatDir.Unit * (dist / duration), duration)
 end
 
+---------------------------------------------------------------- 목표 고르기
+local function inSafe(pos: Vector3): boolean
+	local nav = MonsterService.nav
+	return nav ~= nil and nav:isSafe(pos)
+end
+
 local function validTarget(player: Player?)
 	if not player or not player.Parent then
 		return nil, nil
 	end
 	local hum, root = playerParts(player)
-	if hum and MonsterService.isHidden and MonsterService.isHidden(player) then
+	if not root then
+		return nil, nil
+	end
+	if MonsterService.isHidden and MonsterService.isHidden(player) then
+		return nil, nil
+	end
+	if inSafe(root.Position) then -- 기념비 공동(안전지대)에 있는 사람은 건드리지 않는다
 		return nil, nil
 	end
 	return hum, root
+end
+
+local function eye(rec): Vector3
+	return rec.root.Position + Vector3.new(0, 1.2 * rec.def.scale, 0)
+end
+
+local function canNotice(rec, root: BasePart): boolean
+	local def = rec.def
+	local d = flatDist(rec.root.Position, root.Position)
+	if math.abs(rec.root.Position.Y - root.Position.Y) > 14 then
+		return false
+	end
+	local kind = def.kind
+	if kind == "gnome" then
+		return d <= def.reveal
+	elseif kind == "wolf" then
+		return d <= def.smell or (d <= def.aggro and hasLOS(eye(rec), root.Position))
+	end
+	return d <= def.aggro and hasLOS(eye(rec), root.Position)
 end
 
 local function pickTarget(rec, now: number): Player?
@@ -253,27 +443,37 @@ local function pickTarget(rec, now: number): Player?
 	if taunt and taunt.untilT > now and validTarget(taunt.player) then
 		return taunt.player
 	end
-
-	local pos = rec.root.Position
 	if rec.target then
 		local _, r = validTarget(rec.target)
-		if r and flatDist(pos, r.Position) <= rec.def.leash then
+		if r and flatDist(rec.root.Position, r.Position) <= rec.def.leash then
 			return rec.target
 		end
 		rec.target = nil
 	end
-
-	local best, bestD = nil, rec.def.aggro
 	for _, p in Players:GetPlayers() do
 		local _, r = validTarget(p)
-		if r then
-			local d = flatDist(pos, r.Position)
-			if d < bestD then
-				best, bestD = p, d
-			end
+		if r and canNotice(rec, r) then
+			alertGroup(rec, p)
+			return p
 		end
 	end
-	return best
+	return nil
+end
+
+---------------------------------------------------------------- 이동
+local function moveToward(rec, goal: Vector3)
+	local nav = MonsterService.nav
+	local pos = rec.root.Position
+	if nav and not (flatDist(pos, goal) < 30 and hasLOS(eye(rec), goal + Vector3.new(0, 1, 0))) then
+		local wp = nav:nextPoint(pos, goal)
+		if wp then
+			rec.hum:MoveTo(wp)
+		else
+			rec.hum:MoveTo(pos)
+		end
+	else
+		rec.hum:MoveTo(goal)
+	end
 end
 
 local function faceTowards(rec, pos: Vector3)
@@ -285,47 +485,49 @@ local function faceTowards(rec, pos: Vector3)
 end
 
 local function flash(rec, color: Color3)
-	for _, name in { "Body", "Head" } do
-		local p = rec.model:FindFirstChild(name) :: BasePart?
-		if p then
-			p.Color = color
-			TweenService:Create(p, TweenInfo.new(0.35), { Color = rec.def.color }):Play()
-		end
+	local p = rec.model:FindFirstChild("Body") :: BasePart?
+	if p then
+		local base = rec.def.color
+		p.Color = color
+		TweenService:Create(p, TweenInfo.new(0.35), { Color = base }):Play()
 	end
 end
 
-local function fireProjectile(rec, target: Player)
+---------------------------------------------------------------- 공격
+local function throwStone(rec, target: Player)
 	local def = rec.def
 	local _, tr = playerParts(target)
 	if not tr then
 		return
 	end
-	local origin = rec.root.Position + Vector3.new(0, 1.5 * def.scale, 0)
-	local dir = (tr.Position - origin)
+	local origin = eye(rec)
+	local aim = tr.Position + Vector3.new(0, 0.5, 0)
+	local dir = aim - origin
 	if dir.Magnitude < 0.1 then
 		return
 	end
 	dir = dir.Unit
-
 	local part = Instance.new("Part")
 	part.Shape = Enum.PartType.Ball
-	part.Size = Vector3.new(1.2, 1.2, 1.2)
-	part.Material = Enum.Material.Neon
-	part.Color = Color3.fromRGB(255, 160, 60)
+	part.Size = Vector3.new(0.8, 0.8, 0.8)
+	part.Material = Enum.Material.Slate
+	part.Color = Color3.fromRGB(110, 104, 98)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CFrame = CFrame.new(origin)
 	part.Parent = folder
-
 	task.spawn(function()
 		local pos, traveled, last = origin, 0, os.clock()
-		while traveled < def.attackRange + 14 and part.Parent do
+		while traveled < def.throwRange + 10 and part.Parent do
 			local now = os.clock()
 			local dt = math.min(now - last, 0.1)
 			last = now
 			local step = dir * def.projSpeed * dt
+			if Workspace:Raycast(pos, step, LOS_PARAMS) then
+				break
+			end
 			pos += step
 			traveled += step.Magnitude
 			part.CFrame = CFrame.new(pos)
@@ -333,7 +535,7 @@ local function fireProjectile(rec, target: Player)
 				local _, r = playerParts(p)
 				if r and (r.Position - pos).Magnitude <= 2.6 then
 					if MonsterService.damagePlayer then
-						MonsterService.damagePlayer(p, def.atk, pos)
+						MonsterService.damagePlayer(p, def.atk * def.throwMult, pos)
 					end
 					part:Destroy()
 					return
@@ -345,7 +547,7 @@ local function fireProjectile(rec, target: Player)
 	end)
 end
 
-local function startAttack(rec, target: Player, now: number)
+local function startMelee(rec, target: Player, now: number, onHit: ((Player) -> ())?)
 	local def = rec.def
 	local _, tr = playerParts(target)
 	if not tr then
@@ -353,44 +555,62 @@ local function startAttack(rec, target: Player, now: number)
 	end
 	rec.attacking = true
 	rec.nextAttack = now + def.windup + def.cooldown
-	rec.hum.WalkSpeed = 0
+	rec.hum:MoveTo(rec.root.Position)
 	faceTowards(rec, tr.Position)
-	flash(rec, Color3.fromRGB(255, 70, 60)) -- 공격 예고(빨갛게 번쩍)
-
+	flash(rec, Color3.fromRGB(255, 70, 60)) -- 공격 예고
 	task.delay(def.windup, function()
 		if rec.dead then
 			return
 		end
 		local _, r = playerParts(target)
-		if def.kind == "ranged" then
-			fireProjectile(rec, target)
-			rec.attacking = false
-		elseif def.kind == "lunge" then
-			if r then
-				faceTowards(rec, r.Position)
-				local dir = Vector3.new(r.Position.X - rec.root.Position.X, 0, r.Position.Z - rec.root.Position.Z)
-				if dir.Magnitude > 0.1 then
-					pushRoot(rec.root, dir.Unit * def.lungeSpeed, def.lungeTime)
-				end
-			end
-			task.delay(def.lungeTime, function()
-				if not rec.dead then
-					local _, r2 = playerParts(target)
-					if r2 and flatDist(rec.root.Position, r2.Position) <= def.radius + 4.5 and MonsterService.damagePlayer then
-						MonsterService.damagePlayer(target, def.atk, rec.root.Position)
-					end
-					rec.attacking = false
-				end
-			end)
-		else
-			if r and flatDist(rec.root.Position, r.Position) <= def.attackRange + 2 and MonsterService.damagePlayer then
+		if r and flatDist(rec.root.Position, r.Position) <= def.attackRange + rec.def.radius + 1 and not inSafe(r.Position) then
+			if MonsterService.damagePlayer then
 				MonsterService.damagePlayer(target, def.atk, rec.root.Position)
 			end
-			rec.attacking = false
+			if onHit then
+				onHit(target)
+			end
 		end
+		rec.attacking = false
 	end)
 end
 
+local function startLunge(rec, target: Player, now: number)
+	local def = rec.def
+	local _, tr = playerParts(target)
+	if not tr then
+		return
+	end
+	rec.attacking = true
+	rec.nextAttack = now + def.windup + def.cooldown
+	rec.hum:MoveTo(rec.root.Position)
+	faceTowards(rec, tr.Position)
+	flash(rec, Color3.fromRGB(255, 70, 60))
+	task.delay(def.windup, function()
+		if rec.dead then
+			return
+		end
+		local _, r = playerParts(target)
+		if r then
+			faceTowards(rec, r.Position)
+			local dir = Vector3.new(r.Position.X - rec.root.Position.X, 0, r.Position.Z - rec.root.Position.Z)
+			if dir.Magnitude > 0.1 then
+				pushRoot(rec.root, dir.Unit * def.lungeSpeed, def.lungeTime)
+			end
+		end
+		task.delay(def.lungeTime, function()
+			if not rec.dead then
+				local _, r2 = playerParts(target)
+				if r2 and flatDist(rec.root.Position, r2.Position) <= def.radius + 4.5 and not inSafe(r2.Position) and MonsterService.damagePlayer then
+					MonsterService.damagePlayer(target, def.atk, rec.root.Position)
+				end
+				rec.attacking = false
+			end
+		end)
+	end)
+end
+
+---------------------------------------------------------------- 상태 이상(몬스터)
 local function tickStatus(rec, now: number)
 	local s = rec.status
 	if s.slow and s.slow.untilT <= now then
@@ -399,17 +619,15 @@ local function tickStatus(rec, now: number)
 	if s.taunt and s.taunt.untilT <= now then
 		s.taunt = nil
 	end
-	-- 0.5초마다 지속 피해(화상·독)
 	if now >= rec.nextDot then
 		rec.nextDot = now + 0.5
-		for _, key in { "burn", "poison" } do
-			local st = s[key]
+		for _, k in { "burn", "poison" } do
+			local st = s[k]
 			if st then
 				if st.untilT <= now then
-					s[key] = nil
+					s[k] = nil
 				else
-					local dps = st.dps * (st.stacks or 1)
-					MonsterService.damage(rec, dps * 0.5, st.owner, false)
+					MonsterService.damage(rec, st.dps * (st.stacks or 1) * 0.5, st.owner, false)
 					if rec.dead then
 						return
 					end
@@ -419,12 +637,64 @@ local function tickStatus(rec, now: number)
 	end
 end
 
+---------------------------------------------------------------- 한 마리 한 틱
+local function anyPlayerNear(pos: Vector3, range: number): boolean
+	for _, p in Players:GetPlayers() do
+		local _, r = playerParts(p)
+		if r and (r.Position - pos).Magnitude <= range then
+			return true
+		end
+	end
+	return false
+end
+
+local function idle(rec, now: number, speed: number)
+	local def = rec.def
+	local hum = rec.hum
+	local pos = rec.root.Position
+	if def.kind == "ghoul" or def.kind == "gnome" then
+		-- 구울은 개처럼 바닥에 앉아 기다리고, 노움은 숨어서 움직이지 않는다
+		if flatDist(pos, rec.home) > 5 then
+			hum.WalkSpeed = speed * 0.6
+			moveToward(rec, rec.home)
+		else
+			hum:MoveTo(pos)
+			if def.kind == "gnome" and not rec.hidden and now - rec.lastSeen > 6 then
+				setHidden(rec, true)
+			end
+		end
+		return
+	end
+	hum.WalkSpeed = speed * 0.5
+	if flatDist(pos, rec.home) > 9 then
+		if now >= rec.nextWander then
+			rec.nextWander = now + 1
+			moveToward(rec, rec.home)
+		end
+	elseif now >= rec.nextWander then
+		rec.nextWander = now + 3 + math.random() * 3
+		local a = math.random() * math.pi * 2
+		hum:MoveTo(rec.home + Vector3.new(math.cos(a), 0, math.sin(a)) * (2 + math.random() * 4))
+	end
+end
+
 local function step(rec, now: number)
 	if rec.dead then
 		return
 	end
 	local def = rec.def
 	local hum = rec.hum
+
+	if not anyPlayerNear(rec.root.Position, MonsterService.activeRange) then
+		if not rec.sleeping then
+			rec.sleeping = true
+			rec.target = nil
+			hum:MoveTo(rec.root.Position)
+		end
+		return
+	end
+	rec.sleeping = false
+
 	tickStatus(rec, now)
 	if rec.dead then
 		return
@@ -432,22 +702,13 @@ local function step(rec, now: number)
 
 	local speed = def.speed * (rec.status.slow and rec.status.slow.mult or 1)
 	local target = pickTarget(rec, now)
-	rec.target = target
-
 	if not target then
 		if not rec.attacking then
-			hum.WalkSpeed = speed * 0.5
-			if flatDist(rec.root.Position, rec.home) > 4 and now >= rec.nextWander then
-				hum:MoveTo(rec.home)
-			elseif now >= rec.nextWander then
-				rec.nextWander = now + 3 + math.random() * 3
-				local a = math.random() * math.pi * 2
-				hum:MoveTo(rec.home + Vector3.new(math.cos(a), 0, math.sin(a)) * (4 + math.random() * 6))
-			end
+			idle(rec, now, speed)
 		end
 		return
 	end
-
+	rec.lastSeen = now
 	if rec.attacking then
 		return
 	end
@@ -456,63 +717,67 @@ local function step(rec, now: number)
 		return
 	end
 	hum.WalkSpeed = speed
-	local d = flatDist(rec.root.Position, tr.Position)
+	local pos = rec.root.Position
+	local d = flatDist(pos, tr.Position)
+	local kind = def.kind
 
-	if def.kind == "ranged" then
-		if d < def.keepAway then
-			local away = Vector3.new(rec.root.Position.X - tr.Position.X, 0, rec.root.Position.Z - tr.Position.Z)
+	if kind == "goblin" then
+		-- 거리를 두고 따라오며 돌을 던지고, 붙으면 독 단검
+		if d <= def.attackRange and now >= rec.nextAttack then
+			startMelee(rec, target, now, function(p)
+				if MonsterService.statusPlayer then
+					MonsterService.statusPlayer(p, { poison = def.poison })
+				end
+			end)
+		elseif d > 16 then
+			moveToward(rec, tr.Position)
+		elseif d < def.keepAway - 2 then
+			local away = Vector3.new(pos.X - tr.Position.X, 0, pos.Z - tr.Position.Z)
 			if away.Magnitude > 0.1 then
-				hum:MoveTo(rec.root.Position + away.Unit * 10)
+				hum:MoveTo(pos + away.Unit * 6)
 			end
-		elseif d > def.attackRange then
-			hum:MoveTo(tr.Position)
 		else
-			hum:MoveTo(rec.root.Position)
+			hum:MoveTo(pos)
+			faceTowards(rec, tr.Position)
 		end
-		if d <= def.attackRange and now >= rec.nextAttack then
-			startAttack(rec, target, now)
+		if not rec.attacking and d > def.attackRange + 1 and d <= def.throwRange and now >= rec.nextThrow
+			and hasLOS(eye(rec), tr.Position) then
+			rec.nextThrow = now + def.throwCd + math.random() * 0.8
+			faceTowards(rec, tr.Position)
+			throwStone(rec, target)
 		end
-	else
-		if d > def.attackRange * 0.85 then
-			hum:MoveTo(tr.Position)
+	elseif kind == "wolf" then
+		if d <= def.attackRange and now >= rec.nextAttack and hasLOS(eye(rec), tr.Position) then
+			startLunge(rec, target, now)
+		elseif d > def.attackRange * 0.8 then
+			moveToward(rec, tr.Position)
 		else
-			hum:MoveTo(rec.root.Position)
+			hum:MoveTo(pos)
 		end
+	else -- ghoul, gnome: 근접
 		if d <= def.attackRange and now >= rec.nextAttack then
-			startAttack(rec, target, now)
+			startMelee(rec, target, now, nil)
+		elseif d > def.attackRange * 0.85 then
+			moveToward(rec, tr.Position)
+		else
+			hum:MoveTo(pos)
 		end
 	end
 end
 
-function MonsterService.spawnNear(spawnPart: BasePart)
-	local id = spawnPart:GetAttribute("Monster")
-	local radius = spawnPart:GetAttribute("Radius") or 18
-	if type(id) ~= "string" then
-		return
-	end
-	local a = math.random() * math.pi * 2
-	local r = math.sqrt(math.random()) * radius
-	local pos = spawnPart.Position + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
-	return MonsterService.spawn(id, pos, spawnPart)
-end
-
-local function setupSpawns(spawnFolder: Instance)
-	for _, part in spawnFolder:GetChildren() do
-		if part:IsA("BasePart") and part:GetAttribute("Monster") then
-			for _ = 1, part:GetAttribute("Count") or 3 do
-				MonsterService.spawnNear(part)
-			end
-		end
-	end
-end
-
+---------------------------------------------------------------- 정리·시작
 function MonsterService.clearAll()
 	for model, rec in MonsterService.active do
 		rec.dead = true
-		rec.spawnPart = nil
+		if rec.group then
+			rec.group.onWiped = nil
+		end
 		model:Destroy()
 	end
 	table.clear(MonsterService.active)
+	if folder then
+		folder:ClearAllChildren()
+	end
 end
 
 function MonsterService.start()
@@ -522,17 +787,6 @@ function MonsterService.start()
 		folder.Name = "Monsters"
 		folder.Parent = Workspace
 	end
-
-	local spawns = Workspace:FindFirstChild("MonsterSpawns")
-	if spawns then
-		setupSpawns(spawns)
-	end
-	Workspace.ChildAdded:Connect(function(child)
-		if child.Name == "MonsterSpawns" then
-			task.defer(setupSpawns, child)
-		end
-	end)
-
 	task.spawn(function()
 		while true do
 			task.wait(0.1)
