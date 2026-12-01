@@ -1,5 +1,5 @@
 -- 종족 데이터: 원작 종족 5개(용인족 제외), 처음 접속할 때 균등 확률(각 20%)로 뽑는다.
--- 원칙: 어느 종족도 더 강하지 않다. 장점 하나 + 단점 하나로 플레이 스타일만 다르다. (수치는 임시값)
+-- 원칙: 어느 종족도 더 강하지 않다. 장점(pro) 하나 + 단점(con) 하나로 플레이 스타일만 다르다. (수치는 임시값)
 local Races = {}
 
 Races.order = { "Human", "Barbarian", "Beastkin", "Fairy", "Dwarf" }
@@ -9,7 +9,8 @@ Races.list = {
 		name = "인간",
 		weight = 1,
 		trait = "오러",
-		desc = "장점: 치명타가 방어를 일부 무시한다.\n단점: 특화된 능력치가 없다.",
+		pro = "치명타 방어 무시",
+		con = "특화 없음",
 		bonus = { critArmorPen = 0.15 },
 		color = Color3.fromRGB(235, 205, 160),
 	},
@@ -17,7 +18,8 @@ Races.list = {
 		name = "바바리안",
 		weight = 1,
 		trait = "혼령각인",
-		desc = "장점: 최대 체력·근력이 높다.\n단점: 영혼력이 적어 스킬을 자주 못 쓴다.",
+		pro = "체력·근력",
+		con = "영혼력",
 		bonus = { maxHp = 0.10, strength = 0.05, soulPower = -0.10 },
 		color = Color3.fromRGB(205, 85, 60),
 	},
@@ -25,7 +27,8 @@ Races.list = {
 		name = "수인",
 		weight = 1,
 		trait = "야생 감각",
-		desc = "장점: 이동속도가 빠르고 숨은 방을 잘 찾는다.\n단점: 방어력이 낮다.",
+		pro = "이동속도·탐지",
+		con = "방어력",
 		bonus = { moveSpeed = 0.08, detect = 1, defense = -0.08 },
 		color = Color3.fromRGB(190, 140, 80),
 	},
@@ -33,7 +36,8 @@ Races.list = {
 		name = "요정",
 		weight = 1,
 		trait = "정령술",
-		desc = "장점: 속성 피해가 높고 함정·숨은 적을 먼저 본다.\n단점: 최대 체력이 낮다.",
+		pro = "속성 피해·감지",
+		con = "체력",
 		bonus = { elementalDamage = 0.10, detect = 1, maxHp = -0.10 },
 		color = Color3.fromRGB(120, 210, 150),
 	},
@@ -41,7 +45,8 @@ Races.list = {
 		name = "드워프",
 		weight = 1,
 		trait = "강철 골격",
-		desc = "장점: 방어력이 높고 마석을 더 많이 캔다.\n단점: 이동속도가 느리다.",
+		pro = "방어력·마석",
+		con = "이동속도",
 		bonus = { defense = 0.10, manastoneGain = 0.10, moveSpeed = -0.06 },
 		color = Color3.fromRGB(150, 150, 170),
 	},

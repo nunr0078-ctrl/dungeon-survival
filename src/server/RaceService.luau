@@ -157,7 +157,7 @@ function RaceService.start()
 			return
 		end
 		if data.raceRerolls <= 0 then
-			Remotes.Notify:FireClient(player, "남은 종족 뽑기가 없어요. 코드나 종족 변경권으로 얻을 수 있어요.")
+			Remotes.Notify:FireClient(player, "뽑기 없음")
 			return
 		end
 		local newRace = Races.rollExcept(rng, data.race)

@@ -31,7 +31,7 @@ local function processReceipt(receipt)
 	if PlayerData.save(player) == false then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	Remotes.Notify:FireClient(player, product.name .. " 구매 완료!")
+	Remotes.Notify:FireClient(player, product.name .. " +1")
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 

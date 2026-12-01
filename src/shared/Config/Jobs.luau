@@ -8,7 +8,7 @@ Jobs.list = {
 	Warrior = {
 		name = "전사",
 		role = "탱커·근접",
-		desc = "앞에서 맞아 주고 적을 묶는다. 파티의 방패.",
+		desc = "앞에서 버틴다",
 		mainStats = { "근력", "골강도" },
 		color = Color3.fromRGB(210, 80, 70),
 		basic = { name = "검 3연타", hits = { 1.0, 1.0, 1.5 }, range = 7, note = "3타에 짧은 넉백" },
@@ -34,7 +34,7 @@ Jobs.list = {
 	Mage = {
 		name = "마법사",
 		role = "광역·제어",
-		desc = "몸은 약하지만 멀리서 넓게 터뜨리고 묶는다.",
+		desc = "멀리서 넓게",
 		mainStats = { "영혼력", "속성 감응도" },
 		color = Color3.fromRGB(90, 130, 230),
 		basic = { name = "마력탄 3연발", hits = { 0.9, 0.9, 1.3 }, range = 30, note = "약한 유도" },
@@ -60,7 +60,7 @@ Jobs.list = {
 	Archer = {
 		name = "궁수",
 		role = "원거리 단일·견제",
-		desc = "거리를 벌리며 한 놈씩 정확히 끊고, 표식으로 파티 화력을 모은다.",
+		desc = "멀리서 하나씩",
 		mainStats = { "민첩", "시야" },
 		color = Color3.fromRGB(90, 180, 90),
 		basic = { name = "화살 3연사", hits = { 0.9, 0.9, 1.4 }, range = 40, note = "꾹 누르면 차지샷(최대 250%)" },
@@ -86,7 +86,7 @@ Jobs.list = {
 	Rogue = {
 		name = "도적",
 		role = "근접 폭딜·기동·탐색",
-		desc = "등 뒤로 파고들어 한 번에 끝내고, 던전의 숨은 보물을 찾는다.",
+		desc = "뒤에서 한 방",
 		mainStats = { "민첩", "행운", "절삭력" },
 		color = Color3.fromRGB(150, 90, 200),
 		basic = { name = "쌍단검 4연타", hits = { 0.6, 0.6, 0.8, 1.4 }, range = 6, note = "공격 속도 빠름" },

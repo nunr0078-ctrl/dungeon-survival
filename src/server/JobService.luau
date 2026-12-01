@@ -25,7 +25,7 @@ function JobService.start()
 			end
 		end)
 		player:SetAttribute("RaceJustRolled", nil)
-		Remotes.Notify:FireClient(player, Jobs.list[jobId].name .. "(으)로 모험을 시작합니다!")
+		Remotes.Notify:FireClient(player, Jobs.list[jobId].name)
 		PlayerData.save(player)
 	end)
 end

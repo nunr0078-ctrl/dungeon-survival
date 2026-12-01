@@ -35,11 +35,11 @@ function CodeService.start()
 			return
 		end
 		if not reward or (reward.expires and os.time() > reward.expires) then
-			Remotes.Notify:FireClient(player, "없거나 만료된 코드예요.")
+			Remotes.Notify:FireClient(player, "잘못된 코드")
 			return
 		end
 		if data.codes[code] then
-			Remotes.Notify:FireClient(player, "이미 쓴 코드예요.")
+			Remotes.Notify:FireClient(player, "이미 사용함")
 			return
 		end
 		PlayerData.update(player, function(d)
@@ -49,12 +49,12 @@ function CodeService.start()
 		end)
 		local parts = {}
 		if reward.raceRerolls then
-			table.insert(parts, "종족 뽑기 " .. reward.raceRerolls .. "회")
+			table.insert(parts, "뽑기 +" .. reward.raceRerolls)
 		end
 		if reward.gold then
-			table.insert(parts, "골드 " .. reward.gold)
+			table.insert(parts, "골드 +" .. reward.gold)
 		end
-		Remotes.Notify:FireClient(player, "코드 보상: " .. table.concat(parts, ", "))
+		Remotes.Notify:FireClient(player, table.concat(parts, "  "))
 		task.spawn(PlayerData.save, player)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
