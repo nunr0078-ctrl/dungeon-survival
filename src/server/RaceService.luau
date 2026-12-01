@@ -46,13 +46,6 @@ local ACCENTS = {
 				CFrame.new(side * 0.35, 0.75, 0) * CFrame.Angles(0, math.rad(90), 0))
 		end
 	end,
-	Dragonkin = function(folder, head, color)
-		-- 뒤로 휜 뿔 두 개
-		for _, side in { -1, 1 } do
-			addPart(folder, head, { ClassName = "WedgePart", Size = Vector3.new(0.14, 0.55, 0.4), Color = color:Lerp(Color3.new(0, 0, 0), 0.4), Material = Enum.Material.Slate },
-				CFrame.new(side * 0.32, 0.7, 0.15) * CFrame.Angles(math.rad(-30), math.rad(180), 0))
-		end
-	end,
 	Dwarf = function(folder, head, _color)
 		-- 턱수염
 		addPart(folder, head, { Size = Vector3.new(0.8, 0.55, 0.25), Color = Color3.fromRGB(120, 70, 35), Material = Enum.Material.Fabric },
