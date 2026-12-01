@@ -1,0 +1,167 @@
+-- 종족: 첫 접속 때 랜덤 뽑기 + 아바타에 종족 포인트(귀·뿔 등) + 머리 위 이름표
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Races = require(ReplicatedStorage.Shared.Config.Races)
+local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local PlayerData = require(script.Parent.PlayerData)
+
+local RaceService = {}
+local rng = Random.new()
+
+-- 머리 기준 위치에 장식 파츠를 붙인다 (임시 도형, 나중에 블렌더 메시로 교체)
+local function addPart(folder: Instance, head: BasePart, props: { [string]: any }, offset: CFrame)
+	local part = Instance.new(props.ClassName or "Part")
+	props.ClassName = nil
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Massless = true
+	part.Anchored = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in props do
+		(part :: any)[k] = v
+	end
+	part.CFrame = head.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = head
+	weld.Part1 = part
+	weld.Parent = part
+	part.Parent = folder
+end
+
+local ACCENTS = {
+	Fairy = function(folder, head, color)
+		-- 뾰족한 귀 두 개
+		for _, side in { -1, 1 } do
+			addPart(folder, head, { ClassName = "WedgePart", Size = Vector3.new(0.12, 0.5, 0.35), Color = color, Material = Enum.Material.SmoothPlastic },
+				CFrame.new(side * 0.62, 0.15, 0) * CFrame.Angles(0, 0, side * math.rad(-35)))
+		end
+	end,
+	Beastkin = function(folder, head, _color)
+		-- 머리 위 동물 귀 두 개
+		for _, side in { -1, 1 } do
+			addPart(folder, head, { ClassName = "WedgePart", Size = Vector3.new(0.18, 0.45, 0.3), Color = Color3.fromRGB(150, 100, 60), Material = Enum.Material.Fabric },
+				CFrame.new(side * 0.35, 0.75, 0) * CFrame.Angles(0, math.rad(90), 0))
+		end
+	end,
+	Dragonkin = function(folder, head, color)
+		-- 뒤로 휜 뿔 두 개
+		for _, side in { -1, 1 } do
+			addPart(folder, head, { ClassName = "WedgePart", Size = Vector3.new(0.14, 0.55, 0.4), Color = color:Lerp(Color3.new(0, 0, 0), 0.4), Material = Enum.Material.Slate },
+				CFrame.new(side * 0.32, 0.7, 0.15) * CFrame.Angles(math.rad(-30), math.rad(180), 0))
+		end
+	end,
+	Dwarf = function(folder, head, _color)
+		-- 턱수염
+		addPart(folder, head, { Size = Vector3.new(0.8, 0.55, 0.25), Color = Color3.fromRGB(120, 70, 35), Material = Enum.Material.Fabric },
+			CFrame.new(0, -0.55, -0.5))
+	end,
+	Barbarian = function(folder, head, color)
+		-- 붉은 머리띠 (혼령각인 느낌)
+		addPart(folder, head, { Size = Vector3.new(1.25, 0.18, 1.25), Color = color, Material = Enum.Material.Fabric },
+			CFrame.new(0, 0.3, 0))
+	end,
+	Human = function() end,
+}
+
+local function makeNameTag(player: Player, head: BasePart)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "NameTag"
+	gui.Size = UDim2.fromOffset(220, 54)
+	gui.StudsOffset = Vector3.new(0, 2.6, 0)
+	gui.MaxDistance = 80
+	gui.AlwaysOnTop = false
+	gui.Adornee = head
+
+	local top = Instance.new("TextLabel")
+	top.Name = "Top"
+	top.BackgroundTransparency = 1
+	top.Size = UDim2.new(1, 0, 0.55, 0)
+	top.Font = Enum.Font.GothamBold
+	top.TextScaled = true
+	top.TextColor3 = Color3.new(1, 1, 1)
+	top.TextStrokeTransparency = 0.4
+	top.Parent = gui
+
+	local bottom = Instance.new("TextLabel")
+	bottom.Name = "Bottom"
+	bottom.BackgroundTransparency = 1
+	bottom.Position = UDim2.new(0, 0, 0.55, 0)
+	bottom.Size = UDim2.new(1, 0, 0.45, 0)
+	bottom.Font = Enum.Font.GothamMedium
+	bottom.TextScaled = true
+	bottom.TextColor3 = Color3.fromRGB(220, 220, 220)
+	bottom.TextStrokeTransparency = 0.5
+	bottom.Parent = gui
+
+	local function refresh()
+		local race = Races.list[player:GetAttribute("Race") or ""]
+		local job = Jobs.list[player:GetAttribute("Job") or ""]
+		top.Text = (race and ("[" .. race.name .. "] ") or "") .. player.DisplayName
+		top.TextColor3 = race and race.color or Color3.new(1, 1, 1)
+		bottom.Text = string.format("Lv %d%s", player:GetAttribute("Level") or 1, job and (" · " .. job.name) or "")
+	end
+	refresh()
+	for _, attr in { "Race", "Job", "Level" } do
+		player:GetAttributeChangedSignal(attr):Connect(refresh)
+	end
+
+	gui.Parent = head
+end
+
+local function applyAppearance(player: Player, character: Model)
+	local head = character:WaitForChild("Head", 10) :: BasePart?
+	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	if not head or not humanoid then
+		return
+	end
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+
+	local old = character:FindFirstChild("RaceAccents")
+	if old then
+		old:Destroy()
+	end
+	local raceId = player:GetAttribute("Race")
+	local race = Races.list[raceId or ""]
+	if race then
+		local folder = Instance.new("Folder")
+		folder.Name = "RaceAccents"
+		folder.Parent = character
+		ACCENTS[raceId](folder, head, race.color)
+	end
+	if not head:FindFirstChild("NameTag") then
+		makeNameTag(player, head)
+	end
+end
+
+function RaceService.start()
+	PlayerData.onLoaded(function(player: Player, data)
+		if data.race == "" then
+			local rolled = Races.roll(rng)
+			PlayerData.update(player, function(d)
+				d.race = rolled
+			end)
+			-- 이번 접속에서 처음 뽑았다는 표시 (화면에서 뽑기 연출)
+			player:SetAttribute("RaceJustRolled", true)
+		end
+		if player.Character then
+			task.spawn(applyAppearance, player, player.Character)
+		end
+	end)
+
+	local function hook(player: Player)
+		player.CharacterAdded:Connect(function(character)
+			if player:GetAttribute("DataLoaded") then
+				applyAppearance(player, character)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(hook)
+	for _, player in Players:GetPlayers() do
+		hook(player)
+	end
+end
+
+return RaceService
