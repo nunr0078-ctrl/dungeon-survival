@@ -103,6 +103,9 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("EssenceSlots", Progression.essenceSlots(d.level))
 	player:SetAttribute("RaceRerolls", d.raceRerolls)
 	player:SetAttribute("DataSaving", profile.canSave)
+	for i = 1, Progression.SKILL_BAR_SLOTS do -- 스킬 바: 화면이 읽는다
+		player:SetAttribute("Slot" .. i, d.skillBar[i] or "")
+	end
 end
 
 local function load(player: Player)

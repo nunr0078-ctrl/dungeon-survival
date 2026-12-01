@@ -8,6 +8,8 @@ local NAMES = {
 	"RerollRace", -- 클라이언트 → 서버: 종족 다시 뽑기 (무료 횟수/변경권 1회 사용)
 	"RaceRolled", -- 서버 → 클라이언트: 뽑기 결과 (raceId) → 뽑기 연출
 	"RedeemCode", -- 클라이언트 → 서버: 코드 입력 (text)
+	"CombatAction", -- 클라이언트 → 서버: 전투 입력 (kind "basic"/"skill"/"dodge", arg, aimDir, aimPoint)
+	"CombatEvent", -- 서버 → 클라이언트: 전투 이벤트 (쿨타임·피해 숫자·이펙트·대시 등, 표 하나)
 }
 
 local Remotes = {}

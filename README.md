@@ -7,7 +7,7 @@
 
 | 레포 경로 | 스튜디오 위치 | 내용 |
 |---|---|---|
-| `src/shared/Config/Races.luau` | ReplicatedStorage.Shared.Config.Races | 6종족, 뽑기 확률, 고유 능력 |
+| `src/shared/Config/Races.luau` | ReplicatedStorage.Shared.Config.Races | 5종족, 뽑기 확률, 장단점 |
 | `src/shared/Config/Jobs.luau` | ReplicatedStorage.Shared.Config.Jobs | 4직업, 기본 공격, 스킬 풀 8개씩 |
 | `src/shared/Config/Progression.luau` | ReplicatedStorage.Shared.Config.Progression | 최대 레벨·회귀·스킬 포인트·정수 칸 |
 | `src/shared/Remotes.luau` | ReplicatedStorage.Shared.Remotes | RemoteEvent 목록 |
@@ -21,6 +21,14 @@
 | `src/client/Main.client.luau` | StarterPlayerScripts.Client.Main | 클라이언트 시작점 |
 | `src/client/ShoulderCamera.luau` | StarterPlayerScripts.Client.ShoulderCamera | 숄더뷰 카메라 |
 | `src/client/HUD.luau` | StarterPlayerScripts.Client.HUD | 상태 패널, 종족 뽑기 연출, 직업 선택 |
+| `src/shared/Config/Combat.luau` | ReplicatedStorage.Shared.Config.Combat | 전투 수치, 자원 방식 2종(soul / soul_stamina), 스탯 공식 |
+| `src/shared/Config/Monsters.luau` | ReplicatedStorage.Shared.Config.Monsters | 1층 몬스터 4종(고블린·구울·노움·칼날늑대) |
+| `src/server/CombatService.luau` | ServerScriptService.Server.CombatService | 기본 공격·회피·스킬 판정, 자원, 플레이어 피해 |
+| `src/server/Skills.luau` | ServerScriptService.Server.Skills | 스킬 구현 12개 (직업당 Lv 1·3·6) |
+| `src/server/MonsterService.luau` | ServerScriptService.Server.MonsterService | 몬스터 스폰·AI·상태 이상·보상·리스폰 |
+| `src/server/DevCommands.luau` | ServerScriptService.Server.DevCommands | 스튜디오 전용 채팅 명령 |
+| `src/client/CombatClient.luau` | StarterPlayerScripts.Client.CombatClient | 전투 UI·입력·이펙트 |
+| `tools/build_arena.luau` | (한 번 실행) | 1층 테스트 사냥터 (600,0,0) |
 | `tools/build_plaza.luau` | (한 번 실행) | 광장 임시 맵 생성기 |
 
 ## 스튜디오 테스트 메모
@@ -32,5 +40,12 @@
 
 - [x] 뼈대: 데이터 저장, 종족 랜덤 뽑기, 직업 선택, 숄더뷰, 광장 임시 맵
 - [x] 종족 다시 뽑기: 처음 2회 무료 + 코드 + 종족 변경권(상품 id 입력 전까지 준비 중)
-- [ ] 전투 프로토타입: 기본 공격·회피·스킬 바, 1층 몬스터
+- [x] 전투 프로토타입 v0: 기본 공격·회피·스킬 바 6칸·1층 몬스터 4종·테스트 사냥터 (직업당 스킬 3개 구현, 나머지 「준비 중」)
+- [ ] 전투 프로토타입 다음: 나머지 스킬(Lv 10·15·22)·패시브, 전투 자원 방식 결정, 모바일 버튼 배치 점검
 - [ ] 매칭·던전 서버 텔레포트
+
+## 전투 테스트 (스튜디오)
+
+- 채팅 명령: `/loadout [레벨]`(스킬 3랭크+스킬 바, 기본 Lv 22), `/lv N`, `/arena`(사냥터 이동), `/heal`, `/killall`, `/mode soul|soul_stamina`(자원 방식 비교)
+- 조작: 좌클릭 기본 공격(누르고 있으면 연속) · 1~6 스킬 · Q 또는 왼쪽 Ctrl 회피 · 모바일은 오른쪽 버튼
+- 사냥터 방위: 북 고블린 / 동 구울 / 남 노움 / 서 칼날늑대 / 가운데 안전지대
