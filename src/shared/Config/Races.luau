@@ -65,4 +65,27 @@ function Races.roll(rng: Random?): string
 	return Races.order[1]
 end
 
+-- 지금 종족을 뺀 나머지 중에서 뽑는다 (다시 뽑기용: 같은 종족이 또 나오지 않게)
+function Races.rollExcept(rng: Random?, exclude: string): string
+	local total = totalWeight - (Races.list[exclude] and Races.list[exclude].weight or 0)
+	local r = (rng or Random.new()):NextNumber() * total
+	for _, id in Races.order do
+		if id ~= exclude then
+			r -= Races.list[id].weight
+			if r <= 0 then
+				return id
+			end
+		end
+	end
+	for _, id in Races.order do
+		if id ~= exclude then
+			return id
+		end
+	end
+	return Races.order[1]
+end
+
+-- 처음 캐릭터를 만들 때 주는 무료 다시 뽑기 횟수
+Races.FREE_REROLLS = 2
+
 return Races

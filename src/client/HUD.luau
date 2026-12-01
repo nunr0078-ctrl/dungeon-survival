@@ -2,10 +2,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Products = require(ReplicatedStorage.Shared.Config.Products)
 
 local player = Players.LocalPlayer
 local HUD = {}
@@ -156,7 +158,7 @@ function HUD.start(camera)
 		end)
 	end
 
-	local function showRaceReveal()
+	local function showRaceReveal(raceId: string, onDone: () -> ())
 		local box, close = modal("RaceReveal", UDim2.fromOffset(440, 300))
 		label({ Size = UDim2.new(1, 0, 0, 28), Text = "종족 뽑기", Font = Enum.Font.GothamBold, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
 		local nameText = label({ Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 0, 60), Text = "?", Font = Enum.Font.GothamBlack, TextSize = 48, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
@@ -167,7 +169,7 @@ function HUD.start(camera)
 		}, { corner(8) })
 
 		-- 이름이 빠르게 돌다가 멈추는 연출
-		local final = Races.list[player:GetAttribute("Race")]
+		local final = Races.list[raceId]
 		for i = 1, 22 do
 			local id = Races.order[(i % #Races.order) + 1]
 			nameText.Text = Races.list[id].name
@@ -180,13 +182,96 @@ function HUD.start(camera)
 		ok.Visible = true
 		ok.Activated:Wait()
 		close()
-		showJobSelect()
+		onDone()
 	end
+
+	local function afterReveal()
+		if (player:GetAttribute("Job") or "") == "" then
+			showJobSelect()
+		end
+	end
+	Remotes.RaceRolled.OnClientEvent:Connect(function(raceId: string)
+		showRaceReveal(raceId, afterReveal)
+	end)
+
+	-- 종족 창: 지금 종족, 남은 뽑기, 다시 뽑기, 종족 변경권 구매, 코드 입력
+	local function showRacePanel()
+		local box, close = modal("RacePanel", UDim2.fromOffset(420, 330))
+		local race = Races.list[player:GetAttribute("Race") or ""]
+		label({ Size = UDim2.new(1, 0, 0, 28), Text = "종족", Font = Enum.Font.GothamBold, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
+		label({ Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 30), Text = race and (race.name .. " · " .. race.trait) or "?", Font = Enum.Font.GothamBold, TextSize = 20, TextColor3 = race and race.color or Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
+		label({ Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 40), Text = race and race.desc or "", TextSize = 13, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
+		label({ Position = UDim2.fromOffset(0, 112), Size = UDim2.new(1, 0, 0, 20), Text = string.format("남은 뽑기 %d회 · 종족마다 확률 %d%%", player:GetAttribute("RaceRerolls") or 0, math.floor(100 / #Races.order + 0.5)), TextSize = 14, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center, Parent = box })
+
+		local function button(text: string, y: number, color: Color3)
+			return new("TextButton", {
+				Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = color,
+				Text = text, Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.new(1, 1, 1), Parent = box,
+			}, { corner(8) })
+		end
+		local rerollBtn = button("다시 뽑기 (1회 사용)", 140, Color3.fromRGB(110, 80, 190))
+		local ticket = Products.list.RaceTicket
+		local buyBtn = button(ticket.id ~= 0 and (ticket.name .. " 구매") or (ticket.name .. " (준비 중)"), 182, Color3.fromRGB(60, 120, 70))
+		local codeBox = new("TextBox", {
+			Position = UDim2.fromOffset(0, 226), Size = UDim2.new(1, -96, 0, 34), BackgroundColor3 = Color3.fromRGB(45, 42, 55),
+			PlaceholderText = "코드 입력", Text = "", ClearTextOnFocus = false, Font = Enum.Font.GothamMedium, TextSize = 15,
+			TextColor3 = Color3.new(1, 1, 1), Parent = box,
+		}, { corner(8) })
+		local codeBtn = new("TextButton", {
+			Position = UDim2.new(1, -88, 0, 226), Size = UDim2.fromOffset(88, 34), BackgroundColor3 = GOLD,
+			Text = "입력", Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = PANEL, Parent = box,
+		}, { corner(8) })
+		local closeBtn = new("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(120, 30),
+			BackgroundColor3 = Color3.fromRGB(70, 65, 80), Text = "닫기", Font = Enum.Font.GothamBold, TextSize = 14,
+			TextColor3 = Color3.new(1, 1, 1), Parent = box,
+		}, { corner(8) })
+
+		rerollBtn.Activated:Connect(function()
+			if (player:GetAttribute("RaceRerolls") or 0) <= 0 then
+				notify("남은 뽑기가 없어요. 코드나 종족 변경권으로 얻을 수 있어요.")
+				return
+			end
+			close()
+			Remotes.RerollRace:FireServer()
+		end)
+		buyBtn.Activated:Connect(function()
+			if ticket.id == 0 then
+				notify("종족 변경권은 아직 준비 중이에요.")
+				return
+			end
+			MarketplaceService:PromptProductPurchase(player, ticket.id)
+		end)
+		codeBtn.Activated:Connect(function()
+			if codeBox.Text ~= "" then
+				Remotes.RedeemCode:FireServer(codeBox.Text)
+				codeBox.Text = ""
+			end
+		end)
+		closeBtn.Activated:Connect(close)
+		local conn
+		conn = player:GetAttributeChangedSignal("RaceRerolls"):Connect(function()
+			if box.Parent then
+				close()
+				conn:Disconnect()
+				showRacePanel()
+			else
+				conn:Disconnect()
+			end
+		end)
+	end
+
+	-- 상태 패널 아래 「종족」 버튼
+	local raceBtn = new("TextButton", {
+		Position = UDim2.fromOffset(16, 178), Size = UDim2.fromOffset(120, 32), BackgroundColor3 = PANEL, BackgroundTransparency = 0.15,
+		Text = "종족 뽑기", Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = Color3.new(1, 1, 1), Parent = gui,
+	}, { corner(8) })
+	raceBtn.Activated:Connect(showRacePanel)
 
 	-- 데이터가 오면: 방금 뽑은 종족이면 연출, 직업이 없으면 직업 선택
 	local function onReady()
 		if player:GetAttribute("RaceJustRolled") then
-			showRaceReveal()
+			showRaceReveal(player:GetAttribute("Race"), afterReveal)
 		elseif (player:GetAttribute("Job") or "") == "" then
 			showJobSelect()
 		end

@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
+local Races = require(ReplicatedStorage.Shared.Config.Races)
 
 local STORE_NAME = "PlayerData_v1"
 local AUTOSAVE_INTERVAL = 120
@@ -23,6 +24,9 @@ local DEFAULT = {
 	skills = {}, -- [skillId] = rank
 	skillBar = {}, -- [1..6] = skillId 또는 정수 액티브 id
 	essences = {}, -- 흡수한 정수 (최대 3)
+	raceRerolls = Races.FREE_REROLLS, -- 남은 종족 다시 뽑기 (처음 2회 무료, 이후 코드·종족 변경권으로 충전)
+	codes = {}, -- [코드] = 사용한 시각
+	purchases = {}, -- [PurchaseId] = 지급한 시각 (중복 지급 방지)
 	firstJoin = 0,
 }
 
@@ -97,6 +101,7 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("Rebirth", d.rebirth)
 	player:SetAttribute("SkillPoints", Progression.skillPoints(d.level) - spentSkillPoints(d))
 	player:SetAttribute("EssenceSlots", Progression.essenceSlots(d.level))
+	player:SetAttribute("RaceRerolls", d.raceRerolls)
 	player:SetAttribute("DataSaving", profile.canSave)
 end
 
@@ -144,10 +149,11 @@ local function load(player: Player)
 	player:SetAttribute("DataLoaded", true)
 end
 
-function PlayerData.save(player: Player)
+-- 반환값: true = 저장됨, false = 저장 실패, nil = 저장 안 하는 상태(스튜디오 임시 모드 등)
+function PlayerData.save(player: Player): boolean?
 	local profile = profiles[player]
 	if not profile or not profile.canSave or not store then
-		return
+		return nil
 	end
 	local snapshot = deepCopy(profile.data)
 	local ok, err = pcall(function()
@@ -158,6 +164,7 @@ function PlayerData.save(player: Player)
 	if not ok then
 		warn("[PlayerData] 저장 실패:", player.Name, err)
 	end
+	return ok
 end
 
 function PlayerData.get(player: Player)

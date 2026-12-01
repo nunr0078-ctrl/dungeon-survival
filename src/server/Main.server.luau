@@ -6,7 +6,11 @@ require(ReplicatedStorage.Shared.Remotes) -- RemoteEvent 먼저 만든다
 local PlayerData = require(script.Parent.PlayerData)
 local RaceService = require(script.Parent.RaceService)
 local JobService = require(script.Parent.JobService)
+local CodeService = require(script.Parent.CodeService)
+local ProductService = require(script.Parent.ProductService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
+CodeService.start()
+ProductService.start()
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다

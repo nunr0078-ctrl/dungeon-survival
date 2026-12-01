@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 
 local RaceService = {}
@@ -142,6 +143,36 @@ function RaceService.start()
 		if player.Character then
 			task.spawn(applyAppearance, player, player.Character)
 		end
+	end)
+
+	-- 종족 다시 뽑기: 남은 횟수(무료·코드·변경권)를 1 쓰고, 지금 종족을 뺀 나머지에서 뽑는다
+	local lastReroll: { [Player]: number } = {}
+	Remotes.RerollRace.OnServerEvent:Connect(function(player: Player)
+		if os.clock() - (lastReroll[player] or 0) < 1.5 then
+			return
+		end
+		lastReroll[player] = os.clock()
+		local data = PlayerData.get(player)
+		if not data or data.race == "" then
+			return
+		end
+		if data.raceRerolls <= 0 then
+			Remotes.Notify:FireClient(player, "남은 종족 뽑기가 없어요. 코드나 종족 변경권으로 얻을 수 있어요.")
+			return
+		end
+		local newRace = Races.rollExcept(rng, data.race)
+		PlayerData.update(player, function(d)
+			d.raceRerolls -= 1
+			d.race = newRace
+		end)
+		if player.Character then
+			task.spawn(applyAppearance, player, player.Character)
+		end
+		Remotes.RaceRolled:FireClient(player, newRace)
+		task.spawn(PlayerData.save, player)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		lastReroll[player] = nil
 	end)
 
 	local function hook(player: Player)
