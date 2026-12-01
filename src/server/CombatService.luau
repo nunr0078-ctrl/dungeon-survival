@@ -59,6 +59,7 @@ local function getState(player: Player)
 			cds = {}, combo = 0, lastBasic = 0, nextBasic = 0, nextDodge = 0,
 			iframesUntil = 0, drUntil = 0, dr = 0, poisonUntil = 0, smokedUntil = 0,
 			lastHurt = 0, lastStaminaUse = 0, soul = 0, stamina = 0, stats = nil,
+			rootUntil = 0, slowUntil = 0, slowMult = 1, pPoison = nil, nextPoisonTick = 0,
 		}
 		states[player] = st
 	end
@@ -164,6 +165,29 @@ local function regenLoop()
 					if mode.stamina > 0 and now - st.lastStaminaUse >= mode.staminaDelay then
 						st.stamina = math.min(mode.stamina, st.stamina + mode.staminaRegen * dt)
 					end
+					-- 몬스터가 건 상태 이상: 묶임·둔화·중독
+					local speedMult = 1
+					if now < st.rootUntil then
+						speedMult = 0
+					elseif now < st.slowUntil then
+						speedMult = st.slowMult
+					end
+					hum.WalkSpeed = st.stats.moveSpeed * speedMult
+					local pp = st.pPoison
+					if pp then
+						if now >= pp.untilT then
+							st.pPoison = nil
+						elseif now >= st.nextPoisonTick then
+							st.nextPoisonTick = now + 0.5
+							local a = math.max(1, math.floor(pp.dps * 0.5 + 0.5))
+							hum.Health = math.max(0, hum.Health - a)
+							st.lastHurt = now
+							local _, _, root = getChar(player)
+							if root then
+								toPlayer(player, { t = "poisoned", a = a, pos = root.Position + Vector3.new(0, 3, 0) })
+							end
+						end
+					end
 					if now - st.lastHurt > 6 and hum.Health < hum.MaxHealth then
 						hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.015 * dt)
 					end
@@ -258,6 +282,27 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	hum.Health = math.max(0, hum.Health - dmg)
 	st.lastHurt = now
 	toPlayer(player, { t = "hurt", a = dmg, pos = root.Position + Vector3.new(0, 3, 0) })
+end
+
+-- 플레이어 상태 이상: {poison = {dps, dur}, root = 초, slow = {mult, dur}}
+function CombatService.applyPlayerStatus(player: Player, status)
+	local st = getState(player)
+	local now = os.clock()
+	if now < st.iframesUntil then
+		return
+	end
+	if status.poison then
+		local cur = st.pPoison
+		local dps = math.max(status.poison.dps, cur and cur.dps or 0)
+		st.pPoison = { dps = dps, untilT = math.max(now + status.poison.dur, cur and cur.untilT or 0) }
+	end
+	if status.root then
+		st.rootUntil = math.max(st.rootUntil, now + status.root)
+	end
+	if status.slow then
+		st.slowUntil = now + status.slow.dur
+		st.slowMult = status.slow.mult
+	end
 end
 
 ---------------------------------------------------------------- 투사체
@@ -585,6 +630,7 @@ function CombatService.start()
 	Workspace:SetAttribute("ResourceMode", Combat.currentModeName())
 
 	MonsterService.damagePlayer = CombatService.damagePlayer
+	MonsterService.statusPlayer = CombatService.applyPlayerStatus
 	MonsterService.isHidden = function(player: Player)
 		local st = states[player]
 		return st ~= nil and st.smokedUntil > os.clock()

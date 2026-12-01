@@ -10,6 +10,7 @@ local CodeService = require(script.Parent.CodeService)
 local ProductService = require(script.Parent.ProductService)
 local MonsterService = require(script.Parent.MonsterService)
 local CombatService = require(script.Parent.CombatService)
+local Floor1Service = require(script.Parent.Floor1Service)
 local DevCommands = require(script.Parent.DevCommands)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
@@ -18,5 +19,8 @@ CodeService.start()
 ProductService.start()
 MonsterService.start()
 CombatService.start()
+Floor1Service.damagePlayer = CombatService.damagePlayer
+Floor1Service.statusPlayer = CombatService.applyPlayerStatus
 DevCommands.start()
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
+Floor1Service.start() -- 1층 수정동굴: 서버마다 새 지형 (몇 초 걸림)
