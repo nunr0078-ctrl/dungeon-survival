@@ -1,5 +1,5 @@
 -- 개발 전용 채팅 명령 (스튜디오에서만 켜진다. 출시 빌드에서는 동작하지 않음)
---   /loadout [레벨]  직업 스킬 전부 3랭크 + 스킬 바 채우기 (기본 Lv 22)
+--   /loadout [레벨] [랭크]  직업 스킬 12개 전부 배우기(기본 3랭크) + 스킬 바에 액티브 앞 6개 (기본 Lv 34)
 --   /lv 숫자         레벨 설정
 --   /arena           1층 수정동굴 무작위 위치로 입장
 --   /regen [시드]    1층 지형을 새로 만든다
@@ -54,7 +54,9 @@ local function handle(player: Player, message: string)
 		if not data or data.job == "" then
 			return say(player, "먼저 직업을 고르세요", "warn")
 		end
-		local level = tonumber(rest) or (cmd == "loadout" and 22 or data.level)
+		local a1, a2 = rest:match("^(%d+)%s*(%d*)")
+		local level = tonumber(a1) or (if cmd == "loadout" then 34 else data.level)
+		local rank = math.clamp(tonumber(a2) or 3, 1, Progression.SKILL_MAX_RANK)
 		level = math.clamp(math.floor(level), 1, Progression.maxLevel(data.rebirth))
 		PlayerData.update(player, function(d)
 			d.level = level
@@ -63,14 +65,15 @@ local function handle(player: Player, message: string)
 				local slot = 0
 				d.skillBar = {}
 				for _, skill in Jobs.list[d.job].skills do
-					if skill.kind == "active" and skill.unlock <= level and slot < Progression.SKILL_BAR_SLOTS then
-						d.skills[skill.id] = 3
+					d.skills[skill.id] = rank
+					if skill.kind == "active" and slot < Progression.SKILL_BAR_SLOTS then
 						slot += 1
 						d.skillBar[slot] = skill.id
 					end
 				end
 			end
 		end)
+		PlayerData.bumpStats(player)
 		CombatService.refreshStats(player, true)
 		say(player, "Lv " .. level, "reward")
 	elseif cmd == "resetjob" then -- 테스트용: 직업 비우기(교관 전직 확인)

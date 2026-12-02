@@ -68,6 +68,10 @@ local function getState(player: Player)
 			lastHurt = 0, lastStaminaUse = 0, soul = 0, stamina = 0, stats = nil,
 			rootUntil = 0, slowUntil = 0, slowMult = 1, pPoison = nil, nextPoisonTick = 0,
 			sprinting = false, exhaustedUntil = 0, atkBuffUntil = 0, atkBuff = 0, healUntil = 0, healPerSec = 0,
+			-- 직업 스킬 상태: 막기(패링), 반사, 추가 피해 감소(전열 정비·불굴), 배운 패시브 랭크
+			blockUntil = 0, blockStart = 0, blockAwaken = false, reflectUntil = 0, reflect = 0,
+			rallyUntil = 0, rallyDr = 0, unyieldUntil = 0, unyieldAwaken = false, lastStandCd = 0,
+			jobPassives = {},
 		}
 		states[player] = st
 	end
@@ -100,6 +104,15 @@ local function refreshStats(player: Player, fillUp: boolean?)
 	local st = getState(player)
 	local old = st.stats
 	st.stats = StatCalc.derive(d) -- 세부 스탯(종족·레벨·정수·업적·훈련·종족 강화) → 전투 수치
+	-- 배운 직업 패시브 랭크(강철 피부·최후의 저항 등) — 전투 계산에서 바로 읽는다
+	local jp = {}
+	local job = Jobs.list[d.job]
+	for _, s in job and job.skills or {} do
+		if s.kind == "passive" and (d.skills[s.id] or 0) > 0 then
+			jp[s.id] = d.skills[s.id]
+		end
+	end
+	st.jobPassives = jp
 
 	local mode = modeCfg()
 	local staminaMax = if mode.stamina > 0 then st.stats.staminaMax else 0
@@ -313,6 +326,10 @@ local function attackMult(player: Player, st, opts): number
 		if lp and r < lp.below then
 			m *= 1 + lp.atk
 		end
+		local ls = st.jobPassives.W_LastStand -- 전사 패시브 「최후의 저항」
+		if ls and r < 0.3 then
+			m *= 1 + 0.04 * ls
+		end
 	end
 	local ph = stats.passives.packHunt
 	if ph and allyNear(player, ph.range) then
@@ -332,12 +349,19 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if crit then
 		amount *= stats.critDmg
 	end
+	local stun = rec.status.stun
+	if stun and stun.vuln and stun.untilT > os.clock() then -- 방패 강타 각성: 기절한 적이 받는 피해 +
+		amount *= 1 + stun.vuln
+	end
 	local def = rec.def.def
 	if crit then
 		def *= (1 - stats.critArmorPen)
 	end
 	amount *= Combat.MONSTER_DEF_K / (Combat.MONSTER_DEF_K + def)
 	local dealt = MonsterService.damage(rec, amount, player, crit)
+	if dealt and rec.dead and not rec.def.dummy then
+		CombatService.onKill(player, st, rec)
+	end
 	-- 정수 패시브 「썩은 손톱」: 공격 시 확률로 출혈
 	local bleed = stats.passives.bleedOnHit
 	if dealt and bleed and not rec.dead and not rec.def.dummy and math.random() < bleed.chance then
@@ -362,12 +386,37 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
 		return
 	end
+	local jp = st.jobPassives
+	-- 방패 막기: 정면에서 온 공격 −70%, 막기 시작 0.3초 안이면 패링(적 1.5초 기절)
+	if now < st.blockUntil and fromPos and not opts.trap then
+		local toSrc = Vector3.new(fromPos.X - root.Position.X, 0, fromPos.Z - root.Position.Z)
+		local look = flat(root.CFrame.LookVector)
+		if toSrc.Magnitude < 0.1 or look:Dot(toSrc.Unit) > 0.2 then
+			if now - st.blockStart <= 0.3 and opts.source and not opts.source.dead then
+				opts.source.status.stun = { untilT = now + 1.5 }
+				toAll({ t = "burst", pos = root.Position + look * 2, r = 3, color = Color3.fromRGB(255, 230, 140), dur = 0.35 })
+				toPlayer(player, { t = "note", text = "패링!" })
+				if st.blockAwaken then
+					st.cds.W_Block = 0
+					toPlayer(player, { t = "cd", id = "W_Block", dur = 0 })
+				end
+				return
+			end
+			amount *= 0.3
+		end
+	end
+	-- 강철 피부 각성: 5% 확률로 피해 무효
+	if jp.W_IronSkin and jp.W_IronSkin >= 5 and math.random() < 0.05 then
+		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
+		return
+	end
 	local dmg = amount
 	if stats then
 		if opts.magic then
 			dmg *= 1 - stats.magicResPct -- 항마력
 		else
-			dmg *= Combat.PLAYER_DEF_K / (Combat.PLAYER_DEF_K + stats.def) -- 골강도·체중 → 방어력
+			local def = stats.def * (1 + 0.04 * (jp.W_IronSkin or 0)) -- 강철 피부: 방어력 랭크당 +4%
+			dmg *= Combat.PLAYER_DEF_K / (Combat.PLAYER_DEF_K + def) -- 골강도·체중 → 방어력
 			dmg *= 1 - stats.physRes -- 물리 내성
 		end
 		if opts.element then
@@ -380,8 +429,30 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	if now < st.drUntil then
 		dmg *= (1 - st.dr)
 	end
+	if now < st.rallyUntil then -- 전열 정비
+		dmg *= (1 - st.rallyDr)
+	end
+	if now < st.unyieldUntil then -- 불굴의 의지
+		dmg *= 0.7
+	end
+	local ratio = if hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
+	if jp.W_LastStand and ratio < 0.3 then -- 최후의 저항: 체력 30% 이하 받는 피해 랭크당 −3%
+		dmg *= 1 - 0.03 * jp.W_LastStand
+	end
 	dmg = math.max(1, math.floor(dmg + 0.5))
-	hum.Health = math.max(0, hum.Health - dmg)
+	-- 도발의 함성 각성: 받은 피해 일부를 때린 몬스터에게 돌려줌
+	if now < st.reflectUntil and opts.source and not opts.source.dead then
+		MonsterService.damage(opts.source, dmg * st.reflect, player, false)
+	end
+	local floor = if now < st.unyieldUntil and st.unyieldAwaken then 1 else 0 -- 불굴 각성: 체력이 1 아래로 안 떨어짐
+	hum.Health = math.max(math.min(floor, hum.Health), hum.Health - dmg)
+	-- 최후의 저항 각성: 30% 아래로 처음 떨어질 때 15% 회복(60초에 1번)
+	if jp.W_LastStand and jp.W_LastStand >= 5 and ratio >= 0.3 and hum.MaxHealth > 0 and hum.Health / hum.MaxHealth < 0.3
+		and hum.Health > 0 and now >= st.lastStandCd then
+		st.lastStandCd = now + 60
+		hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.15 * st.stats.restoreMult)
+		toPlayer(player, { t = "note", text = "최후의 저항" })
+	end
 	st.lastHurt = now
 	toPlayer(player, { t = "hurt", a = dmg, pos = root.Position + Vector3.new(0, 3, 0) })
 	if hum.Health > 0 and hum.MaxHealth > 0 then
@@ -410,7 +481,7 @@ function CombatService.applyPlayerStatus(player: Player, status)
 		local dps = math.max(inDps, cur and cur.dps or 0)
 		st.pPoison = { dps = dps, untilT = math.max(now + status.poison.dur * keep, cur and cur.untilT or 0) }
 	end
-	if status.root and not (stats and stats.ccImmune) then -- 문턱: 항마력 400 이상 제압 면역
+	if status.root and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 문턱: 항마력 400 이상 제압 면역 / 불굴의 의지
 		st.rootUntil = math.max(st.rootUntil, now + status.root * keep)
 	end
 	if status.slow then
@@ -548,6 +619,47 @@ function api.applyRoot(rec, duration: number)
 	rec.status.root = { untilT = os.clock() + duration }
 end
 
+-- 즉시 회복(수복력 적용)
+function CombatService.heal(player: Player, amount: number)
+	local st = states[player]
+	local _, hum = getChar(player)
+	if not hum or hum.Health <= 0 or amount <= 0 then
+		return
+	end
+	local mult = if st and st.stats then st.stats.restoreMult else 1
+	hum.Health = math.min(hum.MaxHealth, hum.Health + amount * mult)
+end
+api.heal = CombatService.heal
+
+-- 처치했을 때(직업 패시브 각성 등)
+function CombatService.onKill(player: Player, st, rec)
+	local bl = st.jobPassives.W_Bloodlust
+	if bl and bl >= 5 then -- 피의 갈증 각성: 처치 시 체력 3%
+		local _, hum = getChar(player)
+		if hum then
+			CombatService.heal(player, hum.MaxHealth * 0.03)
+		end
+	end
+end
+
+-- 기절(움직임·공격 멈춤). vuln: 기절 중 받는 피해 +
+function api.applyStun(rec, duration: number, vuln: number?)
+	if rec.dead or rec.def.dummy then
+		return
+	end
+	local cur = rec.status.stun
+	local untilT = math.max(os.clock() + duration, cur and cur.untilT or 0)
+	rec.status.stun = { untilT = untilT, vuln = vuln or (cur and cur.vuln) }
+	rec.attacking = false
+	toAll({ t = "burst", pos = rec.root.Position + Vector3.new(0, 3 * rec.def.scale, 0), r = 1.6, color = Color3.fromRGB(255, 225, 120), dur = 0.5 })
+end
+
+api.knockback = function(rec, dir: Vector3, dist: number, duration: number)
+	MonsterService.knockback(rec, dir, dist, duration)
+end
+api.state = getState
+api.toPlayer = toPlayer
+
 -- 지속 회복(초당 perSec, 수복력 적용)
 function api.healOverTime(ctx, perSec: number, duration: number)
 	ctx.st.healUntil = os.clock() + duration
@@ -636,6 +748,10 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		for _, rec in monstersInCone(root.Position, look, job.basic.range, Combat.MELEE_HALF_ANGLE) do
 			local dealt = hitMonster(player, st, rec, mult, nil)
 			if dealt then
+				local bl = st.jobPassives.W_Bloodlust -- 피의 갈증: 준 피해의 랭크당 1% 회복
+				if bl then
+					CombatService.heal(player, dealt * 0.01 * bl)
+				end
 				if jobId == "Warrior" and finisher then
 					MonsterService.knockback(rec, rec.root.Position - root.Position, 5, 0.2)
 				end

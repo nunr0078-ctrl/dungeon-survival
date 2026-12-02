@@ -16,7 +16,7 @@ local MonsterService = {}
 MonsterService.active = {} :: { [Model]: any }
 
 -- 다른 서비스가 연결해 주는 함수들 (서로 require 하면 순환이라서)
-MonsterService.damagePlayer = nil :: ((Player, number, Vector3) -> ())?
+MonsterService.damagePlayer = nil :: ((Player, number, Vector3, any?) -> ())? -- 4번째: { source = rec } (반사·패링용)
 MonsterService.statusPlayer = nil :: ((Player, any) -> ())? -- {poison={dps,dur}, root=초, slow={mult,dur}}
 MonsterService.onDamaged = nil :: ((Player?, any, number, boolean) -> ())?
 MonsterService.isHidden = nil :: ((Player) -> boolean)? -- 연막 등
@@ -564,7 +564,7 @@ local function throwStone(rec, target: Player)
 				local _, r = playerParts(p)
 				if r and (r.Position - pos).Magnitude <= 2.6 then
 					if MonsterService.damagePlayer then
-						MonsterService.damagePlayer(p, def.atk * def.throwMult, pos)
+						MonsterService.damagePlayer(p, def.atk * def.throwMult, pos, { source = rec })
 					end
 					part:Destroy()
 					return
@@ -591,10 +591,14 @@ local function startMelee(rec, target: Player, now: number, onHit: ((Player) -> 
 		if rec.dead then
 			return
 		end
+		if rec.status.stun then -- 준비 중에 기절하면 공격 취소
+			rec.attacking = false
+			return
+		end
 		local _, r = playerParts(target)
 		if r and flatDist(rec.root.Position, r.Position) <= def.attackRange + rec.def.radius + 1 and not inSafe(r.Position) then
 			if MonsterService.damagePlayer then
-				MonsterService.damagePlayer(target, def.atk, rec.root.Position)
+				MonsterService.damagePlayer(target, def.atk, rec.root.Position, { source = rec })
 			end
 			if onHit then
 				onHit(target)
@@ -619,6 +623,10 @@ local function startLunge(rec, target: Player, now: number)
 		if rec.dead then
 			return
 		end
+		if rec.status.stun then
+			rec.attacking = false
+			return
+		end
 		local _, r = playerParts(target)
 		if r then
 			faceTowards(rec, r.Position)
@@ -630,8 +638,8 @@ local function startLunge(rec, target: Player, now: number)
 		task.delay(def.lungeTime, function()
 			if not rec.dead then
 				local _, r2 = playerParts(target)
-				if r2 and flatDist(rec.root.Position, r2.Position) <= def.radius + 4.5 and not inSafe(r2.Position) and MonsterService.damagePlayer then
-					MonsterService.damagePlayer(target, def.atk, rec.root.Position)
+				if r2 and not rec.status.stun and flatDist(rec.root.Position, r2.Position) <= def.radius + 4.5 and not inSafe(r2.Position) and MonsterService.damagePlayer then
+					MonsterService.damagePlayer(target, def.atk, rec.root.Position, { source = rec })
 				end
 				rec.attacking = false
 			end
@@ -650,6 +658,9 @@ local function tickStatus(rec, now: number)
 	end
 	if s.root and s.root.untilT <= now then
 		s.root = nil
+	end
+	if s.stun and s.stun.untilT <= now then
+		s.stun = nil
 	end
 	if now >= rec.nextDot then
 		rec.nextDot = now + 0.5
@@ -729,6 +740,11 @@ local function step(rec, now: number)
 
 	tickStatus(rec, now)
 	if rec.dead then
+		return
+	end
+	if rec.status.stun then -- 기절: 움직이지도 공격하지도 못함
+		hum.WalkSpeed = 0
+		hum:MoveTo(rec.root.Position)
 		return
 	end
 
