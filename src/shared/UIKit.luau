@@ -210,36 +210,67 @@ function UIKit.wash(parent: GuiObject, color: Color3, from: number?, to: number?
 	return f
 end
 
--- 창 페이드: CanvasGroup 하나에 창 내용을 담고, 열 때 투명 → 선명 + 살짝 커짐, 닫을 때 반대로
-UIKit.FADE_IN = TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-UIKit.FADE_OUT = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+-- 창 페이드: 창 안의 글자·판·그림·테두리 투명도를 한꺼번에 살짝 올렸다 내린다 + 아주 살짝 커짐.
+-- (CanvasGroup은 창을 한 장의 그림으로 다시 그려서 글자가 뿌옇게 보여 쓰지 않는다)
+UIKit.FADE_IN = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+UIKit.FADE_OUT = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local FADE_PROPS = {
+	GuiObject = { "BackgroundTransparency" },
+	TextLabel = { "TextTransparency" },
+	TextButton = { "TextTransparency" },
+	TextBox = { "TextTransparency" },
+	ImageLabel = { "ImageTransparency" },
+	ImageButton = { "ImageTransparency" },
+	UIStroke = { "Transparency" },
+}
+local fadeSaved = setmetatable({}, { __mode = "k" }) -- 원래 투명도 기억
+local function fadeTargets(root: Instance)
+	local list = {}
+	for _, d in root:GetDescendants() do
+		for class, props in FADE_PROPS do
+			if d:IsA(class) then
+				for _, prop in props do
+					table.insert(list, { d, prop })
+				end
+			end
+		end
+	end
+	return list
+end
 function UIKit.fadeGroup(props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.GroupTransparency = 1
-	local g = new("CanvasGroup", props)
-	new("UIScale", { Name = "FadeScale", Scale = 0.97, Parent = g })
+	props.BackgroundTransparency = 1
+	local g = new("Frame", props)
+	new("UIScale", { Name = "FadeScale", Scale = 0.985, Parent = g })
 	return g
 end
-function UIKit.fadeIn(g: CanvasGroup)
+-- 창을 다 만든 뒤에 부른다: 지금 투명도를 원래 값으로 기억하고, 투명에서 그 값까지 서서히
+function UIKit.fadeIn(g: GuiObject)
 	local TweenService = game:GetService("TweenService")
-	TweenService:Create(g, UIKit.FADE_IN, { GroupTransparency = 0 }):Play()
+	for _, t in fadeTargets(g) do
+		local inst, prop = t[1], t[2]
+		local saved = fadeSaved[inst] or {}
+		fadeSaved[inst] = saved
+		saved[prop] = inst[prop]
+		inst[prop] = 1
+		TweenService:Create(inst, UIKit.FADE_IN, { [prop] = saved[prop] }):Play()
+	end
 	local s = g:FindFirstChild("FadeScale")
 	if s then
 		TweenService:Create(s, UIKit.FADE_IN, { Scale = 1 }):Play()
 	end
 end
-function UIKit.fadeOut(g: CanvasGroup, onDone: (() -> ())?)
+function UIKit.fadeOut(g: GuiObject, onDone: (() -> ())?)
 	local TweenService = game:GetService("TweenService")
-	local t = TweenService:Create(g, UIKit.FADE_OUT, { GroupTransparency = 1 })
+	for _, t in fadeTargets(g) do
+		TweenService:Create(t[1], UIKit.FADE_OUT, { [t[2]] = 1 }):Play()
+	end
 	local s = g:FindFirstChild("FadeScale")
 	if s then
-		TweenService:Create(s, UIKit.FADE_OUT, { Scale = 0.97 }):Play()
+		TweenService:Create(s, UIKit.FADE_OUT, { Scale = 0.985 }):Play()
 	end
 	if onDone then
-		t.Completed:Once(onDone)
+		task.delay(UIKit.FADE_OUT.Time, onDone)
 	end
-	t:Play()
-	return t
 end
 
 -- 금화 아이콘

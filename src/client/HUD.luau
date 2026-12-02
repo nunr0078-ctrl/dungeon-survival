@@ -423,8 +423,8 @@ function HUD.start(camera)
 
 		-- 여는 연출: 검은 막 덮기 → 방·카메라 준비 → 막 걷기 + 창 페이드 인
 		local room = raceRoom()
-		TweenService:Create(curtain, TweenInfo.new(0.16), { BackgroundTransparency = 0 }):Play()
-		task.wait(0.17)
+		TweenService:Create(curtain, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
+		task.wait(0.13)
 		gui.Enabled = false
 		if combatHud then
 			combatHud.Enabled = false
@@ -436,7 +436,7 @@ function HUD.start(camera)
 		placeDummy(room)
 		setRace(player:GetAttribute("Race") or Races.order[1])
 		refreshCount()
-		TweenService:Create(curtain, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(curtain, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
 		UIKit.fadeIn(group)
 
 		function win.close()
@@ -448,8 +448,8 @@ function HUD.start(camera)
 				c:Disconnect()
 			end
 			UIKit.fadeOut(group)
-			TweenService:Create(curtain, TweenInfo.new(0.18), { BackgroundTransparency = 0 }):Play()
-			task.wait(0.2)
+			TweenService:Create(curtain, TweenInfo.new(0.13), { BackgroundTransparency = 0 }):Play()
+			task.wait(0.15)
 			cam.CameraType = savedType
 			cam.FieldOfView = savedFov
 			camera.setEnabled(true)
@@ -463,7 +463,7 @@ function HUD.start(camera)
 			end
 			camera.popUI()
 			crosshair.Visible = true
-			local t = TweenService:Create(curtain, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+			local t = TweenService:Create(curtain, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
 			t.Completed:Once(function()
 				layer:Destroy()
 			end)
@@ -581,7 +581,7 @@ function HUD.start(camera)
 		{ name = "스탯", key = Enum.KeyCode.C },
 		{ name = "스킬", key = Enum.KeyCode.K },
 		{ name = "정수", key = Enum.KeyCode.J },
-		{ name = "종족", key = Enum.KeyCode.R, open = showRacePanel },
+		{ name = "종족", open = showRacePanel },
 		{ name = "상점", key = Enum.KeyCode.P },
 		{ name = "설정", key = Enum.KeyCode.N },
 	}

@@ -1,5 +1,5 @@
 -- 3인칭 숄더뷰: 카메라를 오른쪽 어깨 위로 옮기고, 캐릭터가 카메라 방향을 바라보게 한다.
--- PC: 마우스를 화면 가운데에 고정 (왼쪽 Alt로 잠깐 풀기). 모바일: 화면 드래그로 회전.
+-- PC: 마우스를 화면 가운데에 고정 (Shift로 고정 ↔ 풀기 전환). 모바일: 화면 드래그로 회전.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -12,7 +12,7 @@ local MIN_ZOOM, MAX_ZOOM = 7, 14
 
 local ShoulderCamera = {}
 local uiLocks = 0 -- 팝업 같은 UI가 마우스를 쓰는 중이면 1 이상
-local altHeld = false
+local aimFree = false -- Shift로 에임 고정을 풀어둔 상태
 local enabled = true
 
 function ShoulderCamera.pushUI()
@@ -24,7 +24,7 @@ function ShoulderCamera.popUI()
 end
 
 function ShoulderCamera.isMouseLocked(): boolean
-	return enabled and uiLocks == 0 and not altHeld and not UserInputService.TouchEnabled
+	return enabled and uiLocks == 0 and not aimFree and not UserInputService.TouchEnabled
 end
 
 function ShoulderCamera.setEnabled(on: boolean)
@@ -46,14 +46,12 @@ function ShoulderCamera.start()
 	end
 	player.CharacterAdded:Connect(onCharacter)
 
-	UserInputService.InputBegan:Connect(function(input)
-		if input.KeyCode == Enum.KeyCode.LeftAlt then
-			altHeld = true
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or UserInputService:GetFocusedTextBox() then
+			return
 		end
-	end)
-	UserInputService.InputEnded:Connect(function(input)
-		if input.KeyCode == Enum.KeyCode.LeftAlt then
-			altHeld = false
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			aimFree = not aimFree
 		end
 	end)
 
