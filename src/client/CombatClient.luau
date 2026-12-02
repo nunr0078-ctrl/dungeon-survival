@@ -14,6 +14,7 @@ local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Dialogue = require(script.Parent.Dialogue)
 
 local player = Players.LocalPlayer
 local CombatClient = {}
@@ -341,7 +342,7 @@ function CombatClient.start()
 	}
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
+		if processed or Dialogue.isOpen() then -- 대화 중엔 숫자키가 선택지용이라 스킬·공격을 막는다
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
