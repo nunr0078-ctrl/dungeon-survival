@@ -15,6 +15,7 @@ local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
+local Toast = require(script.Parent.Toast)
 
 local player = Players.LocalPlayer
 local CombatClient = {}
@@ -195,24 +196,7 @@ function CombatClient.start()
 
 	local hurtFlash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 30, 30), BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, Parent = gui })
 
-	local toast = label({
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(260, 28),
-		BackgroundColor3 = PANEL, BackgroundTransparency = 1, TextTransparency = 1, TextSize = 15, Parent = gui,
-	})
-	corner(8).Parent = toast
-	local toastToken = 0
-	local function say(text: string)
-		toastToken += 1
-		local mine = toastToken
-		toast.Text = text
-		toast.BackgroundTransparency = 0.25
-		toast.TextTransparency = 0
-		task.delay(1.6, function()
-			if toastToken == mine then
-				TweenService:Create(toast, TweenInfo.new(0.3), { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
-			end
-		end)
-	end
+	local say = Toast.show -- 화면 알림(체력바 위에 쌓임)
 
 	---------------------------------------------------------------- 상태
 	local cooldowns: { [string]: { t0: number, dur: number } } = {}
@@ -318,7 +302,7 @@ function CombatClient.start()
 			return
 		end
 		if not Combat.IMPLEMENTED_SKILLS[s.id] then
-			say("준비 중인 스킬")
+			say("준비 중인 스킬", "warn")
 			return
 		end
 		send("skill", i)
@@ -410,9 +394,9 @@ function CombatClient.start()
 		elseif t == "dash" then
 			applyDash(e.dir, e.dist, e.dur)
 		elseif t == "note" then
-			say(e.text)
+			say(e.text, e.kind)
 		elseif t == "reward" then
-			say(string.format("+%d EXP  +%d G", e.exp, e.gold))
+			say(string.format("+%d EXP   +%d G", e.exp, e.gold), "reward")
 		elseif t == "disc" then
 			playDisc(e.pos, e.r, e.color, e.dur)
 		elseif t == "burst" then

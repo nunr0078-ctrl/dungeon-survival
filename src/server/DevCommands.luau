@@ -24,8 +24,8 @@ local Floor1Service = require(script.Parent.Floor1Service)
 
 local DevCommands = {}
 
-local function say(player: Player, text: string)
-	Remotes.Notify:FireClient(player, text)
+local function say(player: Player, text: string, kind: string?)
+	Remotes.Notify:FireClient(player, text, kind)
 end
 
 local function handle(player: Player, message: string)
@@ -38,7 +38,7 @@ local function handle(player: Player, message: string)
 
 	if cmd == "loadout" or cmd == "lv" then
 		if not data or data.job == "" then
-			return say(player, "먼저 직업을 고르세요")
+			return say(player, "먼저 직업을 고르세요", "warn")
 		end
 		local level = tonumber(rest) or (cmd == "loadout" and 22 or data.level)
 		level = math.clamp(math.floor(level), 1, Progression.maxLevel(data.rebirth))
@@ -58,7 +58,7 @@ local function handle(player: Player, message: string)
 			end
 		end)
 		CombatService.refreshStats(player, true)
-		say(player, "Lv " .. level)
+		say(player, "Lv " .. level, "reward")
 	elseif cmd == "arena" then
 		Floor1Service.enter(player)
 	elseif cmd == "regen" then

@@ -35,11 +35,11 @@ function CodeService.start()
 			return
 		end
 		if not reward or (reward.expires and os.time() > reward.expires) then
-			Remotes.Notify:FireClient(player, "잘못된 코드")
+			Remotes.Notify:FireClient(player, "잘못된 코드", "warn")
 			return
 		end
 		if data.codes[code] then
-			Remotes.Notify:FireClient(player, "이미 사용함")
+			Remotes.Notify:FireClient(player, "이미 사용함", "warn")
 			return
 		end
 		PlayerData.update(player, function(d)
@@ -54,7 +54,7 @@ function CodeService.start()
 		if reward.gold then
 			table.insert(parts, "골드 +" .. reward.gold)
 		end
-		Remotes.Notify:FireClient(player, table.concat(parts, "  "))
+		Remotes.Notify:FireClient(player, table.concat(parts, "   "), "reward")
 		task.spawn(PlayerData.save, player)
 	end)
 	Players.PlayerRemoving:Connect(function(player)

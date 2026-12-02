@@ -10,6 +10,7 @@ local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Toast = require(script.Parent.Toast)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 
 local player = Players.LocalPlayer
@@ -126,23 +127,8 @@ function HUD.start(camera)
 	player.AttributeChanged:Connect(refresh)
 	refresh()
 
-	-- 알림 토스트
-	local toastGui = new("ScreenGui", { Name = "Toast", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50, Parent = player:WaitForChild("PlayerGui") }) -- 창이 열려도 보이게 맨 위
-	local toast = text({
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(260, 36),
-		BackgroundColor3 = PANEL, BackgroundTransparency = 1, TextTransparency = 1, TextSize = 16, Parent = toastGui,
-	})
-	corner(10).Parent = toast
-	local function notify(msg: string)
-		toast.Text = msg
-		toast.BackgroundTransparency = 0.2
-		toast.TextTransparency = 0
-		task.delay(2, function()
-			if toast.Text == msg then
-				TweenService:Create(toast, TweenInfo.new(0.4), { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
-			end
-		end)
-	end
+	-- 알림 토스트 (Toast 모듈: 체력바 위에 쌓이며 밀려 올라감)
+	local notify = Toast.show
 	Remotes.Notify.OnClientEvent:Connect(notify)
 
 	-- 모달 틀 (닫기 X는 선택)
@@ -512,7 +498,7 @@ function HUD.start(camera)
 				return
 			end
 			if (player:GetAttribute("RaceRerolls") or 0) <= 0 then
-				notify("뽑기 없음")
+				notify("뽑기 없음", "warn")
 				return
 			end
 			setBusy(true)

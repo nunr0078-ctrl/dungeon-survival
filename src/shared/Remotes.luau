@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService")
 
 local NAMES = {
 	"ChooseJob", -- 클라이언트 → 서버: 직업 선택 (jobId)
-	"Notify", -- 서버 → 클라이언트: 화면 알림 (text)
+	"Notify", -- 서버 → 클라이언트: 화면 알림 (text, kind?: "info"|"reward"|"warn")
 	"RerollRace", -- 클라이언트 → 서버: 종족 다시 뽑기 (무료 횟수/변경권 1회 사용)
 	"RaceRolled", -- 서버 → 클라이언트: 뽑기 결과 (raceId) → 뽑기 연출
 	"RedeemCode", -- 클라이언트 → 서버: 코드 입력 (text)

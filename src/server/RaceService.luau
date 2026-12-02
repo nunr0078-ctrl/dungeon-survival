@@ -158,7 +158,7 @@ function RaceService.start()
 			return
 		end
 		if data.raceRerolls <= 0 then
-			Remotes.Notify:FireClient(player, "뽑기 없음")
+			Remotes.Notify:FireClient(player, "뽑기 없음", "warn")
 			return
 		end
 		local newRace = Races.rollExcept(rng, data.race)
