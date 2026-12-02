@@ -9,6 +9,7 @@ local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
+local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
@@ -137,47 +138,41 @@ end
 function CombatClient.start()
 	local gui = new("ScreenGui", { Name = "CombatHUD", ResetOnSpawn = false, IgnoreGuiInset = true, Parent = player:WaitForChild("PlayerGui") })
 
-	-- 바(체력·영혼력·기력): 화면 아래 가운데
+	-- 바(체력·영혼력·기력) + 스킬 바: 화면 아래 가운데 (UIKit 돌판 스타일)
+	local K = UIKit.C
+	local SLOT_SIZE, SLOT_GAP = 66, 10
+	local width = SLOTS * SLOT_SIZE + (SLOTS - 1) * SLOT_GAP
 	local bottom = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(6 * 58, 130),
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(width, 76 + 14 + SLOT_SIZE),
 		BackgroundTransparency = 1, Parent = gui,
 	})
+	local hpBar = UIKit.bar({ Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 24), Color = K.HP, TextSize = 16, Parent = bottom })
+	local soulBar = UIKit.bar({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 19), Color = K.SOUL, TextSize = 14, Parent = bottom })
+	local stBar = UIKit.bar({ Position = UDim2.fromOffset(0, 55), Size = UDim2.new(1, 0, 0, 19), Color = K.STAMINA, TextSize = 14, Parent = bottom })
 
-	local function bar(y: number, h: number, color: Color3)
-		local back = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = Color3.fromRGB(30, 27, 38), BorderSizePixel = 0, Parent = bottom }, { corner(4) })
-		local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BorderSizePixel = 0, Parent = back }, { corner(4) })
-		local txt = label({ Size = UDim2.fromScale(1, 1), TextSize = math.max(h - 4, 9), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.6, Parent = back })
-		return back, fill, txt
-	end
-	local hpBack, hpFill, hpText = bar(0, 18, HP_COLOR)
-	local soulBack, soulFill, soulText = bar(22, 12, SOUL_COLOR)
-	local stBack, stFill = bar(38, 8, STAMINA_COLOR)
-
-	-- 스킬 바 6칸
-	local row = new("Frame", { Position = UDim2.fromOffset(0, 52), Size = UDim2.fromOffset(6 * 58, 56), BackgroundTransparency = 1, Parent = bottom })
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), Parent = row })
+	-- 스킬 바 6칸: 번호(왼쪽 위) · 영혼력 소모(오른쪽 위) · 이름(아래), 쿨타임이면 칸 전체가 어두워지고 남은 시간이 가운데
+	local row = new("Frame", { Position = UDim2.fromOffset(0, 76 + 14), Size = UDim2.new(1, 0, 0, SLOT_SIZE), BackgroundTransparency = 1, Parent = bottom })
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, SLOT_GAP), Parent = row })
 	local slots = {}
 	for i = 1, SLOTS do
-		local frame = new("Frame", { Size = UDim2.fromOffset(54, 54), BackgroundColor3 = CARD, BorderSizePixel = 0, LayoutOrder = i, Parent = row }, { corner(8), new("UIStroke", { Color = Color3.fromRGB(80, 75, 100), Thickness = 1 }) })
-		local nameLbl = label({ Size = UDim2.new(1, -4, 0, 28), Position = UDim2.fromOffset(2, 12), TextSize = 12, TextWrapped = true, Parent = frame })
-		label({ Size = UDim2.fromOffset(14, 12), Position = UDim2.fromOffset(4, 1), Text = tostring(i), TextSize = 11, TextColor3 = Color3.fromRGB(200, 195, 215), TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-		local costLbl = label({ Size = UDim2.fromOffset(30, 12), Position = UDim2.new(1, -32, 1, -13), TextSize = 11, TextColor3 = SOUL_COLOR, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
-		local cdOverlay = new("Frame", { Size = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = frame }, { corner(8) })
-		local cdText = label({ Size = UDim2.fromScale(1, 1), TextSize = 16, Parent = frame })
-		local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Parent = frame })
+		local frame = UIKit.panel({ small = true, Size = UDim2.fromOffset(SLOT_SIZE, SLOT_SIZE), LayoutOrder = i, Parent = row })
+		label({ Position = UDim2.fromOffset(7, 4), Size = UDim2.fromOffset(16, 16), Text = tostring(i), TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
+		local costLbl = label({ Position = UDim2.new(1, -36, 0, 4), Size = UDim2.fromOffset(30, 16), TextSize = 13, TextColor3 = K.GEM, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
+		local nameLbl = label({ Position = UDim2.new(0, 3, 1, -28), Size = UDim2.new(1, -6, 0, 22), TextSize = 15, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
+		local cdOverlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, ZIndex = 4, Parent = frame })
+		local cdText = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 30), TextSize = 24, FontFace = UIKit.FontHeavy, ZIndex = 5, Parent = frame })
+		local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Parent = frame })
 		slots[i] = { frame = frame, name = nameLbl, cost = costLbl, overlay = cdOverlay, cdText = cdText, btn = btn, id = "" }
 	end
 
-	-- 오른쪽 아래 버튼: 기본 공격(크게), 회피
-	local attackBtn = new("TextButton", {
-		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -150, 1, -26), Size = UDim2.fromOffset(84, 84),
-		BackgroundColor3 = Color3.fromRGB(200, 80, 70), Text = "공격", TextSize = 20, FontFace = UITheme.Bold, TextColor3 = Color3.new(1, 1, 1), Parent = gui,
-	}, { corner(42) })
-	local dodgeBtn = new("TextButton", {
-		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -250, 1, -26), Size = UDim2.fromOffset(58, 58),
-		BackgroundColor3 = Color3.fromRGB(70, 110, 170), Text = "회피", TextSize = 16, FontFace = UITheme.Bold, TextColor3 = Color3.new(1, 1, 1), Parent = gui,
-	}, { corner(29) })
-	local dodgeCd = new("Frame", { Size = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = dodgeBtn }, { corner(29) })
+	-- 오른쪽 아래 버튼: 기본 공격(큰 판), 회피(작은 칸)
+	local attackFrame, attackBtn = UIKit.button({
+		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -150, 1, -26), Size = UDim2.fromOffset(88, 88), Text = "공격", TextSize = 24, Parent = gui,
+	})
+	local dodgeFrame, dodgeBtn = UIKit.button({
+		small = true, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -256, 1, -26), Size = UDim2.fromOffset(64, 64), Text = "회피", TextSize = 18, TextColor3 = K.TEXT, Parent = gui,
+	})
+	local dodgeCd = new("Frame", { Size = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 4, Parent = dodgeFrame })
 
 	local hurtFlash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 30, 30), BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, Parent = gui })
 
@@ -220,15 +215,14 @@ function CombatClient.start()
 		local char = player.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		local hp, maxHp = hum and hum.Health or 0, hum and hum.MaxHealth or 1
-		hpFill.Size = UDim2.fromScale(math.clamp(hp / math.max(maxHp, 1), 0, 1), 1)
-		hpText.Text = string.format("%d / %d", math.ceil(hp), math.ceil(maxHp))
+		hpBar.set(hp / math.max(maxHp, 1), string.format("%d / %d", math.ceil(hp), math.ceil(maxHp)))
 		local soul, soulMax = player:GetAttribute("Soul") or 0, player:GetAttribute("SoulMax") or 1
-		soulFill.Size = UDim2.fromScale(math.clamp(soul / math.max(soulMax, 1), 0, 1), 1)
-		soulText.Text = string.format("%d / %d", soul, soulMax)
+		soulBar.set(soul / math.max(soulMax, 1), string.format("영혼력 %d", soul))
 		local stMax = player:GetAttribute("StaminaMax") or 0
-		stBack.Visible = stMax > 0
+		stBar.frame.Visible = stMax > 0
 		if stMax > 0 then
-			stFill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("Stamina") or 0) / stMax, 0, 1), 1)
+			local st = player:GetAttribute("Stamina") or 0
+			stBar.set(st / stMax, string.format("기력 %d", math.floor(st)))
 		end
 	end
 
@@ -244,11 +238,11 @@ function CombatClient.start()
 				s.cost.Text = tostring(skill.cost)
 				local usable = level >= skill.unlock and Combat.IMPLEMENTED_SKILLS[skill.id]
 				s.name.TextTransparency = usable and 0 or 0.6
-				s.frame.BackgroundColor3 = if usable and soul >= skill.cost then CARD else Color3.fromRGB(28, 26, 34)
+				s.frame.BackgroundColor3 = if usable and soul >= skill.cost then UIKit.C.SLOT else UIKit.C.WELL
 			else
 				s.name.Text = ""
 				s.cost.Text = ""
-				s.frame.BackgroundColor3 = Color3.fromRGB(28, 26, 34)
+				s.frame.BackgroundColor3 = UIKit.C.WELL
 			end
 		end
 	end
@@ -260,10 +254,10 @@ function CombatClient.start()
 			local cd = cooldowns[s.id]
 			if cd and now - cd.t0 < cd.dur then
 				local left = cd.dur - (now - cd.t0)
-				s.overlay.Size = UDim2.fromScale(1, left / cd.dur)
+				s.overlay.Visible = true
 				s.cdText.Text = if left >= 1 then tostring(math.ceil(left)) else string.format("%.1f", left)
 			else
-				s.overlay.Size = UDim2.fromScale(1, 0)
+				s.overlay.Visible = false
 				s.cdText.Text = ""
 			end
 		end
@@ -407,10 +401,6 @@ function CombatClient.start()
 	player.AttributeChanged:Connect(function()
 		refreshBars()
 		refreshSlots()
-		local job = jobData()
-		if job then
-			attackBtn.BackgroundColor3 = job.color
-		end
 	end)
 	RunService.RenderStepped:Connect(function()
 		refreshBars()

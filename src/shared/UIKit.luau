@@ -1,0 +1,156 @@
+-- 게임 UI 공용 부품 (12-02 확정 스타일: 묵직한 돌판 + 금빛 안쪽선 + 금속 모서리 장식)
+-- 새 창(상점·장비·메뉴·스탯 등)도 반드시 여기 부품으로 만든다.
+--   큰 판(창·중요 버튼·정보 카드)  : panel{...}           → 모서리 장식 있음
+--   작은 칸(스킬 칸·보조 버튼·목록) : panel{small = true} → 장식 없음
+--   막대: 눈금 10칸, 숫자는 막대 안에 / 재화: 금화·보석 아이콘 + 큰 숫자
+local UITheme = require(script.Parent.Config.UITheme)
+
+local UIKit = {}
+
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+
+UIKit.C = {
+	TEXT = rgb(232, 226, 212), -- 기본 글자
+	DIM = rgb(160, 154, 142), -- 보조 글자·이름표
+	GOLD = rgb(214, 180, 108), -- 강조(레벨·주 버튼·등급)
+	GOOD = rgb(150, 200, 120), -- + 수치
+	BAD = rgb(226, 104, 92), -- − 수치·경고
+	PANEL = rgb(24, 23, 25), -- 큰 판 바탕
+	SLOT = rgb(32, 31, 33), -- 작은 칸 바탕
+	WELL = rgb(14, 13, 15), -- 판 안의 움푹한 칸
+	EDGE = rgb(10, 10, 11), -- 두꺼운 바깥 테두리
+	INNER = rgb(92, 80, 56), -- 금빛 안쪽선
+	BRACKET = rgb(178, 150, 96), -- 모서리 장식
+	HP = rgb(168, 50, 44),
+	SOUL = rgb(118, 92, 196),
+	STAMINA = rgb(196, 168, 84),
+	EXP = rgb(232, 228, 218),
+	COIN = rgb(226, 184, 84),
+	COIN_DARK = rgb(140, 104, 40),
+	GEM = rgb(170, 136, 246),
+	GEM_DARK = rgb(96, 70, 170),
+	GEM_SHINE = rgb(214, 198, 255),
+}
+local C = UIKit.C
+
+UIKit.Font = UITheme.Bold
+UIKit.FontHeavy = UITheme.Heavy
+
+function UIKit.new(className: string, props: { [string]: any }, children: { Instance }?)
+	local inst = Instance.new(className)
+	for k, v in props do
+		if k ~= "Parent" then
+			(inst :: any)[k] = v
+		end
+	end
+	for _, c in children or {} do
+		c.Parent = inst
+	end
+	if props.Parent then
+		inst.Parent = props.Parent
+	end
+	return inst
+end
+local new = UIKit.new
+
+-- 글자. 기본: 투명 배경, Merriweather Bold, 밝은 글자색
+function UIKit.text(props)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.FontFace = props.FontFace or UITheme.Bold
+	props.TextColor3 = props.TextColor3 or C.TEXT
+	return new("TextLabel", props)
+end
+
+-- 글자 테두리(밝은 막대 위 글자용)
+function UIKit.outline(label: TextLabel)
+	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.3, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = label })
+	return label
+end
+
+local function brackets(frame: GuiObject, len: number, th: number)
+	for _, c in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } } do
+		local ox = if c[1] == 0 then -5 else 5
+		local oy = if c[2] == 0 then -5 else 5
+		for _, size in { UDim2.fromOffset(len, th), UDim2.fromOffset(th, len) } do
+			new("Frame", {
+				Name = "Bracket", AnchorPoint = Vector2.new(c[1], c[2]), Position = UDim2.new(c[1], ox, c[2], oy), Size = size,
+				BackgroundColor3 = C.BRACKET, BorderSizePixel = 0, ZIndex = frame.ZIndex + 5, Parent = frame,
+			})
+		end
+	end
+end
+
+-- 돌판. props: Position, Size, AnchorPoint, Parent, small, ZIndex, Name 등 Frame 속성
+function UIKit.panel(props)
+	local small = props.small
+	props.small = nil
+	props.BackgroundColor3 = props.BackgroundColor3 or (if small then C.SLOT else C.PANEL)
+	props.BackgroundTransparency = props.BackgroundTransparency or 0.04
+	props.BorderSizePixel = 0
+	local f = new("Frame", props)
+	new("UICorner", { CornerRadius = UDim.new(0, 2), Parent = f })
+	new("UIStroke", { Color = C.EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
+	local inner = new("Frame", { Name = "Inner", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, ZIndex = f.ZIndex, Parent = f })
+	new("UIStroke", { Color = C.INNER, Thickness = 1, Parent = inner })
+	if not small then
+		brackets(f, 14, 3)
+	end
+	return f
+end
+
+-- 판 모양 버튼. props: panel 속성 + Text, TextSize, TextColor3, small
+function UIKit.button(props)
+	local text, size, color, small = props.Text, props.TextSize, props.TextColor3, props.small
+	props.Text, props.TextSize, props.TextColor3 = nil, nil, nil
+	local f = UIKit.panel(props)
+	local btn = new("TextButton", {
+		Name = "Button", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = text or "", TextSize = size or 20,
+		FontFace = UITheme.Bold, TextColor3 = color or (if small then C.DIM else C.GOLD), ZIndex = f.ZIndex + 2, Parent = f,
+	})
+	return f, btn
+end
+
+-- 눈금 막대. 반환: { frame, set(frac, text) }
+function UIKit.bar(props: { Position: UDim2, Size: UDim2, Color: Color3, TextSize: number?, Parent: Instance, ZIndex: number? })
+	local z = props.ZIndex or 1
+	local back = new("Frame", { Position = props.Position, Size = props.Size, BackgroundColor3 = C.WELL, BorderSizePixel = 0, ZIndex = z, Parent = props.Parent })
+	new("UIStroke", { Color = C.EDGE, Thickness = 2, Parent = back })
+	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = props.Color, BorderSizePixel = 0, ZIndex = z, Parent = back })
+	for i = 1, 9 do
+		new("Frame", { Position = UDim2.new(i / 10, 0, 0, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = C.EDGE, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = z + 1, Parent = back })
+	end
+	local label = UIKit.outline(UIKit.text({ Size = UDim2.fromScale(1, 1), TextSize = props.TextSize or 14, Text = "", ZIndex = z + 2, Parent = back }))
+	return {
+		frame = back,
+		fill = fill,
+		label = label,
+		set = function(frac: number, text: string?)
+			fill.Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1)
+			label.Text = text or ""
+		end,
+	}
+end
+
+-- 금화 아이콘
+function UIKit.coin(parent: Instance, pos: UDim2, s: number)
+	local c = new("Frame", { Name = "Coin", Position = pos, Size = UDim2.fromOffset(s, s), BackgroundColor3 = C.COIN, BorderSizePixel = 0, Parent = parent })
+	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = c })
+	new("UIStroke", { Color = C.COIN_DARK, Thickness = 2, Parent = c })
+	local inner = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Parent = c })
+	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = inner })
+	new("UIStroke", { Color = C.COIN_DARK, Thickness = 1.5, Parent = inner })
+	return c
+end
+
+-- 마석 아이콘
+function UIKit.gem(parent: Instance, pos: UDim2, s: number)
+	local h = new("Frame", { Name = "Gem", Position = pos, Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Parent = parent })
+	local d = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72), Rotation = 45, BackgroundColor3 = C.GEM, BorderSizePixel = 0, Parent = h })
+	new("UIStroke", { Color = C.GEM_DARK, Thickness = 2, Parent = d })
+	new("Frame", { Size = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C.GEM_SHINE, BorderSizePixel = 0, Parent = d })
+	return h
+end
+
+return UIKit

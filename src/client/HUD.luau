@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
+local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -55,14 +56,6 @@ local function button(props)
 	return new("TextButton", props, { corner(8) })
 end
 
--- 작은 아이콘: 골드 = 동그라미, 마석 = 마름모
-local function coinIcon(parent, pos)
-	return new("Frame", { Position = pos, Size = UDim2.fromOffset(12, 12), BackgroundColor3 = GOLD, Parent = parent }, { corner(6) })
-end
-local function stoneIcon(parent, pos)
-	return new("Frame", { Position = pos, Size = UDim2.fromOffset(10, 10), Rotation = 45, BackgroundColor3 = STONE, Parent = parent })
-end
-
 -- 「+ 장점  − 단점」 한 줄
 local function proCon(race)
 	return string.format('<font color="#78DC8C">+ %s</font>\n<font color="#F06E64">− %s</font>', race.pro, race.con)
@@ -76,31 +69,44 @@ function HUD.start(camera)
 		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, Parent = gui,
 	}, { corner(3) })
 
-	-- 상태 패널: 종족·직업 / 레벨+경험치 / 골드·마석
-	local panel = new("Frame", {
-		Position = UDim2.fromOffset(16, 60), Size = UDim2.fromOffset(220, 78), BackgroundColor3 = PANEL, BackgroundTransparency = 0.25, Parent = gui,
-	}, { corner(10), new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 8) }) })
-	local title = text({ Size = UDim2.new(1, 0, 0, 20), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
-	local levelText = text({ Position = UDim2.fromOffset(0, 24), Size = UDim2.fromOffset(44, 16), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
-	local expBack = new("Frame", { Position = UDim2.new(0, 48, 0, 29), Size = UDim2.new(1, -48, 0, 6), BackgroundColor3 = Color3.fromRGB(60, 55, 70), Parent = panel }, { corner(3) })
-	local expFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(120, 200, 255), Parent = expBack }, { corner(3) })
-	coinIcon(panel, UDim2.fromOffset(0, 48))
-	local goldText = text({ Position = UDim2.fromOffset(18, 44), Size = UDim2.fromOffset(70, 20), TextSize = 14, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
-	stoneIcon(panel, UDim2.fromOffset(96, 49))
-	local stoneText = text({ Position = UDim2.fromOffset(114, 44), Size = UDim2.fromOffset(70, 20), TextSize = 14, TextColor3 = STONE, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	-- 상태 패널(왼쪽 위): 큰 레벨 칸 · 종족·직업 · 경험치 막대
+	local K = UIKit.C
+	local panel = UIKit.panel({ Name = "Status", Position = UDim2.fromOffset(18, 62), Size = UDim2.fromOffset(300, 92), Parent = gui })
+	local lvBox = new("Frame", { Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = K.WELL, BorderSizePixel = 0, Parent = panel })
+	new("UIStroke", { Color = K.INNER, Thickness = 1, Parent = lvBox })
+	UIKit.text({ Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 14), Text = "LV", TextSize = 12, TextColor3 = K.DIM, Parent = lvBox })
+	local levelText = UIKit.text({ Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 38), TextSize = 32, FontFace = UIKit.FontHeavy, TextColor3 = K.GOLD, Parent = lvBox })
+	local title = UIKit.text({ Position = UDim2.fromOffset(86, 14), Size = UDim2.new(1, -98, 0, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = panel })
+	local expBack = new("Frame", { Position = UDim2.new(0, 12, 1, -13), Size = UDim2.new(1, -24, 0, 4), BackgroundColor3 = Color3.fromRGB(40, 38, 42), BorderSizePixel = 0, Parent = panel })
+	local expFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = K.EXP, BorderSizePixel = 0, Parent = expBack })
 	local noSave = new("Frame", { -- 스튜디오에서 저장이 꺼져 있을 때만 보이는 빨간 점
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -2), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = BAD, Visible = false, Parent = panel,
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = K.BAD, Visible = false, ZIndex = 10, Parent = panel,
 	}, { corner(4) })
+
+	-- 재화(오른쪽 위): 금화·마석 칸
+	local function wallet(y: number, icon, color: Color3)
+		local f = UIKit.panel({ small = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, y), Size = UDim2.fromOffset(170, 40), Parent = gui })
+		icon(f, UDim2.fromOffset(10, 9), 22)
+		return UIKit.text({ Position = UDim2.fromOffset(40, 6), Size = UDim2.new(1, -52, 0, 28), TextSize = 22, FontFace = UIKit.FontHeavy, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
+	end
+	local goldText = wallet(62, UIKit.coin, K.COIN)
+	local stoneText = wallet(110, UIKit.gem, K.GEM)
+
+	local function comma(n: number): string
+		local s = tostring(math.floor(n))
+		local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+		return (out:gsub("^,", ""))
+	end
 
 	local function refresh()
 		local race = Races.list[player:GetAttribute("Race") or ""]
 		local job = Jobs.list[player:GetAttribute("Job") or ""]
 		title.Text = (race and race.name or "?") .. (job and ("  ·  " .. job.name) or "")
-		title.TextColor3 = race and race.color or Color3.new(1, 1, 1)
-		levelText.Text = "Lv " .. (player:GetAttribute("Level") or 1)
+		title.TextColor3 = race and race.color or K.TEXT
+		levelText.Text = tostring(player:GetAttribute("Level") or 1)
 		expFill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("Exp") or 0) / (player:GetAttribute("ExpNext") or 1), 0, 1), 1)
-		goldText.Text = tostring(player:GetAttribute("Gold") or 0)
-		stoneText.Text = tostring(player:GetAttribute("Manastone") or 0)
+		goldText.Text = comma(player:GetAttribute("Gold") or 0)
+		stoneText.Text = comma(player:GetAttribute("Manastone") or 0)
 		noSave.Visible = player:GetAttribute("DataSaving") == false
 	end
 	player.AttributeChanged:Connect(refresh)
@@ -275,8 +281,8 @@ function HUD.start(camera)
 		end)
 	end
 
-	button({ Position = UDim2.fromOffset(16, 144), Size = UDim2.fromOffset(64, 28), BackgroundColor3 = PANEL, BackgroundTransparency = 0.15,
-		Text = "종족", TextSize = 13, Parent = gui }).Activated:Connect(showRacePanel)
+	local _, raceBtn = UIKit.button({ small = true, Position = UDim2.fromOffset(18, 166), Size = UDim2.fromOffset(78, 34), Text = "종족", TextSize = 16, Parent = gui })
+	raceBtn.Activated:Connect(showRacePanel)
 
 	-- 데이터가 오면: 방금 뽑은 종족이면 연출, 직업이 없으면 직업 선택
 	local function onReady()

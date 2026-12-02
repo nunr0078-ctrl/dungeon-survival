@@ -7,8 +7,8 @@ local Combat = {}
 -- 전투 자원 방식 (미정 → 프로토타입에서 비교)
 --   soul         : 영혼력 단독. 스킬만 영혼력을 쓰고, 회피는 쿨타임만 있다.
 --   soul_stamina : 영혼력 + 기력. 회피·기본 공격이 기력을 쓰고, 영혼력은 천천히 찬다.
--- 실행 중에는 Workspace 속성 "ResourceMode"가 우선한다 (스튜디오 채팅 /mode 로 바꿈).
-Combat.DEFAULT_MODE = "soul"
+-- 12-02 혼합 방식으로 확정. 실행 중에는 Workspace 속성 "ResourceMode"가 우선한다 (스튜디오 채팅 /mode 로 바꿈).
+Combat.DEFAULT_MODE = "soul_stamina" -- 12-02 확정: 영혼력+기력 혼합
 Combat.MODES = {
 	soul = {
 		label = "영혼력 단독",
