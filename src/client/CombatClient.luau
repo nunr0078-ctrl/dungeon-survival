@@ -173,6 +173,24 @@ function CombatClient.start()
 		small = true, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -256, 1, -26), Size = UDim2.fromOffset(64, 64), Text = "회피", TextSize = 18, TextColor3 = K.TEXT, Parent = gui,
 	})
 	local dodgeCd = new("Frame", { Size = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 4, Parent = dodgeFrame })
+	-- 공격·회피 버튼은 터치(폰·태블릿)용. PC는 마우스 왼쪽 = 공격, Q·Ctrl = 회피라서 숨김
+	local function touchMode(): boolean
+		local t = UserInputService:GetLastInputType()
+		if t == Enum.UserInputType.Touch then
+			return true
+		end
+		if t == Enum.UserInputType.Keyboard or t.Name:find("Mouse") then
+			return false
+		end
+		return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	end
+	local function refreshTouchButtons()
+		local on = touchMode()
+		attackFrame.Visible = on
+		dodgeFrame.Visible = on
+	end
+	refreshTouchButtons()
+	UserInputService.LastInputTypeChanged:Connect(refreshTouchButtons)
 
 	local hurtFlash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 30, 30), BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, Parent = gui })
 
