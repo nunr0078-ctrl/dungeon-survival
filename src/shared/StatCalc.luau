@@ -87,7 +87,7 @@ end
 
 -- 흡수한 정수들의 패시브 효과 모음
 function StatCalc.passives(d)
-	local p = { trapDamage = 0, manastoneDrop = 0, bleedOnHit = nil, packHunt = nil, lowHpAtk = nil, list = {} }
+	local p = { trapDamage = 0, manastoneDrop = 0, bleedOnHit = nil, packHunt = nil, lowHpAtk = nil, bowPoison = nil, list = {} }
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
 		local fx = e and e.passive and e.passive.fx
@@ -98,6 +98,7 @@ function StatCalc.passives(d)
 			p.bleedOnHit = fx.bleedOnHit or p.bleedOnHit
 			p.packHunt = fx.packHunt or p.packHunt
 			p.lowHpAtk = fx.lowHpAtk or p.lowHpAtk
+			p.bowPoison = fx.bowPoison or p.bowPoison
 		end
 	end
 	return p

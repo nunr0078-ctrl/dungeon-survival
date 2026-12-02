@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
+local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -32,13 +33,17 @@ local DUNGEON_LIGHTING = {
 local saved: { [string]: any }? = nil
 local savedChildren: { Instance } = {}
 local inside = false
+local zone: string? = nil -- "F1" 수정동굴 / "F2N" 고블린 숲 …
 local handLight: PointLight? = nil
+local starSky: Sky? = nil
 
-local function enterDungeon()
+local function enterDungeon(z: string)
 	inside = true
+	zone = z
 	ScreenFx.setDungeon(true)
 	saved = {}
-	for k, v in DUNGEON_LIGHTING do
+	local lighting = if z == "F1" then DUNGEON_LIGHTING else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
+	for k, v in lighting do
 		(saved :: any)[k] = (Lighting :: any)[k];
 		(Lighting :: any)[k] = v
 	end
@@ -50,10 +55,25 @@ local function enterDungeon()
 			c.Parent = nil
 		end
 	end
+	-- 2층 고블린 숲: 천장의 별빛(원작) → 달 없는 밤하늘 별
+	if z ~= "F1" then
+		if not starSky then
+			local sky = Instance.new("Sky")
+			sky.Name = "StarSky"
+			sky.StarCount = 5000
+			sky.CelestialBodiesShown = false
+			starSky = sky
+		end
+		(starSky :: Sky).Parent = Lighting
+	end
 end
 
 local function leaveDungeon()
 	inside = false
+	zone = nil
+	if starSky then
+		starSky.Parent = nil
+	end
 	ScreenFx.setDungeon(false)
 	if saved then
 		for k, v in saved do
@@ -120,11 +140,22 @@ function DungeonClient.start()
 		while true do
 			task.wait(0.25)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			local nowInside = root ~= nil and Floor1.contains(root.Position)
-			if nowInside and not inside then
-				enterDungeon()
-			elseif not nowInside and inside then
-				leaveDungeon()
+			local nowZone: string? = nil
+			if root then
+				if Floor1.contains(root.Position) then
+					nowZone = "F1"
+				else
+					local r = Floor2.regionAt(root.Position)
+					nowZone = if r then "F2" .. r else nil
+				end
+			end
+			if nowZone ~= zone then
+				if zone then
+					leaveDungeon()
+				end
+				if nowZone then
+					enterDungeon(nowZone)
+				end
 			end
 			compass.Visible = false -- 나침반은 진행 표시 띠(RunClient)에 합침
 			if inside then
@@ -160,7 +191,7 @@ function DungeonClient.start()
 	-- 구역에 따라 밝기를 부드럽게 바꾼다: 수정 구역(보라빛) / 기념비 공동(어둑) / 최외곽 암흑지대(깜깜)
 	local currentAmbient = Floor1.AMBIENT_LIT
 	RunService.RenderStepped:Connect(function(dt)
-		if not inside then
+		if zone ~= "F1" then -- 고리별 밝기는 1층 수정동굴만
 			return
 		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?

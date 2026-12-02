@@ -1,0 +1,271 @@
+-- 2층 (지금은 북쪽 고블린 숲). 1층 북쪽 포탈 비석으로 들어온다. 원작 근거는 Config/Floor2.luau 머리말.
+--   도착 빈터 가운데에 1층으로 돌아가는 포탈(원작: 언제든 돌아갈 수 있음)
+--   포탈 비석 8개(최외곽부) 중 진짜는 하나(판마다 무작위): 진짜가 열리면 나머지는 전부 돌덩이(원작).
+--   가짜에 손 대면 그 비석만 돌덩이. 진짜 포탈 → 3층(아직 없음: 판을 끝내고 광장으로)
+--   쇠 덫은 숲 전체에 지형처럼, 고블린 무리는 굴에서 나오고 다시 굴에서 리젠, 외곽부엔 홉고블린
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
+local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
+local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local PlayerData = require(script.Parent.PlayerData)
+local MonsterService = require(script.Parent.MonsterService)
+local ForestGenerator = require(script.Parent.ForestGenerator)
+local Floor1Service = require(script.Parent.Floor1Service)
+local DungeonRun = require(script.Parent.DungeonRunService)
+
+local Floor2Service = {}
+Floor2Service.regions = {} :: { [string]: any }
+local generation: { [string]: number } = {}
+
+local FIRST_PORTAL_EXP = Floor1.FIRST_PORTAL_EXP -- 2층 포탈 첫 개방(원작에 층별 차이 없음 → 1층과 같게)
+
+local function notify(player: Player, text: string, kind: string?)
+	Remotes.Notify:FireClient(player, text, kind)
+end
+
+local function plazaCFrame(): CFrame
+	local spawn = Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	return if spawn then spawn.CFrame + Vector3.new(0, 4, 0) else CFrame.new(0, 6, 0)
+end
+
+---------------------------------------------------------------- 비석
+local function toStone(stele: BasePart)
+	local prompt = stele:FindFirstChildOfClass("ProximityPrompt")
+	if prompt then
+		prompt:Destroy()
+	end
+	local runes = stele:FindFirstChild("Runes")
+	if runes then
+		runes:Destroy()
+	end
+	TweenService:Create(stele, TweenInfo.new(0.8), { Color = Color3.fromRGB(46, 46, 50) }):Play()
+	Remotes.CombatEvent:FireAllClients({ t = "burst", pos = stele.Position, r = 2.6, color = Color3.fromRGB(120, 116, 110), dur = 0.5 })
+end
+
+local function goThirdFloor(player: Player)
+	-- 3층은 아직 없다: 판을 끝내고(손실 없음) 광장으로
+	DungeonRun.finish(player, "leave")
+	local ch = player.Character
+	if ch then
+		ch:PivotTo(plazaCFrame())
+	end
+	notify(player, "3층 준비 중")
+end
+
+local function openReal(forest, stele: BasePart, opener: Player)
+	forest.opened = true
+	for _, s in forest.steles do
+		if s.part ~= stele then
+			toStone(s.part)
+		end
+	end
+	local prompt = stele:FindFirstChildOfClass("ProximityPrompt")
+	if prompt then
+		prompt:Destroy()
+	end
+	local center = stele.Position + stele.CFrame.LookVector * 4 + Vector3.new(0, -4.5, 0) + Vector3.new(0, 5, 0)
+	local orb = Instance.new("Part")
+	orb.Name = "PortalOrb"
+	orb.Shape = Enum.PartType.Ball
+	orb.Material = Enum.Material.Neon
+	orb.Color = Color3.fromRGB(226, 240, 214)
+	orb.Anchored = true
+	orb.CanCollide = false
+	orb.Size = Vector3.new(0.5, 0.5, 0.5)
+	orb.Transparency = 0.15
+	orb.CFrame = CFrame.new(center)
+	orb.Parent = forest.folder
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(210, 240, 200)
+	light.Range = 24
+	light.Brightness = 2
+	light.Parent = orb
+	TweenService:Create(orb, TweenInfo.new(0.8, Enum.EasingStyle.Back), { Size = Vector3.new(6, 6, 6) }):Play()
+	local enter = Instance.new("ProximityPrompt")
+	enter.ActionText = "들어가기"
+	enter.ObjectText = "3층 · 순례자의 길"
+	enter.HoldDuration = 0
+	enter.MaxActivationDistance = 10
+	enter.RequiresLineOfSight = false
+	enter.Parent = orb
+	enter.Triggered:Connect(goThirdFloor)
+	PlayerData.addExp(opener, FIRST_PORTAL_EXP)
+	Remotes.CombatEvent:FireClient(opener, { t = "note", text = string.format("포탈 첫 개방 +%d EXP", FIRST_PORTAL_EXP) })
+end
+
+local function setupSteles(forest)
+	for i, s in forest.steles do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "손 대기"
+		prompt.ObjectText = "포탈 비석"
+		prompt.HoldDuration = 0.8
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = s.part
+		prompt.Triggered:Connect(function(player)
+			if forest.opened or forest ~= Floor2Service.regions[forest.dir] then
+				return
+			end
+			if i == forest.real then
+				openReal(forest, s.part, player)
+			else
+				toStone(s.part)
+			end
+		end)
+	end
+end
+
+---------------------------------------------------------------- 돌아가는 포탈(도착 지점)
+local function backToFirst(player: Player, dir: string)
+	local portal
+	for _, p in Floor1Service.cave and Floor1Service.cave.portals or {} do
+		if p.dir == dir then
+			portal = p
+		end
+	end
+	local ch = player.Character
+	if not portal or not ch then
+		return
+	end
+	local stele = portal.stele
+	local at = stele.Position + portal.facing * 10
+	ch:PivotTo(CFrame.lookAt(at, at + portal.facing))
+	DungeonRun.setFloor(player, 1)
+end
+
+local function buildReturnPortal(forest)
+	local orb = Instance.new("Part")
+	orb.Name = "ReturnPortal"
+	orb.Shape = Enum.PartType.Ball
+	orb.Material = Enum.Material.Neon
+	orb.Color = Color3.fromRGB(226, 240, 214)
+	orb.Anchored = true
+	orb.CanCollide = false
+	orb.Size = Vector3.new(6, 6, 6)
+	orb.Transparency = 0.15
+	orb.CFrame = CFrame.new(forest.arrival + Vector3.new(0, 5, 0))
+	orb.Parent = forest.folder
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(210, 240, 200)
+	light.Range = 22
+	light.Brightness = 1.6
+	light.Parent = orb
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "들어가기"
+	prompt.ObjectText = "1층 · 수정동굴"
+	prompt.HoldDuration = 0.5
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = orb
+	prompt.Triggered:Connect(function(player)
+		backToFirst(player, forest.dir)
+	end)
+end
+
+---------------------------------------------------------------- 덫·무리
+local function placeTraps(forest)
+	local R = Floor2.REGIONS[forest.dir]
+	local rng = forest.rng
+	local O = R.origin
+	local trapFolder = Instance.new("Folder")
+	trapFolder.Name = "Traps"
+	trapFolder.Parent = forest.folder
+	local placed, tries = 0, 0
+	while placed < R.traps and tries < R.traps * 10 do
+		tries += 1
+		local p = O + Vector3.new(rng:NextNumber(-R.width / 2 + 6, R.width / 2 - 6), 0, rng:NextNumber(-R.length / 2 + 6, R.length / 2 - 6))
+		if Vector3.new(p.X - forest.arrival.X, 0, p.Z - forest.arrival.Z).Magnitude > R.trapSafe then
+			local trap = Floor1Service.placeTrap(forest.groundAt(p), trapFolder)
+			-- 2층 덫은 쇠 덫(원작: 돌로 맞히면 쇳소리), 낙엽에 덮여 있다
+			trap.Material = Enum.Material.CorrodedMetal
+			trap.Color = Color3.fromRGB(70, 64, 52)
+			placed += 1
+		end
+	end
+end
+
+local function rollPack(rng: Random, comp): { string }
+	local ids = {}
+	for id, range in comp do
+		if Monsters.list[id] then
+			for _ = 1, rng:NextInteger(range[1], range[2]) do
+				table.insert(ids, id)
+			end
+		end
+	end
+	return ids
+end
+
+-- spot = { pos }, comp = 무리 구성, spread = 퍼지는 반경
+local function spawnAt(forest, spot, comp, spread: number, gen: number)
+	local R = Floor2.REGIONS[forest.dir]
+	local rng = forest.rng
+	local entries = {}
+	for _, id in rollPack(rng, comp) do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = rng:NextNumber(0, spread)
+		table.insert(entries, { id = id, pos = forest.groundAt(spot.pos + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)) })
+	end
+	MonsterService.spawnMixed(entries, function()
+		task.delay(R.respawn, function()
+			if generation[forest.dir] == gen then
+				spawnAt(forest, spot, comp, spread, gen)
+			end
+		end)
+	end, { noNav = true, bold = true })
+end
+
+local function populate(forest, gen: number)
+	local R = Floor2.REGIONS[forest.dir]
+	for _, hole in forest.holes do -- 고블린은 굴에서 나온다
+		spawnAt(forest, hole, R.pack, 8, gen)
+	end
+	for _, spot in forest.hobSpots do -- 외곽부 홉고블린
+		spawnAt(forest, spot, R.hob, 3, gen)
+	end
+end
+
+---------------------------------------------------------------- 공개 함수
+function Floor2Service.generate(dir: string, seed: number?)
+	generation[dir] = (generation[dir] or 0) + 1
+	local s = seed or (os.time() + math.random(1, 100000))
+	local t0 = os.clock()
+	local forest = ForestGenerator.generate(dir, s)
+	Floor2Service.regions[dir] = forest
+	setupSteles(forest)
+	buildReturnPortal(forest)
+	placeTraps(forest)
+	populate(forest, generation[dir])
+	print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 굴 %d, 홉고블린 자리 %d, 비석 %d(진짜 %d)", dir, s, os.clock() - t0, #forest.holes, #forest.hobSpots, #forest.steles, forest.real))
+	return forest
+end
+
+function Floor2Service.enter(player: Player, dir: string): boolean
+	local forest = Floor2Service.regions[dir]
+	local ch = player.Character
+	if not forest or not ch then
+		return false
+	end
+	ch:PivotTo(forest.start)
+	if not DungeonRun.inRun(player) then
+		DungeonRun.start(player)
+	end
+	DungeonRun.setFloor(player, 2, dir)
+	return true
+end
+
+function Floor2Service.start()
+	Floor1Service.onPortal = function(player: Player, dir: string): boolean
+		return Floor2Service.enter(player, dir)
+	end
+	for dir in Floor2.REGIONS do
+		Floor2Service.generate(dir)
+	end
+end
+
+return Floor2Service

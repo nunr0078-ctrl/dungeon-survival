@@ -38,6 +38,7 @@ Essences.actives = {
 	E_Gnome_2 = { name = "진흙 갑옷", desc = "5초 동안 받는 피해 −25%", cd = 16, cost = 12 },
 	E_BladeWolf_1 = { name = "돌진 물기", desc = "앞으로 8m 돌진, 처음 닿은 적 170%", cd = 8, cost = 10 },
 	E_BladeWolf_2 = { name = "울부짖기", desc = "6초 동안 나와 주변 아군 공격력 +15%", cd = 18, cost = 12 },
+	E_GoblinArcher_1 = { name = "도둑 걸음", desc = "6초 은신(느려짐). 은신 중 첫 공격 치명타", cd = 16, cost = 12 },
 	E_Tarunbas_1 = { name = "얼음 몽둥이", desc = "앞쪽 6m 냉기 220% + 2초 둔화 50%", cd = 10, cost = 18, element = "frost" },
 	E_Tarunbas_2 = { name = "빙결 포효", desc = "주변 8m 냉기 100% + 1초 속박", cd = 14, cost = 20, element = "frost" },
 }
@@ -75,6 +76,14 @@ Essences.list = {
 		stats = { ["민첩"] = 10, ["후각"] = 5, ["절삭력"] = 5 },
 		passive = { name = "무리 사냥", desc = "아군 근처(25m)에서 공격력 +5%", fx = { packHunt = { atk = 0.05, range = 25 } } },
 		colors = { { name = "강철", color = C.steel, active = "E_BladeWolf_1" }, { name = "빨강", color = C.red, active = "E_BladeWolf_2" } },
+	},
+	-- 2층 · 고블린 숲 (9등급) — 원작 수치(영문 위키 Bestiary/Rank 9).
+	--   원작 스탯 중 인지 방해 +6, 집착 +7 은 우리 38종에 없는 스탯이라 뺐다.
+	GoblinArcher = {
+		name = "고블린 궁수", grade = 9, monster = "GoblinArcher",
+		stats = { ["민첩"] = 2, ["유연성"] = 4, ["시각"] = 6, ["후각"] = 2, ["인지력"] = 2, ["명중률"] = 8, ["독 내성"] = 4 },
+		passive = { name = "독화살", desc = "활 공격에 독 피해", fx = { bowPoison = { ratio = 0.2, dur = 4 } } },
+		colors = { { name = "초록", color = C.green, active = "E_GoblinArcher_1" } },
 	},
 	-- 1층 균열 「빙하굴」 수호자 (5등급 ×1.5 = 255, 설계: 근력·냉기 내성 중심)
 	Tarunbas = {

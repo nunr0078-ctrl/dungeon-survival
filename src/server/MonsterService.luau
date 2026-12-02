@@ -117,8 +117,9 @@ local function buildModel(def, cf: CFrame)
 	local c = def.color
 	local dark = c:Lerp(Color3.new(0, 0, 0), 0.35)
 
-	if def.kind == "goblin" then
-		-- 1m도 안 되는 작은 고블린, 큰 머리와 뾰족한 귀, 짧은 단검
+	local kind0 = def.kind
+	if kind0 == "goblin" or kind0 == "goblin_sword" or kind0 == "goblin_archer" or kind0 == "hobgoblin" then
+		-- 1m도 안 되는 작은 고블린, 큰 머리와 뾰족한 귀 (홉고블린은 크기만 키움: scale)
 		piece("Body", Vector3.new(1.6, 1.8, 1.1), CFrame.new(0, -0.1, 0), c)
 		piece("Head", Vector3.new(1.5, 1.5, 1.5), CFrame.new(0, 1.55, -0.1), c, ball)
 		piece("EarL", Vector3.new(0.2, 0.5, 1.1), CFrame.new(-0.85, 1.75, 0) * CFrame.Angles(0, 0, 0.9), c)
@@ -128,7 +129,21 @@ local function buildModel(def, cf: CFrame)
 		piece("Rag", Vector3.new(1.7, 0.7, 1.2), CFrame.new(0, -0.8, 0), Color3.fromRGB(92, 70, 50))
 		piece("LegL", Vector3.new(0.5, 0.9, 0.5), CFrame.new(-0.4, -1.45, 0), dark)
 		piece("LegR", Vector3.new(0.5, 0.9, 0.5), CFrame.new(0.4, -1.45, 0), dark)
-		piece("Dagger", Vector3.new(0.15, 0.15, 1.3), CFrame.new(1.0, -0.1, -0.7), Color3.fromRGB(150, 160, 150), { Material = Enum.Material.Metal })
+		local metal = { Material = Enum.Material.Metal }
+		if kind0 == "goblin_sword" then
+			-- 60cm쯤 되는 시미터: 고블린 키에 비하면 긴 칼, 끝이 휜다
+			piece("Blade", Vector3.new(0.12, 0.35, 2.4), CFrame.new(1.05, -0.1, -1.3), Color3.fromRGB(170, 176, 170), metal)
+			piece("Tip", Vector3.new(0.12, 0.3, 0.8), CFrame.new(1.05, 0.12, -2.75) * CFrame.Angles(0.45, 0, 0), Color3.fromRGB(170, 176, 170), metal)
+			piece("Hilt", Vector3.new(0.2, 0.2, 0.5), CFrame.new(1.05, -0.1, 0.1), Color3.fromRGB(70, 50, 36))
+		elseif kind0 == "goblin_archer" then
+			-- 하프처럼 생긴 작은 나무 활
+			local wood = { Material = Enum.Material.Wood }
+			piece("BowArm", Vector3.new(0.18, 1.7, 0.18), CFrame.new(-1.0, 0.1, -0.5) * CFrame.Angles(0, 0, 0.12), Color3.fromRGB(110, 78, 46), wood)
+			piece("BowTop", Vector3.new(0.18, 0.18, 0.7), CFrame.new(-1.08, 0.95, -0.25), Color3.fromRGB(110, 78, 46), wood)
+			piece("String", Vector3.new(0.05, 1.6, 0.05), CFrame.new(-1.0, 0.1, -0.05), Color3.fromRGB(210, 200, 170))
+		else
+			piece("Dagger", Vector3.new(0.15, 0.15, 1.3), CFrame.new(1.0, -0.1, -0.7), Color3.fromRGB(150, 160, 150), metal)
+		end
 	elseif def.kind == "ghoul" then
 		-- 사람 체형인데 네 발로 기어 다닌다: 썩은 피부, 텅 빈 눈두덩, 긴 손톱
 		piece("Body", Vector3.new(2.0, 1.4, 4.0), CFrame.new(0, 0.1, 0.2) * CFrame.Angles(0.12, 0, 0), c)
@@ -306,6 +321,10 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 		target = nil :: Player?, attacking = false, nextAttack = 0, nextThrow = 0, nextWander = 0,
 		damagers = {} :: { [Player]: number }, status = {}, nextDot = 0, group = group,
 		hidden = false, sleeping = false, lastSeen = 0,
+		nav = if group and group.noNav then false else nil, -- false = 길찾기 없이 곧장(트인 숲 등)
+		bold = group and group.bold or false, -- 큰 무리(2층): 거리 두지 않고 몰려든다
+		flank = if math.random() < 0.5 then -1 else 1, -- 둘씩 양옆에서 끼고 들어올 때 쓰는 쪽
+		lastShot = 0,
 	}
 	MonsterService.active[model] = rec
 	if def.kind == "gnome" then
@@ -326,6 +345,21 @@ function MonsterService.spawnGroup(id: string, positions: { Vector3 }, onWiped: 
 	local eliteAt = if base and base.rank == "normal" and math.random() < chance then math.random(#positions) else 0
 	for i, pos in positions do
 		spawnOne(id, pos, group, i == eliteAt)
+	end
+	return group
+end
+
+-- 여러 종류가 섞인 무리. entries = { {id, pos} }, opts.noNav = 길찾기 없이 곧장 움직임(트인 지형)
+function MonsterService.spawnMixed(entries, onWiped: (() -> ())?, opts)
+	opts = opts or {}
+	local group = { id = entries[1] and entries[1].id, members = {}, alive = 0, onWiped = onWiped, noNav = opts.noNav, bold = opts.bold }
+	local chance = Workspace:GetAttribute("EliteChance") or Monsters.ELITE.groupChance
+	local eliteAt = if #entries > 0 and math.random() < chance then math.random(#entries) else 0
+	for i, e in entries do
+		local base = Monsters.list[e.id]
+		if base then
+			spawnOne(e.id, e.pos, group, i == eliteAt and base.rank == "normal")
+		end
 	end
 	return group
 end
@@ -525,7 +559,7 @@ end
 
 ---------------------------------------------------------------- 이동
 local function moveToward(rec, goal: Vector3)
-	local nav = MonsterService.nav
+	local nav = if rec.nav == false then nil else MonsterService.nav
 	local pos = rec.root.Position
 	if nav and not (flatDist(pos, goal) < 30 and hasLOS(eye(rec), goal + Vector3.new(0, 1, 0))) then
 		local wp = nav:nextPoint(pos, goal)
@@ -657,6 +691,61 @@ local function startMelee(rec, target: Player, now: number, onHit: ((Player) -> 
 	end)
 end
 
+-- 고블린 궁수 화살: 독 화살촉(마비 독)
+local function shootArrow(rec, target: Player)
+	local def = rec.def
+	local _, tr = playerParts(target)
+	if not tr then
+		return
+	end
+	local origin = eye(rec)
+	local dir = (tr.Position + Vector3.new(0, 0.5, 0)) - origin
+	if dir.Magnitude < 0.1 then
+		return
+	end
+	dir = dir.Unit
+	local part = Instance.new("Part")
+	part.Size = Vector3.new(0.12, 0.12, 2.2)
+	part.Material = Enum.Material.Wood
+	part.Color = Color3.fromRGB(120, 96, 64)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CFrame = CFrame.lookAt(origin, origin + dir)
+	part.Parent = folder
+	task.spawn(function()
+		local pos, traveled, last = origin, 0, os.clock()
+		while traveled < def.shootRange + 12 and part.Parent do
+			local now = os.clock()
+			local dt = math.min(now - last, 0.1)
+			last = now
+			local stepV = dir * def.projSpeed * dt
+			if Workspace:Raycast(pos, stepV, LOS_PARAMS) then
+				break
+			end
+			pos += stepV
+			traveled += stepV.Magnitude
+			part.CFrame = CFrame.lookAt(pos, pos + dir)
+			for _, p in Players:GetPlayers() do
+				local _, r = playerParts(p)
+				if r and (r.Position - pos).Magnitude <= 2.4 then
+					if MonsterService.damagePlayer then
+						MonsterService.damagePlayer(p, def.atk, pos, { source = rec })
+					end
+					if MonsterService.statusPlayer then
+						MonsterService.statusPlayer(p, { poison = def.poison, slow = def.slow })
+					end
+					part:Destroy()
+					return
+				end
+			end
+			task.wait()
+		end
+		part:Destroy()
+	end)
+end
+
 local function startLunge(rec, target: Player, now: number)
 	local def = rec.def
 	local _, tr = playerParts(target)
@@ -770,6 +859,19 @@ local function idle(rec, now: number, speed: number)
 	local def = rec.def
 	local hum = rec.hum
 	local pos = rec.root.Position
+	if def.kind == "goblin_archer" then
+		-- 궁수는 무리 곁에서 멈춰 은신(원작: 은신 마법, 멈춰 있을수록 투명)
+		if flatDist(pos, rec.home) > 6 then
+			hum.WalkSpeed = speed * 0.5
+			moveToward(rec, rec.home)
+		else
+			hum:MoveTo(pos)
+			if not rec.hidden then
+				setHidden(rec, true)
+			end
+		end
+		return
+	end
 	if def.kind == "ghoul" or def.kind == "gnome" then
 		-- 구울은 개처럼 바닥에 앉아 기다리고, 노움은 숨어서 움직이지 않는다
 		if flatDist(pos, rec.home) > 5 then
@@ -862,7 +964,75 @@ local function step(rec, now: number)
 	local d = flatDist(pos, tr.Position)
 	local kind = def.kind
 
-	if kind == "goblin" then
+	if kind == "goblin" and rec.bold then
+		-- 2층 큰 무리: 그르륵거리며 몰려들고, 둘씩 양옆에서 끼고 들어온다(원작 12·13화)
+		if d <= def.attackRange and now >= rec.nextAttack then
+			startMelee(rec, target, now, function(p)
+				if MonsterService.statusPlayer then
+					MonsterService.statusPlayer(p, { poison = def.poison })
+				end
+			end)
+		elseif d > def.attackRange * 0.85 then
+			local toMe = Vector3.new(pos.X - tr.Position.X, 0, pos.Z - tr.Position.Z)
+			local goal = tr.Position
+			if d > def.attackRange + 3 and toMe.Magnitude > 0.1 then
+				local side = Vector3.new(-toMe.Unit.Z, 0, toMe.Unit.X) * rec.flank
+				goal = tr.Position + side * 4
+			end
+			moveToward(rec, goal)
+		else
+			hum:MoveTo(pos)
+		end
+	elseif kind == "goblin_sword" then
+		-- 고블린 검사: 뒤로 돌아 들어와 시미터로 휘둘러 벤다(원작 13화)
+		if d <= def.attackRange and now >= rec.nextAttack then
+			startMelee(rec, target, now, nil)
+		elseif d > 16 then
+			moveToward(rec, tr.Position)
+		else
+			local back = tr.Position - tr.CFrame.LookVector * 4
+			if flatDist(pos, back) > 1.5 then
+				moveToward(rec, back)
+			else
+				hum:MoveTo(pos)
+				faceTowards(rec, tr.Position)
+			end
+		end
+	elseif kind == "goblin_archer" then
+		-- 고블린 궁수: 거리를 벌리고 독 화살, 멈춰 있으면 은신
+		local canShoot = d <= def.shootRange and now >= rec.nextThrow and hasLOS(eye(rec), tr.Position)
+		if canShoot then
+			rec.nextThrow = now + def.shootCd + math.random() * 0.6
+			rec.lastShot = now
+			if rec.hidden then
+				setHidden(rec, false)
+			end
+			hum:MoveTo(pos)
+			faceTowards(rec, tr.Position)
+			shootArrow(rec, target)
+		elseif d <= def.attackRange and now >= rec.nextAttack then
+			startMelee(rec, target, now, nil)
+		elseif d < def.keepAway - 3 then -- 움직이면 은신이 풀린다
+			local away = Vector3.new(pos.X - tr.Position.X, 0, pos.Z - tr.Position.Z)
+			if away.Magnitude > 0.1 then
+				hum:MoveTo(pos + away.Unit * 6)
+			end
+			if rec.hidden then
+				setHidden(rec, false)
+			end
+		elseif d > def.shootRange - 4 then
+			moveToward(rec, tr.Position)
+			if rec.hidden then
+				setHidden(rec, false)
+			end
+		else
+			hum:MoveTo(pos)
+			faceTowards(rec, tr.Position)
+			if not rec.hidden and now - rec.lastShot >= def.stealthAfter then
+				setHidden(rec, true)
+			end
+		end
+	elseif kind == "goblin" then
 		-- 거리를 두고 따라오며 돌을 던지고, 붙으면 독 단검
 		if d <= def.attackRange and now >= rec.nextAttack then
 			startMelee(rec, target, now, function(p)

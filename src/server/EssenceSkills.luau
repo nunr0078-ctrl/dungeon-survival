@@ -54,6 +54,12 @@ return function(api)
 		end)
 	end
 
+	---------------------------------------------------------------- 고블린 궁수
+	S.E_GoblinArcher_1 = function(ctx) -- 도둑 걸음: 6초 은신(원작: 멈춰 있거나 천천히 움직일 때 잘 숨는다 → 은신 중 느려짐)
+		api.stealth(ctx.player, 6, false)
+		burst(ctx.root.Position, 3, Color3.fromRGB(110, 220, 90), 0.35)
+	end
+
 	---------------------------------------------------------------- 구울
 	S.E_Ghoul_1 = function(ctx) -- 도약 할퀴기: 12m 안 적에게 뛰어들어 160% + 출혈
 		local rec = api.nearestMonster(ctx.root.Position, 12)

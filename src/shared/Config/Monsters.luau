@@ -39,6 +39,35 @@ Monsters.list = {
 	},
 }
 
+-- 2층 고블린 숲 (원작: 나무위키 설정/미궁, 원작 12~14화, 영문 위키 Bestiary/Rank 9)
+--   고블린 검사: 변이종, 60cm쯤 되는 시미터(고블린 단검보다 훨씬 김), 뒤로 돌아 들어와 휘둘러 벤다
+--   고블린 궁수: 변이종, 하프 닮은 작은 나무 활, 독(마비 독) 화살촉, 은신 마법(멈춰 있을수록 투명)
+--   홉고블린: 7등급, 숲 외곽부에 출현. 원작에 생김새·패턴 묘사가 없어 큰 고블린 + 근접 공격만
+Monsters.list.GoblinSword = {
+	name = "고블린 검사", kind = "goblin_sword", grade = 9, rank = "normal",
+	hp = 110, atk = 10, def = 3, speed = 15,
+	scale = 0.85, radius = 1.4, color = Color3.fromRGB(96, 128, 62),
+	aggro = 26, leash = 60, attackRange = 7, windup = 0.4, cooldown = 1.5,
+	exp = 16,
+}
+Monsters.list.GoblinArcher = {
+	name = "고블린 궁수", kind = "goblin_archer", grade = 9, rank = "normal",
+	hp = 60, atk = 8, def = 1, speed = 13,
+	scale = 0.8, radius = 1.4, color = Color3.fromRGB(110, 132, 74),
+	aggro = 32, leash = 64, attackRange = 5, windup = 0.5, cooldown = 1.6,
+	keepAway = 18, shootRange = 36, shootCd = 2.4, projSpeed = 95,
+	poison = { dps = 3, dur = 4 }, slow = { mult = 0.7, dur = 1.5 }, -- 독 화살촉(마비 독 → 잠깐 둔해짐)
+	stealthAfter = 1.5, -- 쏘고 나서 멈춰 있으면 이만큼 뒤 은신
+	exp = 16,
+}
+Monsters.list.Hobgoblin = {
+	name = "홉고블린", kind = "hobgoblin", grade = 7, rank = "normal",
+	hp = 420, atk = 22, def = 9, speed = 15,
+	scale = 1.5, radius = 2.2, color = Color3.fromRGB(88, 112, 60),
+	aggro = 28, leash = 64, attackRange = 7, windup = 0.5, cooldown = 1.6,
+	exp = 60,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

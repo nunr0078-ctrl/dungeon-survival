@@ -18,6 +18,7 @@
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
 --   /elite [몬스터id]  앞에 정예 하나 소환(기본 Ghoul) · /elitechance 0~1  무리 정예 확률 바꾸기
 --   /runtime 초   지금 판 남은 시간을 이만큼으로(30분 강제 귀환 확인) · /down  쓰러지기(쓰러짐 확인)
+--   /f2 [N]  2층 지역으로 바로(판 시작) · /regen2 [N]  2층 지역 새로 만들기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -36,6 +37,7 @@ local EssenceService = require(script.Parent.EssenceService)
 local AchievementService = require(script.Parent.AchievementService)
 local TrainingService = require(script.Parent.TrainingService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local Floor2Service = require(script.Parent.Floor2Service)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 
@@ -166,6 +168,15 @@ local function handle(player: Player, message: string)
 		if hum and not DungeonRun.down(player) then
 			say(player, "던전 판 밖", "warn")
 		end
+	elseif cmd == "f2" then
+		local dir = if rest ~= "" then string.upper(rest) else "N"
+		if not Floor2Service.enter(player, dir) then
+			say(player, "2층 " .. dir .. " 지역 없음", "warn")
+		end
+	elseif cmd == "regen2" then
+		local dir = if rest ~= "" then string.upper(rest) else "N"
+		Floor2Service.generate(dir)
+		Floor2Service.enter(player, dir)
 	elseif cmd == "elite" then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local id = if rest ~= "" then rest else "Ghoul"

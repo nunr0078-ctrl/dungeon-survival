@@ -1071,6 +1071,10 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			shape = if isMage then Enum.PartType.Ball else Enum.PartType.Block,
 			onHit = function(rec)
 				hitMonster(player, st, rec, mult, { magic = isMage }) -- 마력탄: 마나 감응도
+				local bp = st.stats.passives.bowPoison -- 정수 패시브 「독화살」(고블린 궁수): 활 공격에 독
+				if bp and not isMage and not rec.dead and not rec.def.dummy then
+					api.applyPoison(rec, player, st.stats.atk * bp.ratio, bp.dur)
+				end
 			end,
 		})
 	end

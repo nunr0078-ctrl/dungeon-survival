@@ -37,7 +37,7 @@ local function playerRoot(player: Player): BasePart?
 end
 
 ---------------------------------------------------------------- 고블린 덫
-local function placeTrap(pos: Vector3)
+local function placeTrap(pos: Vector3, parent: Instance?)
 	local trap = Instance.new("Part")
 	trap.Name = "GoblinTrap"
 	trap.Size = Vector3.new(3, 0.25, 3)
@@ -50,7 +50,7 @@ local function placeTrap(pos: Vector3)
 	trap.Transparency = 0.82 -- 어둠 속에선 잘 안 보인다 (요정·수인은 화면에서 보임)
 	trap.CFrame = CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, math.random() * math.pi, 0)
 	CollectionService:AddTag(trap, "GoblinTrap")
-	trap.Parent = trapFolder
+	trap.Parent = parent or trapFolder
 	return trap
 end
 
@@ -135,7 +135,11 @@ local function plazaSpawnCFrame(): CFrame
 end
 
 local function goSecondFloor(player: Player, portal)
-	-- 2층은 아직 없다: 판을 끝내고(손실 없음) 광장으로 돌려보낸다
+	-- 만들어진 2층 지역이면 그리로(Floor2Service 가 연결)
+	if Floor1Service.onPortal and Floor1Service.onPortal(player, portal.dir) then
+		return
+	end
+	-- 아직 없는 지역: 판을 끝내고(손실 없음) 광장으로 돌려보낸다
 	DungeonRun.finish(player, "leave")
 	local char = player.Character
 	if char then
@@ -204,6 +208,9 @@ local function setupPortals()
 end
 
 ---------------------------------------------------------------- 공개 함수
+Floor1Service.placeTrap = placeTrap -- 2층 고블린 숲도 같은 덫을 쓴다
+Floor1Service.onPortal = nil :: ((Player, string) -> boolean)? -- 포탈 비석 방위 → 2층 지역(만들어진 곳이면 true)
+
 function Floor1Service.generate(seed: number?)
 	generation += 1
 	local gen = generation
@@ -305,11 +312,11 @@ function Floor1Service.start()
 		local radius = Monsters.TRAP.radius
 		while true do
 			task.wait(0.1)
-			local traps = trapFolder:GetChildren()
+			local traps = CollectionService:GetTagged("GoblinTrap") -- 1층·2층 고블린 덫 전부
 			if #traps > 0 then
 				for _, player in Players:GetPlayers() do
 					local root = playerRoot(player)
-					if root and Floor1.contains(root.Position) then
+					if root and root.Position.Y > -200 then
 						local feet = root.Position
 						for _, trap in traps do
 							if trap.Parent and trap:IsA("BasePart") then

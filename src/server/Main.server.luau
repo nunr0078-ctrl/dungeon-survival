@@ -21,6 +21,7 @@ local SkillService = require(script.Parent.SkillService)
 local TrainingService = require(script.Parent.TrainingService)
 local QuestService = require(script.Parent.QuestService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local Floor2Service = require(script.Parent.Floor2Service)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -42,3 +43,4 @@ GuildService.start() -- 길드 앞 교관 4명
 QuestService.start()
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
 Floor1Service.start() -- 1층 수정동굴: 서버마다 새 지형 (몇 초 걸림)
+Floor2Service.start() -- 2층(고블린 숲): 판마다 새 숲, 1층 북쪽 포탈과 연결
