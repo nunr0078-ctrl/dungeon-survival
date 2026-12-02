@@ -264,9 +264,6 @@ local function revive(player: Player, by: Player?)
 		hum.Health = math.max(hum.Health, hum.MaxHealth * Dungeon.REVIVE_HP)
 	end
 	Remotes.RunEvent:FireClient(player, { t = "revived", by = by and by.DisplayName })
-	if by then
-		notify(by, player.DisplayName .. "을(를) 일으켜 세웠다", "reward")
-	end
 end
 DungeonRun.revive = revive
 

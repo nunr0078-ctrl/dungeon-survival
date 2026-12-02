@@ -239,8 +239,7 @@ function Floor1Service.enter(player: Player)
 	end
 	local pos, cell = cave:randomStart(avoid)
 	char:PivotTo(CFrame.new(pos))
-	DungeonRun.start(player) -- 30분 판 시작(이미 판 안이면 그대로)
-	notify(player, "1층 수정동굴 · " .. Floor1.DIR_NAME[cell.dir] .. "쪽 구역")
+	DungeonRun.start(player) -- 30분 판 시작(이미 판 안이면 그대로) — 층 이름은 화면 연출로 뜬다
 end
 
 -- 계층군주가 소환되면 땅이 울리고 수정 빛이 보라 → 빨강으로 바뀐다 (원작)

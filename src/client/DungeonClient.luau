@@ -126,7 +126,7 @@ function DungeonClient.start()
 			elseif not nowInside and inside then
 				leaveDungeon()
 			end
-			compass.Visible = inside
+			compass.Visible = false -- 나침반은 진행 표시 띠(RunClient)에 합침
 			if inside then
 				ensureHandLight()
 			end

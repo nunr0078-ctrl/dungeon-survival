@@ -12,7 +12,6 @@ local Workspace = game:GetService("Workspace")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
-local Toast = require(script.Parent.Toast)
 local ScreenFx = require(script.Parent.ScreenFx)
 
 local C = UIKit.C
@@ -115,6 +114,10 @@ function RunClient.start()
 	local timeText = text({ LayoutOrder = 3, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), TextSize = 22, Text = "", Parent = row })
 	local sep2 = sep(4)
 	local hintText = text({ LayoutOrder = 5, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), TextSize = 13, TextColor3 = C.DIM, Text = "", Parent = row })
+	-- 나침반(원작: 나침반으로 포탈 방향을 잡는다) — 띠 오른쪽 끝
+	local sep3 = sep(6)
+	local compassText = text({ LayoutOrder = 7, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), TextSize = 14, TextColor3 = C.DIM, Text = "", Parent = row })
+	local DIR_LABEL = { "북", "북동", "동", "남동", "남", "남서", "서", "북서" }
 
 	-- 포기 버튼(쓰러졌을 때만)
 	local giveUp, giveUpBtn = UIKit.button({
@@ -127,13 +130,13 @@ function RunClient.start()
 
 	---------------------------------------------------------------- 층 이름 연출
 	local title = new("CanvasGroup", {
-		Name = "FloorTitle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromOffset(520, 120),
+		Name = "FloorTitle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(760, 170),
 		BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, Parent = gui,
 	})
-	local tSub = text({ Size = UDim2.new(1, 0, 0, 20), TextSize = 15, TextColor3 = C.DIM, Text = "", Parent = title })
-	local tLine1 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 28), Size = UDim2.fromOffset(330, 1), BorderSizePixel = 0, Parent = title })
-	local tName = text({ Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 48), TextSize = 46, Text = "", Parent = title })
-	local tLine2 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 88), Size = UDim2.fromOffset(330, 1), BorderSizePixel = 0, Parent = title })
+	local tSub = text({ Size = UDim2.new(1, 0, 0, 26), TextSize = 21, TextColor3 = C.DIM, Text = "", Parent = title })
+	local tLine1 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 36), Size = UDim2.fromOffset(500, 2), BorderSizePixel = 0, Parent = title })
+	local tName = text({ Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 0, 74), TextSize = 70, Text = "", Parent = title })
+	local tLine2 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(500, 2), BorderSizePixel = 0, Parent = title })
 	local shine, shineGrad = addShine(tName)
 	local titleToken = 0
 
@@ -179,6 +182,9 @@ function RunClient.start()
 			return
 		end
 		band.Visible = true
+		local look = Workspace.CurrentCamera.CFrame.LookVector
+		local angle = math.deg(math.atan2(look.X, -look.Z)) % 360 -- 북 = -Z
+		compassText.Text = string.format("%s %d°", DIR_LABEL[math.floor((angle + 22.5) / 45) % 8 + 1], math.floor(angle + 0.5))
 		local t = Workspace:GetServerTimeNow()
 		local downedUntil = player:GetAttribute("DownedUntil")
 		if downedUntil then
@@ -195,6 +201,7 @@ function RunClient.start()
 			timeText.Text = clock(downedUntil - t)
 			sep1.BackgroundColor3 = Color3.fromRGB(122, 42, 34)
 			sep2.BackgroundColor3 = Color3.fromRGB(122, 42, 34)
+			sep3.BackgroundColor3 = Color3.fromRGB(122, 42, 34)
 			if reviveBy then
 				hintText.Text = reviveBy .. "이(가) 일으켜 세우는 중"
 				hintText.TextColor3 = C.GOLD
@@ -218,6 +225,7 @@ function RunClient.start()
 			botLine.BackgroundColor3 = LINE
 			band.BackgroundColor3 = Color3.fromRGB(8, 8, 9)
 			sep1.BackgroundColor3 = C.INNER
+			sep3.BackgroundColor3 = C.INNER
 			floorText.TextColor3 = C.TEXT
 			floorText.Text = string.format('<font color="#D6B46C">%d층</font>  %s', player:GetAttribute("RunFloor") or 1, player:GetAttribute("RunFloorName") or "")
 			timeText.Text = clock(endsAt - t)
@@ -234,23 +242,7 @@ function RunClient.start()
 		end
 		if e.t == "floor" then
 			showTitle(e.floor or 1, e.name or "")
-		elseif e.t == "revived" then
-			Toast.show(if e.by then e.by .. "이(가) 일으켜 세웠다" else "다시 일어났다", "reward")
-		elseif e.t == "end" then
-			local lost = ""
-			if (e.lostMs or 0) > 0 or (e.lostEss or 0) > 0 then
-				lost = string.format(" · 마석 −%d, 정수 −%d", e.lostMs or 0, e.lostEss or 0)
-			end
-			if e.reason == "timeout" then
-				Toast.show("30분이 지났다 · 광장으로 귀환" .. lost, "warn")
-			elseif e.reason == "death" then
-				Toast.show("광장에서 눈을 떴다 · 이번 판 파밍물은 쓰러진 자리에" .. lost, "warn")
-			elseif e.reason == "clear" then
-				Toast.show("10층 돌파 · 광장으로 귀환", "reward")
-			elseif e.reason == "escape" then
-				Toast.show("귀환 포탈 · 광장으로", "reward")
-			end
-		end
+		end -- 판 끝·일어남은 글로 설명하지 않는다(화면 변화로 충분)
 	end)
 end
 
