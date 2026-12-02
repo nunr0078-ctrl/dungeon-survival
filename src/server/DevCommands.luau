@@ -59,6 +59,13 @@ local function handle(player: Player, message: string)
 		end)
 		CombatService.refreshStats(player, true)
 		say(player, "Lv " .. level, "reward")
+	elseif cmd == "resetjob" then -- 테스트용: 직업 비우기(교관 전직 확인)
+		PlayerData.update(player, function(d)
+			d.job = ""
+			d.skills = {}
+			d.skillBar = {}
+		end)
+		say(player, "직업 초기화")
 	elseif cmd == "arena" then
 		Floor1Service.enter(player)
 	elseif cmd == "regen" then
