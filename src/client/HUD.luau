@@ -282,7 +282,7 @@ function HUD.start(camera)
 		end)
 	end
 
-	-- 메뉴 바(화면 맨 위 가로 한 줄): 로블록스 기본 버튼(메뉴·채팅) 오른쪽 빈자리에 큰 판 하나, 칸마다 이름 + 단축키
+	-- 메뉴 줄: 가방·장비·스탯·스킬·정수·종족·상점·설정
 	local menuItems = {
 		{ name = "가방", key = Enum.KeyCode.B },
 		{ name = "장비", key = Enum.KeyCode.V },
@@ -300,38 +300,41 @@ function HUD.start(camera)
 			notify(item.name .. " · 준비 중")
 		end
 	end
-	local MENU_GAP, MENU_PAD, MENU_H = 6, 6, 36
-	local menuPanel = UIKit.panel({ Name = "MenuBar", Position = UDim2.fromOffset(216, 5), Size = UDim2.fromOffset(100, MENU_H + MENU_PAD * 2), Parent = gui })
-	local menuRow = new("Frame", { Position = UDim2.fromOffset(MENU_PAD, MENU_PAD), Size = UDim2.new(1, -MENU_PAD * 2, 0, MENU_H), BackgroundTransparency = 1, Parent = menuPanel })
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, MENU_GAP), Parent = menuRow })
+	-- 칸끼리 간격을 두고 상태 칸(왼쪽)과 재화 칸(오른쪽) 사이에 같은 높이로 한 줄. 단축키는 표시 없이 키만 동작
+	local MENU_GAP, MENU_H, MENU_TOP = 10, 40, 62
+	local LEFT_EDGE, RIGHT_EDGE = 18 + 300 + 16, 18 + 170 + 16 -- 상태 칸 오른쪽 끝, 재화 칸 왼쪽 끝 (여백 포함)
+	local menuRow = new("Frame", { Name = "MenuBar", Position = UDim2.fromOffset(LEFT_EDGE, MENU_TOP), Size = UDim2.fromOffset(100, MENU_H), BackgroundTransparency = 1, Parent = gui })
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, MENU_GAP), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = menuRow })
 	local menuCells = {}
 	for i, item in menuItems do
-		local cell = UIKit.panel({ small = true, Size = UDim2.fromOffset(104, MENU_H), LayoutOrder = i, Parent = menuRow })
-		local nameLbl = UIKit.text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -44, 1, 0), Text = item.name, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
-		local keyBox = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -7, 0.5, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = K.WELL, BorderSizePixel = 0, Parent = cell })
-		new("UIStroke", { Color = K.INNER, Thickness = 1, Parent = keyBox })
-		UIKit.text({ Size = UDim2.fromScale(1, 1), Text = item.key.Name, TextSize = 13, TextColor3 = K.GOLD, Parent = keyBox })
+		local cell = UIKit.panel({ small = true, Size = UDim2.fromOffset(100, MENU_H), LayoutOrder = i, Parent = menuRow })
+		local nameLbl = UIKit.text({ Size = UDim2.fromScale(1, 1), Text = item.name, TextSize = 18, Parent = cell })
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 		hit.Activated:Connect(function()
 			openMenu(item)
 		end)
-		menuCells[i] = { cell = cell, name = nameLbl, key = keyBox }
+		menuCells[i] = { cell = cell, name = nameLbl }
 	end
-	-- 화면 폭에 맞춰 칸 크기 조절: 좁으면(폰) 단축키 칸을 숨기고 이름만
+	-- 화면 폭에 맞춰 칸 너비 조절(최대 100). 너무 좁으면(폰) 상태 칸 아래 줄로 내림
 	local function layoutMenu()
 		local cam = workspace.CurrentCamera
-		local avail = (cam and cam.ViewportSize.X or 1280) - 216 - 18
-		local w = math.clamp(math.floor((avail - MENU_PAD * 2 - MENU_GAP * (#menuItems - 1)) / #menuItems), 44, 104)
-		local showKey = w >= 92
+		local vw = cam and cam.ViewportSize.X or 1280
+		local n = #menuItems
+		local avail = vw - LEFT_EDGE - RIGHT_EDGE
+		local w = math.min(100, math.floor((avail - MENU_GAP * (n - 1)) / n))
+		if w >= 56 then
+			menuRow.Position = UDim2.fromOffset(LEFT_EDGE, MENU_TOP)
+			menuRow.Size = UDim2.fromOffset(avail, MENU_H)
+		else
+			avail = vw - 36
+			w = math.clamp(math.floor((avail - MENU_GAP * (n - 1)) / n), 36, 100)
+			menuRow.Position = UDim2.fromOffset(18, MENU_TOP + 92 + 12)
+			menuRow.Size = UDim2.fromOffset(avail, MENU_H)
+		end
 		for _, c in menuCells do
 			c.cell.Size = UDim2.fromOffset(w, MENU_H)
-			c.key.Visible = showKey
-			c.name.Position = UDim2.fromOffset(if showKey then 10 else 0, 0)
-			c.name.Size = UDim2.new(1, if showKey then -44 else 0, 1, 0)
-			c.name.TextXAlignment = if showKey then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-			c.name.TextSize = if w < 56 then 14 else 17
+			c.name.TextSize = if w < 60 then 14 else 18
 		end
-		menuPanel.Size = UDim2.fromOffset(w * #menuItems + MENU_GAP * (#menuItems - 1) + MENU_PAD * 2, MENU_H + MENU_PAD * 2)
 	end
 	layoutMenu()
 	if workspace.CurrentCamera then
