@@ -65,6 +65,18 @@ local function spawnInstructor(jobId: string, cf: CFrame, parent: Instance)
 	return rig
 end
 
+local TALK_RANGE = 16 -- 교관에게 보고·초기화할 수 있는 거리
+
+-- 그 직업 교관 가까이 있는지(서버 검사용)
+function GuildService.isNear(player: Player, jobId: string): boolean
+	local plaza = workspace:FindFirstChild("Plaza")
+	local folder = plaza and plaza:FindFirstChild("길드")
+	folder = folder and folder:FindFirstChild("Instructors")
+	local npc = folder and folder:FindFirstChild("Instructor_" .. jobId)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return npc ~= nil and root ~= nil and (npc:GetPivot().Position - root.Position).Magnitude <= TALK_RANGE
+end
+
 function GuildService.start()
 	local plaza = workspace:WaitForChild("Plaza", 10)
 	local guild = plaza and plaza:FindFirstChild("길드")

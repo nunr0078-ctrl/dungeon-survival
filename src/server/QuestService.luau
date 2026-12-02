@@ -4,12 +4,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
+local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local GuildService = require(script.Parent.GuildService)
 
 local QuestService = {}
-
-local REPORT_RANGE = 16 -- 교관에게 보고할 수 있는 거리
 
 local function comma(n: number): string
 	local s = tostring(math.floor(n))
@@ -53,7 +53,7 @@ local function finishBeginner(player: Player)
 	notify(player, "초보자 퀘스트 완료", "reward")
 	notify(player, "+" .. comma(final.gold) .. " G", "reward")
 	for id, n in final.items do
-		notify(player, (Quests.ITEM_NAMES[id] or id) .. " +" .. n, "reward")
+		notify(player, Items.name(id) .. " +" .. n, "reward")
 	end
 	if final.title then
 		notify(player, "칭호 「" .. final.title .. "」 획득", "reward")
@@ -100,14 +100,9 @@ function QuestService.start()
 		if not data or data.job == "" then
 			return
 		end
-		local folder = workspace:FindFirstChild("Plaza") and workspace.Plaza:FindFirstChild("길드")
-		folder = folder and folder:FindFirstChild("Instructors")
-		local npc = folder and folder:FindFirstChild("Instructor_" .. data.job)
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not npc or not root or (npc:GetPivot().Position - root.Position).Magnitude > REPORT_RANGE then
-			return
+		if GuildService.isNear(player, data.job) then
+			QuestService.progress(player, "report")
 		end
-		QuestService.progress(player, "report")
 	end)
 end
 

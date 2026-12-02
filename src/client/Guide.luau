@@ -36,8 +36,13 @@ local function refresh()
 	local key = nil
 	if job() == "" then
 		if raceDone then
-			table.insert(list, { id = "toGuild", group = "첫 걸음", title = "길드로 가 보자", target = workspace:GetAttribute("GuildEntrance"), place = "길드" })
-			key = "toGuild"
+			-- 처음이면 「길드로 가 보자」, 직업을 초기화한 뒤면 「새 직업 배우기」
+			local again = (player:GetAttribute("BeginnerStep") or 0) > 0
+			table.insert(list, {
+				id = "toGuild", group = if again then "길드" else "첫 걸음", title = if again then "교관에게 새 직업 배우기" else "길드로 가 보자",
+				target = workspace:GetAttribute("GuildEntrance"), place = "길드",
+			})
+			key = if again then "relearn" else "toGuild"
 		end
 	else
 		local q = Quests.beginner
@@ -82,6 +87,7 @@ function Guide.afterRace()
 end
 
 function Guide.start()
+	raceDone = raceDone or (player:GetAttribute("Race") or "") ~= "" and not player:GetAttribute("RaceJustRolled")
 	for _, name in { "Job", "BeginnerStep", "BeginnerProg" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end

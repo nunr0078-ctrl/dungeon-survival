@@ -9,6 +9,7 @@ local NAMES = {
 	"RaceRolled", -- 서버 → 클라이언트: 뽑기 결과 (raceId) → 뽑기 연출
 	"RedeemCode", -- 클라이언트 → 서버: 코드 입력 (text)
 	"CombatAction", -- 클라이언트 → 서버: 전투 입력 (kind "basic"/"skill"/"dodge", arg, aimDir, aimPoint)
+	"ResetJob", -- 클라이언트 → 서버: 교관에게 직업 초기화(직업 초기화권 1장)
 	"QuestReport", -- 클라이언트 → 서버: 교관에게 퀘스트 보고
 	"CombatEvent", -- 서버 → 클라이언트: 전투 이벤트 (쿨타임·피해 숫자·이펙트·대시 등, 표 하나)
 }

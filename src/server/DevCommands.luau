@@ -67,6 +67,15 @@ local function handle(player: Player, message: string)
 			d.quests.beginner = { step = 0, prog = 0 }
 		end)
 		say(player, "직업 초기화")
+	elseif cmd == "ticket" then -- 테스트용: 직업 초기화권 +1 (상품 만들기 전)
+		PlayerData.update(player, function(d)
+			d.items.job_reset_ticket = (d.items.job_reset_ticket or 0) + 1
+		end)
+		say(player, "직업 초기화권 +1", "reward")
+	elseif cmd == "wipe" then -- 테스트용: 데이터 처음 상태로 → 나갔다 들어오면 신규 유저 흐름
+		PlayerData.wipe(player)
+		PlayerData.save(player)
+		say(player, "데이터 초기화 · 다시 접속하세요", "warn")
 	elseif cmd == "arena" then
 		Floor1Service.enter(player)
 	elseif cmd == "regen" then

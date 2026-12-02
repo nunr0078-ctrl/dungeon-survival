@@ -55,12 +55,34 @@ local function talk(jobId: string)
 		return check()
 	end
 
+	-- 직업 초기화(직업 초기화권 1장): 확인 → 서버 처리 → 결과
+	local function resetJob()
+		local tickets = player:GetAttribute("JobResetTickets") or 0
+		if tickets < 1 then
+			line(info.noTicket, { { text = "알겠습니다", primary = true } })
+			return
+		end
+		if line(string.format(info.resetAsk, tickets), { { text = "초기화한다", primary = true }, { text = "그만둔다" } }) ~= 1 then
+			return
+		end
+		Remotes.ResetJob:FireServer()
+		if waitFor(function()
+			return (player:GetAttribute("Job") or "") == ""
+		end) then
+			line(info.resetDone, { { text = "알겠습니다", primary = true } })
+		else
+			line(info.fail, { { text = "알겠습니다", primary = true } })
+		end
+	end
+
 	local myJob = player:GetAttribute("Job") or ""
 	if myJob == jobId then
 		local steps = #Quests.beginner.steps
 		local stepN = player:GetAttribute("BeginnerStep") or 0
+		local RESET = { text = "직업을 바꾸고 싶다" }
 		if stepN == steps then -- 마지막 단계: 교관에게 보고
-			if line(info.reportAsk, { { text = "보고한다", primary = true }, { text = "나중에" } }) == 1 then
+			local pick = line(info.reportAsk, { { text = "보고한다", primary = true }, RESET, { text = "나중에" } })
+			if pick == 1 then
 				Remotes.QuestReport:FireServer()
 				if waitFor(function()
 					return (player:GetAttribute("BeginnerStep") or 0) > steps
@@ -69,11 +91,14 @@ local function talk(jobId: string)
 				else
 					line(info.fail, { { text = "알겠습니다", primary = true } })
 				end
+			elseif pick == 2 then
+				resetJob()
 			end
-		elseif stepN >= 1 and stepN < steps then
-			line(info.waiting, { { text = "알겠습니다", primary = true } })
 		else
-			line(info.same, { { text = "알겠습니다", primary = true } })
+			local text = if stepN >= 1 and stepN < steps then info.waiting else info.same
+			if line(text, { { text = "알겠습니다", primary = true }, RESET }) == 2 then
+				resetJob()
+			end
 		end
 		return
 	elseif myJob ~= "" then
@@ -99,7 +124,9 @@ local function talk(jobId: string)
 					return (player:GetAttribute("Job") or "") == jobId
 				end) then
 					line(info.done, { { text = "감사합니다", primary = true } })
-					line(info.quest, { { text = "알겠습니다", primary = true } }) -- 초보자 퀘스트 안내
+					if (player:GetAttribute("BeginnerStep") or 0) == 1 then -- 처음 전직: 초보자 퀘스트 안내
+						line(info.quest, { { text = "알겠습니다", primary = true } })
+					end
 				else
 					line(info.fail, { { text = "알겠습니다", primary = true } })
 				end

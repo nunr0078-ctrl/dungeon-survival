@@ -5,6 +5,7 @@ local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local QuestService = require(script.Parent.QuestService)
+local GuildService = require(script.Parent.GuildService)
 
 local JobService = {}
 
@@ -28,6 +29,25 @@ function JobService.start()
 		player:SetAttribute("RaceJustRolled", nil)
 		QuestService.startBeginner(player) -- 전직하면 바로 초보자 퀘스트 시작
 		Remotes.Notify:FireClient(player, "전직 · " .. Jobs.list[jobId].name, "reward")
+		PlayerData.save(player)
+	end)
+
+	-- 직업 초기화: 자기 직업 교관 앞에서 직업 초기화권 1장 → 직업·배운 스킬·스킬 바 비움(레벨·골드·퀘스트 기록은 그대로)
+	Remotes.ResetJob.OnServerEvent:Connect(function(player: Player)
+		local data = PlayerData.get(player)
+		if not data or data.job == "" or (data.items.job_reset_ticket or 0) < 1 then
+			return
+		end
+		if not GuildService.isNear(player, data.job) then
+			return
+		end
+		PlayerData.update(player, function(d)
+			d.items.job_reset_ticket -= 1
+			d.job = ""
+			d.skills = {}
+			d.skillBar = {}
+		end)
+		Remotes.Notify:FireClient(player, "직업 초기화", "info")
 		PlayerData.save(player)
 	end)
 end

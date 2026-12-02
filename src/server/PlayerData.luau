@@ -110,6 +110,7 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("BeginnerStep", d.quests.beginner.step)
 	player:SetAttribute("BeginnerProg", d.quests.beginner.prog)
 	player:SetAttribute("Title", d.title)
+	player:SetAttribute("JobResetTickets", d.items.job_reset_ticket or 0)
 	for i = 1, Progression.SKILL_BAR_SLOTS do -- 스킬 바: 화면이 읽는다
 		player:SetAttribute("Slot" .. i, d.skillBar[i] or "")
 	end
@@ -175,6 +176,15 @@ function PlayerData.save(player: Player): boolean?
 		warn("[PlayerData] 저장 실패:", player.Name, err)
 	end
 	return ok
+end
+
+-- 개발용: 데이터를 처음 상태로(다음 접속 때 신규 유저 흐름부터)
+function PlayerData.wipe(player: Player)
+	local profile = profiles[player]
+	if profile then
+		profile.data = deepCopy(DEFAULT)
+		PlayerData.sync(player)
+	end
 end
 
 function PlayerData.get(player: Player)
