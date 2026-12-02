@@ -102,6 +102,41 @@ local function playSlash(pos: Vector3, dir: Vector3, range: number, big: boolean
 	fadeOut(p, 0.18)
 end
 
+-- 두 점을 잇는 막대(번개·광선·불벽·운석 꼬리). hold 동안 그대로 있다가 dur 동안 사라진다
+local function playBeam(a: Vector3, b: Vector3, w: number, h: number, color: Color3, hold: number, dur: number)
+	local d = b - a
+	if d.Magnitude < 0.05 then
+		return
+	end
+	local up = if math.abs(d.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
+	local p = fxPart({
+		Color = color, Transparency = 0.25,
+		Size = Vector3.new(w, h, d.Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b, up),
+	})
+	if hold > 0 then
+		task.delay(hold, function()
+			if p.Parent then
+				fadeOut(p, dur)
+			end
+		end)
+	else
+		fadeOut(p, dur)
+	end
+end
+
+-- 바닥에 깔리는 원(중력장·운석 경고). hold 동안 유지 후 dur 동안 사라진다
+local function playZone(pos: Vector3, r: number, color: Color3, hold: number, dur: number)
+	local p = fxPart({
+		Shape = Enum.PartType.Cylinder, Color = color, Transparency = 0.6,
+		Size = Vector3.new(0.25, r * 2, r * 2), CFrame = CFrame.new(pos + Vector3.new(0, -2.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+	})
+	task.delay(hold, function()
+		if p.Parent then
+			fadeOut(p, dur)
+		end
+	end)
+end
+
 local function popNumber(pos: Vector3, text: string, color: Color3, size: number)
 	local anchor = fxPart({
 		Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)),
@@ -405,6 +440,10 @@ function CombatClient.start()
 			playBurst(e.pos, e.r, e.color, e.dur)
 		elseif t == "slash" then
 			playSlash(e.pos, e.dir, e.range or 7, e.big == true, e.color or Color3.new(1, 1, 1))
+		elseif t == "beam" then
+			playBeam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3)
+		elseif t == "zone" then
+			playZone(e.pos, e.r, e.color or Color3.new(1, 1, 1), e.hold or 1, e.dur or 0.3)
 		end
 	end)
 

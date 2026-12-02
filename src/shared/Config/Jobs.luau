@@ -52,7 +52,7 @@ Jobs.list = {
 				desc = "반경 4m 폭발 200% + 3초 화상", awaken = "폭발 반경 6m" },
 			{ id = "M_FrostRing", name = "서리 고리", kind = "active", cd = 12, cost = 20, dmg = 1.3,
 				desc = "주변 8m 냉기 폭발 130% + 3초 둔화 50%", awaken = "둔화 대신 1초 빙결" },
-			{ id = "M_Blink", name = "점멸", kind = "active", cd = 10, cost = 15,
+			{ id = "M_Blink", name = "점멸", kind = "active", cd = 10, cost = 15, awakenCharges = 2,
 				desc = "바라보는 방향으로 12m 순간이동", awaken = "2회 충전" },
 			{ id = "M_FireWall", name = "화염 벽", kind = "active", cd = 14, cost = 25, dmg = 0.8,
 				desc = "지정 위치에 10m 불벽 4초, 지나는 적 초당 80% + 화상", awaken = "벽 길이 15m" },

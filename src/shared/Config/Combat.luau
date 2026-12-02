@@ -48,7 +48,8 @@ Combat.RANK_DAMAGE_PER_RANK = 0.12 -- 랭크당 스킬 피해 +12%
 Combat.IMPLEMENTED_SKILLS = {
 	W_Charge = true, W_Taunt = true, W_Bash = true, W_Whirl = true, W_Chain = true, W_Block = true,
 	W_Quake = true, W_Rally = true, W_Unyield = true,
-	M_Fireball = true, M_FrostRing = true, M_Blink = true,
+	M_Fireball = true, M_FrostRing = true, M_Blink = true, M_FireWall = true, M_Chain = true, M_Gravity = true,
+	M_Shield = true, M_Beam = true, M_Meteor = true,
 	A_Pierce = true, A_Rain = true, A_Leap = true,
 	R_Shadow = true, R_Poison = true, R_Smoke = true,
 }

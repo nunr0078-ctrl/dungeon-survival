@@ -72,6 +72,9 @@ local function getState(player: Player)
 			blockUntil = 0, blockStart = 0, blockAwaken = false, reflectUntil = 0, reflect = 0,
 			rallyUntil = 0, rallyDr = 0, unyieldUntil = 0, unyieldAwaken = false, lastStandCd = 0,
 			jobPassives = {},
+			-- 마법사: 보호막, 공짜 시전(마력 과부하·영혼 순환 각성), 점멸 충전
+			shield = 0, shieldUntil = 0, shieldAwaken = false, shieldPart = nil, castCount = 0, freeCast = false, freeUntil = 0, soulCycleCd = 0,
+			charges = {},
 		}
 		states[player] = st
 	end
@@ -311,6 +314,10 @@ local function attackMult(player: Player, st, opts): number
 	local m = 1
 	if opts.element then
 		m *= stats.elemMult[opts.element] or 1
+		local af = st.jobPassives.M_Affinity -- 원소 친화: 속성 피해 랭크당 +4%
+		if af then
+			m *= 1 + 0.04 * af
+		end
 	elseif opts.magic then
 		m *= stats.manaMult
 	else
@@ -443,6 +450,30 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	-- 도발의 함성 각성: 받은 피해 일부를 때린 몬스터에게 돌려줌
 	if now < st.reflectUntil and opts.source and not opts.source.dead then
 		MonsterService.damage(opts.source, dmg * st.reflect, player, false)
+	end
+	-- 마력 보호막: 피해를 먼저 흡수, 깨지면(각성) 주변 적 넉백
+	if now < st.shieldUntil and st.shield > 0 then
+		local absorbed = math.min(st.shield, dmg)
+		st.shield -= absorbed
+		dmg -= absorbed
+		if st.shield <= 0 then
+			st.shieldUntil = 0
+			if st.shieldPart then
+				st.shieldPart:Destroy()
+				st.shieldPart = nil
+			end
+			toPlayer(player, { t = "note", text = "보호막이 깨졌다" })
+			if st.shieldAwaken then
+				toAll({ t = "disc", pos = root.Position, r = 6, color = Color3.fromRGB(150, 130, 255), dur = 0.5 })
+				for _, rec in monstersInRadius(root.Position, 6) do
+					MonsterService.knockback(rec, rec.root.Position - root.Position, 8, 0.25)
+				end
+			end
+		end
+		if dmg <= 0 then
+			toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
+			return
+		end
 	end
 	local floor = if now < st.unyieldUntil and st.unyieldAwaken then 1 else 0 -- 불굴 각성: 체력이 1 아래로 안 떨어짐
 	hum.Health = math.max(math.min(floor, hum.Health), hum.Health - dmg)
@@ -600,7 +631,17 @@ api.states = states
 function api.hit(ctx, rec, mult: number, opts)
 	opts = opts or {}
 	opts.rankMult = ctx.rankMult
-	return hitMonster(ctx.player, ctx.st, rec, mult, opts)
+	local st = ctx.st
+	local jp = st.jobPassives
+	if jp.M_Overload and st.stats and st.soul >= st.stats.soulMax * 0.7 then -- 마력 과부하: 영혼력 70% 이상 스킬 피해 +3%/랭크
+		mult *= 1 + 0.03 * jp.M_Overload
+	end
+	local dealt = hitMonster(ctx.player, st, rec, mult, opts)
+	if dealt and jp.M_SoulCycle and st.stats and not rec.def.dummy then -- 영혼 순환: 스킬 적중 시 영혼력 0.5%/랭크
+		st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulMax * 0.005 * jp.M_SoulCycle)
+		syncResources(ctx.player, st)
+	end
+	return dealt
 end
 
 function api.applyBurn(rec, owner: Player, dps: number, duration: number)
@@ -633,6 +674,10 @@ api.heal = CombatService.heal
 
 -- 처치했을 때(직업 패시브 각성 등)
 function CombatService.onKill(player: Player, st, rec)
+	if st.jobPassives.M_SoulCycle and st.stats then -- 영혼 순환: 처치 시 영혼력 2%
+		st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulMax * 0.02)
+		syncResources(player, st)
+	end
 	local bl = st.jobPassives.W_Bloodlust
 	if bl and bl >= 5 then -- 피의 갈증 각성: 처치 시 체력 3%
 		local _, hum = getChar(player)
@@ -826,10 +871,27 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		return
 	end
 	local now = os.clock()
-	if (st.cds[id] or 0) > now then
+	-- 충전식(점멸 각성 등): 쓴 충전이 차례로 돌아온다
+	local maxCh = if skill.awakenCharges and rank >= 5 then skill.awakenCharges else 1
+	if maxCh > 1 then
+		local live = {}
+		for _, t in st.charges[id] or {} do
+			if t > now then
+				table.insert(live, t)
+			end
+		end
+		st.charges[id] = live
+		if #live >= maxCh then
+			return
+		end
+	elseif (st.cds[id] or 0) > now then
 		return
 	end
-	if st.soul < skill.cost then
+	local cost = skill.cost
+	if st.freeCast or now < st.freeUntil then -- 마력 과부하·영혼 순환 각성: 비용 0
+		cost = 0
+	end
+	if st.soul < cost then
 		notify(player, "영혼력 부족")
 		return
 	end
@@ -852,10 +914,39 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	if result == false then
 		return -- 발동 조건이 안 맞음(대상 없음 등): 비용·쿨타임을 쓰지 않는다
 	end
-	st.soul -= skill.cost
-	st.cds[id] = now + skill.cd
+	if cost == 0 and skill.cost > 0 and st.freeCast then
+		st.freeCast = false
+	end
+	st.soul -= cost
+	local cdLeft = skill.cd
+	if maxCh > 1 then
+		local live = st.charges[id]
+		local latest = now
+		for _, t in live do
+			latest = math.max(latest, t)
+		end
+		table.insert(live, latest + skill.cd)
+		cdLeft = 0
+		if #live >= maxCh then
+			cdLeft = math.huge
+			for _, t in live do
+				cdLeft = math.min(cdLeft, t - now)
+			end
+		end
+	end
+	st.cds[id] = now + cdLeft
+	local jp = st.jobPassives
+	st.castCount += 1
+	if jp.M_Overload and jp.M_Overload >= 5 and st.castCount % 3 == 0 then -- 마력 과부하 각성: 3번마다 다음 스킬 비용 0
+		st.freeCast = true
+	end
+	if jp.M_SoulCycle and jp.M_SoulCycle >= 5 and st.soul < 1 and now >= st.soulCycleCd then -- 영혼 순환 각성
+		st.freeUntil = now + 3
+		st.soulCycleCd = now + 60
+		toPlayer(player, { t = "note", text = "영혼 순환 · 3초간 비용 0" })
+	end
 	syncResources(player, st)
-	toPlayer(player, { t = "cd", id = id, dur = skill.cd })
+	toPlayer(player, { t = "cd", id = id, dur = cdLeft })
 end
 
 -- 흡수한 정수(그 색)에 이 액티브가 있나
