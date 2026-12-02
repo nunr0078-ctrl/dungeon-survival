@@ -18,6 +18,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
 local Window = require(script.Parent.Window)
 local Toast = require(script.Parent.Toast)
+local Sfx = require(script.Parent.Sfx)
 
 local player = Players.LocalPlayer
 local CombatClient = {}
@@ -331,6 +332,10 @@ function CombatClient.start()
 		end
 		local look, point = aimInfo()
 		Remotes.CombatAction:FireServer(kind, arg, look, point)
+		if kind == "basic" then
+			local job = player:GetAttribute("Job") or ""
+			Sfx.forBasic(job, (Combat.ATTACK_INTERVAL[job] or 0.5) * 0.85)
+		end
 	end
 
 	local function useSlot(i: number)
@@ -416,8 +421,12 @@ function CombatClient.start()
 			return
 		end
 		local t = e.t
+		Sfx.forEvent(e)
 		if t == "cd" then
 			cooldowns[e.id] = { t0 = os.clock(), dur = e.dur }
+			if e.id ~= "DODGE" and not e.reset then
+				Sfx.forCast(player:GetAttribute("Job") or "")
+			end
 		elseif t == "dmg" then
 			popNumber(e.pos, tostring(e.a) .. (e.c and "!" or ""), if e.c then Color3.fromRGB(255, 220, 70) else Color3.new(1, 1, 1), if e.c then 26 else 19)
 		elseif t == "hurt" then
