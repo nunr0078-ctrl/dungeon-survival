@@ -549,14 +549,14 @@ function HUD.start(camera)
 		end
 	end
 	local menuItems = {
-		{ name = "가방" },
-		{ name = "장비" },
-		{ name = "스탯", open = menuWindow(StatWindow) },
-		{ name = "스킬" },
-		{ name = "정수", open = menuWindow(EssenceWindow) },
-		{ name = "종족", open = showRacePanel },
-		{ name = "상점" },
-		{ name = "설정" },
+		{ name = "가방", icon = "bag" },
+		{ name = "장비", icon = "equip" },
+		{ name = "스탯", icon = "stats", open = menuWindow(StatWindow) },
+		{ name = "스킬", icon = "skill" },
+		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow) },
+		{ name = "종족", icon = "race", open = showRacePanel },
+		{ name = "상점", icon = "shop" },
+		{ name = "설정", icon = "settings" },
 	}
 	local function openMenu(item)
 		if item.open then
@@ -567,7 +567,7 @@ function HUD.start(camera)
 	end
 	-- 메뉴는 화면 한쪽에 세로로: 큰 판(금테·모서리 장식) 안에 간격을 둔 작은 칸
 	local MENU_SIDE = "right" -- "right": 재화 칸 아래 / "left": 상태 칸 아래
-	local MENU_W, MENU_H, MENU_GAP = 100, 40, 10
+	local MENU_W, MENU_H, MENU_GAP = 112, 40, 10
 	local MENU_PAD = 12
 	local menuWrap = UIKit.panel({ Name = "MenuWrap", Size = UDim2.fromOffset(MENU_W + MENU_PAD * 2, 100), Parent = gui })
 	local menuRow = new("Frame", { Name = "MenuBar", Position = UDim2.fromOffset(MENU_PAD, MENU_PAD), Size = UDim2.fromOffset(MENU_W, 100), BackgroundTransparency = 1, Parent = menuWrap })
@@ -575,7 +575,10 @@ function HUD.start(camera)
 	local menuCells = {}
 	for i, item in menuItems do
 		local cell = UIKit.panel({ small = true, Size = UDim2.fromOffset(MENU_W, MENU_H), LayoutOrder = i, Parent = menuRow })
-		local nameLbl = UIKit.label({ Size = UDim2.fromScale(1, 1), Text = item.name, TextSize = 18, Parent = cell })
+		-- 왼쪽 작은 금빛 아이콘 + 이름
+		local icon = UIKit.icon(cell, item.icon, UDim2.new(0, 13, 0.5, 0), 22)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		local nameLbl = UIKit.label({ Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 1, 0), Text = item.name, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 		hit.Activated:Connect(function()
 			openMenu(item)

@@ -28,11 +28,11 @@ UIKit.C = {
 	SOUL = rgb(118, 92, 196),
 	STAMINA = rgb(196, 168, 84),
 	EXP = rgb(232, 228, 218),
-	COIN = rgb(226, 184, 84),
-	COIN_DARK = rgb(140, 104, 40),
-	GEM = rgb(170, 136, 246),
-	GEM_DARK = rgb(96, 70, 170),
-	GEM_SHINE = rgb(214, 198, 255),
+	COIN = rgb(196, 164, 102), -- 12-02: 채도를 낮춰 금테 톤에 맞춤
+	COIN_DARK = rgb(104, 82, 46),
+	GEM = rgb(150, 132, 186),
+	GEM_DARK = rgb(74, 62, 108),
+	GEM_SHINE = rgb(196, 186, 220),
 }
 local C = UIKit.C
 
@@ -282,6 +282,18 @@ function UIKit.coin(parent: Instance, pos: UDim2, s: number)
 	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = inner })
 	new("UIStroke", { Color = C.COIN_DARK, Thickness = 1.5, Parent = inner })
 	return c
+end
+
+-- 메뉴 아이콘(흰 선 그림 한 장, assets/ui/icons/menu_icons.png — 128칸 4×2). 색은 ImageColor3로 칠한다
+UIKit.ICONS = "rbxassetid://84999000979224"
+UIKit.ICON_INDEX = { bag = 0, equip = 1, stats = 2, skill = 3, essence = 4, race = 5, shop = 6, settings = 7 }
+function UIKit.icon(parent: Instance, name: string, pos: UDim2, s: number, color: Color3?)
+	local i = UIKit.ICON_INDEX[name] or 0
+	return new("ImageLabel", {
+		Name = "Icon", Position = pos, Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = UIKit.ICONS,
+		ImageRectOffset = Vector2.new((i % 4) * 128, math.floor(i / 4) * 128), ImageRectSize = Vector2.new(128, 128),
+		ImageColor3 = color or C.GOLD, Parent = parent,
+	})
 end
 
 -- 마석 아이콘
