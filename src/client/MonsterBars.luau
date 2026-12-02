@@ -48,6 +48,26 @@ local function makeLag(lag: Frame)
 end
 
 ---------------------------------------------------------------- 머리 위 바
+-- 상태 이상 글자(바 아래): 서버가 모델 속성 Status 에 "stun,poison:3" 처럼 준다
+local STATUS_TEXT = {
+	stun = { "기절", "#FFE178" }, freeze = { "빙결", "#96DCFF" }, fear = { "공포", "#BE8CF0" },
+	root = { "속박", "#AAC86E" }, slow = { "둔화", "#8CB4FF" }, burn = { "화상", "#FF9646" },
+	poison = { "독", "#8CDC5A" }, bleed = { "출혈", "#E65050" }, taunt = { "도발", "#FF825A" },
+	mark = { "표식", "#FF5A5A" },
+}
+
+local function statusText(key: string): string
+	local out = {}
+	for part in string.gmatch(key, "[^,]+") do
+		local k, n = string.match(part, "^(%a+):?(%d*)$")
+		local e = k and STATUS_TEXT[k]
+		if e then
+			table.insert(out, string.format('<font color="%s">%s%s</font>', e[2], e[1], if n ~= "" then " " .. n else ""))
+		end
+	end
+	return table.concat(out, " ")
+end
+
 local function hookHeadBar(model: Instance)
 	local bar = model:WaitForChild("Bar", 5)
 	local back = bar and bar:WaitForChild("Back", 5)
@@ -60,6 +80,17 @@ local function hookHeadBar(model: Instance)
 	fill:GetPropertyChangedSignal("Size"):Connect(function()
 		follow(fill.Size.X.Scale)
 	end)
+	-- 상태 이상 줄: 바 아래에 한 줄 더(이 화면에서만 바 높이를 늘린다)
+	bar.Size = UDim2.fromOffset(bar.Size.X.Offset, 38)
+	local label = UIKit.outline(UIKit.text({
+		Name = "Status", Position = UDim2.fromOffset(-20, 24), Size = UDim2.new(1, 40, 0, 12),
+		TextSize = 10, RichText = true, Text = "", Parent = bar,
+	}), nil, 1)
+	local function refresh()
+		label.Text = statusText(model:GetAttribute("Status") or "")
+	end
+	model:GetAttributeChangedSignal("Status"):Connect(refresh)
+	refresh()
 end
 
 ---------------------------------------------------------------- 정예 큰 체력바

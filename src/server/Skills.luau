@@ -273,7 +273,7 @@ return function(api)
 		for _, rec in api.inRadius(pos, 8) do
 			api.hit(ctx, rec, 1.3, { element = "frost" })
 			if awakened(ctx) then
-				api.applyStun(rec, 1)
+				api.applyFreeze(rec, 1)
 				api.fx({ t = "burst", pos = rec.root.Position, r = 2.2 * rec.def.scale, color = FROST, dur = 1 })
 			else
 				api.applySlow(rec, 0.5, elemDur(ctx, 3))
@@ -557,7 +557,7 @@ return function(api)
 			onHit = function(rec)
 				api.hit(ctx, rec, 1.4, { element = "frost" })
 				if awakened(ctx) then
-					api.applyStun(rec, 1.5)
+					api.applyFreeze(rec, 1.5)
 					api.fx({ t = "burst", pos = rec.root.Position, r = 2.2 * rec.def.scale, color = ICE, dur = 1.5 })
 				else
 					api.applySlow(rec, 0.6, 3)

@@ -80,6 +80,7 @@ local function getState(player: Player)
 			-- 도적: 은신, 등 뒤 치명(그림자 습격 각성), 빠른 손 각성, 독 최대 중첩
 			stealthUntil = 0, stealthAwaken = false, stealthSaved = nil, stealthToken = nil,
 			backCritUntil = 0, qhUntil = 0, poisonMax = 3,
+			stunUntil = 0, -- 기절·경직: 못 움직이고 공격·스킬·구르기 불가
 		}
 		states[player] = st
 	end
@@ -234,7 +235,7 @@ local function regenLoop()
 					if now < st.stealthUntil and not st.stealthAwaken then -- 은신 중엔 느려진다(각성하면 그대로)
 						speedMult *= 0.75
 					end
-					if now < st.rootUntil then
+					if now < st.rootUntil or now < st.stunUntil then
 						speedMult = 0
 					elseif now < st.slowUntil then
 						speedMult *= st.slowMult
@@ -480,6 +481,7 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 		return
 	end
 	local jp = st.jobPassives
+	local blocked = false
 	-- 방패 막기: 정면에서 온 공격 −70%, 막기 시작 0.3초 안이면 패링(적 1.5초 기절)
 	if now < st.blockUntil and fromPos and not opts.trap then
 		local toSrc = Vector3.new(fromPos.X - root.Position.X, 0, fromPos.Z - root.Position.Z)
@@ -496,6 +498,7 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 				return
 			end
 			amount *= 0.3
+			blocked = true
 		end
 	end
 	-- 강철 피부 각성: 5% 확률로 피해 무효
@@ -572,6 +575,21 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	end
 	st.lastHurt = now
 	toPlayer(player, { t = "hurt", a = dmg, pos = root.Position + Vector3.new(0, 3, 0) })
+	-- 경직·넉백(정예 등 묵직한 공격): 인내력(경직 저항)·체중(넉백 저항)이 줄여 준다. 막기·불굴·제압 면역이면 없음
+	if not blocked and now >= st.unyieldUntil and not (stats and stats.ccImmune) and hum.Health > 0 then
+		if opts.stagger then
+			local d = opts.stagger * (1 - (if stats then stats.staggerRes else 0))
+			if d > 0.05 then
+				st.stunUntil = math.max(st.stunUntil, now + d)
+			end
+		end
+		if opts.knock and fromPos then
+			local dist = opts.knock * (1 - (if stats then stats.knockbackRes else 0))
+			if dist > 0.5 then
+				toPlayer(player, { t = "dash", dir = flat(root.Position - fromPos), dist = dist, dur = 0.2 })
+			end
+		end
+	end
 	if hum.Health > 0 and hum.MaxHealth > 0 then
 		AchievementService.checkHp(player, hum.Health / hum.MaxHealth) -- 생명력 2%·0.1% 이하로 하락(살아남음)
 	end
@@ -604,6 +622,10 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	if status.slow then
 		st.slowUntil = now + status.slow.dur * keep
 		st.slowMult = status.slow.mult
+	end
+	if status.stun and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 기절(제압 면역·불굴이면 없음)
+		st.stunUntil = math.max(st.stunUntil, now + status.stun * keep)
+		toPlayer(player, { t = "note", text = "기절" })
 	end
 end
 
@@ -782,6 +804,25 @@ function CombatService.onKill(player: Player, st, rec)
 	end
 end
 
+-- 공포: 공격을 멈추고 from 반대쪽으로 달아난다
+function api.applyFear(rec, duration: number, from: Vector3)
+	if rec.dead or rec.def.dummy then
+		return
+	end
+	rec.status.fear = { untilT = os.clock() + duration, from = from }
+	rec.attacking = false
+	toAll({ t = "burst", pos = rec.root.Position + Vector3.new(0, 3 * rec.def.scale, 0), r = 1.4, color = Color3.fromRGB(170, 110, 220), dur = 0.5 })
+end
+
+-- 빙결: 기절과 같지만 얼음 표시(머리 위 「빙결」)
+function api.applyFreeze(rec, duration: number)
+	api.applyStun(rec, duration)
+	local s = rec.status.stun
+	if s then
+		s.freeze = true
+	end
+end
+
 -- 기절(움직임·공격 멈춤). vuln: 기절 중 받는 피해 +
 function api.applyStun(rec, duration: number, vuln: number?)
 	if rec.dead or rec.def.dummy then
@@ -926,7 +967,7 @@ end
 ---------------------------------------------------------------- 기본 공격·회피·스킬
 local function doBasic(player: Player, st, data, aimDir: Vector3)
 	local now = os.clock()
-	if now < st.nextBasic then
+	if now < st.nextBasic or now < st.stunUntil then
 		return
 	end
 	local job = Jobs.list[data.job]
@@ -990,7 +1031,7 @@ end
 
 local function doDodge(player: Player, st, dir: Vector3?)
 	local now = os.clock()
-	if now < st.nextDodge then
+	if now < st.nextDodge or now < st.stunUntil then
 		return
 	end
 	local _, _, root = getChar(player)
@@ -1047,6 +1088,9 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		return
 	end
 	local now = os.clock()
+	if now < st.stunUntil then
+		return
+	end
 	-- 충전식(점멸 각성 등): 쓴 충전이 차례로 돌아온다
 	local maxCh = if skill.awakenCharges and rank >= 5 then skill.awakenCharges else 1
 	if maxCh > 1 then

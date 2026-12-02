@@ -610,6 +610,21 @@ local function throwStone(rec, target: Player)
 	end)
 end
 
+-- 몬스터 공격이 플레이어에게 줄 경직·넉백. 정예는 묵직하게(밀리고 움찔), knock·stagger 는 기본값
+local function hitOpts(rec, knock: number, stagger: number)
+	local o = { source = rec }
+	if rec.def.rank == "elite" then
+		knock, stagger = math.max(knock, 5), math.max(stagger, 0.35)
+	end
+	if knock > 0 then
+		o.knock = knock
+	end
+	if stagger > 0 then
+		o.stagger = stagger
+	end
+	return o
+end
+
 local function startMelee(rec, target: Player, now: number, onHit: ((Player) -> ())?)
 	local def = rec.def
 	local _, tr = playerParts(target)
@@ -625,14 +640,14 @@ local function startMelee(rec, target: Player, now: number, onHit: ((Player) -> 
 		if rec.dead then
 			return
 		end
-		if rec.status.stun then -- 준비 중에 기절하면 공격 취소
+		if rec.status.stun or rec.status.fear then -- 준비 중에 기절·공포에 걸리면 공격 취소
 			rec.attacking = false
 			return
 		end
 		local _, r = playerParts(target)
 		if r and flatDist(rec.root.Position, r.Position) <= def.attackRange + rec.def.radius + 1 and not inSafe(r.Position) then
 			if MonsterService.damagePlayer then
-				MonsterService.damagePlayer(target, def.atk, rec.root.Position, { source = rec })
+				MonsterService.damagePlayer(target, def.atk, rec.root.Position, hitOpts(rec, 0, 0))
 			end
 			if onHit then
 				onHit(target)
@@ -657,7 +672,7 @@ local function startLunge(rec, target: Player, now: number)
 		if rec.dead then
 			return
 		end
-		if rec.status.stun then
+		if rec.status.stun or rec.status.fear then
 			rec.attacking = false
 			return
 		end
@@ -673,7 +688,7 @@ local function startLunge(rec, target: Player, now: number)
 			if not rec.dead then
 				local _, r2 = playerParts(target)
 				if r2 and not rec.status.stun and flatDist(rec.root.Position, r2.Position) <= def.radius + 4.5 and not inSafe(r2.Position) and MonsterService.damagePlayer then
-					MonsterService.damagePlayer(target, def.atk, rec.root.Position, { source = rec })
+					MonsterService.damagePlayer(target, def.atk, rec.root.Position, hitOpts(rec, 2, 0.15)) -- 돌진 물기: 살짝 밀리고 움찔
 				end
 				rec.attacking = false
 			end
@@ -682,6 +697,28 @@ local function startLunge(rec, target: Player, now: number)
 end
 
 ---------------------------------------------------------------- 상태 이상(몬스터)
+-- 기절(빙결 포함)·공포·속박·둔화·화상·독·출혈·도발·표식. 머리 위 바 아래에 표시(속성 Status → 클라이언트 MonsterBars)
+local STATUS_ORDER = { "stun", "fear", "root", "slow", "burn", "poison", "bleed", "taunt", "mark" }
+local function syncStatus(rec, now: number)
+	local parts = {}
+	for _, k in STATUS_ORDER do
+		local s = rec.status[k]
+		if s and (s.untilT or 0) > now then
+			local key = if k == "stun" and s.freeze then "freeze" else k
+			if (s.stacks or 1) > 1 then
+				key ..= ":" .. s.stacks
+			end
+			table.insert(parts, key)
+		end
+	end
+	local key = table.concat(parts, ",")
+	if key ~= rec.statusKey then
+		rec.statusKey = key
+		rec.model:SetAttribute("Status", key)
+	end
+end
+MonsterService.syncStatus = syncStatus
+
 local function tickStatus(rec, now: number)
 	local s = rec.status
 	if s.slow and s.slow.untilT <= now then
@@ -696,6 +733,10 @@ local function tickStatus(rec, now: number)
 	if s.stun and s.stun.untilT <= now then
 		s.stun = nil
 	end
+	if s.fear and s.fear.untilT <= now then
+		s.fear = nil
+	end
+	syncStatus(rec, now)
 	if now >= rec.nextDot then
 		rec.nextDot = now + 0.5
 		for _, k in { "burn", "poison", "bleed" } do
@@ -779,6 +820,17 @@ local function step(rec, now: number)
 	if rec.status.stun then -- 기절: 움직이지도 공격하지도 못함
 		hum.WalkSpeed = 0
 		hum:MoveTo(rec.root.Position)
+		return
+	end
+	local fear = rec.status.fear
+	if fear then -- 공포: 공격을 멈추고 무서운 쪽 반대로 달아난다
+		local pos = rec.root.Position
+		local away = Vector3.new(pos.X - fear.from.X, 0, pos.Z - fear.from.Z)
+		if away.Magnitude < 0.1 then
+			away = -rec.root.CFrame.LookVector
+		end
+		hum.WalkSpeed = def.speed * 0.9 * (rec.status.slow and rec.status.slow.mult or 1)
+		hum:MoveTo(pos + Vector3.new(away.X, 0, away.Z).Unit * 8)
 		return
 	end
 
