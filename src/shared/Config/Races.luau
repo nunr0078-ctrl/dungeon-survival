@@ -12,7 +12,8 @@ Races.list = {
 		pro = "오러: 치명타가 방어를 15% 무시",
 		con = "특화된 능력치 없음",
 		bonus = { critArmorPen = 0.15 },
-		color = Color3.fromRGB(235, 205, 160),
+		color = Color3.fromHex("FFF1C9"), -- 글자색(12-02 보석색 ②: 상아)
+		accent = Color3.fromRGB(235, 205, 160), -- 몸 장식 색
 	},
 	Barbarian = {
 		name = "바바리안",
@@ -21,7 +22,8 @@ Races.list = {
 		pro = "최대 체력 +10%, 근력 +5%",
 		con = "영혼력 −10%",
 		bonus = { maxHp = 0.10, strength = 0.05, soulPower = -0.10 },
-		color = Color3.fromRGB(205, 85, 60),
+		color = Color3.fromHex("FF1F44"), -- 루비
+		accent = Color3.fromRGB(205, 85, 60),
 	},
 	Beastkin = {
 		name = "수인",
@@ -30,7 +32,8 @@ Races.list = {
 		pro = "이동속도 +8%, 숨은 방 감지",
 		con = "방어력 −8%",
 		bonus = { moveSpeed = 0.08, detect = 1, defense = -0.08 },
-		color = Color3.fromRGB(190, 140, 80),
+		color = Color3.fromHex("FFA51F"), -- 호박
+		accent = Color3.fromRGB(190, 140, 80),
 	},
 	Fairy = {
 		name = "요정",
@@ -39,7 +42,8 @@ Races.list = {
 		pro = "속성 피해 +10%, 함정·숨은 적 감지",
 		con = "최대 체력 −10%",
 		bonus = { elementalDamage = 0.10, detect = 1, maxHp = -0.10 },
-		color = Color3.fromRGB(120, 210, 150),
+		color = Color3.fromHex("19F5A0"), -- 에메랄드
+		accent = Color3.fromRGB(120, 210, 150),
 	},
 	Dwarf = {
 		name = "드워프",
@@ -48,7 +52,8 @@ Races.list = {
 		pro = "방어력 +10%, 마석 획득 +10%",
 		con = "이동속도 −6%",
 		bonus = { defense = 0.10, manastoneGain = 0.10, moveSpeed = -0.06 },
-		color = Color3.fromRGB(150, 150, 170),
+		color = Color3.fromHex("5B8CFF"), -- 사파이어
+		accent = Color3.fromRGB(150, 150, 170),
 	},
 }
 

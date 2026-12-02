@@ -124,7 +124,7 @@ local function applyAppearance(player: Player, character: Model)
 		local folder = Instance.new("Folder")
 		folder.Name = "RaceAccents"
 		folder.Parent = character
-		ACCENTS[raceId](folder, head, race.color)
+		ACCENTS[raceId](folder, head, race.accent or race.color)
 	end
 	if not head:FindFirstChild("NameTag") then
 		makeNameTag(player, head)

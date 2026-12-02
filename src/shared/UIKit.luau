@@ -4,6 +4,7 @@
 --   작은 칸(스킬 칸·보조 버튼·목록) : panel{small = true} → 장식 없음
 --   막대: 눈금 10칸, 숫자는 막대 안에 / 재화: 금화·보석 아이콘 + 큰 숫자
 local UITheme = require(script.Parent.Config.UITheme)
+local LabelAtlas = require(script.Parent.Config.LabelAtlas)
 
 local UIKit = {}
 
@@ -106,16 +107,55 @@ function UIKit.panel(props)
 	return f
 end
 
+-- 고정 글자 라벨: 글자 시트(본명조 Black 그림)가 올라가 있으면 그림으로, 아니면 일반 글자로 보여 준다.
+-- 둘 다 얇은 검정 테두리. props: Position, Size, AnchorPoint, Parent, Text, TextSize(글자 크기), TextColor3, TextXAlignment, ZIndex, Name
+-- 반환: 틀(Frame), set(글자, 색?)  — 글자가 바뀌는 곳(종족 이름 등)은 set으로 바꾼다
+function UIKit.label(props)
+	local holder = new("Frame", {
+		Name = props.Name or "Label", Position = props.Position or UDim2.new(), Size = props.Size or UDim2.fromScale(1, 1),
+		AnchorPoint = props.AnchorPoint or Vector2.zero, BackgroundTransparency = 1, ZIndex = props.ZIndex or 1, Parent = props.Parent,
+	})
+	local size = props.TextSize or 18
+	local align = props.TextXAlignment or Enum.TextXAlignment.Center
+	local color = props.TextColor3 or C.TEXT
+	local img = new("ImageLabel", { Name = "Glyph", BackgroundTransparency = 1, Visible = false, ZIndex = holder.ZIndex, Parent = holder })
+	local txt = UIKit.outline(UIKit.text({ Name = "Text", Size = UDim2.fromScale(1, 1), TextSize = size, TextXAlignment = align, FontFace = props.FontFace, ZIndex = holder.ZIndex, Parent = holder }))
+	local ax = if align == Enum.TextXAlignment.Left then 0 elseif align == Enum.TextXAlignment.Right then 1 else 0.5
+	local function set(text: string, c: Color3?)
+		color = c or color
+		local e = LabelAtlas.list[text]
+		local sheet = e and LabelAtlas.SHEETS[e[1]]
+		if sheet and sheet ~= "" then
+			local k = size / LabelAtlas.SIZE
+			img.Image = sheet
+			img.ImageRectOffset = Vector2.new(e[2], e[3])
+			img.ImageRectSize = Vector2.new(e[4], e[5])
+			img.ImageColor3 = color
+			img.Size = UDim2.fromOffset(math.floor(e[4] * k + 0.5), math.floor(e[5] * k + 0.5))
+			img.AnchorPoint = Vector2.new(ax, 0.5)
+			img.Position = UDim2.fromScale(ax, 0.5)
+			img.Visible = true
+			txt.Visible = false
+		else
+			txt.Text = text
+			txt.TextColor3 = color
+			txt.Visible = true
+			img.Visible = false
+		end
+	end
+	set(props.Text or "")
+	return holder, set
+end
+
 -- 판 모양 버튼. props: panel 속성 + Text, TextSize, TextColor3, small
+-- 반환: 판(Frame), 버튼(TextButton), 글자 바꾸기 set(글자, 색?)
 function UIKit.button(props)
 	local text, size, color, small = props.Text, props.TextSize, props.TextColor3, props.small
 	props.Text, props.TextSize, props.TextColor3 = nil, nil, nil
 	local f = UIKit.panel(props)
-	local btn = new("TextButton", {
-		Name = "Button", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = text or "", TextSize = size or 20,
-		FontFace = UITheme.Bold, TextColor3 = color or (if small then C.DIM else C.GOLD), ZIndex = f.ZIndex + 2, Parent = f,
-	})
-	return f, btn
+	local _, setText = UIKit.label({ Text = text or "", TextSize = size or 20, TextColor3 = color or (if small then C.DIM else C.GOLD), ZIndex = f.ZIndex + 2, Parent = f })
+	local btn = new("TextButton", { Name = "Button", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = f.ZIndex + 3, Parent = f })
+	return f, btn, setText
 end
 
 -- 눈금 막대. 반환: { frame, set(frac, text) }

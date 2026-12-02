@@ -72,7 +72,23 @@ function HUD.start(camera)
 	new("UIStroke", { Color = K.INNER, Thickness = 1, Parent = lvBox })
 	UIKit.text({ Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 14), Text = "LV", TextSize = 12, TextColor3 = K.DIM, Parent = lvBox })
 	local levelText = UIKit.text({ Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 38), TextSize = 32, FontFace = UIKit.FontHeavy, TextColor3 = K.GOLD, Parent = lvBox })
-	local title = UIKit.text({ Position = UDim2.fromOffset(86, 14), Size = UDim2.new(1, -98, 0, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = panel })
+	-- 종족 · 직업: 고정 글자라 본명조 그림 라벨 두 개를 이어 붙인다
+	local raceHolder, setRaceName = UIKit.label({ Position = UDim2.fromOffset(86, 14), Size = UDim2.fromOffset(110, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local titleDot = new("Frame", { Size = UDim2.fromOffset(4, 4), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = K.DIM, BorderSizePixel = 0, Parent = panel })
+	local jobHolder, setJobName = UIKit.label({ Size = UDim2.fromOffset(110, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local function labelWidth(holder: Frame): number
+		local g = holder:FindFirstChild("Glyph") :: ImageLabel
+		if g and g.Visible then
+			return g.Size.X.Offset
+		end
+		local t = holder:FindFirstChild("Text") :: TextLabel
+		return t and t.TextBounds.X or 0
+	end
+	local function placeTitle()
+		local x = 86 + labelWidth(raceHolder) + 10
+		titleDot.Position = UDim2.fromOffset(x, 27)
+		jobHolder.Position = UDim2.fromOffset(x + 10, 14)
+	end
 	local expBack = new("Frame", { Position = UDim2.new(0, 12, 1, -13), Size = UDim2.new(1, -24, 0, 4), BackgroundColor3 = Color3.fromRGB(40, 38, 42), BorderSizePixel = 0, Parent = panel })
 	local expFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = K.EXP, BorderSizePixel = 0, Parent = expBack })
 	local noSave = new("Frame", { -- 스튜디오에서 저장이 꺼져 있을 때만 보이는 빨간 점
@@ -97,8 +113,10 @@ function HUD.start(camera)
 	local function refresh()
 		local race = Races.list[player:GetAttribute("Race") or ""]
 		local job = Jobs.list[player:GetAttribute("Job") or ""]
-		title.Text = (race and race.name or "?") .. (job and ("  ·  " .. job.name) or "")
-		title.TextColor3 = race and race.color or K.TEXT
+		setRaceName(race and race.name or "?", race and race.color or K.TEXT)
+		setJobName(job and job.name or "", K.TEXT)
+		titleDot.Visible = job ~= nil
+		task.defer(placeTitle)
 		levelText.Text = tostring(player:GetAttribute("Level") or 1)
 		expFill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("Exp") or 0) / (player:GetAttribute("ExpNext") or 1), 0, 1), 1)
 		goldText.Text = comma(player:GetAttribute("Gold") or 0)
@@ -231,9 +249,8 @@ function HUD.start(camera)
 		local scaleConn = workspace.CurrentCamera and workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 
 		-- 가운데: 제목 · 이름 · 캐릭터
-		UIKit.outline(UIKit.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(400, 26), Text = "현재 종족", TextSize = 22, TextColor3 = K.TEXT, Parent = content }))
-		local nameLbl = UIKit.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 28), Size = UDim2.fromOffset(420, 58), TextSize = 50, FontFace = UIKit.FontHeavy, Parent = content })
-		local nameStroke = UIKit.outline(nameLbl, K.BRACKET, 1.6):FindFirstChild("TextOutline")
+		UIKit.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(400, 26), Text = "현재 종족", TextSize = 22, TextColor3 = K.TEXT, Parent = content })
+		local nameLbl, setName = UIKit.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 28), Size = UDim2.fromOffset(420, 58), TextSize = 50, FontFace = UIKit.FontHeavy, Parent = content })
 		local namePop = new("UIScale", { Parent = nameLbl })
 		local flash = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 57), Size = UDim2.fromOffset(460, 70), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0, Parent = content })
 		local vp = new("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.fromOffset(320, 380), BackgroundTransparency = 1, Ambient = Color3.fromRGB(170, 160, 150), LightColor = Color3.fromRGB(255, 240, 220), LightDirection = Vector3.new(-0.4, -1, -0.6), Parent = content })
@@ -272,32 +289,33 @@ function HUD.start(camera)
 
 		-- 왼쪽: 종족 능력
 		local left = UIKit.panel({ Position = UDim2.fromOffset(0, 150), Size = UDim2.fromOffset(290, 200), Parent = content })
-		UIKit.text({ Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -36, 0, 24), Text = "종족 능력", TextSize = 20, FontFace = UIKit.FontHeavy, TextColor3 = K.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = left })
+		UIKit.label({ Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -36, 0, 24), Text = "종족 능력", TextSize = 20, TextColor3 = K.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = left })
 		local function trait(y: number, label: string, color: Color3)
 			local f = UIKit.panel({ small = true, Position = UDim2.fromOffset(16, y), Size = UDim2.new(1, -32, 0, 62), Parent = left })
-			UIKit.text({ Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 16), Text = label, TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, Parent = f })
-			return UIKit.text({ Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -24, 0, 34), TextSize = 17, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Parent = f })
+			UIKit.label({ Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 16), Text = label, TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, Parent = f })
+			return UIKit.outline(UIKit.text({ Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -24, 0, 34), TextSize = 17, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Parent = f }))
 		end
 		local proLbl = trait(50, "장점", K.GOOD)
 		local conLbl = trait(122, "단점", K.BAD)
 
 		-- 오른쪽: 다시 뽑기 확률 (지금 종족은 다시 나오지 않음)
 		local right = UIKit.panel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 150), Size = UDim2.fromOffset(270, 76 + #Races.order * 34), Parent = content })
-		UIKit.text({ Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -36, 0, 24), Text = "다시 뽑기 확률", TextSize = 20, FontFace = UIKit.FontHeavy, TextColor3 = K.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = right })
+		UIKit.label({ Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -36, 0, 24), Text = "다시 뽑기 확률", TextSize = 20, TextColor3 = K.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = right })
 		local oddsRows = {}
 		for i, id in Races.order do
 			local r = Races.list[id]
 			local row = new("Frame", { Position = UDim2.fromOffset(18, 50 + (i - 1) * 34), Size = UDim2.new(1, -36, 0, 28), BackgroundTransparency = 1, Parent = right })
 			new("Frame", { Position = UDim2.fromOffset(1, 10), Size = UDim2.fromOffset(8, 8), Rotation = 45, BackgroundColor3 = r.color, BorderSizePixel = 0, Parent = row })
-			local n = UIKit.text({ Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -80, 1, 0), Text = r.name, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
-			local v = UIKit.text({ Size = UDim2.fromScale(1, 1), TextSize = 17, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
-			oddsRows[id] = { name = n, value = v }
+			local _, setRow = UIKit.label({ Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -80, 1, 0), Text = r.name, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+			local _, setValue = UIKit.label({ Size = UDim2.fromScale(1, 1), TextSize = 17, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
+			oddsRows[id] = { setName = setRow, setValue = setValue }
 		end
 
 		-- 아래: 남은 뽑기 · 다시 뽑기 · 변경권 · 코드
-		local leftCount = UIKit.text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 486), Size = UDim2.fromOffset(300, 22), TextSize = 17, TextColor3 = K.DIM, Parent = content })
-		local rerollFrame, rerollBtn = UIKit.button({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -64, 0, 514), Size = UDim2.fromOffset(230, 60), Text = "다시 뽑기", TextSize = 27, Parent = content })
-		UIKit.outline(rerollBtn, Color3.new(0, 0, 0), 1.2)
+		local leftCount = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -64, 0, 486), Size = UDim2.fromOffset(230, 22), BackgroundTransparency = 1, Parent = content })
+		UIKit.label({ Size = UDim2.new(0.5, 6, 1, 0), Text = "남은 뽑기", TextSize = 17, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Right, Parent = leftCount })
+		local countNum = UIKit.outline(UIKit.text({ Position = UDim2.new(0.5, 14, 0, 0), Size = UDim2.new(0.5, -14, 1, 0), TextSize = 18, TextColor3 = K.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = leftCount }))
+		local rerollFrame, rerollBtn, setRerollText = UIKit.button({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -64, 0, 514), Size = UDim2.fromOffset(230, 60), Text = "다시 뽑기", TextSize = 27, Parent = content })
 		local ticket = Products.list.RaceTicket
 		local buyFrame, buyBtn = UIKit.button({ small = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 128, 0, 524), Size = UDim2.fromOffset(120, 42), Text = "변경권", TextSize = 18, TextColor3 = if ticket.id ~= 0 then K.GEM else K.DIM, Parent = content })
 		local codeWrap = UIKit.panel({ small = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 524), Size = UDim2.fromOffset(230, 42), Parent = content })
@@ -315,22 +333,20 @@ function HUD.start(camera)
 			if not r then
 				return
 			end
-			nameLbl.Text = r.name
-			nameLbl.TextColor3 = r.color
+			setName(r.name, r.color)
 			proLbl.Text = r.pro
 			conLbl.Text = r.con
 			local odds = rerollOdds(id)
 			for oid, row in oddsRows do
 				local cur = oid == id
-				row.name.TextColor3 = if cur then Races.list[oid].color else K.TEXT
-				row.value.Text = if cur then "지금" else string.format("%d%%", math.floor(odds[oid] * 100 + 0.5))
-				row.value.TextColor3 = if cur then Races.list[oid].color else K.DIM
+				row.setName(Races.list[oid].name, if cur then Races.list[oid].color else K.TEXT)
+				row.setValue(if cur then "지금" else string.format("%d%%", math.floor(odds[oid] * 100 + 0.5)), if cur then Races.list[oid].color else K.DIM)
 			end
 		end
 		local function refreshCount()
 			local n = player:GetAttribute("RaceRerolls") or 0
-			leftCount.Text = "남은 뽑기  " .. n
-			rerollBtn.TextColor3 = if n > 0 then K.GOLD else K.DIM
+			countNum.Text = tostring(n)
+			setRerollText("다시 뽑기", if n > 0 then K.GOLD else K.DIM)
 		end
 		local function setBusy(b: boolean)
 			spinning = b
@@ -373,15 +389,12 @@ function HUD.start(camera)
 			for i = 1, steps do
 				local id = order[((start + i - steps - 1) % #order) + 1]
 				local r = Races.list[id]
-				nameLbl.Text = r.name
-				nameLbl.TextColor3 = r.color
-				nameStroke.Transparency = 0.6
+				setName(r.name, r.color)
 				namePop.Scale = 0.92
 				TweenService:Create(namePop, TweenInfo.new(0.06), { Scale = 1 }):Play()
 				task.wait(0.035 + (i / steps) ^ 2.2 * 0.26)
 			end
 			setRace(finalId)
-			nameStroke.Transparency = 0.1
 			local r = Races.list[finalId]
 			flash.BackgroundColor3 = r.color
 			flash.BackgroundTransparency = 0.55
@@ -488,7 +501,7 @@ function HUD.start(camera)
 	local menuCells = {}
 	for i, item in menuItems do
 		local cell = UIKit.panel({ small = true, Size = UDim2.fromOffset(MENU_W, MENU_H), LayoutOrder = i, Parent = menuRow })
-		local nameLbl = UIKit.text({ Size = UDim2.fromScale(1, 1), Text = item.name, TextSize = 18, Parent = cell })
+		local nameLbl = UIKit.label({ Size = UDim2.fromScale(1, 1), Text = item.name, TextSize = 18, Parent = cell })
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 		hit.Activated:Connect(function()
 			openMenu(item)
@@ -511,7 +524,6 @@ function HUD.start(camera)
 		menuRow.Size = UDim2.fromOffset(MENU_W, listH)
 		for _, c in menuCells do
 			c.cell.Size = UDim2.fromOffset(MENU_W, h)
-			c.name.TextSize = if h < 34 then 15 else 18
 		end
 	end
 	layoutMenu()
