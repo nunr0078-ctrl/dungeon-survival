@@ -397,7 +397,7 @@ function CombatClient.start()
 		elseif t == "note" then
 			say(e.text, e.kind)
 		elseif t == "reward" then
-			say(string.format("+%d EXP   +%d G", e.exp, e.gold), "reward")
+			say(string.format("+%d EXP", e.exp), "reward")
 		elseif t == "disc" then
 			playDisc(e.pos, e.r, e.color, e.dur)
 		elseif t == "burst" then

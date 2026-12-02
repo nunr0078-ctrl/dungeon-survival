@@ -12,14 +12,14 @@ Monsters.list = {
 		aggro = 26, leash = 60, attackRange = 5.5, windup = 0.35, cooldown = 1.3,
 		keepAway = 9, throwRange = 24, throwCd = 2.4, projSpeed = 55, throwMult = 0.7,
 		poison = { dps = 2, dur = 3 }, -- 독 묻은 단검
-		exp = 12, gold = { 2, 5 },
+		exp = 12,
 	},
 	Ghoul = {
 		name = "구울", kind = "ghoul", grade = 9, rank = "normal",
 		hp = 150, atk = 11, def = 5, speed = 17,
 		scale = 1, radius = 1.8, color = Color3.fromRGB(146, 150, 128),
 		aggro = 11, leash = 55, attackRange = 5.5, windup = 0.4, cooldown = 1.4,
-		exp = 25, gold = { 4, 9 },
+		exp = 25,
 	},
 	Gnome = {
 		name = "노움", kind = "gnome", grade = 9, rank = "normal",
@@ -27,7 +27,7 @@ Monsters.list = {
 		scale = 1, radius = 1.6, color = Color3.fromRGB(106, 84, 60),
 		reveal = 9, -- 원작: 반경 3m 안에 들어와야 보인다 (1스터드 ≈ 0.35m)
 		leash = 40, attackRange = 6, windup = 0.6, cooldown = 2.0,
-		exp = 18, gold = { 3, 6 },
+		exp = 18,
 	},
 	BladeWolf = {
 		name = "칼날늑대", kind = "wolf", grade = 9, rank = "normal",
@@ -35,7 +35,7 @@ Monsters.list = {
 		scale = 1, radius = 1.7, color = Color3.fromRGB(86, 96, 116),
 		aggro = 34, smell = 18, leash = 70, attackRange = 9, windup = 0.35, cooldown = 1.6,
 		lungeSpeed = 50, lungeTime = 0.22,
-		exp = 20, gold = { 3, 7 },
+		exp = 20,
 	},
 }
 
@@ -45,8 +45,11 @@ Monsters.list.Dummy = {
 	hp = 1000, atk = 0, def = 0, speed = 0,
 	scale = 1, radius = 1.4, color = Color3.fromRGB(176, 140, 88),
 	leash = 0, attackRange = 0, windup = 1, cooldown = 1,
-	exp = 0, gold = { 0, 0 },
+	exp = 0,
 }
+
+-- 마석 상점 판매가(개당, 설계). 몬스터는 돈을 떨구지 않는다 — 돈은 마석·전리품을 상점에 팔아서 번다
+Monsters.MANASTONE_PRICE = 100
 
 -- 마석 드롭(등급별 확률·개수) — 설계. 정수 지우기·강화·제작에 쓴다. 노움 정수 패시브·드워프는 확률이 오른다
 Monsters.MANASTONE = {

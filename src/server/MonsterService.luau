@@ -356,12 +356,9 @@ local function killMonster(rec)
 	local top, topDmg = nil, 0
 	for player, dmg in rec.damagers do
 		if player.Parent and dmg > 0 then
-			local gold = math.random(def.gold[1], def.gold[2])
+			-- 처치 보상은 경험치만(12-02 확정). 돈은 마석·전리품을 들고 나와 상점에 팔아서 번다
 			PlayerData.addExp(player, exp)
-			PlayerData.update(player, function(d)
-				d.gold += gold
-			end)
-			Remotes.CombatEvent:FireClient(player, { t = "reward", exp = exp, gold = gold })
+			Remotes.CombatEvent:FireClient(player, { t = "reward", exp = exp })
 			QuestService.progress(player, "kill")
 			if dmg > topDmg then
 				top, topDmg = player, dmg

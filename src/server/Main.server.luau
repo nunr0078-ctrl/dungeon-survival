@@ -15,6 +15,7 @@ local DevCommands = require(script.Parent.DevCommands)
 local GuildService = require(script.Parent.GuildService)
 local AchievementService = require(script.Parent.AchievementService)
 local EssenceService = require(script.Parent.EssenceService)
+local ShopService = require(script.Parent.ShopService)
 local TrainingService = require(script.Parent.TrainingService)
 local QuestService = require(script.Parent.QuestService)
 
@@ -25,6 +26,7 @@ ProductService.start()
 MonsterService.start()
 AchievementService.start(MonsterService) -- 업적(처치 감시)
 EssenceService.start(MonsterService) -- 정수·마석 드롭, 신전
+ShopService.start() -- 상점: 마석 팔기
 TrainingService.start(MonsterService) -- 광장 훈련장 허수아비
 CombatService.start()
 Floor1Service.damagePlayer = CombatService.damagePlayer

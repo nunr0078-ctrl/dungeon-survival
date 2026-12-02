@@ -13,6 +13,7 @@ local NAMES = {
 	"EssenceGot", -- 서버 → 클라이언트: 정수를 주웠음 ({uid, id, color}) → 흡수할지 묻기
 	"EssenceAction", -- 클라이언트 → 서버: 정수 ("absorb", uid) / ("discard", uid) / ("remove", 칸 번호 — 신전)
 	"SetSkillSlot", -- 클라이언트 → 서버: 스킬 바 칸 바꾸기 (칸, 스킬 id 또는 "")
+	"SellManastone", -- 클라이언트 → 서버: 상점에서 마석 팔기 (개수)
 	"QuestReport", -- 클라이언트 → 서버: 교관에게 퀘스트 보고
 	"CombatEvent", -- 서버 → 클라이언트: 전투 이벤트 (쿨타임·피해 숫자·이펙트·대시 등, 표 하나)
 }
