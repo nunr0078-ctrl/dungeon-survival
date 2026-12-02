@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
@@ -204,7 +205,7 @@ local function buildModel(def, cf: CFrame)
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Size = UDim2.new(1, 0, 0, 14)
-	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.FontFace = UITheme.Bold
 	nameLabel.TextSize = 12
 	nameLabel.TextColor3 = Color3.new(1, 1, 1)
 	nameLabel.TextStrokeTransparency = 0.5

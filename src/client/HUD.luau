@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
+local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -41,14 +42,14 @@ end
 
 local function text(props)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.GothamBold
+	props.FontFace = props.FontFace or UITheme.Bold
 	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
 	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Center
 	return new("TextLabel", props)
 end
 
 local function button(props)
-	props.Font = props.Font or Enum.Font.GothamBold
+	props.FontFace = props.FontFace or UITheme.Bold
 	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
 	props.AutoButtonColor = true
 	return new("TextButton", props, { corner(8) })
@@ -165,8 +166,8 @@ function HUD.start(camera)
 			local card = button({ LayoutOrder = i, Size = UDim2.new(0.25, -8, 1, 0), BackgroundColor3 = CARD, Text = "", Parent = row })
 			new("UIStroke", { Color = job.color, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
 			text({ Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 32), Text = job.name, TextSize = 26, TextColor3 = job.color, Parent = card })
-			text({ Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 18), Text = job.role, TextSize = 13, TextColor3 = DIM, Font = Enum.Font.GothamMedium, Parent = card })
-			text({ Position = UDim2.fromOffset(0, 104), Size = UDim2.new(1, 0, 0, 20), Text = job.desc, TextSize = 14, Font = Enum.Font.GothamMedium, Parent = card })
+			text({ Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 18), Text = job.role, TextSize = 13, TextColor3 = DIM, FontFace = UITheme.Bold, Parent = card })
+			text({ Position = UDim2.fromOffset(0, 104), Size = UDim2.new(1, 0, 0, 20), Text = job.desc, TextSize = 14, FontFace = UITheme.Bold, Parent = card })
 			card.Activated:Connect(function()
 				Remotes.ChooseJob:FireServer(jobId)
 			end)
@@ -184,8 +185,8 @@ function HUD.start(camera)
 	-- 종족 뽑기 연출: 이름이 돌다가 멈춤 → 장단점 한 줄 → 확인
 	local function showRaceReveal(raceId: string, onDone: () -> ())
 		local box, close = modal(UDim2.fromOffset(380, 230))
-		local nameText = text({ Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 56), Text = "", TextSize = 46, Font = Enum.Font.GothamBlack, Parent = box })
-		local line = text({ Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 44), Text = "", TextSize = 16, RichText = true, Font = Enum.Font.GothamMedium, Parent = box })
+		local nameText = text({ Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 56), Text = "", TextSize = 46, FontFace = UITheme.Heavy, Parent = box })
+		local line = text({ Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 44), Text = "", TextSize = 16, RichText = true, FontFace = UITheme.Bold, Parent = box })
 		local ok = button({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(140, 38), Visible = false,
 			BackgroundColor3 = GOLD, Text = "확인", TextSize = 17, TextColor3 = PANEL, Parent = box })
 
@@ -221,8 +222,8 @@ function HUD.start(camera)
 			return
 		end
 		local box, close = modal(UDim2.fromOffset(340, 270), true)
-		text({ Size = UDim2.new(1, 0, 0, 34), Text = race.name, TextSize = 28, TextColor3 = race.color, Font = Enum.Font.GothamBlack, Parent = box })
-		text({ Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 40), Text = proCon(race), TextSize = 14, RichText = true, Font = Enum.Font.GothamMedium, Parent = box })
+		text({ Size = UDim2.new(1, 0, 0, 34), Text = race.name, TextSize = 28, TextColor3 = race.color, FontFace = UITheme.Heavy, Parent = box })
+		text({ Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 40), Text = proCon(race), TextSize = 14, RichText = true, FontFace = UITheme.Bold, Parent = box })
 		text({ Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 0, 20), Text = "뽑기 " .. (player:GetAttribute("RaceRerolls") or 0), TextSize = 15, TextColor3 = GOLD, Parent = box })
 
 		local ticket = Products.list.RaceTicket
@@ -234,7 +235,7 @@ function HUD.start(camera)
 		end
 		local codeBox = new("TextBox", {
 			Position = UDim2.fromOffset(0, 176), Size = UDim2.new(1, -78, 0, 34), BackgroundColor3 = CARD, PlaceholderText = "코드",
-			PlaceholderColor3 = DIM, Text = "", ClearTextOnFocus = false, Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = Color3.new(1, 1, 1), Parent = box,
+			PlaceholderColor3 = DIM, Text = "", ClearTextOnFocus = false, FontFace = UITheme.Bold, TextSize = 15, TextColor3 = Color3.new(1, 1, 1), Parent = box,
 		}, { corner(8) })
 		local redeem = button({ Position = UDim2.new(1, -70, 0, 176), Size = UDim2.fromOffset(70, 34), BackgroundColor3 = GOLD, Text = "입력", TextSize = 15, TextColor3 = PANEL, Parent = box })
 

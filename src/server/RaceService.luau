@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -73,7 +74,7 @@ local function makeNameTag(player: Player, head: BasePart)
 	top.Name = "Top"
 	top.BackgroundTransparency = 1
 	top.Size = UDim2.new(1, 0, 0.55, 0)
-	top.Font = Enum.Font.GothamBold
+	top.FontFace = UITheme.Bold
 	top.TextScaled = true
 	top.TextColor3 = Color3.new(1, 1, 1)
 	top.TextStrokeTransparency = 0.4
@@ -84,7 +85,7 @@ local function makeNameTag(player: Player, head: BasePart)
 	bottom.BackgroundTransparency = 1
 	bottom.Position = UDim2.new(0, 0, 0.55, 0)
 	bottom.Size = UDim2.new(1, 0, 0.45, 0)
-	bottom.Font = Enum.Font.GothamMedium
+	bottom.FontFace = UITheme.Bold
 	bottom.TextScaled = true
 	bottom.TextColor3 = Color3.fromRGB(220, 220, 220)
 	bottom.TextStrokeTransparency = 0.5

@@ -7,6 +7,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -84,7 +85,7 @@ function DungeonClient.start()
 	compass.Size = UDim2.fromOffset(120, 26)
 	compass.BackgroundColor3 = Color3.fromRGB(22, 20, 28)
 	compass.BackgroundTransparency = 0.3
-	compass.Font = Enum.Font.GothamBold
+	compass.FontFace = UITheme.Bold
 	compass.TextSize = 15
 	compass.TextColor3 = Color3.fromRGB(220, 205, 255)
 	compass.Visible = false

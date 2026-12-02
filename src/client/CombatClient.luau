@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
 
+local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
@@ -45,7 +46,7 @@ end
 
 local function label(props)
 	props.BackgroundTransparency = 1
-	props.Font = props.Font or Enum.Font.GothamBold
+	props.FontFace = props.FontFace or UITheme.Bold
 	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
 	return new("TextLabel", props)
 end
@@ -170,11 +171,11 @@ function CombatClient.start()
 	-- 오른쪽 아래 버튼: 기본 공격(크게), 회피
 	local attackBtn = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -150, 1, -26), Size = UDim2.fromOffset(84, 84),
-		BackgroundColor3 = Color3.fromRGB(200, 80, 70), Text = "공격", TextSize = 20, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), Parent = gui,
+		BackgroundColor3 = Color3.fromRGB(200, 80, 70), Text = "공격", TextSize = 20, FontFace = UITheme.Bold, TextColor3 = Color3.new(1, 1, 1), Parent = gui,
 	}, { corner(42) })
 	local dodgeBtn = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -250, 1, -26), Size = UDim2.fromOffset(58, 58),
-		BackgroundColor3 = Color3.fromRGB(70, 110, 170), Text = "회피", TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), Parent = gui,
+		BackgroundColor3 = Color3.fromRGB(70, 110, 170), Text = "회피", TextSize = 16, FontFace = UITheme.Bold, TextColor3 = Color3.new(1, 1, 1), Parent = gui,
 	}, { corner(29) })
 	local dodgeCd = new("Frame", { Size = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = dodgeBtn }, { corner(29) })
 

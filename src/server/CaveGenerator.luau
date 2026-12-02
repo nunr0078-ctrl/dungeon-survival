@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
 
 local CaveGenerator = {}
@@ -173,7 +174,7 @@ local function buildMonument(parent: Instance)
 		label.BackgroundTransparency = 1
 		label.Size = UDim2.fromScale(1, 0.5)
 		label.Position = UDim2.fromScale(0, 0.18)
-		label.Font = Enum.Font.Antique
+		label.FontFace = UITheme.Heavy
 		label.TextScaled = true
 		label.TextColor3 = Color3.fromRGB(190, 170, 255)
 		label.TextTransparency = 0.35
