@@ -1,5 +1,6 @@
 -- 2층. 1층 포탈 비석 방위마다 지역이 다르다: 북 고블린 숲(숲) · 동 짐승의 소굴(협곡) · 남 망자의 땅(황무지) · 서 바위사막(사막).
 -- 원작 근거는 Config/Floor2.luau 머리말. 바위사막은 모래 바다에서 샌드웜을 잡다 보면 데쓰웜이 솟는다.
+-- 포탈 구슬(3층 가는 포탈·1층 돌아가는 포탈)마다 「던전이 끝날 때까지 기다리기」(바로 귀환)가 붙는다.
 -- 아래는 고블린 숲 기준 설명. 짐승의 소굴은 출구 비석 하나, 덫 대신 쓰레기 더미 밑 구덩이, 동굴 소굴 + 길목 배회 무리.
 --   도착 빈터 가운데에 1층으로 돌아가는 포탈(원작: 언제든 돌아갈 수 있음)
 --   포탈 비석 8개(최외곽부) 중 진짜는 하나(판마다 무작위): 진짜가 열리면 나머지는 전부 돌덩이(원작).
@@ -106,6 +107,7 @@ local function openReal(forest, stele: BasePart, opener: Player)
 	enter.Triggered:Connect(function(player)
 		goThirdFloor(player, where)
 	end)
+	DungeonRun.addWaitPrompt(orb)
 	PlayerData.addExp(opener, FIRST_PORTAL_EXP)
 	Remotes.CombatEvent:FireClient(opener, { t = "note", text = string.format("포탈 첫 개방 +%d EXP", FIRST_PORTAL_EXP) })
 end
@@ -177,6 +179,7 @@ local function buildReturnPortal(forest)
 	prompt.Triggered:Connect(function(player)
 		backToFirst(player, forest.dir)
 	end)
+	DungeonRun.addWaitPrompt(orb)
 end
 
 ---------------------------------------------------------------- 덫·무리

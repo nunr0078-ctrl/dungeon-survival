@@ -1,11 +1,11 @@
 -- 던전 한 판(런) (12-02 확정 규칙)
---   광장에서 1층에 들어가면 시작 → 30분 안에 1→10층. 층은 같은 서버 안 구역(포탈 이동)
---   끝나는 법: 10층 클리어 / 5층 보스 뒤 귀환 포탈 / 30분 끝 강제 귀환(이번 판 파밍물 50% 손실)
+--   광장에서 1층에 들어가면 시작 → 최대 1시간(12-03 변경). 층은 같은 서버 안 구역(포탈 이동)
+--   끝나는 법: 10층 클리어 / 포탈 근처에서 「던전이 끝날 때까지 기다리기」(바로 귀환) / 1시간 끝 귀환 — 둘 다 손실 없음
 --   쓰러짐: 15초 안에 파티원이 일으켜 세우지 않으면 광장 귀환 + 이번 판 파밍물 전부 그 자리에 떨굼(누구나 주움)
 --   「이번 판 파밍물」 = 판 시작 뒤 늘어난 마석 + 새로 주운(흡수 안 한) 정수. 장비·희귀 보물은 5단계·4단계 뒤에 더한다
 -- 클라이언트에는 플레이어 속성으로 알려 준다:
 --   RunEndsAt(서버 시각) · RunFloor · RunFloorName · FloorAt(서버 시각) · DownedUntil(서버 시각) · ReviveBy(일으키는 사람)·ReviveAt
---   층별 제한 시간은 없다(원작처럼 원하는 층에서 계속 사냥 가능). 30분 안에 10층까지 깨지게 층 길이로 맞출 뿐
+--   층별 제한 시간은 없다(원작처럼 원하는 층에서 계속 사냥 가능). 1시간 안에 10층까지 깨지게 층 길이로 맞출 뿐
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -210,7 +210,8 @@ local function removeRevivePrompt(player: Player)
 	end
 end
 
--- reason: "leave"(포탈로 나감, 손실 없음·이동은 부른 쪽) / "clear" / "escape" / "timeout"(50% 사라짐) / "death"(전부 떨굼)
+-- reason: "leave"(포탈로 나감, 손실 없음·이동은 부른 쪽) / "clear" / "wait"(포탈 근처에서 끝날 때까지 기다리기)
+--   / "timeout"(1시간 끝, 손실 없음) / "death"(전부 떨굼)
 function DungeonRun.finish(player: Player, reason: string)
 	local run = runs[player]
 	if not run then
@@ -219,7 +220,7 @@ function DungeonRun.finish(player: Player, reason: string)
 	runs[player] = nil
 	local lostMs, lostEss = 0, 0
 	local _, hum, root = charParts(player)
-	if reason == "timeout" then
+	if reason == "timeout" and Dungeon.TIMEOUT_LOSS > 0 then
 		lostMs, lostEss = loseLoot(player, run, Dungeon.TIMEOUT_LOSS, nil)
 	elseif reason == "death" then
 		lostMs, lostEss = loseLoot(player, run, 1, root and root.Position)
@@ -243,6 +244,31 @@ function DungeonRun.finish(player: Player, reason: string)
 		end
 	end
 	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss })
+end
+
+-- 포탈 근처에서 나가기(12-03): 원작은 층이 닫힐 때까지 기다려야 도시로 돌아간다 → 「던전이 끝날 때까지 기다리기」로
+-- 이름 붙이고, 누르면 기다린 셈 치고 바로 판이 끝난다(손실 없음). 포탈 구슬마다 붙인다(들어가기는 E, 이건 F)
+function DungeonRun.addWaitPrompt(part: BasePart)
+	if part:FindFirstChild("WaitPrompt") then
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "WaitPrompt"
+	prompt.ActionText = "던전이 끝날 때까지 기다리기"
+	prompt.ObjectText = "광장으로 귀환"
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	prompt.HoldDuration = 1
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.UIOffset = Vector2.new(0, 72)
+	prompt.Parent = part
+	prompt.Triggered:Connect(function(player)
+		local run = runs[player]
+		if run and not run.downed then
+			DungeonRun.finish(player, "wait")
+		end
+	end)
 end
 
 ---------------------------------------------------------------- 쓰러짐·일으켜 세우기
@@ -369,7 +395,7 @@ function DungeonRun.init()
 	end
 	Players.PlayerAdded:Connect(hookPlayer)
 
-	-- 30분이 끝나면 강제 귀환
+	-- 1시간이 끝나면 귀환
 	task.spawn(function()
 		while true do
 			task.wait(1)

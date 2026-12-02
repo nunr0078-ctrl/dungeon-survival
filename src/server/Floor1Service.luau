@@ -194,6 +194,7 @@ local function openPortal(player: Player, portal)
 	prompt.Triggered:Connect(function(p)
 		goSecondFloor(p, portal)
 	end)
+	DungeonRun.addWaitPrompt(orb)
 
 	PlayerData.addExp(player, Floor1.FIRST_PORTAL_EXP)
 	Remotes.CombatEvent:FireClient(player, { t = "note", text = string.format("포탈 첫 개방 +%d EXP", Floor1.FIRST_PORTAL_EXP) })
