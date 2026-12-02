@@ -1,6 +1,6 @@
 -- 게임 UI 공용 부품 (12-02 확정 스타일: 묵직한 돌판 + 금빛 안쪽선 + 금속 모서리 장식)
 -- 새 창(상점·장비·메뉴·스탯 등)도 반드시 여기 부품으로 만든다.
---   큰 판(창·중요 버튼·정보 카드)  : panel{...}           → 모서리 장식 있음
+--   큰 판(창·중요 버튼·정보 카드)  : panel{...}           → 얇은 금테 + 모서리 장식
 --   작은 칸(스킬 칸·보조 버튼·목록) : panel{small = true} → 장식 없음
 --   막대: 눈금 10칸, 숫자는 막대 안에 / 재화: 금화·보석 아이콘 + 큰 숫자
 local UITheme = require(script.Parent.Config.UITheme)
@@ -95,6 +95,9 @@ function UIKit.panel(props)
 	local inner = new("Frame", { Name = "Inner", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, ZIndex = f.ZIndex, Parent = f })
 	new("UIStroke", { Color = C.INNER, Thickness = 1, Parent = inner })
 	if not small then
+		-- 큰 판: 검은 테두리 바깥에 아주 얇은 금테 + 모서리 장식
+		local rim = new("Frame", { Name = "GoldRim", Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, 8), BackgroundTransparency = 1, ZIndex = f.ZIndex, Parent = f })
+		new("UIStroke", { Color = C.BRACKET, Thickness = 1, Transparency = 0.25, Parent = rim })
 		brackets(f, 14, 3)
 	end
 	return f

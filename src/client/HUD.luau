@@ -300,10 +300,12 @@ function HUD.start(camera)
 			notify(item.name .. " · 준비 중")
 		end
 	end
-	-- 메뉴는 화면 한쪽에 세로로: 칸마다 간격을 둔 작은 돌판. 단축키는 표시 없이 키만 동작
+	-- 메뉴는 화면 한쪽에 세로로: 큰 판(금테·모서리 장식) 안에 간격을 둔 작은 칸. 단축키는 표시 없이 키만 동작
 	local MENU_SIDE = "right" -- "right": 재화 칸 아래 / "left": 상태 칸 아래
 	local MENU_W, MENU_H, MENU_GAP = 100, 40, 10
-	local menuRow = new("Frame", { Name = "MenuBar", Size = UDim2.fromOffset(MENU_W, 100), BackgroundTransparency = 1, Parent = gui })
+	local MENU_PAD = 12
+	local menuWrap = UIKit.panel({ Name = "MenuWrap", Size = UDim2.fromOffset(MENU_W + MENU_PAD * 2, 100), Parent = gui })
+	local menuRow = new("Frame", { Name = "MenuBar", Position = UDim2.fromOffset(MENU_PAD, MENU_PAD), Size = UDim2.fromOffset(MENU_W, 100), BackgroundTransparency = 1, Parent = menuWrap })
 	local menuList = new("UIListLayout", { Padding = UDim.new(0, MENU_GAP), Parent = menuRow })
 	local menuCells = {}
 	for i, item in menuItems do
@@ -322,11 +324,13 @@ function HUD.start(camera)
 		local top = if MENU_SIDE == "right" then 62 + 88 + 18 else 62 + 92 + 18
 		local n = #menuItems
 		local gap = if vh < 600 then 6 else MENU_GAP
-		local h = math.clamp(math.floor((vh - top - 140 - gap * (n - 1)) / n), 28, MENU_H)
+		local h = math.clamp(math.floor((vh - top - 140 - MENU_PAD * 2 - gap * (n - 1)) / n), 28, MENU_H)
 		menuList.Padding = UDim.new(0, gap)
-		menuRow.AnchorPoint = Vector2.new(if MENU_SIDE == "right" then 1 else 0, 0)
-		menuRow.Position = if MENU_SIDE == "right" then UDim2.new(1, -18, 0, top) else UDim2.fromOffset(18, top)
-		menuRow.Size = UDim2.fromOffset(MENU_W, n * h + (n - 1) * gap)
+		local listH = n * h + (n - 1) * gap
+		menuWrap.AnchorPoint = Vector2.new(if MENU_SIDE == "right" then 1 else 0, 0)
+		menuWrap.Position = if MENU_SIDE == "right" then UDim2.new(1, -18, 0, top) else UDim2.fromOffset(18, top)
+		menuWrap.Size = UDim2.fromOffset(MENU_W + MENU_PAD * 2, listH + MENU_PAD * 2)
+		menuRow.Size = UDim2.fromOffset(MENU_W, listH)
 		for _, c in menuCells do
 			c.cell.Size = UDim2.fromOffset(MENU_W, h)
 			c.name.TextSize = if h < 34 then 15 else 18
