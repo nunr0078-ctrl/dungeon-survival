@@ -1,5 +1,5 @@
 -- 전투 화면·입력: 체력/영혼력/기력 바, 스킬 바 6칸, 기본 공격·회피 버튼, 피해 숫자, 이펙트
--- PC: 좌클릭 기본 공격(누르고 있으면 연속), 1~6 스킬, Q/왼쪽 Ctrl 회피. 모바일: 오른쪽 버튼.
+-- PC: 좌클릭 기본 공격(누르고 있으면 연속), 1~6 스킬, Q 회피, 왼쪽 Ctrl 누르고 있으면 달리기(기력 소모). 모바일: 오른쪽 버튼.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -173,7 +173,7 @@ function CombatClient.start()
 		small = true, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -256, 1, -26), Size = UDim2.fromOffset(64, 64), Text = "회피", TextSize = 18, TextColor3 = K.TEXT, Parent = gui,
 	})
 	local dodgeCd = new("Frame", { Size = UDim2.fromScale(1, 0), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 4, Parent = dodgeFrame })
-	-- 공격·회피 버튼은 터치(폰·태블릿)용. PC는 마우스 왼쪽 = 공격, Q·Ctrl = 회피라서 숨김
+	-- 공격·회피 버튼은 터치(폰·태블릿)용. PC는 마우스 왼쪽 = 공격, Q = 회피, Ctrl = 달리기라서 숨김
 	local function touchMode(): boolean
 		local t = UserInputService:GetLastInputType()
 		if t == Enum.UserInputType.Touch then
@@ -348,11 +348,16 @@ function CombatClient.start()
 			mouseHeld = true
 		elseif keyToSlot[input.KeyCode] then
 			useSlot(keyToSlot[input.KeyCode])
-		elseif input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.LeftControl then
+		elseif input.KeyCode == Enum.KeyCode.Q then
 			dodge()
+		elseif input.KeyCode == Enum.KeyCode.LeftControl then
+			send("sprint", true) -- 누르고 있는 동안 달리기
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.LeftControl then
+			send("sprint", false)
+		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			mouseHeld = false
 			buttonHeld = false

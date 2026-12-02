@@ -15,12 +15,14 @@ Combat.MODES = {
 		soulRegen = 5, -- 초당
 		stamina = 0, staminaRegen = 0, staminaDelay = 0,
 		dodgeCd = 4, dodgeStamina = 0, basicStamina = 0,
+		sprintMult = 1.35, sprintDrain = 0,
 	},
 	soul_stamina = {
 		label = "영혼력+기력",
 		soulRegen = 2.5,
 		stamina = 100, staminaRegen = 22, staminaDelay = 0.8,
 		dodgeCd = 0.6, dodgeStamina = 30, basicStamina = 4,
+		sprintMult = 1.35, sprintDrain = 14, -- 달리기(Ctrl 누르는 동안): 이동 속도 배수, 초당 기력 소모
 	},
 }
 

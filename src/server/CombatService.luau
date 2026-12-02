@@ -60,6 +60,7 @@ local function getState(player: Player)
 			iframesUntil = 0, drUntil = 0, dr = 0, poisonUntil = 0, smokedUntil = 0,
 			lastHurt = 0, lastStaminaUse = 0, soul = 0, stamina = 0, stats = nil,
 			rootUntil = 0, slowUntil = 0, slowMult = 1, pPoison = nil, nextPoisonTick = 0,
+			sprinting = false,
 		}
 		states[player] = st
 	end
@@ -165,12 +166,22 @@ local function regenLoop()
 					if mode.stamina > 0 and now - st.lastStaminaUse >= mode.staminaDelay then
 						st.stamina = math.min(mode.stamina, st.stamina + mode.staminaRegen * dt)
 					end
-					-- 몬스터가 건 상태 이상: 묶임·둔화·중독
+					-- 달리기: 움직이는 동안 기력을 쓰며 빨라짐 (기력이 바닥나면 보통 속도)
 					local speedMult = 1
+					if st.sprinting and hum.MoveDirection.Magnitude > 0.1 then
+						if mode.sprintDrain <= 0 then
+							speedMult = mode.sprintMult
+						elseif st.stamina >= 1 then
+							speedMult = mode.sprintMult
+							st.stamina = math.max(0, st.stamina - mode.sprintDrain * dt)
+							st.lastStaminaUse = now
+						end
+					end
+					-- 몬스터가 건 상태 이상: 묶임·둔화·중독
 					if now < st.rootUntil then
 						speedMult = 0
 					elseif now < st.slowUntil then
-						speedMult = st.slowMult
+						speedMult *= st.slowMult
 					end
 					hum.WalkSpeed = st.stats.moveSpeed * speedMult
 					local pp = st.pPoison
@@ -588,6 +599,10 @@ local function onAction(player: Player, kind: any, arg: any, aim: any, point: an
 	local data = PlayerData.get(player)
 	local st = states[player]
 	if not data or not st or not st.stats or data.job == "" then
+		return
+	end
+	if kind == "sprint" then
+		st.sprinting = arg == true
 		return
 	end
 	local _, _, root = getChar(player)
