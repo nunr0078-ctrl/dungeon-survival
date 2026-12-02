@@ -26,6 +26,9 @@ local C = {
 	tan = Color3.fromRGB(220, 190, 130),
 	steel = Color3.fromRGB(150, 175, 220),
 	blue = Color3.fromRGB(90, 150, 255),
+	black = Color3.fromRGB(70, 66, 80),
+	white = Color3.fromRGB(225, 230, 240),
+	sand = Color3.fromRGB(214, 184, 128),
 }
 
 -- 액티브 스킬(정수). cost: 영혼력, cd: 초. 구현은 서버 EssenceSkills.luau
@@ -35,13 +38,46 @@ Essences.actives = {
 	E_Ghoul_1 = { name = "도약 할퀴기", desc = "12m 안 적에게 뛰어들어 160% + 출혈", cd = 9, cost = 12 },
 	E_Ghoul_2 = { name = "포식", desc = "3초 동안 최대 체력 15% 회복", cd = 20, cost = 10 },
 	E_Gnome_1 = { name = "돌 던지기", desc = "돌덩이 150% + 2초 둔화 30%", cd = 6, cost = 8 },
-	E_Gnome_2 = { name = "진흙 갑옷", desc = "5초 동안 받는 피해 −25%", cd = 16, cost = 12 },
+	E_Gnome_2 = { name = "진흙 갑옷", desc = "5초 동안 받는 피해 −25%", cd = 16, cost = 12 }, -- 옛 정수(호환용)
+	E_Gnome_3 = { name = "동화", desc = "주변에 녹아들어 8초 은신(원작 노움 액티브)", cd = 18, cost = 12 },
 	E_BladeWolf_1 = { name = "돌진 물기", desc = "앞으로 8m 돌진, 처음 닿은 적 170%", cd = 8, cost = 10 },
 	E_BladeWolf_2 = { name = "울부짖기", desc = "6초 동안 나와 주변 아군 공격력 +15%", cd = 18, cost = 12 },
 	E_GoblinSword_1 = { name = "휘둘러 베기", desc = "앞쪽 6m 넓은 부채꼴 150%", cd = 7, cost = 10 },
 	E_Hobgoblin_1 = { name = "내려찍기", desc = "앞쪽 땅을 내려찍어 반경 5m 200% + 1초 기절", cd = 12, cost = 18 },
 	E_Hobgoblin_2 = { name = "위협의 포효", desc = "주변 7m 적 2.5초 공포", cd = 18, cost = 16 },
 	E_GoblinArcher_1 = { name = "도둑 걸음", desc = "6초 은신(느려짐). 은신 중 첫 공격 치명타", cd = 16, cost = 12 },
+	-- 2층 짐승의 소굴 (원작에 정수 정보 없음 → 설계)
+	E_GiantBladeWolf_1 = { name = "몸통 박치기", desc = "앞으로 8m 돌진, 부딪힌 적 모두 180% + 넉백", cd = 9, cost = 12 },
+	E_BloodBladeWolf_1 = { name = "피의 송곳니", desc = "6m 안 적을 물어 170% + 5초 출혈", cd = 8, cost = 10 },
+	E_WallMole_1 = { name = "흙 뿌리기", desc = "앞쪽 5m 120% + 2초 둔화 40%", cd = 7, cost = 8 },
+	E_WallMoleQueen_1 = { name = "굴 무너뜨리기", desc = "앞쪽 6m 지점 반경 5m 150% + 1.5초 속박", cd = 12, cost = 12 },
+	E_HalfMoonRockBear_1 = { name = "앞발 후려치기", desc = "앞쪽 5m 넓게 180% + 넉백", cd = 8, cost = 10 },
+	E_Vulkar_1 = { name = "급강하", desc = "14m 안 적에게 뛰어올라 내리꽂기 160%", cd = 9, cost = 10 },
+	E_SaberTiger_1 = { name = "도약 송곳니", desc = "14m 안 적에게 덮쳐 220% + 4초 출혈", cd = 10, cost = 16 },
+	E_SaberTiger_2 = { name = "포효", desc = "주변 8m 적 2초 공포", cd = 18, cost = 14 },
+	E_Werewolf_1 = { name = "광란", desc = "8초 동안 공격력 +20%·이동 속도 +15%", cd = 22, cost = 16 },
+	E_Werewolf_2 = { name = "연속 할퀴기", desc = "앞쪽 5m 세 번 할퀴기 각 80% + 출혈", cd = 10, cost = 14 },
+	-- 2층 망자의 땅
+	E_Skeleton_1 = { name = "뼈 방패", desc = "5초 동안 받는 피해 −30%", cd = 16, cost = 12 },
+	E_Skeleton_2 = { name = "뼈 화살", desc = "날카로운 뼈를 쏘아 150%", cd = 6, cost = 8 },
+	E_Banshee_1 = { name = "비명", desc = "주변 7m 적 2초 공포", cd = 16, cost = 12 },
+	E_ElderGhoul_1 = { name = "물어뜯기", desc = "5m 안 적 170%, 준 피해의 30% 회복", cd = 9, cost = 14 },
+	E_GhoulLord_1 = { name = "통솔의 포효", desc = "6초 동안 나와 주변 아군 공격력 +15%, 주변 적 1초 공포", cd = 20, cost = 18 },
+	E_Deathfiend_1 = { name = "망자의 부름", desc = "땅에서 구울 둘을 불러내 15초 동안 함께 싸운다(원작)", cd = 30, cost = 25 },
+	E_ChimeraWolf_1 = { name = "무력화 포효", desc = "주변 8m 적을 2초 동안 꼼짝 못 하게(원작: 움직이지 못하게 하는 울음)", cd = 18, cost = 18 },
+	E_Dullahan_1 = { name = "망령 돌격", desc = "앞으로 14m 돌격, 지나간 적 200% + 넉백", cd = 14, cost = 22 },
+	E_Dullahan_2 = { name = "목 없는 일격", desc = "앞쪽 6m 넓게 250%", cd = 10, cost = 20 },
+	-- 2층 바위사막
+	E_CorruptedGnome_1 = { name = "썩은 진흙", desc = "주변 5m 120% + 4초 중독", cd = 10, cost = 10 },
+	E_Kobold_1 = { name = "창 찌르기", desc = "앞으로 8m 꿰뚫어 160%", cd = 7, cost = 8 },
+	E_KoboldShield_1 = { name = "방패 밀치기", desc = "앞쪽 4m 120% + 넉백 + 1초 기절", cd = 10, cost = 10 },
+	E_StoneGolem_1 = { name = "진압", desc = "적 하나를 6초 동안 꼼짝 못 하게. 피해를 입으면 풀린다(원작)", cd = 14, cost = 16 },
+	E_MegalithSoldier_1 = { name = "선돌 내려찍기", desc = "앞쪽 5m 지점 반경 5m 230% + 넉백", cd = 11, cost = 16 },
+	E_Sandman_1 = { name = "모래 뿌리기", desc = "앞쪽 7m 넓게 100% + 3초 둔화 50%", cd = 9, cost = 12 },
+	E_Sandworm_1 = { name = "솟구치기", desc = "1초 모래 속에 숨었다가(무적) 솟구쳐 반경 5m 200%", cd = 14, cost = 18 },
+	E_Deathworm_1 = { name = "땅 삼키기", desc = "앞쪽 8m 지점 반경 7m 280% + 2초 속박", cd = 16, cost = 35 },
+	E_Deathworm_2 = { name = "모래 토하기", desc = "모래 덩이를 토해 250% + 3초 둔화 50%", cd = 9, cost = 25 },
+	E_Deathworm_3 = { name = "몸통 내려찍기", desc = "앞쪽 9m 넓게 300% + 큰 넉백", cd = 14, cost = 35 },
 	E_Tarunbas_1 = { name = "얼음 몽둥이", desc = "앞쪽 6m 냉기 220% + 2초 둔화 50%", cd = 10, cost = 18, element = "frost" },
 	E_Tarunbas_2 = { name = "빙결 포효", desc = "주변 8m 냉기 100% + 1초 속박", cd = 14, cost = 20, element = "frost" },
 }
@@ -53,7 +89,10 @@ end
 
 -- fx: 패시브 효과 키 (전투 코드가 읽음)
 --   trapDamage(받는 함정 피해 배수 −), bleedOnHit{chance, ratio, dur}, manastoneDrop(+확률), packHunt{atk, range},
---   lowHpAtk{below, atk}
+--   lowHpAtk{below, atk}, dmgTakenRed(받는 피해 −), frontGuard(정면 피해 −), rangedTakenRed(투사체 피해 −),
+--   knockImmune(넉백 면역), regenMult(자연 재생 +배수), slowOnHit{chance, mult, dur}, stunOnHit{chance, dur},
+--   grudge(마지막으로 나를 때린 적에게 피해 +)
+-- monsters = 같은 정수를 떨구는 몬스터 목록(변이종이 같은 종족 정수를 떨굴 때)
 Essences.list = {
 	-- 1층 · 수정동굴 (9등급)
 	-- 고블린: 패시브·액티브는 원작(영문 위키 Bestiary/Rank 9: 고블린 독 / 덫 만들기), 스탯은 원작에 없어 설계
@@ -73,7 +112,8 @@ Essences.list = {
 		name = "노움", grade = 9, monster = "Gnome",
 		stats = { ["골강도"] = 8, ["대지 내성"] = 8, ["지구력"] = 4 },
 		passive = { name = "광맥 감각", desc = "마석 드롭 +5%", fx = { manastoneDrop = 0.05 } },
-		colors = { { name = "갈색", color = C.brown, active = "E_Gnome_1" }, { name = "황토", color = C.tan, active = "E_Gnome_2" } },
+		-- 원작 액티브 「동화」(영문 위키 Essence: 특정 구역에 쓰면 녹아든다) → 황토. 갈색 돌 던지기는 설계
+		colors = { { name = "갈색", color = C.brown, active = "E_Gnome_1" }, { name = "황토", color = C.tan, active = "E_Gnome_3" } },
 	},
 	BladeWolf = {
 		name = "칼날늑대", grade = 9, monster = "BladeWolf",
@@ -103,6 +143,159 @@ Essences.list = {
 		passive = { name = "위압", desc = "공격 시 10% 확률로 적 1.5초 공포", fx = { fearOnHit = { chance = 0.1, dur = 1.5 } } },
 		colors = { { name = "갈색", color = C.brown, active = "E_Hobgoblin_1" }, { name = "빨강", color = C.red, active = "E_Hobgoblin_2" } },
 	},
+	---------------------------------------------------------------- 2층 짐승의 소굴 (원작에 정수 정보 없음 → 설계)
+	GiantBladeWolf = {
+		name = "거대칼날늑대", grade = 9, monster = "GiantBladeWolf",
+		stats = { ["근력"] = 8, ["민첩"] = 6, ["후각"] = 6 },
+		passive = { name = "거구", desc = "넉백 면역", fx = { knockImmune = true } },
+		colors = { { name = "강철", color = C.steel, active = "E_GiantBladeWolf_1" } },
+	},
+	BloodBladeWolf = {
+		name = "핏빛칼날늑대", grade = 9, monster = "BloodBladeWolf",
+		stats = { ["민첩"] = 8, ["절삭력"] = 6, ["후각"] = 6 },
+		passive = { name = "피 냄새", desc = "공격 시 15% 확률로 출혈", fx = { bleedOnHit = { chance = 0.15, ratio = 0.2, dur = 4 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_BloodBladeWolf_1" } },
+	},
+	WallMole = {
+		name = "벽두더지", grade = 9, monster = "WallMole",
+		stats = { ["골강도"] = 6, ["대지 내성"] = 8, ["청각"] = 6 },
+		passive = { name = "굴 생활", desc = "받는 함정 피해 −30%", fx = { trapDamage = 0.3 } },
+		colors = { { name = "갈색", color = C.brown, active = "E_WallMole_1" } },
+	},
+	WallMoleQueen = {
+		name = "벽두더지 여왕", grade = 9, monster = "WallMoleQueen",
+		stats = { ["골강도"] = 8, ["대지 내성"] = 6, ["지구력"] = 6 },
+		passive = { name = "여왕의 굴", desc = "받는 피해 −4%", fx = { dmgTakenRed = 0.04 } },
+		colors = { { name = "황토", color = C.tan, active = "E_WallMoleQueen_1" } },
+	},
+	HalfMoonRockBear = {
+		name = "반달바위곰", grade = 9, monster = "HalfMoonRockBear",
+		stats = { ["근력"] = 8, ["체중"] = 8, ["고통내성"] = 4 },
+		passive = { name = "두꺼운 가죽", desc = "받는 피해 −5%", fx = { dmgTakenRed = 0.05 } },
+		colors = { { name = "갈색", color = C.brown, active = "E_HalfMoonRockBear_1" } },
+	},
+	Vulkar = {
+		name = "불카르", grade = 9, monster = "Vulkar",
+		stats = { ["민첩"] = 10, ["시각"] = 6, ["도약력"] = 4 },
+		passive = { name = "높은 눈", desc = "등 뒤에서 공격하면 피해 +10%", fx = { backstab = 0.1 } },
+		colors = { { name = "회색", color = C.gray, active = "E_Vulkar_1" } },
+	},
+	SaberTiger = {
+		name = "샤벨타이거", grade = 8, monster = "SaberTiger",
+		stats = { ["근력"] = 14, ["민첩"] = 14, ["절삭력"] = 12 },
+		passive = { name = "긴 송곳니", desc = "공격 시 15% 확률로 출혈", fx = { bleedOnHit = { chance = 0.15, ratio = 0.3, dur = 4 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_SaberTiger_1" }, { name = "황토", color = C.tan, active = "E_SaberTiger_2" } },
+	},
+	Werewolf = {
+		name = "웨어울프", grade = 8, monster = "Werewolf",
+		stats = { ["근력"] = 12, ["민첩"] = 10, ["자연 재생력"] = 4, ["고통내성"] = 8 },
+		passive = { name = "야수의 피", desc = "체력 40% 이하일 때 공격력 +15%", fx = { lowHpAtk = { below = 0.4, atk = 0.15 } } },
+		colors = { { name = "회색", color = C.gray, active = "E_Werewolf_1" }, { name = "빨강", color = C.red, active = "E_Werewolf_2" } },
+	},
+	---------------------------------------------------------------- 2층 망자의 땅
+	-- 스켈레톤: 전사·궁수·메이지도 같은 종족이라 스켈레톤 정수를 떨군다(설계)
+	Skeleton = {
+		name = "스켈레톤", grade = 9, monster = "Skeleton", monsters = { "SkeletonWarrior", "SkeletonArcher", "SkeletonMage" },
+		stats = { ["골강도"] = 10, ["어둠 내성"] = 6, ["고통내성"] = 4 },
+		passive = { name = "뼈 몸", desc = "받는 투사체 피해 −15%(화살·돌이 뼈 사이로 빠진다)", fx = { rangedTakenRed = 0.15 } },
+		colors = { { name = "하양", color = C.white, active = "E_Skeleton_1" }, { name = "회색", color = C.gray, active = "E_Skeleton_2" } },
+	},
+	-- 밴시: 원작의 「원한의 징표」(먼저 친 사람을 끝까지 쫓음)를 패시브로 옮김(설계)
+	Banshee = {
+		name = "밴시", grade = 9, monster = "Banshee",
+		stats = { ["정신력"] = 8, ["어둠 내성"] = 6, ["영혼력"] = 2 },
+		passive = { name = "원한의 징표", desc = "마지막으로 나를 때린 적에게 주는 피해 +15%", fx = { grudge = 0.15 } },
+		colors = { { name = "하양", color = C.white, active = "E_Banshee_1" } },
+	},
+	ElderGhoul = {
+		name = "엘더 구울", grade = 8, monster = "ElderGhoul",
+		stats = { ["근력"] = 14, ["민첩"] = 14, ["고통내성"] = 12 },
+		passive = { name = "썩은 이빨", desc = "공격 시 20% 확률로 출혈", fx = { bleedOnHit = { chance = 0.2, ratio = 0.25, dur = 4 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_ElderGhoul_1" } },
+	},
+	GhoulLord = {
+		name = "구울로드", grade = 8, monster = "GhoulLord",
+		stats = { ["근력"] = 16, ["고통내성"] = 12, ["체중"] = 12 },
+		passive = { name = "무리의 왕", desc = "아군 근처(25m)에서 공격력 +10%", fx = { packHunt = { atk = 0.1, range = 25 } } },
+		colors = { { name = "검정", color = C.black, active = "E_GhoulLord_1" } },
+	},
+	-- 데스핀드: 원작 정수(나무위키 설정/정수, 영문 위키 Essence) — P 육체보존(재생력 크게 상승), A 망자의 부름(구울 소환).
+	--   원작에서 초반 최상위권 정수, 탱커용. 스탯은 원작 수치가 없어 설계
+	Deathfiend = {
+		name = "데스핀드", grade = 8, monster = "Deathfiend",
+		stats = { ["근력"] = 12, ["고통내성"] = 10, ["자연 재생력"] = 4, ["골강도"] = 8 },
+		passive = { name = "육체보존", desc = "자연 재생 +150%", fx = { regenMult = 1.5 } },
+		colors = { { name = "검정", color = C.black, active = "E_Deathfiend_1" } },
+	},
+	-- 키메라 울프: 원작(영문 위키 Bestiary/Rank 8) — 정수가 엄청난 힘을 주고, 액티브는 움직이지 못하게 하는 울음
+	ChimeraWolf = {
+		name = "키메라 울프", grade = 8, monster = "ChimeraWolf",
+		stats = { ["근력"] = 24, ["체중"] = 8, ["민첩"] = 8 },
+		passive = { name = "세 개의 머리", desc = "공격 시 15% 확률로 출혈", fx = { bleedOnHit = { chance = 0.15, ratio = 0.25, dur = 4 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_ChimeraWolf_1" } },
+	},
+	-- 듀라한(7등급): 원작은 물리 내성이 매우 높다는 것만 → 물리 내성 중심(설계)
+	Dullahan = {
+		name = "듀라한", grade = 7, monster = "Dullahan",
+		stats = { ["물리 내성"] = 12, ["골강도"] = 20, ["근력"] = 14, ["어둠 내성"] = 6 },
+		passive = { name = "목 없는 기사", desc = "받는 피해 −8%", fx = { dmgTakenRed = 0.08 } },
+		colors = { { name = "검정", color = C.black, active = "E_Dullahan_1" }, { name = "강철", color = C.steel, active = "E_Dullahan_2" } },
+	},
+	---------------------------------------------------------------- 2층 바위사막
+	CorruptedGnome = {
+		name = "타락한 노움", grade = 9, monster = "CorruptedGnome",
+		stats = { ["골강도"] = 6, ["어둠 내성"] = 8, ["대지 내성"] = 6 },
+		passive = { name = "타락", desc = "공격 시 10% 확률로 2초 둔화 30%", fx = { slowOnHit = { chance = 0.1, mult = 0.7, dur = 2 } } },
+		colors = { { name = "보라", color = C.purple, active = "E_CorruptedGnome_1" }, { name = "황토", color = C.tan, active = "E_Gnome_3" } },
+	},
+	Kobold = {
+		name = "코볼트", grade = 9, monster = "Kobold",
+		stats = { ["민첩"] = 8, ["시각"] = 6, ["절삭력"] = 6 },
+		passive = { name = "셋이 한 조", desc = "아군 근처(20m)에서 공격력 +8%", fx = { packHunt = { atk = 0.08, range = 20 } } },
+		colors = { { name = "갈색", color = C.brown, active = "E_Kobold_1" } },
+	},
+	KoboldShield = {
+		name = "코볼트 방패병", grade = 9, monster = "KoboldShield",
+		stats = { ["골강도"] = 8, ["체중"] = 6, ["물리 내성"] = 2 },
+		passive = { name = "방패벽", desc = "정면에서 받는 피해 −10%", fx = { frontGuard = 0.1 } },
+		colors = { { name = "강철", color = C.steel, active = "E_KoboldShield_1" } },
+	},
+	-- 스톤골렘: 원작 액티브 「진압」(상대를 못 움직이게, 피해를 입으면 풀림). 패시브·스탯은 설계(기획서 v0.2)
+	StoneGolem = {
+		name = "스톤골렘", grade = 8, monster = "StoneGolem",
+		stats = { ["골강도"] = 18, ["체중"] = 16, ["물리 내성"] = 2 },
+		passive = { name = "바위 피부", desc = "넉백 면역", fx = { knockImmune = true } },
+		colors = { { name = "갈색", color = C.brown, active = "E_StoneGolem_1" } },
+	},
+	MegalithSoldier = {
+		name = "거석병", grade = 8, monster = "MegalithSoldier",
+		stats = { ["근력"] = 14, ["골강도"] = 14, ["체중"] = 12 },
+		passive = { name = "돌의 무게", desc = "받는 피해 −6%", fx = { dmgTakenRed = 0.06 } },
+		colors = { { name = "회색", color = C.gray, active = "E_MegalithSoldier_1" } },
+	},
+	Sandman = {
+		name = "샌드맨", grade = 8, monster = "Sandman",
+		stats = { ["민첩"] = 10, ["대지 내성"] = 14, ["유연성"] = 10, ["시각"] = 6 },
+		passive = { name = "흩어지는 몸", desc = "받는 투사체 피해 −15%", fx = { rangedTakenRed = 0.15 } },
+		colors = { { name = "모래", color = C.sand, active = "E_Sandman_1" } },
+	},
+	Sandworm = {
+		name = "샌드웜", grade = 8, monster = "Sandworm",
+		stats = { ["근력"] = 14, ["체중"] = 10, ["대지 내성"] = 16 },
+		passive = { name = "땅울림", desc = "공격 시 10% 확률로 1초 기절", fx = { stunOnHit = { chance = 0.1, dur = 1 } } },
+		colors = { { name = "모래", color = C.sand, active = "E_Sandworm_1" } },
+	},
+	-- 데쓰웜(5등급, 원작: 늘 상위 변이종). 정수 정보는 원작에 없어 설계, 5등급이라 2~3색
+	Deathworm = {
+		name = "데쓰웜", grade = 5, monster = "Deathworm",
+		stats = { ["근력"] = 40, ["체중"] = 30, ["대지 내성"] = 40, ["물리 내성"] = 12, ["고통내성"] = 30 },
+		passive = { name = "거대한 몸", desc = "넉백 면역, 받는 피해 −8%", fx = { knockImmune = true, dmgTakenRed = 0.08 } },
+		colors = {
+			{ name = "황토", color = C.tan, active = "E_Deathworm_1" },
+			{ name = "모래", color = C.sand, active = "E_Deathworm_2" },
+			{ name = "빨강", color = C.red, active = "E_Deathworm_3" },
+		},
+	},
 	-- 1층 균열 「빙하굴」 수호자 (5등급 ×1.5 = 255, 설계: 근력·냉기 내성 중심)
 	Tarunbas = {
 		name = "폭군 타룬바스", grade = 5, guardian = true, rainbow = true,
@@ -130,6 +323,9 @@ Essences.byMonster = {}
 for id, e in Essences.list do
 	if e.monster then
 		Essences.byMonster[e.monster] = id
+	end
+	for _, m in e.monsters or {} do
+		Essences.byMonster[m] = id
 	end
 end
 

@@ -761,6 +761,10 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 		setHidden(rec, false)
 	end
 	rec.lastHurt = os.clock()
+	local stun = rec.status.stun
+	if stun and stun.breakOnHit then -- 정수 「진압」: 피해를 입으면 풀린다(원작)
+		rec.status.stun = nil
+	end
 	if attacker then
 		rec.damagers[attacker] = (rec.damagers[attacker] or 0) + amount
 		if rec.def.kind == "banshee" and not rec.grudge then
@@ -943,7 +947,7 @@ local function throwStone(rec, target: Player)
 				local _, r = playerParts(p)
 				if r and (r.Position - pos).Magnitude <= 2.6 then
 					if MonsterService.damagePlayer then
-						MonsterService.damagePlayer(p, def.atk * def.throwMult, pos, { source = rec })
+						MonsterService.damagePlayer(p, def.atk * def.throwMult, pos, { source = rec, ranged = true })
 					end
 					part:Destroy()
 					return
@@ -1049,7 +1053,7 @@ local function shootArrow(rec, target: Player)
 				local _, r = playerParts(p)
 				if r and (r.Position - pos).Magnitude <= 2.4 then
 					if MonsterService.damagePlayer then
-						MonsterService.damagePlayer(p, def.atk, pos, { source = rec })
+						MonsterService.damagePlayer(p, def.atk, pos, { source = rec, ranged = true })
 					end
 					if MonsterService.statusPlayer and (def.poison or def.slow) then
 						MonsterService.statusPlayer(p, { poison = def.poison, slow = def.slow })
@@ -1158,6 +1162,35 @@ local function startEmerge(rec, now: number)
 			end
 		end
 		rec.attacking = false
+	end)
+end
+
+-- 스톤골렘 「진압」(원작): 대상을 못 움직이게 한다. 피해를 입으면 풀린다(풀리는 처리는 CombatService)
+local function startSuppress(rec, target: Player, now: number)
+	local def = rec.def
+	local sp = def.suppress
+	rec.attacking = true
+	rec.nextSuppress = now + sp.cd
+	rec.nextAttack = now + sp.windup + 0.4
+	rec.hum:MoveTo(rec.root.Position)
+	local _, tr = playerParts(target)
+	if tr then
+		faceTowards(rec, tr.Position)
+	end
+	flash(rec, Color3.fromRGB(255, 160, 70))
+	task.delay(sp.windup, function()
+		if rec.dead then
+			return
+		end
+		rec.attacking = false
+		if rec.status.stun or rec.status.fear then
+			return
+		end
+		local _, r = playerParts(target)
+		if r and flatDist(rec.root.Position, r.Position) <= sp.range and not inSafe(r.Position) and MonsterService.statusPlayer then
+			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = r.Position, r = 2.6, color = Color3.fromRGB(150, 120, 90), dur = 0.5 })
+			MonsterService.statusPlayer(target, { suppress = sp.dur })
+		end
 	end)
 end
 
@@ -1357,7 +1390,7 @@ local function step(rec, now: number)
 		return
 	end
 	if def.regen and rec.hp < def.hp and now - (rec.lastHurt or 0) >= def.regenDelay then
-		-- 데스핀드 「신체 보존」: 한동안 안 맞으면 빠르게 아문다
+		-- 데스핀드 「육체보존」: 한동안 안 맞으면 빠르게 아문다
 		rec.hp = math.min(def.hp, rec.hp + def.hp * def.regen * 0.1)
 		rec.hum.Health = rec.hp
 		rec.fill.Size = UDim2.fromScale(math.clamp(rec.hp / def.hp, 0, 1), 1)
@@ -1620,6 +1653,9 @@ local function step(rec, now: number)
 		else
 			faceTowards(rec, tr.Position)
 		end
+	elseif def.suppress and d <= def.suppress.range and now >= (rec.nextSuppress or 0) and now >= rec.nextAttack
+		and hasLOS(eye(rec), tr.Position) then
+		startSuppress(rec, target, now) -- 스톤골렘 「진압」을 걸고 나서 다가가 친다
 	elseif def.slam then
 		-- 홉고블린·반달바위곰: 붙으면 근접, 가끔 앞쪽 땅을 내려찍기
 		if d <= def.slam.reach * def.scale + def.slam.radius * 0.6 and now >= (rec.nextSlam or 0) and now >= rec.nextAttack then

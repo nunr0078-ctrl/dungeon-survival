@@ -87,7 +87,11 @@ end
 
 -- 흡수한 정수들의 패시브 효과 모음
 function StatCalc.passives(d)
-	local p = { trapDamage = 0, manastoneDrop = 0, bleedOnHit = nil, packHunt = nil, lowHpAtk = nil, bowPoison = nil, poisonOnHit = nil, backstab = 0, fearOnHit = nil, list = {} }
+	local p = {
+		trapDamage = 0, manastoneDrop = 0, bleedOnHit = nil, packHunt = nil, lowHpAtk = nil, bowPoison = nil, poisonOnHit = nil,
+		backstab = 0, fearOnHit = nil, dmgTakenRed = 0, frontGuard = 0, rangedTakenRed = 0, knockImmune = false, regenMult = 0,
+		slowOnHit = nil, stunOnHit = nil, grudge = 0, list = {},
+	}
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
 		local fx = e and e.passive and e.passive.fx
@@ -102,6 +106,14 @@ function StatCalc.passives(d)
 			p.poisonOnHit = fx.poisonOnHit or p.poisonOnHit
 			p.backstab += fx.backstab or 0
 			p.fearOnHit = fx.fearOnHit or p.fearOnHit
+			p.dmgTakenRed += fx.dmgTakenRed or 0
+			p.frontGuard += fx.frontGuard or 0
+			p.rangedTakenRed += fx.rangedTakenRed or 0
+			p.knockImmune = p.knockImmune or fx.knockImmune == true
+			p.regenMult += fx.regenMult or 0
+			p.slowOnHit = fx.slowOnHit or p.slowOnHit
+			p.stunOnHit = fx.stunOnHit or p.stunOnHit
+			p.grudge += fx.grudge or 0
 		end
 	end
 	return p

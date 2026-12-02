@@ -206,7 +206,7 @@ Monsters.list.Deathfiend = {
 	hp = 620, atk = 24, def = 14, speed = 9,
 	scale = 2.0, radius = 2.8, color = Color3.fromRGB(92, 88, 84),
 	aggro = 24, leash = 34, attackRange = 8, windup = 0.7, cooldown = 1.9,
-	regen = 0.04, regenDelay = 2, -- 「신체 보존」: 맞지 않으면 초당 최대 체력 4% 회복(원작: 치명상 아니면 바로 아묾)
+	regen = 0.04, regenDelay = 2, -- 「육체보존」: 맞지 않으면 초당 최대 체력 4% 회복(원작: 치명상 아니면 바로 아묾)
 	summon = { id = "Ghoul", count = 2, cd = 18, max = 6 }, -- 「망자의 부름」: 땅에서 구울을 불러낸다
 	stunMult = 2.5, -- 넘어뜨리면 혼자 못 일어난다 → 기절이 길게 간다
 	homeLeash = true, -- 영역(집)에서 멀어지면 안 쫓는다
@@ -231,7 +231,7 @@ Monsters.list.Dullahan = {
 
 -- 2층 바위사막 (원작: 나무위키 설정/미궁·몬스터, 원작 27·101·456화, 영문 위키 Second Floor·Bestiary)
 --   원작에 있는 것: 노움 「동화」 은신(3m) / 노움 변이종 = 타락한 노움 / 코볼트·코볼트 방패병 「3종 세트」 /
---   스톤골렘 「진압」·둔기에 약함·내핵 / 거석병·샌드맨 이름과 등급 / 샌드웜은 특정 지역에만 /
+--   스톤골렘 「진압」(못 움직이게, 맞으면 풀림)·둔기에 약함·내핵 / 거석병·샌드맨 이름과 등급 / 샌드웜은 특정 지역에만 /
 --   데쓰웜 5등급 상위 변이종, 샌드웜을 잡고 조건이 맞으면 땅이 흔들리고 모래폭풍 → 상체만 솟는다
 --   그 밖의 생김새·수치·패턴은 설계(둔기 약점은 무기 종류가 아직 없어 보류)
 Monsters.list.Kobold = {
@@ -262,8 +262,9 @@ Monsters.list.StoneGolem = {
 	hp = 700, atk = 26, def = 18, speed = 9,
 	scale = 1.9, radius = 2.8, color = Color3.fromRGB(94, 90, 84),
 	aggro = 24, leash = 70, attackRange = 7.5, windup = 0.6, cooldown = 1.9,
-	-- 「진압」(원작 액티브): 두 팔로 땅을 내려쳐 둘레를 잠깐 꼼짝 못 하게 한다(효과 내용은 설계)
-	slam = { cd = 9, windup = 1.1, reach = 3, radius = 8, mult = 1.3, knock = 3, stagger = 0.3, stun = 1.4 },
+	-- 「진압」(원작 액티브): 상대를 못 움직이게 한다. 피해를 1이라도 입으면 풀린다(원작). 사거리·최대 시간은 설계
+	suppress = { cd = 12, windup = 0.8, range = 18, dur = 6 },
+	slam = { cd = 9, windup = 1.1, reach = 3, radius = 8, mult = 1.3, knock = 3, stagger = 0.3 }, -- 두 팔 내려찍기(설계)
 	exp = 70,
 }
 Monsters.list.MegalithSoldier = {

@@ -126,6 +126,11 @@ return function(api)
 		})
 	end
 
+	S.E_Gnome_3 = function(ctx) -- 동화(원작 노움 액티브): 주변에 녹아들어 8초 은신
+		api.stealth(ctx.player, 8, false)
+		burst(ctx.root.Position - Vector3.new(0, 2, 0), 3.5, Color3.fromRGB(150, 120, 80), 0.5)
+	end
+
 	S.E_Gnome_2 = function(ctx) -- 진흙 갑옷: 5초 동안 받는 피해 −25%
 		ctx.st.drUntil = os.clock() + 5
 		ctx.st.dr = 0.25
@@ -174,6 +179,367 @@ return function(api)
 			api.hit(ctx, rec, 1.0, { element = "frost" })
 			api.applyRoot(rec, 1)
 		end
+	end
+
+	---------------------------------------------------------------- 2층 정수 공용 도구
+	local function cone(ctx, range: number, half: number, mult: number, color: Color3, onHit: ((any) -> ())?)
+		local dir = ctx.aim
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = dir, big = true, color = color, range = range })
+		for _, rec in api.inCone(ctx.root.Position, dir, range, half) do
+			api.hit(ctx, rec, mult)
+			if onHit and not rec.dead then
+				onHit(rec)
+			end
+		end
+	end
+
+	local function circle(ctx, center: Vector3, r: number, mult: number, color: Color3, onHit: ((any) -> ())?)
+		burst(center - Vector3.new(0, 2, 0), r, color, 0.45)
+		for _, rec in api.inRadius(center, r) do
+			api.hit(ctx, rec, mult)
+			if onHit and not rec.dead then
+				onHit(rec)
+			end
+		end
+	end
+
+	-- 가까운 적에게 뛰어들어 친다(구울 도약 할퀴기와 같은 틀)
+	local function leap(ctx, range: number, mult: number, color: Color3, onHit: ((any) -> ())?)
+		local rec = api.nearestMonster(ctx.root.Position, range)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		local to = rec.root.Position - ctx.root.Position
+		local dir = api.flat(to)
+		local dist = math.max(0, Vector3.new(to.X, 0, to.Z).Magnitude - rec.def.radius - 1.5)
+		api.dash(ctx, dir, dist, 0.22, nil)
+		task.delay(0.22, function()
+			if not rec.dead then
+				api.fx({ t = "slash", pos = rec.root.Position, dir = dir, big = true, color = color, range = 4 })
+				api.hit(ctx, rec, mult)
+				if onHit and not rec.dead then
+					onHit(rec)
+				end
+			end
+		end)
+		return true
+	end
+
+	-- 앞으로 돌진하며 지나간 적 모두 친다(한 번씩)
+	local function charge(ctx, dist: number, dur: number, mult: number, knock: number, color: Color3)
+		local dir = api.flat(ctx.root.CFrame.LookVector)
+		local hitSet = {}
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = dir, big = true, color = color, range = dist })
+		api.dash(ctx, dir, dist, dur, function(pos)
+			for _, rec in api.inRadius(pos, 3.5) do
+				if not hitSet[rec] then
+					hitSet[rec] = true
+					api.hit(ctx, rec, mult)
+					if knock > 0 and not rec.dead then
+						api.knockback(rec, dir, knock, 0.25)
+					end
+				end
+			end
+		end)
+	end
+
+	---------------------------------------------------------------- 2층 짐승의 소굴 (설계)
+	S.E_GiantBladeWolf_1 = function(ctx) -- 몸통 박치기: 8m 돌진, 부딪힌 적 모두 180% + 넉백
+		charge(ctx, 8, 0.25, 1.8, 6, Color3.fromRGB(150, 175, 220))
+	end
+
+	S.E_BloodBladeWolf_1 = function(ctx) -- 피의 송곳니: 6m 안 적 170% + 5초 출혈
+		return leap(ctx, 6, 1.7, Color3.fromRGB(200, 60, 50), function(rec)
+			api.applyBleed(rec, ctx.player, ctx.stats.atk * 0.3, 5)
+		end)
+	end
+
+	S.E_WallMole_1 = function(ctx) -- 흙 뿌리기: 앞쪽 5m 120% + 2초 둔화 40%
+		cone(ctx, 5, 55, 1.2, Color3.fromRGB(150, 120, 80), function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+
+	S.E_WallMoleQueen_1 = function(ctx) -- 굴 무너뜨리기: 앞쪽 6m 지점 반경 5m 150% + 1.5초 속박
+		circle(ctx, ctx.root.Position + ctx.aim * 6, 5, 1.5, Color3.fromRGB(170, 140, 100), function(rec)
+			api.applyRoot(rec, 1.5)
+		end)
+	end
+
+	S.E_HalfMoonRockBear_1 = function(ctx) -- 앞발 후려치기: 앞쪽 5m 넓게 180% + 넉백
+		cone(ctx, 5, 70, 1.8, Color3.fromRGB(120, 100, 90), function(rec)
+			api.knockback(rec, ctx.aim, 6, 0.25)
+		end)
+	end
+
+	S.E_Vulkar_1 = function(ctx) -- 급강하: 14m 안 적에게 내리꽂기 160%
+		return leap(ctx, 14, 1.6, Color3.fromRGB(190, 180, 170), nil)
+	end
+
+	S.E_SaberTiger_1 = function(ctx) -- 도약 송곳니: 14m 안 적 220% + 4초 출혈
+		return leap(ctx, 14, 2.2, Color3.fromRGB(230, 170, 90), function(rec)
+			api.applyBleed(rec, ctx.player, ctx.stats.atk * 0.35, 4)
+		end)
+	end
+
+	S.E_SaberTiger_2 = function(ctx) -- 포효: 주변 8m 적 2초 공포
+		burst(ctx.root.Position, 8, Color3.fromRGB(220, 190, 130), 0.5)
+		for _, rec in api.inRadius(ctx.root.Position, 8) do
+			api.applyFear(rec, 2, ctx.root.Position)
+		end
+	end
+
+	S.E_Werewolf_1 = function(ctx) -- 광란: 8초 공격력 +20%·이동 속도 +15%
+		api.buffAtk(ctx.player, 0.2, 8)
+		api.speedBuff(ctx.player, 0.15, 8)
+		burst(ctx.root.Position, 3, Color3.fromRGB(200, 60, 50), 0.5)
+	end
+
+	S.E_Werewolf_2 = function(ctx) -- 연속 할퀴기: 앞쪽 5m 세 번 각 80% + 출혈
+		for k = 0, 2 do
+			task.delay(k * 0.18, function()
+				if ctx.root.Parent then
+					cone(ctx, 5, 60, 0.8, Color3.fromRGB(200, 70, 60), if k == 2 then function(rec)
+						api.applyBleed(rec, ctx.player, ctx.stats.atk * 0.25, 4)
+					end else nil)
+				end
+			end)
+		end
+	end
+
+	---------------------------------------------------------------- 2층 망자의 땅
+	S.E_Skeleton_1 = function(ctx) -- 뼈 방패: 5초 받는 피해 −30%
+		ctx.st.drUntil = os.clock() + 5
+		ctx.st.dr = 0.3
+		burst(ctx.root.Position, 3, Color3.fromRGB(225, 230, 240), 0.6)
+	end
+
+	S.E_Skeleton_2 = function(ctx) -- 뼈 화살: 150%
+		api.launch(ctx.root.Position + Vector3.new(0, 1.2, 0), ctx.aim, {
+			speed = 100, range = 36, radius = 1, size = Vector3.new(0.3, 0.3, 1.8), shape = Enum.PartType.Block,
+			color = Color3.fromRGB(225, 220, 205),
+			onHit = function(rec)
+				api.hit(ctx, rec, 1.5)
+			end,
+		})
+	end
+
+	S.E_Banshee_1 = function(ctx) -- 비명: 주변 7m 적 2초 공포
+		burst(ctx.root.Position, 7, Color3.fromRGB(190, 210, 235), 0.6)
+		for _, rec in api.inRadius(ctx.root.Position, 7) do
+			api.applyFear(rec, 2, ctx.root.Position)
+		end
+	end
+
+	S.E_ElderGhoul_1 = function(ctx) -- 물어뜯기: 5m 안 적 170%, 준 피해의 30% 회복
+		local rec = api.nearestMonster(ctx.root.Position, 5)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		local hp0 = rec.hp
+		api.fx({ t = "slash", pos = rec.root.Position, dir = ctx.aim, big = true, color = Color3.fromRGB(200, 60, 50), range = 4 })
+		api.hit(ctx, rec, 1.7)
+		local dealt = math.max(0, hp0 - math.max(rec.hp, 0))
+		if dealt > 0 then
+			api.heal(ctx.player, dealt * 0.3)
+		end
+	end
+
+	S.E_GhoulLord_1 = function(ctx) -- 통솔의 포효: 6초 나와 아군 공격력 +15%, 주변 적 1초 공포
+		for _, p in api.playersNear(ctx.root.Position, 15) do
+			api.buffAtk(p, 0.15, 6)
+		end
+		api.fx({ t = "disc", pos = ctx.root.Position, r = 10, color = Color3.fromRGB(70, 66, 80), dur = 0.6 })
+		for _, rec in api.inRadius(ctx.root.Position, 7) do
+			api.applyFear(rec, 1, ctx.root.Position)
+		end
+	end
+
+	-- 망자의 부름(원작 데스핀드 액티브): 땅에서 구울 둘을 불러낸다. 15초 동안 가까운 적을 쫓아 할퀸다(설계: 몬스터에게 맞지 않는 소환수)
+	local function spawnGhoul(ctx, at: Vector3, life: number)
+		local folder = Workspace:FindFirstChild("CombatFX") or Workspace
+		local model = Instance.new("Model")
+		model.Name = "SummonedGhoul"
+		local color = Color3.fromRGB(110, 120, 100)
+		local function part(size: Vector3, offset: Vector3, c: Color3, ball: boolean?)
+			local p = Instance.new("Part")
+			p.Size = size
+			p.Color = c
+			p.Material = Enum.Material.SmoothPlastic
+			if ball then
+				p.Shape = Enum.PartType.Ball
+			end
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p:SetAttribute("Offset", offset)
+			p.Parent = model
+			return p
+		end
+		local parts = {
+			part(Vector3.new(1.6, 1.4, 2.6), Vector3.new(0, 0, 0), color),
+			part(Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 0.6, -1.6), color, true),
+			part(Vector3.new(0.25, 0.25, 0.25), Vector3.new(-0.3, 0.8, -2.15), Color3.fromRGB(220, 60, 50), true),
+			part(Vector3.new(0.25, 0.25, 0.25), Vector3.new(0.3, 0.8, -2.15), Color3.fromRGB(220, 60, 50), true),
+			part(Vector3.new(0.4, 1.4, 0.4), Vector3.new(-0.6, -1.1, -0.9), color:Lerp(Color3.new(0, 0, 0), 0.3)),
+			part(Vector3.new(0.4, 1.4, 0.4), Vector3.new(0.6, -1.1, -0.9), color:Lerp(Color3.new(0, 0, 0), 0.3)),
+			part(Vector3.new(0.4, 1.4, 0.4), Vector3.new(-0.6, -1.1, 0.9), color:Lerp(Color3.new(0, 0, 0), 0.3)),
+			part(Vector3.new(0.4, 1.4, 0.4), Vector3.new(0.6, -1.1, 0.9), color:Lerp(Color3.new(0, 0, 0), 0.3)),
+		}
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { Workspace.Terrain }
+		local function ground(p: Vector3): Vector3
+			local hit = Workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -30, 0), params)
+			return if hit then hit.Position + Vector3.new(0, 1.8, 0) else p
+		end
+		local pos = ground(at)
+		local look = ctx.aim
+		local function place()
+			local cf = CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z))
+			for _, p in parts do
+				p.CFrame = cf * CFrame.new(p:GetAttribute("Offset"))
+			end
+		end
+		place()
+		model.Parent = folder
+		burst(pos - Vector3.new(0, 1.5, 0), 2.4, Color3.fromRGB(80, 70, 60), 0.5)
+		task.spawn(function()
+			local t0 = os.clock()
+			local nextHit = 0
+			while os.clock() - t0 < life and model.Parent and ctx.player.Parent do
+				local dt = task.wait(0.1)
+				local _, _, proot = api.getChar(ctx.player)
+				local target = api.nearestMonster(pos, 22)
+				local goal = if target then target.root.Position elseif proot then proot.Position else pos
+				local to = Vector3.new(goal.X - pos.X, 0, goal.Z - pos.Z)
+				local stopAt = if target then target.def.radius + 2 else 5
+				if to.Magnitude > stopAt then
+					local stepLen = math.min(to.Magnitude - stopAt, 20 * dt)
+					pos = ground(pos + to.Unit * stepLen)
+				end
+				if to.Magnitude > 0.1 then
+					look = to.Unit
+				end
+				place()
+				if target and to.Magnitude <= stopAt + 1.5 and os.clock() >= nextHit then
+					nextHit = os.clock() + 1.1
+					api.fx({ t = "slash", pos = target.root.Position, dir = look, big = false, color = Color3.fromRGB(200, 70, 60), range = 3 })
+					api.hit(ctx, target, 0.6, { keepStealth = true })
+				end
+			end
+			burst(pos - Vector3.new(0, 1.5, 0), 2, Color3.fromRGB(80, 70, 60), 0.4)
+			model:Destroy()
+		end)
+	end
+
+	S.E_Deathfiend_1 = function(ctx) -- 망자의 부름: 구울 둘을 15초 동안
+		local side = Vector3.new(-ctx.aim.Z, 0, ctx.aim.X)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3 + side * 2.5, 15)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3 - side * 2.5, 15)
+	end
+
+	S.E_ChimeraWolf_1 = function(ctx) -- 무력화 포효(원작: 움직이지 못하게 하는 울음): 주변 8m 적 2초 기절
+		api.fx({ t = "disc", pos = ctx.root.Position, r = 8, color = Color3.fromRGB(230, 80, 70), dur = 0.6 })
+		for _, rec in api.inRadius(ctx.root.Position, 8) do
+			api.applyStun(rec, 2)
+		end
+	end
+
+	S.E_Dullahan_1 = function(ctx) -- 망령 돌격: 14m 돌격, 지나간 적 200% + 넉백
+		charge(ctx, 14, 0.35, 2.0, 8, Color3.fromRGB(120, 200, 230))
+	end
+
+	S.E_Dullahan_2 = function(ctx) -- 목 없는 일격: 앞쪽 6m 넓게 250%
+		cone(ctx, 6, 70, 2.5, Color3.fromRGB(150, 150, 165), nil)
+	end
+
+	---------------------------------------------------------------- 2층 바위사막
+	S.E_CorruptedGnome_1 = function(ctx) -- 썩은 진흙: 주변 5m 120% + 4초 중독
+		circle(ctx, ctx.root.Position, 5, 1.2, Color3.fromRGB(120, 90, 130), function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.2, 4)
+		end)
+	end
+
+	S.E_Kobold_1 = function(ctx) -- 창 찌르기: 앞으로 8m 꿰뚫어 160%
+		local dir = ctx.aim
+		api.fx({ t = "beam", a = ctx.root.Position, b = ctx.root.Position + dir * 8, w = 0.4, h = 0.4, color = Color3.fromRGB(170, 160, 150), hold = 0.05, dur = 0.2 })
+		for _, rec in api.inCone(ctx.root.Position, dir, 8, 12) do
+			api.hit(ctx, rec, 1.6)
+		end
+	end
+
+	S.E_KoboldShield_1 = function(ctx) -- 방패 밀치기: 앞쪽 4m 120% + 넉백 + 1초 기절
+		cone(ctx, 4, 60, 1.2, Color3.fromRGB(150, 175, 220), function(rec)
+			api.knockback(rec, ctx.aim, 6, 0.2)
+			api.applyStun(rec, 1)
+		end)
+	end
+
+	S.E_StoneGolem_1 = function(ctx) -- 진압(원작): 적 하나를 6초 꼼짝 못 하게, 피해를 입으면 풀린다
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 6, 12)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		api.applyStun(rec, 6)
+		local s = rec.status.stun
+		if s then
+			s.breakOnHit = true
+		end
+		burst(rec.root.Position, 2.6, Color3.fromRGB(150, 120, 90), 0.5)
+	end
+
+	S.E_MegalithSoldier_1 = function(ctx) -- 선돌 내려찍기: 앞쪽 5m 지점 반경 5m 230% + 넉백
+		local center = ctx.root.Position + ctx.aim * 5
+		circle(ctx, center, 5, 2.3, Color3.fromRGB(110, 106, 100), function(rec)
+			api.knockback(rec, rec.root.Position - center, 7, 0.25)
+		end)
+	end
+
+	S.E_Sandman_1 = function(ctx) -- 모래 뿌리기: 앞쪽 7m 넓게 100% + 3초 둔화 50%
+		cone(ctx, 7, 60, 1.0, Color3.fromRGB(214, 184, 128), function(rec)
+			api.applySlow(rec, 0.5, 3)
+		end)
+	end
+
+	S.E_Sandworm_1 = function(ctx) -- 솟구치기: 1초 모래 속(무적) → 반경 5m 200%
+		local st = ctx.st
+		st.iframesUntil = math.max(st.iframesUntil, os.clock() + 1)
+		api.stealth(ctx.player, 1, true)
+		burst(ctx.root.Position - Vector3.new(0, 2, 0), 3, Color3.fromRGB(214, 184, 128), 0.6)
+		task.delay(1, function()
+			local _, _, root = api.getChar(ctx.player)
+			if root then
+				circle(ctx, root.Position, 5, 2.0, Color3.fromRGB(214, 184, 128), nil)
+			end
+		end)
+	end
+
+	S.E_Deathworm_1 = function(ctx) -- 땅 삼키기: 앞쪽 8m 지점 반경 7m 280% + 2초 속박
+		circle(ctx, ctx.root.Position + ctx.aim * 8, 7, 2.8, Color3.fromRGB(190, 160, 110), function(rec)
+			api.applyRoot(rec, 2)
+		end)
+	end
+
+	S.E_Deathworm_2 = function(ctx) -- 모래 토하기: 250% + 3초 둔화 50%
+		api.launch(ctx.root.Position + Vector3.new(0, 1.5, 0), ctx.aim, {
+			speed = 80, range = 40, radius = 2, size = Vector3.new(2.4, 2.4, 2.4),
+			color = Color3.fromRGB(196, 164, 112),
+			onHit = function(rec)
+				api.hit(ctx, rec, 2.5)
+				api.applySlow(rec, 0.5, 3)
+			end,
+		})
+	end
+
+	S.E_Deathworm_3 = function(ctx) -- 몸통 내려찍기: 앞쪽 9m 넓게 300% + 큰 넉백
+		cone(ctx, 9, 70, 3.0, Color3.fromRGB(150, 120, 90), function(rec)
+			api.knockback(rec, ctx.aim, 12, 0.3)
+		end)
 	end
 
 	return S

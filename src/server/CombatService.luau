@@ -281,6 +281,7 @@ local function regenLoop()
 						if now - st.lastHurt > 6 then
 							heal += hum.MaxHealth * st.stats.regenIdle
 						end
+						heal *= 1 + st.stats.passives.regenMult -- 정수 패시브 「육체보존」(데스핀드)
 						if now < st.healUntil then
 							heal += st.healPerSec
 						end
@@ -446,6 +447,9 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 			amount *= 1 + stats.passives.backstab
 		end
 	end
+	if stats.passives.grudge > 0 and st.lastAttacker == rec then -- 정수 패시브 「원한의 징표」: 마지막으로 나를 때린 적
+		amount *= 1 + stats.passives.grudge
+	end
 	if now < st.qhUntil then -- 빠른 손 각성: 회피 직후 1초 +20%
 		amount *= 1.2
 	end
@@ -501,6 +505,14 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 		if root then
 			api.applyFear(rec, fr.dur, root.Position)
 		end
+	end
+	local so = stats.passives.slowOnHit -- 「타락」(타락한 노움)
+	if dealt and so and not rec.dead and not rec.def.dummy and math.random() < so.chance then
+		api.applySlow(rec, so.mult, so.dur)
+	end
+	local sh = stats.passives.stunOnHit -- 「땅울림」(샌드웜)
+	if dealt and sh and not rec.dead and not rec.def.dummy and math.random() < sh.chance then
+		api.applyStun(rec, sh.dur)
 	end
 	-- 정수 패시브 「썩은 손톱」: 공격 시 확률로 출혈
 	local bleed = stats.passives.bleedOnHit
@@ -577,6 +589,24 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	if now < st.rallyUntil then -- 전열 정비
 		dmg *= (1 - st.rallyDr)
 	end
+	local pz = stats and stats.passives
+	if pz then -- 정수 패시브: 받는 피해 감소(두꺼운 가죽 등)·투사체(뼈 몸 등)·정면(방패벽)
+		if pz.dmgTakenRed > 0 then
+			dmg *= 1 - math.min(0.4, pz.dmgTakenRed)
+		end
+		if pz.rangedTakenRed > 0 and opts.ranged then
+			dmg *= 1 - math.min(0.4, pz.rangedTakenRed)
+		end
+		if pz.frontGuard > 0 and fromPos then
+			local toSrc = Vector3.new(fromPos.X - root.Position.X, 0, fromPos.Z - root.Position.Z)
+			if toSrc.Magnitude > 0.1 and flat(root.CFrame.LookVector):Dot(toSrc.Unit) > 0.3 then
+				dmg *= 1 - math.min(0.4, pz.frontGuard)
+			end
+		end
+	end
+	if opts.source then
+		st.lastAttacker = opts.source -- 정수 패시브 「원한의 징표」(밴시)
+	end
 	if now < st.unyieldUntil then -- 불굴의 의지
 		dmg *= 0.7
 	end
@@ -636,7 +666,7 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 				st.stunUntil = math.max(st.stunUntil, now + d)
 			end
 		end
-		if opts.knock and fromPos then
+		if opts.knock and fromPos and not (stats and stats.passives.knockImmune) then -- 정수 패시브 넉백 면역(거구·바위 피부)
 			local dist = opts.knock * (1 - (if stats then stats.knockbackRes else 0))
 			if dist > 0.5 then
 				toPlayer(player, { t = "dash", dir = flat(root.Position - fromPos), dist = dist, dur = 0.2 })
@@ -679,6 +709,11 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	if status.bleed then -- 출혈: 고통내성·항마력이 지속을 줄인다(keep)
 		local cur = st.pBleed
 		st.pBleed = { dps = math.max(status.bleed.dps, cur and cur.dps or 0), untilT = math.max(now + status.bleed.dur * keep, cur and cur.untilT or 0) }
+	end
+	if status.suppress and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 스톤골렘 「진압」: 맞기 전까지 꼼짝 못 함(원작)
+		st.suppressUntil = now + status.suppress * keep
+		st.stunUntil = math.max(st.stunUntil, st.suppressUntil)
+		toPlayer(player, { t = "note", text = "진압" })
 	end
 	if status.stun and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 기절(제압 면역·불굴이면 없음)
 		st.stunUntil = math.max(st.stunUntil, now + status.stun * keep)
@@ -961,6 +996,14 @@ api.stealth = CombatService.stealth
 -- 체력을 깎는다. 던전 판 안에서 0이 되면 죽지 않고 쓰러진다(onLethal 이 true 를 돌려주면)
 CombatService.onLethal = nil :: ((Player) -> boolean)?
 function CombatService.loseHp(player: Player, hum: Humanoid, amount: number)
+	local st = getState(player)
+	local now = os.clock()
+	if amount > 0 and st.suppressUntil and now < st.suppressUntil then -- 「진압」은 피해를 1이라도 입으면 풀린다(원작: 잡몹에게 맞거나 출혈로 푼다)
+		if st.stunUntil <= st.suppressUntil then
+			st.stunUntil = now
+		end
+		st.suppressUntil = 0
+	end
 	local after = hum.Health - amount
 	if after <= 0 and CombatService.onLethal and CombatService.onLethal(player) then
 		hum.Health = 1
