@@ -63,9 +63,12 @@ function UIKit.text(props)
 	return new("TextLabel", props)
 end
 
--- 글자 테두리(밝은 막대 위 글자용)
-function UIKit.outline(label: TextLabel)
-	new("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.3, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = label })
+-- 글자 테두리. 기본은 얇은 검정(밝은 막대 위 글자용), color를 주면 그 색(예: 큰 제목의 금테)
+function UIKit.outline(label: TextLabel, color: Color3?, thickness: number?)
+	new("UIStroke", {
+		Name = "TextOutline", Color = color or Color3.new(0, 0, 0), Thickness = thickness or 1.3, Transparency = if color then 0.1 else 0.15,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = label,
+	})
 	return label
 end
 
