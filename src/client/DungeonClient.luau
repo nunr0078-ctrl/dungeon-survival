@@ -36,6 +36,7 @@ local inside = false
 local zone: string? = nil -- "F1" 수정동굴 / "F2N" 고블린 숲 …
 local handLight: PointLight? = nil
 local starSky: Sky? = nil
+local savedWind: Vector3? = nil
 
 local function enterDungeon(z: string)
 	inside = true
@@ -55,8 +56,14 @@ local function enterDungeon(z: string)
 			c.Parent = nil
 		end
 	end
-	-- 2층 고블린 숲: 천장의 별빛(원작) → 달 없는 밤하늘 별
-	if z ~= "F1" then
+	-- 바람(원작: 짐승의 소굴은 들어서면 바람이 세다)
+	local wind = Floor2.WIND[string.sub(z, 3)]
+	if wind then
+		savedWind = Workspace.GlobalWind
+		Workspace.GlobalWind = wind
+	end
+	-- 2층 고블린 숲: 천장의 별빛(원작, 2층 중 밝은 편) → 달 없는 밤하늘 별. 다른 지역은 별 없음
+	if z == "F2N" then
 		if not starSky then
 			local sky = Instance.new("Sky")
 			sky.Name = "StarSky"
@@ -73,6 +80,10 @@ local function leaveDungeon()
 	zone = nil
 	if starSky then
 		starSky.Parent = nil
+	end
+	if savedWind then
+		Workspace.GlobalWind = savedWind
+		savedWind = nil
 	end
 	ScreenFx.setDungeon(false)
 	if saved then

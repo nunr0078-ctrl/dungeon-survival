@@ -70,6 +70,73 @@ Monsters.list.Hobgoblin = {
 	exp = 60,
 }
 
+-- 2층 짐승의 소굴 (원작: 이름·등급만 있음 → 생김새·패턴은 세계관에 맞춰 설계)
+--   9등급 거대칼날늑대·핏빛칼날늑대·벽두더지·벽두더지 여왕·반달바위곰·불카르, 8등급 샤벨타이거·웨어울프(경험치 2배)
+--   bleed = 플레이어 출혈(초당 피해, 초). leash 를 길게: 미로 길을 돌아오느라 직선거리가 멀어져도 쫓는다
+Monsters.list.GiantBladeWolf = {
+	name = "거대칼날늑대", kind = "wolf", grade = 9, rank = "normal",
+	hp = 230, atk = 14, def = 6, speed = 19,
+	scale = 1.5, radius = 2.4, color = Color3.fromRGB(78, 86, 104),
+	aggro = 30, smell = 18, leash = 110, attackRange = 11, windup = 0.45, cooldown = 1.9,
+	lungeSpeed = 46, lungeTime = 0.26,
+	exp = 28,
+}
+Monsters.list.BloodBladeWolf = {
+	name = "핏빛칼날늑대", kind = "wolf", grade = 9, rank = "normal",
+	hp = 110, atk = 11, def = 3, speed = 23,
+	scale = 1.05, radius = 1.8, color = Color3.fromRGB(128, 46, 42),
+	aggro = 34, smell = 20, leash = 110, attackRange = 9, windup = 0.32, cooldown = 1.5,
+	lungeSpeed = 52, lungeTime = 0.22, bleed = { dps = 3, dur = 4 },
+	exp = 22,
+}
+Monsters.list.WallMole = {
+	name = "벽두더지", kind = "mole", look = "mole", grade = 9, rank = "normal",
+	hp = 75, atk = 9, def = 2, speed = 16,
+	scale = 0.9, radius = 1.5, color = Color3.fromRGB(92, 80, 72),
+	reveal = 14, -- 굴 흙더미에 파묻혀 있다가 가까이 오면 튀어나온다(설계)
+	leash = 50, attackRange = 5.5, windup = 0.35, cooldown = 1.2,
+	exp = 14,
+}
+Monsters.list.WallMoleQueen = {
+	name = "벽두더지 여왕", kind = "mole", look = "mole", grade = 9, rank = "normal",
+	hp = 280, atk = 14, def = 5, speed = 14,
+	scale = 1.7, radius = 2.4, color = Color3.fromRGB(110, 92, 84),
+	reveal = 18, leash = 50, attackRange = 7, windup = 0.5, cooldown = 1.6,
+	exp = 30,
+}
+Monsters.list.HalfMoonRockBear = {
+	name = "반달바위곰", kind = "bear", look = "bear", grade = 9, rank = "normal",
+	hp = 360, atk = 18, def = 12, speed = 14,
+	scale = 1.4, radius = 2.6, color = Color3.fromRGB(48, 42, 40),
+	aggro = 24, leash = 90, attackRange = 7, windup = 0.6, cooldown = 1.8,
+	slam = { cd = 9, windup = 1.0, reach = 3, radius = 6, mult = 1.6, knock = 6, stagger = 0.5 },
+	exp = 30,
+}
+Monsters.list.Vulkar = {
+	name = "불카르", kind = "wolf", look = "vulkar", grade = 9, rank = "normal",
+	hp = 85, atk = 10, def = 2, speed = 20,
+	scale = 1, radius = 1.8, color = Color3.fromRGB(70, 58, 50),
+	aggro = 36, smell = 0, leash = 100, attackRange = 14, windup = 0.45, cooldown = 2.2,
+	lungeSpeed = 60, lungeTime = 0.24, -- 높이 떠 있다가 덮쳐 내려온다(설계)
+	exp = 18,
+}
+Monsters.list.SaberTiger = {
+	name = "샤벨타이거", kind = "wolf", look = "tiger", grade = 8, rank = "normal",
+	hp = 440, atk = 26, def = 8, speed = 24,
+	scale = 1.45, radius = 2.4, color = Color3.fromRGB(196, 138, 70),
+	aggro = 34, smell = 16, leash = 120, attackRange = 13, windup = 0.5, cooldown = 2.0,
+	lungeSpeed = 62, lungeTime = 0.26, bleed = { dps = 5, dur = 4 },
+	exp = 70,
+}
+Monsters.list.Werewolf = {
+	name = "웨어울프", kind = "werewolf", look = "werewolf", grade = 8, rank = "normal",
+	hp = 480, atk = 21, def = 9, speed = 21,
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(88, 84, 86),
+	aggro = 32, leash = 120, attackRange = 6.5, windup = 0.3, cooldown = 0.9,
+	lungeRange = 16, lungeCd = 6, lungeSpeed = 55, lungeTime = 0.24, bleed = { dps = 4, dur = 3 },
+	exp = 70,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

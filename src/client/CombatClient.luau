@@ -444,6 +444,8 @@ function CombatClient.start()
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(255, 90, 90), 20) -- 붉은 테두리·흔들림은 ScreenFx
 		elseif t == "poisoned" then
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(130, 220, 90), 16)
+		elseif t == "bled" then
+			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(200, 60, 50), 16)
 		elseif t == "dodged" then
 			popNumber(e.pos, "회피!", Color3.fromRGB(150, 220, 255), 20)
 		elseif t == "dash" then

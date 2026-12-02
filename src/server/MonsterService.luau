@@ -176,6 +176,87 @@ local function buildModel(def, cf: CFrame)
 		piece("FootR", Vector3.new(1, 0.8, 1.2), CFrame.new(0.7, -1.5, 0), dark, { Material = Enum.Material.Mud })
 		piece("EyeL", Vector3.new(0.3, 0.3, 0.2), CFrame.new(-0.35, 2.05, -0.95), Color3.fromRGB(20, 14, 10), ball)
 		piece("EyeR", Vector3.new(0.3, 0.3, 0.2), CFrame.new(0.35, 2.05, -0.95), Color3.fromRGB(20, 14, 10), ball)
+	elseif def.look == "mole" then
+		-- 벽두더지(설계): 절벽 굴에 사는 큰 두더지. 길쭉한 몸, 분홍 주둥이, 굴 파는 큰 앞발톱
+		piece("Body", Vector3.new(2.4, 1.7, 3.2), CFrame.new(0, -0.2, 0), c, ball)
+		piece("Head", Vector3.new(1.5, 1.3, 1.6), CFrame.new(0, 0, -1.7), c, ball)
+		piece("Snout", Vector3.new(0.6, 0.5, 0.9), CFrame.new(0, -0.1, -2.6), Color3.fromRGB(200, 140, 140), ball)
+		piece("EyeL", Vector3.new(0.18, 0.18, 0.1), CFrame.new(-0.35, 0.25, -2.35), Color3.fromRGB(10, 8, 8), ball)
+		piece("EyeR", Vector3.new(0.18, 0.18, 0.1), CFrame.new(0.35, 0.25, -2.35), Color3.fromRGB(10, 8, 8), ball)
+		for _, side in { -1, 1 } do
+			piece("Paw", Vector3.new(0.9, 0.35, 0.8), CFrame.new(0.95 * side, -0.85, -1.4), dark)
+			for k = -1, 1 do
+				piece("Claw", Vector3.new(0.12, 0.12, 0.7), CFrame.new(0.95 * side + 0.25 * k, -0.9, -2.0), Color3.fromRGB(226, 214, 190))
+			end
+			piece("Leg", Vector3.new(0.6, 0.5, 0.7), CFrame.new(0.8 * side, -0.9, 1.0), dark)
+		end
+	elseif def.look == "bear" then
+		-- 반달바위곰(설계): 바위처럼 단단한 등판, 가슴에 흰 반달 무늬
+		piece("Body", Vector3.new(3.2, 2.6, 4.6), CFrame.new(0, 0.3, 0.2), c)
+		piece("Head", Vector3.new(2.0, 1.8, 2.0), CFrame.new(0, 1.1, -2.7), c)
+		piece("Snout", Vector3.new(1.0, 0.8, 1.0), CFrame.new(0, 0.8, -3.9), dark)
+		piece("Nose", Vector3.new(0.4, 0.3, 0.2), CFrame.new(0, 1.0, -4.45), Color3.fromRGB(20, 16, 14))
+		piece("EarL", Vector3.new(0.5, 0.5, 0.3), CFrame.new(-0.75, 2.1, -2.6), c, ball)
+		piece("EarR", Vector3.new(0.5, 0.5, 0.3), CFrame.new(0.75, 2.1, -2.6), c, ball)
+		piece("EyeL", Vector3.new(0.22, 0.22, 0.12), CFrame.new(-0.5, 1.4, -3.7), Color3.fromRGB(230, 170, 60), neonEye)
+		piece("EyeR", Vector3.new(0.22, 0.22, 0.12), CFrame.new(0.5, 1.4, -3.7), Color3.fromRGB(230, 170, 60), neonEye)
+		piece("Moon", Vector3.new(2.0, 0.35, 0.12), CFrame.new(0, 0.2, -2.12) * CFrame.Angles(0, 0, 0), Color3.fromRGB(232, 226, 212), { Material = Enum.Material.SmoothPlastic })
+		for k = -1, 1 do
+			piece("Plate", Vector3.new(2.2, 0.6, 1.3), CFrame.new(0, 1.75, 0.2 + k * 1.4) * CFrame.Angles(0, 0, 0.08 * k), Color3.fromRGB(104, 100, 96), { Material = Enum.Material.Slate })
+		end
+		for _, side in { -1, 1 } do
+			piece("LegF", Vector3.new(0.9, 1.6, 0.9), CFrame.new(1.1 * side, -1.4, -1.4), dark)
+			piece("LegB", Vector3.new(0.9, 1.6, 0.9), CFrame.new(1.1 * side, -1.4, 1.6), dark)
+		end
+	elseif def.look == "vulkar" then
+		-- 불카르(설계: 원작에 생김새 없음): 협곡 짐승 시체를 뜯는 대머리 맹금, 위에서 덮쳐 든다
+		piece("Body", Vector3.new(2.0, 1.8, 2.6), CFrame.new(0, 0.4, 0.2), c, ball)
+		piece("Neck", Vector3.new(0.45, 1.3, 0.45), CFrame.new(0, 1.3, -1.0) * CFrame.Angles(-0.5, 0, 0), Color3.fromRGB(190, 120, 110))
+		piece("Head", Vector3.new(0.8, 0.8, 0.9), CFrame.new(0, 1.95, -1.45), Color3.fromRGB(176, 92, 84), ball)
+		piece("Beak", Vector3.new(0.3, 0.35, 0.7), CFrame.new(0, 1.85, -2.0) * CFrame.Angles(0.35, 0, 0), Color3.fromRGB(220, 190, 90))
+		piece("EyeL", Vector3.new(0.14, 0.14, 0.1), CFrame.new(-0.25, 2.05, -1.8), Color3.fromRGB(255, 200, 60), neonEye)
+		piece("EyeR", Vector3.new(0.14, 0.14, 0.1), CFrame.new(0.25, 2.05, -1.8), Color3.fromRGB(255, 200, 60), neonEye)
+		piece("WingL", Vector3.new(3.4, 0.2, 1.7), CFrame.new(-2.2, 0.9, 0.2) * CFrame.Angles(0, 0, 0.35), dark)
+		piece("WingR", Vector3.new(3.4, 0.2, 1.7), CFrame.new(2.2, 0.9, 0.2) * CFrame.Angles(0, 0, -0.35), dark)
+		piece("Tail", Vector3.new(1.2, 0.2, 1.2), CFrame.new(0, 0.4, 1.7), dark)
+		piece("LegL", Vector3.new(0.25, 1.2, 0.25), CFrame.new(-0.45, -0.8, 0.2), Color3.fromRGB(190, 170, 120))
+		piece("LegR", Vector3.new(0.25, 1.2, 0.25), CFrame.new(0.45, -0.8, 0.2), Color3.fromRGB(190, 170, 120))
+	elseif def.look == "tiger" then
+		-- 샤벨타이거: 긴 송곳니 두 개, 줄무늬
+		piece("Body", Vector3.new(2.0, 1.8, 4.8), CFrame.new(0, 0.3, 0), c)
+		piece("Head", Vector3.new(1.6, 1.4, 1.6), CFrame.new(0, 0.9, -2.9), c)
+		piece("Muzzle", Vector3.new(0.9, 0.6, 0.6), CFrame.new(0, 0.55, -3.8), Color3.fromRGB(226, 214, 190))
+		piece("FangL", Vector3.new(0.16, 1.1, 0.16), CFrame.new(-0.25, -0.15, -3.9), Color3.fromRGB(240, 236, 220))
+		piece("FangR", Vector3.new(0.16, 1.1, 0.16), CFrame.new(0.25, -0.15, -3.9), Color3.fromRGB(240, 236, 220))
+		piece("EarL", Vector3.new(0.35, 0.45, 0.25), CFrame.new(-0.55, 1.75, -2.7), c)
+		piece("EarR", Vector3.new(0.35, 0.45, 0.25), CFrame.new(0.55, 1.75, -2.7), c)
+		piece("EyeL", Vector3.new(0.22, 0.2, 0.12), CFrame.new(-0.42, 1.1, -3.7), Color3.fromRGB(150, 230, 120), neonEye)
+		piece("EyeR", Vector3.new(0.22, 0.2, 0.12), CFrame.new(0.42, 1.1, -3.7), Color3.fromRGB(150, 230, 120), neonEye)
+		for k = -1, 2 do
+			piece("Stripe", Vector3.new(2.05, 0.25, 0.35), CFrame.new(0, 0.9, -1.2 + k * 1.0), Color3.fromRGB(40, 30, 24))
+		end
+		piece("Tail", Vector3.new(0.35, 0.35, 2.2), CFrame.new(0, 0.6, 3.4) * CFrame.Angles(0.35, 0, 0), c)
+		for _, side in { -1, 1 } do
+			piece("LegF", Vector3.new(0.6, 1.5, 0.6), CFrame.new(0.7 * side, -1.1, -1.6), c)
+			piece("LegB", Vector3.new(0.6, 1.5, 0.6), CFrame.new(0.7 * side, -1.1, 1.6), c)
+		end
+	elseif def.look == "werewolf" then
+		-- 웨어울프: 두 발로 선 늑대 인간, 긴 팔과 발톱
+		piece("Body", Vector3.new(2.2, 2.4, 1.4), CFrame.new(0, 0.1, 0), c)
+		piece("Chest", Vector3.new(1.8, 1.0, 0.3), CFrame.new(0, 0.5, -0.75), c:Lerp(Color3.new(1, 1, 1), 0.12))
+		piece("Head", Vector3.new(1.3, 1.2, 1.4), CFrame.new(0, 1.85, -0.2), c)
+		piece("Snout", Vector3.new(0.6, 0.55, 1.0), CFrame.new(0, 1.65, -1.25), dark)
+		piece("EarL", Vector3.new(0.3, 0.6, 0.25), CFrame.new(-0.45, 2.6, -0.1), dark)
+		piece("EarR", Vector3.new(0.3, 0.6, 0.25), CFrame.new(0.45, 2.6, -0.1), dark)
+		piece("EyeL", Vector3.new(0.2, 0.18, 0.1), CFrame.new(-0.35, 2.0, -0.92), Color3.fromRGB(255, 200, 60), neonEye)
+		piece("EyeR", Vector3.new(0.2, 0.18, 0.1), CFrame.new(0.35, 2.0, -0.92), Color3.fromRGB(255, 200, 60), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.55, 2.1, 0.55), CFrame.new(1.4 * side, -0.2, -0.3) * CFrame.Angles(0.25, 0, 0), c)
+			for k = -1, 1 do
+				piece("Claw", Vector3.new(0.1, 0.1, 0.6), CFrame.new(1.4 * side + 0.15 * k, -1.25, -0.9), Color3.fromRGB(226, 220, 200))
+			end
+			piece("Leg", Vector3.new(0.7, 1.2, 0.8), CFrame.new(0.55 * side, -1.5, 0.1), dark)
+		end
 	elseif def.kind == "dummy" then
 		-- 훈련장 허수아비: 나무 기둥 + 짚 몸통 + 가로 막대 팔
 		local wood = Color3.fromRGB(110, 78, 48)
@@ -326,13 +407,13 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 		target = nil :: Player?, attacking = false, nextAttack = 0, nextThrow = 0, nextWander = 0,
 		damagers = {} :: { [Player]: number }, status = {}, nextDot = 0, group = group,
 		hidden = false, sleeping = false, lastSeen = 0,
-		nav = if group and group.noNav then false else nil, -- false = 길찾기 없이 곧장(트인 숲 등)
+		nav = if group and group.nav then group.nav elseif group and group.noNav then false else nil, -- false = 곧장(트인 숲), 객체 = 그 지역 길찾기(협곡 미로)
 		bold = group and group.bold or false, -- 큰 무리(2층): 거리 두지 않고 몰려든다
 		flank = if math.random() < 0.5 then -1 else 1, -- 둘씩 양옆에서 끼고 들어올 때 쓰는 쪽
 		lastShot = 0,
 	}
 	MonsterService.active[model] = rec
-	if def.kind == "gnome" then
+	if def.kind == "gnome" or def.kind == "mole" then
 		setHidden(rec, true)
 	end
 	if group then
@@ -357,7 +438,7 @@ end
 -- 여러 종류가 섞인 무리. entries = { {id, pos} }, opts.noNav = 길찾기 없이 곧장 움직임(트인 지형)
 function MonsterService.spawnMixed(entries, onWiped: (() -> ())?, opts)
 	opts = opts or {}
-	local group = { id = entries[1] and entries[1].id, members = {}, alive = 0, onWiped = onWiped, noNav = opts.noNav, bold = opts.bold }
+	local group = { id = entries[1] and entries[1].id, members = {}, alive = 0, onWiped = onWiped, noNav = opts.noNav, nav = opts.nav, bold = opts.bold }
 	local chance = Workspace:GetAttribute("EliteChance") or Monsters.ELITE.groupChance
 	local eliteAt = if #entries > 0 and math.random() < chance then math.random(#entries) else 0
 	for i, e in entries do
@@ -532,7 +613,7 @@ local function canNotice(rec, root: BasePart): boolean
 		return false
 	end
 	local kind = def.kind
-	if kind == "gnome" then
+	if kind == "gnome" or kind == "mole" then
 		return d <= def.reveal
 	elseif kind == "wolf" then
 		return d <= def.smell or (d <= def.aggro and hasLOS(eye(rec), root.Position))
@@ -547,7 +628,9 @@ local function pickTarget(rec, now: number): Player?
 	end
 	if rec.target then
 		local _, r = validTarget(rec.target)
-		if r and flatDist(rec.root.Position, r.Position) <= rec.def.leash then
+		-- 지역 길찾기(협곡 미로)가 있는 무리는 집(굴)에서 잰다: 미로를 돌아가느라 몬스터-대상 직선거리가 벌어져도 놓치지 않게
+		local from = if type(rec.nav) == "table" then rec.home else rec.root.Position
+		if r and flatDist(from, r.Position) <= rec.def.leash then
 			return rec.target
 		end
 		rec.target = nil
@@ -564,7 +647,7 @@ end
 
 ---------------------------------------------------------------- 이동
 local function moveToward(rec, goal: Vector3)
-	local nav = if rec.nav == false then nil else MonsterService.nav
+	local nav = if rec.nav == false then nil elseif rec.nav then rec.nav else MonsterService.nav
 	local pos = rec.root.Position
 	if nav and not (flatDist(pos, goal) < 30 and hasLOS(eye(rec), goal + Vector3.new(0, 1, 0))) then
 		local wp = nav:nextPoint(pos, goal)
@@ -815,6 +898,9 @@ local function startLunge(rec, target: Player, now: number)
 				local _, r2 = playerParts(target)
 				if r2 and not rec.status.stun and flatDist(rec.root.Position, r2.Position) <= def.radius + 4.5 and not inSafe(r2.Position) and MonsterService.damagePlayer then
 					MonsterService.damagePlayer(target, def.atk, rec.root.Position, hitOpts(rec, 2, 0.15)) -- 돌진 물기: 살짝 밀리고 움찔
+					if def.bleed and MonsterService.statusPlayer then
+						MonsterService.statusPlayer(target, { bleed = def.bleed })
+					end
 				end
 				rec.attacking = false
 			end
@@ -909,14 +995,14 @@ local function idle(rec, now: number, speed: number)
 		end
 		return
 	end
-	if def.kind == "ghoul" or def.kind == "gnome" then
+	if def.kind == "ghoul" or def.kind == "gnome" or def.kind == "mole" then
 		-- 구울은 개처럼 바닥에 앉아 기다리고, 노움은 숨어서 움직이지 않는다
 		if flatDist(pos, rec.home) > 5 then
 			hum.WalkSpeed = speed * 0.6
 			moveToward(rec, rec.home)
 		else
 			hum:MoveTo(pos)
-			if def.kind == "gnome" and not rec.hidden and now - rec.lastSeen > 6 then
+			if (def.kind == "gnome" or def.kind == "mole") and not rec.hidden and now - rec.lastSeen > 6 then
 				setHidden(rec, true)
 			end
 		end
@@ -1102,8 +1188,25 @@ local function step(rec, now: number)
 		else
 			hum:MoveTo(pos)
 		end
-	elseif kind == "hobgoblin" then
-		-- 홉고블린: 붙으면 도끼질, 가끔 내려찍기
+	elseif kind == "werewolf" then
+		-- 웨어울프(설계): 멀면 덮쳐 들고, 붙으면 빠르게 연달아 할퀸다(출혈)
+		local bleedHit = function(p)
+			if def.bleed and MonsterService.statusPlayer then
+				MonsterService.statusPlayer(p, { bleed = def.bleed })
+			end
+		end
+		if d > def.attackRange + 2 and d <= def.lungeRange and now >= (rec.nextLunge or 0) and now >= rec.nextAttack and hasLOS(eye(rec), tr.Position) then
+			rec.nextLunge = now + def.lungeCd
+			startLunge(rec, target, now)
+		elseif d <= def.attackRange and now >= rec.nextAttack then
+			startMelee(rec, target, now, bleedHit)
+		elseif d > def.attackRange * 0.85 then
+			moveToward(rec, tr.Position)
+		else
+			hum:MoveTo(pos)
+		end
+	elseif kind == "hobgoblin" or kind == "bear" then
+		-- 홉고블린·반달바위곰: 붙으면 근접, 가끔 앞쪽 땅을 내려찍기
 		if d <= def.slam.reach * def.scale + def.slam.radius * 0.6 and now >= (rec.nextSlam or 0) and now >= rec.nextAttack then
 			faceTowards(rec, tr.Position)
 			startSlam(rec, now)

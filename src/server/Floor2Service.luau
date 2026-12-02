@@ -1,4 +1,5 @@
--- 2층 (지금은 북쪽 고블린 숲). 1층 북쪽 포탈 비석으로 들어온다. 원작 근거는 Config/Floor2.luau 머리말.
+-- 2층. 1층 포탈 비석 방위마다 지역이 다르다: 북 고블린 숲(숲) · 동 짐승의 소굴(협곡). 원작 근거는 Config/Floor2.luau 머리말.
+-- 아래는 고블린 숲 기준 설명. 짐승의 소굴은 출구 비석 하나, 덫 대신 쓰레기 더미 밑 구덩이, 동굴 소굴 + 길목 배회 무리.
 --   도착 빈터 가운데에 1층으로 돌아가는 포탈(원작: 언제든 돌아갈 수 있음)
 --   포탈 비석 8개(최외곽부) 중 진짜는 하나(판마다 무작위): 진짜가 열리면 나머지는 전부 돌덩이(원작).
 --   가짜에 손 대면 그 비석만 돌덩이. 진짜 포탈 → 3층(아직 없음: 판을 끝내고 광장으로)
@@ -15,6 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local MonsterService = require(script.Parent.MonsterService)
 local ForestGenerator = require(script.Parent.ForestGenerator)
+local CanyonGenerator = require(script.Parent.CanyonGenerator)
 local Floor1Service = require(script.Parent.Floor1Service)
 local DungeonRun = require(script.Parent.DungeonRunService)
 
@@ -47,15 +49,18 @@ local function toStone(stele: BasePart)
 	Remotes.CombatEvent:FireAllClients({ t = "burst", pos = stele.Position, r = 2.6, color = Color3.fromRGB(120, 116, 110), dur = 0.5 })
 end
 
-local function goThirdFloor(player: Player)
+local function goThirdFloor(player: Player, where: string)
 	-- 3층은 아직 없다: 판을 끝내고(손실 없음) 광장으로
 	DungeonRun.finish(player, "leave")
 	local ch = player.Character
 	if ch then
 		ch:PivotTo(plazaCFrame())
 	end
-	notify(player, "3층 준비 중")
+	notify(player, "3층 「" .. where .. "」 준비 중")
 end
+
+-- 3층 도착 지점(원작): 짐승의 소굴 → 강철바위 언덕. 다른 지역은 원작에 따로 없어 순례자의 길
+local THIRD_ARRIVAL = { E = "강철바위 언덕" }
 
 local function openReal(forest, stele: BasePart, opener: Player)
 	forest.opened = true
@@ -88,12 +93,15 @@ local function openReal(forest, stele: BasePart, opener: Player)
 	TweenService:Create(orb, TweenInfo.new(0.8, Enum.EasingStyle.Back), { Size = Vector3.new(6, 6, 6) }):Play()
 	local enter = Instance.new("ProximityPrompt")
 	enter.ActionText = "들어가기"
-	enter.ObjectText = "3층 · 순례자의 길"
+	local where = THIRD_ARRIVAL[forest.dir] or "순례자의 길"
+	enter.ObjectText = "3층 · " .. where
 	enter.HoldDuration = 0
 	enter.MaxActivationDistance = 10
 	enter.RequiresLineOfSight = false
 	enter.Parent = orb
-	enter.Triggered:Connect(goThirdFloor)
+	enter.Triggered:Connect(function(player)
+		goThirdFloor(player, where)
+	end)
 	PlayerData.addExp(opener, FIRST_PORTAL_EXP)
 	Remotes.CombatEvent:FireClient(opener, { t = "note", text = string.format("포탈 첫 개방 +%d EXP", FIRST_PORTAL_EXP) })
 end
@@ -204,6 +212,7 @@ end
 -- spot = { pos }, comp = 무리 구성, spread = 퍼지는 반경
 local function spawnAt(forest, spot, comp, spread: number, gen: number)
 	local R = Floor2.REGIONS[forest.dir]
+	local navOpt = if forest.nav then { nav = forest.nav, bold = true } else { noNav = true, bold = true }
 	local rng = forest.rng
 	local entries = {}
 	for _, id in rollPack(rng, comp) do
@@ -217,11 +226,25 @@ local function spawnAt(forest, spot, comp, spread: number, gen: number)
 				spawnAt(forest, spot, comp, spread, gen)
 			end
 		end)
-	end, { noNav = true, bold = true })
+	end, navOpt)
+end
+
+local function pick(rng: Random, list)
+	return list[rng:NextInteger(1, #list)]
 end
 
 local function populate(forest, gen: number)
 	local R = Floor2.REGIONS[forest.dir]
+	if R.kind == "canyon" then
+		-- 짐승의 소굴: 몬스터 대부분은 절벽 동굴에, 길목에도 돌아다니는 무리. 깊은 곳(검은 절벽)은 8등급만
+		for _, den in forest.dens do
+			spawnAt(forest, den, pick(forest.rng, if den.deep then R.deepDenPacks else R.denPacks), 6, gen)
+		end
+		for _, spot in forest.roams do
+			spawnAt(forest, spot, pick(forest.rng, if spot.deep then R.deepRoamPacks else R.roamPacks), 6, gen)
+		end
+		return
+	end
 	for _, hole in forest.holes do -- 고블린은 굴에서 나온다
 		spawnAt(forest, hole, R.pack, 8, gen)
 	end
@@ -235,6 +258,16 @@ function Floor2Service.generate(dir: string, seed: number?)
 	generation[dir] = (generation[dir] or 0) + 1
 	local s = seed or (os.time() + math.random(1, 100000))
 	local t0 = os.clock()
+	local R = Floor2.REGIONS[dir]
+	if R.kind == "canyon" then
+		local canyon = CanyonGenerator.generate(dir, s)
+		Floor2Service.regions[dir] = canyon
+		setupSteles(canyon)
+		buildReturnPortal(canyon)
+		populate(canyon, generation[dir])
+		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 동굴 %d, 배회 %d, 구덩이 %d, 출구까지 %d칸", dir, s, os.clock() - t0, #canyon.dens, #canyon.roams, #canyon.pits, canyon.exitDist or -1))
+		return canyon
+	end
 	local forest = ForestGenerator.generate(dir, s)
 	Floor2Service.regions[dir] = forest
 	setupSteles(forest)
@@ -266,6 +299,40 @@ function Floor2Service.start()
 	for dir in Floor2.REGIONS do
 		Floor2Service.generate(dir)
 	end
+	-- 짐승의 소굴 구덩이: 쓰레기 더미 덮개를 밟고 빠지면 피해 + 잠깐 둔화(구덩이는 비탈이라 걸어 나올 수 있다)
+	local inPit: { [Player]: boolean } = {}
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			for _, player in Players:GetPlayers() do
+				local ch = player.Character
+				local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				local now = false
+				if root and hum then
+					local p = root.Position
+					for dir, region in Floor2Service.regions do
+						local R = Floor2.REGIONS[dir]
+						if region.pits and Floor2.contains(dir, p) then
+							for _, pit in region.pits do
+								if Vector3.new(p.X - pit.pos.X, 0, p.Z - pit.pos.Z).Magnitude < pit.r and p.Y < pit.pos.Y + 1 then
+									now = true
+									if not inPit[player] and Floor1Service.damagePlayer then
+										Floor1Service.damagePlayer(player, hum.MaxHealth * R.pitDamage, nil, { trap = true })
+										if Floor1Service.statusPlayer then
+											Floor1Service.statusPlayer(player, { slow = { mult = 0.6, dur = 1.5 } })
+										end
+									end
+									break
+								end
+							end
+						end
+					end
+				end
+				inPit[player] = if now then true else nil
+			end
+		end
+	end)
 end
 
 return Floor2Service

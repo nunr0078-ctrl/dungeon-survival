@@ -166,9 +166,10 @@ function ForestGenerator.generate(dir: string, seed: number)
 	end
 
 	---------------------------------------------------------------- 땅(낙엽)·벽
-	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(74, 70, 46))
+	-- 낙엽 덮인 땅: 1층이 LeafyGrass 색을 따로 쓰므로 숲은 Ground 를 낙엽색으로 쓴다
+	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(74, 70, 46))
 	terrain:FillBlock(CFrame.new(O + Vector3.new(0, 50, 0)), Vector3.new(W + 160, 110, L + 160), Enum.Material.Air)
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, -6, 0)), Vector3.new(W + 160, 12, L + 160), Enum.Material.LeafyGrass)
+	terrain:FillBlock(CFrame.new(O + Vector3.new(0, -6, 0)), Vector3.new(W + 160, 12, L + 160), Enum.Material.Ground)
 	local wallH = 80
 	for _, side in {
 		{ Vector3.new(0, 0, -(L / 2 + 25)), Vector3.new(W + 160, wallH, 50) },
@@ -275,7 +276,7 @@ function ForestGenerator.generate(dir: string, seed: number)
 		local p = O + Vector3.new(rng:NextNumber(-W / 2, W / 2), 0, rng:NextNumber(-L / 2, L / 2))
 		local r = rng:NextNumber(10, 20)
 		if not inOpen(p, r) then
-			terrain:FillBall(p + Vector3.new(0, -r * 0.78, 0), r, Enum.Material.LeafyGrass)
+			terrain:FillBall(p + Vector3.new(0, -r * 0.78, 0), r, Enum.Material.Ground)
 		end
 	end
 

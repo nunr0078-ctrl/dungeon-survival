@@ -12,6 +12,15 @@
 --     (13화 실제 무리: 고블린 8 + 검사 1 / 고블린 8 + 검사 2 + 궁수 2)
 --   · 포탈 비석 8개, 하나가 열리면 나머지는 돌덩이 → 후발 팀은 최외곽부를 크게 돌며 찾는다
 --   · 숲 외곽부에는 홉고블린(7등급)이 나온다. 3층과 거리가 가장 짧은 루트
+--
+-- 짐승의 소굴 원작 근거 (원작 49·50화, 나무위키 설정/미궁·몬스터)
+--   · 양쪽이 높은 절벽인 좁은 길이 미로처럼 얽힌 협곡. 갈림길이 워낙 많고 규칙도 복잡해 탐색꾼이 중요. 덫은 없음
+--   · 바닥은 평평해 보여도 쓰레기 더미 밑에 구덩이가 숨어 있어 빠질 수 있다
+--   · 반나절쯤 깊이 들어가면 절벽 색이 붉은 갈색 → 검은색, 그 무렵부터 8등급만 나온다
+--   · 몬스터 대부분이 절벽 동굴에 산다(동굴에 들어가 무리를 쓸어냄). 입구가 좁은 벽두더지 굴은 야영지로 씀
+--   · 9등급 거대칼날늑대·핏빛칼날늑대·벽두더지·벽두더지 여왕·반달바위곰·불카르 / 8등급 샤벨타이거·웨어울프
+--   · 들어서면 바람이 세다. 출구 포탈은 3층 순례자의 길 「강철바위 언덕」
+--   원작 없음 → 설계: 빛·시야, 포탈 비석 개수(1개), 몬스터 생김새·패턴
 local Floor2 = {}
 
 Floor2.REGIONS = {
@@ -35,6 +44,38 @@ Floor2.REGIONS = {
 		hob = { Hobgoblin = { 1, 1 } },
 		respawn = 45,
 	},
+	E = {
+		kind = "canyon",
+		name = "짐승의 소굴",
+		origin = Vector3.new(3000, 0, -3000),
+		cell = 40, -- 미로 칸 크기(스터드)
+		cols = 16, -- 동서(X) 칸 수. 서쪽 끝에서 들어와 동쪽 깊은 곳으로
+		rows = 14, -- 남북(Z) 칸 수
+		pathWidth = 14, -- 절벽 사이 좁은 길
+		cliffHeight = 64,
+		extraLinks = 0.16, -- 미로에 더하는 샛길(갈림길·고리)
+		deepFrom = 0.6, -- 동쪽 이 비율부터 검은 절벽(8등급 구역)
+		dens = 16, -- 절벽 동굴(막다른 칸을 동굴로)
+		trash = 70, -- 쓰레기 더미
+		pitChance = 0.45, -- 그중 밑에 구덩이가 숨은 비율
+		pitRadius = 6,
+		pitDamage = 0.08, -- 빠지면 최대 체력 비율 피해
+		roamChance = 0.18, -- 길목(칸)마다 돌아다니는 무리
+		denPacks = {
+			{ WallMole = { 4, 6 }, WallMoleQueen = { 1, 1 } }, -- 벽두더지 굴
+			{ GiantBladeWolf = { 1, 1 }, BloodBladeWolf = { 2, 3 } }, -- 늑대 굴
+			{ HalfMoonRockBear = { 1, 2 } }, -- 곰 굴
+		},
+		roamPacks = {
+			{ BloodBladeWolf = { 2, 3 } },
+			{ Vulkar = { 2, 3 } },
+			{ GiantBladeWolf = { 1, 1 } },
+			{ HalfMoonRockBear = { 1, 1 } },
+		},
+		deepDenPacks = { { SaberTiger = { 1, 2 } }, { Werewolf = { 2, 3 } } },
+		deepRoamPacks = { { SaberTiger = { 1, 1 } }, { Werewolf = { 1, 2 } } },
+		respawn = 60,
+	},
 }
 
 -- 내 화면 조명(클라이언트): 가로등 없는 골목 정도, 은하수 같은 빛이 흩뿌려진 높은 천장
@@ -51,7 +92,22 @@ Floor2.LIGHTING = {
 		EnvironmentSpecularScale = 0,
 		ExposureCompensation = 0.3,
 	},
+	-- 짐승의 소굴(설계): 고블린 숲보다 어두운 협곡, 흙먼지 낀 갈색 안개
+	E = {
+		Ambient = Color3.fromRGB(56, 46, 42),
+		OutdoorAmbient = Color3.fromRGB(66, 54, 46),
+		Brightness = 0.3,
+		ClockTime = 0,
+		FogColor = Color3.fromRGB(26, 19, 15),
+		FogStart = 30,
+		FogEnd = 210,
+		EnvironmentDiffuseScale = 0.2,
+		EnvironmentSpecularScale = 0,
+		ExposureCompensation = 0.2,
+	},
 }
+-- 지역마다 바람(원작: 짐승의 소굴은 들어서면 바람이 세다) — 클라이언트 Workspace.GlobalWind
+Floor2.WIND = { E = Vector3.new(28, 0, 6) }
 
 function Floor2.contains(dir: string, pos: Vector3): boolean
 	local r = Floor2.REGIONS[dir]
@@ -59,7 +115,9 @@ function Floor2.contains(dir: string, pos: Vector3): boolean
 		return false
 	end
 	local o = r.origin
-	return math.abs(pos.X - o.X) <= r.width / 2 + 40 and math.abs(pos.Z - o.Z) <= r.length / 2 + 40
+	local w = r.width or r.cols * r.cell
+	local l = r.length or r.rows * r.cell
+	return math.abs(pos.X - o.X) <= w / 2 + 40 and math.abs(pos.Z - o.Z) <= l / 2 + 40
 		and pos.Y > o.Y - 40 and pos.Y < o.Y + 120
 end
 

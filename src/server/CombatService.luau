@@ -67,7 +67,7 @@ local function getState(player: Player)
 			cds = {}, combo = 0, lastBasic = 0, nextBasic = 0, nextDodge = 0,
 			iframesUntil = 0, drUntil = 0, dr = 0, poisonUntil = 0, smokedUntil = 0,
 			lastHurt = 0, lastStaminaUse = 0, soul = 0, stamina = 0, stats = nil,
-			rootUntil = 0, slowUntil = 0, slowMult = 1, pPoison = nil, nextPoisonTick = 0,
+			rootUntil = 0, slowUntil = 0, slowMult = 1, pPoison = nil, nextPoisonTick = 0, pBleed = nil, nextBleedTick = 0,
 			sprinting = false, exhaustedUntil = 0, atkBuffUntil = 0, atkBuff = 0, healUntil = 0, healPerSec = 0,
 			-- 직업 스킬 상태: 막기(패링), 반사, 추가 피해 감소(전열 정비·불굴), 배운 패시브 랭크
 			blockUntil = 0, blockStart = 0, blockAwaken = false, reflectUntil = 0, reflect = 0,
@@ -243,6 +243,19 @@ local function regenLoop()
 						speedMult *= st.slowMult
 					end
 					hum.WalkSpeed = st.stats.moveSpeed * speedMult
+					local pb = st.pBleed -- 출혈(짐승의 소굴 늑대·샤벨타이거·웨어울프)
+					if pb and (now < st.downedUntil or now >= pb.untilT) then
+						st.pBleed = nil
+					elseif pb and now >= st.nextBleedTick then
+						st.nextBleedTick = now + 0.5
+						local a = math.max(1, math.floor(pb.dps * 0.5 + 0.5))
+						CombatService.loseHp(player, hum, a)
+						st.lastHurt = now
+						local _, _, root = getChar(player)
+						if root then
+							toPlayer(player, { t = "bled", a = a, pos = root.Position + Vector3.new(0, 3, 0) })
+						end
+					end
 					local pp = st.pPoison
 					if pp and now < st.downedUntil then
 						st.pPoison = nil
@@ -654,6 +667,10 @@ function CombatService.applyPlayerStatus(player: Player, status)
 		st.slowUntil = now + status.slow.dur * keep
 		st.slowMult = status.slow.mult
 	end
+	if status.bleed then -- 출혈: 고통내성·항마력이 지속을 줄인다(keep)
+		local cur = st.pBleed
+		st.pBleed = { dps = math.max(status.bleed.dps, cur and cur.dps or 0), untilT = math.max(now + status.bleed.dur * keep, cur and cur.untilT or 0) }
+	end
 	if status.stun and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 기절(제압 면역·불굴이면 없음)
 		st.stunUntil = math.max(st.stunUntil, now + status.stun * keep)
 		toPlayer(player, { t = "note", text = "기절" })
@@ -950,6 +967,7 @@ function CombatService.setDowned(player: Player, seconds: number)
 		st.downedUntil = now + seconds
 		st.stunUntil = math.max(st.stunUntil, now + seconds)
 		st.pPoison = nil
+		st.pBleed = nil
 		st.shieldUntil = 0
 	else
 		st.downedUntil = 0
