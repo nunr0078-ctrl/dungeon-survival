@@ -48,6 +48,36 @@ Monsters.list.Dummy = {
 	exp = 0,
 }
 
+-- 정예: 일반 몬스터의 강화판(이름 앞 ◆, 금빛 윤곽). 무리마다 groupChance 확률로 하나가 정예로 나온다(설계)
+-- 정수 드롭률·경험치는 rank = "elite" 기준(Essences.DROP·exp 배수)
+Monsters.ELITE = { groupChance = 0.2, hp = 3.5, atk = 1.5, def = 1.5, scale = 1.25, speed = 1.05, exp = 3, reach = 1.1 }
+
+local eliteCache = {}
+function Monsters.elite(id: string)
+	local cached = eliteCache[id]
+	if cached then
+		return cached
+	end
+	local base = Monsters.list[id]
+	if not base then
+		return nil
+	end
+	local E = Monsters.ELITE
+	local e = table.clone(base)
+	e.rank = "elite"
+	e.elite = true
+	e.hp = math.floor(base.hp * E.hp)
+	e.atk = base.atk * E.atk
+	e.def = base.def * E.def
+	e.scale = base.scale * E.scale
+	e.radius = base.radius * E.scale
+	e.speed = base.speed * E.speed
+	e.attackRange = base.attackRange * E.reach
+	e.exp = if base.exp then math.floor(base.exp * E.exp) else nil
+	eliteCache[id] = e
+	return e
+end
+
 -- 마석 상점 판매가(개당, 설계). 몬스터는 돈을 떨구지 않는다 — 돈은 마석·전리품을 상점에 팔아서 번다
 Monsters.MANASTONE_PRICE = 100
 

@@ -207,10 +207,11 @@ local function buildModel(def, cf: CFrame)
 	hum.RequiresNeck = false
 	hum.Parent = model
 
-	-- 머리 위 이름 + 체력바
+	-- 머리 위 이름 + 체력바 (정예: 이름 앞 금빛 ◆, 바에 금테, 몸에 금빛 윤곽)
+	local elite = def.rank == "elite"
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Bar"
-	gui.Size = UDim2.fromOffset(90, 26)
+	gui.Size = UDim2.fromOffset(if elite then 110 else 90, 26)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.6 * s, 0)
 	gui.MaxDistance = 60
 	gui.Adornee = root
@@ -222,19 +223,42 @@ local function buildModel(def, cf: CFrame)
 	nameLabel.TextSize = 12
 	nameLabel.TextColor3 = Color3.new(1, 1, 1)
 	nameLabel.TextStrokeTransparency = 0.5
-	nameLabel.Text = def.name
+	nameLabel.RichText = true
+	nameLabel.Text = if elite then '<font color="#D6B46C">◆</font> ' .. def.name else def.name
 	nameLabel.Parent = gui
 	local back = Instance.new("Frame")
+	back.Name = "Back"
 	back.Position = UDim2.fromOffset(5, 16)
 	back.Size = UDim2.new(1, -10, 0, 6)
 	back.BackgroundColor3 = Color3.fromRGB(30, 25, 30)
 	back.BorderSizePixel = 0
 	back.Parent = gui
+	if elite then
+		local rim = Instance.new("UIStroke")
+		rim.Color = Color3.fromRGB(138, 116, 72)
+		rim.Thickness = 1
+		rim.Parent = back
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency = 1
+		hl.OutlineColor = Color3.fromRGB(214, 180, 108)
+		hl.OutlineTransparency = 0.35
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Parent = model
+	end
+	-- 하얀 지연 띠: 클라이언트(MonsterBars)가 깎인 만큼 잠깐 남겼다가 줄인다
+	local lag = Instance.new("Frame")
+	lag.Name = "Lag"
+	lag.Size = UDim2.fromScale(1, 1)
+	lag.BackgroundColor3 = Color3.fromRGB(239, 233, 220)
+	lag.BorderSizePixel = 0
+	lag.ZIndex = 1
+	lag.Parent = back
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.BackgroundColor3 = Color3.fromRGB(220, 70, 70)
 	fill.BorderSizePixel = 0
+	fill.ZIndex = 2
 	fill.Parent = back
 
 	return model, hum, root, fill, gui, visual, hipHeight
@@ -260,13 +284,19 @@ local function setHidden(rec, hidden: boolean)
 end
 
 ---------------------------------------------------------------- 생성·무리
-local function spawnOne(id: string, pos: Vector3, group)
-	local def = Monsters.list[id]
+local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
+	local def = if elite then Monsters.elite(id) else Monsters.list[id]
 	local gy = groundY(pos)
 	local model, hum, root, fill, bar, visual, hip = buildModel(def, CFrame.new(pos.X, gy + 10, pos.Z))
 	local y = gy + root.Size.Y / 2 + hip + 0.05
 	model:PivotTo(CFrame.new(pos.X, y, pos.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	model:SetAttribute("MonsterId", id)
+	model:SetAttribute("DisplayName", def.name)
+	model:SetAttribute("MaxHp", def.hp)
+	model:SetAttribute("Hp", def.hp)
+	if elite then
+		model:SetAttribute("Elite", true) -- 클라이언트가 화면 위 큰 체력바를 띄운다
+	end
 	model.Parent = folder
 	root:SetNetworkOwner(nil)
 
@@ -291,14 +321,17 @@ end
 -- 무리 하나를 만든다. positions = 위치 목록. onWiped = 전멸했을 때 불릴 함수
 function MonsterService.spawnGroup(id: string, positions: { Vector3 }, onWiped: (() -> ())?)
 	local group = { id = id, members = {}, alive = 0, onWiped = onWiped }
-	for _, pos in positions do
-		spawnOne(id, pos, group)
+	local base = Monsters.list[id]
+	local chance = Workspace:GetAttribute("EliteChance") or Monsters.ELITE.groupChance -- 테스트용 덮어쓰기
+	local eliteAt = if base and base.rank == "normal" and math.random() < chance then math.random(#positions) else 0
+	for i, pos in positions do
+		spawnOne(id, pos, group, i == eliteAt)
 	end
 	return group
 end
 
-function MonsterService.spawn(id: string, pos: Vector3)
-	return spawnOne(id, pos, nil)
+function MonsterService.spawn(id: string, pos: Vector3, elite: boolean?)
+	return spawnOne(id, pos, nil, elite)
 end
 
 local function alertGroup(rec, player: Player)
@@ -396,6 +429,7 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	rec.hp -= amount
 	rec.hum.Health = math.max(rec.hp, 0)
 	rec.fill.Size = UDim2.fromScale(math.clamp(rec.hp / rec.def.hp, 0, 1), 1)
+	rec.model:SetAttribute("Hp", math.max(rec.hp, 0))
 	if rec.hidden then
 		setHidden(rec, false)
 	end

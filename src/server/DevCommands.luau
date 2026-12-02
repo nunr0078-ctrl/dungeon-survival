@@ -16,6 +16,7 @@
 --   /train 횟수      훈련 횟수 더하기(300마다 +1)
 --   /exp 양          경험치 주기(레벨 업 로그·정수 칸 확인)
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
+--   /elite [몬스터id]  앞에 정예 하나 소환(기본 Ghoul) · /elitechance 0~1  무리 정예 확률 바꾸기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -150,6 +151,17 @@ local function handle(player: Player, message: string)
 		for i = 1, math.min(tonumber(rest) or 1, #list) do
 			MonsterService.damage(list[i].rec, list[i].rec.hp + 1, player, false)
 		end
+	elseif cmd == "elite" then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local id = if rest ~= "" then rest else "Ghoul"
+		if root and MonsterService.spawn then
+			local pos = root.Position + root.CFrame.LookVector * 14
+			MonsterService.spawn(id, pos, true)
+			say(player, "정예 " .. id)
+		end
+	elseif cmd == "elitechance" then
+		Workspace:SetAttribute("EliteChance", tonumber(rest))
+		say(player, "정예 확률 " .. tostring(tonumber(rest) or "기본"))
 	elseif cmd == "arena" then
 		Floor1Service.enter(player)
 	elseif cmd == "regen" then
