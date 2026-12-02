@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -259,7 +260,7 @@ function HUD.start(camera)
 
 		local combatHud = player.PlayerGui:FindFirstChild("CombatHUD")
 		local cam = workspace.CurrentCamera
-		local savedType, savedFov = cam.CameraType, cam.FieldOfView
+		local savedFov = cam.FieldOfView
 		camera.pushUI()
 		crosshair.Visible = false
 
@@ -384,9 +385,18 @@ function HUD.start(camera)
 			combatHud.Enabled = false
 		end
 		camera.setEnabled(false)
-		cam.CameraType = Enum.CameraType.Scriptable
-		cam.FieldOfView = 36
-		cam.CFrame = CFrame.lookAt(ROOM + Vector3.new(0, 4.2, -13), ROOM + Vector3.new(0, 2.7, 0))
+		-- 첫 접속 땐 캐릭터가 막 생기면서 기본 카메라가 다시 잡아채므로, 창이 열려 있는 동안 매 프레임 방 카메라로 고정
+		local roomCam = CFrame.lookAt(ROOM + Vector3.new(0, 4.2, -13), ROOM + Vector3.new(0, 2.7, 0))
+		local function holdCam()
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.FieldOfView = 36
+			cam.CFrame = roomCam
+		end
+		holdCam()
+		RunService:BindToRenderStep("RaceRoomCam", Enum.RenderPriority.Camera.Value + 5, holdCam)
+		local char = player.Character or player.CharacterAdded:Wait()
+		char:WaitForChild("HumanoidRootPart", 5)
+		task.wait(0.1) -- 옷·장식이 붙을 시간
 		placeDummy(room)
 		setRace(player:GetAttribute("Race") or Races.order[1])
 		refreshCount()
@@ -404,7 +414,8 @@ function HUD.start(camera)
 			UIKit.fadeOut(group)
 			TweenService:Create(curtain, TweenInfo.new(0.13), { BackgroundTransparency = 0 }):Play()
 			task.wait(0.15)
-			cam.CameraType = savedType
+			RunService:UnbindFromRenderStep("RaceRoomCam")
+			cam.CameraType = Enum.CameraType.Custom -- 첫 접속 땐 열 때 값이 Fixed일 수 있어 항상 기본 카메라로
 			cam.FieldOfView = savedFov
 			camera.setEnabled(true)
 			local dummy = room:FindFirstChild("Dummy")

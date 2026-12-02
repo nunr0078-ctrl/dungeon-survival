@@ -10,7 +10,7 @@ local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 
 local GuildService = {}
 
-local SPACING = 6 -- 교관 사이 간격(스터드)
+local SPACING = 9 -- 교관 사이 간격(스터드) — 말 걸기 범위가 서로 겹치지 않게
 local SKIN = Color3.fromRGB(234, 200, 170)
 
 local function nameplate(head: BasePart, info, color: Color3)
@@ -56,7 +56,7 @@ local function spawnInstructor(jobId: string, cf: CFrame, parent: Instance)
 	prompt.ActionText = "말 걸기"
 	prompt.ObjectText = info.name
 	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 10
+	prompt.MaxActivationDistance = 6
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("InstructorJob", jobId)
 	prompt.Parent = root
