@@ -1,0 +1,195 @@
+-- 스탯 계산: 출처별 세부 스탯 합산 → 메인(육체·정신·이능) → 전투 수치
+-- 서버(전투 판정)와 클라이언트(상태창)가 같은 식을 쓴다. 저장 데이터(d)만 넣으면 된다.
+--   출처: 종족 기본값(d.stats.race) · 레벨(영혼력) · 정수별(d.essences) · 업적(d.stats.ach) · 훈련(d.stats.train) · 종족 강화(d.stats.raceEnh)
+-- 계산식의 숫자는 1층에서 쳐 보며 맞추는 초안이다(기획서 「스탯·성장」 탭 「계산식」).
+local Shared = script.Parent
+local Stats = require(Shared.Config.Stats)
+local Essences = require(Shared.Config.Essences)
+local Races = require(Shared.Config.Races)
+local Combat = require(Shared.Config.Combat)
+local Progression = require(Shared.Config.Progression)
+
+local StatCalc = {}
+
+-- 직업별 공격력 가중치(주 능력치 기준: 전사 근력·골강도 / 마법사 영혼력·속성 감응도 / 궁수 민첩·시야 / 도적 민첩·행운·절삭력)
+StatCalc.ATK_BASE = 6
+StatCalc.ATK_WEIGHTS = {
+	Warrior = { str = 1.0, bone = 0.3 },
+	Rogue = { str = 0.4, agi = 0.6, luck = 0.2 },
+	Archer = { str = 0.4, agi = 0.6, vision = 0.4 },
+	Mage = { mental = 0.8, mana = 2.0, soul = 0.1 },
+}
+StatCalc.BLADE_JOBS = { Warrior = true, Rogue = true } -- 절삭력이 붙는 날붙이 직업
+
+local function add(t, id, v)
+	if v ~= 0 then
+		t[id] = (t[id] or 0) + v
+	end
+end
+
+-- 세부 스탯 합계 + 출처 목록
+-- 돌려줌: totals[id] = 값, sources[id] = { {src, name, value}, ... }
+function StatCalc.totals(d)
+	local totals, sources = {}, {}
+	local function put(id, v, src, name)
+		if v == 0 or not Stats.list[id] then
+			return
+		end
+		add(totals, id, v)
+		sources[id] = sources[id] or {}
+		table.insert(sources[id], { src = src, name = name, value = v })
+	end
+	local st = d.stats or {}
+	for id, v in st.race or {} do
+		put(id, v, "race", Stats.SOURCE_NAMES.race)
+	end
+	put("soul", Progression.levelSoul(d.level or 1), "level", Stats.SOURCE_NAMES.level)
+
+	local resonance = if (d.rebirth or 0) >= 5 then 1 + Progression.REBIRTH_BONUS[5].essenceResonance else 1
+	for _, ess in d.essences or {} do
+		local e = Essences.list[ess.id]
+		if e then
+			for id, v in e.statIds do
+				put(id, v * resonance, "essence", "정수: " .. e.name)
+			end
+		end
+	end
+	for _, key in { "ach", "train", "raceEnh" } do
+		for id, v in st[key] or {} do
+			put(id, v, key, Stats.SOURCE_NAMES[key])
+		end
+	end
+	-- 회귀 4: 전 스탯 +5% (모든 출처 합에 곱함)
+	if (d.rebirth or 0) >= 4 then
+		local m = 1 + Progression.REBIRTH_BONUS[4].allStats
+		for id, v in totals do
+			totals[id] = v * m
+		end
+	end
+	return totals, sources
+end
+
+function StatCalc.mains(totals)
+	local m = { body = 0, mind = 0, arcane = 0 }
+	for id, v in totals do
+		local s = Stats.list[id]
+		if s then
+			m[s.main] += v * s.coef
+		end
+	end
+	return m
+end
+
+-- 종합 전투 지수: 육체 + 정신 + 이능 + 아이템 레벨 × 0.25
+function StatCalc.power(mains, itemLevel: number?): number
+	return math.floor(mains.body + mains.mind + mains.arcane + (itemLevel or 0) * 0.25 + 0.5)
+end
+
+-- 흡수한 정수들의 패시브 효과 모음
+function StatCalc.passives(d)
+	local p = { trapDamage = 0, manastoneDrop = 0, bleedOnHit = nil, packHunt = nil, lowHpAtk = nil, list = {} }
+	for _, ess in d.essences or {} do
+		local e = Essences.list[ess.id]
+		local fx = e and e.passive and e.passive.fx
+		if fx then
+			table.insert(p.list, e.passive.name)
+			p.trapDamage += fx.trapDamage or 0
+			p.manastoneDrop += fx.manastoneDrop or 0
+			p.bleedOnHit = fx.bleedOnHit or p.bleedOnHit
+			p.packHunt = fx.packHunt or p.packHunt
+			p.lowHpAtk = fx.lowHpAtk or p.lowHpAtk
+		end
+	end
+	return p
+end
+
+local function clamp(v, lo, hi)
+	return math.clamp(v, lo, hi)
+end
+
+-- 감소율: 양수면 r/(r+k), 음수면 받는 피해가 늘어남
+local function reduction(r: number, k: number, cap: number): number
+	if r >= 0 then
+		return math.min(cap, r / (r + k))
+	end
+	return math.max(-0.5, r / k)
+end
+
+-- 전투 수치(서버가 전투에 쓰고, 상태창도 같은 값을 보여 줌)
+function StatCalc.derive(d)
+	local totals, sources = StatCalc.totals(d)
+	local mains = StatCalc.mains(totals)
+	local function v(id)
+		return totals[id] or 0
+	end
+	local job = Combat.JOB_MOD[d.job or ""] or Combat.JOB_MOD.Warrior
+	local race = Races.list[d.race or ""]
+	local b = race and race.bonus or {}
+	local restoreMult = 1 + v("restore") / 100
+
+	-- 공격력: 직업 가중치 × 세부 스탯 (근력은 근질량 %·종족 근력 보정 적용)
+	local strEff = v("str") * (1 + v("muscle") / 100) * (1 + (b.strength or 0))
+	local atk = StatCalc.ATK_BASE
+	for id, w in StatCalc.ATK_WEIGHTS[d.job or ""] or StatCalc.ATK_WEIGHTS.Warrior do
+		atk += w * (if id == "str" then strEff else v(id))
+	end
+	atk = math.max(1, atk)
+
+	local elemMult = {}
+	for _, e in Stats.ELEMENTS do
+		elemMult[e] = math.max(0.1, (1 + (v("sense_" .. e) + v("senseAll")) / 100) * (1 + (b.elementalDamage or 0)))
+	end
+	local elemRes = {}
+	for _, e in Stats.RES_ELEMENTS do
+		elemRes[e] = reduction(v("res_" .. e) + v("resAll"), 100, 0.8)
+	end
+
+	local soulMax = math.max(10, (50 + v("soul")) * job.soul * (1 + (b.soulPower or 0)))
+	local maxHp = math.max(20, (40 + mains.body * 0.8) * job.hp * (1 + (b.maxHp or 0))) -- 육체 평균 190 → 전사 약 240
+	local magicRes = v("magicRes")
+
+	return {
+		totals = totals, sources = sources, mains = mains,
+		power = StatCalc.power(mains, 0),
+		passives = StatCalc.passives(d),
+
+		maxHp = maxHp,
+		atk = atk,
+		def = math.max(0, (v("bone") * 0.6 + v("weight") * 0.15) * job.def * (1 + (b.defense or 0))), -- 평균 약 9
+		physRes = reduction(v("physRes"), 150, 0.75), -- 받는 물리 피해 감소율
+		magicResPct = reduction(magicRes, 150, 0.75), -- 받는 마법 피해 감소율
+		statusRes = reduction(magicRes, 200, 0.8), -- 상태 이상 지속 감소율
+		ccImmune = magicRes >= 400, -- 문턱: 항마력 400 이상 제압 면역
+		poisonHalf = v("res_poison") >= 100, -- 문턱: 독 내성 100 이상 중독(상)→(하)
+		elemMult = elemMult,
+		elemRes = elemRes,
+		manaMult = math.max(0.1, 1 + v("mana") / 100), -- 속성 없는 마법(마력탄 등)
+		bladeMult = if StatCalc.BLADE_JOBS[d.job or ""] then math.max(0.5, 1 + v("cutting") * 0.005) else 1,
+		lowHpAtk = math.max(0, v("fight") * 0.003), -- 체력 30% 이하일 때 공격력 +
+
+		soulMax = soulMax,
+		soulRegen = soulMax * 0.04 * (1 + v("soulRegen") / 50) * restoreMult, -- 초당
+		staminaMax = math.max(20, 60 + v("vigor") * 2 + v("endurance")),
+		staminaRegen = math.max(5, 15 + v("endurance") * 0.7), -- 초당
+		regenCombat = math.max(0, v("regen") * 0.1) * restoreMult, -- 초당 체력(전투 중에도)
+		regenIdle = 0.015 * restoreMult, -- 전투 밖 최대 체력 비율(초당)
+		restoreMult = restoreMult,
+
+		moveSpeed = 16 * clamp(1 + (v("agi") - 10) * 0.004, 0.75, 1.5) * (1 + (b.moveSpeed or 0)),
+		attackSpeed = clamp(1 + (v("agi") - 10) * 0.003, 0.7, 1.6), -- 기본 공격 간격을 이것으로 나눔
+		crit = clamp(job.crit + v("luck") * 0.0015 + v("flex") * 0.0005, 0, 0.75),
+		critDmg = 1.5,
+		critArmorPen = b.critArmorPen or 0,
+		dodgeChance = clamp(v("flex") * 0.0008 + v("vision") * 0.0005, 0, 0.3), -- 맞을 때 자동 회피
+		dodgeDist = 10 * clamp(1 + (v("flex") - 10) * 0.01, 0.6, 1.8), -- 구르기 거리
+		iframes = 0.3 * clamp(1 + (v("perception") - 10) * 0.01, 0.5, 2), -- 구르기 무적 시간
+		staggerRes = reduction(v("pain"), 50, 0.8),
+		knockbackRes = reduction(v("weight"), 50, 0.8),
+		jumpPower = 50 * clamp(1 + (v("jump") - 10) * 0.01, 0.6, 2),
+		rangeMult = clamp(1 + (v("sight") - 10) * 0.005, 0.8, 1.5),
+		dropMult = math.max(0.5, 1 + v("luck") * 0.005), -- 드롭률 배수(행운)
+		manastoneGain = b.manastoneGain or 0,
+	}
+end
+
+return StatCalc

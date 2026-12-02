@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local QuestService = require(script.Parent.QuestService)
@@ -21,6 +22,9 @@ MonsterService.onDamaged = nil :: ((Player?, any, number, boolean) -> ())?
 MonsterService.isHidden = nil :: ((Player) -> boolean)? -- 연막 등
 MonsterService.nav = nil :: any -- 동굴(cave): nextPoint / isSafe
 MonsterService.activeRange = 150
+-- 처치 알림을 받는 함수들: fn(rec, damagers, topPlayer) — 정수·마석 드롭, 업적 등
+MonsterService.killListeners = {} :: { (any, { [Player]: number }, Player?) -> () }
+MonsterService.onDummyHit = nil :: ((Player, any, number) -> ())? -- 훈련장 허수아비를 쳤을 때
 
 local folder: Folder
 
@@ -152,6 +156,14 @@ local function buildModel(def, cf: CFrame)
 		piece("FootR", Vector3.new(1, 0.8, 1.2), CFrame.new(0.7, -1.5, 0), dark, { Material = Enum.Material.Mud })
 		piece("EyeL", Vector3.new(0.3, 0.3, 0.2), CFrame.new(-0.35, 2.05, -0.95), Color3.fromRGB(20, 14, 10), ball)
 		piece("EyeR", Vector3.new(0.3, 0.3, 0.2), CFrame.new(0.35, 2.05, -0.95), Color3.fromRGB(20, 14, 10), ball)
+	elseif def.kind == "dummy" then
+		-- 훈련장 허수아비: 나무 기둥 + 짚 몸통 + 가로 막대 팔
+		local wood = Color3.fromRGB(110, 78, 48)
+		piece("Post", Vector3.new(0.5, 5, 0.5), CFrame.new(0, -0.5, 0), wood, { Material = Enum.Material.Wood })
+		piece("Body", Vector3.new(1.8, 2.2, 1.2), CFrame.new(0, 0.6, 0), c, { Material = Enum.Material.Fabric })
+		piece("Arms", Vector3.new(3.6, 0.35, 0.35), CFrame.new(0, 1.2, 0), wood, { Material = Enum.Material.Wood })
+		piece("Head", Vector3.new(1.3, 1.3, 1.3), CFrame.new(0, 2.3, 0), c, { Shape = Enum.PartType.Ball, Material = Enum.Material.Fabric })
+		piece("Target", Vector3.new(0.9, 0.9, 0.1), CFrame.new(0, 0.7, -0.62), Color3.fromRGB(200, 60, 50), { Material = Enum.Material.SmoothPlastic })
 	else -- wolf
 		-- 칼날늑대: 등에 칼날이 돋은 늑대
 		piece("Body", Vector3.new(1.8, 1.6, 4.4), CFrame.new(0, 0.3, 0), c)
@@ -340,16 +352,24 @@ local function killMonster(rec)
 	rec.hum.WalkSpeed = 0
 
 	local def = rec.def
+	local exp = Progression.monsterExp(def)
+	local top, topDmg = nil, 0
 	for player, dmg in rec.damagers do
 		if player.Parent and dmg > 0 then
 			local gold = math.random(def.gold[1], def.gold[2])
-			PlayerData.addExp(player, def.exp)
+			PlayerData.addExp(player, exp)
 			PlayerData.update(player, function(d)
 				d.gold += gold
 			end)
-			Remotes.CombatEvent:FireClient(player, { t = "reward", exp = def.exp, gold = gold })
+			Remotes.CombatEvent:FireClient(player, { t = "reward", exp = exp, gold = gold })
 			QuestService.progress(player, "kill")
+			if dmg > topDmg then
+				top, topDmg = player, dmg
+			end
 		end
+	end
+	for _, fn in MonsterService.killListeners do
+		task.spawn(fn, rec, rec.damagers, top)
 	end
 	crumble(rec)
 
@@ -367,6 +387,15 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 		return nil
 	end
 	amount = math.max(1, math.floor(amount + 0.5))
+	if rec.def.dummy then -- 허수아비: 숫자만 뜨고 쓰러지지 않음
+		if MonsterService.onDamaged then
+			MonsterService.onDamaged(attacker, rec, amount, crit == true)
+		end
+		if attacker and MonsterService.onDummyHit then
+			MonsterService.onDummyHit(attacker, rec, amount)
+		end
+		return amount
+	end
 	rec.hp -= amount
 	rec.hum.Health = math.max(rec.hp, 0)
 	rec.fill.Size = UDim2.fromScale(math.clamp(rec.hp / rec.def.hp, 0, 1), 1)
@@ -622,9 +651,12 @@ local function tickStatus(rec, now: number)
 	if s.taunt and s.taunt.untilT <= now then
 		s.taunt = nil
 	end
+	if s.root and s.root.untilT <= now then
+		s.root = nil
+	end
 	if now >= rec.nextDot then
 		rec.nextDot = now + 0.5
-		for _, k in { "burn", "poison" } do
+		for _, k in { "burn", "poison", "bleed" } do
 			local st = s[k]
 			if st then
 				if st.untilT <= now then
@@ -682,7 +714,7 @@ local function idle(rec, now: number, speed: number)
 end
 
 local function step(rec, now: number)
-	if rec.dead then
+	if rec.dead or rec.def.dummy then
 		return
 	end
 	local def = rec.def
@@ -704,6 +736,13 @@ local function step(rec, now: number)
 	end
 
 	local speed = def.speed * (rec.status.slow and rec.status.slow.mult or 1)
+	if rec.status.root then -- 속박(정수 덫 등): 그 자리에 묶임
+		speed = 0
+		hum:MoveTo(rec.root.Position)
+		if not rec.attacking then
+			return
+		end
+	end
 	local target = pickTarget(rec, now)
 	if not target then
 		if not rec.attacking then
@@ -769,17 +808,23 @@ local function step(rec, now: number)
 end
 
 ---------------------------------------------------------------- 정리·시작
-function MonsterService.clearAll()
+function MonsterService.clearAll() -- 훈련장 허수아비는 남긴다
 	for model, rec in MonsterService.active do
-		rec.dead = true
-		if rec.group then
-			rec.group.onWiped = nil
+		if not rec.def.dummy then
+			rec.dead = true
+			if rec.group then
+				rec.group.onWiped = nil
+			end
+			model:Destroy()
+			MonsterService.active[model] = nil
 		end
-		model:Destroy()
 	end
-	table.clear(MonsterService.active)
 	if folder then
-		folder:ClearAllChildren()
+		for _, m in folder:GetChildren() do
+			if not MonsterService.active[m] then
+				m:Destroy()
+			end
+		end
 	end
 end
 

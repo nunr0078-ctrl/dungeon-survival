@@ -13,6 +13,9 @@ local CombatService = require(script.Parent.CombatService)
 local Floor1Service = require(script.Parent.Floor1Service)
 local DevCommands = require(script.Parent.DevCommands)
 local GuildService = require(script.Parent.GuildService)
+local AchievementService = require(script.Parent.AchievementService)
+local EssenceService = require(script.Parent.EssenceService)
+local TrainingService = require(script.Parent.TrainingService)
 local QuestService = require(script.Parent.QuestService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
@@ -20,6 +23,9 @@ JobService.start()
 CodeService.start()
 ProductService.start()
 MonsterService.start()
+AchievementService.start(MonsterService) -- 업적(처치 감시)
+EssenceService.start(MonsterService) -- 정수·마석 드롭, 신전
+TrainingService.start(MonsterService) -- 광장 훈련장 허수아비
 CombatService.start()
 Floor1Service.damagePlayer = CombatService.damagePlayer
 Floor1Service.statusPlayer = CombatService.applyPlayerStatus

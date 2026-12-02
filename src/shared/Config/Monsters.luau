@@ -1,11 +1,12 @@
 -- 몬스터 데이터 (원작 1층 수정동굴 네 종, 전부 9등급). 수치는 프로토타입 임시값.
+-- rank: normal(일반) · elite(정예) · guardian(균열 수호자) — 정수 드롭률·경험치 배수가 다르다
 -- kind: goblin(거리 두고 돌 던지기·독 단검·덫) / ghoul(앉아 있다가 가까이 오면 셋이 함께 돌진)
 --       gnome(진흙 인형, 숨어 있다가 3m 안에서 드러남) / wolf(빠른 무리, 냄새로 추적, 돌진 물기)
 local Monsters = {}
 
 Monsters.list = {
 	Goblin = {
-		name = "고블린", kind = "goblin", grade = 9,
+		name = "고블린", kind = "goblin", grade = 9, rank = "normal",
 		hp = 70, atk = 7, def = 2, speed = 14,
 		scale = 0.8, radius = 1.4, color = Color3.fromRGB(104, 140, 66),
 		aggro = 26, leash = 60, attackRange = 5.5, windup = 0.35, cooldown = 1.3,
@@ -14,14 +15,14 @@ Monsters.list = {
 		exp = 12, gold = { 2, 5 },
 	},
 	Ghoul = {
-		name = "구울", kind = "ghoul", grade = 9,
+		name = "구울", kind = "ghoul", grade = 9, rank = "normal",
 		hp = 150, atk = 11, def = 5, speed = 17,
 		scale = 1, radius = 1.8, color = Color3.fromRGB(146, 150, 128),
 		aggro = 11, leash = 55, attackRange = 5.5, windup = 0.4, cooldown = 1.4,
 		exp = 25, gold = { 4, 9 },
 	},
 	Gnome = {
-		name = "노움", kind = "gnome", grade = 9,
+		name = "노움", kind = "gnome", grade = 9, rank = "normal",
 		hp = 80, atk = 13, def = 4, speed = 10,
 		scale = 1, radius = 1.6, color = Color3.fromRGB(106, 84, 60),
 		reveal = 9, -- 원작: 반경 3m 안에 들어와야 보인다 (1스터드 ≈ 0.35m)
@@ -29,13 +30,29 @@ Monsters.list = {
 		exp = 18, gold = { 3, 6 },
 	},
 	BladeWolf = {
-		name = "칼날늑대", kind = "wolf", grade = 9,
+		name = "칼날늑대", kind = "wolf", grade = 9, rank = "normal",
 		hp = 90, atk = 9, def = 3, speed = 22,
 		scale = 1, radius = 1.7, color = Color3.fromRGB(86, 96, 116),
 		aggro = 34, smell = 18, leash = 70, attackRange = 9, windup = 0.35, cooldown = 1.6,
 		lungeSpeed = 50, lungeTime = 0.22,
 		exp = 20, gold = { 3, 7 },
 	},
+}
+
+-- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
+Monsters.list.Dummy = {
+	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,
+	hp = 1000, atk = 0, def = 0, speed = 0,
+	scale = 1, radius = 1.4, color = Color3.fromRGB(176, 140, 88),
+	leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 0, gold = { 0, 0 },
+}
+
+-- 마석 드롭(등급별 확률·개수) — 설계. 정수 지우기·강화·제작에 쓴다. 노움 정수 패시브·드워프는 확률이 오른다
+Monsters.MANASTONE = {
+	[9] = { chance = 0.08, amount = 1 }, [8] = { chance = 0.10, amount = 1 }, [7] = { chance = 0.12, amount = 2 },
+	[6] = { chance = 0.14, amount = 3 }, [5] = { chance = 0.16, amount = 5 }, [4] = { chance = 0.18, amount = 8 },
+	[3] = { chance = 0.20, amount = 12 }, [2] = { chance = 0.25, amount = 20 }, [1] = { chance = 0.30, amount = 40 },
 }
 
 -- 고블린 덫: 밟으면 피해 + 잠깐 묶임 + 중독

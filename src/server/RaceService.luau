@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
+local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
@@ -137,7 +138,9 @@ function RaceService.start()
 			local rolled = Races.roll(rng)
 			PlayerData.update(player, function(d)
 				d.race = rolled
+				d.stats.race = Stats.rollRace(rolled, rng) -- 종족 기본값: 세부 스탯마다 랜덤
 			end)
+			PlayerData.bumpStats(player)
 			-- 이번 접속에서 처음 뽑았다는 표시 (화면에서 뽑기 연출)
 			player:SetAttribute("RaceJustRolled", true)
 		end
@@ -165,7 +168,9 @@ function RaceService.start()
 		PlayerData.update(player, function(d)
 			d.raceRerolls -= 1
 			d.race = newRace
+			d.stats.race = Stats.rollRace(newRace, rng) -- 다시 뽑으면 기본값도 새로 굴림
 		end)
+		PlayerData.bumpStats(player)
 		if player.Character then
 			task.spawn(applyAppearance, player, player.Character)
 		end

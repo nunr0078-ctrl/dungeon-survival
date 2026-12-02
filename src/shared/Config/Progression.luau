@@ -41,4 +41,24 @@ end
 
 Progression.SKILL_BAR_SLOTS = 6
 
+-- 레벨업 영혼력(12-02 확정): Lv 2~5 +10, Lv 6부터 +5 → 회귀 0 만렙(Lv 50) 265
+function Progression.levelSoul(level: number): number
+	level = math.max(1, math.floor(level))
+	return (math.min(level, 5) - 1) * 10 + math.max(0, level - 5) * 5
+end
+
+-- 몬스터 경험치(웹판 방식: 잡을 때마다 지급, 12-02 확정). 등급별 기본값 × 몬스터 격.
+-- 9등급은 1~2층, 등급이 오를수록 깊은 층(1~4층 9~7등급, 6~9층 5~3등급, 10층·수호자 2~1등급)
+Progression.EXP_BY_GRADE = { [9] = 15, [8] = 40, [7] = 90, [6] = 180, [5] = 350, [4] = 700, [3] = 1400, [2] = 2800, [1] = 5600 }
+Progression.EXP_RANK = { normal = 1, elite = 3, guardian = 10, boss = 20, lord = 40 }
+
+-- 몬스터 데이터에 exp가 따로 적혀 있으면 그 값, 없으면 표에서
+function Progression.monsterExp(def): number
+	if def.exp then
+		return def.exp
+	end
+	local base = Progression.EXP_BY_GRADE[def.grade or 9] or 15
+	return math.floor(base * (Progression.EXP_RANK[def.rank or "normal"] or 1))
+end
+
 return Progression

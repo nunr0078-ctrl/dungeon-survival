@@ -1,6 +1,5 @@
 -- 전투 공통 수치 (프로토타입 임시값 — 플레이해 보며 조정)
 local Workspace = game:GetService("Workspace")
-local Races = require(script.Parent.Races)
 
 local Combat = {}
 
@@ -53,7 +52,7 @@ Combat.IMPLEMENTED_SKILLS = {
 	R_Shadow = true, R_Poison = true, R_Smoke = true,
 }
 
--- 직업별 보정 (체력·방어·영혼력 배수, 치명타 확률)
+-- 직업별 보정 (체력·방어·영혼력 배수, 기본 치명타 확률) — StatCalc 가 세부 스탯 계산 뒤에 곱한다
 Combat.JOB_MOD = {
 	Warrior = { hp = 1.25, def = 1.2, soul = 0.8, crit = 0.05 },
 	Mage = { hp = 0.85, def = 0.8, soul = 1.5, crit = 0.05 },
@@ -61,23 +60,7 @@ Combat.JOB_MOD = {
 	Rogue = { hp = 0.9, def = 0.9, soul = 1.0, crit = 0.15 },
 }
 
--- 레벨·직업·종족으로 전투 스탯 계산 (정수·장비 스탯은 나중에 여기에 더한다)
-function Combat.stats(level: number, jobId: string, raceId: string)
-	local job = Combat.JOB_MOD[jobId] or Combat.JOB_MOD.Warrior
-	local race = Races.list[raceId]
-	local b = race and race.bonus or {}
-	return {
-		maxHp = (120 + 14 * level) * job.hp * (1 + (b.maxHp or 0)),
-		atk = (12 + 3 * level) * (1 + (b.strength or 0)),
-		def = (5 + 1.5 * level) * job.def * (1 + (b.defense or 0)),
-		soulMax = (60 + 4 * level) * job.soul * (1 + (b.soulPower or 0)),
-		crit = job.crit,
-		critDmg = 1.5,
-		critArmorPen = b.critArmorPen or 0,
-		elemental = 1 + (b.elementalDamage or 0),
-		moveSpeed = 16 * (1 + (b.moveSpeed or 0)),
-	}
-end
+-- 전투 수치(체력·공격·방어·영혼력…)는 세부 스탯에서 계산한다 → ReplicatedStorage.Shared.StatCalc (12-02)
 
 -- 플레이어가 받는 피해: raw * 60 / (60 + 방어)
 Combat.PLAYER_DEF_K = 60

@@ -12,6 +12,7 @@ local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
@@ -211,7 +212,7 @@ function CombatClient.start()
 		if id == "" or job == "" then
 			return nil
 		end
-		return Jobs.getSkill(job, id)
+		return Essences.getActive(id) or Jobs.getSkill(job, id) -- 정수 액티브도 스킬 바에 들어감
 	end
 
 	local function refreshBars()
@@ -239,7 +240,7 @@ function CombatClient.start()
 			if skill then
 				s.name.Text = skill.name
 				s.cost.Text = tostring(skill.cost)
-				local usable = level >= skill.unlock and Combat.IMPLEMENTED_SKILLS[skill.id]
+				local usable = skill.essence or (level >= skill.unlock and Combat.IMPLEMENTED_SKILLS[skill.id])
 				s.name.TextTransparency = usable and 0 or 0.6
 				s.frame.BackgroundColor3 = if usable and soul >= skill.cost then UIKit.C.SLOT else UIKit.C.WELL
 			else

@@ -7,13 +7,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
+local Stats = require(ReplicatedStorage.Shared.Config.Stats)
+local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 
 local STORE_NAME = "PlayerData_v1"
 local AUTOSAVE_INTERVAL = 120
 local MAX_RETRIES = 3
 
 local DEFAULT = {
-	version = 1,
+	version = 2, -- 2: 세부 스탯 출처별 저장(12-02)
 	race = "", -- 종족 id (빈 값 = 아직 안 뽑음)
 	job = "", -- 직업 id (빈 값 = 아직 안 고름)
 	level = 1,
@@ -23,7 +25,13 @@ local DEFAULT = {
 	rebirth = 0,
 	skills = {}, -- [skillId] = rank
 	skillBar = {}, -- [1..6] = skillId 또는 정수 액티브 id
-	essences = {}, -- 흡수한 정수 (최대 3)
+	essences = {}, -- 흡수한 정수 (최대 3): { {id, color, at} }
+	essenceInv = {}, -- 주웠지만 아직 흡수 안 한 정수: { {uid, id, color} } — 거래·드롭 대상
+	essenceSlotMax = 1, -- 한 번 열린 정수 칸 수(회귀해도 유지)
+	-- 세부 스탯 출처별(정수 몫은 essences 에서 계산): [statId] = 값
+	stats = { race = {}, ach = {}, train = {}, raceEnh = {} },
+	ach = {}, -- [업적 id] = 달성 시각
+	training = { day = "", today = 0, total = 0, reps = 0, counts = {} }, -- 훈련장(하루·평생 한도)
 	raceRerolls = Races.FREE_REROLLS, -- 남은 종족 다시 뽑기 (처음 2회 무료, 이후 코드·종족 변경권으로 충전)
 	codes = {}, -- [코드] = 사용한 시각
 	purchases = {}, -- [PurchaseId] = 지급한 시각 (중복 지급 방지)
@@ -104,13 +112,26 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("Manastone", d.manastone)
 	player:SetAttribute("Rebirth", d.rebirth)
 	player:SetAttribute("SkillPoints", Progression.skillPoints(d.level) - spentSkillPoints(d))
-	player:SetAttribute("EssenceSlots", Progression.essenceSlots(d.level))
 	player:SetAttribute("RaceRerolls", d.raceRerolls)
 	player:SetAttribute("DataSaving", profile.canSave)
 	player:SetAttribute("BeginnerStep", d.quests.beginner.step)
 	player:SetAttribute("BeginnerProg", d.quests.beginner.prog)
 	player:SetAttribute("Title", d.title)
 	player:SetAttribute("JobResetTickets", d.items.job_reset_ticket or 0)
+	-- 스탯: 메인 3개 + 종합 전투 지수(상태창·명예의 전당), 정수 칸
+	local mains = StatCalc.mains((StatCalc.totals(d)))
+	player:SetAttribute("Body", math.floor(mains.body + 0.5))
+	player:SetAttribute("Mind", math.floor(mains.mind + 0.5))
+	player:SetAttribute("Arcane", math.floor(mains.arcane + 0.5))
+	player:SetAttribute("Power", StatCalc.power(mains, 0))
+	player:SetAttribute("EssenceSlots", math.max(d.essenceSlotMax or 1, Progression.essenceSlots(d.level)))
+	player:SetAttribute("EssenceCount", #d.essences)
+	local list = {}
+	for _, ess in d.essences do
+		table.insert(list, ess.id .. ":" .. (ess.color or 1))
+	end
+	player:SetAttribute("Essences", table.concat(list, ","))
+	player:SetAttribute("EssenceInv", #d.essenceInv)
 	for i = 1, Progression.SKILL_BAR_SLOTS do -- 스킬 바: 화면이 읽는다
 		player:SetAttribute("Slot" .. i, d.skillBar[i] or "")
 	end
@@ -141,9 +162,19 @@ local function load(player: Player)
 
 	local isNew = data == nil
 	data = reconcile(data or deepCopy(DEFAULT), DEFAULT)
+	reconcile(data.stats, DEFAULT.stats)
+	reconcile(data.training, DEFAULT.training)
 	if isNew then
 		data.firstJoin = os.time()
 	end
+	-- 옛 데이터(버전 1) 변환: 종족은 있는데 종족 기본 스탯이 없으면 지금 굴려 준다
+	if (data.version or 1) < 2 then
+		if data.race ~= "" and next(data.stats.race) == nil then
+			data.stats.race = Stats.rollRace(data.race)
+		end
+		data.version = 2
+	end
+	data.essenceSlotMax = math.max(data.essenceSlotMax or 1, Progression.essenceSlots(data.level))
 
 	if not player.Parent then
 		return -- 불러오는 사이에 나감
@@ -203,9 +234,21 @@ function PlayerData.update(player: Player, fn: (any) -> ())
 	return true
 end
 
--- 경험치 추가 + 레벨업 처리 (회귀 단계별 최대 레벨에서 멈춤)
+-- 스탯 출처가 바뀌었음을 알림(전투 서버가 다시 계산)
+function PlayerData.bumpStats(player: Player)
+	player:SetAttribute("StatsRev", (player:GetAttribute("StatsRev") or 0) + 1)
+end
+
+PlayerData.onLevelUp = nil :: ((Player, number, number) -> ())? -- (player, 이전 레벨, 새 레벨) 알림용
+
+-- 경험치 추가 + 레벨업 처리 (회귀 단계별 최대 레벨에서 멈춤). 회귀 1 보너스: 경험치 +5%
 function PlayerData.addExp(player: Player, amount: number)
+	local before, after = 0, 0
 	PlayerData.update(player, function(d)
+		if (d.rebirth or 0) >= 1 then
+			amount = math.floor(amount * (1 + Progression.REBIRTH_BONUS[1].exp) + 0.5)
+		end
+		before = d.level
 		local maxLevel = Progression.maxLevel(d.rebirth)
 		d.exp += amount
 		while d.level < maxLevel and d.exp >= Progression.expToNext(d.level) do
@@ -215,7 +258,12 @@ function PlayerData.addExp(player: Player, amount: number)
 		if d.level >= maxLevel then
 			d.exp = 0
 		end
+		d.essenceSlotMax = math.max(d.essenceSlotMax or 1, Progression.essenceSlots(d.level))
+		after = d.level
 	end)
+	if after > before and PlayerData.onLevelUp then
+		task.spawn(PlayerData.onLevelUp, player, before, after)
+	end
 end
 
 function PlayerData.start()

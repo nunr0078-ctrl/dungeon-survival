@@ -8,6 +8,15 @@
 --   /heal            체력·자원 가득
 --   /killall         몬스터 전부 제거 (리스폰 없음)
 --   /mode soul|soul_stamina   전투 자원 방식 바꾸기
+--   /essence 정수id [색]   정수를 가방에 넣기(흡수할지 물어봄) — Goblin·Ghoul·Gnome·BladeWolf·Tarunbas
+--   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
+--   /manastone 개수  마석 주기
+--   /stats           메인 스탯·전투 수치를 출력 창에 찍기
+--   /ach 업적id      업적 강제 달성
+--   /train 횟수      훈련 횟수 더하기(300마다 +1)
+--   /exp 양          경험치 주기(레벨 업 로그·정수 칸 확인)
+--   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
+--   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +30,11 @@ local PlayerData = require(script.Parent.PlayerData)
 local CombatService = require(script.Parent.CombatService)
 local MonsterService = require(script.Parent.MonsterService)
 local Floor1Service = require(script.Parent.Floor1Service)
+local EssenceService = require(script.Parent.EssenceService)
+local AchievementService = require(script.Parent.AchievementService)
+local TrainingService = require(script.Parent.TrainingService)
+local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
+local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 
 local DevCommands = {}
 
@@ -76,6 +90,63 @@ local function handle(player: Player, message: string)
 		PlayerData.wipe(player)
 		PlayerData.save(player)
 		say(player, "데이터 초기화 · 다시 접속하세요", "warn")
+	elseif cmd == "essence" then
+		local id, color = rest:match("^(%w+)%s*(%d*)$")
+		if not id or not EssenceService.give(player, id, tonumber(color) or 1) then
+			say(player, "정수 id: Goblin Ghoul Gnome BladeWolf Tarunbas", "warn")
+		end
+	elseif cmd == "droprate" then
+		Workspace:SetAttribute("EssenceDropMult", tonumber(rest) or 1)
+		say(player, "정수 드롭률 ×" .. (tonumber(rest) or 1))
+	elseif cmd == "manastone" then
+		PlayerData.update(player, function(d)
+			d.manastone += tonumber(rest) or 10
+		end)
+		say(player, "마석 +" .. (tonumber(rest) or 10), "reward")
+	elseif cmd == "stats" then
+		local s = StatCalc.derive(data)
+		local lines = {
+			string.format("육체 %d · 정신 %d · 이능 %d · 전투 지수 %d", s.mains.body, s.mains.mind, s.mains.arcane, s.power),
+			string.format("체력 %d · 공격 %.1f · 방어 %.1f · 물리 내성 %.0f%% · 영혼력 %d(+%.1f/s) · 기력 %d(+%.1f/s)",
+				s.maxHp, s.atk, s.def, s.physRes * 100, s.soulMax, s.soulRegen, s.staminaMax, s.staminaRegen),
+			string.format("이동 %.1f · 공속 ×%.2f · 치명 %.1f%% · 회피 %.1f%% · 구르기 %.1f · 무적 %.2fs · 재생 %.2f/s",
+				s.moveSpeed, s.attackSpeed, s.crit * 100, s.dodgeChance * 100, s.dodgeDist, s.iframes, s.regenCombat),
+		}
+		local parts = {}
+		for _, id in Stats.order do
+			local v = s.totals[id]
+			if v and v ~= 0 then
+				table.insert(parts, Stats.list[id].name .. " " .. math.floor(v + 0.5))
+			end
+		end
+		print("[stats] " .. player.Name .. "\n" .. table.concat(lines, "\n") .. "\n" .. table.concat(parts, ", "))
+		say(player, lines[1])
+	elseif cmd == "ach" then
+		AchievementService.unlock(player, rest)
+	elseif cmd == "train" then
+		local n = tonumber(rest) or 300
+		for _ = 1, n do
+			TrainingService.rep(player, "str", true)
+		end
+	elseif cmd == "exp" then
+		PlayerData.addExp(player, tonumber(rest) or 100)
+	elseif cmd == "killnear" then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return
+		end
+		local list = {}
+		for _, rec in MonsterService.active do
+			if not rec.dead and not rec.def.dummy then
+				table.insert(list, { rec = rec, d = (rec.root.Position - root.Position).Magnitude })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		for i = 1, math.min(tonumber(rest) or 1, #list) do
+			MonsterService.damage(list[i].rec, list[i].rec.hp + 1, player, false)
+		end
 	elseif cmd == "arena" then
 		Floor1Service.enter(player)
 	elseif cmd == "regen" then

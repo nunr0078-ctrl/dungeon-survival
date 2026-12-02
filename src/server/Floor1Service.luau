@@ -15,7 +15,7 @@ local CaveGenerator = require(script.Parent.CaveGenerator)
 local Floor1Service = {}
 Floor1Service.cave = nil :: any
 Floor1Service.statusPlayer = nil :: ((Player, any) -> ())?
-Floor1Service.damagePlayer = nil :: ((Player, number, Vector3) -> ())?
+Floor1Service.damagePlayer = nil :: ((Player, number, Vector3, any?) -> ())?
 
 local generation = 0
 local trapFolder: Folder
@@ -58,7 +58,7 @@ local function triggerTrap(trap: BasePart, player: Player)
 	local cfg = Monsters.TRAP
 	local root = playerRoot(player)
 	if Floor1Service.damagePlayer then
-		Floor1Service.damagePlayer(player, cfg.damage, trap.Position)
+		Floor1Service.damagePlayer(player, cfg.damage, trap.Position, { trap = true })
 	end
 	if Floor1Service.statusPlayer then
 		Floor1Service.statusPlayer(player, { root = cfg.root, poison = cfg.poison })

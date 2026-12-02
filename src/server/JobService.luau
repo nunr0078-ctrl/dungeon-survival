@@ -2,6 +2,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local QuestService = require(script.Parent.QuestService)
@@ -23,7 +25,12 @@ function JobService.start()
 			d.job = jobId
 			if starter then
 				d.skills[starter.id] = 1
-				d.skillBar[1] = starter.id
+				for i = 1, Progression.SKILL_BAR_SLOTS do -- 첫 빈 칸(정수 액티브가 있으면 그 뒤)
+					if (d.skillBar[i] or "") == "" then
+						d.skillBar[i] = starter.id
+						break
+					end
+				end
 			end
 		end)
 		player:SetAttribute("RaceJustRolled", nil)
@@ -45,7 +52,13 @@ function JobService.start()
 			d.items.job_reset_ticket -= 1
 			d.job = ""
 			d.skills = {}
-			d.skillBar = {}
+			local bar = {} -- 정수 액티브는 직업과 상관없으니 그대로 둔다
+			for i = 1, Progression.SKILL_BAR_SLOTS do
+				if d.skillBar[i] and Essences.getActive(d.skillBar[i]) then
+					bar[i] = d.skillBar[i]
+				end
+			end
+			d.skillBar = bar
 		end)
 		Remotes.Notify:FireClient(player, "직업 초기화", "info")
 		PlayerData.save(player)

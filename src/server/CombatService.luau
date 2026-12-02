@@ -8,14 +8,20 @@ local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local PlayerData = require(script.Parent.PlayerData)
+local AchievementService = require(script.Parent.AchievementService)
 local QuestService = require(script.Parent.QuestService)
 local MonsterService = require(script.Parent.MonsterService)
+local TrainingService = require(script.Parent.TrainingService)
 local SkillsFactory = require(script.Parent.Skills)
+local EssenceSkillsFactory = require(script.Parent.EssenceSkills)
 
 local CombatService = {}
 local states: { [Player]: any } = {}
 local skillImpl: { [string]: (any) -> any }
+local essenceImpl: { [string]: (any) -> any }
 local fxFolder: Folder
 
 ---------------------------------------------------------------- 도우미
@@ -61,7 +67,7 @@ local function getState(player: Player)
 			iframesUntil = 0, drUntil = 0, dr = 0, poisonUntil = 0, smokedUntil = 0,
 			lastHurt = 0, lastStaminaUse = 0, soul = 0, stamina = 0, stats = nil,
 			rootUntil = 0, slowUntil = 0, slowMult = 1, pPoison = nil, nextPoisonTick = 0,
-			sprinting = false,
+			sprinting = false, exhaustedUntil = 0, atkBuffUntil = 0, atkBuff = 0, healUntil = 0, healPerSec = 0,
 		}
 		states[player] = st
 	end
@@ -93,17 +99,19 @@ local function refreshStats(player: Player, fillUp: boolean?)
 	end
 	local st = getState(player)
 	local old = st.stats
-	st.stats = Combat.stats(d.level, d.job, d.race)
+	st.stats = StatCalc.derive(d) -- 세부 스탯(종족·레벨·정수·업적·훈련·종족 강화) → 전투 수치
 
 	local mode = modeCfg()
+	local staminaMax = if mode.stamina > 0 then st.stats.staminaMax else 0
+	st.staminaMax = staminaMax
 	player:SetAttribute("SoulMax", math.floor(st.stats.soulMax))
-	player:SetAttribute("StaminaMax", mode.stamina)
+	player:SetAttribute("StaminaMax", math.floor(staminaMax))
 	if fillUp or not old then
 		st.soul = st.stats.soulMax
-		st.stamina = mode.stamina
+		st.stamina = staminaMax
 	else
 		st.soul = math.min(st.soul, st.stats.soulMax)
-		st.stamina = math.min(st.stamina, mode.stamina)
+		st.stamina = math.min(st.stamina, staminaMax)
 	end
 	syncResources(player, st)
 
@@ -113,6 +121,8 @@ local function refreshStats(player: Player, fillUp: boolean?)
 		hum.MaxHealth = st.stats.maxHp
 		hum.Health = st.stats.maxHp * ratio
 		hum.WalkSpeed = st.stats.moveSpeed
+		hum.UseJumpPower = true
+		hum.JumpPower = st.stats.jumpPower
 	end
 end
 
@@ -137,7 +147,7 @@ local function hookPlayer(player: Player)
 	if player.Character then
 		task.spawn(onChar, player.Character)
 	end
-	for _, attr in { "Level", "Job", "Race" } do
+	for _, attr in { "Level", "Job", "Race", "StatsRev", "Rebirth" } do
 		player:GetAttributeChangedSignal(attr):Connect(function()
 			refreshStats(player, false)
 		end)
@@ -163,19 +173,22 @@ local function regenLoop()
 			if st.stats and player.Parent then
 				local _, hum = getChar(player)
 				if hum then
-					st.soul = math.min(st.stats.soulMax, st.soul + mode.soulRegen * dt)
-					if mode.stamina > 0 and now - st.lastStaminaUse >= mode.staminaDelay then
-						st.stamina = math.min(mode.stamina, st.stamina + mode.staminaRegen * dt)
+					-- 영혼력 재생은 총량에 비례(+영혼 재생력·수복력), 방식별 기본 속도 차이는 유지
+					st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulRegen * (mode.soulRegen / 2.5) * dt)
+					local stMax = st.staminaMax or 0
+					if stMax > 0 and now - st.lastStaminaUse >= mode.staminaDelay and now >= st.exhaustedUntil then
+						st.stamina = math.min(stMax, st.stamina + st.stats.staminaRegen * (mode.staminaRegen / 22) * dt)
 					end
 					-- 달리기: 움직이는 동안 기력을 쓰며 빨라짐 (기력이 바닥나면 보통 속도)
 					local speedMult = 1
 					if st.sprinting and hum.MoveDirection.Magnitude > 0.1 then
 						if mode.sprintDrain <= 0 then
 							speedMult = mode.sprintMult
-						elseif st.stamina >= 1 then
+						elseif st.stamina >= 1 and now >= st.exhaustedUntil then
 							speedMult = mode.sprintMult
 							st.stamina = math.max(0, st.stamina - mode.sprintDrain * dt)
 							st.lastStaminaUse = now
+							CombatService.afterStaminaUse(player, st)
 						end
 					end
 					-- 몬스터가 건 상태 이상: 묶임·둔화·중독
@@ -200,12 +213,20 @@ local function regenLoop()
 							end
 						end
 					end
-					if now - st.lastHurt > 6 and hum.Health < hum.MaxHealth then
-						hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.015 * dt)
+					-- 체력 재생: 자연 재생력(전투 중에도) + 전투 밖(6초 안 맞으면) 최대 체력 비율 + 회복 효과(포식 등)
+					if hum.Health < hum.MaxHealth then
+						local heal = st.stats.regenCombat
+						if now - st.lastHurt > 6 then
+							heal += hum.MaxHealth * st.stats.regenIdle
+						end
+						if now < st.healUntil then
+							heal += st.healPerSec
+						end
+						hum.Health = math.min(hum.MaxHealth, hum.Health + heal * dt)
 					end
 					syncResources(player, st)
 				end
-				if player:GetAttribute("StaminaMax") ~= mode.stamina then
+				if (mode.stamina > 0) ~= ((st.staminaMax or 0) > 0) then
 					refreshStats(player, false) -- 자원 방식을 바꿨을 때
 				end
 			end
@@ -254,14 +275,60 @@ local function nearestMonster(pos: Vector3, range: number)
 	return best
 end
 
+-- 근처(range)에 다른 플레이어가 있나 (정수 패시브 「무리 사냥」)
+local function allyNear(player: Player, range: number): boolean
+	local _, _, root = getChar(player)
+	if not root then
+		return false
+	end
+	for _, p in Players:GetPlayers() do
+		if p ~= player then
+			local _, _, r = getChar(p)
+			if r and (r.Position - root.Position).Magnitude <= range then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- 공격 배수: 속성 감응도 / 마나 감응도 / 절삭력, 저체력(투쟁심·정수 패시브), 무리 사냥, 버프
+local function attackMult(player: Player, st, opts): number
+	local stats = st.stats
+	local m = 1
+	if opts.element then
+		m *= stats.elemMult[opts.element] or 1
+	elseif opts.magic then
+		m *= stats.manaMult
+	else
+		m *= stats.bladeMult
+	end
+	local _, hum = getChar(player)
+	if hum and hum.MaxHealth > 0 then
+		local r = hum.Health / hum.MaxHealth
+		if r < 0.3 then
+			m *= 1 + stats.lowHpAtk
+		end
+		local lp = stats.passives.lowHpAtk
+		if lp and r < lp.below then
+			m *= 1 + lp.atk
+		end
+	end
+	local ph = stats.passives.packHunt
+	if ph and allyNear(player, ph.range) then
+		m *= 1 + ph.atk
+	end
+	if os.clock() < st.atkBuffUntil then
+		m *= 1 + st.atkBuff
+	end
+	return m
+end
+
 local function hitMonster(player: Player, st, rec, mult: number, opts)
 	opts = opts or {}
 	local stats = st.stats
 	local crit = opts.crit or math.random() < stats.crit
-	local amount = stats.atk * mult * (opts.rankMult or 1) * (0.95 + math.random() * 0.1)
-	if opts.element then
-		amount *= stats.elemental
-	end
+	local amount = stats.atk * mult * (opts.rankMult or 1) * (0.95 + math.random() * 0.1) * attackMult(player, st, opts)
 	if crit then
 		amount *= stats.critDmg
 	end
@@ -270,23 +337,46 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 		def *= (1 - stats.critArmorPen)
 	end
 	amount *= Combat.MONSTER_DEF_K / (Combat.MONSTER_DEF_K + def)
-	return MonsterService.damage(rec, amount, player, crit)
+	local dealt = MonsterService.damage(rec, amount, player, crit)
+	-- 정수 패시브 「썩은 손톱」: 공격 시 확률로 출혈
+	local bleed = stats.passives.bleedOnHit
+	if dealt and bleed and not rec.dead and not rec.def.dummy and math.random() < bleed.chance then
+		rec.status.bleed = { untilT = os.clock() + bleed.dur, dps = stats.atk * bleed.ratio, owner = player, stacks = 1 }
+	end
+	return dealt
 end
 
 ---------------------------------------------------------------- 플레이어가 받는 피해
-function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vector3?)
+-- opts: { magic = 마법 피해, element = 속성, trap = 함정 }
+function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vector3?, opts: any?)
+	opts = opts or {}
 	local _, hum, root = getChar(player)
 	if not hum or not root then
 		return
 	end
 	local st = getState(player)
+	local stats = st.stats
 	local now = os.clock()
-	if now < st.iframesUntil or (st.smokedUntil > now and math.random() < 0.4) then
+	if now < st.iframesUntil or (st.smokedUntil > now and math.random() < 0.4)
+		or (stats and not opts.trap and math.random() < stats.dodgeChance) then -- 유연성·시야: 자동 회피
 		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
 		return
 	end
-	local def = st.stats and st.stats.def or 0
-	local dmg = amount * Combat.PLAYER_DEF_K / (Combat.PLAYER_DEF_K + def)
+	local dmg = amount
+	if stats then
+		if opts.magic then
+			dmg *= 1 - stats.magicResPct -- 항마력
+		else
+			dmg *= Combat.PLAYER_DEF_K / (Combat.PLAYER_DEF_K + stats.def) -- 골강도·체중 → 방어력
+			dmg *= 1 - stats.physRes -- 물리 내성
+		end
+		if opts.element then
+			dmg *= 1 - (stats.elemRes[opts.element] or 0)
+		end
+		if opts.trap then
+			dmg *= math.max(0, 1 - stats.passives.trapDamage) -- 정수 패시브 「덫꾼」
+		end
+	end
 	if now < st.drUntil then
 		dmg *= (1 - st.dr)
 	end
@@ -294,6 +384,9 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	hum.Health = math.max(0, hum.Health - dmg)
 	st.lastHurt = now
 	toPlayer(player, { t = "hurt", a = dmg, pos = root.Position + Vector3.new(0, 3, 0) })
+	if hum.Health > 0 and hum.MaxHealth > 0 then
+		AchievementService.checkHp(player, hum.Health / hum.MaxHealth) -- 생명력 2%·0.1% 이하로 하락(살아남음)
+	end
 end
 
 -- 플레이어 상태 이상: {poison = {dps, dur}, root = 초, slow = {mult, dur}}
@@ -303,16 +396,25 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	if now < st.iframesUntil then
 		return
 	end
+	local stats = st.stats
+	local keep = 1 - (stats and stats.statusRes or 0) -- 항마력: 상태 이상 지속 감소
 	if status.poison then
 		local cur = st.pPoison
-		local dps = math.max(status.poison.dps, cur and cur.dps or 0)
-		st.pPoison = { dps = dps, untilT = math.max(now + status.poison.dur, cur and cur.untilT or 0) }
+		local inDps = status.poison.dps
+		if stats then
+			inDps *= 1 - (stats.elemRes.poison or 0) -- 독 내성
+			if stats.poisonHalf then -- 문턱: 독 내성 100 이상이면 중독(상)이 중독(하)로
+				inDps *= 0.5
+			end
+		end
+		local dps = math.max(inDps, cur and cur.dps or 0)
+		st.pPoison = { dps = dps, untilT = math.max(now + status.poison.dur * keep, cur and cur.untilT or 0) }
 	end
-	if status.root then
-		st.rootUntil = math.max(st.rootUntil, now + status.root)
+	if status.root and not (stats and stats.ccImmune) then -- 문턱: 항마력 400 이상 제압 면역
+		st.rootUntil = math.max(st.rootUntil, now + status.root * keep)
 	end
 	if status.slow then
-		st.slowUntil = now + status.slow.dur
+		st.slowUntil = now + status.slow.dur * keep
 		st.slowMult = status.slow.mult
 	end
 end
@@ -438,6 +540,40 @@ function api.applySlow(rec, mult: number, duration: number)
 	rec.status.slow = { untilT = os.clock() + duration, mult = mult }
 end
 
+function api.applyBleed(rec, owner: Player, dps: number, duration: number)
+	rec.status.bleed = { untilT = os.clock() + duration, dps = dps, owner = owner, stacks = 1 }
+end
+
+function api.applyRoot(rec, duration: number)
+	rec.status.root = { untilT = os.clock() + duration }
+end
+
+-- 지속 회복(초당 perSec, 수복력 적용)
+function api.healOverTime(ctx, perSec: number, duration: number)
+	ctx.st.healUntil = os.clock() + duration
+	ctx.st.healPerSec = perSec * ctx.stats.restoreMult
+end
+
+function api.buffAtk(player: Player, amount: number, duration: number)
+	local st = states[player]
+	if st then
+		st.atkBuffUntil = os.clock() + duration
+		st.atkBuff = amount
+	end
+end
+
+-- pos 근처(r)에 있는 살아 있는 플레이어들
+function api.playersNear(pos: Vector3, r: number): { Player }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		local _, _, root = getChar(p)
+		if root and (root.Position - pos).Magnitude <= r then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
 function api.applyPoison(rec, owner: Player, dps: number, duration: number)
 	local cur = rec.status.poison
 	local stacks = math.min(3, (cur and cur.stacks or 0) + 1)
@@ -450,7 +586,7 @@ function api.dash(ctx, dir: Vector3, dist: number, duration: number, onTick: ((V
 	if onTick then
 		task.spawn(function()
 			local t0 = os.clock()
-			while os.clock() - t0 < duration + 0.05 do
+			while os.clock() - t0 < duration + 0.15 do -- 이동은 클라이언트가 하므로 복제 지연만큼 조금 더 본다
 				local _, _, root = getChar(ctx.player)
 				if not root then
 					break
@@ -475,14 +611,15 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	end
 	local mode = modeCfg()
 	if mode.basicStamina > 0 then
-		if st.stamina < mode.basicStamina then
+		if st.stamina < mode.basicStamina or now < st.exhaustedUntil then
 			return
 		end
 		st.stamina -= mode.basicStamina
 		st.lastStaminaUse = now
+		CombatService.afterStaminaUse(player, st)
 	end
 
-	st.nextBasic = now + Combat.ATTACK_INTERVAL[data.job]
+	st.nextBasic = now + Combat.ATTACK_INTERVAL[data.job] / st.stats.attackSpeed -- 민첩성: 공격 속도
 	if now - st.lastBasic > Combat.COMBO_RESET then
 		st.combo = 0
 	end
@@ -516,7 +653,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			size = if isMage then Vector3.new(1, 1, 1) else Vector3.new(0.25, 0.25, 2.2),
 			shape = if isMage then Enum.PartType.Ball else Enum.PartType.Block,
 			onHit = function(rec)
-				hitMonster(player, st, rec, mult, nil)
+				hitMonster(player, st, rec, mult, { magic = isMage }) -- 마력탄: 마나 감응도
 			end,
 		})
 	end
@@ -533,18 +670,20 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	end
 	local mode = modeCfg()
 	if mode.dodgeStamina > 0 then
-		if st.stamina < mode.dodgeStamina then
+		if st.stamina < mode.dodgeStamina or now < st.exhaustedUntil then
 			return
 		end
 		st.stamina -= mode.dodgeStamina
 		st.lastStaminaUse = now
+		CombatService.afterStaminaUse(player, st)
 	end
 	st.nextDodge = now + mode.dodgeCd
-	st.iframesUntil = now + Jobs.DODGE.iframes
+	st.iframesUntil = now + st.stats.iframes -- 인지력: 무적 시간
 	local d = if dir then flat(dir) else flat(-root.CFrame.LookVector)
-	toPlayer(player, { t = "dash", dir = d, dist = Jobs.DODGE.distance, dur = 0.25 })
+	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.25 }) -- 유연성: 구르기 거리
 	toPlayer(player, { t = "cd", id = "DODGE", dur = mode.dodgeCd })
 	QuestService.progress(player, "dodge")
+	TrainingService.onDodge(player, root.Position)
 end
 
 local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, point: Vector3?)
@@ -552,12 +691,20 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	if type(id) ~= "string" or id == "" then
 		return
 	end
-	local skill = Jobs.getSkill(data.job, id)
-	local rank = data.skills[id] or 0
-	if not skill or skill.kind ~= "active" or rank < 1 or data.level < skill.unlock then
-		return
+	local skill, rank, impl
+	if Essences.getActive(id) then -- 정수 액티브: 흡수한 정수(색)에 있는 것만
+		if not CombatService.ownsEssenceActive(data, id) then
+			return
+		end
+		skill, rank, impl = Essences.getActive(id), 1, essenceImpl[id]
+	else
+		skill = Jobs.getSkill(data.job, id)
+		rank = data.skills[id] or 0
+		if not skill or skill.kind ~= "active" or rank < 1 or data.level < skill.unlock then
+			return
+		end
+		impl = skillImpl[id]
 	end
-	local impl = skillImpl[id]
 	if not impl then
 		notify(player, "준비 중인 스킬")
 		return
@@ -594,6 +741,69 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	syncResources(player, st)
 	toPlayer(player, { t = "cd", id = id, dur = skill.cd })
 end
+
+-- 흡수한 정수(그 색)에 이 액티브가 있나
+function CombatService.ownsEssenceActive(data, activeId: string): boolean
+	for _, ess in data.essences do
+		if table.find(Essences.activesOf(ess.id, ess.color), activeId) then
+			return true
+		end
+	end
+	return false
+end
+
+-- 기력을 쓴 뒤: 0이면 1.5초 탈진(문턱), 5% 이하면 업적
+function CombatService.afterStaminaUse(player: Player, st)
+	local stMax = st.staminaMax or 0
+	if stMax <= 0 then
+		return
+	end
+	local now = os.clock()
+	if st.stamina <= 0.5 and now >= st.exhaustedUntil then
+		st.stamina = 0
+		st.exhaustedUntil = now + 1.5
+		st.sprinting = false
+		toPlayer(player, { t = "note", text = "탈진", kind = "warn" })
+	end
+	if st.stamina <= stMax * 0.05 then
+		AchievementService.unlock(player, "stamina5")
+	end
+end
+
+-- 스킬 바 칸 바꾸기(스킬 창·정수 창이 부름): 배운 직업 스킬이나 흡수한 정수 액티브만, 같은 스킬이 다른 칸에 있으면 자리 바꿈
+local function setSkillSlot(player: Player, slot: any, id: any)
+	if type(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > Progression.SKILL_BAR_SLOTS or type(id) ~= "string" then
+		return
+	end
+	local data = PlayerData.get(player)
+	if not data then
+		return
+	end
+	if id ~= "" then
+		if Essences.getActive(id) then
+			if not CombatService.ownsEssenceActive(data, id) then
+				return
+			end
+		else
+			local skill = Jobs.getSkill(data.job, id)
+			if not skill or skill.kind ~= "active" or (data.skills[id] or 0) < 1 or data.level < skill.unlock then
+				return
+			end
+		end
+	end
+	PlayerData.update(player, function(d)
+		local prev = d.skillBar[slot] or ""
+		if id ~= "" then
+			for i = 1, Progression.SKILL_BAR_SLOTS do
+				if i ~= slot and d.skillBar[i] == id then
+					d.skillBar[i] = if prev ~= "" then prev else nil
+				end
+			end
+		end
+		d.skillBar[slot] = if id ~= "" then id else nil
+	end)
+end
+CombatService.setSkillSlot = setSkillSlot
 
 local function onAction(player: Player, kind: any, arg: any, aim: any, point: any)
 	if type(kind) ~= "string" then
@@ -645,6 +855,8 @@ function CombatService.start()
 	end
 
 	skillImpl = SkillsFactory(api)
+	essenceImpl = EssenceSkillsFactory(api)
+	Remotes.SetSkillSlot.OnServerEvent:Connect(setSkillSlot)
 	Workspace:SetAttribute("ResourceMode", Combat.currentModeName())
 
 	MonsterService.damagePlayer = CombatService.damagePlayer

@@ -61,7 +61,7 @@ return function(api)
 			onEnd = function(pos)
 				elementFx(pos, 4, Color3.fromRGB(255, 120, 40), 0.45)
 				for _, rec in api.inRadius(pos, 4) do
-					api.hit(ctx, rec, 2.0, { element = true })
+					api.hit(ctx, rec, 2.0, { element = "fire" })
 					api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.25, 3)
 				end
 			end,
@@ -72,7 +72,7 @@ return function(api)
 		local pos = ctx.root.Position
 		api.fx({ t = "disc", pos = pos, r = 8, color = Color3.fromRGB(140, 210, 255), dur = 0.5 })
 		for _, rec in api.inRadius(pos, 8) do
-			api.hit(ctx, rec, 1.3, { element = true })
+			api.hit(ctx, rec, 1.3, { element = "frost" })
 			api.applySlow(rec, 0.5, 3)
 		end
 	end

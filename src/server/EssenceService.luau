@@ -1,0 +1,340 @@
+-- 정수: 드롭(빛나는 구슬) → 줍기(정수 가방) → 흡수(칸·중복 확인, 스탯·패시브·액티브) → 신전에서 지우기(마석)
+-- 기획서 「정수 목록」 탭 규칙. 정수는 드롭으로만 얻고 돈으로 팔지 않는다(흡수 전에는 거래 가능 — 7단계).
+-- 마석 드롭(정수 지우기·강화 재료)도 여기서 처리한다. 레벨업 로그(영혼력·정수 칸)도 여기서 띄운다.
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
+local Races = require(ReplicatedStorage.Shared.Config.Races)
+local Stats = require(ReplicatedStorage.Shared.Config.Stats)
+local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local PlayerData = require(script.Parent.PlayerData)
+
+local EssenceService = {}
+
+local INV_MAX = 20 -- 흡수 전 정수 가방 최대
+local ORB_LIFE = 120 -- 바닥 구슬이 사라지기까지(초)
+local TEMPLE_RANGE = 24
+
+local orbFolder: Folder
+
+local function notify(player: Player, text: string, kind: string?)
+	Remotes.Notify:FireClient(player, text, kind)
+end
+
+local function statLine(essenceId: string): string
+	local e = Essences.list[essenceId]
+	local parts = {}
+	for _, sid in Stats.order do
+		local v = e.statIds[sid]
+		if v then
+			table.insert(parts, string.format("%s %+d", Stats.list[sid].name, v))
+		end
+	end
+	return table.concat(parts, " · ")
+end
+EssenceService.statLine = statLine
+
+local function slotsOpen(d): number
+	return math.max(d.essenceSlotMax or 1, Progression.essenceSlots(d.level))
+end
+
+---------------------------------------------------------------- 드롭·구슬
+-- 드롭률 = 등급 기본(일반 0.5% · 정예 3% · 수호자 33%) × 행운 × (회귀 3: +5%) × 부스트(Workspace 속성 EssenceDropMult)
+local function dropChance(def, player: Player?): number
+	local base = Essences.DROP[def.rank or "normal"] or 0
+	local mult = Workspace:GetAttribute("EssenceDropMult") or 1
+	local d = player and PlayerData.get(player)
+	if d then
+		local totals = StatCalc.totals(d)
+		mult *= math.max(0.5, 1 + (totals.luck or 0) * 0.005)
+		if (d.rebirth or 0) >= 3 then
+			mult *= 1 + Progression.REBIRTH_BONUS[3].essenceDrop
+		end
+	end
+	return math.min(1, base * mult)
+end
+EssenceService.dropChance = dropChance
+
+function EssenceService.spawnOrb(essenceId: string, color: number, pos: Vector3)
+	local e = Essences.list[essenceId]
+	if not e then
+		return nil
+	end
+	local c = e.colors[color] or e.colors[1]
+	local orb = Instance.new("Part")
+	orb.Name = "EssenceOrb"
+	orb.Shape = Enum.PartType.Ball
+	orb.Size = Vector3.new(1.3, 1.3, 1.3)
+	orb.Material = Enum.Material.Neon
+	orb.Color = c.color
+	orb.Anchored = true
+	orb.CanCollide = false
+	orb.CanQuery = false
+	orb.CanTouch = false
+	orb.CFrame = CFrame.new(pos + Vector3.new(0, 1.2, 0))
+	orb:SetAttribute("EssenceId", essenceId)
+	orb:SetAttribute("Color", color)
+	local light = Instance.new("PointLight")
+	light.Color = c.color
+	light.Range = 10
+	light.Brightness = 2
+	light.Parent = orb
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "줍기"
+	prompt.ObjectText = e.name .. "의 정수"
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = orb
+	orb.Parent = orbFolder
+	TweenService:Create(orb, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		CFrame = orb.CFrame + Vector3.new(0, 0.6, 0),
+	}):Play()
+	prompt.Triggered:Connect(function(player)
+		EssenceService.pickup(player, orb)
+	end)
+	task.delay(ORB_LIFE, function()
+		if orb.Parent then
+			orb:Destroy()
+		end
+	end)
+	return orb
+end
+
+-- 정수 가방에 넣고 클라이언트에 「흡수할까?」를 묻게 한다
+function EssenceService.give(player: Player, essenceId: string, color: number): boolean
+	local d = PlayerData.get(player)
+	if not d or not Essences.list[essenceId] then
+		return false
+	end
+	if #d.essenceInv >= INV_MAX then
+		notify(player, "정수 가방이 가득 찼다", "warn")
+		return false
+	end
+	local item = { uid = HttpService:GenerateGUID(false), id = essenceId, color = color }
+	PlayerData.update(player, function(data)
+		table.insert(data.essenceInv, item)
+	end)
+	notify(player, "정수 획득 · " .. Essences.list[essenceId].name .. "의 정수", "reward")
+	Remotes.EssenceGot:FireClient(player, item)
+	return true
+end
+
+function EssenceService.pickup(player: Player, orb: BasePart)
+	if not orb.Parent or orb:GetAttribute("Taken") then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or (root.Position - orb.Position).Magnitude > 12 then
+		return
+	end
+	orb:SetAttribute("Taken", true)
+	if EssenceService.give(player, orb:GetAttribute("EssenceId"), orb:GetAttribute("Color") or 1) then
+		orb:Destroy()
+	else
+		orb:SetAttribute("Taken", nil)
+	end
+end
+
+---------------------------------------------------------------- 흡수·버리기·지우기
+local function findInv(d, uid)
+	for i, it in d.essenceInv do
+		if it.uid == uid then
+			return i, it
+		end
+	end
+	return nil, nil
+end
+
+function EssenceService.absorb(player: Player, uid: any)
+	local d = PlayerData.get(player)
+	if not d or type(uid) ~= "string" then
+		return
+	end
+	local idx, item = findInv(d, uid)
+	if not idx then
+		return
+	end
+	local e = Essences.list[item.id]
+	if #d.essences >= slotsOpen(d) then
+		notify(player, string.format("정수 칸이 없다 (%d/%d)", #d.essences, slotsOpen(d)), "warn")
+		return
+	end
+	for _, ess in d.essences do
+		if ess.id == item.id then
+			notify(player, "이미 흡수한 정수다", "warn")
+			return
+		end
+	end
+	local actives = Essences.activesOf(item.id, item.color)
+	PlayerData.update(player, function(data)
+		table.remove(data.essenceInv, idx)
+		table.insert(data.essences, { id = item.id, color = item.color, at = os.time() })
+		-- 액티브를 빈 스킬 칸에 자동으로 끼움
+		for _, aid in actives do
+			local has = false
+			for i = 1, Progression.SKILL_BAR_SLOTS do
+				if data.skillBar[i] == aid then
+					has = true
+				end
+			end
+			if not has then
+				for i = 1, Progression.SKILL_BAR_SLOTS do
+					if (data.skillBar[i] or "") == "" then
+						data.skillBar[i] = aid
+						break
+					end
+				end
+			end
+		end
+	end)
+	PlayerData.bumpStats(player)
+	-- 원작식 로그
+	notify(player, "[정수 흡수] " .. e.name .. "의 정수 (" .. e.grade .. "등급)", "reward")
+	notify(player, statLine(item.id), "reward")
+	local names = {}
+	for _, aid in actives do
+		table.insert(names, "「" .. Essences.actives[aid].name .. "」")
+	end
+	notify(player, "패시브 「" .. e.passive.name .. "」 · 액티브 " .. table.concat(names, " "), "reward")
+	task.spawn(PlayerData.save, player)
+end
+
+function EssenceService.discard(player: Player, uid: any)
+	local d = PlayerData.get(player)
+	if not d or type(uid) ~= "string" then
+		return
+	end
+	local idx = findInv(d, uid)
+	if idx then
+		PlayerData.update(player, function(data)
+			table.remove(data.essenceInv, idx)
+		end)
+	end
+end
+
+local function templePos(): Vector3?
+	local plaza = Workspace:FindFirstChild("Plaza")
+	local temple = plaza and plaza:FindFirstChild("신전")
+	return temple and (temple :: Model):GetPivot().Position or nil
+end
+
+-- 신전에서 흡수한 정수 하나 지우기(마석). 그 정수 몫 스탯·패시브·액티브가 빠진다
+function EssenceService.remove(player: Player, index: any)
+	local d = PlayerData.get(player)
+	if not d or type(index) ~= "number" or not d.essences[index] then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local tp = templePos()
+	if not root or not tp or (root.Position - tp).Magnitude > TEMPLE_RANGE then
+		return
+	end
+	local ess = d.essences[index]
+	local e = Essences.list[ess.id]
+	local cost = Essences.REMOVE_COST[e and e.grade or 9] or 0
+	if d.manastone < cost then
+		notify(player, string.format("마석이 모자란다 (%d/%d)", d.manastone, cost), "warn")
+		return
+	end
+	local actives = Essences.activesOf(ess.id, ess.color)
+	PlayerData.update(player, function(data)
+		data.manastone -= cost
+		table.remove(data.essences, index)
+		for i = 1, Progression.SKILL_BAR_SLOTS do
+			if data.skillBar[i] and table.find(actives, data.skillBar[i]) then
+				data.skillBar[i] = nil
+			end
+		end
+	end)
+	PlayerData.bumpStats(player)
+	notify(player, "[정수 소멸] " .. (e and e.name or ess.id) .. "의 정수 · 마석 −" .. cost, "info")
+	task.spawn(PlayerData.save, player)
+end
+
+---------------------------------------------------------------- 처치: 정수·마석 드롭
+local function onKill(rec, damagers, top: Player?)
+	local def = rec.def
+	if def.dummy then
+		return
+	end
+	-- 정수: 바닥에 구슬(색은 랜덤)
+	local essenceId = Essences.byMonster[rec.id]
+	if essenceId and math.random() < dropChance(def, top) then
+		local e = Essences.list[essenceId]
+		EssenceService.spawnOrb(essenceId, math.random(1, #e.colors), rec.root.Position)
+	end
+	-- 마석: 가장 많이 때린 사람에게 바로(노움 정수 패시브 +확률, 드워프 +획득량)
+	local ms = Monsters.MANASTONE[def.grade or 9]
+	local d = top and PlayerData.get(top)
+	if ms and top and d then
+		local passives = StatCalc.passives(d)
+		if math.random() < ms.chance + passives.manastoneDrop then
+			local race = Races.list[d.race]
+			local gain = race and race.bonus.manastoneGain or 0
+			local amount = math.max(1, math.floor(ms.amount * (1 + gain) + 0.5))
+			PlayerData.update(top, function(data)
+				data.manastone += amount
+			end)
+			notify(top, "마석 +" .. amount, "reward")
+		end
+	end
+end
+
+---------------------------------------------------------------- 레벨업 로그
+local function onLevelUp(player: Player, before: number, after: number)
+	notify(player, "레벨 업 · Lv " .. after, "reward")
+	local soul = Progression.levelSoul(after) - Progression.levelSoul(before)
+	if soul > 0 then
+		notify(player, "영혼력 수치가 영구적으로 +" .. soul .. " 상승", "reward")
+	end
+	local a, b = Progression.essenceSlots(before), Progression.essenceSlots(after)
+	if b > a then
+		notify(player, string.format("정수 칸이 열렸다 (%d/3)", b), "reward")
+	end
+end
+
+function EssenceService.start(MonsterService)
+	orbFolder = Workspace:FindFirstChild("EssenceOrbs") :: Folder
+	if not orbFolder then
+		orbFolder = Instance.new("Folder")
+		orbFolder.Name = "EssenceOrbs"
+		orbFolder.Parent = Workspace
+	end
+	table.insert(MonsterService.killListeners, onKill)
+	PlayerData.onLevelUp = onLevelUp
+
+	Remotes.EssenceAction.OnServerEvent:Connect(function(player: Player, action: any, arg: any)
+		if action == "absorb" then
+			EssenceService.absorb(player, arg)
+		elseif action == "discard" then
+			EssenceService.discard(player, arg)
+		elseif action == "remove" then
+			EssenceService.remove(player, arg)
+		end
+	end)
+
+	-- 신전: 「정수 지우기」 표시(대화는 클라이언트)
+	local plaza = Workspace:WaitForChild("Plaza", 10)
+	local temple = plaza and plaza:FindFirstChild("신전")
+	local body = temple and temple:FindFirstChild("Body")
+	if body and not body:FindFirstChild("TemplePrompt") then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "TemplePrompt"
+		prompt.ActionText = "정수 지우기"
+		prompt.ObjectText = "신전"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 16
+		prompt.RequiresLineOfSight = false
+		prompt:SetAttribute("Temple", true)
+		prompt.Parent = body
+	end
+end
+
+return EssenceService
