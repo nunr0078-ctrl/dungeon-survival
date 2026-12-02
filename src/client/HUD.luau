@@ -11,6 +11,7 @@ local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Toast = require(script.Parent.Toast)
+local Guide = require(script.Parent.Guide)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 
 local player = Players.LocalPlayer
@@ -154,39 +155,6 @@ function HUD.start(camera)
 				BackgroundColor3 = CARD, Text = "✕", TextSize = 14, Parent = box }).Activated:Connect(close)
 		end
 		return box, close
-	end
-
-	-- 직업 선택: 카드 4장 (이름 · 역할 · 한마디)
-	local jobOpen = false
-	local function showJobSelect()
-		if jobOpen or (player:GetAttribute("Job") or "") ~= "" then
-			return
-		end
-		jobOpen = true
-		local box, close = modal(UDim2.fromOffset(640, 230))
-		text({ Size = UDim2.new(1, 0, 0, 26), Text = "직업 선택", TextSize = 20, Parent = box })
-		local row = new("Frame", { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, Parent = box }, {
-			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center }),
-		})
-		for i, jobId in Jobs.order do
-			local job = Jobs.list[jobId]
-			local card = button({ LayoutOrder = i, Size = UDim2.new(0.25, -8, 1, 0), BackgroundColor3 = CARD, Text = "", Parent = row })
-			new("UIStroke", { Color = job.color, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
-			text({ Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 32), Text = job.name, TextSize = 26, TextColor3 = job.color, Parent = card })
-			text({ Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 18), Text = job.role, TextSize = 13, TextColor3 = DIM, FontFace = UITheme.Bold, Parent = card })
-			text({ Position = UDim2.fromOffset(0, 104), Size = UDim2.new(1, 0, 0, 20), Text = job.desc, TextSize = 14, FontFace = UITheme.Bold, Parent = card })
-			card.Activated:Connect(function()
-				Remotes.ChooseJob:FireServer(jobId)
-			end)
-		end
-		local conn
-		conn = player:GetAttributeChangedSignal("Job"):Connect(function()
-			if (player:GetAttribute("Job") or "") ~= "" then
-				conn:Disconnect()
-				jobOpen = false
-				close()
-			end
-		end)
 	end
 
 	-- 종족 창 (포지 한글판 방식): 조명 하나 켜진 나무 방에 내 캐릭터를 세우고, 왼쪽 「종족 통계」 · 오른쪽 「종족 확률」 판을 띄운다.
@@ -541,10 +509,9 @@ function HUD.start(camera)
 		end
 	end
 
+	-- 종족 연출이 끝나면: 직업이 없으면 「길드로 가 보자」 안내(전직은 길드 교관에게서)
 	local function afterReveal()
-		if (player:GetAttribute("Job") or "") == "" then
-			showJobSelect()
-		end
+		Guide.afterRace()
 	end
 	-- 서버가 새 종족을 뽑으면: 창이 열려 있으면 그 안에서 돌리고, 아니면 창을 열고 돌린다(처음 접속 포함)
 	local function showRaceReveal(raceId: string, onDone: (() -> ())?)
@@ -629,7 +596,7 @@ function HUD.start(camera)
 		end
 	end)
 
-	-- 데이터가 오면: 방금 뽑은 종족이면 연출, 직업이 없으면 직업 선택
+	-- 데이터가 오면: 방금 뽑은 종족이면 연출, 그다음 길 안내
 	local function onReady()
 		if player:GetAttribute("RaceJustRolled") then
 			showRaceReveal(player:GetAttribute("Race"), afterReveal)

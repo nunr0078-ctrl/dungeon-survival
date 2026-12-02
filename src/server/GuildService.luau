@@ -73,6 +73,8 @@ function GuildService.start()
 		warn("[Guild] 길드 입구(Plaza.길드.GuildEntrance)가 없어 교관을 세우지 못함")
 		return
 	end
+	-- 클라이언트 길 안내용: 입구 위치를 속성으로 알려 줌(스트리밍으로 입구 파트가 아직 없어도 쓸 수 있게)
+	workspace:SetAttribute("GuildEntrance", entrance.Position)
 	local folder = Instance.new("Folder")
 	folder.Name = "Instructors"
 	folder.Parent = guild

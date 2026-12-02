@@ -21,8 +21,8 @@ local generation = 0
 local trapFolder: Folder
 local occupied: { [number]: boolean } = {} -- 몬스터 무리가 있는 칸 (시작 위치에서 피함)
 
-local function notify(player: Player, text: string)
-	Remotes.CombatEvent:FireClient(player, { t = "note", text = text })
+local function notify(player: Player, text: string, kind: string?)
+	Remotes.CombatEvent:FireClient(player, { t = "note", text = text, kind = kind })
 end
 
 local function playerRoot(player: Player): BasePart?
@@ -291,7 +291,7 @@ function Floor1Service.start()
 		prompt.Parent = portalPart
 		prompt.Triggered:Connect(function(player)
 			if (player:GetAttribute("Job") or "") == "" then
-				notify(player, "먼저 직업을 고르세요")
+				notify(player, "먼저 길드에서 전직하세요", "warn")
 				return
 			end
 			Floor1Service.enter(player)

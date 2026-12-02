@@ -65,6 +65,9 @@ end
 
 -- 왼쪽 목록 다시 그리기
 local function redraw()
+	if not list then
+		return -- 아직 화면을 안 만들었으면 start 때 그린다
+	end
 	for _, r in rows do
 		r.frame:Destroy()
 	end
@@ -126,6 +129,9 @@ end
 
 -- 화면 위 가운데 「새 목표」 알림 (잠깐 떴다가 사라짐)
 function QuestTracker.announce(text: string, kicker: string?)
+	if not banner then
+		return
+	end
 	banner.Title.Text = text
 	banner.Kicker.Text = kicker or "새 목표"
 	banner.Visible = true
@@ -211,6 +217,7 @@ end
 
 function QuestTracker.start()
 	build()
+	redraw()
 	RunService.RenderStepped:Connect(step)
 end
 
