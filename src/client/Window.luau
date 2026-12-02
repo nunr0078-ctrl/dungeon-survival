@@ -33,7 +33,7 @@ function Window.open(opts)
 	local W, H = opts.W or 900, opts.H or 560
 
 	local gui = new("ScreenGui", {
-		Name = opts.name or "Window", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 25,
+		Name = opts.name or "Window", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 25, Enabled = false, -- 내용을 다 만든 뒤 show()에서 켠다(깜박임 방지)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player.PlayerGui,
 	})
 	local group = UIKit.fadeGroup({ Size = UDim2.fromScale(1, 1), Parent = gui })
@@ -101,8 +101,14 @@ function Window.open(opts)
 	function win.setSub(text: string)
 		sub.Text = text
 	end
+	local shown = false
 	function win.show()
+		if shown then
+			return
+		end
+		shown = true
 		UIKit.fadeIn(group)
+		gui.Enabled = true
 	end
 	function win.close(instant: boolean?)
 		if closed then

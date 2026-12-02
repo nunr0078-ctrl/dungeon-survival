@@ -18,6 +18,8 @@ local L, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local StatWindow = {}
 
 local lastMains = nil -- 지난번 창을 닫을 때의 메인 수치(New +n 표시용)
+local cached = nil -- 마지막으로 받은 계산 결과: 다시 열 때 바로 그려서 깜박이지 않게
+local HttpService = game:GetService("HttpService")
 
 local function txt(props)
 	return UIKit.outline(UIKit.text(props))
@@ -197,18 +199,18 @@ function StatWindow.open(camera, onClose)
 	end
 
 	local conns = win.conns
-	local shown = false
-	local function showOnce()
-		if not shown then
-			shown = true
-			win.show()
-		end
-	end
+	local snapKey = nil
 	table.insert(conns, Remotes.StatsSnapshot.OnClientEvent:Connect(function(s)
+		cached = s
+		local key = HttpService:JSONEncode(s)
+		if key == snapKey then
+			return -- 바뀐 게 없으면 다시 그리지 않음
+		end
+		snapKey = key
 		snap = s
 		renderLeft()
 		renderRight()
-		showOnce()
+		win.show()
 	end))
 	local function request()
 		Remotes.StatsRequest:FireServer()
@@ -220,12 +222,18 @@ function StatWindow.open(camera, onClose)
 		end))
 	end
 	setSub()
+	if cached then
+		snap = cached
+		snapKey = HttpService:JSONEncode(cached)
+	end
 	renderLeft()
+	renderRight()
+	if cached then
+		win.show()
+	end
 	request()
-	-- 응답이 늦어도 창은 뜨게
-	task.delay(0.6, function()
-		showOnce()
-	end)
+	-- 처음 열 때 응답이 늦어도 창은 뜨게
+	task.delay(0.6, win.show)
 	return win
 end
 
