@@ -9,6 +9,7 @@ local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local QuestService = require(script.Parent.QuestService)
 
 local MonsterService = {}
 MonsterService.active = {} :: { [Model]: any }
@@ -347,6 +348,7 @@ local function killMonster(rec)
 				d.gold += gold
 			end)
 			Remotes.CombatEvent:FireClient(player, { t = "reward", exp = def.exp, gold = gold })
+			QuestService.progress(player, "kill")
 		end
 	end
 	crumble(rec)

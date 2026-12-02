@@ -44,6 +44,9 @@ end
 
 local function targetPos(q): Vector3?
 	local t = q and q.target
+	if type(t) == "function" then
+		t = t() -- 상황에 따라 바뀌는 목표(예: 광장에 있을 때만 던전 입구)
+	end
 	if typeof(t) == "Vector3" then
 		return t
 	elseif typeof(t) == "Instance" and t:IsA("BasePart") and t.Parent then

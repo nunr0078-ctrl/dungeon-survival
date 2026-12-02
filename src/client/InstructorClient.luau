@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
+local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
 
@@ -45,9 +46,35 @@ local function talk(jobId: string)
 		return Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = text, choices = choices })
 	end
 
+	-- 서버가 속성을 바꿔 줄 때까지 잠깐 기다림
+	local function waitFor(check: () -> boolean): boolean
+		local t0 = os.clock()
+		while not check() and os.clock() - t0 < 3 do
+			task.wait(0.1)
+		end
+		return check()
+	end
+
 	local myJob = player:GetAttribute("Job") or ""
 	if myJob == jobId then
-		line(info.same, { { text = "알겠습니다", primary = true } })
+		local steps = #Quests.beginner.steps
+		local stepN = player:GetAttribute("BeginnerStep") or 0
+		if stepN == steps then -- 마지막 단계: 교관에게 보고
+			if line(info.reportAsk, { { text = "보고한다", primary = true }, { text = "나중에" } }) == 1 then
+				Remotes.QuestReport:FireServer()
+				if waitFor(function()
+					return (player:GetAttribute("BeginnerStep") or 0) > steps
+				end) then
+					line(info.reportDone, { { text = "감사합니다", primary = true } })
+				else
+					line(info.fail, { { text = "알겠습니다", primary = true } })
+				end
+			end
+		elseif stepN >= 1 and stepN < steps then
+			line(info.waiting, { { text = "알겠습니다", primary = true } })
+		else
+			line(info.same, { { text = "알겠습니다", primary = true } })
+		end
 		return
 	elseif myJob ~= "" then
 		line(string.format(info.other, Jobs.list[myJob].name), { { text = "알겠습니다", primary = true } })
@@ -68,13 +95,11 @@ local function talk(jobId: string)
 			)
 			if ok == 1 then
 				Remotes.ChooseJob:FireServer(jobId)
-				-- 서버가 직업을 바꿔 줄 때까지 잠깐 기다림
-				local t0 = os.clock()
-				while (player:GetAttribute("Job") or "") ~= jobId and os.clock() - t0 < 3 do
-					task.wait(0.1)
-				end
-				if (player:GetAttribute("Job") or "") == jobId then
+				if waitFor(function()
+					return (player:GetAttribute("Job") or "") == jobId
+				end) then
 					line(info.done, { { text = "감사합니다", primary = true } })
+					line(info.quest, { { text = "알겠습니다", primary = true } }) -- 초보자 퀘스트 안내
 				else
 					line(info.fail, { { text = "알겠습니다", primary = true } })
 				end

@@ -84,7 +84,12 @@ function GuildService.start()
 	for i, jobId in Instructors.order do
 		local offset = (i - (n + 1) / 2) * SPACING
 		local p = (base * CFrame.new(offset, 0, 0)).Position
-		spawnInstructor(jobId, CFrame.lookAt(Vector3.new(p.X, 0.55, p.Z), Vector3.new(p.X, 0.55, p.Z) + base.LookVector), folder)
+		local rig = spawnInstructor(jobId, CFrame.lookAt(Vector3.new(p.X, 0.55, p.Z), Vector3.new(p.X, 0.55, p.Z) + base.LookVector), folder)
+		workspace:SetAttribute("Instructor_" .. jobId, rig:GetPivot().Position) -- 퀘스트 목표 표식용
+	end
+	local gate = plaza:FindFirstChild("DungeonGate")
+	if gate then
+		workspace:SetAttribute("DungeonGate", (gate :: Model):GetPivot().Position)
 	end
 end
 

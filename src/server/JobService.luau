@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local QuestService = require(script.Parent.QuestService)
 
 local JobService = {}
 
@@ -25,7 +26,8 @@ function JobService.start()
 			end
 		end)
 		player:SetAttribute("RaceJustRolled", nil)
-		Remotes.Notify:FireClient(player, Jobs.list[jobId].name)
+		QuestService.startBeginner(player) -- 전직하면 바로 초보자 퀘스트 시작
+		Remotes.Notify:FireClient(player, "전직 · " .. Jobs.list[jobId].name, "reward")
 		PlayerData.save(player)
 	end)
 end

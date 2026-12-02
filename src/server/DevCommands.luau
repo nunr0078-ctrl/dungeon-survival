@@ -64,6 +64,7 @@ local function handle(player: Player, message: string)
 			d.job = ""
 			d.skills = {}
 			d.skillBar = {}
+			d.quests.beginner = { step = 0, prog = 0 }
 		end)
 		say(player, "직업 초기화")
 	elseif cmd == "arena" then

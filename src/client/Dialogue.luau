@@ -27,6 +27,7 @@ local W, H = 1100, 210
 local NUM_KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
 
 local current = nil -- 열려 있는 대화
+local closedAt = 0 -- 마지막으로 닫힌 시각(닫는 키가 스킬로 새지 않게)
 
 local function txt(props)
 	return UIKit.outline(UIKit.text(props))
@@ -158,6 +159,7 @@ function Dialogue.ask(opts)
 		if current == d then
 			current = nil
 		end
+		closedAt = os.clock()
 		UIKit.fadeOut(ui.root, function()
 			ui.gui:Destroy()
 		end)
@@ -213,8 +215,9 @@ function Dialogue.close()
 	end
 end
 
+-- 열려 있거나 방금 닫혔으면 true: 선택지를 고른 숫자키가 같은 순간 스킬 키로 처리되지 않게 막는다
 function Dialogue.isOpen(): boolean
-	return current ~= nil
+	return current ~= nil or os.clock() - closedAt < 0.25
 end
 
 return Dialogue

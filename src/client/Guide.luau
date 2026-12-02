@@ -1,8 +1,12 @@
--- 첫 접속 길 안내 (로드맵 1단계 6번)
--- 종족 뽑기가 끝났는데 직업이 없으면: 「길드로 가 보자」 목표를 띄우고 길드 입구를 가리킨다.
--- 길드 교관에게서 전직하면 목표를 지운다(초보자 퀘스트가 이어받을 자리).
+-- 퀘스트 목표 안내: 왼쪽 목록(QuestTracker)에 무엇을 띄울지 정한다.
+--  · 종족 뽑기 뒤 직업이 없으면 「길드로 가 보자」(길드 입구)
+--  · 전직하면 초보자 퀘스트(서버가 BeginnerStep·BeginnerProg 속성으로 알려 줌)
+-- 단계가 바뀌면 화면 위 「새 목표」 알림을 띄운다.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Quests = require(ReplicatedStorage.Shared.Config.Quests)
+local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 local QuestTracker = require(script.Parent.QuestTracker)
 local Toast = require(script.Parent.Toast)
 
@@ -10,47 +14,84 @@ local player = Players.LocalPlayer
 
 local Guide = {}
 
-local QUEST_ID = "toGuild"
-local shown = false
+local raceDone = false -- 종족 연출이 끝났는지(첫 접속 안내 시점)
+local lastKey = nil -- 마지막으로 알린 목표
 
--- 서버(GuildService)가 workspace 속성으로 알려 주는 길드 입구 위치
-local function guildEntrance(): Vector3?
-	local pos = workspace:GetAttribute("GuildEntrance")
-	if not pos then
-		workspace:GetAttributeChangedSignal("GuildEntrance"):Wait()
-		pos = workspace:GetAttribute("GuildEntrance")
-	end
-	return pos
+local function job(): string
+	return player:GetAttribute("Job") or ""
 end
 
-local function hasJob(): boolean
-	return (player:GetAttribute("Job") or "") ~= ""
+-- 광장에 있을 때만 던전 입구를 가리킴(던전 안에선 목표 표식 없음)
+local function gateIfInPlaza(): Vector3?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local gate = workspace:GetAttribute("DungeonGate")
+	if root and gate and Vector3.new(root.Position.X, 0, root.Position.Z).Magnitude < 150 and math.abs(root.Position.Y) < 60 then
+		return gate
+	end
+	return nil
+end
+
+local function refresh()
+	local list = {}
+	local key = nil
+	if job() == "" then
+		if raceDone then
+			table.insert(list, { id = "toGuild", group = "첫 걸음", title = "길드로 가 보자", target = workspace:GetAttribute("GuildEntrance"), place = "길드" })
+			key = "toGuild"
+		end
+	else
+		local q = Quests.beginner
+		local stepN = player:GetAttribute("BeginnerStep") or 0
+		local step = q.steps[stepN]
+		if step then
+			local entry = { id = "beginner", group = q.name, step = stepN .. " / " .. #q.steps, title = step.title }
+			if step.need > 1 then
+				entry.progress = { player:GetAttribute("BeginnerProg") or 0, step.need }
+			end
+			if step.id == "hunt" then
+				entry.target, entry.place = gateIfInPlaza, "던전 입구"
+			elseif step.id == "report" then
+				entry.target = workspace:GetAttribute("Instructor_" .. job())
+				entry.place = Instructors.list[job()] and Instructors.list[job()].name or "교관"
+			end
+			table.insert(list, entry)
+			key = "beginner" .. stepN
+		end
+	end
+	QuestTracker.set(list)
+	if key and key ~= lastKey then
+		lastKey = key
+		local title = list[1].title
+		QuestTracker.announce(title)
+		if key == "toGuild" then
+			task.delay(1.2, function()
+				if job() == "" then
+					Toast.show("길드 교관에게 말을 걸면 직업을 얻을 수 있다")
+				end
+			end)
+		end
+	elseif not key then
+		lastKey = nil
+	end
 end
 
 -- 종족 연출이 끝난 뒤(또는 접속 직후 연출이 없을 때) HUD가 부른다
 function Guide.afterRace()
-	if hasJob() or shown then
-		return
-	end
-	shown = true
-	QuestTracker.set({
-		{ id = QUEST_ID, group = "첫 걸음", title = "길드로 가 보자", target = guildEntrance(), place = "길드" },
-	})
-	QuestTracker.announce("길드로 가 보자")
-	task.delay(1.2, function()
-		if not hasJob() then
-			Toast.show("길드 교관에게 말을 걸면 직업을 얻을 수 있다")
-		end
-	end)
+	raceDone = true
+	refresh()
+end
 
-	local conn
-	conn = player:GetAttributeChangedSignal("Job"):Connect(function()
-		if hasJob() then
-			conn:Disconnect()
-			shown = false
-			if QuestTracker.trackedId() == QUEST_ID then
-				QuestTracker.set({})
-			end
+function Guide.start()
+	for _, name in { "Job", "BeginnerStep", "BeginnerProg" } do
+		player:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	-- 직업이 이미 있으면(재접속) 연출을 기다릴 필요 없음
+	if job() ~= "" then
+		refresh()
+	end
+	player:GetAttributeChangedSignal("DataLoaded"):Connect(function()
+		if job() ~= "" then
+			refresh()
 		end
 	end)
 end

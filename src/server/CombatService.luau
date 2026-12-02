@@ -9,6 +9,7 @@ local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local QuestService = require(script.Parent.QuestService)
 local MonsterService = require(script.Parent.MonsterService)
 local SkillsFactory = require(script.Parent.Skills)
 
@@ -543,6 +544,7 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	local d = if dir then flat(dir) else flat(-root.CFrame.LookVector)
 	toPlayer(player, { t = "dash", dir = d, dist = Jobs.DODGE.distance, dur = 0.25 })
 	toPlayer(player, { t = "cd", id = "DODGE", dur = mode.dodgeCd })
+	QuestService.progress(player, "dodge")
 end
 
 local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, point: Vector3?)
@@ -583,6 +585,7 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		warn("[CombatService] 스킬 오류", id, result)
 		return
 	end
+	QuestService.progress(player, "skill") -- 초보자 퀘스트 「스킬 써 보기」: 대상이 없어도 눌러 봤으면 인정
 	if result == false then
 		return -- 발동 조건이 안 맞음(대상 없음 등): 비용·쿨타임을 쓰지 않는다
 	end
