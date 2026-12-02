@@ -1076,11 +1076,31 @@ local function step(rec, now: number)
 	end
 	rec.lastSeen = now
 	if rec.attacking then
-		return
+		-- 안전장치: 공격 중 표시가 3초 넘게 안 풀리면(중간에 끊긴 공격) 풀어 준다 → 제자리에 굳지 않게
+		rec.attackSince = rec.attackSince or now
+		if now - rec.attackSince < 3 then
+			return
+		end
+		rec.attacking = false
 	end
+	rec.attackSince = nil
 	local _, tr = playerParts(target)
 	if not tr then
 		return
+	end
+	-- 걸림 풀기: 쫓는 중인데 1.2초 동안 거의 못 움직였으면 점프 + 옆으로 비켜 걷기(지형 턱·좁은 길 모서리)
+	local here = rec.root.Position
+	if not rec.stuckAt or (here - rec.stuckAt).Magnitude > 1.5 then
+		rec.stuckAt, rec.stuckSince = here, now
+	elseif now - rec.stuckSince > 1.2 and flatDist(here, tr.Position) > def.attackRange + def.radius + 2
+		and flatDist(hum.WalkToPoint, here) > 3 then -- 일부러 서 있는 경우(거리 유지·조준)는 빼고, 가려는 곳이 있는데 못 갈 때만
+		rec.stuckSince = now
+		hum.Jump = true
+		local side = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)
+		if side.Magnitude > 0.05 then
+			hum:MoveTo(here + side.Unit * 6)
+			return
+		end
 	end
 	hum.WalkSpeed = speed
 	local pos = rec.root.Position

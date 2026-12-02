@@ -108,19 +108,30 @@ local function spawnGroupAt(cell, id: string, gen: number)
 end
 
 local function populate(gen: number)
+	-- 구역(중심부·동서남북)마다 칸 수 × GROUP_CHANCE 만큼 「정확히」 뽑는다.
+	-- (예전엔 칸마다 따로 확률을 굴려서 판마다 한 방위에 무리가 몰리는 일이 있었다: 동쪽 늑대 37마리 vs 북쪽 고블린 13마리)
 	local cave = Floor1Service.cave
 	table.clear(occupied)
+	local zones = {}
 	for k, cell in cave.cells do
-		if k ~= 0 and not cell.isPortal and math.random() < Floor1.GROUP_CHANCE then
-			local id
-			if cell.ring <= Floor1.RING_CENTER then
-				-- 중심부: 네 종이 모두 나온다
-				id = Floor1.QUADRANT_MONSTER[Floor1.DIRS[math.random(1, 4)]]
-			else
-				id = Floor1.QUADRANT_MONSTER[cell.dir]
-			end
-			occupied[k] = true
-			spawnGroupAt(cell, id, gen)
+		if k ~= 0 and not cell.isPortal then
+			local z = if cell.ring <= Floor1.RING_CENTER then "center" else cell.dir
+			zones[z] = zones[z] or {}
+			table.insert(zones[z], { k = k, cell = cell })
+		end
+	end
+	for z, list in zones do
+		for i = #list, 2, -1 do
+			local j = math.random(1, i)
+			list[i], list[j] = list[j], list[i]
+		end
+		local n = math.floor(#list * Floor1.GROUP_CHANCE + 0.5)
+		for i = 1, math.min(n, #list) do
+			local e = list[i]
+			-- 중심부: 네 종이 고르게 돌아가며 나온다
+			local id = if z == "center" then Floor1.QUADRANT_MONSTER[Floor1.DIRS[(i - 1) % 4 + 1]] else Floor1.QUADRANT_MONSTER[z]
+			occupied[e.k] = true
+			spawnGroupAt(e.cell, id, gen)
 		end
 	end
 end
