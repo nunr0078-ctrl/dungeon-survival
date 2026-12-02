@@ -149,7 +149,7 @@ local function buildModel(def, cf: CFrame)
 		else
 			piece("Dagger", Vector3.new(0.15, 0.15, 1.3), CFrame.new(1.0, -0.1, -0.7), Color3.fromRGB(150, 160, 150), metal)
 		end
-	elseif def.kind == "ghoul" then
+	elseif def.kind == "ghoul" or def.look == "ghoul" then
 		-- 사람 체형인데 네 발로 기어 다닌다: 썩은 피부, 텅 빈 눈두덩, 긴 손톱
 		piece("Body", Vector3.new(2.0, 1.4, 4.0), CFrame.new(0, 0.1, 0.2) * CFrame.Angles(0.12, 0, 0), c)
 		piece("Spine", Vector3.new(0.5, 0.4, 3.4), CFrame.new(0, 0.85, 0.3), dark)
@@ -176,6 +176,94 @@ local function buildModel(def, cf: CFrame)
 		piece("FootR", Vector3.new(1, 0.8, 1.2), CFrame.new(0.7, -1.5, 0), dark, { Material = Enum.Material.Mud })
 		piece("EyeL", Vector3.new(0.3, 0.3, 0.2), CFrame.new(-0.35, 2.05, -0.95), Color3.fromRGB(20, 14, 10), ball)
 		piece("EyeR", Vector3.new(0.3, 0.3, 0.2), CFrame.new(0.35, 2.05, -0.95), Color3.fromRGB(20, 14, 10), ball)
+	elseif def.look == "skeleton" then
+		-- 스켈레톤: 앙상한 뼈 몸, 갈비뼈 사이에 희미한 핵(원작: 핵이 갈비뼈 사이)
+		local bone = { Material = Enum.Material.SmoothPlastic }
+		piece("Body", Vector3.new(1.3, 1.6, 0.7), CFrame.new(0, 0.2, 0), c, bone)
+		for k = 0, 2 do
+			piece("Rib", Vector3.new(1.5, 0.18, 0.8), CFrame.new(0, 0.6 - k * 0.4, 0), c, bone)
+		end
+		piece("Core", Vector3.new(0.35, 0.35, 0.35), CFrame.new(0, 0.2, -0.1), Color3.fromRGB(120, 200, 230), neonEye)
+		piece("Head", Vector3.new(1.0, 1.1, 1.0), CFrame.new(0, 1.65, 0), c, ball)
+		piece("EyeL", Vector3.new(0.22, 0.22, 0.1), CFrame.new(-0.22, 1.7, -0.48), Color3.fromRGB(120, 200, 230), neonEye)
+		piece("EyeR", Vector3.new(0.22, 0.22, 0.1), CFrame.new(0.22, 1.7, -0.48), Color3.fromRGB(120, 200, 230), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.25, 1.6, 0.25), CFrame.new(0.85 * side, 0, 0), c, bone)
+			piece("Leg", Vector3.new(0.28, 1.5, 0.28), CFrame.new(0.35 * side, -1.3, 0), c, bone)
+		end
+		local metal = { Material = Enum.Material.Metal }
+		if def.gear == "sword" then
+			piece("Blade", Vector3.new(0.15, 0.3, 2.2), CFrame.new(0.95, -0.7, -1.0), Color3.fromRGB(130, 130, 124), metal)
+			piece("Shield", Vector3.new(0.2, 1.6, 1.2), CFrame.new(-1.0, 0, -0.3), Color3.fromRGB(80, 66, 52), { Material = Enum.Material.Wood })
+		elseif def.gear == "bow" then
+			piece("Bow", Vector3.new(0.15, 2.0, 0.15), CFrame.new(-0.95, 0, -0.5), Color3.fromRGB(96, 72, 48), { Material = Enum.Material.Wood })
+		elseif def.gear == "staff" then
+			piece("Staff", Vector3.new(0.18, 3.0, 0.18), CFrame.new(0.95, 0.4, -0.3), Color3.fromRGB(70, 56, 46), { Material = Enum.Material.Wood })
+			piece("Gem", Vector3.new(0.4, 0.4, 0.4), CFrame.new(0.95, 2.0, -0.3), def.bolt or Color3.fromRGB(150, 120, 230), neonEye)
+		else
+			piece("Blade", Vector3.new(0.12, 0.2, 1.4), CFrame.new(0.95, -0.7, -0.6), Color3.fromRGB(120, 116, 108), metal)
+		end
+	elseif def.look == "banshee" then
+		-- 밴시: 기괴한 얼굴 윤곽만 남은 원령(원작). 떠 있는 반투명 몸
+		local ghost = { Material = Enum.Material.SmoothPlastic, Transparency = 0.45 }
+		piece("Body", Vector3.new(1.8, 2.8, 1.4), CFrame.new(0, 1.2, 0), c, ghost)
+		piece("Robe", Vector3.new(2.4, 1.6, 1.8), CFrame.new(0, -0.2, 0), c:Lerp(Color3.new(0, 0, 0), 0.3), ghost)
+		piece("Head", Vector3.new(1.5, 1.7, 1.4), CFrame.new(0, 3.2, 0), c, { Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Transparency = 0.35 })
+		piece("EyeL", Vector3.new(0.3, 0.45, 0.1), CFrame.new(-0.3, 3.35, -0.66), Color3.fromRGB(10, 10, 14))
+		piece("EyeR", Vector3.new(0.3, 0.45, 0.1), CFrame.new(0.3, 3.35, -0.66), Color3.fromRGB(10, 10, 14))
+		piece("Mouth", Vector3.new(0.35, 0.7, 0.1), CFrame.new(0, 2.75, -0.62), Color3.fromRGB(10, 10, 14))
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.35, 2.2, 0.35), CFrame.new(1.1 * side, 1.0, -0.4) * CFrame.Angles(0.5, 0, 0.2 * side), c, ghost)
+		end
+	elseif def.look == "rat" then
+		-- 해골쥐: 뼈만 남은 쥐
+		piece("Body", Vector3.new(1.0, 0.8, 1.8), CFrame.new(0, -0.4, 0), c, ball)
+		piece("Head", Vector3.new(0.7, 0.6, 0.9), CFrame.new(0, -0.3, -1.1), c, ball)
+		piece("EyeL", Vector3.new(0.12, 0.12, 0.08), CFrame.new(-0.15, -0.2, -1.5), Color3.fromRGB(10, 10, 10))
+		piece("EyeR", Vector3.new(0.12, 0.12, 0.08), CFrame.new(0.15, -0.2, -1.5), Color3.fromRGB(10, 10, 10))
+		piece("Tail", Vector3.new(0.1, 0.1, 1.6), CFrame.new(0, -0.5, 1.6), c)
+	elseif def.look == "deathfiend" then
+		-- 데스핀드: 3m 넘는 인간형 언데드, 한 팔은 칼, 한 팔은 뼈와 근육으로 된 방패(원작)
+		piece("Body", Vector3.new(2.6, 2.8, 1.6), CFrame.new(0, 0.4, 0), c)
+		piece("Ribs", Vector3.new(2.2, 1.2, 0.3), CFrame.new(0, 0.6, -0.85), Color3.fromRGB(200, 190, 170))
+		piece("Head", Vector3.new(1.3, 1.4, 1.3), CFrame.new(0, 2.5, -0.1), Color3.fromRGB(196, 186, 166), ball)
+		piece("EyeL", Vector3.new(0.25, 0.25, 0.1), CFrame.new(-0.28, 2.6, -0.68), Color3.fromRGB(220, 60, 50), neonEye)
+		piece("EyeR", Vector3.new(0.25, 0.25, 0.1), CFrame.new(0.28, 2.6, -0.68), Color3.fromRGB(220, 60, 50), neonEye)
+		piece("SwordArm", Vector3.new(0.6, 2.2, 0.6), CFrame.new(1.6, 0.2, -0.2), c)
+		piece("Blade", Vector3.new(0.18, 0.5, 3.2), CFrame.new(1.6, -1.0, -1.6), Color3.fromRGB(176, 168, 150), { Material = Enum.Material.SmoothPlastic })
+		piece("ShieldArm", Vector3.new(0.6, 2.2, 0.6), CFrame.new(-1.6, 0.2, -0.2), c)
+		piece("Shield", Vector3.new(0.4, 2.6, 2.0), CFrame.new(-1.75, 0.1, -0.8), Color3.fromRGB(150, 96, 90), { Material = Enum.Material.SmoothPlastic })
+		for _, side in { -1, 1 } do
+			piece("Leg", Vector3.new(0.8, 1.6, 0.8), CFrame.new(0.65 * side, -1.6, 0), dark)
+		end
+	elseif def.look == "chimera" then
+		-- 키메라 울프: 근육이 울퉁불퉁한 늑대에 머리 셋, 뱀 꼬리(원작 묘사·웹툰)
+		piece("Body", Vector3.new(2.4, 2.0, 4.6), CFrame.new(0, 0.4, 0), c)
+		for k = -1, 1 do
+			piece("Head", Vector3.new(1.1, 1.0, 1.4), CFrame.new(0.95 * k, 1.0 - math.abs(k) * 0.15, -2.6 + math.abs(k) * 0.3), c)
+			piece("Snout", Vector3.new(0.6, 0.5, 0.8), CFrame.new(0.95 * k, 0.8, -3.5 + math.abs(k) * 0.3), dark)
+			piece("Eye", Vector3.new(0.4, 0.15, 0.1), CFrame.new(0.95 * k, 1.2, -3.32 + math.abs(k) * 0.3), Color3.fromRGB(255, 120, 50), neonEye)
+		end
+		for k = -1, 1, 2 do
+			piece("Snake", Vector3.new(0.3, 0.3, 2.4), CFrame.new(0.4 * k, 0.9, 3.2) * CFrame.Angles(0.4, 0.3 * k, 0), Color3.fromRGB(70, 96, 60))
+		end
+		for _, side in { -1, 1 } do
+			piece("LegF", Vector3.new(0.8, 1.6, 0.8), CFrame.new(0.9 * side, -1.1, -1.5), dark)
+			piece("LegB", Vector3.new(0.8, 1.6, 0.8), CFrame.new(0.9 * side, -1.1, 1.5), dark)
+		end
+	elseif def.look == "dullahan" then
+		-- 듀라한: 머리 없는 갑옷 기사, 옆구리에 투구(머리)를 끼고 있다
+		local plate = { Material = Enum.Material.Metal }
+		piece("Body", Vector3.new(2.2, 2.4, 1.4), CFrame.new(0, 0.3, 0), c, plate)
+		piece("Neck", Vector3.new(0.9, 0.3, 0.9), CFrame.new(0, 1.6, 0), Color3.fromRGB(120, 200, 230), neonEye)
+		piece("Helm", Vector3.new(1.1, 1.2, 1.1), CFrame.new(-1.4, 0.2, -0.3), c, plate)
+		piece("Visor", Vector3.new(0.8, 0.15, 0.1), CFrame.new(-1.4, 0.3, -0.86), Color3.fromRGB(120, 200, 230), neonEye)
+		piece("Arm", Vector3.new(0.6, 2.0, 0.6), CFrame.new(1.4, 0.1, 0), c, plate)
+		piece("Blade", Vector3.new(0.2, 0.4, 3.6), CFrame.new(1.4, -0.9, -1.8), Color3.fromRGB(150, 150, 160), plate)
+		piece("Cape", Vector3.new(2.0, 2.6, 0.2), CFrame.new(0, 0, 0.8), Color3.fromRGB(70, 20, 24), { Material = Enum.Material.Fabric })
+		for _, side in { -1, 1 } do
+			piece("Leg", Vector3.new(0.75, 1.4, 0.75), CFrame.new(0.55 * side, -1.5, 0), c, plate)
+		end
 	elseif def.look == "mole" then
 		-- 벽두더지(설계): 절벽 굴에 사는 큰 두더지. 길쭉한 몸, 분홍 주둥이, 굴 파는 큰 앞발톱
 		piece("Body", Vector3.new(2.4, 1.7, 3.2), CFrame.new(0, -0.2, 0), c, ball)
@@ -553,9 +641,16 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	if rec.hidden then
 		setHidden(rec, false)
 	end
+	rec.lastHurt = os.clock()
 	if attacker then
 		rec.damagers[attacker] = (rec.damagers[attacker] or 0) + amount
-		if not rec.target then
+		if rec.def.kind == "banshee" and not rec.grudge then
+			rec.grudge = attacker -- 「원한의 징표」
+			if MonsterService.onGrudge then
+				MonsterService.onGrudge(attacker, rec)
+			end
+		end
+		if not rec.target and rec.def.kind ~= "critter" then
 			alertGroup(rec, attacker)
 		end
 	end
@@ -613,7 +708,9 @@ local function canNotice(rec, root: BasePart): boolean
 		return false
 	end
 	local kind = def.kind
-	if kind == "gnome" or kind == "mole" then
+	if kind == "banshee" or kind == "critter" then -- 밴시는 먼저 치지 않는다(원작), 해골쥐는 싸우지 않는다
+		return false
+	elseif kind == "gnome" or kind == "mole" then
 		return d <= def.reveal
 	elseif kind == "wolf" then
 		return d <= def.smell or (d <= def.aggro and hasLOS(eye(rec), root.Position))
@@ -626,10 +723,15 @@ local function pickTarget(rec, now: number): Player?
 	if taunt and taunt.untilT > now and validTarget(taunt.player) then
 		return taunt.player
 	end
+	if rec.grudge then -- 밴시 「원한의 징표」: 먼저 친 사람을 끝까지 쫓는다(원작: 미궁을 나갈 때까지)
+		if validTarget(rec.grudge) then
+			return rec.grudge
+		end
+	end
 	if rec.target then
 		local _, r = validTarget(rec.target)
-		-- 지역 길찾기(협곡 미로)가 있는 무리는 집(굴)에서 잰다: 미로를 돌아가느라 몬스터-대상 직선거리가 벌어져도 놓치지 않게
-		local from = if type(rec.nav) == "table" then rec.home else rec.root.Position
+		-- 지역 길찾기(협곡 미로)가 있는 무리·영역형(데스핀드)은 집에서 잰다
+		local from = if type(rec.nav) == "table" or rec.def.homeLeash then rec.home else rec.root.Position
 		if r and flatDist(from, r.Position) <= rec.def.leash then
 			return rec.target
 		end
@@ -793,9 +895,16 @@ local function shootArrow(rec, target: Player)
 	end
 	dir = dir.Unit
 	local part = Instance.new("Part")
-	part.Size = Vector3.new(0.12, 0.12, 2.2)
-	part.Material = Enum.Material.Wood
-	part.Color = Color3.fromRGB(120, 96, 64)
+	if def.bolt then -- 스켈레톤 메이지 마력탄
+		part.Shape = Enum.PartType.Ball
+		part.Size = Vector3.new(1.2, 1.2, 1.2)
+		part.Material = Enum.Material.Neon
+		part.Color = def.bolt
+	else
+		part.Size = Vector3.new(0.12, 0.12, 2.2)
+		part.Material = Enum.Material.Wood
+		part.Color = Color3.fromRGB(120, 96, 64)
+	end
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -821,7 +930,7 @@ local function shootArrow(rec, target: Player)
 					if MonsterService.damagePlayer then
 						MonsterService.damagePlayer(p, def.atk, pos, { source = rec })
 					end
-					if MonsterService.statusPlayer then
+					if MonsterService.statusPlayer and (def.poison or def.slow) then
 						MonsterService.statusPlayer(p, { poison = def.poison, slow = def.slow })
 					end
 					part:Destroy()
@@ -831,6 +940,38 @@ local function shootArrow(rec, target: Player)
 			task.wait()
 		end
 		part:Destroy()
+	end)
+end
+
+-- 밴시 비명(설계): 잠깐 모았다가 둘레의 플레이어에게 피해 + 둔화
+local function startWail(rec, now: number)
+	local def = rec.def
+	rec.attacking = true
+	rec.nextAttack = now + def.windup + def.cooldown
+	rec.hum:MoveTo(rec.root.Position)
+	flash(rec, Color3.fromRGB(200, 220, 255))
+	task.delay(def.windup, function()
+		if rec.dead then
+			return
+		end
+		if rec.status.stun or rec.status.fear then
+			rec.attacking = false
+			return
+		end
+		local c = rec.root.Position
+		Remotes.CombatEvent:FireAllClients({ t = "burst", pos = c, r = def.attackRange, color = Color3.fromRGB(190, 210, 235), dur = 0.6 })
+		for _, p in Players:GetPlayers() do
+			local _, r = playerParts(p)
+			if r and flatDist(c, r.Position) <= def.attackRange and not inSafe(r.Position) then
+				if MonsterService.damagePlayer then
+					MonsterService.damagePlayer(p, def.atk, c, { source = rec, magic = true })
+				end
+				if MonsterService.statusPlayer then
+					MonsterService.statusPlayer(p, { slow = { mult = 0.6, dur = 2 } })
+				end
+			end
+		end
+		rec.attacking = false
 	end)
 end
 
@@ -900,6 +1041,9 @@ local function startLunge(rec, target: Player, now: number)
 					MonsterService.damagePlayer(target, def.atk, rec.root.Position, hitOpts(rec, 2, 0.15)) -- 돌진 물기: 살짝 밀리고 움찔
 					if def.bleed and MonsterService.statusPlayer then
 						MonsterService.statusPlayer(target, { bleed = def.bleed })
+					end
+					if def.lungeStun and MonsterService.statusPlayer then -- 키메라 울프 무력화
+						MonsterService.statusPlayer(target, { stun = def.lungeStun })
 					end
 				end
 				rec.attacking = false
@@ -982,7 +1126,7 @@ local function idle(rec, now: number, speed: number)
 	local def = rec.def
 	local hum = rec.hum
 	local pos = rec.root.Position
-	if def.kind == "goblin_archer" then
+	if def.kind == "goblin_archer" and def.stealthAfter then
 		-- 궁수는 무리 곁에서 멈춰 은신(원작: 은신 마법, 멈춰 있을수록 투명)
 		if flatDist(pos, rec.home) > 6 then
 			hum.WalkSpeed = speed * 0.5
@@ -1041,6 +1185,13 @@ local function step(rec, now: number)
 	tickStatus(rec, now)
 	if rec.dead then
 		return
+	end
+	if def.regen and rec.hp < def.hp and now - (rec.lastHurt or 0) >= def.regenDelay then
+		-- 데스핀드 「신체 보존」: 한동안 안 맞으면 빠르게 아문다
+		rec.hp = math.min(def.hp, rec.hp + def.hp * def.regen * 0.1)
+		rec.hum.Health = rec.hp
+		rec.fill.Size = UDim2.fromScale(math.clamp(rec.hp / def.hp, 0, 1), 1)
+		rec.model:SetAttribute("Hp", rec.hp)
 	end
 	if rec.status.stun then -- 기절: 움직이지도 공격하지도 못함
 		hum.WalkSpeed = 0
@@ -1141,7 +1292,7 @@ local function step(rec, now: number)
 				faceTowards(rec, tr.Position)
 			end
 		end
-	elseif kind == "goblin_archer" then
+	elseif kind == "goblin_archer" or kind == "archer" then
 		-- 고블린 궁수: 거리를 벌리고 독 화살, 멈춰 있으면 은신
 		local canShoot = d <= def.shootRange and now >= rec.nextThrow and hasLOS(eye(rec), tr.Position)
 		if canShoot then
@@ -1171,7 +1322,7 @@ local function step(rec, now: number)
 		else
 			hum:MoveTo(pos)
 			faceTowards(rec, tr.Position)
-			if not rec.hidden and now - rec.lastShot >= def.stealthAfter then
+			if def.stealthAfter and not rec.hidden and now - rec.lastShot >= def.stealthAfter then
 				setHidden(rec, true)
 			end
 		end
@@ -1225,7 +1376,44 @@ local function step(rec, now: number)
 		else
 			hum:MoveTo(pos)
 		end
-	elseif kind == "hobgoblin" or kind == "bear" then
+	elseif kind == "banshee" then
+		-- 밴시: 원한을 품은 대상에게 떠서 다가가 비명(둘레 피해 + 둔화)
+		if d <= def.attackRange and now >= rec.nextAttack then
+			startWail(rec, now)
+		else
+			moveToward(rec, tr.Position)
+		end
+	elseif kind == "deathfiend" then
+		-- 데스핀드: 느리게 다가와 칼팔로 벤다. 싸우는 동안 「망자의 부름」으로 땅에서 구울을 불러낸다
+		local sm = def.summon
+		if sm and now >= (rec.nextSummon or 0) then
+			rec.nextSummon = now + sm.cd
+			rec.summons = rec.summons or {}
+			local alive = 0
+			for _, s in rec.summons do
+				if not s.dead then
+					alive += 1
+				end
+			end
+			for _ = 1, math.min(sm.count, sm.max - alive) do
+				local a = math.random() * math.pi * 2
+				local spot = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * (4 + math.random() * 4)
+				local g = spawnOne(sm.id, spot, rec.group, false)
+				if g then
+					g.target = target
+					table.insert(rec.summons, g)
+					Remotes.CombatEvent:FireAllClients({ t = "burst", pos = g.root.Position - Vector3.new(0, 2, 0), r = 2.4, color = Color3.fromRGB(80, 70, 60), dur = 0.5 })
+				end
+			end
+		end
+		if d <= def.attackRange and now >= rec.nextAttack then
+			startMelee(rec, target, now, nil)
+		elseif d > def.attackRange * 0.85 then
+			moveToward(rec, tr.Position)
+		else
+			hum:MoveTo(pos)
+		end
+	elseif def.slam then
 		-- 홉고블린·반달바위곰: 붙으면 근접, 가끔 앞쪽 땅을 내려찍기
 		if d <= def.slam.reach * def.scale + def.slam.radius * 0.6 and now >= (rec.nextSlam or 0) and now >= rec.nextAttack then
 			faceTowards(rec, tr.Position)

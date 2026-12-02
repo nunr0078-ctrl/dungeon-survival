@@ -137,6 +137,98 @@ Monsters.list.Werewolf = {
 	exp = 70,
 }
 
+-- 2층 망자의 땅 (원작: 나무위키 설정/몬스터·미궁, 원작 23·24·110화, 영문 위키 Bestiary)
+--   원작에 있는 것: 스켈레톤 물량·변종(전사·궁수·메이지)·갈비뼈 사이 핵 / 밴시 먼저 안 침·「원한의 징표」·물리로 잡기 어려움 /
+--   해골쥐 전투력 없음 / 데스핀드 3m 인간형·칼과 방패 팔·느림·영역 밖은 안 쫓음·재생·구울 소환·넘어지면 못 일어남 /
+--   키메라 울프 근육질·여러 머리·무력화 / 구울로드 엘더 구울 거느림 / 듀라한 물리 내성 매우 높음
+--   physRes = 물리 피해 감소(마법·속성은 그대로). 그 밖의 수치·패턴은 설계
+Monsters.list.Skeleton = {
+	name = "스켈레톤", kind = "skeleton", look = "skeleton", grade = 9, rank = "normal",
+	hp = 60, atk = 8, def = 2, speed = 15,
+	scale = 1, radius = 1.4, color = Color3.fromRGB(214, 206, 186),
+	aggro = 26, leash = 60, attackRange = 5.5, windup = 0.4, cooldown = 1.4,
+	exp = 10,
+}
+Monsters.list.SkeletonWarrior = {
+	name = "스켈레톤 전사", kind = "skeleton", look = "skeleton", gear = "sword", grade = 9, rank = "normal",
+	hp = 120, atk = 11, def = 6, speed = 14,
+	scale = 1.1, radius = 1.5, color = Color3.fromRGB(200, 192, 172),
+	aggro = 26, leash = 60, attackRange = 6, windup = 0.45, cooldown = 1.5,
+	exp = 16,
+}
+Monsters.list.SkeletonArcher = {
+	name = "스켈레톤 아처", kind = "archer", look = "skeleton", gear = "bow", grade = 9, rank = "normal",
+	hp = 55, atk = 9, def = 1, speed = 13,
+	scale = 1, radius = 1.4, color = Color3.fromRGB(210, 202, 182),
+	aggro = 32, leash = 64, attackRange = 5, windup = 0.5, cooldown = 1.6,
+	keepAway = 16, shootRange = 34, shootCd = 2.2, projSpeed = 90,
+	exp = 14,
+}
+Monsters.list.SkeletonMage = {
+	name = "스켈레톤 메이지", kind = "archer", look = "skeleton", gear = "staff", grade = 9, rank = "normal",
+	hp = 60, atk = 13, def = 1, speed = 12,
+	scale = 1, radius = 1.4, color = Color3.fromRGB(196, 190, 176),
+	aggro = 32, leash = 64, attackRange = 5, windup = 0.6, cooldown = 1.8,
+	keepAway = 18, shootRange = 30, shootCd = 3.2, projSpeed = 55, bolt = Color3.fromRGB(150, 120, 230),
+	exp = 18,
+}
+Monsters.list.Banshee = {
+	name = "밴시", kind = "banshee", look = "banshee", grade = 9, rank = "normal",
+	hp = 140, atk = 12, def = 2, speed = 15, physRes = 0.6,
+	scale = 1.1, radius = 1.6, color = Color3.fromRGB(176, 196, 210),
+	aggro = 0, leash = 9999, attackRange = 11, windup = 0.9, cooldown = 3,
+	exp = 20,
+}
+Monsters.list.SkullRat = {
+	name = "해골쥐", kind = "critter", look = "rat", grade = 9, rank = "normal",
+	hp = 12, atk = 0, def = 0, speed = 12,
+	scale = 0.7, radius = 0.9, color = Color3.fromRGB(206, 198, 180),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 2,
+}
+Monsters.list.ElderGhoul = {
+	name = "엘더 구울", kind = "skeleton", look = "ghoul", grade = 8, rank = "normal",
+	hp = 210, atk = 15, def = 6, speed = 18,
+	scale = 1.15, radius = 1.9, color = Color3.fromRGB(110, 116, 98),
+	aggro = 24, leash = 70, attackRange = 5.5, windup = 0.35, cooldown = 1.3,
+	exp = 30,
+}
+Monsters.list.GhoulLord = {
+	name = "구울로드", kind = "skeleton", look = "ghoul", grade = 8, rank = "normal",
+	hp = 520, atk = 22, def = 10, speed = 15,
+	scale = 1.7, radius = 2.6, color = Color3.fromRGB(88, 92, 80),
+	aggro = 26, leash = 80, attackRange = 7, windup = 0.55, cooldown = 1.7,
+	slam = { cd = 10, windup = 1.0, reach = 3, radius = 7, mult = 1.6, knock = 6, stagger = 0.5 },
+	exp = 70,
+}
+Monsters.list.Deathfiend = {
+	name = "데스핀드", kind = "deathfiend", look = "deathfiend", grade = 8, rank = "normal",
+	hp = 620, atk = 24, def = 14, speed = 9,
+	scale = 2.0, radius = 2.8, color = Color3.fromRGB(92, 88, 84),
+	aggro = 24, leash = 34, attackRange = 8, windup = 0.7, cooldown = 1.9,
+	regen = 0.04, regenDelay = 2, -- 「신체 보존」: 맞지 않으면 초당 최대 체력 4% 회복(원작: 치명상 아니면 바로 아묾)
+	summon = { id = "Ghoul", count = 2, cd = 18, max = 6 }, -- 「망자의 부름」: 땅에서 구울을 불러낸다
+	stunMult = 2.5, -- 넘어뜨리면 혼자 못 일어난다 → 기절이 길게 간다
+	homeLeash = true, -- 영역(집)에서 멀어지면 안 쫓는다
+	exp = 70,
+}
+Monsters.list.ChimeraWolf = {
+	name = "키메라 울프", kind = "wolf", look = "chimera", grade = 8, rank = "normal",
+	hp = 460, atk = 24, def = 8, speed = 22,
+	scale = 1.5, radius = 2.4, color = Color3.fromRGB(96, 74, 62),
+	aggro = 32, smell = 16, leash = 90, attackRange = 12, windup = 0.55, cooldown = 2.2,
+	lungeSpeed = 56, lungeTime = 0.26, lungeStun = 1.0, -- 무력화: 덮쳐 물면 잠깐 기절
+	exp = 70,
+}
+Monsters.list.Dullahan = {
+	name = "듀라한", kind = "werewolf", look = "dullahan", grade = 7, rank = "normal",
+	hp = 900, atk = 30, def = 12, speed = 17, physRes = 0.55,
+	scale = 1.6, radius = 2.2, color = Color3.fromRGB(46, 48, 56),
+	aggro = 30, leash = 90, attackRange = 7.5, windup = 0.55, cooldown = 1.5,
+	lungeRange = 22, lungeCd = 7, lungeSpeed = 60, lungeTime = 0.3, -- 망령 돌격(설계)
+	exp = 120,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

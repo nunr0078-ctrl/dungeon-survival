@@ -21,6 +21,18 @@
 --   · 9등급 거대칼날늑대·핏빛칼날늑대·벽두더지·벽두더지 여왕·반달바위곰·불카르 / 8등급 샤벨타이거·웨어울프
 --   · 들어서면 바람이 세다. 출구 포탈은 3층 순례자의 길 「강철바위 언덕」
 --   원작 없음 → 설계: 빛·시야, 포탈 비석 개수(1개), 몬스터 생김새·패턴
+--
+-- 망자의 땅 원작 근거 (원작 23·24·110화, 나무위키 설정/미궁·몬스터, 영문 위키 Bestiary)
+--   · 1층 남쪽(구울 구역)과 연결. 질척한 검은 흙 → 북쪽으로 갈수록 단단한 돌바닥. 2층 중에서도 시야가 유난히 짧다
+--   · 고블린 숲보다 훨씬 어둡지만 덫은 없다. 벽이 남은 석조 건물 잔해(그 안에서 야영). 밴시 울음이 배경음처럼 계속 들린다
+--   · 3층 포탈은 북쪽으로만 가면 된다(2층에서 3층 가기 가장 쉬운 길). 입구 근처엔 스켈레톤·구울
+--   · 9등급 구울·스켈레톤(전사·궁수·메이지)·밴시·해골쥐 / 8등급 데스핀드·키메라 울프·구울로드 / 7등급 듀라한
+--   · 밴시: 먼저 공격하는 일이 드물다. 먼저 치면 「원한의 징표」 저주 → 미궁을 나갈 때까지 쫓아온다. 물리로는 잡기 어렵다
+--   · 데스핀드: 3m 넘는 인간형 언데드, 양팔이 칼과 방패. 힘·방어·재생이 뛰어나고 「망자의 부름」으로 구울 소환.
+--     걸음이 느리고 영역에서 멀어지면 안 따라온다. 넷씩 다닌다. 넘어뜨리면 혼자 못 일어난다. 약점은 머리
+--   · 키메라 울프: 근육질에 머리 여럿, 무력화 스킬 / 구울로드: 엘더 구울을 서른씩 거느림 / 듀라한: 물리 내성 매우 높음
+--   원작 없음 → 설계: 지형 크기·잔해 배치, 포탈 비석 개수(1개), 듀라한·키메라·구울로드 패턴, 무리 수(구울로드는 30 → 8)
+--   (데스나이트는 7일 차 비석 소환 이벤트라 30분 판에는 넣지 않음)
 local Floor2 = {}
 
 Floor2.REGIONS = {
@@ -76,6 +88,38 @@ Floor2.REGIONS = {
 		deepRoamPacks = { { SaberTiger = { 1, 1 } }, { Werewolf = { 1, 2 } } },
 		respawn = 60,
 	},
+	S = {
+		kind = "wasteland",
+		name = "망자의 땅",
+		origin = Vector3.new(3000, 0, 3000),
+		width = 520, -- 동서(X)
+		length = 800, -- 남북(Z). 남쪽 끝에서 들어와 북쪽 끝 포탈로(북쪽 = -Z)
+		stoneFrom = 0.45, -- 북쪽으로 이 비율 넘게 가면 돌바닥
+		ruins = 26, -- 석조 건물 잔해
+		pillars = 60, -- 쓰러진·부러진 기둥
+		-- 구역(남→북 비율): 입구 쪽은 스켈레톤·구울, 가운데는 데스핀드 영역·밴시, 북쪽은 키메라·구울로드·듀라한
+		zones = {
+			{ from = 0.08, to = 0.4, spots = 14, packs = {
+				{ Skeleton = { 4, 6 }, SkeletonWarrior = { 1, 2 } },
+				{ Skeleton = { 3, 4 }, SkeletonArcher = { 1, 2 }, SkeletonMage = { 0, 1 } },
+				{ Ghoul = { 3, 3 } },
+			} },
+			{ from = 0.4, to = 0.72, spots = 9, packs = {
+				{ Deathfiend = { 4, 4 } },
+				{ Skeleton = { 3, 5 }, SkeletonArcher = { 1, 2 } },
+				{ Ghoul = { 3, 3 } },
+			} },
+			{ from = 0.72, to = 0.95, spots = 8, packs = {
+				{ ChimeraWolf = { 1, 2 } },
+				{ GhoulLord = { 1, 1 }, ElderGhoul = { 6, 8 } },
+				{ Deathfiend = { 4, 4 } },
+				{ Dullahan = { 1, 1 } },
+			} },
+		},
+		banshees = 7, -- 떠도는 밴시(먼저 안 친다)
+		skullRats = 16, -- 해골쥐(싸움 안 함)
+		respawn = 60,
+	},
 }
 
 -- 내 화면 조명(클라이언트): 가로등 없는 골목 정도, 은하수 같은 빛이 흩뿌려진 높은 천장
@@ -91,6 +135,19 @@ Floor2.LIGHTING = {
 		EnvironmentDiffuseScale = 0.2,
 		EnvironmentSpecularScale = 0,
 		ExposureCompensation = 0.3,
+	},
+	-- 망자의 땅: 원작대로 2층에서도 시야가 유난히 짧고 고블린 숲보다 훨씬 어둡다(색은 설계)
+	S = {
+		Ambient = Color3.fromRGB(40, 42, 50),
+		OutdoorAmbient = Color3.fromRGB(46, 48, 58),
+		Brightness = 0.15,
+		ClockTime = 0,
+		FogColor = Color3.fromRGB(12, 13, 16),
+		FogStart = 10,
+		FogEnd = 95,
+		EnvironmentDiffuseScale = 0.1,
+		EnvironmentSpecularScale = 0,
+		ExposureCompensation = 0,
 	},
 	-- 짐승의 소굴(설계): 고블린 숲보다 어두운 협곡, 흙먼지 낀 갈색 안개
 	E = {

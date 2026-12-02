@@ -473,6 +473,9 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if crit then
 		def *= (1 - stats.critArmorPen)
 	end
+	if rec.def.physRes and not opts.magic and not opts.element then -- 밴시·듀라한: 물리로는 잘 안 들어간다(원작)
+		amount *= 1 - rec.def.physRes
+	end
 	amount *= Combat.MONSTER_DEF_K / (Combat.MONSTER_DEF_K + def)
 	local dealt = MonsterService.damage(rec, amount, player, crit)
 	if dealt and rec.dead and not rec.def.dummy then
@@ -512,7 +515,7 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	local st = getState(player)
 	local stats = st.stats
 	local now = os.clock()
-	if now < st.downedUntil then -- 쓰러진 사람은 더 맞지 않는다
+	if now < st.downedUntil or player:GetAttribute("DevGod") then -- 쓰러진 사람은 더 맞지 않는다(DevGod: 스튜디오 테스트용 /god)
 		return
 	end
 	if now < st.iframesUntil or (st.smokedUntil > now and math.random() < 0.4)
@@ -884,6 +887,7 @@ function api.applyStun(rec, duration: number, vuln: number?)
 	if rec.dead or rec.def.dummy then
 		return
 	end
+	duration *= rec.def.stunMult or 1 -- 데스핀드: 넘어지면 혼자 못 일어난다(원작) → 기절이 길다
 	local cur = rec.status.stun
 	local untilT = math.max(os.clock() + duration, cur and cur.untilT or 0)
 	rec.status.stun = { untilT = untilT, vuln = vuln or (cur and cur.vuln) }

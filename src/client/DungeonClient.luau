@@ -146,6 +146,23 @@ function DungeonClient.start()
 		end
 	end
 
+	-- 망자의 땅: 밴시 울음이 배경음처럼 끊임없이 들린다(원작). 멀리서 들리는 것처럼 작게, 간격·높낮이를 바꿔 가며
+	task.spawn(function()
+		local wail = Instance.new("Sound")
+		wail.Name = "BansheeWail"
+		wail.SoundId = "rbxassetid://9114568392"
+		wail.Parent = Workspace.CurrentCamera
+		while true do
+			task.wait(5 + math.random() * 8)
+			if zone == "F2S" then
+				wail.Volume = 0.12 + math.random() * 0.18
+				wail.PlaybackSpeed = 0.8 + math.random() * 0.3
+				wail.TimePosition = 0
+				wail:Play()
+			end
+		end
+	end)
+
 	-- 구역 판정·감지는 자주 할 필요 없다
 	task.spawn(function()
 		while true do

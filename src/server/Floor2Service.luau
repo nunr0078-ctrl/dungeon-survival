@@ -1,4 +1,4 @@
--- 2층. 1층 포탈 비석 방위마다 지역이 다르다: 북 고블린 숲(숲) · 동 짐승의 소굴(협곡). 원작 근거는 Config/Floor2.luau 머리말.
+-- 2층. 1층 포탈 비석 방위마다 지역이 다르다: 북 고블린 숲(숲) · 동 짐승의 소굴(협곡) · 남 망자의 땅(황무지). 원작 근거는 Config/Floor2.luau 머리말.
 -- 아래는 고블린 숲 기준 설명. 짐승의 소굴은 출구 비석 하나, 덫 대신 쓰레기 더미 밑 구덩이, 동굴 소굴 + 길목 배회 무리.
 --   도착 빈터 가운데에 1층으로 돌아가는 포탈(원작: 언제든 돌아갈 수 있음)
 --   포탈 비석 8개(최외곽부) 중 진짜는 하나(판마다 무작위): 진짜가 열리면 나머지는 전부 돌덩이(원작).
@@ -17,6 +17,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local MonsterService = require(script.Parent.MonsterService)
 local ForestGenerator = require(script.Parent.ForestGenerator)
 local CanyonGenerator = require(script.Parent.CanyonGenerator)
+local WastelandGenerator = require(script.Parent.WastelandGenerator)
 local Floor1Service = require(script.Parent.Floor1Service)
 local DungeonRun = require(script.Parent.DungeonRunService)
 
@@ -235,6 +236,19 @@ end
 
 local function populate(forest, gen: number)
 	local R = Floor2.REGIONS[forest.dir]
+	if R.kind == "wasteland" then
+		-- 망자의 땅: 남쪽 입구는 스켈레톤·구울, 가운데는 데스핀드 영역, 북쪽은 키메라·구울로드·듀라한. 밴시는 떠돌고(먼저 안 침), 해골쥐는 그냥 돌아다님
+		for _, spot in forest.spots do
+			spawnAt(forest, spot, pick(forest.rng, R.zones[spot.zone].packs), 6, gen)
+		end
+		for _, b in forest.banshees do
+			spawnAt(forest, b, { Banshee = { 1, 1 } }, 0, gen)
+		end
+		for _, r in forest.rats do
+			spawnAt(forest, r, { SkullRat = { 1, 2 } }, 3, gen)
+		end
+		return
+	end
 	if R.kind == "canyon" then
 		-- 짐승의 소굴: 몬스터 대부분은 절벽 동굴에, 길목에도 돌아다니는 무리. 깊은 곳(검은 절벽)은 8등급만
 		for _, den in forest.dens do
@@ -259,6 +273,15 @@ function Floor2Service.generate(dir: string, seed: number?)
 	local s = seed or (os.time() + math.random(1, 100000))
 	local t0 = os.clock()
 	local R = Floor2.REGIONS[dir]
+	if R.kind == "wasteland" then
+		local land = WastelandGenerator.generate(dir, s)
+		Floor2Service.regions[dir] = land
+		setupSteles(land)
+		buildReturnPortal(land)
+		populate(land, generation[dir])
+		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 무리 자리 %d, 밴시 %d, 해골쥐 %d", dir, s, os.clock() - t0, #land.spots, #land.banshees, #land.rats))
+		return land
+	end
 	if R.kind == "canyon" then
 		local canyon = CanyonGenerator.generate(dir, s)
 		Floor2Service.regions[dir] = canyon

@@ -17,6 +17,7 @@
 --   /exp 양          경험치 주기(레벨 업 로그·정수 칸 확인)
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
 --   /elite [몬스터id]  앞에 정예 하나 소환(기본 Ghoul) · /elitechance 0~1  무리 정예 확률 바꾸기
+--   /spawn [몬스터id]  앞에 보통 몬스터 하나 소환 · /god  받는 피해 무시 켜고 끄기(테스트용)
 --   /runtime 초   지금 판 남은 시간을 이만큼으로(30분 강제 귀환 확인) · /down  쓰러지기(쓰러짐 확인)
 --   /f2 [N]  2층 지역으로 바로(판 시작) · /regen2 [N]  2층 지역 새로 만들기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
@@ -26,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -185,6 +187,16 @@ local function handle(player: Player, message: string)
 			MonsterService.spawn(id, pos, true)
 			say(player, "정예 " .. id)
 		end
+	elseif cmd == "spawn" then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local id = if rest ~= "" then rest else "Ghoul"
+		if root and MonsterService.spawn and Monsters.list[id] then
+			MonsterService.spawn(id, root.Position + root.CFrame.LookVector * 14, false)
+			say(player, "소환 " .. id)
+		end
+	elseif cmd == "god" then
+		player:SetAttribute("DevGod", not player:GetAttribute("DevGod"))
+		say(player, "무적 " .. (if player:GetAttribute("DevGod") then "켬" else "끔"))
 	elseif cmd == "elitechance" then
 		Workspace:SetAttribute("EliteChance", tonumber(rest))
 		say(player, "정예 확률 " .. tostring(tonumber(rest) or "기본"))
