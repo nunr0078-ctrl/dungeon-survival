@@ -22,7 +22,7 @@ return function(api)
 		})
 	end
 
-	S.E_Goblin_2 = function(ctx) -- 덫 놓기: 10초 안에 밟은 적 2초 속박 + 120%
+	S.E_Goblin_2 = function(ctx) -- 덫 만들기(원작 액티브): 10초 안에 밟은 적 2초 속박 + 120%
 		local pos = ctx.root.Position - Vector3.new(0, 2.5, 0)
 		local trap = Instance.new("Part")
 		trap.Name = "EssenceTrap"
@@ -52,6 +52,31 @@ return function(api)
 			end
 			trap:Destroy()
 		end)
+	end
+
+	---------------------------------------------------------------- 고블린 검사·홉고블린 (원작에 정수 정보 없음 → 설계)
+	S.E_GoblinSword_1 = function(ctx) -- 휘둘러 베기: 앞쪽 6m 넓은 부채꼴 150%
+		local dir = ctx.aim
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = dir, big = true, color = Color3.fromRGB(170, 180, 200), range = 6 })
+		for _, rec in api.inCone(ctx.root.Position, dir, 6, 80) do
+			api.hit(ctx, rec, 1.5)
+		end
+	end
+
+	S.E_Hobgoblin_1 = function(ctx) -- 내려찍기: 앞쪽 4m 지점 반경 5m 200% + 1초 기절
+		local center = ctx.root.Position + ctx.aim * 4
+		burst(center - Vector3.new(0, 2.5, 0), 5, Color3.fromRGB(170, 120, 70), 0.45)
+		for _, rec in api.inRadius(center, 5) do
+			api.hit(ctx, rec, 2.0)
+			api.applyStun(rec, 1)
+		end
+	end
+
+	S.E_Hobgoblin_2 = function(ctx) -- 위협의 포효: 주변 7m 적 2.5초 공포
+		burst(ctx.root.Position, 7, Color3.fromRGB(230, 80, 70), 0.5)
+		for _, rec in api.inRadius(ctx.root.Position, 7) do
+			api.applyFear(rec, 2.5, ctx.root.Position)
+		end
 	end
 
 	---------------------------------------------------------------- 고블린 궁수

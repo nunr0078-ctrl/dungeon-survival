@@ -20,6 +20,7 @@ local EssenceSkillsFactory = require(script.Parent.EssenceSkills)
 
 local CombatService = {}
 local states: { [Player]: any } = {}
+local api = {} -- 스킬 구현에 넘기는 도구 모음(아래에서 채움). 정수 패시브가 hitMonster 에서 쓰므로 먼저 선언
 local skillImpl: { [string]: (any) -> any }
 local essenceImpl: { [string]: (any) -> any }
 local fxFolder: Folder
@@ -426,6 +427,12 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if fromStealth then
 		amount *= 1.5
 	end
+	if (stats.passives.backstab or 0) > 0 then -- 정수 패시브 「뒤치기」(고블린 검사): 등 뒤에서 +
+		local _, _, root = getChar(player)
+		if root and flat(rec.root.CFrame.LookVector):Dot(flat(root.Position - rec.root.Position)) < -0.2 then
+			amount *= 1 + stats.passives.backstab
+		end
+	end
 	if now < st.qhUntil then -- 빠른 손 각성: 회피 직후 1초 +20%
 		amount *= 1.2
 	end
@@ -459,6 +466,18 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 		CombatService.onKill(player, st, rec)
 		if ccd and (jp.R_Opportunist or 0) >= 5 then -- 기회주의자 각성: 그런 적을 처치하면 회피 쿨 초기화
 			CombatService.resetDodge(player, st)
+		end
+	end
+	-- 정수 패시브 「고블린 독」: 공격 시 확률로 중독 / 「위압」(홉고블린): 확률로 공포
+	local pz = stats.passives.poisonOnHit
+	if dealt and pz and not rec.dead and not rec.def.dummy and math.random() < pz.chance then
+		api.applyPoison(rec, player, stats.atk * pz.ratio, pz.dur)
+	end
+	local fr = stats.passives.fearOnHit
+	if dealt and fr and not rec.dead and not rec.def.dummy and math.random() < fr.chance then
+		local _, _, root = getChar(player)
+		if root then
+			api.applyFear(rec, fr.dur, root.Position)
 		end
 	end
 	-- 정수 패시브 「썩은 손톱」: 공격 시 확률로 출혈
@@ -745,7 +764,7 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 end
 
 ---------------------------------------------------------------- 스킬이 쓰는 도구 모음
-local api = {}
+-- api 는 파일 위쪽에서 선언했다
 api.flat = flat
 api.getChar = getChar
 api.inRadius = monstersInRadius

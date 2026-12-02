@@ -42,7 +42,8 @@ Monsters.list = {
 -- 2층 고블린 숲 (원작: 나무위키 설정/미궁, 원작 12~14화, 영문 위키 Bestiary/Rank 9)
 --   고블린 검사: 변이종, 60cm쯤 되는 시미터(고블린 단검보다 훨씬 김), 뒤로 돌아 들어와 휘둘러 벤다
 --   고블린 궁수: 변이종, 하프 닮은 작은 나무 활, 독(마비 독) 화살촉, 은신 마법(멈춰 있을수록 투명)
---   홉고블린: 7등급, 숲 외곽부에 출현. 원작에 생김새·패턴 묘사가 없어 큰 고블린 + 근접 공격만
+--   홉고블린: 7등급, 숲 외곽부에 출현. 원작에 생김새·패턴 없음 → 설계: 고블린보다 훨씬 큰 개체,
+--            고블린 무기(작은 양날 손도끼)를 키운 큰 양날 도끼, 가끔 앞쪽 땅을 내려찍어 밀쳐냄
 Monsters.list.GoblinSword = {
 	name = "고블린 검사", kind = "goblin_sword", grade = 9, rank = "normal",
 	hp = 110, atk = 10, def = 3, speed = 15,
@@ -65,6 +66,7 @@ Monsters.list.Hobgoblin = {
 	hp = 420, atk = 22, def = 9, speed = 15,
 	scale = 1.5, radius = 2.2, color = Color3.fromRGB(88, 112, 60),
 	aggro = 28, leash = 64, attackRange = 7, windup = 0.5, cooldown = 1.6,
+	slam = { cd = 8, windup = 0.9, reach = 4, radius = 7, mult = 1.8, knock = 7, stagger = 0.5 },
 	exp = 60,
 }
 

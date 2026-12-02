@@ -141,6 +141,11 @@ local function buildModel(def, cf: CFrame)
 			piece("BowArm", Vector3.new(0.18, 1.7, 0.18), CFrame.new(-1.0, 0.1, -0.5) * CFrame.Angles(0, 0, 0.12), Color3.fromRGB(110, 78, 46), wood)
 			piece("BowTop", Vector3.new(0.18, 0.18, 0.7), CFrame.new(-1.08, 0.95, -0.25), Color3.fromRGB(110, 78, 46), wood)
 			piece("String", Vector3.new(0.05, 1.6, 0.05), CFrame.new(-1.0, 0.1, -0.05), Color3.fromRGB(210, 200, 170))
+		elseif kind0 == "hobgoblin" then
+			-- 큰 양날 도끼(고블린의 작은 양날 손도끼를 키운 것)
+			piece("Haft", Vector3.new(0.22, 0.22, 2.6), CFrame.new(1.05, -0.1, -1.1), Color3.fromRGB(92, 66, 44), { Material = Enum.Material.Wood })
+			piece("BladeL", Vector3.new(0.12, 1.1, 0.7), CFrame.new(1.05, 0.35, -2.2), Color3.fromRGB(120, 124, 120), metal)
+			piece("BladeR", Vector3.new(0.12, 1.1, 0.7), CFrame.new(1.05, -0.55, -2.2), Color3.fromRGB(120, 124, 120), metal)
 		else
 			piece("Dagger", Vector3.new(0.15, 0.15, 1.3), CFrame.new(1.0, -0.1, -0.7), Color3.fromRGB(150, 160, 150), metal)
 		end
@@ -746,6 +751,38 @@ local function shootArrow(rec, target: Player)
 	end)
 end
 
+-- 홉고블린 내려찍기: 오래 들어 올렸다가 앞쪽 땅을 찍어 둘레를 밀쳐낸다(설계)
+local function startSlam(rec, now: number)
+	local def = rec.def
+	local slam = def.slam
+	rec.attacking = true
+	rec.nextSlam = now + slam.cd
+	rec.nextAttack = now + slam.windup + def.cooldown
+	rec.hum:MoveTo(rec.root.Position)
+	flash(rec, Color3.fromRGB(255, 140, 40))
+	task.delay(slam.windup, function()
+		if rec.dead then
+			return
+		end
+		if rec.status.stun or rec.status.fear then
+			rec.attacking = false
+			return
+		end
+		local s = def.scale
+		local center = rec.root.Position + rec.root.CFrame.LookVector * slam.reach * s
+		Remotes.CombatEvent:FireAllClients({ t = "burst", pos = center - Vector3.new(0, 2, 0), r = slam.radius, color = Color3.fromRGB(150, 110, 70), dur = 0.45 })
+		for _, p in Players:GetPlayers() do
+			local _, r = playerParts(p)
+			if r and flatDist(center, r.Position) <= slam.radius and math.abs(r.Position.Y - center.Y) < 8 and not inSafe(r.Position) then
+				if MonsterService.damagePlayer then
+					MonsterService.damagePlayer(p, def.atk * slam.mult, center, hitOpts(rec, slam.knock, slam.stagger))
+				end
+			end
+		end
+		rec.attacking = false
+	end)
+end
+
 local function startLunge(rec, target: Player, now: number)
 	local def = rec.def
 	local _, tr = playerParts(target)
@@ -1061,6 +1098,18 @@ local function step(rec, now: number)
 		if d <= def.attackRange and now >= rec.nextAttack and hasLOS(eye(rec), tr.Position) then
 			startLunge(rec, target, now)
 		elseif d > def.attackRange * 0.8 then
+			moveToward(rec, tr.Position)
+		else
+			hum:MoveTo(pos)
+		end
+	elseif kind == "hobgoblin" then
+		-- 홉고블린: 붙으면 도끼질, 가끔 내려찍기
+		if d <= def.slam.reach * def.scale + def.slam.radius * 0.6 and now >= (rec.nextSlam or 0) and now >= rec.nextAttack then
+			faceTowards(rec, tr.Position)
+			startSlam(rec, now)
+		elseif d <= def.attackRange and now >= rec.nextAttack then
+			startMelee(rec, target, now, nil)
+		elseif d > def.attackRange * 0.85 then
 			moveToward(rec, tr.Position)
 		else
 			hum:MoveTo(pos)
