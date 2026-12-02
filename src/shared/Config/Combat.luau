@@ -52,7 +52,8 @@ Combat.IMPLEMENTED_SKILLS = {
 	M_Shield = true, M_Beam = true, M_Meteor = true,
 	A_Pierce = true, A_Rain = true, A_Leap = true, A_Frost = true, A_Trap = true, A_Scatter = true,
 	A_Mark = true, A_Hawk = true, A_Storm = true,
-	R_Shadow = true, R_Poison = true, R_Smoke = true,
+	R_Shadow = true, R_Poison = true, R_Smoke = true, R_Shuriken = true, R_Stealth = true, R_Hamstring = true,
+	R_Blades = true, R_Clone = true, R_Vital = true,
 }
 
 -- 직업별 보정 (체력·방어·영혼력 배수, 기본 치명타 확률) — StatCalc 가 세부 스탯 계산 뒤에 곱한다

@@ -77,6 +77,9 @@ local function getState(player: Player)
 			charges = {},
 			-- 궁수: 이동속도 버프(후방 도약), 다음 공격 치명타(사냥꾼의 발걸음 각성), 덫
 			speedBuffUntil = 0, speedBuff = 0, nextCrit = false, traps = {},
+			-- 도적: 은신, 등 뒤 치명(그림자 습격 각성), 빠른 손 각성, 독 최대 중첩
+			stealthUntil = 0, stealthAwaken = false, stealthSaved = nil, stealthToken = nil,
+			backCritUntil = 0, qhUntil = 0, poisonMax = 3,
 		}
 		states[player] = st
 	end
@@ -129,6 +132,9 @@ local function refreshStats(player: Player, fillUp: boolean?)
 	end
 	if jp.A_Stride then -- 사냥꾼의 발걸음: 이동속도 랭크당 +2%
 		s.moveSpeed *= 1 + 0.02 * jp.A_Stride
+	end
+	if jp.R_QuickHands then -- 빠른 손: 공격 속도 랭크당 +3% (회피 쿨은 doDodge 에서)
+		s.attackSpeed *= 1 + 0.03 * jp.R_QuickHands
 	end
 
 	local mode = modeCfg()
@@ -224,6 +230,9 @@ local function regenLoop()
 					-- 몬스터가 건 상태 이상: 묶임·둔화·중독
 					if now < st.speedBuffUntil then
 						speedMult *= 1 + st.speedBuff
+					end
+					if now < st.stealthUntil and not st.stealthAwaken then -- 은신 중엔 느려진다(각성하면 그대로)
+						speedMult *= 0.75
 					end
 					if now < st.rootUntil then
 						speedMult = 0
@@ -365,6 +374,18 @@ local function attackMult(player: Player, st, opts): number
 	return m
 end
 
+-- 둔화·기절·독·속박 중인가 (기회주의자)
+local CC_KEYS = { "slow", "stun", "poison", "root" }
+local function isControlled(rec, now: number): boolean
+	for _, k in CC_KEYS do
+		local s = rec.status[k]
+		if s and s.untilT > now then
+			return true
+		end
+	end
+	return false
+end
+
 local function hitMonster(player: Player, st, rec, mult: number, opts)
 	opts = opts or {}
 	local stats = st.stats
@@ -375,10 +396,35 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 		crit = true
 		st.nextCrit = false
 	end
+	local fromStealth = false
+	if now < st.stealthUntil and not opts.keepStealth then -- 은신 첫 공격: 치명타 + 피해 50%
+		crit = true
+		fromStealth = true
+		CombatService.endStealth(player, st)
+	end
+	if now < st.backCritUntil then -- 그림자 습격 각성: 등 뒤 공격 치명타
+		local _, _, root = getChar(player)
+		if root then
+			local to = flat(root.Position - rec.root.Position)
+			if flat(rec.root.CFrame.LookVector):Dot(to) < -0.2 then
+				crit = true
+			end
+		end
+	end
+	local ccd = isControlled(rec, now)
 	local amount = stats.atk * mult * (opts.rankMult or 1) * (0.95 + math.random() * 0.1) * attackMult(player, st, opts)
 	local mark = rec.status.mark
 	if mark and mark.untilT > now then -- 표식 사격: 누가 때려도 +15%
 		amount *= 1.15
+	end
+	if fromStealth then
+		amount *= 1.5
+	end
+	if now < st.qhUntil then -- 빠른 손 각성: 회피 직후 1초 +20%
+		amount *= 1.2
+	end
+	if jp.R_Opportunist and ccd then -- 기회주의자: 둔화·기절·독·속박 걸린 적 +4%/랭크
+		amount *= 1 + 0.04 * jp.R_Opportunist
 	end
 	if jp.A_Sniper then -- 원거리 저격: 20m 넘게 떨어진 적 +4%/랭크, 각성 30m 넘으면 +10%
 		local _, _, root = getChar(player)
@@ -405,6 +451,9 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	local dealt = MonsterService.damage(rec, amount, player, crit)
 	if dealt and rec.dead and not rec.def.dummy then
 		CombatService.onKill(player, st, rec)
+		if ccd and (jp.R_Opportunist or 0) >= 5 then -- 기회주의자 각성: 그런 적을 처치하면 회피 쿨 초기화
+			CombatService.resetDodge(player, st)
+		end
 	end
 	-- 정수 패시브 「썩은 손톱」: 공격 시 확률로 출혈
 	local bleed = stats.passives.bleedOnHit
@@ -750,6 +799,70 @@ api.knockback = function(rec, dir: Vector3, dist: number, duration: number)
 end
 api.state = getState
 
+-- 은신: 몬스터가 대상을 놓치고, 캐릭터가 흐려진다. 공격하면(keepStealth 아닌 피해) 풀린다
+function CombatService.stealth(player: Player, duration: number, noSlow: boolean)
+	local st = states[player]
+	local ch = player.Character
+	if not st or not ch then
+		return
+	end
+	if not st.stealthSaved then
+		local saved = {}
+		for _, d in ch:GetDescendants() do
+			if (d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal") then
+				saved[d] = d.Transparency
+				d.Transparency = math.max(d.Transparency, 0.8)
+			end
+		end
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		if hum then
+			saved[hum] = hum.DisplayDistanceType
+			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
+		st.stealthSaved = saved
+	end
+	st.stealthUntil = os.clock() + duration
+	st.stealthAwaken = noSlow
+	local token = {}
+	st.stealthToken = token
+	task.delay(duration, function()
+		if st.stealthToken == token then
+			CombatService.endStealth(player, st)
+		end
+	end)
+end
+
+function CombatService.endStealth(player: Player, st)
+	st.stealthUntil = 0
+	st.stealthToken = nil
+	local saved = st.stealthSaved
+	st.stealthSaved = nil
+	if saved then
+		for d, v in saved do
+			if d.Parent then
+				if d:IsA("Humanoid") then
+					d.DisplayDistanceType = v
+				else
+					d.Transparency = v
+				end
+			end
+		end
+	end
+end
+api.stealth = CombatService.stealth
+
+-- 회피 쿨타임 초기화
+function CombatService.resetDodge(player: Player, st)
+	st.nextDodge = 0
+	toPlayer(player, { t = "cd", id = "DODGE", dur = 0 })
+end
+api.resetDodge = function(player: Player)
+	local st = states[player]
+	if st then
+		CombatService.resetDodge(player, st)
+	end
+end
+
 -- 이동속도 버프(후방 도약 등)
 function api.speedBuff(player: Player, amount: number, duration: number)
 	local st = states[player]
@@ -786,9 +899,9 @@ function api.playersNear(pos: Vector3, r: number): { Player }
 	return list
 end
 
-function api.applyPoison(rec, owner: Player, dps: number, duration: number)
+function api.applyPoison(rec, owner: Player, dps: number, duration: number, maxStacks: number?)
 	local cur = rec.status.poison
-	local stacks = math.min(3, (cur and cur.stacks or 0) + 1)
+	local stacks = math.min(maxStacks or 3, (cur and cur.stacks or 0) + 1)
 	rec.status.poison = { untilT = os.clock() + duration, dps = dps, owner = owner, stacks = stacks }
 end
 
@@ -856,7 +969,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 					MonsterService.knockback(rec, rec.root.Position - root.Position, 5, 0.2)
 				end
 				if jobId == "Rogue" and st.poisonUntil > now then
-					api.applyPoison(rec, player, st.stats.atk * 0.2, 4)
+					api.applyPoison(rec, player, st.stats.atk * 0.2, 4, st.poisonMax)
 				end
 			end
 		end
@@ -893,14 +1006,19 @@ local function doDodge(player: Player, st, dir: Vector3?)
 		st.lastStaminaUse = now
 		CombatService.afterStaminaUse(player, st)
 	end
-	st.nextDodge = now + mode.dodgeCd
+	local qh = st.jobPassives.R_QuickHands or 0
+	local dodgeCd = math.max(0.4, mode.dodgeCd - 0.2 * qh) -- 빠른 손: 회피 쿨 랭크당 −0.2초
+	st.nextDodge = now + dodgeCd
+	if qh >= 5 then
+		st.qhUntil = now + 1
+	end
 	st.iframesUntil = now + st.stats.iframes -- 인지력: 무적 시간
 	if (st.jobPassives.A_Stride or 0) >= 5 then
 		st.nextCrit = true
 	end
 	local d = if dir then flat(dir) else flat(-root.CFrame.LookVector)
 	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.25 }) -- 유연성: 구르기 거리
-	toPlayer(player, { t = "cd", id = "DODGE", dur = mode.dodgeCd })
+	toPlayer(player, { t = "cd", id = "DODGE", dur = dodgeCd })
 	QuestService.progress(player, "dodge")
 	TrainingService.onDodge(player, root.Position)
 end
@@ -976,7 +1094,7 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		st.freeCast = false
 	end
 	st.soul -= cost
-	local cdLeft = skill.cd
+	local cdLeft = skill.cd * (ctx.cdMult or 1) -- 급소 찌르기 각성 등: 쿨 일부 돌려받기
 	if maxCh > 1 then
 		local live = st.charges[id]
 		local latest = now
@@ -1128,7 +1246,8 @@ function CombatService.start()
 	MonsterService.statusPlayer = CombatService.applyPlayerStatus
 	MonsterService.isHidden = function(player: Player)
 		local st = states[player]
-		return st ~= nil and st.smokedUntil > os.clock()
+		local now = os.clock()
+		return st ~= nil and (st.smokedUntil > now or st.stealthUntil > now)
 	end
 	MonsterService.onDamaged = function(attacker: Player?, rec, amount: number, crit: boolean)
 		if attacker and attacker.Parent then

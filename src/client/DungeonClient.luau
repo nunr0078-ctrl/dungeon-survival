@@ -66,7 +66,11 @@ end
 
 local function canDetect(): boolean
 	local race = Races.list[player:GetAttribute("Race") or ""]
-	return race ~= nil and race.bonus.detect == 1
+	if race ~= nil and race.bonus.detect == 1 then
+		return true
+	end
+	-- 도적 패시브 「도굴꾼의 감」: 덫·숨은 것 감지
+	return string.find(player:GetAttribute("Skills") or "", "R_Grave:", 1, true) ~= nil
 end
 
 local DIR_LABEL = { "북", "북동", "동", "남동", "남", "남서", "서", "북서" }

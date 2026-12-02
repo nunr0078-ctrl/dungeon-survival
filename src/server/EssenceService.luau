@@ -56,6 +56,10 @@ local function dropChance(def, player: Player?): number
 		if (d.rebirth or 0) >= 3 then
 			mult *= 1 + Progression.REBIRTH_BONUS[3].essenceDrop
 		end
+		local grave = d.skills and d.skills.R_Grave -- 도적 패시브 「도굴꾼의 감」: 드롭 랭크당 +3%
+		if grave then
+			mult *= 1 + 0.03 * grave
+		end
 	end
 	return math.min(1, base * mult)
 end
