@@ -20,6 +20,12 @@ local dark: ImageLabel? = nil
 local red: ImageLabel? = nil
 local redBase = 1 -- 체력이 낮을 때 붉은 테두리 기본값(1 = 안 보임)
 local hurtUntil = 0
+local downed = false
+
+-- 쓰러졌을 때: 가장자리가 붉게 천천히 숨쉰다(일어나면 끔)
+function ScreenFx.setDowned(on: boolean)
+	downed = on
+end
 
 -- 순간 흔들림: amount 0~1 (0.1 살짝, 0.3 묵직, 0.6 큰 폭발)
 function ScreenFx.shake(amount: number)
@@ -102,7 +108,9 @@ function ScreenFx.start()
 		-- 체력 낮음(30% 아래): 붉은 테두리가 천천히 숨쉰다
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		local ratio = if hum and hum.MaxHealth > 0 and hum.Health > 0 then hum.Health / hum.MaxHealth else 1
-		if ratio < 0.3 then
+		if downed then
+			redBase = 0.35 + (math.sin(now * 2.5) + 1) / 2 * 0.15
+		elseif ratio < 0.3 then
 			local pulse = (math.sin(now * 4) + 1) / 2
 			redBase = 0.5 + (ratio / 0.3) * 0.3 + pulse * 0.15
 		else

@@ -4,7 +4,8 @@
 --   쓰러짐: 15초 안에 파티원이 일으켜 세우지 않으면 광장 귀환 + 이번 판 파밍물 전부 그 자리에 떨굼(누구나 주움)
 --   「이번 판 파밍물」 = 판 시작 뒤 늘어난 마석 + 새로 주운(흡수 안 한) 정수. 장비·희귀 보물은 5단계·4단계 뒤에 더한다
 -- 클라이언트에는 플레이어 속성으로 알려 준다:
---   RunEndsAt(서버 시각) · RunFloor · RunFloorName · FloorAt(서버 시각) · FloorTarget(초) · DownedUntil(서버 시각)
+--   RunEndsAt(서버 시각) · RunFloor · RunFloorName · FloorAt(서버 시각) · DownedUntil(서버 시각) · ReviveBy(일으키는 사람)·ReviveAt
+--   층별 제한 시간은 없다(원작처럼 원하는 층에서 계속 사냥 가능). 30분 안에 10층까지 깨지게 층 길이로 맞출 뿐
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -172,7 +173,6 @@ function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	player:SetAttribute("RunFloor", floor)
 	player:SetAttribute("RunFloorName", name)
 	player:SetAttribute("FloorAt", now())
-	player:SetAttribute("FloorTarget", Dungeon.FLOOR_TARGET[floor] or 150)
 	Remotes.RunEvent:FireClient(player, { t = "floor", floor = floor, name = name })
 end
 
@@ -197,7 +197,7 @@ function DungeonRun.start(player: Player)
 end
 
 local function clearAttributes(player: Player)
-	for _, k in { "RunEndsAt", "RunFloor", "RunFloorName", "FloorAt", "FloorTarget", "DownedUntil" } do
+	for _, k in { "RunEndsAt", "RunFloor", "RunFloorName", "FloorAt", "DownedUntil", "ReviveBy", "ReviveAt" } do
 		player:SetAttribute(k, nil)
 	end
 end
@@ -253,6 +253,8 @@ local function revive(player: Player, by: Player?)
 	end
 	run.downed = false
 	player:SetAttribute("DownedUntil", nil)
+	player:SetAttribute("ReviveBy", nil)
+	player:SetAttribute("ReviveAt", nil)
 	removeRevivePrompt(player)
 	CombatService.setDowned(player, 0)
 	local _, hum = charParts(player)
@@ -297,6 +299,18 @@ local function down(player: Player): boolean
 		prompt.MaxActivationDistance = 9
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = root
+		prompt.PromptButtonHoldBegan:Connect(function(by)
+			if by ~= player then
+				player:SetAttribute("ReviveBy", by.DisplayName)
+				player:SetAttribute("ReviveAt", now())
+			end
+		end)
+		prompt.PromptButtonHoldEnded:Connect(function(by)
+			if player:GetAttribute("ReviveBy") == by.DisplayName then
+				player:SetAttribute("ReviveBy", nil)
+				player:SetAttribute("ReviveAt", nil)
+			end
+		end)
 		prompt.Triggered:Connect(function(by)
 			if by ~= player and runs[by] and not runs[by].downed then
 				revive(player, by)

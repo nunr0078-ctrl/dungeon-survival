@@ -100,7 +100,7 @@ local function buildEliteBar()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
 	local holder = new("CanvasGroup", {
-		Name = "Holder", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8),
+		Name = "Holder", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 52), -- 던전 진행 표시 띠 아래
 		Size = UDim2.fromOffset(580, 74), BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, Parent = gui,
 	})
 	local name = UIKit.outline(UIKit.text({
