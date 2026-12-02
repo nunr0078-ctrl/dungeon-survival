@@ -648,7 +648,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		local origin = root.Position + Vector3.new(0, 1, 0) + look * 1.5
 		local isMage = jobId == "Mage"
 		launch(origin, aimDir, {
-			speed = Combat.BASIC_PROJECTILE_SPEED, range = job.basic.range, radius = 0.8,
+			speed = Combat.BASIC_PROJECTILE_SPEED, range = job.basic.range * st.stats.rangeMult, radius = 0.8, -- 시각: 사거리
 			homing = isMage, color = job.color,
 			size = if isMage then Vector3.new(1, 1, 1) else Vector3.new(0.25, 0.25, 2.2),
 			shape = if isMage then Enum.PartType.Ball else Enum.PartType.Block,
