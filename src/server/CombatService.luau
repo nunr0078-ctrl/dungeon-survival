@@ -81,6 +81,7 @@ local function getState(player: Player)
 			stealthUntil = 0, stealthAwaken = false, stealthSaved = nil, stealthToken = nil,
 			backCritUntil = 0, qhUntil = 0, poisonMax = 3,
 			stunUntil = 0, -- 기절·경직: 못 움직이고 공격·스킬·구르기 불가
+			downedUntil = 0, -- 쓰러짐(던전 판 안): 못 움직이고 몬스터가 노리지 않음, 피해·회복 없음
 		}
 		states[player] = st
 	end
@@ -242,13 +243,17 @@ local function regenLoop()
 					end
 					hum.WalkSpeed = st.stats.moveSpeed * speedMult
 					local pp = st.pPoison
+					if pp and now < st.downedUntil then
+						st.pPoison = nil
+						pp = nil
+					end
 					if pp then
 						if now >= pp.untilT then
 							st.pPoison = nil
 						elseif now >= st.nextPoisonTick then
 							st.nextPoisonTick = now + 0.5
 							local a = math.max(1, math.floor(pp.dps * 0.5 + 0.5))
-							hum.Health = math.max(0, hum.Health - a)
+							CombatService.loseHp(player, hum, a)
 							st.lastHurt = now
 							local _, _, root = getChar(player)
 							if root then
@@ -257,7 +262,7 @@ local function regenLoop()
 						end
 					end
 					-- 체력 재생: 자연 재생력(전투 중에도) + 전투 밖(6초 안 맞으면) 최대 체력 비율 + 회복 효과(포식 등)
-					if hum.Health < hum.MaxHealth then
+					if hum.Health < hum.MaxHealth and now >= st.downedUntil then
 						local heal = st.stats.regenCombat
 						if now - st.lastHurt > 6 then
 							heal += hum.MaxHealth * st.stats.regenIdle
@@ -475,6 +480,9 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	local st = getState(player)
 	local stats = st.stats
 	local now = os.clock()
+	if now < st.downedUntil then -- 쓰러진 사람은 더 맞지 않는다
+		return
+	end
 	if now < st.iframesUntil or (st.smokedUntil > now and math.random() < 0.4)
 		or (stats and not opts.trap and math.random() < stats.dodgeChance) then -- 유연성·시야: 자동 회피
 		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
@@ -565,7 +573,11 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 		end
 	end
 	local floor = if now < st.unyieldUntil and st.unyieldAwaken then 1 else 0 -- 불굴 각성: 체력이 1 아래로 안 떨어짐
-	hum.Health = math.max(math.min(floor, hum.Health), hum.Health - dmg)
+	if floor > 0 then
+		hum.Health = math.max(math.min(floor, hum.Health), hum.Health - dmg)
+	else
+		CombatService.loseHp(player, hum, dmg)
+	end
 	-- 최후의 저항 각성: 30% 아래로 처음 떨어질 때 15% 회복(60초에 1번)
 	if jp.W_LastStand and jp.W_LastStand >= 5 and ratio >= 0.3 and hum.MaxHealth > 0 and hum.Health / hum.MaxHealth < 0.3
 		and hum.Health > 0 and now >= st.lastStandCd then
@@ -899,6 +911,33 @@ function CombatService.endStealth(player: Player, st)
 	end
 end
 api.stealth = CombatService.stealth
+
+-- 체력을 깎는다. 던전 판 안에서 0이 되면 죽지 않고 쓰러진다(onLethal 이 true 를 돌려주면)
+CombatService.onLethal = nil :: ((Player) -> boolean)?
+function CombatService.loseHp(player: Player, hum: Humanoid, amount: number)
+	local after = hum.Health - amount
+	if after <= 0 and CombatService.onLethal and CombatService.onLethal(player) then
+		hum.Health = 1
+		return
+	end
+	hum.Health = math.max(0, after)
+end
+
+-- 쓰러짐 켜기·끄기 (DungeonRunService 가 부른다)
+function CombatService.setDowned(player: Player, seconds: number)
+	local st = getState(player)
+	local now = os.clock()
+	if seconds > 0 then
+		st.downedUntil = now + seconds
+		st.stunUntil = math.max(st.stunUntil, now + seconds)
+		st.pPoison = nil
+		st.shieldUntil = 0
+	else
+		st.downedUntil = 0
+		st.stunUntil = 0
+		st.iframesUntil = now + 2 -- 일어나자마자 맞지 않게
+	end
+end
 
 -- 회피 쿨타임 초기화
 function CombatService.resetDodge(player: Player, st)
@@ -1299,7 +1338,7 @@ function CombatService.start()
 	MonsterService.isHidden = function(player: Player)
 		local st = states[player]
 		local now = os.clock()
-		return st ~= nil and (st.smokedUntil > now or st.stealthUntil > now)
+		return st ~= nil and (st.smokedUntil > now or st.stealthUntil > now or st.downedUntil > now)
 	end
 	MonsterService.onDamaged = function(attacker: Player?, rec, amount: number, crit: boolean)
 		if attacker and attacker.Parent then

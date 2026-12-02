@@ -11,6 +11,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local MonsterService = require(script.Parent.MonsterService)
 local CaveGenerator = require(script.Parent.CaveGenerator)
+local DungeonRun = require(script.Parent.DungeonRunService)
 
 local Floor1Service = {}
 Floor1Service.cave = nil :: any
@@ -134,7 +135,8 @@ local function plazaSpawnCFrame(): CFrame
 end
 
 local function goSecondFloor(player: Player, portal)
-	-- 2층은 아직 없다: 광장으로 돌려보낸다
+	-- 2층은 아직 없다: 판을 끝내고(손실 없음) 광장으로 돌려보낸다
+	DungeonRun.finish(player, "leave")
 	local char = player.Character
 	if char then
 		char:PivotTo(plazaSpawnCFrame())
@@ -237,6 +239,7 @@ function Floor1Service.enter(player: Player)
 	end
 	local pos, cell = cave:randomStart(avoid)
 	char:PivotTo(CFrame.new(pos))
+	DungeonRun.start(player) -- 30분 판 시작(이미 판 안이면 그대로)
 	notify(player, "1층 수정동굴 · " .. Floor1.DIR_NAME[cell.dir] .. "쪽 구역")
 end
 

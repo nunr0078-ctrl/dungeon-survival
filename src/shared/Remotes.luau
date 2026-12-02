@@ -19,6 +19,8 @@ local NAMES = {
 	"SkillAction", -- 클라이언트 → 서버: 스킬 ("learn", id) / ("rankup", id)
 	"QuestReport", -- 클라이언트 → 서버: 교관에게 퀘스트 보고
 	"CombatEvent", -- 서버 → 클라이언트: 전투 이벤트 (쿨타임·피해 숫자·이펙트·대시 등, 표 하나)
+	"RunEvent", -- 서버 → 클라이언트: 던전 판 ({t="floor"}, {t="down"}, {t="revived"}, {t="end", reason, lostMs, lostEss})
+	"RunAction", -- 클라이언트 → 서버: 던전 판 ("giveup" = 쓰러졌을 때 포기하고 광장으로)
 }
 
 local Remotes = {}

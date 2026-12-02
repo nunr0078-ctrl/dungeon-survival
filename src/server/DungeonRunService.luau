@@ -1,0 +1,375 @@
+-- 던전 한 판(런) (12-02 확정 규칙)
+--   광장에서 1층에 들어가면 시작 → 30분 안에 1→10층. 층은 같은 서버 안 구역(포탈 이동)
+--   끝나는 법: 10층 클리어 / 5층 보스 뒤 귀환 포탈 / 30분 끝 강제 귀환(이번 판 파밍물 50% 손실)
+--   쓰러짐: 15초 안에 파티원이 일으켜 세우지 않으면 광장 귀환 + 이번 판 파밍물 전부 그 자리에 떨굼(누구나 주움)
+--   「이번 판 파밍물」 = 판 시작 뒤 늘어난 마석 + 새로 주운(흡수 안 한) 정수. 장비·희귀 보물은 5단계·4단계 뒤에 더한다
+-- 클라이언트에는 플레이어 속성으로 알려 준다:
+--   RunEndsAt(서버 시각) · RunFloor · RunFloorName · FloorAt(서버 시각) · FloorTarget(초) · DownedUntil(서버 시각)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+
+local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
+local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local PlayerData = require(script.Parent.PlayerData)
+local CombatService = require(script.Parent.CombatService)
+local EssenceService = require(script.Parent.EssenceService)
+
+local DungeonRun = {}
+local runs: { [Player]: any } = {}
+local lootFolder: Folder
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function notify(player: Player, text: string, kind: string?)
+	Remotes.Notify:FireClient(player, text, kind)
+end
+
+local function charParts(player: Player)
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return ch, hum, root
+end
+
+local function plazaCFrame(): CFrame
+	local spawn = Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	if spawn then
+		return spawn.CFrame + Vector3.new(0, 4, 0)
+	end
+	return CFrame.new(0, 6, 0)
+end
+
+function DungeonRun.get(player: Player)
+	return runs[player]
+end
+
+function DungeonRun.inRun(player: Player): boolean
+	return runs[player] ~= nil
+end
+
+---------------------------------------------------------------- 이번 판 파밍물
+-- 판 시작 뒤 늘어난 마석, 판 시작 때 없던(=이번 판에 주운) 흡수 전 정수
+local function lootOf(player: Player, run)
+	local d = PlayerData.get(player)
+	if not d then
+		return 0, {}
+	end
+	local ms = math.max(0, d.manastone - run.startManastone)
+	local ess = {}
+	for _, it in d.essenceInv do
+		if not run.startUids[it.uid] then
+			table.insert(ess, it)
+		end
+	end
+	return ms, ess
+end
+
+-- 바닥에 떨군 마석 더미: 누구나 주울 수 있다
+local function spawnManastonePile(amount: number, pos: Vector3)
+	local pile = Instance.new("Part")
+	pile.Name = "ManastonePile"
+	pile.Shape = Enum.PartType.Ball
+	pile.Size = Vector3.new(1.4, 1.4, 1.4)
+	pile.Material = Enum.Material.Neon
+	pile.Color = Color3.fromRGB(150, 132, 186)
+	pile.Anchored = true
+	pile.CanCollide = false
+	pile.CanQuery = false
+	pile.CanTouch = false
+	pile.CFrame = CFrame.new(pos + Vector3.new(0, 1.2, 0))
+	local light = Instance.new("PointLight")
+	light.Color = pile.Color
+	light.Range = 9
+	light.Brightness = 1.5
+	light.Parent = pile
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "줍기"
+	prompt.ObjectText = "마석 " .. amount .. "개"
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = pile
+	pile.Parent = lootFolder
+	TweenService:Create(pile, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		CFrame = pile.CFrame + Vector3.new(0, 0.5, 0),
+	}):Play()
+	prompt.Triggered:Connect(function(p)
+		if not pile.Parent or pile:GetAttribute("Taken") then
+			return
+		end
+		pile:SetAttribute("Taken", true)
+		PlayerData.update(p, function(d)
+			d.manastone += amount
+		end)
+		notify(p, "마석 +" .. amount, "reward")
+		pile:Destroy()
+	end)
+	task.delay(Dungeon.LOOT_LIFE, function()
+		if pile.Parent then
+			pile:Destroy()
+		end
+	end)
+end
+
+-- 파밍물 잃기. frac = 잃는 비율(1 = 전부). dropAt 이 있으면 그 자리에 떨구고, 없으면 사라진다
+local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
+	local ms, ess = lootOf(player, run)
+	local lostMs = math.floor(ms * frac + 0.5)
+	local lost = {}
+	for _, it in ess do
+		if frac >= 1 or math.random() < frac then
+			table.insert(lost, it)
+		end
+	end
+	if lostMs <= 0 and #lost == 0 then
+		return 0, 0
+	end
+	local lostSet = {}
+	for _, it in lost do
+		lostSet[it.uid] = true
+	end
+	PlayerData.update(player, function(d)
+		d.manastone = math.max(0, d.manastone - lostMs)
+		for i = #d.essenceInv, 1, -1 do
+			if lostSet[d.essenceInv[i].uid] then
+				table.remove(d.essenceInv, i)
+			end
+		end
+	end)
+	if dropAt then
+		local n = 0
+		local function spot(): Vector3
+			n += 1
+			local a = n * 2.4
+			return dropAt + Vector3.new(math.cos(a), 0, math.sin(a)) * (1.5 + n * 0.6)
+		end
+		if lostMs > 0 then
+			spawnManastonePile(lostMs, spot())
+		end
+		for _, it in lost do
+			if Essences.list[it.id] then
+				EssenceService.spawnOrb(it.id, it.color, spot())
+			end
+		end
+	end
+	return lostMs, #lost
+end
+
+---------------------------------------------------------------- 시작·층·끝
+function DungeonRun.setFloor(player: Player, floor: number, region: string?)
+	local run = runs[player]
+	if not run then
+		return
+	end
+	run.floor = floor
+	run.region = region
+	local name = Dungeon.floorName(floor, region)
+	player:SetAttribute("RunFloor", floor)
+	player:SetAttribute("RunFloorName", name)
+	player:SetAttribute("FloorAt", now())
+	player:SetAttribute("FloorTarget", Dungeon.FLOOR_TARGET[floor] or 150)
+	Remotes.RunEvent:FireClient(player, { t = "floor", floor = floor, name = name })
+end
+
+function DungeonRun.start(player: Player)
+	if runs[player] then
+		return runs[player]
+	end
+	local d = PlayerData.get(player)
+	if not d then
+		return nil
+	end
+	local uids = {}
+	for _, it in d.essenceInv do
+		uids[it.uid] = true
+	end
+	local t = now()
+	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = d.manastone, startUids = uids, downed = false }
+	runs[player] = run
+	player:SetAttribute("RunEndsAt", run.endsAt)
+	DungeonRun.setFloor(player, 1, nil)
+	return run
+end
+
+local function clearAttributes(player: Player)
+	for _, k in { "RunEndsAt", "RunFloor", "RunFloorName", "FloorAt", "FloorTarget", "DownedUntil" } do
+		player:SetAttribute(k, nil)
+	end
+end
+
+local function removeRevivePrompt(player: Player)
+	local _, _, root = charParts(player)
+	local p = root and root:FindFirstChild("RevivePrompt")
+	if p then
+		p:Destroy()
+	end
+end
+
+-- reason: "leave"(포탈로 나감, 손실 없음·이동은 부른 쪽) / "clear" / "escape" / "timeout"(50% 사라짐) / "death"(전부 떨굼)
+function DungeonRun.finish(player: Player, reason: string)
+	local run = runs[player]
+	if not run then
+		return
+	end
+	runs[player] = nil
+	local lostMs, lostEss = 0, 0
+	local _, hum, root = charParts(player)
+	if reason == "timeout" then
+		lostMs, lostEss = loseLoot(player, run, Dungeon.TIMEOUT_LOSS, nil)
+	elseif reason == "death" then
+		lostMs, lostEss = loseLoot(player, run, 1, root and root.Position)
+	end
+	if run.downed then
+		CombatService.setDowned(player, 0)
+		removeRevivePrompt(player)
+		if hum then
+			hum.Sit = false
+			hum.JumpPower = run.jumpPower or hum.JumpPower
+		end
+	end
+	clearAttributes(player)
+	if reason ~= "leave" then
+		local ch = player.Character
+		if ch then
+			ch:PivotTo(plazaCFrame())
+		end
+		if hum and hum.Health > 0 then
+			hum.Health = hum.MaxHealth
+		end
+	end
+	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss })
+end
+
+---------------------------------------------------------------- 쓰러짐·일으켜 세우기
+local function revive(player: Player, by: Player?)
+	local run = runs[player]
+	if not run or not run.downed then
+		return
+	end
+	run.downed = false
+	player:SetAttribute("DownedUntil", nil)
+	removeRevivePrompt(player)
+	CombatService.setDowned(player, 0)
+	local _, hum = charParts(player)
+	if hum then
+		hum.Sit = false
+		hum.JumpPower = run.jumpPower or hum.JumpPower
+		hum.Health = math.max(hum.Health, hum.MaxHealth * Dungeon.REVIVE_HP)
+	end
+	Remotes.RunEvent:FireClient(player, { t = "revived", by = by and by.DisplayName })
+	if by then
+		notify(by, player.DisplayName .. "을(를) 일으켜 세웠다", "reward")
+	end
+end
+DungeonRun.revive = revive
+
+local function down(player: Player): boolean
+	local run = runs[player]
+	if not run then
+		return false -- 던전 판 밖(광장 등)은 원래대로 죽는다
+	end
+	if run.downed then
+		return true
+	end
+	run.downed = true
+	local token = {}
+	run.downToken = token
+	CombatService.setDowned(player, Dungeon.DOWNED_TIME)
+	player:SetAttribute("DownedUntil", now() + Dungeon.DOWNED_TIME)
+	local _, hum, root = charParts(player)
+	if hum then
+		run.jumpPower = hum.JumpPower
+		hum.UseJumpPower = true
+		hum.JumpPower = 0 -- 뛰어서 일어나지 못하게
+		hum.Sit = true
+	end
+	if root then -- 파티원이 다가와 누르고 있으면 일으켜 세운다(내 화면에선 클라이언트가 숨김)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "RevivePrompt"
+		prompt.ActionText = "일으켜 세우기"
+		prompt.ObjectText = player.DisplayName
+		prompt.HoldDuration = Dungeon.REVIVE_HOLD
+		prompt.MaxActivationDistance = 9
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = root
+		prompt.Triggered:Connect(function(by)
+			if by ~= player and runs[by] and not runs[by].downed then
+				revive(player, by)
+			end
+		end)
+	end
+	Remotes.RunEvent:FireClient(player, { t = "down", seconds = Dungeon.DOWNED_TIME })
+	task.delay(Dungeon.DOWNED_TIME, function()
+		local r = runs[player]
+		if r and r.downed and r.downToken == token then
+			DungeonRun.finish(player, "death")
+		end
+	end)
+	return true
+end
+DungeonRun.down = down
+
+---------------------------------------------------------------- 시작
+function DungeonRun.init()
+	lootFolder = Instance.new("Folder")
+	lootFolder.Name = "DroppedLoot"
+	lootFolder.Parent = Workspace
+
+	CombatService.onLethal = down
+
+	Remotes.RunAction.OnServerEvent:Connect(function(player: Player, action: any)
+		if action == "giveup" then
+			local run = runs[player]
+			if run and run.downed then
+				DungeonRun.finish(player, "death")
+			end
+		end
+	end)
+
+	Players.PlayerRemoving:Connect(function(player)
+		runs[player] = nil
+	end)
+	-- 쓰러짐을 거치지 않고 죽어 버린 경우(떨어짐 등): 쓰러진 것과 같게 처리
+	local function hookChar(player: Player, ch: Model)
+		local hum = ch:WaitForChild("Humanoid", 10) :: Humanoid?
+		if hum then
+			hum.Died:Connect(function()
+				if runs[player] then
+					DungeonRun.finish(player, "death")
+				end
+			end)
+		end
+	end
+	local function hookPlayer(player: Player)
+		if player.Character then
+			task.spawn(hookChar, player, player.Character)
+		end
+		player.CharacterAdded:Connect(function(ch)
+			hookChar(player, ch)
+		end)
+	end
+	for _, p in Players:GetPlayers() do
+		hookPlayer(p)
+	end
+	Players.PlayerAdded:Connect(hookPlayer)
+
+	-- 30분이 끝나면 강제 귀환
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local t = now()
+			for player, run in runs do
+				if t >= run.endsAt then
+					DungeonRun.finish(player, "timeout")
+				end
+			end
+		end
+	end)
+end
+
+return DungeonRun

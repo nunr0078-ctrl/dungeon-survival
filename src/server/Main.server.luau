@@ -20,6 +20,7 @@ local StatService = require(script.Parent.StatService)
 local SkillService = require(script.Parent.SkillService)
 local TrainingService = require(script.Parent.TrainingService)
 local QuestService = require(script.Parent.QuestService)
+local DungeonRun = require(script.Parent.DungeonRunService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -33,6 +34,7 @@ StatService.start() -- 스탯창 계산 결과
 SkillService.start() -- 스킬 배우기·랭크 올리기
 TrainingService.start(MonsterService) -- 광장 훈련장 허수아비
 CombatService.start()
+DungeonRun.init() -- 던전 한 판: 30분·층·쓰러짐·파밍물
 Floor1Service.damagePlayer = CombatService.damagePlayer
 Floor1Service.statusPlayer = CombatService.applyPlayerStatus
 DevCommands.start()

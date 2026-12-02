@@ -17,6 +17,7 @@
 --   /exp 양          경험치 주기(레벨 업 로그·정수 칸 확인)
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
 --   /elite [몬스터id]  앞에 정예 하나 소환(기본 Ghoul) · /elitechance 0~1  무리 정예 확률 바꾸기
+--   /runtime 초   지금 판 남은 시간을 이만큼으로(30분 강제 귀환 확인) · /down  쓰러지기(쓰러짐 확인)
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -34,6 +35,7 @@ local Floor1Service = require(script.Parent.Floor1Service)
 local EssenceService = require(script.Parent.EssenceService)
 local AchievementService = require(script.Parent.AchievementService)
 local TrainingService = require(script.Parent.TrainingService)
+local DungeonRun = require(script.Parent.DungeonRunService)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 
@@ -150,6 +152,19 @@ local function handle(player: Player, message: string)
 		end)
 		for i = 1, math.min(tonumber(rest) or 1, #list) do
 			MonsterService.damage(list[i].rec, list[i].rec.hp + 1, player, false)
+		end
+	elseif cmd == "runtime" then
+		local run = DungeonRun.get(player)
+		if run then
+			run.endsAt = Workspace:GetServerTimeNow() + (tonumber(rest) or 10)
+			player:SetAttribute("RunEndsAt", run.endsAt)
+		else
+			say(player, "던전 판 밖", "warn")
+		end
+	elseif cmd == "down" then
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum and not DungeonRun.down(player) then
+			say(player, "던전 판 밖", "warn")
 		end
 	elseif cmd == "elite" then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
