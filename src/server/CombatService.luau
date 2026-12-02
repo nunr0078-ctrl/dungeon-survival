@@ -75,6 +75,8 @@ local function getState(player: Player)
 			-- 마법사: 보호막, 공짜 시전(마력 과부하·영혼 순환 각성), 점멸 충전
 			shield = 0, shieldUntil = 0, shieldAwaken = false, shieldPart = nil, castCount = 0, freeCast = false, freeUntil = 0, soulCycleCd = 0,
 			charges = {},
+			-- 궁수: 이동속도 버프(후방 도약), 다음 공격 치명타(사냥꾼의 발걸음 각성), 덫
+			speedBuffUntil = 0, speedBuff = 0, nextCrit = false, traps = {},
 		}
 		states[player] = st
 	end
@@ -116,6 +118,18 @@ local function refreshStats(player: Player, fillUp: boolean?)
 		end
 	end
 	st.jobPassives = jp
+	-- 수치를 바꾸는 직업 패시브
+	local s = st.stats
+	if jp.A_HawkEye then -- 매의 눈: 사거리 +4%·치명타 +2%(랭크당), 각성 치명타 피해 +30%
+		s.rangeMult *= 1 + 0.04 * jp.A_HawkEye
+		s.crit = math.min(0.9, s.crit + 0.02 * jp.A_HawkEye)
+		if jp.A_HawkEye >= 5 then
+			s.critDmg += 0.3
+		end
+	end
+	if jp.A_Stride then -- 사냥꾼의 발걸음: 이동속도 랭크당 +2%
+		s.moveSpeed *= 1 + 0.02 * jp.A_Stride
+	end
 
 	local mode = modeCfg()
 	local staminaMax = if mode.stamina > 0 then st.stats.staminaMax else 0
@@ -208,6 +222,9 @@ local function regenLoop()
 						end
 					end
 					-- 몬스터가 건 상태 이상: 묶임·둔화·중독
+					if now < st.speedBuffUntil then
+						speedMult *= 1 + st.speedBuff
+					end
 					if now < st.rootUntil then
 						speedMult = 0
 					elseif now < st.slowUntil then
@@ -351,8 +368,28 @@ end
 local function hitMonster(player: Player, st, rec, mult: number, opts)
 	opts = opts or {}
 	local stats = st.stats
+	local now = os.clock()
+	local jp = st.jobPassives
 	local crit = opts.crit or math.random() < stats.crit
+	if st.nextCrit then -- 사냥꾼의 발걸음 각성: 회피 직후 다음 공격 치명타
+		crit = true
+		st.nextCrit = false
+	end
 	local amount = stats.atk * mult * (opts.rankMult or 1) * (0.95 + math.random() * 0.1) * attackMult(player, st, opts)
+	local mark = rec.status.mark
+	if mark and mark.untilT > now then -- 표식 사격: 누가 때려도 +15%
+		amount *= 1.15
+	end
+	if jp.A_Sniper then -- 원거리 저격: 20m 넘게 떨어진 적 +4%/랭크, 각성 30m 넘으면 +10%
+		local _, _, root = getChar(player)
+		local d = if root then flatDist(root.Position, rec.root.Position) else 0
+		if d > 20 then
+			amount *= 1 + 0.04 * jp.A_Sniper
+			if jp.A_Sniper >= 5 and d > 30 then
+				amount *= 1.1
+			end
+		end
+	end
 	if crit then
 		amount *= stats.critDmg
 	end
@@ -674,6 +711,15 @@ api.heal = CombatService.heal
 
 -- 처치했을 때(직업 패시브 각성 등)
 function CombatService.onKill(player: Player, st, rec)
+	local mk = rec.status.mark
+	if mk and mk.awaken and mk.untilT > os.clock() and mk.owner then -- 표식 사격 각성: 표식 대상이 죽으면 쿨 초기화
+		local ost = states[mk.owner]
+		if ost then
+			ost.cds.A_Mark = 0
+			toPlayer(mk.owner, { t = "cd", id = "A_Mark", dur = 0 })
+			toPlayer(mk.owner, { t = "note", text = "표식 대상 처치 · 쿨타임 초기화" })
+		end
+	end
 	if st.jobPassives.M_SoulCycle and st.stats then -- 영혼 순환: 처치 시 영혼력 2%
 		st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulMax * 0.02)
 		syncResources(player, st)
@@ -703,6 +749,15 @@ api.knockback = function(rec, dir: Vector3, dist: number, duration: number)
 	MonsterService.knockback(rec, dir, dist, duration)
 end
 api.state = getState
+
+-- 이동속도 버프(후방 도약 등)
+function api.speedBuff(player: Player, amount: number, duration: number)
+	local st = states[player]
+	if st then
+		st.speedBuffUntil = os.clock() + duration
+		st.speedBuff = amount
+	end
+end
 api.toPlayer = toPlayer
 
 -- 지속 회복(초당 perSec, 수복력 적용)
@@ -840,6 +895,9 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	end
 	st.nextDodge = now + mode.dodgeCd
 	st.iframesUntil = now + st.stats.iframes -- 인지력: 무적 시간
+	if (st.jobPassives.A_Stride or 0) >= 5 then
+		st.nextCrit = true
+	end
 	local d = if dir then flat(dir) else flat(-root.CFrame.LookVector)
 	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.25 }) -- 유연성: 구르기 거리
 	toPlayer(player, { t = "cd", id = "DODGE", dur = mode.dodgeCd })

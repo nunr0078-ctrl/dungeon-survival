@@ -86,7 +86,7 @@ Jobs.list = {
 				desc = "직선으로 꿰뚫는 화살 220%", awaken = "관통한 적마다 피해 +10%" },
 			{ id = "A_Rain", name = "화살비", kind = "active", cd = 14, cost = 25, dmg = 0.9,
 				desc = "지정 위치 반경 6m, 3초간 초당 90%", awaken = "범위 안 적 둔화 30%" },
-			{ id = "A_Leap", name = "후방 도약", kind = "active", cd = 9, cost = 10, dmg = 1.5,
+			{ id = "A_Leap", name = "후방 도약", kind = "active", cd = 9, cost = 10, dmg = 1.5, awakenCharges = 2,
 				desc = "뒤로 8m 뛰며 화살 150%, 착지 후 이동속도 +30%", awaken = "2회 충전" },
 			{ id = "A_Frost", name = "빙결 화살", kind = "active", cd = 8, cost = 15, dmg = 1.4,
 				desc = "단일 140% + 3초 둔화 40%", awaken = "둔화 대신 1.5초 빙결" },

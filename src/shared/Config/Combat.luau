@@ -50,7 +50,8 @@ Combat.IMPLEMENTED_SKILLS = {
 	W_Quake = true, W_Rally = true, W_Unyield = true,
 	M_Fireball = true, M_FrostRing = true, M_Blink = true, M_FireWall = true, M_Chain = true, M_Gravity = true,
 	M_Shield = true, M_Beam = true, M_Meteor = true,
-	A_Pierce = true, A_Rain = true, A_Leap = true,
+	A_Pierce = true, A_Rain = true, A_Leap = true, A_Frost = true, A_Trap = true, A_Scatter = true,
+	A_Mark = true, A_Hawk = true, A_Storm = true,
 	R_Shadow = true, R_Poison = true, R_Smoke = true,
 }
 

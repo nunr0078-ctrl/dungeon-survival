@@ -485,52 +485,292 @@ return function(api)
 	end
 
 	---------------------------------------------------------------- 궁수
-	S.A_Pierce = function(ctx) -- 관통 화살: 직선으로 꿰뚫는 화살 220%
-		api.launch(ctx.root.Position + Vector3.new(0, 1, 0), ctx.aim, {
-			speed = 140, range = 40, radius = 1.2, pierce = true,
-			size = Vector3.new(0.35, 0.35, 5), shape = Enum.PartType.Block,
-			color = Color3.fromRGB(150, 255, 150),
+	local ARROW = Color3.fromRGB(150, 255, 150)
+	local ICE = Color3.fromRGB(150, 220, 255)
+
+	local function arrow(ctx, from: Vector3, dir: Vector3, range: number, opts)
+		opts = opts or {}
+		api.launch(from, dir, {
+			speed = opts.speed or 130, range = range * (ctx.stats.rangeMult or 1), radius = opts.radius or 1.2,
+			pierce = opts.pierce, homing = opts.homing,
+			size = opts.size or Vector3.new(0.3, 0.3, 3), shape = Enum.PartType.Block,
+			color = opts.color or ARROW,
+			onHit = opts.onHit,
+		})
+	end
+
+	-- 방향 dir 을 y축으로 deg 만큼 돌린 것
+	local function turn(dir: Vector3, deg: number): Vector3
+		return (CFrame.Angles(0, math.rad(deg), 0) * CFrame.lookAt(Vector3.zero, dir)).LookVector
+	end
+
+	S.A_Pierce = function(ctx) -- 관통 화살: 직선으로 꿰뚫는 화살 220% / 각성: 관통한 적마다 피해 +10%
+		local n = 0
+		arrow(ctx, ctx.root.Position + Vector3.new(0, 1, 0), ctx.aim, 40, {
+			speed = 140, pierce = true, size = Vector3.new(0.35, 0.35, 5),
 			onHit = function(rec)
-				api.hit(ctx, rec, 2.2)
+				n += 1
+				api.hit(ctx, rec, 2.2 * (if awakened(ctx) then 1 + 0.1 * (n - 1) else 1))
 			end,
 		})
 	end
 
-	S.A_Rain = function(ctx) -- 화살비: 지정 위치 반경 6m, 3초간 초당 90%
-		local root = ctx.root
-		local pt = ctx.point or (root.Position + api.flat(root.CFrame.LookVector) * 20)
-		local off = pt - root.Position
-		if off.Magnitude > 40 then
-			pt = root.Position + off.Unit * 40
-		end
+	S.A_Rain = function(ctx) -- 화살비: 지정 위치 반경 6m, 3초간 초당 90% / 각성: 범위 안 적 둔화 30%
+		local pt = groundPoint(ctx, 40 * (ctx.stats.rangeMult or 1))
+		api.fx({ t = "zone", pos = pt, r = 6, color = ARROW, hold = 2.8, dur = 0.3 })
 		task.spawn(function()
 			for _ = 1, 3 do
-				api.fx({ t = "disc", pos = pt, r = 6, color = Color3.fromRGB(120, 230, 120), dur = 0.9 })
+				api.fx({ t = "disc", pos = pt, r = 6, color = ARROW, dur = 0.9 })
 				for _, rec in api.inRadius(pt, 6) do
 					api.hit(ctx, rec, 0.9)
+					if awakened(ctx) then
+						api.applySlow(rec, 0.7, 1.1)
+					end
 				end
 				task.wait(1)
 			end
 		end)
 	end
 
-	S.A_Leap = function(ctx) -- 후방 도약: 뒤로 8m 뛰며 화살 150%, 착지 후 이동속도 +30%
-		local look = api.flat(ctx.root.CFrame.LookVector)
-		api.dash(ctx, -look, 8, 0.3, nil)
-		local aim = ctx.aim
+	S.A_Leap = function(ctx) -- 후방 도약: 뒤로 8m 뛰며 화살 150%, 착지 후 이동속도 +30% / 각성: 2회 충전
+		local aim = aimDir(ctx)
+		api.dash(ctx, -aim, 8, 0.3, nil)
 		task.delay(0.12, function()
 			local _, _, root = api.getChar(ctx.player)
 			if not root then
 				return
 			end
-			api.launch(root.Position + Vector3.new(0, 1, 0), aim, {
-				speed = 130, range = 40, radius = 1.2,
-				size = Vector3.new(0.3, 0.3, 3), shape = Enum.PartType.Block,
-				color = Color3.fromRGB(150, 255, 150),
+			arrow(ctx, root.Position + Vector3.new(0, 1, 0), ctx.aim, 40, {
 				onHit = function(rec)
 					api.hit(ctx, rec, 1.5)
 				end,
 			})
+		end)
+		task.delay(0.3, function()
+			api.speedBuff(ctx.player, 0.3, 2)
+		end)
+	end
+
+	S.A_Frost = function(ctx) -- 빙결 화살: 단일 140% + 3초 둔화 40% / 각성: 1.5초 빙결
+		arrow(ctx, ctx.root.Position + Vector3.new(0, 1, 0), ctx.aim, 40, {
+			color = ICE, size = Vector3.new(0.45, 0.45, 3.4), homing = true,
+			onHit = function(rec)
+				api.hit(ctx, rec, 1.4, { element = "frost" })
+				if awakened(ctx) then
+					api.applyStun(rec, 1.5)
+					api.fx({ t = "burst", pos = rec.root.Position, r = 2.2 * rec.def.scale, color = ICE, dur = 1.5 })
+				else
+					api.applySlow(rec, 0.6, 3)
+				end
+			end,
+		})
+	end
+
+	S.A_Trap = function(ctx) -- 덫 설치: 밟은 적 2초 속박 + 120%, 최대 2개 / 각성: 최대 3개, 터질 때 반경 3m
+		local st = ctx.st
+		local maxN = if awakened(ctx) then 3 else 2
+		local aw = awakened(ctx)
+		groundParams.FilterDescendantsInstances = { ctx.char, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
+		local down = Workspace:Raycast(ctx.root.Position, Vector3.new(0, -12, 0), groundParams)
+		local gy = if down then down.Position.Y else ctx.root.Position.Y - 3
+		local pos = Vector3.new(ctx.root.Position.X, gy, ctx.root.Position.Z)
+		-- 오래된 덫부터 치운다
+		while #st.traps >= maxN do
+			local old = table.remove(st.traps, 1)
+			if old.part then
+				old.part:Destroy()
+			end
+			old.done = true
+		end
+		local part = Instance.new("Part")
+		part.Name = "HunterTrap"
+		part.Shape = Enum.PartType.Cylinder
+		part.Size = Vector3.new(0.25, 3, 3)
+		part.Material = Enum.Material.Neon
+		part.Color = Color3.fromRGB(110, 190, 90)
+		part.Transparency = 0.35
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CFrame = CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		part.Parent = Workspace:FindFirstChild("CombatFX") or Workspace
+		local trap = { part = part, done = false }
+		table.insert(st.traps, trap)
+		local center = pos + Vector3.new(0, 3, 0) -- 몸통 높이
+		task.spawn(function()
+			local t0 = os.clock()
+			while not trap.done and os.clock() - t0 < 30 do
+				local victims = api.inRadius(center, 1.6)
+				if #victims > 0 then
+					trap.done = true
+					if aw then
+						victims = api.inRadius(center, 3)
+						api.fx({ t = "disc", pos = center, r = 3, color = Color3.fromRGB(110, 190, 90), dur = 0.4 })
+					end
+					for _, rec in victims do
+						api.applyRoot(rec, 2)
+						api.hit(ctx, rec, 1.2)
+					end
+					api.fx({ t = "burst", pos = center, r = 1.8, color = Color3.fromRGB(200, 230, 120), dur = 0.35 })
+					break
+				end
+				task.wait(0.1)
+			end
+			trap.done = true
+			local i = table.find(st.traps, trap)
+			if i then
+				table.remove(st.traps, i)
+			end
+			part:Destroy()
+		end)
+	end
+
+	S.A_Scatter = function(ctx) -- 산탄 사격: 전방 부채꼴 5발 각 80%, 5m 안 적 넉백 / 각성: 7발
+		local dir = aimDir(ctx)
+		local n = if awakened(ctx) then 7 else 5
+		local from = ctx.root.Position + Vector3.new(0, 1, 0)
+		for i = 1, n do
+			local deg = -25 + 50 * (i - 1) / (n - 1)
+			arrow(ctx, from, turn(dir, deg), 25, {
+				speed = 120, size = Vector3.new(0.25, 0.25, 2.4),
+				onHit = function(rec)
+					api.hit(ctx, rec, 0.8)
+				end,
+			})
+		end
+		for _, rec in api.inCone(ctx.root.Position, dir, 5, 60) do
+			api.knockback(rec, rec.root.Position - ctx.root.Position, 6, 0.25)
+		end
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = dir, big = true, color = ARROW, range = 5 })
+	end
+
+	S.A_Mark = function(ctx) -- 표식 사격: 8초 표식(파티 전체 피해 +15%, 은신 드러냄) / 각성: 표식 대상 처치 시 쿨 초기화
+		local range = 40 * (ctx.stats.rangeMult or 1)
+		local target = pickTarget(ctx.root.Position, aimDir(ctx), range, 25)
+		if not target then
+			api.toPlayer(ctx.player, { t = "note", text = "대상 없음" })
+			return false
+		end
+		api.fx({ t = "beam", a = ctx.root.Position + Vector3.new(0, 1, 0), b = target.root.Position, w = 0.25, h = 0.25, color = Color3.fromRGB(255, 90, 90), hold = 0, dur = 0.25 })
+		local old = target.status.mark
+		if old and old.part then
+			old.part:Destroy()
+		end
+		local tag = Instance.new("Part")
+		tag.Name = "HuntMark"
+		tag.Size = Vector3.new(0.9, 0.9, 0.9)
+		tag.Material = Enum.Material.Neon
+		tag.Color = Color3.fromRGB(255, 70, 70)
+		tag.CanCollide = false
+		tag.CanQuery = false
+		tag.CanTouch = false
+		tag.Massless = true
+		tag.CFrame = target.root.CFrame * CFrame.new(0, 3.6 * target.def.scale, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45))
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = target.root
+		weld.Part1 = tag
+		weld.Parent = tag
+		tag.Parent = target.model
+		local mark = { untilT = os.clock() + 8, owner = ctx.player, awaken = awakened(ctx), part = tag }
+		target.status.mark = mark
+		task.delay(8, function()
+			if target.status.mark == mark then
+				target.status.mark = nil
+			end
+			tag:Destroy()
+		end)
+	end
+
+	S.A_Hawk = function(ctx) -- 사냥매: 10초간 대상을 쫓으며 초당 50% / 각성: 매 2마리
+		local range = 40 * (ctx.stats.rangeMult or 1)
+		local first = pickTarget(ctx.root.Position, aimDir(ctx), range, 30)
+		if not first then
+			api.toPlayer(ctx.player, { t = "note", text = "대상 없음" })
+			return false
+		end
+		local count = if awakened(ctx) then 2 else 1
+		local function nearestTo(pos: Vector3, skip)
+			local best, bestD = nil, math.huge
+			for _, rec in api.inRadius(pos, 30) do
+				if rec ~= skip then
+					local d = (rec.root.Position - pos).Magnitude
+					if d < bestD then
+						best, bestD = rec, d
+					end
+				end
+			end
+			return best
+		end
+		for k = 1, count do
+			local target = if k == 1 then first else (nearestTo(first.root.Position, first) or first)
+			local bird = Instance.new("Part")
+			bird.Name = "Hawk"
+			bird.Size = Vector3.new(2.4, 0.25, 0.9)
+			bird.Material = Enum.Material.SmoothPlastic
+			bird.Color = Color3.fromRGB(140, 95, 55)
+			bird.Anchored = true
+			bird.CanCollide = false
+			bird.CanQuery = false
+			bird.CanTouch = false
+			local pos = ctx.root.Position + Vector3.new(0, 4, 0)
+			bird.CFrame = CFrame.new(pos)
+			bird.Parent = Workspace:FindFirstChild("CombatFX") or Workspace
+			task.spawn(function()
+				local t0, nextHit, ang = os.clock(), os.clock() + 0.6, k * math.pi
+				while os.clock() - t0 < 10 do
+					local dt = task.wait(0.05)
+					if not target or target.dead then
+						local _, _, root = api.getChar(ctx.player)
+						target = if root then nearestTo(root.Position, nil) else nil
+						if not target then
+							break
+						end
+					end
+					ang += dt * 4
+					local goal = target.root.Position + Vector3.new(math.cos(ang) * 3, 3 + math.sin(ang * 2) * 0.6, math.sin(ang) * 3)
+					local step = goal - pos
+					local maxStep = 60 * dt
+					if step.Magnitude > maxStep then
+						step = step.Unit * maxStep
+					end
+					local newPos = pos + step
+					if (newPos - pos).Magnitude > 0.01 then
+						bird.CFrame = CFrame.lookAt(newPos, newPos + (newPos - pos)) * CFrame.Angles(0, math.pi / 2, 0)
+					end
+					pos = newPos
+					if os.clock() >= nextHit and (pos - target.root.Position).Magnitude < 6 then
+						nextHit = os.clock() + 1
+						api.hit(ctx, target, 0.5)
+						api.fx({ t = "slash", pos = target.root.Position, dir = api.flat(target.root.Position - pos), color = Color3.fromRGB(230, 200, 150), range = 3 })
+					end
+				end
+				bird:Destroy()
+			end)
+		end
+	end
+
+	S.A_Storm = function(ctx) -- 폭풍 연사: 3초간 15발(각 60%), 걸으며 사격 / 각성: 20발
+		local n = if awakened(ctx) then 20 else 15
+		local base = aimDir(ctx)
+		local range = 35
+		task.spawn(function()
+			for _ = 1, n do
+				local _, _, root = api.getChar(ctx.player)
+				if not root then
+					break
+				end
+				local look = api.flat(root.CFrame.LookVector)
+				local target = pickTarget(root.Position, look, range * (ctx.stats.rangeMult or 1), 60)
+				local dir = if target then (target.root.Position - root.Position).Unit else turn(base, math.random(-6, 6))
+				arrow(ctx, root.Position + Vector3.new(0, 1, 0), dir, range, {
+					speed = 150, size = Vector3.new(0.25, 0.25, 2.6),
+					onHit = function(rec)
+						api.hit(ctx, rec, 0.6)
+					end,
+				})
+				task.wait(3 / n)
+			end
 		end)
 	end
 
