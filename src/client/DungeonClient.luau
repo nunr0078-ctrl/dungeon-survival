@@ -42,6 +42,16 @@ local function enterDungeon(z: string)
 	inside = true
 	zone = z
 	ScreenFx.setDungeon(true)
+	-- 들어서자마자 카메라를 캐릭터가 보는 쪽(갈 방향) 뒤로 돌린다. 예전 카메라 방향이 남아 있으면
+	-- 도착 지점의 돌아가는 포탈 구슬을 정면으로 비추거나 그 안에 들어가 화면이 하얗게 된다
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		if look.Magnitude > 0.1 then
+			look = look.Unit
+			Workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position - look * 13 + Vector3.new(0, 6, 0), root.Position + Vector3.new(0, 1.5, 0))
+		end
+	end
 	saved = {}
 	local lighting = if z == "F1" then DUNGEON_LIGHTING else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do

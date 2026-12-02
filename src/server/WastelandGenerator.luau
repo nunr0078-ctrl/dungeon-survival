@@ -266,7 +266,7 @@ function WastelandGenerator.generate(dir: string, seed: number)
 		dir = dir,
 		folder = folder,
 		arrival = arrival,
-		start = CFrame.lookAt(arrival + Vector3.new(0, 3.5, -8), arrival + Vector3.new(0, 3.5, -20)),
+		start = CFrame.lookAt(arrival + Vector3.new(0, 3.5, 9), arrival + Vector3.new(0, 3.5, -20)), -- 포탈 뒤에서 북쪽을 본다(포탈이 화면을 가리지 않게)
 		steles = steles,
 		real = 1,
 		spots = spots,

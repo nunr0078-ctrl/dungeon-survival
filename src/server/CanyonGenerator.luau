@@ -416,7 +416,7 @@ function CanyonGenerator.generate(dir: string, seed: number)
 		dir = dir,
 		folder = folder,
 		arrival = g,
-		start = CFrame.lookAt(g + Vector3.new(6, 3.5, 0), east + Vector3.new(0, 3.5, 0)),
+		start = CFrame.lookAt(g + Vector3.new(-6, 3.5, 0), east + Vector3.new(0, 3.5, 0)), -- 포탈 뒤에서 동쪽을 본다(포탈이 화면을 가리지 않게)
 		steles = steles,
 		real = 1,
 		dens = dens,

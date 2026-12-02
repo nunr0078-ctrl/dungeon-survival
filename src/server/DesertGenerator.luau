@@ -274,7 +274,8 @@ function DesertGenerator.generate(dir: string, seed: number)
 		dir = dir,
 		folder = folder,
 		arrival = arrivalG,
-		start = CFrame.lookAt(arrivalG + Vector3.new(-8, 3.5, 0), arrivalG + Vector3.new(-20, 3.5, 0)),
+		-- 돌아가는 포탈이 화면을 가리지 않게 포탈 뒤(동쪽)에 서서 포탈 너머(서쪽)를 본다
+		start = CFrame.lookAt(arrivalG + Vector3.new(9, 3.5, 0), arrivalG + Vector3.new(-20, 3.5, 0)),
 		steles = steles,
 		real = 1,
 		spots = spots,

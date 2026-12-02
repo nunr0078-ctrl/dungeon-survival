@@ -129,14 +129,22 @@ function RunClient.start()
 	end)
 
 	---------------------------------------------------------------- 층 이름 연출
+	-- 잠깐 떴다 사라지는 연출이라 크게(12-03 요청: 70 → 108). 좁은 화면에서는 UIScale 로 줄인다
 	local title = new("CanvasGroup", {
-		Name = "FloorTitle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(760, 170),
+		Name = "FloorTitle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(1160, 260),
 		BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, Parent = gui,
 	})
-	local tSub = text({ Size = UDim2.new(1, 0, 0, 26), TextSize = 21, TextColor3 = C.DIM, Text = "", Parent = title })
-	local tLine1 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 36), Size = UDim2.fromOffset(500, 2), BorderSizePixel = 0, Parent = title })
-	local tName = text({ Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 0, 74), TextSize = 70, Text = "", Parent = title })
-	local tLine2 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(500, 2), BorderSizePixel = 0, Parent = title })
+	local titleFit = new("UIScale", { Parent = title })
+	local function fitTitle()
+		local vw = Workspace.CurrentCamera.ViewportSize.X
+		titleFit.Scale = math.clamp(vw / 1240, 0.45, 1)
+	end
+	fitTitle()
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitTitle)
+	local tSub = text({ Size = UDim2.new(1, 0, 0, 38), TextSize = 32, TextColor3 = C.DIM, Text = "", Parent = title })
+	local tLine1 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 54), Size = UDim2.fromOffset(780, 3), BorderSizePixel = 0, Parent = title })
+	local tName = text({ Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 0, 114), TextSize = 108, Text = "", Parent = title })
+	local tLine2 = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 194), Size = UDim2.fromOffset(780, 3), BorderSizePixel = 0, Parent = title })
 	local shine, shineGrad = addShine(tName)
 	local titleToken = 0
 
