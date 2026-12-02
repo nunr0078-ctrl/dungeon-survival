@@ -300,14 +300,14 @@ function HUD.start(camera)
 			notify(item.name .. " · 준비 중")
 		end
 	end
-	-- 칸끼리 간격을 두고 상태 칸(왼쪽)과 재화 칸(오른쪽) 사이에 같은 높이로 한 줄. 단축키는 표시 없이 키만 동작
-	local MENU_GAP, MENU_H, MENU_TOP = 10, 40, 62
-	local LEFT_EDGE, RIGHT_EDGE = 18 + 300 + 16, 18 + 170 + 16 -- 상태 칸 오른쪽 끝, 재화 칸 왼쪽 끝 (여백 포함)
-	local menuRow = new("Frame", { Name = "MenuBar", Position = UDim2.fromOffset(LEFT_EDGE, MENU_TOP), Size = UDim2.fromOffset(100, MENU_H), BackgroundTransparency = 1, Parent = gui })
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, MENU_GAP), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = menuRow })
+	-- 메뉴는 화면 한쪽에 세로로: 칸마다 간격을 둔 작은 돌판. 단축키는 표시 없이 키만 동작
+	local MENU_SIDE = "right" -- "right": 재화 칸 아래 / "left": 상태 칸 아래
+	local MENU_W, MENU_H, MENU_GAP = 100, 40, 10
+	local menuRow = new("Frame", { Name = "MenuBar", Size = UDim2.fromOffset(MENU_W, 100), BackgroundTransparency = 1, Parent = gui })
+	local menuList = new("UIListLayout", { Padding = UDim.new(0, MENU_GAP), Parent = menuRow })
 	local menuCells = {}
 	for i, item in menuItems do
-		local cell = UIKit.panel({ small = true, Size = UDim2.fromOffset(100, MENU_H), LayoutOrder = i, Parent = menuRow })
+		local cell = UIKit.panel({ small = true, Size = UDim2.fromOffset(MENU_W, MENU_H), LayoutOrder = i, Parent = menuRow })
 		local nameLbl = UIKit.text({ Size = UDim2.fromScale(1, 1), Text = item.name, TextSize = 18, Parent = cell })
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 		hit.Activated:Connect(function()
@@ -315,25 +315,21 @@ function HUD.start(camera)
 		end)
 		menuCells[i] = { cell = cell, name = nameLbl }
 	end
-	-- 화면 폭에 맞춰 칸 너비 조절(최대 100). 너무 좁으면(폰) 상태 칸 아래 줄로 내림
+	-- 화면 높이에 맞춰 칸 높이 조절: 아래쪽 공격 버튼 위까지만 쓰고, 좁으면(폰) 칸과 간격을 줄임
 	local function layoutMenu()
 		local cam = workspace.CurrentCamera
-		local vw = cam and cam.ViewportSize.X or 1280
+		local vh = cam and cam.ViewportSize.Y or 720
+		local top = if MENU_SIDE == "right" then 62 + 88 + 18 else 62 + 92 + 18
 		local n = #menuItems
-		local avail = vw - LEFT_EDGE - RIGHT_EDGE
-		local w = math.min(100, math.floor((avail - MENU_GAP * (n - 1)) / n))
-		if w >= 56 then
-			menuRow.Position = UDim2.fromOffset(LEFT_EDGE, MENU_TOP)
-			menuRow.Size = UDim2.fromOffset(avail, MENU_H)
-		else
-			avail = vw - 36
-			w = math.clamp(math.floor((avail - MENU_GAP * (n - 1)) / n), 36, 100)
-			menuRow.Position = UDim2.fromOffset(18, MENU_TOP + 92 + 12)
-			menuRow.Size = UDim2.fromOffset(avail, MENU_H)
-		end
+		local gap = if vh < 600 then 6 else MENU_GAP
+		local h = math.clamp(math.floor((vh - top - 140 - gap * (n - 1)) / n), 28, MENU_H)
+		menuList.Padding = UDim.new(0, gap)
+		menuRow.AnchorPoint = Vector2.new(if MENU_SIDE == "right" then 1 else 0, 0)
+		menuRow.Position = if MENU_SIDE == "right" then UDim2.new(1, -18, 0, top) else UDim2.fromOffset(18, top)
+		menuRow.Size = UDim2.fromOffset(MENU_W, n * h + (n - 1) * gap)
 		for _, c in menuCells do
-			c.cell.Size = UDim2.fromOffset(w, MENU_H)
-			c.name.TextSize = if w < 60 then 14 else 18
+			c.cell.Size = UDim2.fromOffset(MENU_W, h)
+			c.name.TextSize = if h < 34 then 15 else 18
 		end
 	end
 	layoutMenu()
