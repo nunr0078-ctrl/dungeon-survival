@@ -24,9 +24,29 @@ function Progression.expToNext(level: number): number
 	return math.floor(40 * level ^ 1.6 + 60)
 end
 
--- 시작 1포인트 + 2레벨마다 1포인트 (Lv 50 = 26, Lv 100 = 51)
+-- 스킬 배우기(12-02 확정): 해금 레벨 없이, 이 레벨마다 배울 칸이 하나씩 열리고 12개 중 아무거나 고른다
+Progression.LEARN_LEVELS = { 1, 3, 5, 8, 10, 12, 16, 20, 22, 26, 30, 34 }
+function Progression.learnSlots(level: number): number
+	local n = 0
+	for _, lv in Progression.LEARN_LEVELS do
+		if level >= lv then
+			n += 1
+		end
+	end
+	return n
+end
+function Progression.nextLearnLevel(level: number): number?
+	for _, lv in Progression.LEARN_LEVELS do
+		if lv > level then
+			return lv
+		end
+	end
+	return nil
+end
+
+-- 스킬 포인트는 랭크 올리기에만: 2레벨마다 1포인트 (Lv 50 = 25, Lv 100 = 50). 12개 × 4랭크 = 48
 function Progression.skillPoints(level: number): number
-	return 1 + math.floor(level / 2)
+	return math.floor(level / 2)
 end
 
 -- 정수 칸: Lv 1에 1칸, Lv 20에 2칸, Lv 40에 3칸 (최대 3칸 고정)

@@ -1,0 +1,372 @@
+-- 스킬 창(12-02 컨펌 시안 B): 왼쪽 목록(직업 / 정수 탭, 배운 것 위·안 배운 것 아래), 오른쪽 자세히,
+-- 아래 스킬 바 6칸. 스킬을 고르고 「스킬 바에 넣기」 → 원하는 칸을 누르면 끼운다(폰에서도 되게 누르는 방식).
+-- 배우기는 해금 레벨 없이 배울 칸(LearnLeft)으로, 랭크는 스킬 포인트로. 단축키 없음.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Window = require(script.Parent.Window)
+
+local new = UIKit.new
+local C = UIKit.C
+local L, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local MAX_RANK = Progression.SKILL_MAX_RANK
+
+local SkillWindow = {}
+
+local function txt(props)
+	return UIKit.outline(UIKit.text(props))
+end
+
+local function skillRanks(player: Player): { [string]: number }
+	local t = {}
+	for part in string.gmatch(player:GetAttribute("Skills") or "", "[^,]+") do
+		local id, rank = part:match("^([%w_]+):(%d+)$")
+		if id then
+			t[id] = tonumber(rank)
+		end
+	end
+	return t
+end
+
+local function essenceActives(player: Player)
+	local list = {}
+	for part in string.gmatch(player:GetAttribute("Essences") or "", "[^,]+") do
+		local id, color = part:match("^(%w+):(%d+)$")
+		if id and Essences.list[id] then
+			for _, aid in Essences.activesOf(id, tonumber(color) or 1) do
+				table.insert(list, { id = aid, def = Essences.actives[aid], from = Essences.list[id].name })
+			end
+		end
+	end
+	return list
+end
+
+-- 랭크 점(◆ 5개)
+local function pips(parent: Instance, pos: UDim2, rank: number)
+	local holder = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = pos, Size = UDim2.fromOffset(MAX_RANK * 14, 12), BackgroundTransparency = 1, Parent = parent })
+	for i = 1, MAX_RANK do
+		local d = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((i - 1) * 14 + 6, 6), Size = UDim2.fromOffset(8, 8), Rotation = 45,
+			BackgroundColor3 = C.GOLD, BackgroundTransparency = if i <= rank then 0 else 1, BorderSizePixel = 0, Parent = holder,
+		})
+		new("UIStroke", { Color = C.GOLD, Thickness = 1, Transparency = 0.15, Parent = d })
+	end
+	return holder
+end
+
+function SkillWindow.open(camera, onClose)
+	local player = Players.LocalPlayer
+	local win = Window.open({ name = "SkillWindow", title = "스킬", W = 960, H = 640, camera = camera, onClose = onClose })
+	local body = win.body
+	local left = new("Frame", { Size = UDim2.new(0, 290, 1, -118), BackgroundTransparency = 1, Parent = body })
+	local right = new("Frame", { Position = UDim2.fromOffset(312, 0), Size = UDim2.new(1, -312, 1, -118), BackgroundTransparency = 1, Parent = body })
+	local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 100), BackgroundTransparency = 1, Parent = body })
+
+	local tab = "job" -- "job" | "essence"
+	local selected = nil -- 고른 스킬 id
+	local assigning = false -- 「스킬 바에 넣기」를 누른 뒤 칸을 고르는 중
+	local render
+
+	local function jobSkills()
+		local job = Jobs.list[player:GetAttribute("Job") or ""]
+		return job and job.skills or {}
+	end
+
+	local function findDef(id: string)
+		local job = player:GetAttribute("Job") or ""
+		local s = Jobs.getSkill(job, id)
+		if s then
+			return s, "job"
+		end
+		local e = Essences.getActive(id)
+		if e then
+			return e, "essence"
+		end
+		return nil, nil
+	end
+
+	local function barIndexOf(id: string): number?
+		for i = 1, Progression.SKILL_BAR_SLOTS do
+			if (player:GetAttribute("Slot" .. i) or "") == id then
+				return i
+			end
+		end
+		return nil
+	end
+
+	local function setSub()
+		local job = Jobs.list[player:GetAttribute("Job") or ""]
+		local nextLv = player:GetAttribute("NextLearnLevel") or 0
+		local learn = player:GetAttribute("LearnLeft") or 0
+		local learnText = if learn > 0 then string.format('배울 칸 <font color="#96C878">%d</font>', learn)
+			elseif nextLv > 0 then string.format("다음 배울 칸 Lv %d", nextLv) else "배울 칸 없음"
+		win.setSub(string.format('%s · Lv %d    %s    <font color="#D6B46C">포인트 %d</font>',
+			job and job.name or "무직", player:GetAttribute("Level") or 1, learnText, player:GetAttribute("SkillPoints") or 0))
+	end
+
+	-- 왼쪽 목록
+	local function renderList(ranks)
+		left:ClearAllChildren()
+		-- 탭
+		for i, t in { { "job", "직업" }, { "essence", "정수" } } do
+			local on = tab == t[1]
+			local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset((i - 1) * 96, 0), Size = UDim2.fromOffset(88, 34), Parent = left })
+			if on then
+				UIKit.wash(cell, C.GOLD, 0.6, 1, 90).ZIndex = 0
+			end
+			txt({ Size = UDim2.fromScale(1, 1), Text = t[2], TextSize = 18, TextColor3 = if on then C.GOLD else C.DIM, Parent = cell })
+			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+			hit.Activated:Connect(function()
+				if tab ~= t[1] then
+					tab = t[1]
+					selected = nil
+					assigning = false
+					render()
+				end
+			end)
+		end
+
+		local scroll = new("ScrollingFrame", {
+			Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -46), BackgroundTransparency = 1, BorderSizePixel = 0,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4,
+			ScrollBarImageColor3 = C.GOLD, ScrollBarImageTransparency = 0.3, ScrollingDirection = Enum.ScrollingDirection.Y, Parent = left,
+		})
+		new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+		new("UIPadding", { PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), Parent = scroll })
+
+		local rows = {}
+		if tab == "job" then
+			local learnLeft = player:GetAttribute("LearnLeft") or 0
+			for i, s in jobSkills() do
+				local rank = ranks[s.id] or 0
+				table.insert(rows, { id = s.id, name = s.name, passive = s.kind == "passive", rank = rank, order = (if rank > 0 then 0 else 100) + i, canLearn = rank == 0 and learnLeft > 0 })
+			end
+		else
+			for i, a in essenceActives(player) do
+				table.insert(rows, { id = a.id, name = a.def.name, essence = a.from, order = i })
+			end
+		end
+		table.sort(rows, function(a, b)
+			return a.order < b.order
+		end)
+		if not selected and rows[1] then
+			selected = rows[1].id
+		end
+		if #rows == 0 then
+			txt({ Size = UDim2.new(1, 0, 0, 60), Text = "흡수한 정수의 스킬이 여기에 나온다", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = scroll })
+		end
+		for i, r in rows do
+			local on = r.id == selected
+			local cell = UIKit.panel({ small = true, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = i, Parent = scroll })
+			local dim = tab == "job" and r.rank == 0
+			if dim then
+				cell.BackgroundTransparency = 0.35
+			end
+			Window.select(cell, on)
+			local nameLbl = txt({
+				Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 10, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = r.name, TextSize = 18,
+				TextColor3 = if on then C.GOLD elseif dim then C.DIM else C.TEXT, TextXAlignment = L, Parent = cell,
+			})
+			if r.passive then
+				local tag = txt({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 50, 1, 0), Text = "패시브", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
+				task.defer(function()
+					tag.Position = UDim2.fromOffset(12 + nameLbl.TextBounds.X + 8, 1)
+				end)
+			end
+			if tab == "job" then
+				if r.rank > 0 then
+					pips(cell, UDim2.new(1, -10, 0.5, 0), r.rank)
+				elseif r.canLearn then
+					txt({ Size = UDim2.new(1, -12, 1, 0), Text = "배우기", TextSize = 15, TextColor3 = C.GOOD, TextXAlignment = R, Parent = cell })
+				end
+			else
+				txt({ Size = UDim2.new(1, -12, 1, 0), Text = r.essence, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = R, Parent = cell })
+			end
+			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+			hit.Activated:Connect(function()
+				selected = r.id
+				assigning = false
+				render()
+			end)
+		end
+	end
+
+	-- 오른쪽 자세히
+	local function button(parent, pos: UDim2, w: number, text: string, primary: boolean, enabled: boolean, onClick)
+		local f = UIKit.panel({ small = true, Position = pos, Size = UDim2.fromOffset(w, 44), Parent = parent })
+		if primary and enabled then
+			UIKit.wash(f, C.GOLD, 0.55, 1, 90).ZIndex = 0
+			local ring = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = f })
+			new("UIStroke", { Color = C.GOLD, Thickness = 1.5, Transparency = 0.1, Parent = ring })
+		end
+		if not enabled then
+			f.BackgroundTransparency = 0.35
+		end
+		local t = txt({ Size = UDim2.fromScale(1, 1), Text = text, TextSize = 18, TextColor3 = if not enabled then C.DIM elseif primary then C.GOLD else C.TEXT, Parent = f })
+		t.RichText = true
+		if enabled then
+			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = f })
+			hit.Activated:Connect(onClick)
+		end
+		return f
+	end
+
+	local function renderDetail(ranks)
+		right:ClearAllChildren()
+		local def, kind = nil, nil
+		if selected then
+			def, kind = findDef(selected)
+		end
+		if not def then
+			txt({ Position = UDim2.fromOffset(0, 140), Size = UDim2.new(1, 0, 0, 30), Text = "스킬을 고르세요", TextSize = 22, TextColor3 = C.DIM, Parent = right })
+			return
+		end
+		local rank = if kind == "job" then ranks[selected] or 0 else 1
+		local passive = def.kind == "passive"
+		txt({ Position = UDim2.fromOffset(4, 0), Size = UDim2.new(1, -8, 0, 34), Text = def.name, TextSize = 28, TextColor3 = C.GOLD, TextXAlignment = L, Parent = right })
+		local meta = {}
+		table.insert(meta, if kind == "essence" then "정수 액티브" elseif passive then "패시브" else "액티브")
+		if kind == "job" then
+			table.insert(meta, if rank > 0 then string.format("랭크 %d / %d", rank, MAX_RANK) else "아직 안 배움")
+		end
+		if not passive then
+			table.insert(meta, string.format("쿨 %s초", tostring(def.cd)))
+			table.insert(meta, string.format("영혼력 %s", tostring(def.cost)))
+		end
+		txt({ Position = UDim2.fromOffset(4, 36), Size = UDim2.new(1, -8, 0, 22), Text = table.concat(meta, " · "), TextSize = 17, TextColor3 = C.DIM, TextXAlignment = L, Parent = right })
+		Window.goldLine(right, UDim2.fromOffset(0, 70), UDim.new(1, 0))
+		txt({
+			Position = UDim2.fromOffset(4, 82), Size = UDim2.new(1, -8, 0, 54), Text = def.desc, TextSize = 20, TextXAlignment = L,
+			TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Parent = right,
+		})
+		local y = 140
+		if kind == "job" and not passive and def.dmg then
+			local now = 1 + Combat.RANK_DAMAGE_PER_RANK * (math.max(rank, 1) - 1)
+			local line = if rank >= MAX_RANK then string.format("랭크 피해 +%d%% (최대)", math.floor((now - 1) * 100 + 0.5))
+				else string.format('랭크 피해 +%d%%  →  다음 랭크 <font color="#96C878">+%d%%</font>', math.floor((now - 1) * 100 + 0.5), math.floor((now - 1 + Combat.RANK_DAMAGE_PER_RANK) * 100 + 0.5))
+			local l = txt({ Position = UDim2.fromOffset(4, y), Size = UDim2.new(1, -8, 0, 24), Text = line, TextSize = 17, TextColor3 = C.DIM, TextXAlignment = L, Parent = right })
+			l.RichText = true
+			y += 34
+		end
+		if kind == "job" and def.awaken then
+			local aw = UIKit.panel({ small = true, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 52), Parent = right })
+			if rank >= MAX_RANK then
+				UIKit.wash(aw, C.GOLD, 0.6, 1).ZIndex = 0
+			end
+			local t = txt({
+				Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), TextSize = 17, TextXAlignment = L, TextWrapped = true, Parent = aw,
+				Text = string.format('<font color="#D6B46C">%s</font>   %s', if rank >= MAX_RANK then "각성됨" else "5랭크 각성", def.awaken),
+				TextColor3 = if rank >= MAX_RANK then C.TEXT else C.DIM,
+			})
+			t.RichText = true
+			y += 64
+		end
+
+		-- 버튼
+		local by = math.max(y + 8, 268)
+		if kind == "job" then
+			if rank == 0 then
+				local can = (player:GetAttribute("LearnLeft") or 0) > 0
+				local nextLv = player:GetAttribute("NextLearnLevel") or 0
+				button(right, UDim2.fromOffset(0, by), 230, if can then "배우기" elseif nextLv > 0 then string.format("Lv %d에 배울 칸", nextLv) else "배울 칸 없음", true, can, function()
+					Remotes.SkillAction:FireServer("learn", selected)
+				end)
+			elseif rank < MAX_RANK then
+				local pts = player:GetAttribute("SkillPoints") or 0
+				button(right, UDim2.fromOffset(0, by), 230, if pts > 0 then '랭크 올리기 <font size="14" color="#A09A8E">(1포인트)</font>' else "포인트 없음", true, pts > 0, function()
+					Remotes.SkillAction:FireServer("rankup", selected)
+				end)
+			else
+				button(right, UDim2.fromOffset(0, by), 230, "최대 랭크", true, false, function() end)
+			end
+		end
+		if not passive and (kind == "essence" or rank > 0) then
+			local onBar = barIndexOf(selected)
+			local bx = if kind == "job" then 242 else 0
+			if onBar then
+				button(right, UDim2.fromOffset(bx, by), 210, "스킬 바에서 빼기", false, true, function()
+					Remotes.SetSkillSlot:FireServer(onBar, "")
+				end)
+			else
+				button(right, UDim2.fromOffset(bx, by), 210, if assigning then "칸을 누르세요" else "스킬 바에 넣기", false, true, function()
+					assigning = not assigning
+					render()
+				end)
+			end
+		end
+	end
+
+	-- 아래 스킬 바
+	local function renderBar()
+		bar:ClearAllChildren()
+		Window.goldLine(bar, UDim2.fromOffset(0, 0), UDim.new(1, 0))
+		txt({ Position = UDim2.fromOffset(0, 14), Size = UDim2.fromOffset(90, 76), Text = "스킬 바", TextSize = 18, TextColor3 = C.DIM, TextXAlignment = L, Parent = bar })
+		for i = 1, Progression.SKILL_BAR_SLOTS do
+			local id = player:GetAttribute("Slot" .. i) or ""
+			local def = if id ~= "" then findDef(id) else nil
+			local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset(96 + (i - 1) * 86, 14), Size = UDim2.fromOffset(76, 76), Parent = bar })
+			if assigning then
+				local ring = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = cell })
+				new("UIStroke", { Color = C.GOLD, Thickness = 1.5, Transparency = 0.2, Parent = ring })
+				UIKit.wash(cell, C.GOLD, 0.8, 1, 90).ZIndex = 0
+			elseif id ~= "" and id == selected then
+				Window.select(cell, true)
+			end
+			txt({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Text = tostring(i), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
+			txt({
+				Position = UDim2.fromOffset(4, 22), Size = UDim2.new(1, -8, 1, -26), Text = if def then def.name else "비어 있음", TextSize = if def then 15 else 13,
+				TextColor3 = if def then C.TEXT else C.DIM, TextWrapped = true, Parent = cell,
+			})
+			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+			hit.Activated:Connect(function()
+				if assigning and selected then
+					assigning = false
+					Remotes.SetSkillSlot:FireServer(i, selected)
+				elseif id ~= "" then
+					selected = id
+					tab = if Essences.getActive(id) then "essence" else "job"
+					render()
+				end
+			end)
+		end
+		if assigning then
+			txt({ Position = UDim2.fromOffset(96 + 6 * 86 + 8, 14), Size = UDim2.new(1, -(96 + 6 * 86 + 8), 0, 76), Text = "넣을 칸을\n누르세요", TextSize = 15, TextColor3 = C.GOLD, TextXAlignment = L, Parent = bar })
+		end
+	end
+
+	render = function()
+		local ranks = skillRanks(player)
+		setSub()
+		renderList(ranks)
+		renderDetail(ranks)
+		renderBar()
+	end
+
+	render()
+	local pending = false
+	local function schedule()
+		if pending then
+			return
+		end
+		pending = true
+		task.defer(function()
+			pending = false
+			if win.gui.Parent then
+				render()
+			end
+		end)
+	end
+	for _, attr in { "Skills", "LearnLeft", "NextLearnLevel", "SkillPoints", "Level", "Job", "Essences", "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6" } do
+		table.insert(win.conns, player:GetAttributeChangedSignal(attr):Connect(schedule))
+	end
+	win.show()
+	return win
+end
+
+return SkillWindow

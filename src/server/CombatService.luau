@@ -700,7 +700,7 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	else
 		skill = Jobs.getSkill(data.job, id)
 		rank = data.skills[id] or 0
-		if not skill or skill.kind ~= "active" or rank < 1 or data.level < skill.unlock then
+		if not skill or skill.kind ~= "active" or rank < 1 then
 			return
 		end
 		impl = skillImpl[id]
@@ -786,7 +786,7 @@ local function setSkillSlot(player: Player, slot: any, id: any)
 			end
 		else
 			local skill = Jobs.getSkill(data.job, id)
-			if not skill or skill.kind ~= "active" or (data.skills[id] or 0) < 1 or data.level < skill.unlock then
+			if not skill or skill.kind ~= "active" or (data.skills[id] or 0) < 1 then
 				return
 			end
 		end

@@ -87,12 +87,17 @@ local function keyFor(player: Player): string
 	return "u_" .. player.UserId
 end
 
+-- 랭크 올리기에 쓴 포인트(배우기는 레벨 칸으로 하므로 1랭크는 공짜)
 local function spentSkillPoints(data): number
 	local spent = 0
 	for _, rank in data.skills do
-		spent += rank
+		spent += math.max(0, rank - 1)
 	end
 	return spent
+end
+
+function PlayerData.skillPointsLeft(data): number
+	return math.max(0, Progression.skillPoints(data.level) - spentSkillPoints(data))
 end
 
 -- 클라이언트 화면이 읽는 값은 전부 플레이어 속성으로 내보낸다
@@ -111,7 +116,18 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("Gold", d.gold)
 	player:SetAttribute("Manastone", d.manastone)
 	player:SetAttribute("Rebirth", d.rebirth)
-	player:SetAttribute("SkillPoints", Progression.skillPoints(d.level) - spentSkillPoints(d))
+	player:SetAttribute("SkillPoints", PlayerData.skillPointsLeft(d))
+	-- 스킬: 배운 것(id:랭크), 남은 배울 칸, 다음 칸이 열리는 레벨 — 스킬 창이 읽는다
+	local learned, skillList = 0, {}
+	for id, rank in d.skills do
+		if rank > 0 then
+			learned += 1
+			table.insert(skillList, id .. ":" .. rank)
+		end
+	end
+	player:SetAttribute("Skills", table.concat(skillList, ","))
+	player:SetAttribute("LearnLeft", math.max(0, Progression.learnSlots(d.level) - learned))
+	player:SetAttribute("NextLearnLevel", Progression.nextLearnLevel(d.level) or 0)
 	player:SetAttribute("RaceRerolls", d.raceRerolls)
 	player:SetAttribute("DataSaving", profile.canSave)
 	player:SetAttribute("BeginnerStep", d.quests.beginner.step)

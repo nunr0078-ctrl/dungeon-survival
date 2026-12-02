@@ -241,7 +241,7 @@ function CombatClient.start()
 			if skill then
 				s.name.Text = skill.name
 				s.cost.Text = tostring(skill.cost)
-				local usable = skill.essence or (level >= skill.unlock and Combat.IMPLEMENTED_SKILLS[skill.id])
+				local usable = skill.essence or Combat.IMPLEMENTED_SKILLS[skill.id]
 				s.name.TextTransparency = usable and 0 or 0.6
 				s.frame.BackgroundColor3 = if usable and soul >= skill.cost then UIKit.C.SLOT else UIKit.C.WELL
 			else

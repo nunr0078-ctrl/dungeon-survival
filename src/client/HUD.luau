@@ -14,6 +14,7 @@ local Toast = require(script.Parent.Toast)
 local Guide = require(script.Parent.Guide)
 local StatWindow = require(script.Parent.StatWindow)
 local EssenceWindow = require(script.Parent.EssenceWindow)
+local SkillWindow = require(script.Parent.SkillWindow)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 
 local player = Players.LocalPlayer
@@ -552,7 +553,7 @@ function HUD.start(camera)
 		{ name = "가방", icon = "bag" },
 		{ name = "장비", icon = "equip" },
 		{ name = "스탯", icon = "stats", open = menuWindow(StatWindow) },
-		{ name = "스킬", icon = "skill" },
+		{ name = "스킬", icon = "skill", open = menuWindow(SkillWindow) },
 		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow) },
 		{ name = "종족", icon = "race", open = showRacePanel },
 		{ name = "상점", icon = "shop" },
