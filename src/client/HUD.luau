@@ -127,9 +127,10 @@ function HUD.start(camera)
 	refresh()
 
 	-- 알림 토스트
+	local toastGui = new("ScreenGui", { Name = "Toast", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50, Parent = player:WaitForChild("PlayerGui") }) -- 창이 열려도 보이게 맨 위
 	local toast = text({
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 80), Size = UDim2.fromOffset(260, 36),
-		BackgroundColor3 = PANEL, BackgroundTransparency = 1, TextTransparency = 1, TextSize = 16, Parent = gui,
+		BackgroundColor3 = PANEL, BackgroundTransparency = 1, TextTransparency = 1, TextSize = 16, Parent = toastGui,
 	})
 	corner(10).Parent = toast
 	local function notify(msg: string)
@@ -202,10 +203,10 @@ function HUD.start(camera)
 		end)
 	end
 
-	-- 종족 창 (포지식 3단): 왼쪽 종족 능력 · 가운데 이름과 내 캐릭터 · 오른쪽 다시 뽑기 확률
+	-- 종족 창 (포지 한글판 방식): 조명 하나 켜진 나무 방에 내 캐릭터를 세우고, 왼쪽 「종족 통계」 · 오른쪽 「종족 확률」 판을 띄운다.
+	-- 열고 닫을 때는 검은 막이 부드럽게 덮였다 걷히며(카메라 전환을 가림) 판이 페이드 + 살짝 커지며 나타난다.
 	-- 뽑을 때는 가운데 이름이 빠르게 돌다가 느려지며 멈추고, 종족 색으로 번쩍한 뒤 캐릭터가 바뀐다.
-	-- 배경은 검게 덮는다. 나중에 던전 느낌 그림을 RACE_BACKDROP에 넣으면 그 위에 깔린다.
-	local RACE_BACKDROP = "" -- 예: "rbxassetid://123" (비우면 검은 배경)
+	local ROOM = Vector3.new(0, 600, 0) -- 방 위치(맵 위 높은 곳, 클라이언트에만 만든다)
 	local raceWin = nil -- 열려 있는 종족 창
 
 	local function rerollOdds(currentId: string): { [string]: number }
@@ -222,174 +223,270 @@ function HUD.start(camera)
 		return out
 	end
 
+	local function raceRoom(): Model
+		local room = workspace:FindFirstChild("RaceRoom")
+		if room then
+			return room
+		end
+		room = new("Model", { Name = "RaceRoom" })
+		local function part(size: Vector3, pos: Vector3, color: Color3, mat: Enum.Material)
+			return new("Part", {
+				Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Size = size, Position = ROOM + pos,
+				Color = color, Material = mat, Parent = room,
+			})
+		end
+		local wood, dark = Color3.fromRGB(62, 44, 34), Color3.fromRGB(48, 35, 28)
+		part(Vector3.new(36, 1, 40), Vector3.new(0, -0.5, 0), wood, Enum.Material.WoodPlanks) -- 바닥
+		part(Vector3.new(36, 24, 1), Vector3.new(0, 12, 10), dark, Enum.Material.WoodPlanks) -- 뒷벽
+		part(Vector3.new(36, 24, 1), Vector3.new(0, 12, -18), dark, Enum.Material.WoodPlanks) -- 앞벽(카메라 뒤)
+		part(Vector3.new(1, 24, 40), Vector3.new(-14, 12, 0), dark, Enum.Material.WoodPlanks)
+		part(Vector3.new(1, 24, 40), Vector3.new(14, 12, 0), dark, Enum.Material.WoodPlanks)
+		part(Vector3.new(36, 1, 40), Vector3.new(0, 24, 0), Color3.fromRGB(28, 21, 17), Enum.Material.Wood) -- 천장
+		part(Vector3.new(7, 0.1, 18), Vector3.new(0, 0.05, -2), Color3.fromRGB(74, 40, 34), Enum.Material.Fabric) -- 깔개
+		local lamp = part(Vector3.new(0.4, 0.4, 0.4), Vector3.new(0, 13, -4), Color3.new(), Enum.Material.SmoothPlastic)
+		lamp.Transparency = 1
+		new("SpotLight", { Face = Enum.NormalId.Bottom, Angle = 50, Range = 24, Brightness = 8, Color = Color3.fromRGB(255, 208, 160), Shadows = true, Parent = lamp })
+		local fill = part(Vector3.new(0.4, 0.4, 0.4), Vector3.new(0, 5, -9), Color3.new(), Enum.Material.SmoothPlastic)
+		fill.Transparency = 1
+		new("PointLight", { Range = 18, Brightness = 1.3, Color = Color3.fromRGB(255, 170, 120), Parent = fill })
+		room.Parent = workspace
+		return room
+	end
+
+	local function placeDummy(room: Model)
+		local old = room:FindFirstChild("Dummy")
+		if old then
+			old:Destroy()
+		end
+		local char = player.Character
+		if not char then
+			return
+		end
+		local was = char.Archivable
+		char.Archivable = true
+		local ok, model = pcall(function()
+			return char:Clone()
+		end)
+		char.Archivable = was
+		if not ok or not model then
+			return
+		end
+		model.Name = "Dummy"
+		for _, d in model:GetDescendants() do
+			if d:IsA("BaseScript") or d:IsA("BillboardGui") or d:IsA("ForceField") or d:IsA("Sound") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+			end
+		end
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
+		model:PivotTo(CFrame.new(ROOM + Vector3.new(0, 4, 0))) -- 앞(-Z)이 카메라 쪽
+		local cf, size = model:GetBoundingBox()
+		model:PivotTo(model:GetPivot() - Vector3.new(0, (cf.Position.Y - size.Y / 2) - ROOM.Y, 0)) -- 발을 바닥에
+		model.Parent = room
+	end
+
 	local function openRaceWindow(onClose: (() -> ())?)
 		if raceWin then
 			return raceWin
 		end
-		local combatHud = player.PlayerGui:FindFirstChild("CombatHUD")
-		if combatHud then
-			combatHud.Enabled = false
+		local win = {}
+		raceWin = win
+		local K = UIKit.C
+		local L, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+		local function txt(props)
+			return UIKit.outline(UIKit.text(props))
 		end
+
+		local combatHud = player.PlayerGui:FindFirstChild("CombatHUD")
+		local cam = workspace.CurrentCamera
+		local savedType, savedFov = cam.CameraType, cam.FieldOfView
 		camera.pushUI()
 		crosshair.Visible = false
 
-		-- 별도 화면 층(맨 위). 겹침 순서는 형제끼리만 비교(Sibling)
+		-- 맨 위 층: 검은 막(전환 가림) + 창 내용(페이드)
 		local layer = new("ScreenGui", { Name = "RaceWindow", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 30, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player.PlayerGui })
-		local root = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(7, 6, 9), BorderSizePixel = 0, Parent = layer })
-		if RACE_BACKDROP ~= "" then
-			new("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = RACE_BACKDROP, ScaleType = Enum.ScaleType.Crop, ImageTransparency = 0.35, Parent = root })
-		end
-		local content = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(960, 620), BackgroundTransparency = 1, Parent = root })
+		local group = UIKit.fadeGroup({ Size = UDim2.fromScale(1, 1), Parent = layer })
+		local curtain = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 100, Parent = layer })
+		local vignette = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = group })
+		new("UIGradient", { Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.32, 0.8), NumberSequenceKeypoint.new(0.68, 0.8), NumberSequenceKeypoint.new(1, 0.1),
+		}), Parent = vignette })
+
+		local W, H = 1300, 720
+		local content = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H), BackgroundTransparency = 1, Parent = group })
 		local fit = new("UIScale", { Parent = content })
 		local function rescale()
-			local vs = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-			fit.Scale = math.min(1, (vs.X - 24) / 960, (vs.Y - 24) / 620)
+			local vs = cam.ViewportSize
+			fit.Scale = math.min(1, (vs.X - 24) / W, (vs.Y - 24) / H)
 		end
 		rescale()
-		local scaleConn = workspace.CurrentCamera and workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+		local conns = {}
+		table.insert(conns, cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale))
 
-		-- 가운데: 제목 · 이름 · 캐릭터
-		UIKit.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(400, 26), Text = "현재 종족", TextSize = 22, TextColor3 = K.TEXT, Parent = content })
-		local nameLbl, setName = UIKit.label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 28), Size = UDim2.fromOffset(420, 58), TextSize = 50, FontFace = UIKit.FontHeavy, Parent = content })
+		-- 가운데 위: 현재 종족
+		txt({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 26), Size = UDim2.fromOffset(500, 36), Text = "현재 종족:", TextSize = 30, Parent = content })
+		local flash = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 98), Size = UDim2.fromOffset(460, 70), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = content })
+		local nameLbl = txt({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(500, 64), TextSize = 54, Parent = content })
 		local namePop = new("UIScale", { Parent = nameLbl })
-		local flash = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 57), Size = UDim2.fromOffset(460, 70), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0, Parent = content })
-		local vp = new("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.fromOffset(320, 380), BackgroundTransparency = 1, Ambient = Color3.fromRGB(170, 160, 150), LightColor = Color3.fromRGB(255, 240, 220), LightDirection = Vector3.new(-0.4, -1, -0.6), Parent = content })
-		local vpCam = new("Camera", { FieldOfView = 38, Parent = vp })
-		vp.CurrentCamera = vpCam
-		local function refreshModel()
-			for _, old in vp:GetChildren() do
-				if old:IsA("Model") then
-					old:Destroy()
-				end
-			end
-			local char = player.Character
-			if not char then
-				return
-			end
-			local was = char.Archivable
-			char.Archivable = true
-			local ok, model = pcall(function()
-				return char:Clone()
-			end)
-			char.Archivable = was
-			if not ok or not model then
-				return
-			end
-			for _, d in model:GetDescendants() do
-				if d:IsA("BaseScript") or d:IsA("BillboardGui") or d:IsA("ForceField") or d:IsA("Sound") then
-					d:Destroy()
-				elseif d:IsA("BasePart") then
-					d.Anchored = true
-				end
-			end
-			model:PivotTo(CFrame.new(0, 0, 0)) -- 캐릭터 앞(-Z)이 카메라 쪽
-			model.Parent = vp
-			vpCam.CFrame = CFrame.lookAt(Vector3.new(0, 0.6, -7.5), Vector3.new(0, 0.3, 0))
-		end
 
-		-- 왼쪽: 종족 능력
-		local left = UIKit.panel({ Position = UDim2.fromOffset(0, 150), Size = UDim2.fromOffset(290, 200), Parent = content })
-		UIKit.label({ Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -36, 0, 24), Text = "종족 능력", TextSize = 20, TextColor3 = K.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = left })
-		local function trait(y: number, label: string, color: Color3)
-			local f = UIKit.panel({ small = true, Position = UDim2.fromOffset(16, y), Size = UDim2.new(1, -32, 0, 62), Parent = left })
-			UIKit.label({ Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 16), Text = label, TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, Parent = f })
-			return UIKit.outline(UIKit.text({ Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -24, 0, 34), TextSize = 17, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Parent = f }))
+		-- 왼쪽: 종족 통계
+		local left = UIKit.panel({ Position = UDim2.fromOffset(0, 120), Size = UDim2.fromOffset(440, 330), BackgroundTransparency = 0.12, Parent = content })
+		UIKit.texture(left)
+		UIKit.header(left, "종족 통계")
+		txt({ Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 0, 24), Text = "종족 특전:", TextSize = 19, TextColor3 = K.DIM, Parent = left })
+		local function perk(y: number, title: string, color: Color3)
+			local f = UIKit.panel({ small = true, Position = UDim2.fromOffset(16, y), Size = UDim2.new(1, -32, 0, 112), BackgroundTransparency = 0.2, Parent = left })
+			UIKit.header(f, title, 30, 18)
+			return txt({ Position = UDim2.fromOffset(14, 44), Size = UDim2.new(1, -28, 0, 58), TextSize = 20, TextColor3 = color, TextXAlignment = L, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Parent = f })
 		end
-		local proLbl = trait(50, "장점", K.GOOD)
-		local conLbl = trait(122, "단점", K.BAD)
+		local proLbl = perk(84, "장점", K.GOOD)
+		local conLbl = perk(206, "단점", K.BAD)
 
-		-- 오른쪽: 다시 뽑기 확률 (지금 종족은 다시 나오지 않음)
-		local right = UIKit.panel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 150), Size = UDim2.fromOffset(270, 76 + #Races.order * 34), Parent = content })
-		UIKit.label({ Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -36, 0, 24), Text = "다시 뽑기 확률", TextSize = 20, TextColor3 = K.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = right })
+		-- 오른쪽: 종족 확률 (다시 뽑기 기준 — 지금 종족은 다시 나오지 않음)
+		local right = UIKit.panel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 120), Size = UDim2.fromOffset(400, 64 + #Races.order * 52), BackgroundTransparency = 0.12, Parent = content })
+		UIKit.texture(right)
+		UIKit.header(right, "종족 확률")
 		local oddsRows = {}
 		for i, id in Races.order do
 			local r = Races.list[id]
-			local row = new("Frame", { Position = UDim2.fromOffset(18, 50 + (i - 1) * 34), Size = UDim2.new(1, -36, 0, 28), BackgroundTransparency = 1, Parent = right })
-			new("Frame", { Position = UDim2.fromOffset(1, 10), Size = UDim2.fromOffset(8, 8), Rotation = 45, BackgroundColor3 = r.color, BorderSizePixel = 0, Parent = row })
-			local _, setRow = UIKit.label({ Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -80, 1, 0), Text = r.name, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
-			local _, setValue = UIKit.label({ Size = UDim2.fromScale(1, 1), TextSize = 17, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
-			oddsRows[id] = { setName = setRow, setValue = setValue }
+			local row = new("Frame", { Position = UDim2.fromOffset(14, 54 + (i - 1) * 52), Size = UDim2.new(1, -28, 0, 44), BackgroundTransparency = 1, Parent = right })
+			local wash = UIKit.wash(row, r.color, 0.88, 1)
+			new("Frame", { Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromRGB(70, 64, 58), BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = row })
+			txt({ Position = UDim2.fromOffset(16, 0), Size = UDim2.fromOffset(14, 44), Text = "•", TextSize = 20, Parent = row })
+			local label = txt({ Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -48, 1, 0), TextSize = 23, TextColor3 = r.color, TextXAlignment = L, Parent = row })
+			oddsRows[id] = { wash = wash, label = label }
 		end
 
-		-- 아래: 남은 뽑기 · 다시 뽑기 · 변경권 · 코드
-		local leftCount = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -64, 0, 486), Size = UDim2.fromOffset(230, 22), BackgroundTransparency = 1, Parent = content })
-		UIKit.label({ Size = UDim2.new(0.5, 6, 1, 0), Text = "남은 뽑기", TextSize = 17, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Right, Parent = leftCount })
-		local countNum = UIKit.outline(UIKit.text({ Position = UDim2.new(0.5, 14, 0, 0), Size = UDim2.new(0.5, -14, 1, 0), TextSize = 18, TextColor3 = K.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = leftCount }))
-		local rerollFrame, rerollBtn, setRerollText = UIKit.button({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -64, 0, 514), Size = UDim2.fromOffset(230, 60), Text = "다시 뽑기", TextSize = 27, Parent = content })
-		local ticket = Products.list.RaceTicket
-		local buyFrame, buyBtn = UIKit.button({ small = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 128, 0, 524), Size = UDim2.fromOffset(120, 42), Text = "변경권", TextSize = 18, TextColor3 = if ticket.id ~= 0 then K.GEM else K.DIM, Parent = content })
-		local codeWrap = UIKit.panel({ small = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 524), Size = UDim2.fromOffset(230, 42), Parent = content })
-		local codeBox = new("TextBox", {
-			Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -84, 1, 0), BackgroundTransparency = 1, PlaceholderText = "코드 입력",
-			PlaceholderColor3 = K.DIM, Text = "", ClearTextOnFocus = false, FontFace = UIKit.Font, TextSize = 16, TextColor3 = K.TEXT,
-			TextXAlignment = Enum.TextXAlignment.Left, Parent = codeWrap,
-		})
-		local _, redeemBtn = UIKit.button({ small = true, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(64, 30), Text = "입력", TextSize = 15, TextColor3 = K.GOLD, Parent = codeWrap })
-		local _, closeBtn = UIKit.button({ small = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(44, 44), Text = "X", TextSize = 20, Parent = content })
+		-- 오른쪽 위: 닫기 (빨간 그라데이션)
+		local closeBtn = new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 22), Size = UDim2.fromOffset(230, 62), BackgroundColor3 = Color3.fromRGB(150, 26, 30), BorderSizePixel = 0, AutoButtonColor = false, Text = "", Parent = content })
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.25), NumberSequenceKeypoint.new(1, 0) }), Parent = closeBtn })
+		new("UIStroke", { Color = Color3.fromRGB(200, 60, 60), Thickness = 1, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = closeBtn })
+		txt({ Size = UDim2.new(1, -24, 1, 0), Text = "닫기", TextSize = 30, TextXAlignment = R, Parent = closeBtn })
 
-		local spinning = false
+		-- 아래: 남은 뽑기 · 다시 뽑기 · 변경권 · 코드
+		local countLbl = txt({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 572), Size = UDim2.fromOffset(300, 24), TextSize = 19, TextColor3 = K.DIM, Parent = content })
+		local rerollFrame = UIKit.panel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 602), Size = UDim2.fromOffset(280, 70), Parent = content })
+		UIKit.texture(rerollFrame)
+		local rerollWash = UIKit.wash(rerollFrame, K.GOLD, 0.55, 1, 90)
+		local rerollText = txt({ Size = UDim2.fromScale(1, 1), Text = "다시 뽑기", TextSize = 34, Parent = rerollFrame })
+		local rerollBtn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = rerollFrame })
+		local ticket = Products.list.RaceTicket
+		local buyFrame = UIKit.panel({ small = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 228, 0, 616), Size = UDim2.fromOffset(150, 46), Parent = content })
+		UIKit.wash(buyFrame, Color3.fromRGB(40, 120, 60), 0.35, 1, 90)
+		txt({ Size = UDim2.fromScale(1, 1), Text = "변경권 구매", TextSize = 20, TextColor3 = if ticket.id ~= 0 then K.TEXT else K.DIM, Parent = buyFrame })
+		local buyBtn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = buyFrame })
+		local codeWrap = UIKit.panel({ small = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 120 + 64 + #Races.order * 52 + 16), Size = UDim2.fromOffset(400, 48), Parent = content })
+		local codeBox = new("TextBox", {
+			Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -110, 1, 0), BackgroundTransparency = 1, PlaceholderText = "코드 입력",
+			PlaceholderColor3 = K.DIM, Text = "", ClearTextOnFocus = false, FontFace = UIKit.Font, TextSize = 19, TextColor3 = K.TEXT,
+			TextXAlignment = L, Parent = codeWrap,
+		})
+		local _, redeemBtn = UIKit.button({ small = true, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(84, 34), Text = "입력", TextSize = 18, TextColor3 = K.GOLD, Parent = codeWrap })
+
+		local spinning, closing = false, false
 		local function setRace(id: string)
 			local r = Races.list[id]
 			if not r then
 				return
 			end
-			setName(r.name, r.color)
+			nameLbl.Text = r.name
+			nameLbl.TextColor3 = r.color
 			proLbl.Text = r.pro
 			conLbl.Text = r.con
 			local odds = rerollOdds(id)
 			for oid, row in oddsRows do
 				local cur = oid == id
-				row.setName(Races.list[oid].name, if cur then Races.list[oid].color else K.TEXT)
-				row.setValue(if cur then "지금" else string.format("%d%%", math.floor(odds[oid] * 100 + 0.5)), if cur then Races.list[oid].color else K.DIM)
+				row.label.Text = Races.list[oid].name .. (if cur then "  (지금)" else string.format("  (%d%%)", math.floor(odds[oid] * 100 + 0.5)))
+				row.wash:FindFirstChildOfClass("UIGradient").Transparency = NumberSequence.new(if cur then 0.5 else 0.88, 1)
 			end
 		end
 		local function refreshCount()
 			local n = player:GetAttribute("RaceRerolls") or 0
-			countNum.Text = tostring(n)
-			setRerollText("다시 뽑기", if n > 0 then K.GOLD else K.DIM)
+			countLbl.Text = "남은 뽑기  " .. n
+			rerollText.TextColor3 = if n > 0 then K.TEXT else K.DIM
+			rerollWash.Visible = n > 0
 		end
 		local function setBusy(b: boolean)
 			spinning = b
 			rerollFrame.Visible = not b
 			buyFrame.Visible = not b
 			codeWrap.Visible = not b
-			closeBtn.Parent.Visible = not b
-			leftCount.Visible = not b
+			closeBtn.Visible = not b
+			countLbl.Visible = not b
 		end
 
-		local win = {}
-		local conns = {}
+		-- 여는 연출: 검은 막 덮기 → 방·카메라 준비 → 막 걷기 + 창 페이드 인
+		local room = raceRoom()
+		TweenService:Create(curtain, TweenInfo.new(0.16), { BackgroundTransparency = 0 }):Play()
+		task.wait(0.17)
+		gui.Enabled = false
+		if combatHud then
+			combatHud.Enabled = false
+		end
+		camera.setEnabled(false)
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfView = 36
+		cam.CFrame = CFrame.lookAt(ROOM + Vector3.new(0, 4.2, -13), ROOM + Vector3.new(0, 2.7, 0))
+		placeDummy(room)
+		setRace(player:GetAttribute("Race") or Races.order[1])
+		refreshCount()
+		TweenService:Create(curtain, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+		UIKit.fadeIn(group)
+
 		function win.close()
-			if spinning or not raceWin then
+			if spinning or closing or raceWin ~= win then
 				return
 			end
-			raceWin = nil
+			closing = true
 			for _, c in conns do
 				c:Disconnect()
 			end
-			if scaleConn then
-				scaleConn:Disconnect()
+			UIKit.fadeOut(group)
+			TweenService:Create(curtain, TweenInfo.new(0.18), { BackgroundTransparency = 0 }):Play()
+			task.wait(0.2)
+			cam.CameraType = savedType
+			cam.FieldOfView = savedFov
+			camera.setEnabled(true)
+			local dummy = room:FindFirstChild("Dummy")
+			if dummy then
+				dummy:Destroy()
 			end
-			layer:Destroy()
-			camera.popUI()
-			crosshair.Visible = true
+			gui.Enabled = true
 			if combatHud then
 				combatHud.Enabled = true
 			end
+			camera.popUI()
+			crosshair.Visible = true
+			local t = TweenService:Create(curtain, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+			t.Completed:Once(function()
+				layer:Destroy()
+			end)
+			t:Play()
+			raceWin = nil
 			if onClose then
 				onClose()
 			end
 		end
+
 		-- 이름이 돌다가 finalId에서 멈춤
 		function win.spin(finalId: string)
+			if not Races.list[finalId] then
+				return
+			end
 			setBusy(true)
 			local order = Races.order
 			local steps = 26
 			local start = table.find(order, finalId) or 1
 			for i = 1, steps do
-				local id = order[((start + i - steps - 1) % #order) + 1]
-				local r = Races.list[id]
-				setName(r.name, r.color)
+				local r = Races.list[order[((start + i - steps - 1) % #order) + 1]]
+				nameLbl.Text = r.name
+				nameLbl.TextColor3 = r.color
 				namePop.Scale = 0.92
 				TweenService:Create(namePop, TweenInfo.new(0.06), { Scale = 1 }):Play()
 				task.wait(0.035 + (i / steps) ^ 2.2 * 0.26)
@@ -401,7 +498,9 @@ function HUD.start(camera)
 			TweenService:Create(flash, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1, Size = UDim2.fromOffset(620, 110) }):Play()
 			namePop.Scale = 1.35
 			TweenService:Create(namePop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-			task.delay(0.35, refreshModel) -- 서버가 종족 장식을 바꿀 시간을 조금 준다
+			task.delay(0.35, function()
+				placeDummy(room) -- 서버가 종족 장식을 바꿀 시간을 조금 준 뒤 다시 세운다
+			end)
 			task.wait(0.5)
 			flash.Size = UDim2.fromOffset(460, 70)
 			setBusy(false)
@@ -443,13 +542,10 @@ function HUD.start(camera)
 				submit()
 			end
 		end))
-		table.insert(conns, closeBtn.Activated:Connect(win.close))
+		table.insert(conns, closeBtn.Activated:Connect(function()
+			task.spawn(win.close)
+		end))
 		table.insert(conns, player:GetAttributeChangedSignal("RaceRerolls"):Connect(refreshCount))
-
-		setRace(player:GetAttribute("Race") or Races.order[1])
-		refreshCount()
-		refreshModel()
-		raceWin = win
 		return win
 	end
 
@@ -467,7 +563,12 @@ function HUD.start(camera)
 	-- 서버가 새 종족을 뽑으면: 창이 열려 있으면 그 안에서 돌리고, 아니면 창을 열고 돌린다(처음 접속 포함)
 	local function showRaceReveal(raceId: string, onDone: (() -> ())?)
 		local win = raceWin or openRaceWindow(onDone)
-		task.spawn(win.spin, raceId)
+		while raceWin == win and not win.spin do -- 창이 열리는 중이면 준비될 때까지
+			task.wait()
+		end
+		if win.spin then
+			task.spawn(win.spin, raceId)
+		end
 	end
 	Remotes.RaceRolled.OnClientEvent:Connect(function(raceId: string)
 		showRaceReveal(raceId)

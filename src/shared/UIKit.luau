@@ -107,6 +107,9 @@ function UIKit.panel(props)
 	return f
 end
 
+-- 그림 글씨(본명조) 사용 여부. 12-02: 포지 한글판처럼 기본 고딕을 쓰기로 해서 끔(로고·층 이름 연출용으로 장치는 남김)
+UIKit.USE_LABEL_IMAGES = false
+
 -- 고정 글자 라벨: 글자 시트(본명조 Black 그림)가 올라가 있으면 그림으로, 아니면 일반 글자로 보여 준다.
 -- 둘 다 얇은 검정 테두리. props: Position, Size, AnchorPoint, Parent, Text, TextSize(글자 크기), TextColor3, TextXAlignment, ZIndex, Name
 -- 반환: 틀(Frame), set(글자, 색?)  — 글자가 바뀌는 곳(종족 이름 등)은 set으로 바꾼다
@@ -125,7 +128,7 @@ function UIKit.label(props)
 		color = c or color
 		local e = LabelAtlas.list[text]
 		local sheet = e and LabelAtlas.SHEETS[e[1]]
-		if sheet and sheet ~= "" then
+		if UIKit.USE_LABEL_IMAGES and sheet and sheet ~= "" then
 			local k = size / LabelAtlas.SIZE
 			img.Image = sheet
 			img.ImageRectOffset = Vector2.new(e[2], e[3])
@@ -177,6 +180,66 @@ function UIKit.bar(props: { Position: UDim2, Size: UDim2, Color: Color3, TextSiz
 			label.Text = text or ""
 		end,
 	}
+end
+
+-- 판 바탕 지형도 무늬 (포지 한글판처럼 은은하게). assets/ui/contour.png
+UIKit.TEXTURE = "rbxassetid://111530698777797"
+function UIKit.texture(panel: GuiObject, transparency: number?)
+	return new("ImageLabel", {
+		Name = "Texture", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = UIKit.TEXTURE, ScaleType = Enum.ScaleType.Tile,
+		TileSize = UDim2.fromOffset(256, 256), ImageTransparency = transparency or 0.86, ImageColor3 = rgb(200, 180, 150), ZIndex = panel.ZIndex, Parent = panel,
+	})
+end
+
+-- 판 맨 위 제목 띠: 살짝 밝은 띠 + 아래 금선 + 왼쪽 정렬 제목
+function UIKit.header(panel: GuiObject, text: string, height: number?, size: number?)
+	local h = new("Frame", {
+		Name = "Header", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, height or 38), BackgroundColor3 = rgb(46, 42, 38),
+		BorderSizePixel = 0, ZIndex = panel.ZIndex + 1, Parent = panel,
+	})
+	new("UIGradient", { Transparency = NumberSequence.new(0, 0.75), Parent = h })
+	new("Frame", { Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = h.ZIndex, Parent = h })
+	local t = UIKit.outline(UIKit.text({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), Text = text, TextSize = size or 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = h.ZIndex, Parent = h }))
+	return h, t
+end
+
+-- 색 그라데이션 깔기(버튼·강조 줄): 왼쪽(또는 위)에서 진하고 반대쪽으로 흐려짐
+function UIKit.wash(parent: GuiObject, color: Color3, from: number?, to: number?, rotation: number?)
+	local f = new("Frame", { Name = "Wash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = parent.ZIndex, Parent = parent })
+	new("UIGradient", { Rotation = rotation or 0, Transparency = NumberSequence.new(from or 0.5, to or 1), Parent = f })
+	return f
+end
+
+-- 창 페이드: CanvasGroup 하나에 창 내용을 담고, 열 때 투명 → 선명 + 살짝 커짐, 닫을 때 반대로
+UIKit.FADE_IN = TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+UIKit.FADE_OUT = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+function UIKit.fadeGroup(props)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.GroupTransparency = 1
+	local g = new("CanvasGroup", props)
+	new("UIScale", { Name = "FadeScale", Scale = 0.97, Parent = g })
+	return g
+end
+function UIKit.fadeIn(g: CanvasGroup)
+	local TweenService = game:GetService("TweenService")
+	TweenService:Create(g, UIKit.FADE_IN, { GroupTransparency = 0 }):Play()
+	local s = g:FindFirstChild("FadeScale")
+	if s then
+		TweenService:Create(s, UIKit.FADE_IN, { Scale = 1 }):Play()
+	end
+end
+function UIKit.fadeOut(g: CanvasGroup, onDone: (() -> ())?)
+	local TweenService = game:GetService("TweenService")
+	local t = TweenService:Create(g, UIKit.FADE_OUT, { GroupTransparency = 1 })
+	local s = g:FindFirstChild("FadeScale")
+	if s then
+		TweenService:Create(s, UIKit.FADE_OUT, { Scale = 0.97 }):Play()
+	end
+	if onDone then
+		t.Completed:Once(onDone)
+	end
+	t:Play()
+	return t
 end
 
 -- 금화 아이콘
