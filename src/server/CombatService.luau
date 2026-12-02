@@ -355,6 +355,16 @@ local function allyNear(player: Player, range: number): boolean
 	return false
 end
 
+-- 「추적자의 발걸음」(카니바로): 움직이는 동안 자동 회피 +
+local function movingDodge(player: Player, stats): number
+	local mv = stats.passives and stats.passives.moving
+	if not mv then
+		return 0
+	end
+	local _, hum = getChar(player)
+	return if hum and hum.MoveDirection.Magnitude > 0.1 then mv.dodge else 0
+end
+
 -- 공격 배수: 속성 감응도 / 마나 감응도 / 절삭력, 저체력(투쟁심·정수 패시브), 무리 사냥, 버프
 local function attackMult(player: Player, st, opts): number
 	local stats = st.stats
@@ -384,6 +394,10 @@ local function attackMult(player: Player, st, opts): number
 		if ls and r < 0.3 then
 			m *= 1 + 0.04 * ls
 		end
+	end
+	local mv = stats.passives.moving -- 정수 패시브 「추적자의 발걸음」(카니바로): 움직이는 동안 공격력 +
+	if mv and hum and hum.MoveDirection.Magnitude > 0.1 then
+		m *= 1 + mv.atk
 	end
 	local ph = stats.passives.packHunt
 	if ph and allyNear(player, ph.range) then
@@ -537,7 +551,7 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 		return
 	end
 	if now < st.iframesUntil or (st.smokedUntil > now and math.random() < 0.4)
-		or (stats and not opts.trap and math.random() < stats.dodgeChance) then -- 유연성·시야: 자동 회피
+		or (stats and not opts.trap and math.random() < stats.dodgeChance + movingDodge(player, stats)) then -- 유연성·시야: 자동 회피
 		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
 		return
 	end
@@ -574,7 +588,11 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 		else
 			local def = stats.def * (1 + 0.04 * (jp.W_IronSkin or 0)) -- 강철 피부: 방어력 랭크당 +4%
 			dmg *= Combat.PLAYER_DEF_K / (Combat.PLAYER_DEF_K + def) -- 골강도·체중 → 방어력
-			dmg *= 1 - stats.physRes -- 물리 내성
+			local pr = stats.physRes
+			if now < (st.frenzyUntil or 0) then -- 정수 액티브 「열광」(오크 주술사): 물리 내성 ×3(최대 60%)
+				pr = math.max(pr, math.min(0.6, pr * 3))
+			end
+			dmg *= 1 - pr -- 물리 내성
 		end
 		if opts.element then
 			dmg *= 1 - (stats.elemRes[opts.element] or 0)
@@ -601,6 +619,23 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 			local toSrc = Vector3.new(fromPos.X - root.Position.X, 0, fromPos.Z - root.Position.Z)
 			if toSrc.Magnitude > 0.1 and flat(root.CFrame.LookVector):Dot(toSrc.Unit) > 0.3 then
 				dmg *= 1 - math.min(0.4, pz.frontGuard)
+			end
+		end
+	end
+	if pz and pz.heroPath then -- 정수 패시브 「영웅의 길」(오크 히어로): 체력 50% 아래부터 줄어 20% 이하에서 최대
+		local hp = pz.heroPath
+		local r = if hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
+		if r < hp.from then
+			local k = math.clamp((hp.from - r) / (hp.from - hp.to), 0, 1)
+			dmg *= 1 - hp.red * k
+		end
+	end
+	if st.drList then -- 겹쳐 걸리는 받는 피해 감소(균형추·투쟁의 깃발·거대화)
+		for key, d in st.drList do
+			if now < d.untilT then
+				dmg *= 1 - d.amount
+			else
+				st.drList[key] = nil
 			end
 		end
 	end
@@ -670,7 +705,7 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 				st.stunUntil = math.max(st.stunUntil, now + d)
 			end
 		end
-		if opts.knock and fromPos and not (stats and stats.passives.knockImmune) then -- 정수 패시브 넉백 면역(거구·바위 피부)
+		if opts.knock and fromPos and not (stats and stats.passives.knockImmune) and now >= (st.knockImmuneUntil or 0) then -- 정수 패시브 넉백 면역(거구·바위 피부)
 			local dist = opts.knock * (1 - (if stats then stats.knockbackRes else 0))
 			if dist > 0.5 then
 				toPlayer(player, { t = "dash", dir = flat(root.Position - fromPos), dist = dist, dur = 0.2 })
@@ -1049,6 +1084,23 @@ api.resetDodge = function(player: Player)
 	end
 end
 
+-- 이름 붙은 받는 피해 감소(같은 이름은 덮어쓰고, 다른 이름끼리는 겹친다)
+function api.addDr(player: Player, key: string, amount: number, duration: number)
+	local st = states[player]
+	if st then
+		st.drList = st.drList or {}
+		st.drList[key] = { amount = amount, untilT = os.clock() + duration }
+	end
+end
+
+-- 잠깐 넉백 면역(균형추·거대화)
+function api.knockImmune(player: Player, duration: number)
+	local st = states[player]
+	if st then
+		st.knockImmuneUntil = math.max(st.knockImmuneUntil or 0, os.clock() + duration)
+	end
+end
+
 -- 이동속도 버프(후방 도약 등)
 function api.speedBuff(player: Player, amount: number, duration: number)
 	local st = states[player]
@@ -1418,6 +1470,23 @@ local function onAction(player: Player, kind: any, arg: any, aim: any, point: an
 end
 
 -- 스튜디오 테스트·개발 명령에서 쓰는 열쇠
+-- 정수 액티브를 비용·쿨 없이 바로 써 보기(/ecast)
+function CombatService.testEssence(player: Player, activeId: string): string
+	local impl = essenceImpl and essenceImpl[activeId]
+	local skill = Essences.getActive(activeId)
+	local st = states[player]
+	local ch, _, root = getChar(player)
+	if not impl or not skill or not st or not st.stats or not root then
+		return "없음"
+	end
+	local look = flat(root.CFrame.LookVector)
+	local ctx = {
+		player = player, st = st, char = ch, root = root, aim = look, point = nil,
+		rank = 1, skill = skill, stats = st.stats, rankMult = 1,
+	}
+	local ok, result = pcall(impl, ctx)
+	return if not ok then "오류 " .. tostring(result) elseif result == false then "발동 안 함" else "ok"
+end
 CombatService.getState = getState
 CombatService.refreshStats = refreshStats
 CombatService.onAction = onAction

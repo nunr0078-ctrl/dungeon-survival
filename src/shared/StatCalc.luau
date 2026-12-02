@@ -90,7 +90,7 @@ function StatCalc.passives(d)
 	local p = {
 		trapDamage = 0, manastoneDrop = 0, bleedOnHit = nil, packHunt = nil, lowHpAtk = nil, bowPoison = nil, poisonOnHit = nil,
 		backstab = 0, fearOnHit = nil, dmgTakenRed = 0, frontGuard = 0, rangedTakenRed = 0, knockImmune = false, regenMult = 0,
-		slowOnHit = nil, stunOnHit = nil, grudge = 0, list = {},
+		slowOnHit = nil, stunOnHit = nil, grudge = 0, heroPath = nil, moving = nil, bluntDodge = false, list = {},
 	}
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
@@ -114,6 +114,9 @@ function StatCalc.passives(d)
 			p.slowOnHit = fx.slowOnHit or p.slowOnHit
 			p.stunOnHit = fx.stunOnHit or p.stunOnHit
 			p.grudge += fx.grudge or 0
+			p.heroPath = fx.heroPath or p.heroPath -- 영웅의 길(오크 히어로)
+			p.moving = fx.moving or p.moving -- 추적자의 발걸음(카니바로)
+			p.bluntDodge = p.bluntDodge or fx.bluntDodge == true -- 썩은 점액(프로그맨): 무기 종류가 생기면 쓴다
 		end
 	end
 	return p

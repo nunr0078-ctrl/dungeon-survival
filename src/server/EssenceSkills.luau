@@ -358,11 +358,11 @@ return function(api)
 	end
 
 	-- 망자의 부름(원작 데스핀드 액티브): 땅에서 구울 둘을 불러낸다. 15초 동안 가까운 적을 쫓아 할퀸다(설계: 몬스터에게 맞지 않는 소환수)
-	local function spawnGhoul(ctx, at: Vector3, life: number)
+	local function spawnGhoul(ctx, at: Vector3, life: number, tint: Color3?)
 		local folder = Workspace:FindFirstChild("CombatFX") or Workspace
 		local model = Instance.new("Model")
 		model.Name = "SummonedGhoul"
-		local color = Color3.fromRGB(110, 120, 100)
+		local color = tint or Color3.fromRGB(110, 120, 100)
 		local function part(size: Vector3, offset: Vector3, c: Color3, ball: boolean?)
 			local p = Instance.new("Part")
 			p.Size = size
@@ -539,6 +539,292 @@ return function(api)
 	S.E_Deathworm_3 = function(ctx) -- 몸통 내려찍기: 앞쪽 9m 넓게 300% + 큰 넉백
 		cone(ctx, 9, 70, 3.0, Color3.fromRGB(150, 120, 90), function(rec)
 			api.knockback(rec, ctx.aim, 12, 0.3)
+		end)
+	end
+
+	---------------------------------------------------------------- 3층 순례자의 길
+	-- 적 하나를 내 앞으로 끌어온다(혀 낚아채기·매혹)
+	local function pull(ctx, range: number, color: Color3)
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * (range * 0.4), range)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return nil
+		end
+		local to = ctx.root.Position - rec.root.Position
+		local d = Vector3.new(to.X, 0, to.Z).Magnitude - rec.def.radius - 3
+		api.fx({ t = "beam", a = ctx.root.Position + Vector3.new(0, 1, 0), b = rec.root.Position, w = 0.3, h = 0.3, color = color, hold = 0.1, dur = 0.3 })
+		if d > 0.5 then
+			api.knockback(rec, api.flat(to), d, 0.25)
+		end
+		return rec
+	end
+
+	S.E_Lizardman_1 = function(ctx) -- 꼬리 후려치기: 주변 5m 140% + 넉백
+		circle(ctx, ctx.root.Position, 5, 1.4, Color3.fromRGB(110, 160, 90), function(rec)
+			api.knockback(rec, rec.root.Position - ctx.root.Position, 6, 0.25)
+		end)
+	end
+
+	S.E_LizardScout_1 = function(ctx) -- 체온색적(원작): 10초 동안 45m 안 몬스터·숨은 적이 보인다(쓴 사람 화면에만)
+		api.toPlayer(ctx.player, { t = "thermal", dur = 10, r = 45 })
+		burst(ctx.root.Position, 3, Color3.fromRGB(255, 120, 60), 0.5)
+		api.notify(ctx.player, "체온색적")
+	end
+
+	S.E_Frogman_1 = function(ctx) -- 혀 낚아채기: 14m 안 적 하나를 끌어와 130%
+		local rec = pull(ctx, 14, Color3.fromRGB(220, 110, 130))
+		if not rec then
+			return false
+		end
+		task.delay(0.25, function()
+			if not rec.dead then
+				api.hit(ctx, rec, 1.3)
+			end
+		end)
+	end
+
+	S.E_FrogShaman_1 = function(ctx) -- 독 늪: 앞쪽 8m 4초, 0.5초마다 30% + 둔화 40%
+		local center = ctx.root.Position + ctx.aim * 8
+		api.fx({ t = "zone", pos = center - Vector3.new(0, 2.5, 0), r = 5, color = Color3.fromRGB(120, 160, 70), hold = 4, dur = 0.3 })
+		task.spawn(function()
+			for _ = 1, 8 do
+				for _, rec in api.inRadius(center, 5) do
+					api.hit(ctx, rec, 0.3, { keepStealth = true })
+					api.applySlow(rec, 0.6, 0.7)
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
+
+	S.E_Wormstone_1 = function(ctx) -- 땅속 박치기: 9m 돌진 160% + 2초 저체온증
+		local dir = api.flat(ctx.root.CFrame.LookVector)
+		local hitSet = {}
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = dir, big = true, color = Color3.fromRGB(200, 225, 240), range = 9 })
+		api.dash(ctx, dir, 9, 0.28, function(pos)
+			for _, rec in api.inRadius(pos, 3.5) do
+				if not hitSet[rec] then
+					hitSet[rec] = true
+					api.hit(ctx, rec, 1.6, { element = "frost" })
+					api.applySlow(rec, 0.6, 2)
+				end
+			end
+		end)
+	end
+
+	S.E_IronFalcon_1 = function(ctx) -- 철갑깃털: 깃털 5개 부채꼴 각 70%
+		local base = ctx.aim
+		for i = -2, 2 do
+			local a = math.rad(i * 9)
+			local d = Vector3.new(base.X * math.cos(a) - base.Z * math.sin(a), base.Y, base.X * math.sin(a) + base.Z * math.cos(a))
+			api.launch(ctx.root.Position + Vector3.new(0, 1.2, 0), d.Unit, {
+				speed = 110, range = 30, radius = 0.8, size = Vector3.new(0.2, 0.5, 1.6), shape = Enum.PartType.Block,
+				color = Color3.fromRGB(150, 175, 160),
+				onHit = function(rec)
+					api.hit(ctx, rec, 0.7)
+				end,
+			})
+		end
+	end
+
+	S.E_SteelGuard_1 = function(ctx) -- 방패 돌진: 8m 150% + 넉백
+		charge(ctx, 8, 0.25, 1.5, 7, Color3.fromRGB(150, 175, 220))
+	end
+
+	S.E_Iantro_1 = function(ctx) -- 균형추(원작): 8초 넉백 면역 + 받는 피해 −20%
+		api.knockImmune(ctx.player, 8)
+		api.addDr(ctx.player, "balance", 0.2, 8)
+		burst(ctx.root.Position - Vector3.new(0, 2, 0), 3.5, Color3.fromRGB(190, 180, 170), 0.6)
+		api.notify(ctx.player, "균형추")
+	end
+
+	S.E_OrcWarrior_1 = function(ctx) -- 도끼 내려찍기: 앞쪽 5m 180% + 1초 기절
+		cone(ctx, 5, 45, 1.8, Color3.fromRGB(200, 80, 60), function(rec)
+			api.applyStun(rec, 1)
+		end)
+	end
+
+	S.E_OrcArcher_1 = function(ctx) -- 관통 사격: 꿰뚫는 화살 170%
+		api.launch(ctx.root.Position + Vector3.new(0, 1.2, 0), ctx.aim, {
+			speed = 130, range = 45, radius = 1, pierce = true,
+			size = Vector3.new(0.25, 0.25, 2.4), shape = Enum.PartType.Block, color = Color3.fromRGB(150, 110, 70),
+			onHit = function(rec)
+				api.hit(ctx, rec, 1.7)
+			end,
+		})
+	end
+
+	S.E_OrcShaman_1 = function(ctx) -- 열광(원작): 가까운 아군(없으면 나) 물리 내성 10초 ×3
+		local target = ctx.player
+		local best = 16
+		for _, p in api.playersNear(ctx.root.Position, 16) do
+			if p ~= ctx.player then
+				local _, _, r = api.getChar(p)
+				if r and (r.Position - ctx.root.Position).Magnitude < best then
+					target, best = p, (r.Position - ctx.root.Position).Magnitude
+				end
+			end
+		end
+		local st = api.state(target)
+		st.frenzyUntil = os.clock() + 10
+		local _, _, troot = api.getChar(target)
+		if troot then
+			burst(troot.Position, 3, Color3.fromRGB(230, 80, 70), 0.6)
+		end
+		api.notify(target, "열광")
+	end
+
+	S.E_OrcGreatWarrior_1 = function(ctx) -- 회전 베기: 주변 6m 두 바퀴 각 110%
+		for k = 0, 1 do
+			task.delay(k * 0.3, function()
+				local _, _, root = api.getChar(ctx.player)
+				if root then
+					circle(ctx, root.Position, 6, 1.1, Color3.fromRGB(200, 80, 60), nil)
+				end
+			end)
+		end
+	end
+
+	S.E_OrcGreatWarrior_2 = function(ctx) -- 대지 가르기: 앞으로 10m 230% + 1초 기절
+		local dir = ctx.aim
+		local a = ctx.root.Position - Vector3.new(0, 2.5, 0)
+		api.fx({ t = "beam", a = a, b = a + api.flat(dir) * 10, w = 2.4, h = 0.6, color = Color3.fromRGB(150, 110, 70), hold = 0.3, dur = 0.4 })
+		for _, rec in api.inCone(ctx.root.Position, dir, 10, 14) do
+			api.hit(ctx, rec, 2.3)
+			api.applyStun(rec, 1)
+		end
+	end
+
+	S.E_HalfTroll_1 = function(ctx) -- 트롤 후려치기: 앞쪽 6m 넓게 210% + 큰 넉백
+		cone(ctx, 6, 65, 2.1, Color3.fromRGB(110, 130, 100), function(rec)
+			api.knockback(rec, ctx.aim, 10, 0.3)
+		end)
+	end
+
+	S.E_Carnivaro_1 = function(ctx) -- 사냥개 부르기: 사냥개 둘 15초
+		local side = Vector3.new(-ctx.aim.Z, 0, ctx.aim.X)
+		local tint = Color3.fromRGB(70, 62, 66)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3 + side * 2.5, 15, tint)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3 - side * 2.5, 15, tint)
+	end
+
+	S.E_Carnivaro_2 = function(ctx) -- 투명 지뢰: 20초, 다가온 적 반경 4m 200%
+		local pos = ctx.root.Position - Vector3.new(0, 2.5, 0)
+		local mine = Instance.new("Part")
+		mine.Name = "EssenceMine"
+		mine.Shape = Enum.PartType.Cylinder
+		mine.Size = Vector3.new(0.2, 2.2, 2.2)
+		mine.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+		mine.Color = Color3.fromRGB(170, 100, 230)
+		mine.Material = Enum.Material.Neon
+		mine.Transparency = 0.85 -- 거의 안 보인다
+		mine.Anchored = true
+		mine.CanCollide = false
+		mine.CanQuery = false
+		mine.CanTouch = false
+		mine.Parent = Workspace:FindFirstChild("CombatFX") or Workspace
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < 20 and mine.Parent do
+				if #api.inRadius(pos, 3) > 0 then
+					circle(ctx, pos + Vector3.new(0, 2, 0), 4, 2.0, Color3.fromRGB(170, 100, 230), nil)
+					break
+				end
+				task.wait(0.15)
+			end
+			mine:Destroy()
+		end)
+	end
+
+	S.E_Dryad_1 = function(ctx) -- 매혹: 14m 안 적 하나 끌어와 2초 기절
+		local rec = pull(ctx, 14, Color3.fromRGB(240, 150, 200))
+		if not rec then
+			return false
+		end
+		task.delay(0.25, function()
+			if not rec.dead then
+				api.applyStun(rec, 2)
+				burst(rec.root.Position, 2.4, Color3.fromRGB(240, 150, 200), 0.5)
+			end
+		end)
+	end
+
+	---------------------------------------------------------------- 오크 히어로 (원작 액티브 이름, 효과 수치는 설계)
+	S.E_OrcHero_1 = function(ctx) -- 열광의 함성: 나와 15m 아군 8초 공격력 +20%, 주변 8m 적 2초 공포
+		local pos = ctx.root.Position
+		for _, p in api.playersNear(pos, 15) do
+			api.buffAtk(p, 0.2, 8)
+		end
+		api.fx({ t = "disc", pos = pos, r = 15, color = Color3.fromRGB(230, 80, 70), dur = 0.6 })
+		for _, rec in api.inRadius(pos, 8) do
+			api.applyFear(rec, 2, pos)
+		end
+	end
+
+	S.E_OrcHero_2 = function(ctx) -- 투쟁의 깃발: 12초 반경 10m 아군 받는 피해 −20%
+		local pos = ctx.root.Position + ctx.aim * 2
+		local folder = Workspace:FindFirstChild("CombatFX") or Workspace
+		local flag = Instance.new("Model")
+		flag.Name = "BattleFlag"
+		local pole = Instance.new("Part")
+		pole.Size = Vector3.new(0.4, 9, 0.4)
+		pole.CFrame = CFrame.new(pos + Vector3.new(0, 1.5, 0))
+		pole.Color = Color3.fromRGB(90, 70, 50)
+		pole.Material = Enum.Material.Wood
+		local cloth = Instance.new("Part")
+		cloth.Size = Vector3.new(0.15, 2.6, 3.6)
+		cloth.CFrame = CFrame.new(pos + Vector3.new(0, 4.6, 1.9))
+		cloth.Color = Color3.fromRGB(70, 110, 200)
+		cloth.Material = Enum.Material.Fabric
+		for _, p in { pole, cloth } do
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Parent = flag
+		end
+		flag.Parent = folder
+		api.fx({ t = "disc", pos = pos, r = 10, color = Color3.fromRGB(90, 150, 255), dur = 0.6 })
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < 12 and flag.Parent do
+				for _, p in api.playersNear(pos, 10) do
+					api.addDr(p, "flag", 0.2, 0.7)
+				end
+				task.wait(0.5)
+			end
+			flag:Destroy()
+		end)
+	end
+
+	S.E_OrcHero_3 = function(ctx) -- 거대화(원작): 12초 몸 1.3배, 공격력 +25%, 받는 피해 −15%, 넉백 면역
+		local char = ctx.char
+		local st = ctx.st
+		if st.giantToken then
+			return false
+		end
+		local token = {}
+		st.giantToken = token
+		local ok, before = pcall(function()
+			return char:GetScale()
+		end)
+		before = if ok then before else 1
+		pcall(function()
+			char:ScaleTo(before * 1.3)
+		end)
+		api.buffAtk(ctx.player, 0.25, 12)
+		api.addDr(ctx.player, "giant", 0.15, 12)
+		api.knockImmune(ctx.player, 12)
+		burst(ctx.root.Position, 4, Color3.fromRGB(110, 220, 90), 0.6)
+		task.delay(12, function()
+			if st.giantToken == token then
+				st.giantToken = nil
+			end
+			if char.Parent then
+				pcall(function()
+					char:ScaleTo(before)
+				end)
+			end
 		end)
 	end
 

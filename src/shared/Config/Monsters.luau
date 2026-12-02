@@ -410,7 +410,7 @@ Monsters.list.OrcGreatWarrior = {
 	slam = { cd = 8, windup = 1.0, reach = 4, radius = 7, mult = 1.6, knock = 9, stagger = 0.5 }, -- 큰 도끼 내려찍기(설계)
 	exp = 130,
 }
--- 오크 히어로(5등급) 셋 = 고대 영웅 다니쉬·벨타·타르구스(원작 457화). 제단에 대전사의 마석을 바치면 석상에서 깨어난다
+-- 오크 히어로(5등급) 셋 = 고대 영웅 데니쉬·벨타·타루가스(원작 457화). 제단에 대전사의 마석을 바치면 석상에서 깨어난다
 local function orcHero(name: string, gear: string, color: Color3)
 	return {
 		name = name, kind = "melee", look = "orc", gear = gear, hero = true, grade = 5, rank = "normal",
@@ -418,14 +418,15 @@ local function orcHero(name: string, gear: string, color: Color3)
 		scale = 2.1, radius = 2.9, color = color,
 		aggro = 60, leash = 140, homeLeash = true, attackRange = 9, windup = 0.55, cooldown = 1.5,
 		slam = { cd = 9, windup = 1.1, reach = 4, radius = 9, mult = 1.6, knock = 12, stagger = 0.6 },
+		essenceDrop = 0.03, -- 오크 히어로 정수 3%(12-03 확정: 정예 수준)
 		heroPath = 0.35, -- 「영웅의 길」(원작): 체력 50% 아래면 받는 피해 −35%(모든 저항·방어 상승, 수치는 설계)
 		giant = 1.3, -- 「거대화」(원작): 체력 50% 아래로 처음 떨어질 때 몸이 1.3배·공격력 1.3배(설계)
 		exp = 700,
 	}
 end
-Monsters.list.OrcHeroDanish = orcHero("영웅 다니쉬", "greataxe", Color3.fromRGB(96, 118, 70))
+Monsters.list.OrcHeroDanish = orcHero("영웅 데니쉬", "greataxe", Color3.fromRGB(96, 118, 70))
 Monsters.list.OrcHeroBelta = orcHero("영웅 벨타", "greatsword", Color3.fromRGB(110, 104, 66))
-Monsters.list.OrcHeroTargus = orcHero("영웅 타르구스", "spear", Color3.fromRGB(84, 108, 82))
+Monsters.list.OrcHeroTargus = orcHero("영웅 타루가스", "spear", Color3.fromRGB(84, 108, 82))
 Monsters.list.HalfTroll = {
 	name = "하프 트롤", kind = "melee", look = "halftroll", grade = 7, rank = "normal",
 	hp = 1000, atk = 32, def = 12, speed = 16,

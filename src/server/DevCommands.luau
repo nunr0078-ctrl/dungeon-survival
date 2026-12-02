@@ -9,6 +9,7 @@
 --   /killall         몬스터 전부 제거 (리스폰 없음)
 --   /mode soul|soul_stamina   전투 자원 방식 바꾸기
 --   /essence 정수id [색]   정수를 가방에 넣기(흡수할지 물어봄) — Goblin·Ghoul·Gnome·BladeWolf·Tarunbas
+--   /ecast 액티브id  정수 액티브를 비용·쿨 없이 바로 써 보기(예: E_OrcHero_3)
 --   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
 --   /manastone 개수  마석 주기
 --   /stats           메인 스탯·전투 수치를 출력 창에 찍기
@@ -109,6 +110,8 @@ local function handle(player: Player, message: string)
 		if not id or not EssenceService.give(player, id, tonumber(color) or 1) then
 			say(player, "정수 id: Goblin Ghoul Gnome BladeWolf Tarunbas", "warn")
 		end
+	elseif cmd == "ecast" then -- 정수 액티브 바로 쓰기(비용·쿨 없음)
+		say(player, rest .. " → " .. CombatService.testEssence(player, rest))
 	elseif cmd == "droprate" then
 		Workspace:SetAttribute("EssenceDropMult", tonumber(rest) or 1)
 		say(player, "정수 드롭률 ×" .. (tonumber(rest) or 1))

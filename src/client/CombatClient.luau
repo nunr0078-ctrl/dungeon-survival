@@ -425,6 +425,66 @@ function CombatClient.start()
 		end
 	end)
 
+	---------------------------------------------------------------- 정수 액티브 「체온색적」(리자드맨 척후병): 내 화면에서만 체온이 보인다
+	local thermalToken = nil
+	local function thermal(dur: number, r: number)
+		local token = {}
+		thermalToken = token
+		local marks = {}
+		task.spawn(function()
+			local t0 = os.clock()
+			while thermalToken == token and os.clock() - t0 < dur do
+				local ch = player.Character
+				local root = ch and ch:FindFirstChild("HumanoidRootPart")
+				local seen = {}
+				if root then
+					local cands = {}
+					local mf = Workspace:FindFirstChild("Monsters")
+					if mf then
+						for _, m in mf:GetChildren() do
+							table.insert(cands, m)
+						end
+					end
+					for _, p in Players:GetPlayers() do
+						if p ~= player and p.Character then
+							table.insert(cands, p.Character)
+						end
+					end
+					for _, m in cands do
+						if m:IsA("Model") and #seen < 25 then
+							local ok, pivot = pcall(m.GetPivot, m)
+							if ok and (pivot.Position - root.Position).Magnitude <= r then
+								seen[m] = true
+								table.insert(seen, m)
+								if not marks[m] then
+									local hl = Instance.new("Highlight")
+									hl.Name = "Thermal"
+									hl.FillColor = Color3.fromRGB(255, 110, 40)
+									hl.FillTransparency = 0.35
+									hl.OutlineColor = Color3.fromRGB(255, 220, 120)
+									hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+									hl.Adornee = m
+									hl.Parent = Workspace.CurrentCamera
+									marks[m] = hl
+								end
+							end
+						end
+					end
+				end
+				for m, hl in marks do
+					if not seen[m] or not m.Parent then
+						hl:Destroy()
+						marks[m] = nil
+					end
+				end
+				task.wait(0.4)
+			end
+			for _, hl in marks do
+				hl:Destroy()
+			end
+		end)
+	end
+
 	---------------------------------------------------------------- 서버 이벤트
 	Remotes.CombatEvent.OnClientEvent:Connect(function(e)
 		if type(e) ~= "table" then
@@ -466,6 +526,8 @@ function CombatClient.start()
 			playBeam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3)
 		elseif t == "zone" then
 			playZone(e.pos, e.r, e.color or Color3.new(1, 1, 1), e.hold or 1, e.dur or 0.3)
+		elseif t == "thermal" then
+			thermal(tonumber(e.dur) or 10, tonumber(e.r) or 45)
 		end
 	end)
 

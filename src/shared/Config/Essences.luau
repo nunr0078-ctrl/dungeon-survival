@@ -80,6 +80,27 @@ Essences.actives = {
 	E_Deathworm_3 = { name = "몸통 내려찍기", desc = "앞쪽 9m 넓게 300% + 큰 넉백", cd = 14, cost = 35 },
 	E_Tarunbas_1 = { name = "얼음 몽둥이", desc = "앞쪽 6m 냉기 220% + 2초 둔화 50%", cd = 10, cost = 18, element = "frost" },
 	E_Tarunbas_2 = { name = "빙결 포효", desc = "주변 8m 냉기 100% + 1초 속박", cd = 14, cost = 20, element = "frost" },
+	-- 3층 순례자의 길 (원작에 이름이 있는 것은 원작, 나머지는 설계)
+	E_Lizardman_1 = { name = "꼬리 후려치기", desc = "몸을 돌려 주변 5m 140% + 넉백", cd = 8, cost = 10 },
+	E_LizardScout_1 = { name = "체온색적", desc = "10초 동안 45m 안 몬스터·숨은 적이 체온으로 보인다(원작)", cd = 25, cost = 12 },
+	E_Frogman_1 = { name = "혀 낚아채기", desc = "14m 안 적 하나를 끌어와 130%", cd = 9, cost = 10 },
+	E_FrogShaman_1 = { name = "독 늪", desc = "앞쪽 8m에 4초 동안 독 늪: 0.5초마다 30% + 둔화 40%", cd = 14, cost = 14 },
+	E_Wormstone_1 = { name = "땅속 박치기", desc = "앞으로 9m 파고들어 부딪힌 적 160% + 2초 저체온증(둔화 40%)", cd = 10, cost = 12, element = "frost" },
+	E_IronFalcon_1 = { name = "철갑깃털", desc = "강철 깃털 5개를 부채꼴로 날려 각 70%(원작 이름)", cd = 8, cost = 10 },
+	E_SteelGuard_1 = { name = "방패 돌진", desc = "앞으로 8m 돌진, 부딪힌 적 150% + 넉백", cd = 10, cost = 12 },
+	E_Iantro_1 = { name = "균형추", desc = "8초 동안 넉백 면역 + 받는 피해 −20%(원작: 충격 흡수)", cd = 20, cost = 14 },
+	E_OrcWarrior_1 = { name = "도끼 내려찍기", desc = "앞쪽 5m 180% + 1초 기절", cd = 9, cost = 12 },
+	E_OrcArcher_1 = { name = "관통 사격", desc = "적을 꿰뚫는 화살 170%", cd = 8, cost = 10 },
+	E_OrcShaman_1 = { name = "열광", desc = "가까운 아군(없으면 나)의 물리 내성 10초 ×3(최대 60%)(원작)", cd = 22, cost = 16 },
+	E_OrcGreatWarrior_1 = { name = "회전 베기", desc = "주변 6m 두 바퀴 각 110%", cd = 11, cost = 16 },
+	E_OrcGreatWarrior_2 = { name = "대지 가르기", desc = "앞으로 10m 땅을 갈라 230% + 1초 기절", cd = 13, cost = 18 },
+	E_HalfTroll_1 = { name = "트롤 후려치기", desc = "앞쪽 6m 넓게 210% + 큰 넉백", cd = 10, cost = 14 },
+	E_Carnivaro_1 = { name = "사냥개 부르기", desc = "사냥개 둘을 불러 15초 동안 함께 싸운다(원작 행동)", cd = 30, cost = 22 },
+	E_Carnivaro_2 = { name = "투명 지뢰", desc = "발밑에 20초짜리 투명 지뢰. 다가온 적 반경 4m 200%(원작 행동)", cd = 12, cost = 14 },
+	E_Dryad_1 = { name = "매혹", desc = "14m 안 적 하나를 홀려 끌어오고 2초 기절(원작 행동)", cd = 14, cost = 14 },
+	E_OrcHero_1 = { name = "열광의 함성", desc = "나와 주변 15m 아군 8초 공격력 +20%, 주변 적 2초 공포(원작 이름)", cd = 24, cost = 24 },
+	E_OrcHero_2 = { name = "투쟁의 깃발", desc = "깃발을 꽂아 12초 동안 반경 10m 아군 받는 피해 −20%(원작 이름)", cd = 28, cost = 24 },
+	E_OrcHero_3 = { name = "거대화", desc = "12초 동안 몸이 1.3배, 공격력 +25%, 받는 피해 −15%, 넉백 면역(원작)", cd = 40, cost = 30 },
 }
 for id, a in Essences.actives do
 	a.id = id
@@ -303,6 +324,113 @@ Essences.list = {
 		passive = { name = "라이칸스로프", desc = "체력 40% 이하일 때 공격력 +20%", fx = { lowHpAtk = { below = 0.4, atk = 0.2 } } },
 		colors = { { name = "무지개", color = C.blue, active = "E_Tarunbas_1" } },
 		actives = { "E_Tarunbas_1", "E_Tarunbas_2" }, -- 무지개: 색에 상관없이 전부
+	},
+	---------------------------------------------------------------- 3층 순례자의 길
+	-- 원작(나무위키 설정/정수·설정/몬스터)에 있는 것만 원작, 나머지는 설계. 8등급 예산 40 · 7등급 70 · 5등급 170
+	Lizardman = { -- 설계
+		name = "리자드맨", grade = 8, monster = "Lizardman",
+		stats = { ["근력"] = 12, ["민첩성"] = 12, ["독 내성"] = 8, ["고통내성"] = 8 },
+		passive = { name = "단단한 비늘", desc = "받는 피해 −5%", fx = { dmgTakenRed = 0.05 } },
+		colors = { { name = "초록", color = C.green, active = "E_Lizardman_1" } },
+	},
+	LizardScout = { -- 액티브 「체온색적」 원작, 나머지 설계
+		name = "리자드맨 척후병", grade = 8, monster = "LizardScout",
+		stats = { ["시각"] = 10, ["민첩성"] = 10, ["명중률"] = 10, ["육감"] = 10 },
+		passive = { name = "매복", desc = "등 뒤에서 공격하면 피해 +10%", fx = { backstab = 0.1 } },
+		colors = { { name = "빨강", color = C.red, active = "E_LizardScout_1" } },
+	},
+	Frogman = { -- 패시브 「썩은 점액」 원작(둔기 공격 무조건 회피 — 무기 종류가 생기는 5단계에서 켠다), 나머지 설계
+		name = "프로그맨", grade = 8, monster = "Frogman",
+		stats = { ["유연성"] = 12, ["도약력"] = 10, ["독 내성"] = 10, ["민첩성"] = 8 },
+		passive = { name = "썩은 점액", desc = "둔기 공격을 무조건 회피(무기 종류가 생기면 켜짐)", fx = { bluntDodge = true } },
+		colors = { { name = "초록", color = C.green, active = "E_Frogman_1" } },
+	},
+	FrogShaman = { -- 설계
+		name = "프로그맨 주술사", grade = 8, monster = "FrogShaman",
+		stats = { ["정신력"] = 10, ["영혼력"] = 4, ["독 내성"] = 10, ["유연성"] = 10 },
+		passive = { name = "주술 점액", desc = "공격 시 20% 확률로 3초 중독", fx = { poisonOnHit = { chance = 0.2, ratio = 0.15, dur = 3 } } },
+		colors = { { name = "보라", color = C.purple, active = "E_FrogShaman_1" } },
+	},
+	Wormstone = { -- 설계(원작 행동: 저체온증)
+		name = "웜스톤", grade = 8, monster = "Wormstone",
+		stats = { ["골강도"] = 14, ["냉기 내성"] = 14, ["체중"] = 12 },
+		passive = { name = "한기", desc = "공격 시 12% 확률로 저체온증(2초 둔화 30%)", fx = { slowOnHit = { chance = 0.12, mult = 0.7, dur = 2 } } },
+		colors = { { name = "하양", color = C.white, active = "E_Wormstone_1" } },
+	},
+	IronFalcon = { -- 액티브 「철갑깃털」(초록) 원작, 효과·나머지 설계
+		name = "아이언팔콘", grade = 8, monster = "IronFalcon",
+		stats = { ["민첩성"] = 12, ["시각"] = 12, ["골강도"] = 8, ["명중률"] = 8 },
+		passive = { name = "강철 깃털", desc = "받는 투사체 피해 −10%", fx = { rangedTakenRed = 0.1 } },
+		colors = { { name = "초록", color = C.green, active = "E_IronFalcon_1" } },
+	},
+	SteelGuard = { -- 설계
+		name = "강철언덕 수호병", grade = 8, monster = "SteelGuard",
+		stats = { ["골강도"] = 14, ["체중"] = 10, ["물리 내성"] = 2, ["고통내성"] = 11 },
+		passive = { name = "강철 방패", desc = "정면에서 받는 피해 −15%", fx = { frontGuard = 0.15 } },
+		colors = { { name = "강철", color = C.steel, active = "E_SteelGuard_1" } },
+	},
+	Iantro = { -- 액티브 「균형추」 원작(쓰레기 정수로 유명), 나머지 설계
+		name = "아이안트로", grade = 7, monster = "Iantro",
+		stats = { ["체중"] = 24, ["골강도"] = 20, ["고통내성"] = 16, ["근력"] = 10 },
+		passive = { name = "무거운 몸", desc = "받는 피해 −5%", fx = { dmgTakenRed = 0.05 } },
+		colors = { { name = "회색", color = C.gray, active = "E_Iantro_1" } },
+	},
+	OrcWarrior = { -- 설계
+		name = "오크 전사", grade = 8, monster = "OrcWarrior",
+		stats = { ["근력"] = 16, ["고통내성"] = 12, ["투쟁심"] = 12 },
+		passive = { name = "전사의 피", desc = "체력 40% 이하일 때 공격력 +12%", fx = { lowHpAtk = { below = 0.4, atk = 0.12 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_OrcWarrior_1" } },
+	},
+	OrcArcher = { -- 설계
+		name = "오크 궁수", grade = 8, monster = "OrcArcher",
+		stats = { ["근력"] = 8, ["시각"] = 12, ["명중률"] = 12, ["민첩성"] = 8 },
+		passive = { name = "부족 전술", desc = "아군 근처(25m)에서 공격력 +6%", fx = { packHunt = { atk = 0.06, range = 25 } } },
+		colors = { { name = "갈색", color = C.brown, active = "E_OrcArcher_1" } },
+	},
+	OrcShaman = { -- 액티브 「열광」 원작(물리 내성 3배, 원작 최대 300 → 우리 게임 최대 60%), 나머지 설계
+		name = "오크 주술사", grade = 8, monster = "OrcShaman",
+		stats = { ["정신력"] = 12, ["투쟁심"] = 10, ["영혼력"] = 4, ["통제력"] = 8 },
+		passive = { name = "북소리", desc = "아군 근처(25m)에서 공격력 +8%", fx = { packHunt = { atk = 0.08, range = 25 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_OrcShaman_1" } },
+	},
+	OrcGreatWarrior = { -- 설계
+		name = "오크 대전사", grade = 7, monster = "OrcGreatWarrior",
+		stats = { ["근력"] = 26, ["체중"] = 14, ["고통내성"] = 14, ["투쟁심"] = 16 },
+		passive = { name = "대전사", desc = "넉백 면역", fx = { knockImmune = true } },
+		colors = { { name = "빨강", color = C.red, active = "E_OrcGreatWarrior_1" }, { name = "갈색", color = C.brown, active = "E_OrcGreatWarrior_2" } },
+	},
+	HalfTroll = { -- 설계(몬스터의 재생 특성)
+		name = "하프 트롤", grade = 7, monster = "HalfTroll",
+		stats = { ["근력"] = 20, ["자연 재생력"] = 6, ["체중"] = 15, ["고통내성"] = 20 },
+		passive = { name = "트롤의 피", desc = "자연 재생 +100%", fx = { regenMult = 1.0 } },
+		colors = { { name = "초록", color = C.green, active = "E_HalfTroll_1" } },
+	},
+	Carnivaro = { -- 스탯·패시브 효과 원작(집착은 우리 스탯에 없어 뺌), 패시브 이름·액티브 설계
+		name = "카니바로", grade = 7, monster = "Carnivaro",
+		stats = { ["민첩성"] = 16, ["명중률"] = 14, ["청각"] = 14, ["어둠 내성"] = 8, ["지구력"] = 8, ["육감"] = 8 },
+		passive = { name = "추적자의 발걸음", desc = "움직이는 동안 공격력 +8%, 자동 회피 +5%", fx = { moving = { atk = 0.08, dodge = 0.05 } } },
+		colors = { { name = "검정", color = C.black, active = "E_Carnivaro_1" }, { name = "보라", color = C.purple, active = "E_Carnivaro_2" } },
+	},
+	Dryad = { -- 액티브는 원작 행동(매혹), 나머지 설계
+		name = "드라이어드", grade = 8, monster = "Dryad",
+		stats = { ["유연성"] = 10, ["정신력"] = 10, ["자연 재생력"] = 2, ["통제력"] = 10, ["시야"] = 5 },
+		passive = { name = "숲의 숨결", desc = "자연 재생 +50%", fx = { regenMult = 0.5 } },
+		colors = { { name = "초록", color = C.green, active = "E_Dryad_1" } },
+	},
+	-- 오크 히어로(5등급) — 스탯·패시브·색 원작. 셋이 각자 정해진 색을 떨군다(데니쉬 빨강 · 벨타 파랑 · 타루가스 초록)
+	OrcHero = {
+		name = "오크 히어로", grade = 5, monsters = { "OrcHeroDanish", "OrcHeroBelta", "OrcHeroTargus" },
+		stats = { ["근력"] = 70, ["민첩성"] = 35, ["투쟁심"] = 40, ["물리 내성"] = 20, ["골강도"] = 30 },
+		passive = {
+			name = "영웅의 길", desc = "체력 50% 아래부터 받는 피해가 줄어 20% 이하에서 최대 −30%",
+			fx = { heroPath = { from = 0.5, to = 0.2, red = 0.3 } },
+		},
+		colors = {
+			{ name = "빨강", color = C.red, active = "E_OrcHero_1" },
+			{ name = "파랑", color = C.blue, active = "E_OrcHero_2" },
+			{ name = "초록", color = C.green, active = "E_OrcHero_3" },
+		},
+		colorBy = { OrcHeroDanish = 1, OrcHeroBelta = 2, OrcHeroTargus = 3 },
 	},
 }
 

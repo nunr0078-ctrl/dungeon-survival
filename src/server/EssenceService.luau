@@ -47,7 +47,7 @@ end
 ---------------------------------------------------------------- 드롭·구슬
 -- 드롭률 = 등급 기본(일반 0.5% · 정예 3% · 수호자 33%) × 행운 × (회귀 3: +5%) × 부스트(Workspace 속성 EssenceDropMult)
 local function dropChance(def, player: Player?): number
-	local base = Essences.DROP[def.rank or "normal"] or 0
+	local base = def.essenceDrop or Essences.DROP[def.rank or "normal"] or 0 -- essenceDrop: 몬스터별 드롭률(오크 히어로 3%)
 	local mult = Workspace:GetAttribute("EssenceDropMult") or 1
 	local d = player and PlayerData.get(player)
 	if d then
@@ -272,7 +272,8 @@ local function onKill(rec, damagers, top: Player?)
 	local essenceId = Essences.byMonster[rec.id]
 	if essenceId and math.random() < dropChance(def, top) then
 		local e = Essences.list[essenceId]
-		EssenceService.spawnOrb(essenceId, math.random(1, #e.colors), rec.root.Position)
+		local color = e.colorBy and e.colorBy[rec.id] or math.random(1, #e.colors) -- colorBy: 몬스터마다 정해진 색(오크 히어로)
+		EssenceService.spawnOrb(essenceId, color, rec.root.Position)
 	end
 	-- 마석: 가장 많이 때린 사람에게 바로(노움 정수 패시브 +확률, 드워프 +획득량)
 	local ms = Monsters.MANASTONE[def.grade or 9]
