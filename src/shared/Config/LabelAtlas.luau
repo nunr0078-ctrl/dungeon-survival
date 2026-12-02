@@ -4,8 +4,8 @@ local LabelAtlas = {}
 
 LabelAtlas.SIZE = 72 -- 그릴 때 글자 크기(px)
 LabelAtlas.SHEETS = {
-	[1] = "", -- assets/labels/sheet_1.png
-	[2] = "", -- assets/labels/sheet_2.png
+	[1] = "rbxassetid://88042238741634", -- assets/labels/sheet_1.png
+	[2] = "rbxassetid://76110049468914", -- assets/labels/sheet_2.png
 }
 
 -- 글자 → { 시트, x, y, 너비, 높이 }
