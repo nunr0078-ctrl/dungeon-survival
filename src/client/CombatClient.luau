@@ -19,6 +19,7 @@ local Dialogue = require(script.Parent.Dialogue)
 local Window = require(script.Parent.Window)
 local Toast = require(script.Parent.Toast)
 local Sfx = require(script.Parent.Sfx)
+local ScreenFx = require(script.Parent.ScreenFx)
 
 local player = Players.LocalPlayer
 local CombatClient = {}
@@ -85,11 +86,20 @@ local function playDisc(pos: Vector3, r: number, color: Color3, dur: number)
 	fadeOut(p, dur, { Size = Vector3.new(0.3, r * 2, r * 2) })
 end
 
+-- 효과에 잠깐 빛(던전이 어두워서 폭발·번개가 주변을 밝힌다)
+local function flashLight(p: BasePart, color: Color3, range: number, brightness: number, dur: number)
+	local l = new("PointLight", { Color = color, Range = math.clamp(range, 6, 30), Brightness = brightness, Shadows = false, Parent = p })
+	TweenService:Create(l, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
+end
+
 local function playBurst(pos: Vector3, r: number, color: Color3, dur: number)
 	local p = fxPart({
 		Shape = Enum.PartType.Ball, Color = color, Transparency = 0.35,
 		Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(pos),
 	})
+	if r >= 2.5 then
+		flashLight(p, color, r * 3, 2, dur + 0.15)
+	end
 	fadeOut(p, dur, { Size = Vector3.new(r * 2, r * 2, r * 2) })
 end
 
@@ -114,6 +124,7 @@ local function playBeam(a: Vector3, b: Vector3, w: number, h: number, color: Col
 		Color = color, Transparency = 0.25,
 		Size = Vector3.new(w, h, d.Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b, up),
 	})
+	flashLight(p, color, math.min(d.Magnitude, 20), if hold > 0 then 1.2 else 1.8, hold + dur)
 	if hold > 0 then
 		task.delay(hold, function()
 			if p.Parent then
@@ -232,7 +243,6 @@ function CombatClient.start()
 	refreshTouchButtons()
 	UserInputService.LastInputTypeChanged:Connect(refreshTouchButtons)
 
-	local hurtFlash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 30, 30), BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, Parent = gui })
 
 	local say = Toast.show -- 화면 알림(체력바 위에 쌓임)
 
@@ -422,6 +432,7 @@ function CombatClient.start()
 		end
 		local t = e.t
 		Sfx.forEvent(e)
+		ScreenFx.forEvent(e)
 		if t == "cd" then
 			cooldowns[e.id] = { t0 = os.clock(), dur = e.dur }
 			if e.id ~= "DODGE" and not e.reset then
@@ -430,9 +441,7 @@ function CombatClient.start()
 		elseif t == "dmg" then
 			popNumber(e.pos, tostring(e.a) .. (e.c and "!" or ""), if e.c then Color3.fromRGB(255, 220, 70) else Color3.new(1, 1, 1), if e.c then 26 else 19)
 		elseif t == "hurt" then
-			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(255, 90, 90), 20)
-			hurtFlash.BackgroundTransparency = 0.7
-			TweenService:Create(hurtFlash, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(255, 90, 90), 20) -- 붉은 테두리·흔들림은 ScreenFx
 		elseif t == "poisoned" then
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(130, 220, 90), 16)
 		elseif t == "dodged" then

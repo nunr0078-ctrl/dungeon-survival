@@ -100,15 +100,15 @@ local function buildEliteBar()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
 	local holder = new("CanvasGroup", {
-		Name = "Holder", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6),
-		Size = UDim2.fromOffset(432, 52), BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, Parent = gui,
+		Name = "Holder", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(580, 74), BackgroundTransparency = 1, GroupTransparency = 1, Visible = false, Parent = gui,
 	})
 	local name = UIKit.outline(UIKit.text({
-		Name = "Name", Size = UDim2.new(1, 0, 0, 22), TextSize = 17, RichText = true, Text = "", Parent = holder,
+		Name = "Name", Size = UDim2.new(1, 0, 0, 30), TextSize = 25, RichText = true, Text = "", Parent = holder,
 	}))
 	-- 금빛 안쪽선(1px) → 검은 두꺼운 테두리(2px) → 움푹한 칸
 	local rim = new("Frame", {
-		Name = "Rim", Position = UDim2.fromOffset(0, 27), Size = UDim2.new(1, 0, 0, 24),
+		Name = "Rim", Position = UDim2.fromOffset(0, 37), Size = UDim2.new(1, 0, 0, 32),
 		BackgroundColor3 = C.INNER, BorderSizePixel = 0, Parent = holder,
 	})
 	local back = new("Frame", {
@@ -124,7 +124,7 @@ local function buildEliteBar()
 			BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 3, Parent = back,
 		})
 	end
-	local num = UIKit.outline(UIKit.text({ Name = "Num", Size = UDim2.fromScale(1, 1), TextSize = 12, Text = "", ZIndex = 4, Parent = back }))
+	local num = UIKit.outline(UIKit.text({ Name = "Num", Size = UDim2.fromScale(1, 1), TextSize = 17, Text = "", ZIndex = 4, Parent = back }))
 	return holder, name, fill, lag, num
 end
 

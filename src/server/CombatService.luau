@@ -641,6 +641,14 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CFrame = CFrame.lookAt(origin, origin + dir)
+	if opts.light then -- 마력탄·화염구: 날아가며 주변을 비춘다
+		local l = Instance.new("PointLight")
+		l.Color = part.Color
+		l.Range = 10
+		l.Brightness = 1.4
+		l.Shadows = false
+		l.Parent = part
+	end
 	part.Parent = fxFolder
 
 	local exclude = { fxFolder, Workspace:FindFirstChild("Monsters") }
@@ -1019,7 +1027,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		local isMage = jobId == "Mage"
 		launch(origin, aimDir, {
 			speed = Combat.BASIC_PROJECTILE_SPEED, range = job.basic.range * st.stats.rangeMult, radius = 0.8, -- 시각: 사거리
-			homing = isMage, color = job.color,
+			homing = isMage, light = isMage, color = job.color,
 			size = if isMage then Vector3.new(1, 1, 1) else Vector3.new(0.25, 0.25, 2.2),
 			shape = if isMage then Enum.PartType.Ball else Enum.PartType.Block,
 			onHit = function(rec)

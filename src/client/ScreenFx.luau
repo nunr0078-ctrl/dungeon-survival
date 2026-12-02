@@ -1,0 +1,138 @@
+-- 화면 연출 (12-02): 카메라 흔들림 + 비네트(화면 끝 어둡게) + 맞으면 붉은 테두리 + 체력 낮으면 붉게 숨쉬기
+--   흔들림은 「충격량(trauma)」 방식: 쌓였다가 빠르게 사라진다. 플레이어 속성 NoShake 면 끔(설정 창에서)
+--   비네트는 광장에선 은은하게, 던전 안에선 진하게(DungeonClient 가 setDungeon 을 부른다)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local ScreenFx = {}
+
+ScreenFx.VIGNETTE = "rbxassetid://76664703616470" -- assets/ui/vignette.png (가운데 투명 → 가장자리 흰색, 색은 ImageColor3)
+local DARK = { plaza = 0.55, dungeon = 0.12 } -- 비네트 투명도(낮을수록 진함)
+local MAX_ANGLE = math.rad(2.4) -- 흔들림 최대 각도
+local DECAY = 1.7 -- 1초에 줄어드는 충격량
+
+local trauma = 0
+local rumbleUntil, rumblePower = 0, 0
+local dark: ImageLabel? = nil
+local red: ImageLabel? = nil
+local redBase = 1 -- 체력이 낮을 때 붉은 테두리 기본값(1 = 안 보임)
+local hurtUntil = 0
+
+-- 순간 흔들림: amount 0~1 (0.1 살짝, 0.3 묵직, 0.6 큰 폭발)
+function ScreenFx.shake(amount: number)
+	trauma = math.min(1, trauma + amount)
+end
+
+-- 계속 흔들림(계층군주 등장·운석 등): duration 동안 power 아래로 안 떨어짐
+function ScreenFx.rumble(power: number, duration: number)
+	local now = os.clock()
+	rumblePower = math.max(if now < rumbleUntil then rumblePower else 0, power)
+	rumbleUntil = math.max(rumbleUntil, now + duration)
+end
+
+-- 맞았을 때: frac = 받은 피해 / 최대 체력
+function ScreenFx.hurt(frac: number)
+	ScreenFx.shake(math.clamp(frac * 2.5, 0.12, 0.5))
+	if red then
+		red.ImageTransparency = math.clamp(0.55 - frac * 2, 0.15, 0.5)
+		hurtUntil = os.clock() + 0.08
+	end
+end
+
+function ScreenFx.setDungeon(inside: boolean)
+	if dark then
+		TweenService:Create(dark, TweenInfo.new(1.2), { ImageTransparency = if inside then DARK.dungeon else DARK.plaza }):Play()
+	end
+end
+
+-- 전투 효과 이벤트 → 화면 연출
+function ScreenFx.forEvent(e)
+	local t = e.t
+	if t == "hurt" then
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		local max = if hum and hum.MaxHealth > 0 then hum.MaxHealth else 100
+		ScreenFx.hurt((e.a or 0) / max)
+	elseif t == "shake" then
+		ScreenFx.rumble(e.power or 0.4, e.dur or 1)
+	elseif t == "dmg" and e.c then -- 내 치명타
+		ScreenFx.shake(0.07)
+	else
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or not e.pos then
+			return
+		end
+		local d = (e.pos - root.Position).Magnitude
+		if t == "burst" and (e.r or 0) >= 3.5 and d < 45 then -- 큰 폭발: 크고 가까울수록 세게
+			ScreenFx.shake(math.clamp((e.r or 4) / 14, 0.1, 0.5) * (1 - d / 45))
+		elseif t == "disc" and (e.r or 0) >= 6 and d < 30 then -- 넓은 바닥 충격(서리 고리·중력장 등)
+			ScreenFx.shake(0.1 * (1 - d / 30))
+		elseif t == "slash" and e.big and d < 6 then -- 내 마무리 일격·큰 베기
+			ScreenFx.shake(0.06)
+		end
+	end
+end
+
+function ScreenFx.start()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ScreenFx"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = -10 -- HUD·창보다 아래
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local function layer(name: string, color: Color3, transparency: number): ImageLabel
+		local img = Instance.new("ImageLabel")
+		img.Name = name
+		img.Size = UDim2.fromScale(1, 1)
+		img.BackgroundTransparency = 1
+		img.Image = ScreenFx.VIGNETTE
+		img.ImageColor3 = color
+		img.ImageTransparency = transparency
+		img.Active = false
+		img.Parent = gui
+		return img
+	end
+	dark = layer("Vignette", Color3.new(0, 0, 0), DARK.plaza)
+	red = layer("HurtEdge", Color3.fromRGB(170, 18, 18), 1)
+
+	RunService:BindToRenderStep("ScreenShake", Enum.RenderPriority.Camera.Value + 3, function(dt)
+		local now = os.clock()
+		-- 체력 낮음(30% 아래): 붉은 테두리가 천천히 숨쉰다
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		local ratio = if hum and hum.MaxHealth > 0 and hum.Health > 0 then hum.Health / hum.MaxHealth else 1
+		if ratio < 0.3 then
+			local pulse = (math.sin(now * 4) + 1) / 2
+			redBase = 0.5 + (ratio / 0.3) * 0.3 + pulse * 0.15
+		else
+			redBase = 1
+		end
+		if red and now > hurtUntil then -- 맞은 붉은빛은 빠르게 기본값으로 돌아간다
+			local cur = red.ImageTransparency
+			red.ImageTransparency = cur + (redBase - cur) * math.min(1, dt * (if cur < redBase then 3.5 else 6))
+		end
+
+		if now < rumbleUntil then
+			trauma = math.max(trauma, rumblePower)
+		end
+		if trauma <= 0 then
+			return
+		end
+		if player:GetAttribute("NoShake") then
+			trauma = 0
+			return
+		end
+		local s = trauma * trauma
+		local t = now * 22
+		local cam = Workspace.CurrentCamera
+		cam.CFrame = cam.CFrame * CFrame.Angles( -- math.noise 는 대략 −0.5~0.5 라서 2배
+			MAX_ANGLE * s * 2 * math.noise(t, 0.31),
+			MAX_ANGLE * s * 2 * math.noise(0.73, t),
+			MAX_ANGLE * 1.3 * s * 2 * math.noise(t, t * 0.5 + 9.1)
+		)
+		trauma = math.max(0, trauma - dt * DECAY)
+	end)
+end
+
+return ScreenFx

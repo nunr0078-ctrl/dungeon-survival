@@ -11,6 +11,7 @@ local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ScreenFx = require(script.Parent.ScreenFx)
 
 local player = Players.LocalPlayer
 local DungeonClient = {}
@@ -35,6 +36,7 @@ local handLight: PointLight? = nil
 
 local function enterDungeon()
 	inside = true
+	ScreenFx.setDungeon(true)
 	saved = {}
 	for k, v in DUNGEON_LIGHTING do
 		(saved :: any)[k] = (Lighting :: any)[k];
@@ -52,6 +54,7 @@ end
 
 local function leaveDungeon()
 	inside = false
+	ScreenFx.setDungeon(false)
 	if saved then
 		for k, v in saved do
 			(Lighting :: any)[k] = v
@@ -183,21 +186,7 @@ function DungeonClient.start()
 		compass.Text = string.format("%s  %d°", DIR_LABEL[idx], math.floor(angle + 0.5))
 	end)
 
-	-- 화면 흔들림 (계층군주 소환)
-	local shakeUntil = 0
-	Remotes.CombatEvent.OnClientEvent:Connect(function(e)
-		if type(e) == "table" and e.t == "shake" then
-			shakeUntil = os.clock() + (e.dur or 2)
-		end
-	end)
-	RunService:BindToRenderStep("DungeonShake", Enum.RenderPriority.Camera.Value + 2, function()
-		local left = shakeUntil - os.clock()
-		if left > 0 then
-			local cam = Workspace.CurrentCamera
-			local mag = math.min(1, left) * 0.35
-			cam.CFrame = cam.CFrame * CFrame.new(math.random() * mag - mag / 2, math.random() * mag - mag / 2, 0)
-		end
-	end)
+	-- 화면 흔들림(계층군주 소환 등)은 ScreenFx 가 CombatEvent "shake" 로 처리한다
 end
 
 return DungeonClient

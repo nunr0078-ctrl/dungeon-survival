@@ -256,7 +256,7 @@ return function(api)
 		local r = if awakened(ctx) then 6 else 4
 		api.launch(origin, ctx.aim, {
 			speed = 70, range = 60, radius = 1, size = Vector3.new(1.8, 1.8, 1.8),
-			color = FIRE,
+			color = FIRE, light = true,
 			onEnd = function(pos)
 				elementFx(pos, r, FIRE, 0.45)
 				for _, rec in api.inRadius(pos, r) do
