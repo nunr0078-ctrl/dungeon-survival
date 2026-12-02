@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
-local UserInputService = game:GetService("UserInputService")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
@@ -13,6 +12,8 @@ local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Toast = require(script.Parent.Toast)
 local Guide = require(script.Parent.Guide)
+local StatWindow = require(script.Parent.StatWindow)
+local EssenceWindow = require(script.Parent.EssenceWindow)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 
 local player = Players.LocalPlayer
@@ -538,16 +539,24 @@ function HUD.start(camera)
 		showRaceReveal(raceId)
 	end)
 
-	-- 메뉴 줄: 가방·장비·스탯·스킬·정수·종족·상점·설정
+	-- 메뉴 줄: 가방·장비·스탯·스킬·정수·종족·상점·설정. 단축키 없음(12-02 확정) — 버튼으로만 연다
+	local function menuWindow(mod)
+		return function()
+			crosshair.Visible = false
+			mod.open(camera, function()
+				crosshair.Visible = true
+			end)
+		end
+	end
 	local menuItems = {
-		{ name = "가방", key = Enum.KeyCode.B },
-		{ name = "장비", key = Enum.KeyCode.V },
-		{ name = "스탯", key = Enum.KeyCode.C },
-		{ name = "스킬", key = Enum.KeyCode.K },
-		{ name = "정수", key = Enum.KeyCode.J },
+		{ name = "가방" },
+		{ name = "장비" },
+		{ name = "스탯", open = menuWindow(StatWindow) },
+		{ name = "스킬" },
+		{ name = "정수", open = menuWindow(EssenceWindow) },
 		{ name = "종족", open = showRacePanel },
-		{ name = "상점", key = Enum.KeyCode.P },
-		{ name = "설정", key = Enum.KeyCode.N },
+		{ name = "상점" },
+		{ name = "설정" },
 	}
 	local function openMenu(item)
 		if item.open then
@@ -556,7 +565,7 @@ function HUD.start(camera)
 			notify(item.name .. " · 준비 중")
 		end
 	end
-	-- 메뉴는 화면 한쪽에 세로로: 큰 판(금테·모서리 장식) 안에 간격을 둔 작은 칸. 단축키는 표시 없이 키만 동작
+	-- 메뉴는 화면 한쪽에 세로로: 큰 판(금테·모서리 장식) 안에 간격을 둔 작은 칸
 	local MENU_SIDE = "right" -- "right": 재화 칸 아래 / "left": 상태 칸 아래
 	local MENU_W, MENU_H, MENU_GAP = 100, 40, 10
 	local MENU_PAD = 12
@@ -595,18 +604,6 @@ function HUD.start(camera)
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutMenu)
 	end
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or UserInputService:GetFocusedTextBox() then
-			return
-		end
-		for _, item in menuItems do
-			if input.KeyCode == item.key then
-				openMenu(item)
-				return
-			end
-		end
-	end)
-
 	-- 데이터가 오면: 방금 뽑은 종족이면 연출, 그다음 길 안내
 	local function onReady()
 		if player:GetAttribute("RaceJustRolled") then

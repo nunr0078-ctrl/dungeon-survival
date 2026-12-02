@@ -16,6 +16,7 @@ local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
+local Window = require(script.Parent.Window)
 local Toast = require(script.Parent.Toast)
 
 local player = Players.LocalPlayer
@@ -327,7 +328,7 @@ function CombatClient.start()
 	}
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or Dialogue.isOpen() then -- 대화 중엔 숫자키가 선택지용이라 스킬·공격을 막는다
+		if processed or Dialogue.isOpen() or Window.isOpen() then -- 대화·메뉴 창이 열려 있으면 스킬·공격을 막는다
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
