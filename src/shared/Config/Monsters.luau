@@ -305,6 +305,165 @@ Monsters.list.Deathworm = {
 	exp = 900,
 }
 
+-- 3층 순례자의 길 (원작 근거는 Config/Floor3.luau 머리말)
+--   원작에 있는 것: 이름·등급·사는 필드, 웜스톤 「저체온증」, 아이안트로 무리·「균형추」(넉백 면역), 오크 전사 피지컬,
+--   프로그맨 「미끈한 점액」(공격이 빗나감)·뛰어올라 피함, 리자드맨 척후병 「열 감지」(은신해도 보임),
+--   오크 히어로 셋·「영웅의 길」(체력 50% 아래 저항·방어 상승)·「거대화」, 하프 트롤 2.5m·요정 스토킹,
+--   카니바로 석궁·투명 지뢰·사냥개 소환·사냥감 끝까지 추적, 드라이어드 「매혹」
+--   그 밖의 생김새·수치·패턴은 설계
+Monsters.list.Lizardman = {
+	name = "리자드맨", kind = "melee", look = "lizard", grade = 8, rank = "normal",
+	hp = 380, atk = 20, def = 8, speed = 17,
+	scale = 1.25, radius = 1.8, color = Color3.fromRGB(78, 104, 70),
+	aggro = 28, leash = 80, attackRange = 7.5, windup = 0.45, cooldown = 1.4, -- 창으로 길게 찌른다(설계)
+	exp = 55,
+}
+Monsters.list.LizardScout = {
+	name = "리자드맨 척후병", kind = "archer", look = "lizard", gear = "javelin", grade = 8, rank = "normal",
+	hp = 260, atk = 17, def = 5, speed = 18,
+	scale = 1.15, radius = 1.6, color = Color3.fromRGB(96, 116, 74),
+	aggro = 34, leash = 90, attackRange = 5.5, windup = 0.4, cooldown = 1.3,
+	keepAway = 12, shootRange = 32, shootCd = 2.4, projSpeed = 75, -- 투창(설계)
+	seeStealth = true, -- 「열 감지」(원작): 은신해도 찾아낸다
+	exp = 50,
+}
+Monsters.list.Frogman = {
+	name = "프로그맨", kind = "melee", look = "frog", grade = 8, rank = "normal",
+	hp = 300, atk = 18, def = 5, speed = 18,
+	scale = 1.15, radius = 1.7, color = Color3.fromRGB(58, 70, 54),
+	aggro = 28, leash = 80, attackRange = 6, windup = 0.4, cooldown = 1.3,
+	dodge = 0.3, -- 「미끈한 점액」(원작): 공격이 미끄러져 빗나간다
+	exp = 50,
+}
+Monsters.list.FrogShaman = {
+	name = "프로그맨 주술사", kind = "archer", look = "frog", gear = "staff", grade = 8, rank = "normal",
+	hp = 240, atk = 20, def = 4, speed = 15,
+	scale = 1.1, radius = 1.6, color = Color3.fromRGB(70, 62, 78),
+	aggro = 30, leash = 80, attackRange = 5, windup = 0.5, cooldown = 1.6,
+	keepAway = 14, shootRange = 30, shootCd = 2.8, projSpeed = 55, bolt = Color3.fromRGB(120, 200, 90),
+	poison = { dps = 4, dur = 4 }, -- 독 점액 덩이(설계)
+	dodge = 0.3,
+	exp = 55,
+}
+Monsters.list.Wormstone = {
+	name = "웜스톤", kind = "melee", look = "wormstone", grade = 8, rank = "normal",
+	hp = 460, atk = 20, def = 14, speed = 11,
+	scale = 1.4, radius = 2.2, color = Color3.fromRGB(120, 140, 156),
+	aggro = 24, leash = 70, attackRange = 6.5, windup = 0.6, cooldown = 1.6,
+	hitStatus = { slow = { mult = 0.6, dur = 3 } }, hitNote = "저체온증", -- 원작 상태 이상 「저체온증」(효과 수치는 설계)
+	exp = 60,
+}
+Monsters.list.IronFalcon = {
+	name = "아이언팔콘", kind = "wolf", look = "falcon", grade = 8, rank = "normal",
+	hp = 220, atk = 20, def = 6, speed = 24,
+	scale = 1.1, radius = 1.6, color = Color3.fromRGB(110, 114, 122),
+	aggro = 40, smell = 0, leash = 100, attackRange = 16, windup = 0.5, cooldown = 2.0,
+	lungeSpeed = 72, lungeTime = 0.24, -- 내리꽂기(설계)
+	exp = 50,
+}
+Monsters.list.SteelGuard = {
+	name = "강철언덕 수호병", kind = "melee", look = "steelguard", grade = 8, rank = "normal",
+	hp = 520, atk = 24, def = 16, speed = 14,
+	scale = 1.3, radius = 1.9, color = Color3.fromRGB(92, 98, 110),
+	aggro = 26, leash = 70, attackRange = 8, windup = 0.55, cooldown = 1.6,
+	frontGuard = 0.5, -- 강철 갑주(설계): 정면 물리 공격 50% 막음
+	exp = 65,
+}
+Monsters.list.Iantro = {
+	name = "아이안트로", kind = "melee", look = "iantro", grade = 7, rank = "normal",
+	hp = 950, atk = 30, def = 18, speed = 15,
+	scale = 1.6, radius = 2.3, color = Color3.fromRGB(84, 80, 78),
+	aggro = 28, leash = 80, attackRange = 7.5, windup = 0.55, cooldown = 1.6,
+	knockImmune = true, -- 「균형추」(원작): 넉백 면역
+	slam = { cd = 9, windup = 1.0, reach = 3, radius = 7, mult = 1.5, knock = 8, stagger = 0.5 }, -- 쇳덩이 주먹 내려찍기(설계)
+	exp = 120,
+}
+Monsters.list.OrcWarrior = {
+	name = "오크 전사", kind = "melee", look = "orc", gear = "axe", grade = 8, rank = "normal",
+	hp = 600, atk = 26, def = 10, speed = 16,
+	scale = 1.45, radius = 2.0, color = Color3.fromRGB(86, 110, 62),
+	aggro = 28, leash = 80, attackRange = 7, windup = 0.5, cooldown = 1.5, -- 피지컬이 뛰어나다(원작)
+	exp = 65,
+}
+Monsters.list.OrcArcher = {
+	name = "오크 궁수", kind = "archer", look = "orc", gear = "bow", grade = 8, rank = "normal",
+	hp = 380, atk = 20, def = 6, speed = 16,
+	scale = 1.35, radius = 1.9, color = Color3.fromRGB(92, 112, 70),
+	aggro = 32, leash = 90, attackRange = 6, windup = 0.45, cooldown = 1.5,
+	keepAway = 14, shootRange = 36, shootCd = 2.4, projSpeed = 80,
+	exp = 55,
+}
+Monsters.list.OrcShaman = {
+	name = "오크 주술사", kind = "archer", look = "orc", gear = "staff", grade = 8, rank = "normal",
+	hp = 340, atk = 22, def = 5, speed = 14,
+	scale = 1.35, radius = 1.9, color = Color3.fromRGB(104, 100, 70),
+	aggro = 30, leash = 80, attackRange = 5, windup = 0.5, cooldown = 1.6,
+	keepAway = 16, shootRange = 32, shootCd = 3.0, projSpeed = 55, bolt = Color3.fromRGB(230, 110, 50),
+	slow = { mult = 0.7, dur = 2 }, -- 주술 불덩이(설계)
+	exp = 60,
+}
+Monsters.list.OrcGreatWarrior = {
+	name = "오크 대전사", kind = "melee", look = "orc", gear = "greataxe", grade = 7, rank = "normal",
+	hp = 1100, atk = 34, def = 14, speed = 15,
+	scale = 1.75, radius = 2.4, color = Color3.fromRGB(74, 96, 54),
+	aggro = 28, leash = 80, attackRange = 8, windup = 0.6, cooldown = 1.7,
+	slam = { cd = 8, windup = 1.0, reach = 4, radius = 7, mult = 1.6, knock = 9, stagger = 0.5 }, -- 큰 도끼 내려찍기(설계)
+	exp = 130,
+}
+-- 오크 히어로(5등급) 셋 = 고대 영웅 다니쉬·벨타·타르구스(원작 457화). 제단에 대전사의 마석을 바치면 석상에서 깨어난다
+local function orcHero(name: string, gear: string, color: Color3)
+	return {
+		name = name, kind = "melee", look = "orc", gear = gear, hero = true, grade = 5, rank = "normal",
+		hp = 2800, atk = 46, def = 22, speed = 16,
+		scale = 2.1, radius = 2.9, color = color,
+		aggro = 60, leash = 140, homeLeash = true, attackRange = 9, windup = 0.55, cooldown = 1.5,
+		slam = { cd = 9, windup = 1.1, reach = 4, radius = 9, mult = 1.6, knock = 12, stagger = 0.6 },
+		heroPath = 0.35, -- 「영웅의 길」(원작): 체력 50% 아래면 받는 피해 −35%(모든 저항·방어 상승, 수치는 설계)
+		giant = 1.3, -- 「거대화」(원작): 체력 50% 아래로 처음 떨어질 때 몸이 1.3배·공격력 1.3배(설계)
+		exp = 700,
+	}
+end
+Monsters.list.OrcHeroDanish = orcHero("영웅 다니쉬", "greataxe", Color3.fromRGB(96, 118, 70))
+Monsters.list.OrcHeroBelta = orcHero("영웅 벨타", "greatsword", Color3.fromRGB(110, 104, 66))
+Monsters.list.OrcHeroTargus = orcHero("영웅 타르구스", "spear", Color3.fromRGB(84, 108, 82))
+Monsters.list.HalfTroll = {
+	name = "하프 트롤", kind = "melee", look = "halftroll", grade = 7, rank = "normal",
+	hp = 1000, atk = 32, def = 12, speed = 16,
+	scale = 1.7, radius = 2.4, color = Color3.fromRGB(112, 120, 108),
+	aggro = 26, leash = 120, attackRange = 7.5, windup = 0.55, cooldown = 1.6,
+	regen = 0.02, regenDelay = 3, -- 트롤 피(설계): 한동안 안 맞으면 아문다
+	slam = { cd = 10, windup = 1.0, reach = 3, radius = 7, mult = 1.5, knock = 8, stagger = 0.5 },
+	preyRace = "Fairy", -- 요정 무리를 스토킹한다(원작): 요정이 근처에 있으면 그쪽을 노리고, 멀리서도 알아챈다
+	exp = 120,
+}
+Monsters.list.Carnivaro = {
+	name = "카니바로", kind = "archer", look = "carnivaro", grade = 7, rank = "normal",
+	hp = 900, atk = 30, def = 10, speed = 17,
+	scale = 1.3, radius = 1.9, color = Color3.fromRGB(92, 86, 96),
+	aggro = 60, leash = 99999, attackRange = 6, windup = 0.45, cooldown = 1.5,
+	keepAway = 16, shootRange = 44, shootCd = 2.2, projSpeed = 95, -- 석궁(원작)
+	summon = { id = "CarnivaroHound", count = 2, cd = 22, max = 4 }, -- 사냥개 소환(원작)
+	mines = { cd = 9, radius = 4.5, mult = 1.8, life = 45 }, -- 투명 지뢰(원작): 다가가면 터진다
+	exp = 140,
+}
+Monsters.list.CarnivaroHound = {
+	name = "카니바로의 사냥개", kind = "wolf", look = "hound", grade = 8, rank = "normal",
+	hp = 200, atk = 16, def = 4, speed = 24,
+	scale = 1.0, radius = 1.5, color = Color3.fromRGB(70, 62, 66),
+	aggro = 40, smell = 30, leash = 140, attackRange = 11, windup = 0.4, cooldown = 1.6,
+	lungeSpeed = 60, lungeTime = 0.22,
+	exp = 12,
+}
+Monsters.list.Dryad = {
+	name = "드라이어드", kind = "archer", look = "dryad", grade = 8, rank = "normal",
+	hp = 320, atk = 18, def = 6, speed = 14,
+	scale = 1.25, radius = 1.7, color = Color3.fromRGB(96, 120, 84),
+	aggro = 30, leash = 70, attackRange = 5, windup = 0.5, cooldown = 1.6,
+	keepAway = 14, shootRange = 30, shootCd = 2.8, projSpeed = 60, bolt = Color3.fromRGB(150, 210, 120), -- 가시 씨앗(설계)
+	charm = { cd = 14, windup = 0.8, range = 26, dur = 2.5 }, -- 「매혹」(원작): 잠깐 홀려 드라이어드 쪽으로 끌려간다
+	exp = 70,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

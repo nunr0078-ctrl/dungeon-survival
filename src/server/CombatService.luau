@@ -610,6 +610,10 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	if now < st.unyieldUntil then -- 불굴의 의지
 		dmg *= 0.7
 	end
+	local pain = player:GetAttribute("PainAmp") -- 3층 마녀의 숲 「통각강화」: 받는 피해 증가(배율은 Floor3Service 가 넣는다)
+	if type(pain) == "number" and pain > 1 then
+		dmg *= pain
+	end
 	local ratio = if hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
 	if jp.W_LastStand and ratio < 0.3 then -- 최후의 저항: 체력 30% 이하 받는 피해 랭크당 −3%
 		dmg *= 1 - 0.03 * jp.W_LastStand
@@ -718,6 +722,10 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	if status.stun and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 기절(제압 면역·불굴이면 없음)
 		st.stunUntil = math.max(st.stunUntil, now + status.stun * keep)
 		toPlayer(player, { t = "note", text = "기절" })
+	end
+	if status.charm and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 드라이어드 「매혹」: 홀려서 꼼짝 못 함(끌려가는 건 몬스터 쪽)
+		st.stunUntil = math.max(st.stunUntil, now + status.charm * keep)
+		toPlayer(player, { t = "note", text = "매혹" })
 	end
 end
 

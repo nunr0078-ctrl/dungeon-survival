@@ -21,10 +21,17 @@ local red: ImageLabel? = nil
 local redBase = 1 -- 체력이 낮을 때 붉은 테두리 기본값(1 = 안 보임)
 local hurtUntil = 0
 local downed = false
+local eye: ImageLabel? = nil -- 3층 마녀의 눈: 한자리에 오래 있을수록 가장자리가 보랏빛으로 차오른다
+local eyeGoal = 0
 
 -- 쓰러졌을 때: 가장자리가 붉게 천천히 숨쉰다(일어나면 끔)
 function ScreenFx.setDowned(on: boolean)
 	downed = on
+end
+
+-- 마녀의 눈 차오름(0~1): 끝에 가까울수록 진하게
+function ScreenFx.setEye(frac: number)
+	eyeGoal = math.clamp(frac, 0, 1)
 end
 
 -- 순간 흔들림: amount 0~1 (0.1 살짝, 0.3 묵직, 0.6 큰 폭발)
@@ -102,6 +109,7 @@ function ScreenFx.start()
 	end
 	dark = layer("Vignette", Color3.new(0, 0, 0), DARK.plaza)
 	red = layer("HurtEdge", Color3.fromRGB(170, 18, 18), 1)
+	eye = layer("WitchEye", Color3.fromRGB(120, 56, 170), 1)
 
 	RunService:BindToRenderStep("ScreenShake", Enum.RenderPriority.Camera.Value + 3, function(dt)
 		local now = os.clock()
@@ -119,6 +127,12 @@ function ScreenFx.start()
 		if red and now > hurtUntil then -- 맞은 붉은빛은 빠르게 기본값으로 돌아간다
 			local cur = red.ImageTransparency
 			red.ImageTransparency = cur + (redBase - cur) * math.min(1, dt * (if cur < redBase then 3.5 else 6))
+		end
+
+		if eye then
+			local goal = 1 - 0.8 * eyeGoal ^ 2
+			local cur = eye.ImageTransparency
+			eye.ImageTransparency = cur + (goal - cur) * math.min(1, dt * 2)
 		end
 
 		if now < rumbleUntil then

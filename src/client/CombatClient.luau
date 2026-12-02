@@ -448,6 +448,8 @@ function CombatClient.start()
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(200, 60, 50), 16)
 		elseif t == "dodged" then
 			popNumber(e.pos, "회피!", Color3.fromRGB(150, 220, 255), 20)
+		elseif t == "miss" then -- 몬스터가 미끄러져 피함(프로그맨 「미끈한 점액」)
+			popNumber(e.pos, "빗나감", Color3.fromRGB(196, 200, 210), 18)
 		elseif t == "dash" then
 			applyDash(e.dir, e.dist, e.dur)
 		elseif t == "note" then

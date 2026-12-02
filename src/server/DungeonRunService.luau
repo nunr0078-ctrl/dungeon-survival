@@ -197,7 +197,7 @@ function DungeonRun.start(player: Player)
 end
 
 local function clearAttributes(player: Player)
-	for _, k in { "RunEndsAt", "RunFloor", "RunFloorName", "FloorAt", "DownedUntil", "ReviveBy", "ReviveAt" } do
+	for _, k in { "RunEndsAt", "RunFloor", "RunFloorName", "FloorAt", "DownedUntil", "ReviveBy", "ReviveAt", "OrcStones" } do
 		player:SetAttribute(k, nil)
 	end
 end

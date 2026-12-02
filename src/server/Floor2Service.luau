@@ -4,7 +4,7 @@
 -- 아래는 고블린 숲 기준 설명. 짐승의 소굴은 출구 비석 하나, 덫 대신 쓰레기 더미 밑 구덩이, 동굴 소굴 + 길목 배회 무리.
 --   도착 빈터 가운데에 1층으로 돌아가는 포탈(원작: 언제든 돌아갈 수 있음)
 --   포탈 비석 8개(최외곽부) 중 진짜는 하나(판마다 무작위): 진짜가 열리면 나머지는 전부 돌덩이(원작).
---   가짜에 손 대면 그 비석만 돌덩이. 진짜 포탈 → 3층(아직 없음: 판을 끝내고 광장으로)
+--   가짜에 손 대면 그 비석만 돌덩이. 진짜 포탈 → 3층 순례자의 길(지역마다 도착 필드가 다르다)
 --   쇠 덫은 숲 전체에 지형처럼, 고블린 무리는 굴에서 나오고 다시 굴에서 리젠, 외곽부엔 홉고블린
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -53,8 +53,12 @@ local function toStone(stele: BasePart)
 	Remotes.CombatEvent:FireAllClients({ t = "burst", pos = stele.Position, r = 2.6, color = Color3.fromRGB(120, 116, 110), dur = 0.5 })
 end
 
-local function goThirdFloor(player: Player, where: string)
-	-- 3층은 아직 없다: 판을 끝내고(손실 없음) 광장으로
+-- 3층으로: Floor3Service 가 이어 준다(Floor2Service.onThirdFloor). 없으면 판을 끝내고 광장으로
+Floor2Service.onThirdFloor = nil :: ((Player, string) -> boolean)?
+local function goThirdFloor(player: Player, where: string, dir: string)
+	if Floor2Service.onThirdFloor and Floor2Service.onThirdFloor(player, dir) then
+		return
+	end
 	DungeonRun.finish(player, "leave")
 	local ch = player.Character
 	if ch then
@@ -63,9 +67,9 @@ local function goThirdFloor(player: Player, where: string)
 	notify(player, "3층 「" .. where .. "」 준비 중")
 end
 
--- 3층 도착 지점(원작, 루트마다 스타트 포인트가 다르다): 짐승의 소굴 → 강철바위 언덕, 망자의 땅 → 칠흑의 강어귀,
--- 바위사막 → 황혼의 비탈길. 고블린 숲은 원작에서 못 찾아 순례자의 길
-local THIRD_ARRIVAL = { E = "강철바위 언덕", S = "칠흑의 강어귀", W = "황혼의 비탈길" }
+-- 3층 도착 지점(원작, 루트마다 스타트 포인트가 다르다): 고블린 숲 → 녹빛꼬리 습지, 짐승의 소굴 → 강철바위 언덕,
+-- 망자의 땅 → 칠흑의 강어귀. 바위사막 → 황혼의 비탈길(2층 작업 때 정한 연결)
+local THIRD_ARRIVAL = { N = "녹빛꼬리 습지", E = "강철바위 언덕", S = "칠흑의 강어귀", W = "황혼의 비탈길" }
 
 local function openReal(forest, stele: BasePart, opener: Player)
 	forest.opened = true
@@ -105,7 +109,7 @@ local function openReal(forest, stele: BasePart, opener: Player)
 	enter.RequiresLineOfSight = false
 	enter.Parent = orb
 	enter.Triggered:Connect(function(player)
-		goThirdFloor(player, where)
+		goThirdFloor(player, where, forest.dir)
 	end)
 	DungeonRun.addWaitPrompt(orb)
 	PlayerData.addExp(opener, FIRST_PORTAL_EXP)
@@ -399,6 +403,7 @@ function Floor2Service.enter(player: Player, dir: string): boolean
 		return false
 	end
 	ch:PivotTo(forest.start)
+	Remotes.RunEvent:FireClient(player, { t = "face", look = forest.start.LookVector }) -- 카메라를 갈 방향 뒤로
 	if not DungeonRun.inRun(player) then
 		DungeonRun.start(player)
 	end

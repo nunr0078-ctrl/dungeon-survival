@@ -20,6 +20,8 @@
 --   /spawn [몬스터id]  앞에 보통 몬스터 하나 소환 · /god  받는 피해 무시 켜고 끄기(테스트용)
 --   /runtime 초   지금 판 남은 시간을 이만큼으로(30분 강제 귀환 확인) · /down  쓰러지기(쓰러짐 확인)
 --   /f2 [N]  2층 지역으로 바로(판 시작) · /regen2 [N]  2층 지역 새로 만들기
+--   /f3 [N|E|S|W|WITCH|ORC|TEMPLE|REED]  3층 도착 지점·필드로 바로 · /regen3  3층 새로 만들기
+--   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -40,6 +42,8 @@ local AchievementService = require(script.Parent.AchievementService)
 local TrainingService = require(script.Parent.TrainingService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Floor2Service = require(script.Parent.Floor2Service)
+local Floor3Service = require(script.Parent.Floor3Service)
+local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 
@@ -176,6 +180,38 @@ local function handle(player: Player, message: string)
 		if not Floor2Service.enter(player, dir) then
 			say(player, "2층 " .. dir .. " 지역 없음", "warn")
 		end
+	elseif cmd == "f3" or cmd == "regen3" then
+		if cmd == "regen3" then
+			Floor3Service.generate()
+		end
+		local key = if rest ~= "" then string.upper(rest) else "N"
+		if Floor3.ARRIVALS[key] then
+			Floor3Service.enter(player, key)
+		elseif Floor3.FIELDS[key] and Floor3Service.land then
+			Floor3Service.enter(player, "N")
+			local g = Floor3Service.land.groundAt(Floor3.toWorld(Floor3.FIELDS[key].at + Vector2.new(0, if key == "WITCH" then 120 else 0)))
+			player.Character:PivotTo(CFrame.new(g + Vector3.new(0, 4, 0)))
+		else
+			say(player, "3층 " .. key .. " 없음", "warn")
+		end
+	elseif cmd == "hurtnear" then -- 가까운 몬스터 체력을 이 비율만큼 깎기(거대화·영웅의 길 확인용)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local best, bd = nil, math.huge
+		for _, rec in MonsterService.active do
+			local d = root and (rec.root.Position - root.Position).Magnitude or math.huge
+			if d < bd and not rec.def.dummy then
+				best, bd = rec, d
+			end
+		end
+		if best then
+			MonsterService.damage(best, best.def.hp * (tonumber(rest) or 0.6), player, false)
+			say(player, string.format("%s 체력 %d/%d", best.def.name, math.max(0, math.floor(best.hp)), best.def.hp))
+		end
+	elseif cmd == "orcstones" then
+		player:SetAttribute("OrcStones", tonumber(rest) or 7)
+	elseif cmd == "eye" then
+		Workspace:SetAttribute("EyeLimit", tonumber(rest))
+		say(player, "마녀의 눈 " .. tostring(tonumber(rest) or "기본"))
 	elseif cmd == "regen2" then
 		local dir = if rest ~= "" then string.upper(rest) else "N"
 		Floor2Service.generate(dir)

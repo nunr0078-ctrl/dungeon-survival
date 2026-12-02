@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -10,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
 local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
+local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -33,7 +35,7 @@ local DUNGEON_LIGHTING = {
 local saved: { [string]: any }? = nil
 local savedChildren: { Instance } = {}
 local inside = false
-local zone: string? = nil -- "F1" 수정동굴 / "F2N" 고블린 숲 …
+local zone: string? = nil -- "F1" 수정동굴 / "F2N" 고블린 숲 … / "F3" 순례자의 길(필드별 조명은 따로 바꾼다)
 local handLight: PointLight? = nil
 local starSky: Sky? = nil
 local savedWind: Vector3? = nil
@@ -53,7 +55,9 @@ local function enterDungeon(z: string)
 		end
 	end
 	saved = {}
-	local lighting = if z == "F1" then DUNGEON_LIGHTING else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
+	local lighting = if z == "F1" then DUNGEON_LIGHTING
+		elseif z == "F3" then Floor3.LIGHTING.DEFAULT
+		else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do
 		(saved :: any)[k] = (Lighting :: any)[k];
 		(Lighting :: any)[k] = v
@@ -182,6 +186,8 @@ function DungeonClient.start()
 			if root then
 				if Floor1.contains(root.Position) then
 					nowZone = "F1"
+				elseif Floor3.contains(root.Position) then
+					nowZone = "F3"
 				else
 					local r = Floor2.regionAt(root.Position)
 					nowZone = if r then "F2" .. r else nil
@@ -275,6 +281,172 @@ function DungeonClient.start()
 		local wind = if storm then Floor2.SANDSTORM.wind else Floor2.WIND[dir]
 		if wind then
 			Workspace.GlobalWind = Workspace.GlobalWind:Lerp(wind, k)
+		end
+	end)
+
+	-- 층에 들어설 때 서버가 알려 준 방향(갈 쪽)으로 카메라를 돌린다. 숄더 카메라는 캐릭터를 카메라 방향으로 돌리므로
+	-- 예전 카메라 방향이 남아 있으면 도착 지점 포탈 구슬을 정면으로 비춰 화면이 하얗게 된다
+	Remotes.RunEvent.OnClientEvent:Connect(function(e)
+		if type(e) ~= "table" or e.t ~= "face" or typeof(e.look) ~= "Vector3" then
+			return
+		end
+		local look = Vector3.new(e.look.X, 0, e.look.Z)
+		if look.Magnitude < 0.1 then
+			return
+		end
+		look = look.Unit
+		for _ = 1, 3 do -- 서버가 옮긴 자리가 도착한 뒤에도 한두 번 더 맞춘다
+			task.wait(0.1)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				Workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position - look * 13 + Vector3.new(0, 6, 0), root.Position + look * 4 + Vector3.new(0, 1.5, 0))
+				root.CFrame = CFrame.lookAt(root.Position, root.Position + look)
+			end
+		end
+	end)
+
+	-- 3층: 필드마다 조명을 부드럽게 바꾼다(고지대는 멀리까지, 마녀의 숲은 짙은 안개)
+	local LERP_KEYS = { "Ambient", "OutdoorAmbient", "FogColor" }
+	RunService.RenderStepped:Connect(function(dt)
+		if zone ~= "F3" then
+			ScreenFx.setEye(0)
+			return
+		end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return
+		end
+		local field = Floor3.fieldAt(root.Position)
+		local L = Floor3.LIGHTING[field or "DEFAULT"] or Floor3.LIGHTING.DEFAULT
+		local k = math.min(1, dt * 1.2)
+		for _, key in LERP_KEYS do
+			(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
+		end
+		Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
+		Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
+		Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
+		Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+		ScreenFx.setEye(player:GetAttribute("WitchEye") or 0) -- 마녀의 눈: 한자리에 오래 있을수록 가장자리가 보랏빛으로 차오른다
+	end)
+
+	-- 마녀의 숲 「환각」(원작): 안개 너머에 몬스터 그림자가 서 있다가, 다가가면 사라진다(내 화면에서만)
+	local terrainOnly = RaycastParams.new()
+	terrainOnly.FilterType = Enum.RaycastFilterType.Include
+	terrainOnly.FilterDescendantsInstances = { Workspace.Terrain }
+	local function fakeShadow(root: BasePart)
+		local cam = Workspace.CurrentCamera
+		local look = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+		if look.Magnitude < 0.1 then
+			return
+		end
+		local a = math.atan2(look.Unit.Z, look.Unit.X) + (math.random() - 0.5) * 2.4
+		local dist = 30 + math.random() * 22
+		local at = root.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * dist
+		local hit = Workspace:Raycast(at + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0), terrainOnly)
+		local ground = if hit then hit.Position else at - Vector3.new(0, 3, 0)
+		local model = Instance.new("Model")
+		model.Name = "Hallucination"
+		local tall = 0.9 + math.random() * 0.7
+		local cf = CFrame.lookAt(ground, Vector3.new(root.Position.X, ground.Y, root.Position.Z))
+		local parts = {}
+		local function p(size: Vector3, off: Vector3, ballShape: boolean?)
+			local part = Instance.new("Part")
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+			part.Material = Enum.Material.SmoothPlastic
+			part.Color = Color3.fromRGB(10, 6, 14)
+			part.Transparency = 1
+			part.Size = size * tall
+			if ballShape then
+				part.Shape = Enum.PartType.Ball
+			end
+			part.CFrame = cf * CFrame.new(off * tall)
+			part.Parent = model
+			table.insert(parts, part)
+		end
+		p(Vector3.new(2.4, 4, 1.4), Vector3.new(0, 4, 0))
+		p(Vector3.new(1.6, 1.6, 1.6), Vector3.new(0, 7, 0), true)
+		p(Vector3.new(0.8, 3.6, 0.8), Vector3.new(-1.7, 3.6, 0))
+		p(Vector3.new(0.8, 3.6, 0.8), Vector3.new(1.7, 3.6, 0))
+		p(Vector3.new(0.9, 2.2, 0.9), Vector3.new(-0.6, 1.1, 0))
+		p(Vector3.new(0.9, 2.2, 0.9), Vector3.new(0.6, 1.1, 0))
+		model.Parent = Workspace.CurrentCamera
+		for _, part in parts do
+			TweenService:Create(part, TweenInfo.new(0.8), { Transparency = 0.25 }):Play()
+		end
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < 6 do
+				task.wait(0.1)
+				local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if not r or (Vector3.new(r.Position.X - ground.X, 0, r.Position.Z - ground.Z)).Magnitude < 18 then
+					break
+				end
+			end
+			for _, part in parts do
+				TweenService:Create(part, TweenInfo.new(0.25), { Transparency = 1 }):Play()
+			end
+			task.wait(0.3)
+			model:Destroy()
+		end)
+	end
+
+	-- 마녀의 숲 「환청」(원작): 뒤에서 누가 따라오는 발소리가 들린다(내 화면에서만)
+	local function fakeSteps(root: BasePart)
+		local back = -Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		if back.Magnitude < 0.1 then
+			back = Vector3.new(0, 0, 1)
+		end
+		local side = Vector3.new(-back.Unit.Z, 0, back.Unit.X) * (math.random() - 0.5) * 16
+		local at = root.Position + back.Unit * (10 + math.random() * 8) + side
+		local holder = Instance.new("Part")
+		holder.Anchored = true
+		holder.CanCollide = false
+		holder.CanQuery = false
+		holder.CanTouch = false
+		holder.Transparency = 1
+		holder.Size = Vector3.new(1, 1, 1)
+		holder.CFrame = CFrame.new(at)
+		holder.Parent = Workspace.CurrentCamera
+		local s = Instance.new("Sound")
+		s.SoundId = "rbxasset://sounds/action_footsteps_plastic.mp3"
+		s.Volume = 0.7
+		s.RollOffMaxDistance = 80
+		s.Parent = holder
+		task.spawn(function()
+			for _ = 1, math.random(4, 7) do
+				s.PlaybackSpeed = 0.8 + math.random() * 0.25
+				s.TimePosition = 0
+				s:Play()
+				task.wait(0.34 + math.random() * 0.08)
+			end
+			task.wait(0.5)
+			holder:Destroy()
+		end)
+	end
+
+	task.spawn(function()
+		local nextShadow, nextSteps = 0, 0
+		while true do
+			task.wait(0.5)
+			local now = os.clock()
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if zone == "F3" and root and player:GetAttribute("Disoriented") then
+				if now >= nextShadow then
+					nextShadow = now + 7 + math.random() * 8
+					fakeShadow(root)
+				end
+				if now >= nextSteps then
+					nextSteps = now + 9 + math.random() * 10
+					fakeSteps(root)
+				end
+			else
+				nextShadow = math.max(nextShadow, now + 3)
+				nextSteps = math.max(nextSteps, now + 5)
+			end
 		end
 	end)
 

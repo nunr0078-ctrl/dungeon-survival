@@ -25,8 +25,12 @@ MonsterService.activeRange = 150
 -- 처치 알림을 받는 함수들: fn(rec, damagers, topPlayer) — 정수·마석 드롭, 업적 등
 MonsterService.killListeners = {} :: { (any, { [Player]: number }, Player?) -> () }
 MonsterService.onDummyHit = nil :: ((Player, any, number) -> ())? -- 훈련장 허수아비를 쳤을 때
+-- 안전지대 판정을 더하는 함수들: fn(pos) → true 면 몬스터가 건드리지 않는다(3층 마녀의 오두막 등)
+MonsterService.safeChecks = {} :: { (Vector3) -> boolean }
 
 local folder: Folder
+local mines = {} -- 카니바로 투명 지뢰: { part, owner(rec), radius, dmg, untilT }
+local dotTick = false -- 지속 피해(독·화상·출혈)로 들어온 피해인가(프로그맨 「미끈한 점액」은 이건 못 피한다)
 
 local LOS_PARAMS = RaycastParams.new()
 LOS_PARAMS.FilterType = Enum.RaycastFilterType.Include
@@ -429,6 +433,223 @@ local function buildModel(def, cf: CFrame)
 			local a = n / 8 * math.pi * 2
 			piece("Tooth", Vector3.new(0.22, 0.22, 0.7), CFrame.new(math.cos(a) * 0.9, 9.0 + math.sin(a) * 0.85, -2.85), Color3.fromRGB(236, 228, 206))
 		end
+	elseif def.look == "lizard" then
+		-- 리자드맨(설계): 두 발로 선 도마뱀 전사, 긴 꼬리와 등 볏. 척후병은 등에 투창 묶음
+		local wood = { Material = Enum.Material.Wood }
+		local metal = { Material = Enum.Material.Metal }
+		piece("Body", Vector3.new(1.6, 2.2, 1.2), CFrame.new(0, 0.2, 0), c)
+		piece("Belly", Vector3.new(1.1, 1.7, 0.2), CFrame.new(0, 0.1, -0.62), c:Lerp(Color3.fromRGB(220, 210, 160), 0.45))
+		piece("Head", Vector3.new(1.0, 0.9, 1.6), CFrame.new(0, 1.75, -0.5), c)
+		piece("Jaw", Vector3.new(0.8, 0.3, 1.3), CFrame.new(0, 1.3, -0.75), dark)
+		piece("Crest", Vector3.new(0.15, 0.7, 1.6), CFrame.new(0, 2.3, 0), dark)
+		piece("EyeL", Vector3.new(0.2, 0.2, 0.15), CFrame.new(-0.38, 1.95, -1.05), Color3.fromRGB(255, 220, 70), neonEye)
+		piece("EyeR", Vector3.new(0.2, 0.2, 0.15), CFrame.new(0.38, 1.95, -1.05), Color3.fromRGB(255, 220, 70), neonEye)
+		piece("Tail", Vector3.new(0.6, 0.6, 2.6), CFrame.new(0, -0.7, 1.6) * CFrame.Angles(0.45, 0, 0), c)
+		piece("TailTip", Vector3.new(0.35, 0.35, 1.4), CFrame.new(0, -1.35, 2.9) * CFrame.Angles(0.6, 0, 0), dark)
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.45, 1.8, 0.45), CFrame.new(1.0 * side, 0, -0.2) * CFrame.Angles(0.3, 0, 0), c)
+			piece("Leg", Vector3.new(0.6, 1.4, 0.7), CFrame.new(0.45 * side, -1.5, 0.1), dark)
+		end
+		if def.gear == "javelin" then
+			piece("Quiver", Vector3.new(0.5, 1.6, 0.5), CFrame.new(0, 0.6, 0.75) * CFrame.Angles(0, 0, 0.4), Color3.fromRGB(90, 66, 44), wood)
+			for k = -1, 1 do
+				piece("Javelin", Vector3.new(0.1, 2.6, 0.1), CFrame.new(0.25 * k, 1.4, 0.8) * CFrame.Angles(0, 0, 0.4), Color3.fromRGB(150, 120, 80), wood)
+			end
+			piece("Shaft", Vector3.new(0.12, 0.12, 3.2), CFrame.new(1.05, 0.4, -1.0), Color3.fromRGB(130, 100, 64), wood)
+			piece("Tip", Vector3.new(0.2, 0.2, 0.6), CFrame.new(1.05, 0.4, -2.85), Color3.fromRGB(170, 170, 160), metal)
+		else
+			piece("Shaft", Vector3.new(0.14, 0.14, 5), CFrame.new(1.05, 0, -1.8), Color3.fromRGB(110, 84, 56), wood)
+			piece("Tip", Vector3.new(0.24, 0.24, 0.8), CFrame.new(1.05, 0, -4.6), Color3.fromRGB(150, 150, 146), metal)
+		end
+	elseif def.look == "frog" then
+		-- 프로그맨(원작: 개구리를 닮은 이족 보행): 둥근 배, 넓적한 머리, 툭 튀어나온 눈, 손끝 빨판. 주술사는 지팡이
+		piece("Body", Vector3.new(2.0, 1.8, 1.7), CFrame.new(0, 0, 0), c, ball)
+		piece("Belly", Vector3.new(1.5, 1.3, 0.4), CFrame.new(0, -0.1, -0.72), c:Lerp(Color3.fromRGB(200, 196, 150), 0.5), ball)
+		piece("Head", Vector3.new(1.9, 0.9, 1.6), CFrame.new(0, 1.15, -0.2), c)
+		piece("Mouth", Vector3.new(1.6, 0.12, 0.2), CFrame.new(0, 0.85, -1.0), Color3.fromRGB(40, 22, 22))
+		for _, side in { -1, 1 } do
+			piece("EyeBulge", Vector3.new(0.6, 0.6, 0.6), CFrame.new(0.6 * side, 1.7, -0.5), c, ball)
+			piece("Eye", Vector3.new(0.3, 0.3, 0.15), CFrame.new(0.6 * side, 1.75, -0.8), Color3.fromRGB(230, 200, 60), neonEye)
+			piece("Thigh", Vector3.new(0.6, 0.6, 1.4), CFrame.new(0.7 * side, -0.9, 0.2) * CFrame.Angles(0.6, 0, 0), dark)
+			piece("Foot", Vector3.new(0.8, 0.2, 1.2), CFrame.new(0.75 * side, -1.55, -0.3), dark)
+			piece("Arm", Vector3.new(0.4, 1.4, 0.4), CFrame.new(1.1 * side, 0.1, -0.3), c)
+			piece("Pad", Vector3.new(0.35, 0.35, 0.35), CFrame.new(1.1 * side, -0.65, -0.45), Color3.fromRGB(196, 186, 140), ball)
+		end
+		piece("Slime", Vector3.new(2.1, 1.9, 1.8), CFrame.new(0, 0, 0), Color3.fromRGB(180, 220, 160), { Shape = Enum.PartType.Ball, Transparency = 0.8, Reflectance = 0.3 })
+		if def.gear == "staff" then
+			piece("Staff", Vector3.new(0.18, 4.2, 0.18), CFrame.new(-1.25, 0.6, -0.4), Color3.fromRGB(90, 70, 50), { Material = Enum.Material.Wood })
+			piece("Orb", Vector3.new(0.6, 0.6, 0.6), CFrame.new(-1.25, 2.8, -0.4), def.bolt or Color3.fromRGB(120, 200, 90), neonEye)
+		end
+	elseif def.look == "wormstone" then
+		-- 웜스톤(설계): 돌껍질을 두른 벌레, 몸에 서리가 낀다(원작: 상태 이상 「저체온증」)
+		local rock = { Material = Enum.Material.Slate }
+		for k = 0, 4 do
+			local d = 1.9 - 0.15 * k
+			piece(if k == 0 then "Body" else "Seg", Vector3.new(d, d, d), CFrame.new(0, -0.3 + (if k == 0 then 0.3 else 0), -1.4 + k * 1.15), if k % 2 == 0 then c else dark, ball)
+			piece("Plate", Vector3.new(d * 0.9, 0.4, d * 0.7), CFrame.new(0, 0.45 - 0.05 * k, -1.4 + k * 1.15), dark, rock)
+		end
+		piece("Head", Vector3.new(1.6, 1.4, 1.3), CFrame.new(0, 0.3, -2.4), c, rock)
+		piece("Mouth", Vector3.new(1.0, 0.6, 0.2), CFrame.new(0, 0.1, -3.05), Color3.fromRGB(24, 30, 40))
+		piece("EyeL", Vector3.new(0.22, 0.22, 0.12), CFrame.new(-0.4, 0.65, -3.0), Color3.fromRGB(170, 220, 255), neonEye)
+		piece("EyeR", Vector3.new(0.22, 0.22, 0.12), CFrame.new(0.4, 0.65, -3.0), Color3.fromRGB(170, 220, 255), neonEye)
+		piece("Frost", Vector3.new(2.4, 0.2, 6.2), CFrame.new(0, -1.15, -0.2), Color3.fromRGB(210, 230, 240), { Material = Enum.Material.Ice, Transparency = 0.35 })
+	elseif def.look == "falcon" then
+		-- 아이언팔콘(설계): 쇠 깃털 매. 땅에서 떠서 날다가 내리꽂는다
+		local metal = { Material = Enum.Material.Metal }
+		piece("Hover", Vector3.new(0.2, 0.2, 0.2), CFrame.new(0, -4.2, 0), c, { Transparency = 1 })
+		piece("Body", Vector3.new(1.4, 1.3, 2.2), CFrame.new(0, 0.6, 0), c, { Shape = Enum.PartType.Ball, Material = Enum.Material.Metal })
+		piece("Head", Vector3.new(0.8, 0.8, 0.9), CFrame.new(0, 1.2, -1.1), c, { Shape = Enum.PartType.Ball, Material = Enum.Material.Metal })
+		piece("Beak", Vector3.new(0.25, 0.3, 0.6), CFrame.new(0, 1.05, -1.65) * CFrame.Angles(0.4, 0, 0), Color3.fromRGB(210, 190, 90))
+		piece("EyeL", Vector3.new(0.14, 0.14, 0.1), CFrame.new(-0.25, 1.3, -1.45), Color3.fromRGB(255, 140, 60), neonEye)
+		piece("EyeR", Vector3.new(0.14, 0.14, 0.1), CFrame.new(0.25, 1.3, -1.45), Color3.fromRGB(255, 140, 60), neonEye)
+		piece("WingL", Vector3.new(3.6, 0.15, 1.4), CFrame.new(-2.3, 0.9, 0) * CFrame.Angles(0, 0, 0.25), dark, metal)
+		piece("WingR", Vector3.new(3.6, 0.15, 1.4), CFrame.new(2.3, 0.9, 0) * CFrame.Angles(0, 0, -0.25), dark, metal)
+		piece("Tail", Vector3.new(0.9, 0.12, 1.4), CFrame.new(0, 0.6, 1.6), dark, metal)
+		piece("TalonL", Vector3.new(0.2, 0.6, 0.2), CFrame.new(-0.3, -0.2, 0.1), Color3.fromRGB(200, 190, 150))
+		piece("TalonR", Vector3.new(0.2, 0.6, 0.2), CFrame.new(0.3, -0.2, 0.1), Color3.fromRGB(200, 190, 150))
+	elseif def.look == "steelguard" then
+		-- 강철언덕 수호병(설계): 강철 갑주 병사, 큰 방패와 창. 눈구멍만 푸르게 빛난다
+		local metal = { Material = Enum.Material.Metal }
+		piece("Body", Vector3.new(2.0, 2.4, 1.3), CFrame.new(0, 0.3, 0), c, metal)
+		piece("Helm", Vector3.new(1.1, 1.2, 1.1), CFrame.new(0, 1.95, 0), c, metal)
+		piece("Visor", Vector3.new(0.8, 0.12, 0.1), CFrame.new(0, 2.0, -0.56), Color3.fromRGB(120, 200, 255), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Pauldron", Vector3.new(1.0, 0.6, 1.2), CFrame.new(1.25 * side, 1.4, 0), dark, metal)
+			piece("Arm", Vector3.new(0.55, 1.9, 0.55), CFrame.new(1.25 * side, 0, -0.1), dark, metal)
+			piece("Leg", Vector3.new(0.7, 1.6, 0.8), CFrame.new(0.5 * side, -1.7, 0), dark, metal)
+		end
+		piece("Shield", Vector3.new(1.8, 2.6, 0.25), CFrame.new(-0.75, 0.2, -0.9), dark, metal)
+		piece("ShieldRim", Vector3.new(0.3, 2.7, 0.3), CFrame.new(-0.75, 0.2, -1.05), Color3.fromRGB(150, 156, 166), metal)
+		piece("Shaft", Vector3.new(0.16, 0.16, 5.6), CFrame.new(1.3, 0.1, -1.8), Color3.fromRGB(70, 64, 60), metal)
+		piece("Tip", Vector3.new(0.12, 1.0, 1.0), CFrame.new(1.3, 0.1, -4.7) * CFrame.Angles(math.pi / 4, 0, 0), Color3.fromRGB(170, 176, 186), metal)
+	elseif def.look == "iantro" then
+		-- 아이안트로(설계): 녹슨 쇳빛 거구, 무리 지어 다닌다. 등 뒤에 매단 쇳덩이 추(원작 액티브 「균형추」에서 따옴)
+		local iron = { Material = Enum.Material.CorrodedMetal }
+		piece("Body", Vector3.new(3.0, 2.8, 2.0), CFrame.new(0, 0.4, 0), c, iron)
+		piece("Hump", Vector3.new(2.4, 1.2, 1.6), CFrame.new(0, 1.7, 0.4), dark, iron)
+		piece("Head", Vector3.new(1.1, 1.0, 1.1), CFrame.new(0, 1.9, -0.95), c, iron)
+		piece("EyeL", Vector3.new(0.2, 0.14, 0.1), CFrame.new(-0.25, 2.0, -1.52), Color3.fromRGB(255, 150, 60), neonEye)
+		piece("EyeR", Vector3.new(0.2, 0.14, 0.1), CFrame.new(0.25, 2.0, -1.52), Color3.fromRGB(255, 150, 60), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(1.0, 2.8, 1.0), CFrame.new(1.9 * side, -0.4, -0.3), c, iron)
+			piece("Fist", Vector3.new(1.4, 1.2, 1.4), CFrame.new(1.95 * side, -2.0, -0.4), dark, iron)
+			piece("Leg", Vector3.new(1.0, 1.5, 1.1), CFrame.new(0.75 * side, -1.7, 0.1), dark, iron)
+		end
+		piece("Chain", Vector3.new(0.14, 1.4, 0.14), CFrame.new(0, 0.2, 1.25), Color3.fromRGB(70, 66, 62), { Material = Enum.Material.Metal })
+		piece("Weight", Vector3.new(1.0, 1.0, 1.0), CFrame.new(0, -0.8, 1.3), Color3.fromRGB(56, 54, 52), { Shape = Enum.PartType.Ball, Material = Enum.Material.Metal })
+	elseif def.look == "orc" then
+		-- 오크(설계): 초록 피부 거구, 아래 송곳니. 장비로 전사·궁수·주술사·대전사를 나눈다. 영웅은 붉은 망토와 뿔 투구
+		local wood = { Material = Enum.Material.Wood }
+		local metal = { Material = Enum.Material.Metal }
+		piece("Body", Vector3.new(2.2, 2.4, 1.4), CFrame.new(0, 0.3, 0), c)
+		piece("Belt", Vector3.new(2.3, 0.5, 1.5), CFrame.new(0, -0.7, 0), Color3.fromRGB(70, 52, 36))
+		piece("Loin", Vector3.new(1.4, 1.0, 0.15), CFrame.new(0, -1.2, -0.72), Color3.fromRGB(88, 66, 44), { Material = Enum.Material.Fabric })
+		piece("Head", Vector3.new(1.3, 1.2, 1.3), CFrame.new(0, 1.95, -0.1), c)
+		piece("Jaw", Vector3.new(1.1, 0.45, 0.6), CFrame.new(0, 1.55, -0.55), dark)
+		piece("EyeL", Vector3.new(0.2, 0.16, 0.1), CFrame.new(-0.3, 2.1, -0.76), Color3.fromRGB(255, 80, 60), neonEye)
+		piece("EyeR", Vector3.new(0.2, 0.16, 0.1), CFrame.new(0.3, 2.1, -0.76), Color3.fromRGB(255, 80, 60), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Tusk", Vector3.new(0.14, 0.45, 0.14), CFrame.new(0.35 * side, 1.85, -0.85), Color3.fromRGB(236, 226, 200))
+			piece("Ear", Vector3.new(0.2, 0.4, 0.6), CFrame.new(0.72 * side, 2.05, 0) * CFrame.Angles(0, 0, -0.6 * side), c)
+			piece("Arm", Vector3.new(0.65, 2.0, 0.65), CFrame.new(1.45 * side, 0.1, -0.1), c)
+			piece("Leg", Vector3.new(0.75, 1.5, 0.85), CFrame.new(0.55 * side, -1.7, 0), dark)
+		end
+		piece("Pauldron", Vector3.new(0.9, 0.5, 1.0), CFrame.new(-1.45, 1.25, 0), Color3.fromRGB(90, 70, 50))
+		local gear = def.gear
+		if gear == "bow" then
+			piece("BowArm", Vector3.new(0.18, 2.8, 0.18), CFrame.new(-1.45, 0.3, -0.7), Color3.fromRGB(100, 72, 44), wood)
+			piece("String", Vector3.new(0.05, 2.6, 0.05), CFrame.new(-1.45, 0.3, -0.35), Color3.fromRGB(210, 200, 170))
+			piece("Quiver", Vector3.new(0.5, 1.6, 0.5), CFrame.new(0.4, 0.8, 0.8) * CFrame.Angles(0, 0, -0.35), Color3.fromRGB(80, 58, 40), wood)
+		elseif gear == "staff" then
+			piece("Staff", Vector3.new(0.22, 4.4, 0.22), CFrame.new(1.45, 0.8, -0.5), Color3.fromRGB(86, 64, 44), wood)
+			piece("Skull", Vector3.new(0.6, 0.6, 0.6), CFrame.new(1.45, 3.1, -0.5), Color3.fromRGB(226, 220, 200), ball)
+			piece("Glow", Vector3.new(0.3, 0.3, 0.3), CFrame.new(1.45, 3.1, -0.82), def.bolt or Color3.fromRGB(230, 110, 50), neonEye)
+			piece("Hood", Vector3.new(1.5, 0.6, 1.5), CFrame.new(0, 2.55, 0), Color3.fromRGB(70, 56, 46), { Material = Enum.Material.Fabric })
+		elseif gear == "greataxe" then
+			piece("Haft", Vector3.new(0.26, 0.26, 3.8), CFrame.new(1.45, -0.2, -1.5), Color3.fromRGB(86, 62, 42), wood)
+			piece("BladeU", Vector3.new(0.14, 1.6, 1.3), CFrame.new(1.45, 0.55, -3.1), Color3.fromRGB(130, 132, 128), metal)
+			piece("BladeD", Vector3.new(0.14, 1.6, 1.3), CFrame.new(1.45, -0.95, -3.1), Color3.fromRGB(130, 132, 128), metal)
+		elseif gear == "greatsword" then
+			piece("Blade", Vector3.new(0.25, 0.55, 5.2), CFrame.new(1.45, -0.2, -3.0), Color3.fromRGB(150, 150, 146), metal)
+			piece("Guard", Vector3.new(0.3, 1.3, 0.3), CFrame.new(1.45, -0.2, -0.4), Color3.fromRGB(110, 90, 50), metal)
+		elseif gear == "spear" then
+			piece("Shaft", Vector3.new(0.2, 0.2, 6.5), CFrame.new(1.45, -0.1, -2.2), Color3.fromRGB(96, 70, 46), wood)
+			piece("Tip", Vector3.new(0.3, 0.3, 1.2), CFrame.new(1.45, -0.1, -5.9), Color3.fromRGB(160, 160, 156), metal)
+		else -- axe
+			piece("Haft", Vector3.new(0.2, 0.2, 2.8), CFrame.new(1.45, -0.3, -1.2), Color3.fromRGB(92, 66, 44), wood)
+			piece("Blade", Vector3.new(0.12, 1.2, 0.9), CFrame.new(1.45, -0.3, -2.5), Color3.fromRGB(126, 128, 124), metal)
+		end
+		if def.hero then
+			piece("Cape", Vector3.new(2.2, 3.0, 0.15), CFrame.new(0, 0.2, 0.8), Color3.fromRGB(140, 40, 36), { Material = Enum.Material.Fabric })
+			piece("Helm", Vector3.new(1.45, 0.55, 1.45), CFrame.new(0, 2.6, -0.1), Color3.fromRGB(176, 146, 80), metal)
+			piece("HornL", Vector3.new(0.25, 1.1, 0.25), CFrame.new(-0.7, 3.1, -0.1) * CFrame.Angles(0, 0, 0.5), Color3.fromRGB(230, 220, 196))
+			piece("HornR", Vector3.new(0.25, 1.1, 0.25), CFrame.new(0.7, 3.1, -0.1) * CFrame.Angles(0, 0, -0.5), Color3.fromRGB(230, 220, 196))
+		end
+	elseif def.look == "halftroll" then
+		-- 하프 트롤(원작: 인간과 트롤이 반쯤 섞인 느낌, 2.5m): 굽은 등, 긴 팔, 큰 코와 긴 귀
+		piece("Body", Vector3.new(2.4, 2.6, 1.6), CFrame.new(0, 0.4, 0.1) * CFrame.Angles(0.2, 0, 0), c)
+		piece("Head", Vector3.new(1.4, 1.2, 1.4), CFrame.new(0, 1.95, -0.8), c)
+		piece("Nose", Vector3.new(0.4, 0.55, 0.6), CFrame.new(0, 1.85, -1.6), dark)
+		piece("EyeL", Vector3.new(0.18, 0.16, 0.1), CFrame.new(-0.35, 2.15, -1.5), Color3.fromRGB(240, 220, 80), neonEye)
+		piece("EyeR", Vector3.new(0.18, 0.16, 0.1), CFrame.new(0.35, 2.15, -1.5), Color3.fromRGB(240, 220, 80), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Ear", Vector3.new(0.2, 0.5, 1.1), CFrame.new(0.8 * side, 2.1, -0.6) * CFrame.Angles(0, 0.4 * side, -0.5 * side), c)
+			piece("Tusk", Vector3.new(0.12, 0.35, 0.12), CFrame.new(0.3 * side, 1.5, -1.45), Color3.fromRGB(226, 216, 190))
+			piece("Arm", Vector3.new(0.7, 2.8, 0.7), CFrame.new(1.6 * side, -0.4, -0.4), c)
+			piece("Hand", Vector3.new(0.9, 0.6, 0.9), CFrame.new(1.6 * side, -1.95, -0.5), dark)
+			piece("Leg", Vector3.new(0.8, 1.3, 0.9), CFrame.new(0.6 * side, -1.7, 0.2), dark)
+		end
+		piece("Loin", Vector3.new(2.0, 0.9, 1.7), CFrame.new(0, -0.9, 0.1), Color3.fromRGB(80, 66, 50), { Material = Enum.Material.Fabric })
+	elseif def.look == "carnivaro" then
+		-- 카니바로(원작: 인간형 언데드, 석궁, 밖으로 돌출된 송곳니는 체액으로 번들거린다): 두건 쓴 사냥꾼
+		local wood = { Material = Enum.Material.Wood }
+		local cloak = Color3.fromRGB(40, 36, 44)
+		piece("Body", Vector3.new(1.7, 2.4, 1.1), CFrame.new(0, 0.3, 0), c)
+		piece("Cloak", Vector3.new(1.9, 2.8, 0.2), CFrame.new(0, 0.1, 0.62), cloak, { Material = Enum.Material.Fabric })
+		piece("Hood", Vector3.new(1.3, 1.3, 1.3), CFrame.new(0, 1.95, 0.05), cloak, { Material = Enum.Material.Fabric })
+		piece("Face", Vector3.new(0.9, 0.95, 0.3), CFrame.new(0, 1.85, -0.55), Color3.fromRGB(168, 160, 150))
+		piece("FangL", Vector3.new(0.12, 0.5, 0.12), CFrame.new(-0.2, 1.4, -0.72), Color3.fromRGB(230, 230, 210), { Reflectance = 0.45 })
+		piece("FangR", Vector3.new(0.12, 0.5, 0.12), CFrame.new(0.2, 1.4, -0.72), Color3.fromRGB(230, 230, 210), { Reflectance = 0.45 })
+		piece("EyeL", Vector3.new(0.18, 0.14, 0.1), CFrame.new(-0.22, 2.0, -0.72), Color3.fromRGB(220, 60, 120), neonEye)
+		piece("EyeR", Vector3.new(0.18, 0.14, 0.1), CFrame.new(0.22, 2.0, -0.72), Color3.fromRGB(220, 60, 120), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.45, 1.9, 0.45), CFrame.new(1.05 * side, 0.1, -0.3) * CFrame.Angles(0.5, 0, 0), c)
+			piece("Leg", Vector3.new(0.55, 1.6, 0.6), CFrame.new(0.45 * side, -1.7, 0), dark)
+		end
+		piece("Stock", Vector3.new(0.25, 0.25, 2.0), CFrame.new(0.4, 0.6, -1.3), Color3.fromRGB(70, 54, 40), wood)
+		piece("Limb", Vector3.new(2.4, 0.18, 0.25), CFrame.new(0.4, 0.6, -2.2), Color3.fromRGB(50, 46, 44), { Material = Enum.Material.Metal })
+		piece("Bolt", Vector3.new(0.1, 0.1, 1.4), CFrame.new(0.4, 0.72, -2.0), Color3.fromRGB(150, 150, 150), { Material = Enum.Material.Metal })
+	elseif def.look == "hound" then
+		-- 카니바로의 사냥개(설계): 갈비뼈가 드러난 마른 언데드 개
+		piece("Body", Vector3.new(1.4, 1.2, 3.4), CFrame.new(0, 0.3, 0), c)
+		for k = -1, 1 do
+			piece("Rib", Vector3.new(1.45, 0.15, 0.22), CFrame.new(0, 0.2, -0.6 + k * 0.5), Color3.fromRGB(206, 198, 180))
+		end
+		piece("Head", Vector3.new(1.0, 0.9, 1.3), CFrame.new(0, 0.75, -2.1), c)
+		piece("Snout", Vector3.new(0.6, 0.5, 0.9), CFrame.new(0, 0.55, -2.95), dark)
+		piece("EyeL", Vector3.new(0.18, 0.18, 0.1), CFrame.new(-0.28, 0.9, -2.75), Color3.fromRGB(220, 60, 120), neonEye)
+		piece("EyeR", Vector3.new(0.18, 0.18, 0.1), CFrame.new(0.28, 0.9, -2.75), Color3.fromRGB(220, 60, 120), neonEye)
+		for _, side in { -1, 1 } do
+			piece("LegF", Vector3.new(0.35, 1.8, 0.35), CFrame.new(0.5 * side, -1.2, -1.2), dark)
+			piece("LegB", Vector3.new(0.35, 1.8, 0.35), CFrame.new(0.5 * side, -1.2, 1.2), dark)
+		end
+		piece("Tail", Vector3.new(0.25, 0.25, 1.6), CFrame.new(0, 0.6, 2.2) * CFrame.Angles(0.5, 0, 0), dark)
+	elseif def.look == "dryad" then
+		-- 드라이어드(설계): 나무껍질 몸에 잎사귀 머리, 분홍 꽃과 눈빛(「매혹」)
+		local bark = { Material = Enum.Material.Wood }
+		piece("Body", Vector3.new(1.4, 2.6, 1.0), CFrame.new(0, 0.2, 0), c, bark)
+		piece("Roots", Vector3.new(2.4, 1.0, 2.2), CFrame.new(0, -1.5, 0), dark, { Shape = Enum.PartType.Ball, Material = Enum.Material.Wood })
+		piece("Head", Vector3.new(1.0, 1.2, 1.0), CFrame.new(0, 1.95, 0), Color3.fromRGB(150, 120, 90), bark)
+		piece("Hair", Vector3.new(2.0, 2.0, 1.6), CFrame.new(0, 2.35, 0.4), Color3.fromRGB(90, 140, 70), { Shape = Enum.PartType.Ball, Material = Enum.Material.Grass })
+		piece("EyeL", Vector3.new(0.18, 0.14, 0.1), CFrame.new(-0.22, 2.0, -0.52), Color3.fromRGB(255, 170, 220), neonEye)
+		piece("EyeR", Vector3.new(0.18, 0.14, 0.1), CFrame.new(0.22, 2.0, -0.52), Color3.fromRGB(255, 170, 220), neonEye)
+		for k = 0, 3 do
+			local a = k / 4 * math.pi * 2
+			piece("Flower", Vector3.new(0.35, 0.35, 0.35), CFrame.new(math.cos(a) * 0.85, 2.9 + math.sin(a) * 0.3, 0.1 + math.sin(a) * 0.4), Color3.fromRGB(255, 150, 200), neonEye)
+		end
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.35, 2.2, 0.35), CFrame.new(1.0 * side, 0.4, -0.2) * CFrame.Angles(0.3, 0, 0.4 * side), dark, bark)
+		end
 	elseif def.kind == "dummy" then
 		-- 훈련장 허수아비: 나무 기둥 + 짚 몸통 + 가로 막대 팔
 		local wood = Color3.fromRGB(110, 78, 48)
@@ -743,6 +964,18 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	if rec.dead or rec.submerged then -- 모래 속 샌드웜은 맞지 않는다
 		return nil
 	end
+	local def0 = rec.def
+	if def0.dodge and attacker and not dotTick and math.random() < def0.dodge then
+		-- 프로그맨 「미끈한 점액」(원작): 몸에 닿아도 미끄러져 빗나간다
+		Remotes.CombatEvent:FireAllClients({ t = "miss", pos = rec.root.Position + Vector3.new(0, 3 * def0.scale, 0) })
+		if not rec.target then
+			alertGroup(rec, attacker)
+		end
+		return nil
+	end
+	if def0.heroPath and rec.hp < def0.hp * 0.5 then -- 오크 히어로 「영웅의 길」(원작): 체력 50% 아래면 모든 저항·방어 상승
+		amount *= 1 - def0.heroPath
+	end
 	amount = math.max(1, math.floor(amount + 0.5))
 	if rec.def.dummy then -- 허수아비: 숫자만 뜨고 쓰러지지 않음
 		if MonsterService.onDamaged then
@@ -782,12 +1015,36 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	end
 	if rec.hp <= 0 then
 		killMonster(rec)
+	elseif def0.giant and not rec.giantDone and rec.hp < def0.hp * 0.5 then
+		-- 오크 히어로 「거대화」(원작): 체력이 반 아래로 처음 떨어지면 몸이 커지고 힘이 세진다(배율은 설계)
+		rec.giantDone = true
+		local g = def0.giant
+		local d = table.clone(def0)
+		d.atk *= g
+		d.scale *= g
+		d.radius *= g
+		d.attackRange *= g
+		rec.def = d
+		pcall(function()
+			rec.model:ScaleTo(rec.model:GetScale() * g)
+		end)
+		Remotes.CombatEvent:FireAllClients({ t = "burst", pos = rec.root.Position, r = 7, color = Color3.fromRGB(255, 200, 120), dur = 0.7 })
 	end
 	return amount
 end
 
-function MonsterService.knockback(rec, dir: Vector3, dist: number, duration: number)
+-- 보상 없이 없앤다(사냥감이 층을 떠난 카니바로 등)
+function MonsterService.remove(rec)
 	if rec.dead then
+		return
+	end
+	rec.dead = true
+	MonsterService.active[rec.model] = nil
+	rec.model:Destroy()
+end
+
+function MonsterService.knockback(rec, dir: Vector3, dist: number, duration: number)
+	if rec.dead or rec.def.knockImmune then -- 아이안트로 「균형추」(원작): 넉백 면역
 		return
 	end
 	local flatDir = Vector3.new(dir.X, 0, dir.Z)
@@ -800,10 +1057,18 @@ end
 ---------------------------------------------------------------- 목표 고르기
 local function inSafe(pos: Vector3): boolean
 	local nav = MonsterService.nav
-	return nav ~= nil and nav:isSafe(pos)
+	if nav ~= nil and nav:isSafe(pos) then
+		return true
+	end
+	for _, fn in MonsterService.safeChecks do
+		if fn(pos) then
+			return true
+		end
+	end
+	return false
 end
 
-local function validTarget(player: Player?)
+local function validTarget(player: Player?, rec: any?)
 	if not player or not player.Parent then
 		return nil, nil
 	end
@@ -811,7 +1076,7 @@ local function validTarget(player: Player?)
 	if not root then
 		return nil, nil
 	end
-	if MonsterService.isHidden and MonsterService.isHidden(player) then
+	if MonsterService.isHidden and MonsterService.isHidden(player) and not (rec and rec.def.seeStealth) then -- 리자드맨 척후병 「열 감지」
 		return nil, nil
 	end
 	if inSafe(root.Position) then -- 기념비 공동(안전지대)에 있는 사람은 건드리지 않는다
@@ -844,6 +1109,11 @@ local function canNotice(rec, root: BasePart): boolean
 end
 
 local function pickTarget(rec, now: number): Player?
+	if rec.prey then -- 카니바로(원작): 한 번 정한 사냥감은 끝까지 쫓는다
+		if validTarget(rec.prey, rec) then
+			return rec.prey
+		end
+	end
 	local taunt = rec.status.taunt
 	if taunt and taunt.untilT > now and validTarget(taunt.player) then
 		return taunt.player
@@ -854,7 +1124,7 @@ local function pickTarget(rec, now: number): Player?
 		end
 	end
 	if rec.target then
-		local _, r = validTarget(rec.target)
+		local _, r = validTarget(rec.target, rec)
 		-- 지역 길찾기(협곡 미로)가 있는 무리·영역형(데스핀드)은 집에서 잰다
 		local from = if type(rec.nav) == "table" or rec.def.homeLeash then rec.home else rec.root.Position
 		if r and flatDist(from, r.Position) <= rec.def.leash then
@@ -862,8 +1132,19 @@ local function pickTarget(rec, now: number): Player?
 		end
 		rec.target = nil
 	end
+	if rec.def.preyRace then -- 하프 트롤(원작): 요정 무리를 스토킹한다 → 요정은 멀리서도 알아채고 먼저 노린다
+		for _, p in Players:GetPlayers() do
+			if p:GetAttribute("Race") == rec.def.preyRace then
+				local _, r = validTarget(p, rec)
+				if r and flatDist(rec.root.Position, r.Position) <= rec.def.aggro * 2.5 and math.abs(rec.root.Position.Y - r.Position.Y) < 16 then
+					alertGroup(rec, p)
+					return p
+				end
+			end
+		end
+	end
 	for _, p in Players:GetPlayers() do
-		local _, r = validTarget(p)
+		local _, r = validTarget(p, rec)
 		if r and canNotice(rec, r) then
 			alertGroup(rec, p)
 			return p
@@ -1296,7 +1577,9 @@ local function tickStatus(rec, now: number)
 				if st.untilT <= now then
 					s[k] = nil
 				else
+					dotTick = true
 					MonsterService.damage(rec, st.dps * (st.stacks or 1) * 0.5, st.owner, false)
+					dotTick = false
 					if rec.dead then
 						return
 					end
@@ -1362,6 +1645,147 @@ local function idle(rec, now: number, speed: number)
 		local a = math.random() * math.pi * 2
 		hum:MoveTo(rec.home + Vector3.new(math.cos(a), 0, math.sin(a)) * (2 + math.random() * 4))
 	end
+end
+
+---------------------------------------------------------------- 3층 행동(소환·지뢰·매혹·맞으면 상태 이상)
+-- 맞으면 상태 이상(웜스톤 「저체온증」 등): def.hitStatus 를 걸고 이름을 띄운다
+local function hitStatusFn(rec): ((Player) -> ())?
+	local def = rec.def
+	if not def.hitStatus then
+		return nil
+	end
+	return function(p: Player)
+		if MonsterService.statusPlayer then
+			MonsterService.statusPlayer(p, def.hitStatus)
+		end
+		if def.hitNote then
+			Remotes.CombatEvent:FireClient(p, { t = "note", text = def.hitNote })
+		end
+	end
+end
+
+-- 소환(데스핀드 「망자의 부름」·카니바로 사냥개): 싸우는 동안 cd 마다 count 마리, 살아 있는 소환수는 max 까지
+local function trySummon(rec, target: Player, now: number)
+	local sm = rec.def.summon
+	if not sm or now < (rec.nextSummon or 0) then
+		return
+	end
+	rec.nextSummon = now + sm.cd
+	rec.summons = rec.summons or {}
+	local alive = 0
+	for _, s in rec.summons do
+		if not s.dead then
+			alive += 1
+		end
+	end
+	local pos = rec.root.Position
+	for _ = 1, math.min(sm.count, sm.max - alive) do
+		local a = math.random() * math.pi * 2
+		local spot = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * (4 + math.random() * 4)
+		local g = spawnOne(sm.id, spot, rec.group, false)
+		if g then
+			g.target = target
+			g.prey = rec.prey
+			table.insert(rec.summons, g)
+			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = g.root.Position - Vector3.new(0, 2, 0), r = 2.4, color = Color3.fromRGB(80, 70, 60), dur = 0.5 })
+		end
+	end
+end
+
+-- 카니바로 투명 지뢰(원작): 사냥감이 지나갈 만한 자리에 몰래 깔고, 다가가면 터진다. 감지 종족에겐 희미하게 보인다(GoblinTrap 태그)
+local function placeMine(rec, target: Player)
+	local mn = rec.def.mines
+	local _, tr = playerParts(target)
+	if not mn or not tr then
+		return
+	end
+	local a = math.random() * math.pi * 2
+	local at = tr.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (4 + math.random() * 5)
+	local gy = groundY(at)
+	local part = Instance.new("Part")
+	part.Name = "CarnivaroMine"
+	part.Shape = Enum.PartType.Cylinder
+	part.Size = Vector3.new(0.3, 2.2, 2.2)
+	part.CFrame = CFrame.new(at.X, gy + 0.1, at.Z) * CFrame.Angles(0, 0, math.pi / 2)
+	part.Material = Enum.Material.Neon
+	part.Color = Color3.fromRGB(200, 60, 110)
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Parent = folder
+	game:GetService("CollectionService"):AddTag(part, "GoblinTrap")
+	table.insert(mines, { part = part, rec = rec, radius = mn.radius, dmg = rec.def.atk * mn.mult, untilT = os.clock() + mn.life })
+end
+
+local function tickMines(now: number)
+	for i = #mines, 1, -1 do
+		local m = mines[i]
+		local boom = false
+		if now < m.untilT and m.part.Parent then
+			local p0 = m.part.Position
+			for _, p in Players:GetPlayers() do
+				local _, r = playerParts(p)
+				if r and flatDist(r.Position, p0) <= 3.2 and math.abs(r.Position.Y - p0.Y) < 6 then
+					boom = true
+					break
+				end
+			end
+		end
+		if boom then
+			local p0 = m.part.Position
+			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = p0 + Vector3.new(0, 1, 0), r = m.radius, color = Color3.fromRGB(220, 80, 130), dur = 0.5 })
+			for _, p in Players:GetPlayers() do
+				local _, r = playerParts(p)
+				if r and flatDist(r.Position, p0) <= m.radius and math.abs(r.Position.Y - p0.Y) < 8 and not inSafe(r.Position) and MonsterService.damagePlayer then
+					MonsterService.damagePlayer(p, m.dmg, p0, { source = if m.rec.dead then nil else m.rec, knock = 7, stagger = 0.4 })
+				end
+			end
+		end
+		if boom or now >= m.untilT or not m.part.Parent then
+			m.part:Destroy()
+			table.remove(mines, i)
+		end
+	end
+end
+
+-- 드라이어드 「매혹」(원작): 잠깐 홀려 움직이지도 공격하지도 못하고 드라이어드 쪽으로 끌려간다
+local CHARM_FX = Color3.fromRGB(255, 150, 210)
+local function startCharm(rec, target: Player, now: number)
+	local ch = rec.def.charm
+	rec.attacking = true
+	rec.nextCharm = now + ch.cd
+	rec.nextAttack = now + ch.windup + 0.6
+	rec.hum:MoveTo(rec.root.Position)
+	local _, tr = playerParts(target)
+	if tr then
+		faceTowards(rec, tr.Position)
+	end
+	flash(rec, CHARM_FX)
+	task.delay(ch.windup, function()
+		rec.attacking = false
+		if rec.dead or rec.status.stun or rec.status.fear then
+			return
+		end
+		local _, r = playerParts(target)
+		if not r or flatDist(rec.root.Position, r.Position) > ch.range or inSafe(r.Position) or not MonsterService.statusPlayer then
+			return
+		end
+		Remotes.CombatEvent:FireAllClients({ t = "beam", a = eye(rec), b = r.Position, w = 0.3, h = 0.3, color = CHARM_FX, hold = 0.3, dur = 0.4 })
+		MonsterService.statusPlayer(target, { charm = ch.dur })
+		for _ = 1, 3 do
+			local _, r2 = playerParts(target)
+			if not r2 or rec.dead then
+				break
+			end
+			local toward = Vector3.new(rec.root.Position.X - r2.Position.X, 0, rec.root.Position.Z - r2.Position.Z)
+			if toward.Magnitude > 5 then
+				Remotes.CombatEvent:FireClient(target, { t = "dash", dir = toward.Unit, dist = math.min(4, toward.Magnitude - 4), dur = 0.35 })
+			end
+			task.wait(ch.dur / 3)
+		end
+	end)
 end
 
 local function step(rec, now: number)
@@ -1460,6 +1884,17 @@ local function step(rec, now: number)
 	local pos = rec.root.Position
 	local d = flatDist(pos, tr.Position)
 	local kind = def.kind
+	if def.summon then
+		trySummon(rec, target, now)
+	end
+	if def.mines and d <= def.shootRange and now >= (rec.nextMine or 0) then
+		rec.nextMine = now + def.mines.cd
+		placeMine(rec, target)
+	end
+	if def.charm and d <= def.charm.range and now >= (rec.nextCharm or 0) and now >= rec.nextAttack and hasLOS(eye(rec), tr.Position) then
+		startCharm(rec, target, now)
+		return
+	end
 
 	if kind == "goblin" and rec.bold then
 		-- 2층 큰 무리: 그르륵거리며 몰려들고, 둘씩 양옆에서 끼고 들어온다(원작 12·13화)
@@ -1587,28 +2022,7 @@ local function step(rec, now: number)
 			moveToward(rec, tr.Position)
 		end
 	elseif kind == "deathfiend" then
-		-- 데스핀드: 느리게 다가와 칼팔로 벤다. 싸우는 동안 「망자의 부름」으로 땅에서 구울을 불러낸다
-		local sm = def.summon
-		if sm and now >= (rec.nextSummon or 0) then
-			rec.nextSummon = now + sm.cd
-			rec.summons = rec.summons or {}
-			local alive = 0
-			for _, s in rec.summons do
-				if not s.dead then
-					alive += 1
-				end
-			end
-			for _ = 1, math.min(sm.count, sm.max - alive) do
-				local a = math.random() * math.pi * 2
-				local spot = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * (4 + math.random() * 4)
-				local g = spawnOne(sm.id, spot, rec.group, false)
-				if g then
-					g.target = target
-					table.insert(rec.summons, g)
-					Remotes.CombatEvent:FireAllClients({ t = "burst", pos = g.root.Position - Vector3.new(0, 2, 0), r = 2.4, color = Color3.fromRGB(80, 70, 60), dur = 0.5 })
-				end
-			end
-		end
+		-- 데스핀드: 느리게 다가와 칼팔로 벤다. 싸우는 동안 「망자의 부름」으로 땅에서 구울을 불러낸다(소환은 위 공통 처리)
 		if d <= def.attackRange and now >= rec.nextAttack then
 			startMelee(rec, target, now, nil)
 		elseif d > def.attackRange * 0.85 then
@@ -1662,15 +2076,15 @@ local function step(rec, now: number)
 			faceTowards(rec, tr.Position)
 			startSlam(rec, now)
 		elseif d <= def.attackRange and now >= rec.nextAttack then
-			startMelee(rec, target, now, nil)
+			startMelee(rec, target, now, hitStatusFn(rec))
 		elseif d > def.attackRange * 0.85 then
 			moveToward(rec, tr.Position)
 		else
 			hum:MoveTo(pos)
 		end
-	else -- ghoul, gnome: 근접
+	else -- ghoul, gnome, 3층 근접(melee): 근접
 		if d <= def.attackRange and now >= rec.nextAttack then
-			startMelee(rec, target, now, nil)
+			startMelee(rec, target, now, hitStatusFn(rec))
 		elseif d > def.attackRange * 0.85 then
 			moveToward(rec, tr.Position)
 		else
@@ -1715,6 +2129,12 @@ function MonsterService.start()
 				local ok, err = pcall(step, rec, now)
 				if not ok then
 					warn("[MonsterService] AI 오류:", err)
+				end
+			end
+			if #mines > 0 then
+				local ok, err = pcall(tickMines, now)
+				if not ok then
+					warn("[MonsterService] 지뢰 오류:", err)
 				end
 			end
 		end

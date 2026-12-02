@@ -22,6 +22,7 @@ local TrainingService = require(script.Parent.TrainingService)
 local QuestService = require(script.Parent.QuestService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Floor2Service = require(script.Parent.Floor2Service)
+local Floor3Service = require(script.Parent.Floor3Service)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -35,7 +36,7 @@ StatService.start() -- 스탯창 계산 결과
 SkillService.start() -- 스킬 배우기·랭크 올리기
 TrainingService.start(MonsterService) -- 광장 훈련장 허수아비
 CombatService.start()
-DungeonRun.init() -- 던전 한 판: 30분·층·쓰러짐·파밍물
+DungeonRun.init() -- 던전 한 판: 최대 1시간·층·쓰러짐·파밍물
 Floor1Service.damagePlayer = CombatService.damagePlayer
 Floor1Service.statusPlayer = CombatService.applyPlayerStatus
 DevCommands.start()
@@ -44,3 +45,4 @@ QuestService.start()
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
 Floor1Service.start() -- 1층 수정동굴: 서버마다 새 지형 (몇 초 걸림)
 Floor2Service.start() -- 2층(고블린 숲): 판마다 새 숲, 1층 북쪽 포탈과 연결
+Floor3Service.start() -- 3층 순례자의 길: 2층 네 지역의 3층 포탈과 연결

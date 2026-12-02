@@ -30,6 +30,7 @@ local FLOOR_COLORS = {
 	["짐승의 소굴"] = { Color3.fromRGB(224, 160, 126), Color3.fromRGB(138, 74, 54) },
 	["망자의 땅"] = { Color3.fromRGB(196, 204, 196), Color3.fromRGB(94, 106, 98) },
 	["바위사막"] = { C.GOLD, LINE },
+	["순례자의 길"] = { Color3.fromRGB(214, 196, 168), Color3.fromRGB(120, 100, 80) },
 	["대마경"] = { Color3.fromRGB(232, 138, 90), Color3.fromRGB(138, 58, 36) },
 }
 
@@ -118,6 +119,7 @@ function RunClient.start()
 	local sep3 = sep(6)
 	local compassText = text({ LayoutOrder = 7, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), TextSize = 14, TextColor3 = C.DIM, Text = "", Parent = row })
 	local DIR_LABEL = { "북", "북동", "동", "남동", "남", "남서", "서", "북서" }
+	local scrambleAt, scrambleAngle = 0, 0
 
 	-- 포기 버튼(쓰러졌을 때만)
 	local giveUp, giveUpBtn = UIKit.button({
@@ -192,6 +194,15 @@ function RunClient.start()
 		band.Visible = true
 		local look = Workspace.CurrentCamera.CFrame.LookVector
 		local angle = math.deg(math.atan2(look.X, -look.Z)) % 360 -- 북 = -Z
+		if player:GetAttribute("Disoriented") then
+			-- 3층 마녀의 숲 「방향치」(원작): 방향 감각이 사라진다 → 나침반이 제멋대로 돈다
+			local tNow = os.clock()
+			if tNow >= scrambleAt then
+				scrambleAt = tNow + 0.25 + math.random() * 0.5
+				scrambleAngle = math.random(0, 359)
+			end
+			angle = scrambleAngle
+		end
 		compassText.Text = string.format("%s %d°", DIR_LABEL[math.floor((angle + 22.5) / 45) % 8 + 1], math.floor(angle + 0.5))
 		local t = Workspace:GetServerTimeNow()
 		local downedUntil = player:GetAttribute("DownedUntil")
