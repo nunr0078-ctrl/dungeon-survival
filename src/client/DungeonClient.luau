@@ -245,6 +245,29 @@ function DungeonClient.start()
 		compass.Text = string.format("%s  %d°", DIR_LABEL[idx], math.floor(angle + 0.5))
 	end)
 
+	-- 바위사막 모래폭풍(원작: 데쓰웜이 솟을 때): 안개가 확 짧아지고 바람이 거세진다
+	RunService.RenderStepped:Connect(function(dt)
+		if not zone or string.sub(zone, 1, 2) ~= "F2" then
+			return
+		end
+		local dir = string.sub(zone, 3)
+		local base = Floor2.LIGHTING[dir]
+		if not base then
+			return
+		end
+		local storm = Workspace:GetAttribute("Sandstorm" .. dir) == true
+		local k = math.min(1, dt * 1.5)
+		local goalEnd = if storm then Floor2.SANDSTORM.fogEnd else base.FogEnd
+		local goalColor = if storm then Floor2.SANDSTORM.fogColor else base.FogColor
+		Lighting.FogEnd += (goalEnd - Lighting.FogEnd) * k
+		Lighting.FogStart = math.min(base.FogStart, Lighting.FogEnd * 0.3)
+		Lighting.FogColor = Lighting.FogColor:Lerp(goalColor, k)
+		local wind = if storm then Floor2.SANDSTORM.wind else Floor2.WIND[dir]
+		if wind then
+			Workspace.GlobalWind = Workspace.GlobalWind:Lerp(wind, k)
+		end
+	end)
+
 	-- 화면 흔들림(계층군주 소환 등)은 ScreenFx 가 CombatEvent "shake" 로 처리한다
 end
 

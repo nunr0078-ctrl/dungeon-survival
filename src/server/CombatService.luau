@@ -476,6 +476,12 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if rec.def.physRes and not opts.magic and not opts.element then -- 밴시·듀라한: 물리로는 잘 안 들어간다(원작)
 		amount *= 1 - rec.def.physRes
 	end
+	if rec.def.frontGuard and not opts.magic and not opts.element then -- 코볼트 방패병: 정면에서 온 공격은 방패로 막는다(설계)
+		local _, _, root = getChar(player)
+		if root and flat(rec.root.CFrame.LookVector):Dot(flat(root.Position - rec.root.Position)) > 0.3 then
+			amount *= 1 - rec.def.frontGuard
+		end
+	end
 	amount *= Combat.MONSTER_DEF_K / (Combat.MONSTER_DEF_K + def)
 	local dealt = MonsterService.damage(rec, amount, player, crit)
 	if dealt and rec.dead and not rec.def.dummy then

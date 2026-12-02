@@ -345,6 +345,90 @@ local function buildModel(def, cf: CFrame)
 			end
 			piece("Leg", Vector3.new(0.7, 1.2, 0.8), CFrame.new(0.55 * side, -1.5, 0.1), dark)
 		end
+	elseif def.look == "kobold" then
+		-- 코볼트(설계): 사람 허리춤만 한 개머리 소인, 짧은 창. 방패병은 둥근 나무 방패
+		piece("Body", Vector3.new(1.4, 1.7, 1.0), CFrame.new(0, 0, 0), c)
+		piece("Head", Vector3.new(1.1, 1.0, 1.2), CFrame.new(0, 1.35, -0.1), c)
+		piece("Snout", Vector3.new(0.6, 0.5, 0.8), CFrame.new(0, 1.2, -0.95), dark)
+		piece("Nose", Vector3.new(0.22, 0.18, 0.12), CFrame.new(0, 1.35, -1.36), Color3.fromRGB(20, 16, 14))
+		piece("EarL", Vector3.new(0.25, 0.6, 0.3), CFrame.new(-0.42, 1.95, 0) * CFrame.Angles(0, 0, 0.35), dark)
+		piece("EarR", Vector3.new(0.25, 0.6, 0.3), CFrame.new(0.42, 1.95, 0) * CFrame.Angles(0, 0, -0.35), dark)
+		piece("EyeL", Vector3.new(0.2, 0.2, 0.12), CFrame.new(-0.28, 1.5, -0.66), Color3.fromRGB(240, 170, 60), neonEye)
+		piece("EyeR", Vector3.new(0.2, 0.2, 0.12), CFrame.new(0.28, 1.5, -0.66), Color3.fromRGB(240, 170, 60), neonEye)
+		piece("Belt", Vector3.new(1.5, 0.4, 1.1), CFrame.new(0, -0.6, 0), Color3.fromRGB(70, 54, 40))
+		for _, side in { -1, 1 } do
+			piece("Leg", Vector3.new(0.45, 1.0, 0.5), CFrame.new(0.35 * side, -1.3, 0), dark)
+		end
+		piece("Tail", Vector3.new(0.3, 0.3, 1.2), CFrame.new(0, -0.5, 0.9) * CFrame.Angles(0.6, 0, 0), dark)
+		piece("Shaft", Vector3.new(0.14, 0.14, 3.6), CFrame.new(0.85, -0.1, -0.9), Color3.fromRGB(110, 84, 56), { Material = Enum.Material.Wood })
+		piece("Tip", Vector3.new(0.22, 0.22, 0.6), CFrame.new(0.85, -0.1, -2.9), Color3.fromRGB(150, 150, 146), { Material = Enum.Material.Metal })
+		if def.gear == "shield" then
+			piece("Shield", Vector3.new(1.7, 1.9, 0.25), CFrame.new(-0.55, 0.1, -0.75), Color3.fromRGB(104, 76, 50), { Material = Enum.Material.Wood })
+			piece("Boss", Vector3.new(0.5, 0.5, 0.5), CFrame.new(-0.55, 0.1, -0.92), Color3.fromRGB(140, 136, 128), { Shape = Enum.PartType.Ball, Material = Enum.Material.Metal })
+		end
+	elseif def.look == "golem" then
+		-- 스톤골렘(설계): 돌덩이를 쌓은 거인, 가슴 틈으로 내핵(원작: 떨구는 내핵)이 빛난다
+		local rock = { Material = Enum.Material.Slate }
+		piece("Body", Vector3.new(2.8, 2.6, 1.8), CFrame.new(0, 0.4, 0), c, rock)
+		piece("Core", Vector3.new(0.6, 0.6, 0.3), CFrame.new(0, 0.6, -0.92), Color3.fromRGB(255, 150, 60), neonEye)
+		piece("Head", Vector3.new(1.2, 1.0, 1.1), CFrame.new(0, 2.15, -0.2), c:Lerp(Color3.new(0, 0, 0), 0.1), rock)
+		piece("EyeL", Vector3.new(0.22, 0.12, 0.1), CFrame.new(-0.25, 2.2, -0.76), Color3.fromRGB(255, 160, 70), neonEye)
+		piece("EyeR", Vector3.new(0.22, 0.12, 0.1), CFrame.new(0.25, 2.2, -0.76), Color3.fromRGB(255, 160, 70), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Shoulder", Vector3.new(1.2, 1.1, 1.3), CFrame.new(1.75 * side, 1.2, 0), dark, rock)
+			piece("Arm", Vector3.new(1.0, 2.4, 1.0), CFrame.new(1.85 * side, -0.4, -0.1), c, rock)
+			piece("Fist", Vector3.new(1.3, 1.1, 1.3), CFrame.new(1.85 * side, -1.9, -0.2), dark, rock)
+			piece("Leg", Vector3.new(1.0, 1.6, 1.1), CFrame.new(0.75 * side, -1.6, 0), dark, rock)
+		end
+	elseif def.look == "megalith" then
+		-- 거석병(설계): 넓적한 돌판 몸에 선돌을 몽둥이처럼 든 돌 병사
+		local rock = { Material = Enum.Material.Basalt }
+		piece("Body", Vector3.new(2.2, 3.2, 1.2), CFrame.new(0, 0.5, 0), c, rock)
+		piece("Head", Vector3.new(1.0, 1.2, 0.9), CFrame.new(0, 2.6, -0.05), dark, rock)
+		piece("Eye", Vector3.new(0.7, 0.14, 0.1), CFrame.new(0, 2.7, -0.52), Color3.fromRGB(140, 210, 230), neonEye)
+		piece("ArmL", Vector3.new(0.8, 2.6, 0.8), CFrame.new(-1.55, 0.3, 0), dark, rock)
+		piece("ArmR", Vector3.new(0.8, 2.6, 0.8), CFrame.new(1.55, 0.3, -0.3), dark, rock)
+		piece("Menhir", Vector3.new(1.0, 1.0, 4.4), CFrame.new(1.6, -0.9, -2.4) * CFrame.Angles(0.25, 0, 0), Color3.fromRGB(96, 92, 88), rock)
+		for _, side in { -1, 1 } do
+			piece("Leg", Vector3.new(0.9, 1.6, 0.9), CFrame.new(0.6 * side, -1.7, 0), dark, rock)
+		end
+	elseif def.look == "sandman" then
+		-- 샌드맨(설계): 모래가 뭉쳐 선 사람 꼴, 아래로 갈수록 모래 더미로 풀린다
+		local sand = { Material = Enum.Material.Sand }
+		piece("Body", Vector3.new(1.8, 2.4, 1.3), CFrame.new(0, 0.5, 0), c, sand)
+		piece("Skirt", Vector3.new(2.8, 1.4, 2.6), CFrame.new(0, -1.2, 0), c:Lerp(Color3.new(0, 0, 0), 0.12), { Shape = Enum.PartType.Ball, Material = Enum.Material.Sand })
+		piece("Head", Vector3.new(1.3, 1.4, 1.3), CFrame.new(0, 2.3, 0), c, { Shape = Enum.PartType.Ball, Material = Enum.Material.Sand })
+		piece("EyeL", Vector3.new(0.28, 0.2, 0.1), CFrame.new(-0.28, 2.4, -0.6), Color3.fromRGB(26, 20, 14))
+		piece("EyeR", Vector3.new(0.28, 0.2, 0.1), CFrame.new(0.28, 2.4, -0.6), Color3.fromRGB(26, 20, 14))
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.6, 2.2, 0.6), CFrame.new(1.2 * side, 0.4, -0.2) * CFrame.Angles(0.2, 0, 0.15 * side), c, sand)
+		end
+	elseif def.look == "worm" then
+		-- 샌드웜(설계): 모래에서 솟은 앞몸, 고리 마디와 이빨 두른 둥근 입
+		local segs = { { 0, 0, 2.0 }, { 0.7, -0.5, 1.85 }, { 1.5, -1.1, 1.7 }, { 2.3, -1.5, 1.55 }, { 3.0, -1.8, 1.45 } }
+		for k, sg in segs do
+			piece(if k == 1 then "Body" else "Seg", Vector3.new(sg[3], sg[3], sg[3]), CFrame.new(0, sg[1], sg[2]), if k % 2 == 0 then dark else c, ball)
+		end
+		piece("Mouth", Vector3.new(0.2, 1.2, 1.2), CFrame.new(0, 3.1, -2.55) * CFrame.Angles(0, math.pi / 2, -0.5), Color3.fromRGB(40, 16, 14),
+			{ Shape = Enum.PartType.Cylinder })
+		for n = 0, 5 do
+			local a = n / 6 * math.pi * 2
+			piece("Tooth", Vector3.new(0.14, 0.14, 0.4), CFrame.new(math.cos(a) * 0.55, 3.1 + math.sin(a) * 0.5, -2.62), Color3.fromRGB(230, 222, 200))
+		end
+	elseif def.look == "deathworm" then
+		-- 데쓰웜(설계): 원작대로 상체만 땅 위로 솟은 거대한 벌레, 꼭대기에 이빨 두른 입이 앞을 본다
+		local segs = { { 0, 0, 3.2 }, { 2.4, -0.2, 3.0 }, { 4.6, -0.5, 2.8 }, { 6.6, -0.9, 2.6 }, { 8.4, -1.4, 2.4 } }
+		for k, sg in segs do
+			piece(if k == 1 then "Body" else "Seg", Vector3.new(sg[3], sg[3], sg[3]), CFrame.new(0, sg[1], sg[2]), if k % 2 == 0 then dark else c, ball)
+			piece("Plate", Vector3.new(sg[3] * 0.9, 0.5, sg[3] * 0.6), CFrame.new(0, sg[1] + sg[3] * 0.3, sg[2] + sg[3] * 0.3) * CFrame.Angles(-0.5, 0, 0),
+				Color3.fromRGB(70, 54, 40), { Material = Enum.Material.Slate })
+		end
+		piece("Mouth", Vector3.new(0.3, 2.0, 2.0), CFrame.new(0, 9.0, -2.6) * CFrame.Angles(0, math.pi / 2, -0.35), Color3.fromRGB(46, 12, 10),
+			{ Shape = Enum.PartType.Cylinder })
+		for n = 0, 7 do
+			local a = n / 8 * math.pi * 2
+			piece("Tooth", Vector3.new(0.22, 0.22, 0.7), CFrame.new(math.cos(a) * 0.9, 9.0 + math.sin(a) * 0.85, -2.85), Color3.fromRGB(236, 228, 206))
+		end
 	elseif def.kind == "dummy" then
 		-- 훈련장 허수아비: 나무 기둥 + 짚 몸통 + 가로 막대 팔
 		local wood = Color3.fromRGB(110, 78, 48)
@@ -472,6 +556,19 @@ local function setHidden(rec, hidden: boolean)
 	end
 end
 
+-- 샌드웜: 모래 속에 있을 때는 몸이 안 보이고 모래 둔덕만 움직인다(맞지도 않는다)
+local function setSubmerged(rec, on: boolean)
+	rec.submerged = on
+	rec.bar.Enabled = not on
+	rec.root.CanCollide = not on
+	for _, p in rec.visual do
+		p.Transparency = if on then 1 else 0
+	end
+	if rec.mound then
+		rec.mound.Transparency = if on then 0 else 1
+	end
+end
+
 ---------------------------------------------------------------- 생성·무리
 local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 	local def = if elite then Monsters.elite(id) else Monsters.list[id]
@@ -501,8 +598,30 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 		lastShot = 0,
 	}
 	MonsterService.active[model] = rec
-	if def.kind == "gnome" or def.kind == "mole" then
+	rec.born = os.clock()
+	if def.kind == "gnome" or def.kind == "mole" or def.hideIdle then
 		setHidden(rec, true)
+	end
+	if def.kind == "worm" then
+		-- 모래 속을 기어 다닐 때 보이는 둔덕
+		local mound = Instance.new("Part")
+		mound.Name = "Mound"
+		mound.Shape = Enum.PartType.Ball
+		mound.Size = Vector3.new(3.2, 1.6, 3.2) * def.scale
+		mound.Material = Enum.Material.Sand
+		mound.Color = Color3.fromRGB(128, 104, 74)
+		mound.CanCollide = false
+		mound.CanQuery = false
+		mound.CanTouch = false
+		mound.Massless = true
+		mound.CFrame = root.CFrame * CFrame.new(0, -(root.Size.Y / 2 + hip), 0)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = root
+		w.Part1 = mound
+		w.Parent = mound
+		mound.Parent = model
+		rec.mound = mound
+		setSubmerged(rec, true)
 	end
 	if group then
 		table.insert(group.members, rec)
@@ -621,7 +740,7 @@ local function killMonster(rec)
 end
 
 function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boolean?): number?
-	if rec.dead then
+	if rec.dead or rec.submerged then -- 모래 속 샌드웜은 맞지 않는다
 		return nil
 	end
 	amount = math.max(1, math.floor(amount + 0.5))
@@ -712,6 +831,8 @@ local function canNotice(rec, root: BasePart): boolean
 		return false
 	elseif kind == "gnome" or kind == "mole" then
 		return d <= def.reveal
+	elseif kind == "worm" or kind == "deathworm" then -- 땅울림으로 안다(보지 않아도)
+		return d <= def.aggro
 	elseif kind == "wolf" then
 		return d <= def.smell or (d <= def.aggro and hasLOS(eye(rec), root.Position))
 	end
@@ -1001,10 +1122,51 @@ local function startSlam(rec, now: number)
 				if MonsterService.damagePlayer then
 					MonsterService.damagePlayer(p, def.atk * slam.mult, center, hitOpts(rec, slam.knock, slam.stagger))
 				end
+				if slam.stun and MonsterService.statusPlayer then -- 스톤골렘 「진압」: 잠깐 꼼짝 못 함
+					MonsterService.statusPlayer(p, { stun = slam.stun })
+				end
 			end
 		end
 		rec.attacking = false
 	end)
+end
+
+-- 샌드웜 솟구치기(설계): 발밑 모래가 둥글게 일렁인 뒤(예고) 솟구쳐 둘레를 물어뜯고, 잠깐 드러나 있다
+local SAND_FX = Color3.fromRGB(176, 146, 104)
+local function startEmerge(rec, now: number)
+	local def = rec.def
+	local em = def.emerge
+	rec.attacking = true
+	rec.nextAttack = now + em.windup + 0.6
+	rec.hum:MoveTo(rec.root.Position)
+	local c = rec.root.Position
+	local ground = Vector3.new(c.X, groundY(c), c.Z)
+	Remotes.CombatEvent:FireAllClients({ t = "zone", pos = ground + Vector3.new(0, 2.4, 0), r = em.radius, color = SAND_FX, hold = em.windup, dur = 0.2 })
+	task.delay(em.windup, function()
+		if rec.dead then
+			return
+		end
+		setSubmerged(rec, false)
+		rec.surfacedUntil = os.clock() + em.surface
+		Remotes.CombatEvent:FireAllClients({ t = "burst", pos = ground, r = em.radius * 0.8, color = SAND_FX, dur = 0.5 })
+		for _, p in Players:GetPlayers() do
+			local _, r = playerParts(p)
+			if r and flatDist(ground, r.Position) <= em.radius and math.abs(r.Position.Y - ground.Y) < 10 and not inSafe(r.Position) then
+				if MonsterService.damagePlayer then
+					MonsterService.damagePlayer(p, def.atk * em.mult, ground, hitOpts(rec, em.knock, em.stagger))
+				end
+			end
+		end
+		rec.attacking = false
+	end)
+end
+
+-- 데쓰웜이 다시 모래 속으로(보상 없이 사라짐)
+local function burrow(rec)
+	rec.dead = true
+	MonsterService.active[rec.model] = nil
+	Remotes.CombatEvent:FireAllClients({ t = "burst", pos = rec.root.Position, r = 10, color = SAND_FX, dur = 0.9 })
+	rec.model:Destroy()
 end
 
 local function startLunge(rec, target: Player, now: number)
@@ -1126,7 +1288,11 @@ local function idle(rec, now: number, speed: number)
 	local def = rec.def
 	local hum = rec.hum
 	local pos = rec.root.Position
-	if def.kind == "goblin_archer" and def.stealthAfter then
+	if def.kind == "worm" and not rec.submerged then
+		setSubmerged(rec, true)
+		rec.surfacedUntil = nil
+	end
+	if (def.kind == "goblin_archer" or def.hideIdle) and def.stealthAfter then
 		-- 궁수는 무리 곁에서 멈춰 은신(원작: 은신 마법, 멈춰 있을수록 투명)
 		if flatDist(pos, rec.home) > 6 then
 			hum.WalkSpeed = speed * 0.5
@@ -1171,6 +1337,10 @@ local function step(rec, now: number)
 	end
 	local def = rec.def
 	local hum = rec.hum
+	if def.burrowAfter and now - math.max(rec.lastSeen, rec.born or 0) > def.burrowAfter then
+		burrow(rec) -- 데쓰웜: 아무도 상대하지 않으면 다시 파고든다
+		return
+	end
 
 	if not anyPlayerNear(rec.root.Position, MonsterService.activeRange) then
 		if not rec.sleeping then
@@ -1412,6 +1582,43 @@ local function step(rec, now: number)
 			moveToward(rec, tr.Position)
 		else
 			hum:MoveTo(pos)
+		end
+	elseif kind == "worm" then
+		-- 샌드웜(설계): 모래 속으로 다가와 발밑에서 솟구쳐 문다 → 몇 초 드러나 있다가(이때만 맞는다) 다시 파고든다
+		if rec.surfacedUntil then
+			if now < rec.surfacedUntil then
+				if d <= def.attackRange and now >= rec.nextAttack then
+					startMelee(rec, target, now, nil)
+				else
+					hum:MoveTo(pos)
+					faceTowards(rec, tr.Position)
+				end
+				return
+			end
+			rec.surfacedUntil = nil
+			setSubmerged(rec, true)
+			rec.nextEmerge = now + def.emerge.cd
+		end
+		if d <= def.emerge.trigger and now >= (rec.nextEmerge or 0) and now >= rec.nextAttack then
+			startEmerge(rec, now)
+		else
+			moveToward(rec, tr.Position)
+		end
+	elseif kind == "deathworm" then
+		-- 데쓰웜(설계): 땅에 박힌 채 움직이지 않는다. 가까우면 물고, 가끔 몸통으로 내려찍고, 멀면 모래를 토한다
+		hum.WalkSpeed = 0
+		hum:MoveTo(pos)
+		if def.slam and d <= def.slam.reach * def.scale + def.slam.radius * 0.6 and now >= (rec.nextSlam or 0) and now >= rec.nextAttack then
+			faceTowards(rec, tr.Position)
+			startSlam(rec, now)
+		elseif d <= def.attackRange and now >= rec.nextAttack then
+			startMelee(rec, target, now, nil)
+		elseif d <= def.shootRange and now >= rec.nextThrow and now >= rec.nextAttack then
+			rec.nextThrow = now + def.shootCd
+			faceTowards(rec, tr.Position)
+			shootArrow(rec, target)
+		else
+			faceTowards(rec, tr.Position)
 		end
 	elseif def.slam then
 		-- 홉고블린·반달바위곰: 붙으면 근접, 가끔 앞쪽 땅을 내려찍기

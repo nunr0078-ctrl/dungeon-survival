@@ -155,6 +155,7 @@ local function handle(player: Player, message: string)
 			return a.d < b.d
 		end)
 		for i = 1, math.min(tonumber(rest) or 1, #list) do
+			list[i].rec.submerged = nil -- 모래 속 샌드웜도 잡히게(테스트용)
 			MonsterService.damage(list[i].rec, list[i].rec.hp + 1, player, false)
 		end
 	elseif cmd == "runtime" then

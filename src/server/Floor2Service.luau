@@ -1,4 +1,5 @@
--- 2층. 1층 포탈 비석 방위마다 지역이 다르다: 북 고블린 숲(숲) · 동 짐승의 소굴(협곡) · 남 망자의 땅(황무지). 원작 근거는 Config/Floor2.luau 머리말.
+-- 2층. 1층 포탈 비석 방위마다 지역이 다르다: 북 고블린 숲(숲) · 동 짐승의 소굴(협곡) · 남 망자의 땅(황무지) · 서 바위사막(사막).
+-- 원작 근거는 Config/Floor2.luau 머리말. 바위사막은 모래 바다에서 샌드웜을 잡다 보면 데쓰웜이 솟는다.
 -- 아래는 고블린 숲 기준 설명. 짐승의 소굴은 출구 비석 하나, 덫 대신 쓰레기 더미 밑 구덩이, 동굴 소굴 + 길목 배회 무리.
 --   도착 빈터 가운데에 1층으로 돌아가는 포탈(원작: 언제든 돌아갈 수 있음)
 --   포탈 비석 8개(최외곽부) 중 진짜는 하나(판마다 무작위): 진짜가 열리면 나머지는 전부 돌덩이(원작).
@@ -18,6 +19,7 @@ local MonsterService = require(script.Parent.MonsterService)
 local ForestGenerator = require(script.Parent.ForestGenerator)
 local CanyonGenerator = require(script.Parent.CanyonGenerator)
 local WastelandGenerator = require(script.Parent.WastelandGenerator)
+local DesertGenerator = require(script.Parent.DesertGenerator)
 local Floor1Service = require(script.Parent.Floor1Service)
 local DungeonRun = require(script.Parent.DungeonRunService)
 
@@ -60,8 +62,9 @@ local function goThirdFloor(player: Player, where: string)
 	notify(player, "3층 「" .. where .. "」 준비 중")
 end
 
--- 3층 도착 지점(원작): 짐승의 소굴 → 강철바위 언덕. 다른 지역은 원작에 따로 없어 순례자의 길
-local THIRD_ARRIVAL = { E = "강철바위 언덕" }
+-- 3층 도착 지점(원작, 루트마다 스타트 포인트가 다르다): 짐승의 소굴 → 강철바위 언덕, 망자의 땅 → 칠흑의 강어귀,
+-- 바위사막 → 황혼의 비탈길. 고블린 숲은 원작에서 못 찾아 순례자의 길
+local THIRD_ARRIVAL = { E = "강철바위 언덕", S = "칠흑의 강어귀", W = "황혼의 비탈길" }
 
 local function openReal(forest, stele: BasePart, opener: Player)
 	forest.opened = true
@@ -236,6 +239,16 @@ end
 
 local function populate(forest, gen: number)
 	local R = Floor2.REGIONS[forest.dir]
+	if R.kind == "desert" then
+		-- 바위사막: 입구 쪽은 코볼트 3인조·노움, 깊은 쪽은 스톤골렘·거석병·샌드맨. 모래 바다엔 샌드웜
+		for _, spot in forest.spots do
+			spawnAt(forest, spot, pick(forest.rng, R.zones[spot.zone].packs), 5, gen)
+		end
+		for _, w in forest.worms do
+			spawnAt(forest, w, { Sandworm = { 1, 1 } }, 0, gen)
+		end
+		return
+	end
 	if R.kind == "wasteland" then
 		-- 망자의 땅: 남쪽 입구는 스켈레톤·구울, 가운데는 데스핀드 영역, 북쪽은 키메라·구울로드·듀라한. 밴시는 떠돌고(먼저 안 침), 해골쥐는 그냥 돌아다님
 		for _, spot in forest.spots do
@@ -267,12 +280,87 @@ local function populate(forest, gen: number)
 	end
 end
 
+---------------------------------------------------------------- 데쓰웜(바위사막)
+-- 원작: 샌드웜을 잡고 조건이 맞으면 바닥이 흔들리고 모래폭풍이 불며 데쓰웜이 상체만 땅 위로 솟는다.
+-- 조건(설계): 모래 바다 안에서 샌드웜을 R.deathworm.kills 마리 잡으면. 흔들림 3초 뒤 모래 바다에서 솟는다
+local function playersIn(dir: string): { Player }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r and Floor2.contains(dir, r.Position) then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function summonDeathworm(land, near: Vector3)
+	local dir = land.dir
+	land.deathworm = true -- 솟는 중
+	land.wormKills = 0
+	Workspace:SetAttribute("Sandstorm" .. dir, true)
+	for _, p in playersIn(dir) do
+		Remotes.CombatEvent:FireClient(p, { t = "shake", power = 0.45, dur = 3.2 })
+	end
+	local sea = land.sea
+	local off = Vector3.new(near.X - sea.pos.X, 0, near.Z - sea.pos.Z)
+	if off.Magnitude > sea.r * 0.5 then
+		off = off.Unit * sea.r * 0.5
+	end
+	local at = land.groundAt(sea.pos + off)
+	task.delay(3, function()
+		if Floor2Service.regions[dir] ~= land then
+			return
+		end
+		Remotes.CombatEvent:FireAllClients({ t = "burst", pos = at, r = 16, color = Color3.fromRGB(176, 146, 104), dur = 1 })
+		local rec = MonsterService.spawn("Deathworm", at, false)
+		land.deathworm = rec
+		-- 쓰러지거나 다시 파고들면 모래폭풍이 그친다
+		while rec and not rec.dead do
+			task.wait(1)
+		end
+		if Floor2Service.regions[dir] == land then
+			land.deathworm = nil
+			Workspace:SetAttribute("Sandstorm" .. dir, nil)
+		end
+	end)
+end
+
+table.insert(MonsterService.killListeners, function(rec)
+	if rec.id ~= "Sandworm" then
+		return
+	end
+	for dir, land in Floor2Service.regions do
+		local R = Floor2.REGIONS[dir]
+		if R.deathworm and land.sea and not land.deathworm then
+			local p = rec.root.Position
+			if Vector3.new(p.X - land.sea.pos.X, 0, p.Z - land.sea.pos.Z).Magnitude <= land.sea.r + 12 then
+				land.wormKills += 1
+				if land.wormKills >= R.deathworm.kills then
+					summonDeathworm(land, p)
+				end
+			end
+		end
+	end
+end)
+
 ---------------------------------------------------------------- 공개 함수
 function Floor2Service.generate(dir: string, seed: number?)
 	generation[dir] = (generation[dir] or 0) + 1
 	local s = seed or (os.time() + math.random(1, 100000))
 	local t0 = os.clock()
 	local R = Floor2.REGIONS[dir]
+	if R.kind == "desert" then
+		Workspace:SetAttribute("Sandstorm" .. dir, nil)
+		local land = DesertGenerator.generate(dir, s)
+		land.wormKills = 0
+		Floor2Service.regions[dir] = land
+		setupSteles(land)
+		buildReturnPortal(land)
+		populate(land, generation[dir])
+		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 무리 자리 %d, 샌드웜 %d", dir, s, os.clock() - t0, #land.spots, #land.worms))
+		return land
+	end
 	if R.kind == "wasteland" then
 		local land = WastelandGenerator.generate(dir, s)
 		Floor2Service.regions[dir] = land

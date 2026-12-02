@@ -229,6 +229,81 @@ Monsters.list.Dullahan = {
 	exp = 120,
 }
 
+-- 2층 바위사막 (원작: 나무위키 설정/미궁·몬스터, 원작 27·101·456화, 영문 위키 Second Floor·Bestiary)
+--   원작에 있는 것: 노움 「동화」 은신(3m) / 노움 변이종 = 타락한 노움 / 코볼트·코볼트 방패병 「3종 세트」 /
+--   스톤골렘 「진압」·둔기에 약함·내핵 / 거석병·샌드맨 이름과 등급 / 샌드웜은 특정 지역에만 /
+--   데쓰웜 5등급 상위 변이종, 샌드웜을 잡고 조건이 맞으면 땅이 흔들리고 모래폭풍 → 상체만 솟는다
+--   그 밖의 생김새·수치·패턴은 설계(둔기 약점은 무기 종류가 아직 없어 보류)
+Monsters.list.Kobold = {
+	name = "코볼트", kind = "kobold", look = "kobold", grade = 9, rank = "normal",
+	hp = 70, atk = 10, def = 3, speed = 16,
+	scale = 0.9, radius = 1.3, color = Color3.fromRGB(132, 86, 58),
+	aggro = 26, leash = 60, attackRange = 6.5, windup = 0.4, cooldown = 1.3, -- 짧은 창으로 찌른다(설계)
+	exp = 12,
+}
+Monsters.list.KoboldShield = {
+	name = "코볼트 방패병", kind = "kobold", look = "kobold", gear = "shield", grade = 9, rank = "normal",
+	hp = 130, atk = 9, def = 8, speed = 14,
+	scale = 1, radius = 1.5, color = Color3.fromRGB(118, 78, 54),
+	aggro = 26, leash = 60, attackRange = 5.5, windup = 0.45, cooldown = 1.5,
+	frontGuard = 0.6, -- 정면에서 들어온 물리 공격은 방패로 60% 막는다(설계) → 옆·뒤를 노려야 한다
+	exp = 16,
+}
+Monsters.list.CorruptedGnome = {
+	name = "타락한 노움", kind = "gnome", grade = 9, rank = "normal",
+	hp = 120, atk = 18, def = 5, speed = 11,
+	scale = 1.1, radius = 1.7, color = Color3.fromRGB(70, 58, 74),
+	reveal = 9, -- 노움 변이종: 「동화」 그대로(원작)
+	leash = 45, attackRange = 6, windup = 0.55, cooldown = 1.8,
+	exp = 26,
+}
+Monsters.list.StoneGolem = {
+	name = "스톤골렘", kind = "golem", look = "golem", grade = 8, rank = "normal",
+	hp = 700, atk = 26, def = 18, speed = 9,
+	scale = 1.9, radius = 2.8, color = Color3.fromRGB(94, 90, 84),
+	aggro = 24, leash = 70, attackRange = 7.5, windup = 0.6, cooldown = 1.9,
+	-- 「진압」(원작 액티브): 두 팔로 땅을 내려쳐 둘레를 잠깐 꼼짝 못 하게 한다(효과 내용은 설계)
+	slam = { cd = 9, windup = 1.1, reach = 3, radius = 8, mult = 1.3, knock = 3, stagger = 0.3, stun = 1.4 },
+	exp = 70,
+}
+Monsters.list.MegalithSoldier = {
+	name = "거석병", kind = "golem", look = "megalith", grade = 8, rank = "normal",
+	hp = 560, atk = 28, def = 14, speed = 11,
+	scale = 1.8, radius = 2.4, color = Color3.fromRGB(72, 70, 70),
+	aggro = 26, leash = 70, attackRange = 8.5, windup = 0.65, cooldown = 1.7,
+	slam = { cd = 7, windup = 0.9, reach = 4, radius = 6, mult = 1.5, knock = 10, stagger = 0.6 }, -- 선돌 휘둘러 내려찍기(설계)
+	exp = 65,
+}
+Monsters.list.Sandman = {
+	name = "샌드맨", kind = "archer", look = "sandman", grade = 8, rank = "normal",
+	hp = 300, atk = 18, def = 6, speed = 15,
+	scale = 1.3, radius = 1.8, color = Color3.fromRGB(170, 140, 96),
+	aggro = 30, leash = 70, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 12, shootRange = 28, shootCd = 2.6, projSpeed = 60, bolt = Color3.fromRGB(196, 164, 112),
+	slow = { mult = 0.65, dur = 2 }, -- 모래 뿌리기(설계): 맞으면 잠깐 느려진다
+	stealthAfter = 5, hideIdle = true, -- 가만히 있으면 모래에 녹아든다(설계)
+	exp = 55,
+}
+Monsters.list.Sandworm = {
+	name = "샌드웜", kind = "worm", look = "worm", grade = 8, rank = "normal",
+	hp = 420, atk = 22, def = 8, speed = 22,
+	scale = 1.4, radius = 2.4, color = Color3.fromRGB(150, 118, 84),
+	aggro = 40, leash = 110, homeLeash = true, attackRange = 9, windup = 0.5, cooldown = 1.6,
+	-- 모래 속으로 다가와 발밑에서 솟구쳐 문다 → 잠깐 드러나 있다가 다시 파고든다(설계). 모래 속에선 맞지 않는다
+	emerge = { trigger = 3.5, windup = 0.9, radius = 7, mult = 1.4, knock = 6, stagger = 0.5, surface = 4, cd = 2 },
+	exp = 60,
+}
+Monsters.list.Deathworm = {
+	name = "데쓰웜", kind = "deathworm", look = "deathworm", grade = 5, rank = "normal",
+	hp = 6000, atk = 60, def = 24, speed = 0,
+	scale = 3, radius = 6, color = Color3.fromRGB(118, 92, 66),
+	aggro = 80, leash = 120, attackRange = 16, windup = 0.8, cooldown = 2.2,
+	slam = { cd = 8, windup = 1.4, reach = 5, radius = 14, mult = 1.5, knock = 14, stagger = 0.8 }, -- 몸통 내려찍기(설계)
+	shootRange = 60, shootCd = 3, projSpeed = 70, bolt = Color3.fromRGB(186, 150, 96), slow = { mult = 0.6, dur = 2.5 }, -- 모래 토하기(설계)
+	burrowAfter = 40, -- 둘레에 아무도 없이 이만큼 지나면 다시 파고든다(설계)
+	exp = 900,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

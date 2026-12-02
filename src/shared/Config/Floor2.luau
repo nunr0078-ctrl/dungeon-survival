@@ -1,5 +1,5 @@
 -- 2층 설정. 1층 포탈 비석 방위마다 다른 지역으로 이어진다(원작 12화).
---   북 고블린 숲 · 동 짐승의 소굴 · 남 망자의 땅 · 서 바위사막 (지금은 고블린 숲부터)
+--   북 고블린 숲 · 동 짐승의 소굴 · 남 망자의 땅 · 서 바위사막
 -- 층은 같은 서버 안 구역: 지역마다 광장·1층과 멀리 떨어진 자리에 만든다. 북쪽 = -Z
 --
 -- 고블린 숲 원작 근거 (나무위키 설정/미궁, 원작 12·13·14·163화, 영문 위키 Second Floor·Bestiary)
@@ -33,6 +33,17 @@
 --   · 키메라 울프: 근육질에 머리 여럿, 무력화 스킬 / 구울로드: 엘더 구울을 서른씩 거느림 / 듀라한: 물리 내성 매우 높음
 --   원작 없음 → 설계: 지형 크기·잔해 배치, 포탈 비석 개수(1개), 듀라한·키메라·구울로드 패턴, 무리 수(구울로드는 30 → 8)
 --   (데스나이트는 7일 차 비석 소환 이벤트라 30분 판에는 넣지 않음)
+--
+-- 바위사막 원작 근거 (나무위키 설정/미궁·몬스터, 원작 27·101·114·219·456·825화, 영문 위키 Second Floor·Bestiary)
+--   · 서쪽, 1층 노움 구역과 연결(27화의 「남쪽 검은바위 산」은 원작 설정 오류로 정리됨). 별칭 검은 바위산
+--   · 들어서면 발밑은 모래, 뜨거운 공기. 어둠 속에서 횃불에 석조 잔해가 그림자를 드리운다. 마르고 따뜻한 바람
+--   · 9등급 노움(「동화」 은신, 3m 안에서만 보임)·타락한 노움(노움 변이종)·코볼트·코볼트 방패병 — 「코볼트 3종 세트」
+--   · 8등급 스톤골렘(「진압」이 골치 아프다, 둔기에 약하다, 내핵을 떨군다)·거석병·샌드맨·샌드웜
+--   · 샌드웜은 바위사막 안 특정 지역에만 나온다. 샌드웜을 잡고 조건이 맞으면 땅이 흔들리고 모래폭풍이 불며
+--     5등급 데쓰웜(늘 상위 변이종)이 상체만 땅 위로 솟는다. 경험치 사냥 대상
+--   · 3층 순례자의 길 「황혼의 비탈길」로 이어진다
+--   원작 없음 → 설계: 지형 크기·바위 언덕·잔해 배치, 포탈 비석 개수(1개), 「3종 세트」는 코볼트 2 + 방패병 1 무리로 해석,
+--     데쓰웜 조건(모래 바다에서 샌드웜 5마리), 코볼트·샌드맨·거석병·샌드웜 생김새와 패턴, 진압 = 내려찍어 잠깐 꼼짝 못 하게
 local Floor2 = {}
 
 Floor2.REGIONS = {
@@ -120,6 +131,34 @@ Floor2.REGIONS = {
 		skullRats = 16, -- 해골쥐(싸움 안 함)
 		respawn = 60,
 	},
+	W = {
+		kind = "desert",
+		name = "바위사막",
+		origin = Vector3.new(-3000, 0, 0),
+		width = 680, -- 동서(X). 동쪽 끝으로 들어와 서쪽 끝 포탈로
+		length = 560, -- 남북(Z)
+		rocks = 30, -- 검은 바위 언덕
+		ruins = 20, -- 석조 잔해
+		-- 샌드웜이 사는 모래 바다(원작: 바위사막 안 특정 지역에만). at = 동→서 진행 비율
+		sea = { at = 0.5, radius = 90 },
+		worms = 6,
+		deathworm = { kills = 5 }, -- 모래 바다에서 샌드웜을 이만큼 잡으면 땅이 흔들리고 모래폭풍 → 데쓰웜(조건 수는 설계)
+		-- 구역(동→서 비율): 입구 쪽은 9등급(코볼트 3인조·노움), 깊은 쪽은 8등급(스톤골렘·거석병·샌드맨)
+		zones = {
+			{ from = 0.06, to = 0.42, spots = 16, packs = {
+				{ Kobold = { 2, 2 }, KoboldShield = { 1, 1 } },
+				{ Gnome = { 2, 3 }, CorruptedGnome = { 0, 1 } },
+				{ Gnome = { 1, 2 }, CorruptedGnome = { 1, 2 } },
+			} },
+			{ from = 0.42, to = 0.95, spots = 14, packs = {
+				{ StoneGolem = { 1, 1 } },
+				{ MegalithSoldier = { 1, 2 } },
+				{ Sandman = { 2, 3 } },
+				{ Kobold = { 2, 2 }, KoboldShield = { 1, 1 } },
+			} },
+		},
+		respawn = 60,
+	},
 }
 
 -- 내 화면 조명(클라이언트): 가로등 없는 골목 정도, 은하수 같은 빛이 흩뿌려진 높은 천장
@@ -162,9 +201,24 @@ Floor2.LIGHTING = {
 		EnvironmentSpecularScale = 0,
 		ExposureCompensation = 0.2,
 	},
+	-- 바위사막: 원작대로 어둠 속 횃불에 의지하는 곳. 뜨거운 공기 → 누런 흙빛 안개(색은 설계)
+	W = {
+		Ambient = Color3.fromRGB(58, 47, 36),
+		OutdoorAmbient = Color3.fromRGB(66, 53, 40),
+		Brightness = 0.25,
+		ClockTime = 0,
+		FogColor = Color3.fromRGB(34, 25, 17),
+		FogStart = 25,
+		FogEnd = 170,
+		EnvironmentDiffuseScale = 0.15,
+		EnvironmentSpecularScale = 0,
+		ExposureCompensation = 0.15,
+	},
 }
--- 지역마다 바람(원작: 짐승의 소굴은 들어서면 바람이 세다) — 클라이언트 Workspace.GlobalWind
-Floor2.WIND = { E = Vector3.new(28, 0, 6) }
+-- 지역마다 바람(원작: 짐승의 소굴은 들어서면 바람이 세다, 바위사막은 마르고 따뜻한 바람) — 클라이언트 Workspace.GlobalWind
+Floor2.WIND = { E = Vector3.new(28, 0, 6), W = Vector3.new(-12, 0, 4) }
+-- 데쓰웜이 솟을 때 부는 모래폭풍(원작): 이 동안은 안개가 확 짧아지고 바람이 거세다(값은 설계)
+Floor2.SANDSTORM = { fogEnd = 45, fogColor = Color3.fromRGB(70, 52, 34), wind = Vector3.new(-60, 0, 14) }
 
 function Floor2.contains(dir: string, pos: Vector3): boolean
 	local r = Floor2.REGIONS[dir]
