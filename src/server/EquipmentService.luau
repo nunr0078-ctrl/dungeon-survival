@@ -1,0 +1,461 @@
+-- 장비·소재 (5단계, 12-04): 소재·장비 드롭, 착용, 대장간(제작·강화·승계)
+--   대장간은 지금 기능만(광장 「대장간」 건물에 F 대신 E 프롬프트 하나). 건물·연출은 6.5단계 그래픽 개편 때
+--   클라이언트에는 Remotes.EquipSync 로 가진 장비·착용·소재를 통째로 보낸다(바뀔 때마다)
+--   이번 판에 얻은 장비·소재는 「이번 판 파밍물」(DungeonRunService 가 쓰러질 때 떨굼)
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local PlayerData = require(script.Parent.PlayerData)
+local CombatService = require(script.Parent.CombatService)
+local DungeonRun = require(script.Parent.DungeonRunService)
+
+local EquipmentService = {}
+local rng = Random.new()
+local SMITH_RANGE = 18
+
+local function notify(player: Player, text: string, kind: string?)
+	Remotes.Notify:FireClient(player, text, kind)
+end
+
+local function newUid(): string
+	return string.sub(HttpService:GenerateGUID(false), 1, 13)
+end
+
+---------------------------------------------------------------- 동기화
+function EquipmentService.push(player: Player)
+	local d = PlayerData.get(player)
+	if not d then
+		return
+	end
+	local mats = {}
+	for itemId, c in d.items or {} do
+		local id = Materials.fromItemId(itemId)
+		if id and c > 0 then
+			mats[id] = c
+		end
+	end
+	Remotes.EquipSync:FireClient(player, { equipment = d.equipment or {}, equipped = d.equipped or {}, mats = mats })
+end
+
+local function statsChanged(player: Player)
+	PlayerData.bumpStats(player)
+	CombatService.refreshStats(player, false)
+	EquipmentService.push(player)
+end
+
+---------------------------------------------------------------- 주기
+-- 장비 하나를 가방에 넣는다(uid 를 붙여서)
+function EquipmentService.give(player: Player, item, silent: boolean?)
+	item.uid = item.uid or newUid()
+	local ok = PlayerData.update(player, function(d)
+		d.equipment = d.equipment or {}
+		table.insert(d.equipment, item)
+	end)
+	if ok then
+		if not silent then
+			local name = Equipment.displayName(item)
+			notify(player, (if item.numbers then string.format("넘버스 No.%d 「%s」를 얻었다!", item.numbers, name) else name .. "을(를) 얻었다"), "reward")
+		end
+		EquipmentService.push(player)
+	end
+	return item
+end
+
+function EquipmentService.giveMaterial(player: Player, matId: string, count: number, silent: boolean?)
+	local m = Materials.list[matId]
+	if not m or count <= 0 then
+		return
+	end
+	PlayerData.update(player, function(d)
+		local key = Materials.itemId(matId)
+		d.items[key] = (d.items[key] or 0) + count
+	end)
+	if not silent then
+		notify(player, string.format("%s +%d", m.name, count), "reward")
+	end
+	EquipmentService.push(player)
+end
+
+---------------------------------------------------------------- 드롭
+local function dropClass(rec): string
+	local def = rec.def
+	if def.rank == "guardian" then
+		return "boss" -- 균열 수호자
+	elseif def.boss then
+		return "guardian" -- 층 보스·중간 보스
+	elseif def.rank == "elite" then
+		return "elite"
+	end
+	return "normal"
+end
+
+local function pickNumbers(): number
+	local total = 0
+	for _, n in Equipment.NUMBERS do
+		total += n.no ^ Equipment.NUMBERS_WEIGHT_POW
+	end
+	local r = rng:NextNumber() * total
+	for _, n in Equipment.NUMBERS do
+		r -= n.no ^ Equipment.NUMBERS_WEIGHT_POW
+		if r <= 0 then
+			return n.no
+		end
+	end
+	return Equipment.NUMBERS[1].no
+end
+
+local function onKill(rec, damagers, top: Player?)
+	local def = rec.def
+	if not top or def.dummy or def.noLoot or def.rank == "device" or def.rank == "dummy" then
+		return
+	end
+	local run = DungeonRun.get(top)
+	if not run then
+		return -- 판 밖(훈련장 등)에서는 장비·소재가 나오지 않는다
+	end
+	local class = dropClass(rec)
+	-- 소재
+	for _, matId in Materials.byMonster[rec.id] or {} do
+		local m = Materials.list[matId]
+		local chance = Materials.DROP[class] or Materials.DROP.normal
+		if m.tier >= 6 then
+			chance *= Materials.TIER6_CHANCE
+		end
+		if rng:NextNumber() < chance then
+			local n = if class == "boss" then rng:NextInteger(Materials.BOSS_COUNT[1], Materials.BOSS_COUNT[2]) else 1
+			EquipmentService.giveMaterial(top, matId, n)
+		end
+	end
+	if def.boss and (def.grade or 9) <= 2 and rng:NextNumber() < Materials.MYSTIUM_CHANCE then
+		EquipmentService.giveMaterial(top, "Mystium", 1)
+	end
+	-- 완성 장비
+	local drop = Equipment.DROP[class]
+	if drop and rng:NextNumber() < drop.chance then
+		local floor = math.clamp(run.floor or 1, 1, #Equipment.FLOOR_TIER)
+		local tier = Equipment.FLOOR_TIER[floor]
+		if rng:NextNumber() < drop.up then
+			tier = math.min(5, tier + 1)
+		end
+		local six = if def.rank == "guardian" then Equipment.TIER6_RIFT_GUARDIAN elseif def.boss and floor >= 10 then Equipment.TIER6_FLOOR10_BOSS else 0
+		if rng:NextNumber() < six then
+			tier = 6
+		end
+		local slot = Equipment.SLOTS[rng:NextInteger(1, #Equipment.SLOTS)]
+		EquipmentService.give(top, Equipment.roll(rng, slot, tier))
+	end
+	-- 넘버스: 균열 수호자(원작 33%)
+	if def.rank == "guardian" and rng:NextNumber() < Equipment.NUMBERS_RIFT_GUARDIAN then
+		EquipmentService.give(top, Equipment.makeNumbers(pickNumbers()))
+	end
+end
+
+---------------------------------------------------------------- 착용
+local function findItem(d, uid: any)
+	if type(uid) ~= "string" then
+		return nil, nil
+	end
+	for i, it in d.equipment or {} do
+		if it.uid == uid then
+			return it, i
+		end
+	end
+	return nil, nil
+end
+
+local function canWear(d, it): (boolean, string?)
+	if it.slot == "weapon" and not (Equipment.JOB_WEAPONS[d.job or ""] or {})[it.kind] then
+		return false, "이 직업은 " .. (Equipment.WEAPONS[it.kind] and Equipment.WEAPONS[it.kind].name or "그 무기") .. "을(를) 쓸 수 없다"
+	elseif it.slot == "shield" and not Equipment.JOB_SHIELD[d.job or ""] then
+		return false, "이 직업은 방패를 쓸 수 없다"
+	end
+	return true, nil
+end
+
+local function equip(player: Player, uid: any)
+	local d = PlayerData.get(player)
+	local it = d and findItem(d, uid)
+	if not it then
+		return
+	end
+	local ok, why = canWear(d, it)
+	if not ok then
+		notify(player, why or "착용할 수 없다", "warn")
+		return
+	end
+	PlayerData.update(player, function(data)
+		data.equipped = data.equipped or {}
+		data.equipped[it.slot] = it.uid
+	end)
+	statsChanged(player)
+end
+
+local function unequip(player: Player, slot: any)
+	local d = PlayerData.get(player)
+	if not d or type(slot) ~= "string" or not (d.equipped or {})[slot] then
+		return
+	end
+	PlayerData.update(player, function(data)
+		data.equipped[slot] = nil
+	end)
+	statsChanged(player)
+end
+
+---------------------------------------------------------------- 대장간
+local smithPart: BasePart? = nil
+local function nearSmith(player: Player): boolean
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return smithPart ~= nil and root ~= nil and (root.Position - smithPart.Position).Magnitude <= SMITH_RANGE
+end
+
+local function isEquipped(d, uid: string): boolean
+	for _, u in d.equipped or {} do
+		if u == uid then
+			return true
+		end
+	end
+	return false
+end
+
+-- 제작: 소재 id + 부위(+ 무기 종류 / 중갑 여부)
+local function craft(player: Player, args: any)
+	local d = PlayerData.get(player)
+	if not d or type(args) ~= "table" or not nearSmith(player) then
+		return
+	end
+	local matId, slot, kind = args.mat, args.slot, args.kind
+	local m = Materials.list[matId]
+	local need = Materials.CRAFT_COUNT[slot]
+	if not m or not need then
+		return
+	end
+	if slot == "weapon" then
+		local w = Equipment.WEAPONS[kind]
+		if not w or w.mat ~= m.kind then
+			return
+		end
+	elseif slot == "shield" or slot == "ring" then
+		if m.kind ~= "metal" then
+			return
+		end
+	elseif m.kind == "wood" then
+		return
+	end
+	local key = Materials.itemId(matId)
+	local stone = Equipment.enhanceCost(m.tier, 0) * Materials.CRAFT_STONE_MULT
+	if (d.items[key] or 0) < need then
+		notify(player, string.format("%s이(가) 모자라다 (%d/%d)", m.name, d.items[key] or 0, need), "warn")
+		return
+	elseif d.manastone < stone then
+		notify(player, string.format("마석이 모자라다 (%d/%d)", d.manastone, stone), "warn")
+		return
+	end
+	PlayerData.update(player, function(data)
+		data.items[key] -= need
+		if data.items[key] <= 0 then
+			data.items[key] = nil
+		end
+		data.manastone -= stone
+	end)
+	local heavy = if slot ~= "weapon" and slot ~= "shield" and slot ~= "ring" then m.kind == "metal" else nil
+	local item = Equipment.roll(rng, slot, m.tier, if slot == "weapon" then kind else nil, heavy, matId)
+	EquipmentService.give(player, item, true)
+	notify(player, Equipment.displayName(item) .. "을(를) 만들었다", "reward")
+	task.spawn(PlayerData.save, player)
+end
+
+-- 강화 1회
+local function enhance(player: Player, uid: any)
+	local d = PlayerData.get(player)
+	if not d or not nearSmith(player) then
+		return
+	end
+	local it = findItem(d, uid)
+	if not it then
+		return
+	end
+	local level = it.level or 0
+	if level >= Equipment.maxLevel(it) then
+		notify(player, "더 강화할 수 없다", "warn")
+		return
+	end
+	local row = (if it.numbers then Equipment.ENHANCE_NUMBERS else Equipment.ENHANCE)[level + 1]
+	local cost = Equipment.enhanceCost(it.tier or 1, level, it.numbers ~= nil)
+	if d.manastone < cost then
+		notify(player, string.format("마석이 모자라다 (%d/%d)", d.manastone, cost), "warn")
+		return
+	end
+	local roll = rng:NextNumber() * 100
+	local result
+	PlayerData.update(player, function(data)
+		data.manastone -= cost
+		local target, idx = findItem(data, uid)
+		if not target then
+			return
+		end
+		if roll < row[1] then
+			target.level = level + 1
+			result = "success"
+		elseif row[3] > 0 and roll < row[1] + row[3] then
+			-- 파괴 확률은 「시도 기준」(기획서 표: 성공 35%, 파괴 2% → 나머지 63%는 −1)
+			table.remove(data.equipment, idx)
+			for s, u in data.equipped or {} do
+				if u == uid then
+					data.equipped[s] = nil
+				end
+			end
+			result = "destroyed"
+		else
+			if row[2] > 0 then
+				target.level = math.max(0, level - row[2])
+				result = "down"
+			else
+				result = "fail"
+			end
+		end
+	end)
+	local name = Equipment.displayName(it)
+	if result == "success" then
+		notify(player, string.format("강화 성공! %s +%d", name, level + 1), "reward")
+	elseif result == "down" then
+		notify(player, string.format("강화 실패 · %s +%d로 떨어졌다", name, math.max(0, level - row[2])), "warn")
+	elseif result == "destroyed" then
+		notify(player, string.format("강화 실패 · %s이(가) 부서졌다", name), "warn")
+	else
+		notify(player, "강화 실패 · 단계는 그대로", "warn")
+	end
+	Remotes.EquipSync:FireClient(player, { enhanceResult = result, uid = uid })
+	if isEquipped(d, uid) or result == "destroyed" then
+		statsChanged(player)
+	else
+		EquipmentService.push(player)
+	end
+	task.spawn(PlayerData.save, player)
+end
+
+-- 승계: from 의 강화(−2)를 to 로. 넘버스는 안 됨, to 는 +0·같은 단계 이상
+function EquipmentService.inheritCost(from, to): number
+	local moved = math.max(0, (from.level or 0) - Equipment.INHERIT_LOSS)
+	return Equipment.ENHANCE_COST[to.tier or 1] * moved * Equipment.INHERIT_COST
+end
+
+local function inherit(player: Player, args: any)
+	local d = PlayerData.get(player)
+	if not d or type(args) ~= "table" or not nearSmith(player) or args.from == args.to then
+		return
+	end
+	local from, to = findItem(d, args.from), findItem(d, args.to)
+	if not from or not to then
+		return
+	end
+	if from.numbers or to.numbers then
+		notify(player, "넘버스는 승계할 수 없다", "warn")
+		return
+	elseif (from.level or 0) <= Equipment.INHERIT_LOSS then
+		notify(player, string.format("+%d 이하는 승계할 수 없다", Equipment.INHERIT_LOSS), "warn")
+		return
+	elseif (to.level or 0) > 0 then
+		notify(player, "받는 장비는 +0이어야 한다", "warn")
+		return
+	elseif (to.tier or 1) < (from.tier or 1) then
+		notify(player, "같은 단계나 더 높은 단계로만 옮길 수 있다", "warn")
+		return
+	end
+	local cost = EquipmentService.inheritCost(from, to)
+	if d.manastone < cost then
+		notify(player, string.format("마석이 모자라다 (%d/%d)", d.manastone, cost), "warn")
+		return
+	end
+	local newLevel = (from.level or 0) - Equipment.INHERIT_LOSS
+	PlayerData.update(player, function(data)
+		data.manastone -= cost
+		local t = findItem(data, args.to)
+		if t then
+			t.level = newLevel
+		end
+		local _, idx = findItem(data, args.from)
+		if idx then
+			table.remove(data.equipment, idx)
+		end
+		for s, u in data.equipped or {} do
+			if u == args.from then
+				data.equipped[s] = nil
+			end
+		end
+	end)
+	notify(player, string.format("승계 완료 · %s +%d", Equipment.displayName(to), newLevel), "reward")
+	statsChanged(player)
+	task.spawn(PlayerData.save, player)
+end
+
+-- 버리기(착용 중이면 안 됨)
+local function discard(player: Player, uid: any)
+	local d = PlayerData.get(player)
+	local it, idx = if d then findItem(d, uid) else nil, nil
+	if not it or isEquipped(d, it.uid) then
+		return
+	end
+	PlayerData.update(player, function(data)
+		local _, i = findItem(data, uid)
+		if i then
+			table.remove(data.equipment, i)
+		end
+	end)
+	EquipmentService.push(player)
+end
+
+---------------------------------------------------------------- 시작
+local function setupSmith()
+	local plaza = Workspace:WaitForChild("Plaza", 10)
+	local smith = plaza and plaza:FindFirstChild("대장간")
+	local body = smith and smith:FindFirstChild("Body")
+	if not body or not body:IsA("BasePart") then
+		warn("[Equipment] 광장 대장간을 찾지 못했다")
+		return
+	end
+	smithPart = body
+	if not body:FindFirstChild("SmithPrompt") then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "SmithPrompt"
+		prompt.ActionText = "제작 · 강화"
+		prompt.ObjectText = "대장간"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 16
+		prompt.RequiresLineOfSight = false
+		prompt:SetAttribute("Smith", true)
+		prompt.Parent = body
+	end
+end
+
+function EquipmentService.start(MonsterService)
+	table.insert(MonsterService.killListeners, onKill)
+	Remotes.EquipAction.OnServerEvent:Connect(function(player: Player, action: any, a: any)
+		if action == "equip" then
+			equip(player, a)
+		elseif action == "unequip" then
+			unequip(player, a)
+		elseif action == "craft" then
+			craft(player, a)
+		elseif action == "enhance" then
+			enhance(player, a)
+		elseif action == "inherit" then
+			inherit(player, a)
+		elseif action == "discard" then
+			discard(player, a)
+		elseif action == "sync" then
+			EquipmentService.push(player)
+		end
+	end)
+	PlayerData.onLoaded(function(player)
+		task.defer(EquipmentService.push, player)
+	end)
+	DungeonRun.onGearChanged = EquipmentService.push
+	task.spawn(setupSmith)
+end
+
+return EquipmentService

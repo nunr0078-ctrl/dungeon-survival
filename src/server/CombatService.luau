@@ -1641,7 +1641,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		CombatService.afterStaminaUse(player, st)
 	end
 
-	st.nextBasic = now + Combat.ATTACK_INTERVAL[data.job] / st.stats.attackSpeed -- 민첩성: 공격 속도
+	st.nextBasic = now + Combat.ATTACK_INTERVAL[data.job] * (st.stats.gear and st.stats.gear.speed or 1) / st.stats.attackSpeed -- 민첩성: 공격 속도, 무기 종류(철퇴 느림·단검 빠름)
 	if now - st.lastBasic > Combat.COMBO_RESET then
 		st.combo = 0
 	end

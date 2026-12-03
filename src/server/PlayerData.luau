@@ -36,7 +36,9 @@ local DEFAULT = {
 	codes = {}, -- [코드] = 사용한 시각
 	purchases = {}, -- [PurchaseId] = 지급한 시각 (중복 지급 방지)
 	firstJoin = 0,
-	items = {}, -- [아이템 id] = 개수 (가방 만들기 전 임시 보관)
+	items = {}, -- [아이템 id] = 개수 (가방 만들기 전 임시 보관). 장비 소재는 "mat_소재id"
+	equipment = {}, -- 가진 장비: { {uid, slot, tier, kind, heavy, mat, level, opts, numbers} } (12-04)
+	equipped = {}, -- 착용: [부위] = uid
 	titles = {}, -- [칭호] = 얻은 시각
 	title = "", -- 달고 있는 칭호
 	quests = { beginner = { step = 0, prog = 0 } }, -- 초보자 퀘스트(0 시작 전, 1~4 진행, 5 완료)

@@ -8,8 +8,33 @@ local Essences = require(Shared.Config.Essences)
 local Races = require(Shared.Config.Races)
 local Combat = require(Shared.Config.Combat)
 local Progression = require(Shared.Config.Progression)
+local Equipment = require(Shared.Config.Equipment)
 
 local StatCalc = {}
+
+-- 착용 중인 장비 목록(d.equipped = { 부위 = uid }, d.equipment = { 장비... }). 직업에 안 맞는 무기·방패는 무시
+function StatCalc.equippedItems(d)
+	local out = {}
+	local byUid = {}
+	for _, it in d.equipment or {} do
+		byUid[it.uid] = it
+	end
+	for slot, uid in d.equipped or {} do
+		local it = byUid[uid]
+		if it and it.slot == slot then
+			local ok = true
+			if slot == "weapon" then
+				ok = (Equipment.JOB_WEAPONS[d.job or ""] or {})[it.kind] == true
+			elseif slot == "shield" then
+				ok = Equipment.JOB_SHIELD[d.job or ""] == true
+			end
+			if ok then
+				table.insert(out, it)
+			end
+		end
+	end
+	return out
+end
 
 -- 직업별 공격력 가중치(주 능력치 기준: 전사 근력·골강도 / 마법사 영혼력·속성 감응도 / 궁수 민첩·시야 / 도적 민첩·행운·절삭력)
 StatCalc.ATK_BASE = 6
@@ -63,6 +88,11 @@ function StatCalc.totals(d)
 			sources.sense_frost = sources.sense_frost or {}
 			table.insert(sources.sense_frost, { src = "essence", name = "설원의 피(×1.5)", value = extra })
 			break
+		end
+	end
+	for _, it in StatCalc.equippedItems(d) do -- 장비 옵션(세부 스탯)
+		for id, v in it.opts or {} do
+			put(id, v, "equip", "장비: " .. Equipment.displayName(it) .. (if (it.level or 0) > 0 then " +" .. it.level else ""))
 		end
 	end
 	for _, key in { "ach", "train", "raceEnh", "growth", "deep", "heredity" } do -- growth: 벨라리오스 [순환의 고리]로 쌓인 스탯 · deep: 처음 8층(심층) 영혼력 +50 · heredity: 만티코어 [유전]
@@ -219,7 +249,23 @@ function StatCalc.derive(d)
 	for id, w in StatCalc.ATK_WEIGHTS[d.job or ""] or StatCalc.ATK_WEIGHTS.Warrior do
 		atk += w * (if id == "str" then strEff else v(id))
 	end
-	atk = math.max(1, atk)
+	-- 장비 기본 능력치(공격력·방어력·체력·이동·회피·막기)
+	local gear = { atk = 0, def = 0, hp = 0, move = 0, dodge = 0, block = 0, speed = 1, reach = 1 }
+	for _, it in StatCalc.equippedItems(d) do
+		local s = Equipment.statsOf(it)
+		gear.atk += s.atk
+		gear.def += s.def
+		gear.hp += s.hp
+		gear.move += s.move
+		gear.dodge += s.dodge
+		gear.block = math.max(gear.block, s.block)
+		if it.slot == "weapon" then
+			local w = Equipment.WEAPONS[it.kind]
+			gear.speed = w and w.speed or 1
+			gear.reach = w and w.reach or 1
+		end
+	end
+	atk = math.max(1, atk + gear.atk)
 
 	local elemMult = {}
 	for _, e in Stats.ELEMENTS do
@@ -231,7 +277,7 @@ function StatCalc.derive(d)
 	end
 
 	local soulMax = math.max(10, (50 + v("soul")) * job.soul * (1 + (b.soulPower or 0)))
-	local maxHp = math.max(20, (40 + mains.body * 0.8) * job.hp * (1 + (b.maxHp or 0))) -- 육체 평균 190 → 전사 약 240
+	local maxHp = math.max(20, (40 + mains.body * 0.8) * job.hp * (1 + (b.maxHp or 0))) + gear.hp -- 육체 평균 190 → 전사 약 240
 	local magicRes = v("magicRes")
 	local passives = StatCalc.passives(d)
 	local physResRaw = v("physRes") * (if passives.ironHide then 2 else 1) -- 무쇠가죽(원작): 물리 내성 수치 2배
@@ -243,7 +289,8 @@ function StatCalc.derive(d)
 
 		maxHp = maxHp,
 		atk = atk,
-		def = math.max(0, (v("bone") * 0.6 + v("weight") * 0.15) * job.def * (1 + (b.defense or 0))), -- 평균 약 9
+		def = math.max(0, (v("bone") * 0.6 + v("weight") * 0.15) * job.def * (1 + (b.defense or 0))) + gear.def, -- 평균 약 9 + 장비
+		gear = gear, -- 장비 기본 능력치 합(막기·무기 속도·사거리)
 		physRes = reduction(physResRaw, 150, 0.75), -- 받는 물리 피해 감소율
 		physResRaw = physResRaw, -- 진화형 외피 문턱용
 		magicResPct = reduction(magicRes, 150, 0.75), -- 받는 마법 피해 감소율
@@ -264,12 +311,12 @@ function StatCalc.derive(d)
 		regenIdle = 0.015 * restoreMult, -- 전투 밖 최대 체력 비율(초당)
 		restoreMult = restoreMult,
 
-		moveSpeed = 16 * clamp(1 + (v("agi") - 10) * 0.004, 0.75, 1.5) * (1 + (b.moveSpeed or 0)),
+		moveSpeed = 16 * clamp(1 + (v("agi") - 10) * 0.004, 0.75, 1.5) * (1 + (b.moveSpeed or 0)) * (1 + gear.move),
 		attackSpeed = clamp(1 + (v("agi") - 10) * 0.003, 0.7, 1.6), -- 기본 공격 간격을 이것으로 나눔
 		crit = clamp(job.crit + v("luck") * 0.0015 + v("flex") * 0.0005, 0, 0.75),
 		critDmg = 1.5,
 		critArmorPen = b.critArmorPen or 0,
-		dodgeChance = clamp(v("flex") * 0.0008 + v("vision") * 0.0005, 0, 0.3), -- 맞을 때 자동 회피
+		dodgeChance = clamp(v("flex") * 0.0008 + v("vision") * 0.0005 + gear.dodge, 0, 0.3), -- 맞을 때 자동 회피(경갑 +)
 		dodgeDist = 10 * clamp(1 + (v("flex") - 10) * 0.01, 0.6, 1.8), -- 구르기 거리
 		iframes = 0.3 * clamp(1 + (v("perception") - 10) * 0.01, 0.5, 2), -- 구르기 무적 시간
 		staggerRes = reduction(v("pain"), 50, 0.8),

@@ -15,7 +15,7 @@ Equipment.TIERS = {
 	{ metal = "강철", leather = "칼날늑대 가죽", wood = "물푸레나무", color = Color3.fromRGB(170, 170, 176) },
 	{ metal = "라이티늄", leather = "와이번 가죽", wood = "레드우드", color = Color3.fromRGB(236, 236, 240) },
 	{ metal = "아이디움", leather = "트롤 가죽", wood = "트롤 뼈", color = Color3.fromRGB(120, 190, 150) },
-	{ metal = "월광석", leather = "바실리스크 가죽", wood = "보르탈 나무", color = Color3.fromRGB(150, 170, 240) },
+	{ metal = "월광석", leather = "기가울프 가죽", wood = "보르탈 나무", color = Color3.fromRGB(150, 170, 240) },
 	{ metal = "미스릴", leather = "오우거 가죽", wood = "미스릴", color = Color3.fromRGB(190, 140, 240) },
 	{ metal = "미스티움", leather = "드레이크 가죽", wood = "세계수", color = Color3.fromRGB(240, 180, 90) },
 }
@@ -187,24 +187,51 @@ end
 
 ---------------------------------------------------------------- 이름 만들기
 -- 일반 장비: 「라이티늄 장검」「와이번 가죽 장화」. heavy: true = 중갑(방어구만)
+-- item.mat(소재 id)가 있으면 그 소재 이름(제작·드롭 모두 소재를 정해 둔다), 없으면 단계 기본 이름
+local Materials = require(script.Parent.Materials)
 function Equipment.displayName(item): string
 	if item.numbers then
 		local n = Equipment.NUMBERS_BY_NO[item.numbers]
 		return n and n.name or ("No." .. item.numbers)
 	end
 	local t = Equipment.TIERS[item.tier] or Equipment.TIERS[1]
+	local m = item.mat and Materials.list[item.mat]
+	local function matName(kind: string): string
+		return if m then (m.gear or m.name) else t[kind]
+	end
 	local slot = item.slot
 	if slot == "weapon" then
 		local w = Equipment.WEAPONS[item.kind] or Equipment.WEAPONS.sword
-		return t[w.mat] .. " " .. w.name
+		return matName(w.mat) .. " " .. w.name
 	elseif slot == "shield" then
-		return t.metal .. " 방패"
+		return matName("metal") .. " 방패"
 	elseif slot == "ring" then
-		return t.metal .. " 반지"
+		return matName("metal") .. " 반지"
 	end
 	local set = if item.heavy then Equipment.ARMOR_NAMES.heavy else Equipment.ARMOR_NAMES.light
-	local mat = if item.heavy then t.metal else t.leather
-	return mat .. " " .. set[slot]
+	return matName(if item.heavy then "metal" else "leather") .. " " .. set[slot]
+end
+
+-- 단계·재질에 맞는 소재 하나를 무작위로(드롭 장비 이름용)
+function Equipment.randomMat(rng: Random, tier: number, kind: string): string?
+	local list = {}
+	for id, m in Materials.list do
+		if m.tier == tier and m.kind == kind then
+			table.insert(list, id)
+		end
+	end
+	table.sort(list)
+	return if #list > 0 then list[rng:NextInteger(1, #list)] else nil
+end
+
+-- 장비가 쓰는 재질(무기는 종류, 방패·반지는 금속, 방어구는 중갑 금속·경갑 가죽)
+function Equipment.matKind(slot: string, kind: string?, heavy: boolean?): string
+	if slot == "weapon" then
+		return (Equipment.WEAPONS[kind or "sword"] or Equipment.WEAPONS.sword).mat
+	elseif slot == "shield" or slot == "ring" then
+		return "metal"
+	end
+	return if heavy then "metal" else "leather"
 end
 
 ---------------------------------------------------------------- 장비 한 개(저장 형식)
@@ -229,7 +256,7 @@ local function optionPool(slot: string, tier: number)
 end
 
 -- 새 일반 장비를 굴린다. rng: Random. kind/heavy 를 안 주면 무작위
-function Equipment.roll(rng: Random, slot: string, tier: number, kind: string?, heavy: boolean?)
+function Equipment.roll(rng: Random, slot: string, tier: number, kind: string?, heavy: boolean?, mat: string?)
 	local item = { slot = slot, tier = tier, level = 0, opts = {} }
 	if slot == "weapon" then
 		if not kind then
@@ -244,6 +271,7 @@ function Equipment.roll(rng: Random, slot: string, tier: number, kind: string?, 
 	elseif slot ~= "shield" and slot ~= "ring" then
 		item.heavy = if heavy == nil then rng:NextNumber() < 0.5 else heavy
 	end
+	item.mat = mat or Equipment.randomMat(rng, tier, Equipment.matKind(slot, item.kind, item.heavy))
 	local range = Equipment.OPTION_COUNT[tier] or { 0, 1 }
 	local count = rng:NextInteger(range[1], range[2]) + (if slot == "ring" then 1 else 0)
 	local pool, total = optionPool(slot, tier)

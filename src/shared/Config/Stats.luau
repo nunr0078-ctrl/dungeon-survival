@@ -139,6 +139,7 @@ Stats.SOURCE_NAMES = {
 	growth = "순환의 고리",
 	deep = "심층 진입",
 	heredity = "유전",
+	equip = "장비",
 }
 
 return Stats

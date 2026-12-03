@@ -154,14 +154,19 @@ local function show(s)
 	for _, t in s.treasures or {} do
 		row(body, o(), string.format("%s ×%d", t.name, t.count), comma(t.price * t.count) .. " G", C.GOLD)
 	end
-	if #(s.essences or {}) > 0 then
-		for _, e in s.essences do
-			row(body, o(), e.name .. " 정수", string.format("%d등급", e.grade), gradeColor(e.grade), gradeColor(e.grade))
-		end
-	elseif (s.manastone or 0) == 0 and #(s.treasures or {}) == 0 then
+	for _, e in s.essences or {} do
+		row(body, o(), e.name .. " 정수", string.format("%d등급", e.grade), gradeColor(e.grade), gradeColor(e.grade))
+	end
+	for _, g in s.gear or {} do -- 장비(12-04)
+		row(body, o(), g.name, if g.numbers then "넘버스 No." .. g.numbers else string.format("%d단계", g.tier), if g.numbers then C.BAD else C.TEXT, if g.numbers then C.BAD else C.DIM)
+	end
+	for _, m in s.materials or {} do -- 장비 소재
+		row(body, o(), string.format("%s ×%d", m.name, m.count), string.format("%d단계 소재", m.tier), C.TEXT)
+	end
+	if #(s.essences or {}) == 0 and #(s.gear or {}) == 0 and #(s.materials or {}) == 0 and (s.manastone or 0) == 0 and #(s.treasures or {}) == 0 then
 		row(body, o(), "건진 것 없음", "", C.DIM)
 	end
-	if s.reason == "death" and ((s.lostMs or 0) > 0 or (s.lostEss or 0) > 0 or (s.lostTr or 0) > 0) then
+	if s.reason == "death" and ((s.lostMs or 0) > 0 or (s.lostEss or 0) > 0 or (s.lostTr or 0) > 0 or (s.lostGear or 0) > 0) then
 		local parts = {}
 		if (s.lostMs or 0) > 0 then
 			table.insert(parts, "마석 " .. comma(s.lostMs) .. "개")
@@ -171,6 +176,9 @@ local function show(s)
 		end
 		if (s.lostTr or 0) > 0 then
 			table.insert(parts, "보물 " .. s.lostTr .. "개")
+		end
+		if (s.lostGear or 0) > 0 then
+			table.insert(parts, "장비·소재 " .. s.lostGear .. "개")
 		end
 		row(body, o(), "쓰러진 자리에 떨굼", table.concat(parts, " · "), C.BAD, C.BAD)
 	end

@@ -1,0 +1,398 @@
+-- 대장간 (5단계, 12-04): 기능만 있는 껍데기 창. 꾸밈·건물은 6.5단계 그래픽 개편 때
+--   탭: 제작(소재 → 부위) · 강화 · 승계 · 내 장비(착용·해제·버리기 — 가방·장비창 시안이 확정되면 그쪽으로 옮긴다)
+--   서버가 보낸 장비·소재(EquipSync)를 들고 있다가 그린다
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+local Stats = require(ReplicatedStorage.Shared.Config.Stats)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Window = require(script.Parent.Window)
+local ShoulderCamera = require(script.Parent.ShoulderCamera)
+
+local new = UIKit.new
+local C = UIKit.C
+local L, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+local player = Players.LocalPlayer
+
+local SmithClient = {}
+SmithClient.data = { equipment = {}, equipped = {}, mats = {} }
+local changed = Instance.new("BindableEvent")
+SmithClient.changed = changed.Event
+
+local function txt(props)
+	return UIKit.outline(UIKit.text(props))
+end
+
+local function itemName(it): string
+	return Equipment.displayName(it) .. (if (it.level or 0) > 0 then " +" .. it.level else "")
+end
+
+local function tierColor(it): Color3
+	if it.numbers then
+		return Equipment.NUMBERS_COLOR
+	end
+	local t = Equipment.TIERS[it.tier or 1]
+	return t and t.color or C.TEXT
+end
+
+local function optText(opts): string
+	local parts = {}
+	for id, v in opts or {} do
+		local s = Stats.list[id]
+		table.insert(parts, (s and s.name or id) .. " +" .. v)
+	end
+	table.sort(parts)
+	return if #parts > 0 then table.concat(parts, " · ") else "옵션 없음"
+end
+
+local function baseText(it): string
+	local s = Equipment.statsOf(it)
+	local parts = {}
+	if s.atk > 0 then
+		table.insert(parts, string.format("공격력 %d", math.floor(s.atk + 0.5)))
+	end
+	if s.def > 0 then
+		table.insert(parts, string.format("방어력 %d", math.floor(s.def + 0.5)))
+	end
+	if s.hp > 0 then
+		table.insert(parts, string.format("체력 %d", math.floor(s.hp + 0.5)))
+	end
+	if it.slot ~= "weapon" and it.slot ~= "shield" and it.slot ~= "ring" then
+		table.insert(parts, if it.heavy then "중갑" else "경갑")
+	end
+	return table.concat(parts, " · ")
+end
+
+local function isEquipped(uid: string): boolean
+	for _, u in SmithClient.data.equipped do
+		if u == uid then
+			return true
+		end
+	end
+	return false
+end
+
+---------------------------------------------------------------- 창
+local win
+local tab = "craft"
+local selMat, selItem, selFrom, selTo = nil, nil, nil, nil
+
+local function button(parent, pos: UDim2, size: UDim2, text: string, enabled: boolean, primary: boolean?, onClick)
+	local f = UIKit.panel({ small = true, Position = pos, Size = size, Parent = parent })
+	if primary and enabled then
+		UIKit.wash(f, C.GOLD, 0.55, 1, 90).ZIndex = 0
+	end
+	if not enabled then
+		f.BackgroundTransparency = 0.4
+	end
+	local t = txt({ Size = UDim2.fromScale(1, 1), Text = text, TextSize = 16, TextColor3 = if not enabled then C.DIM elseif primary then C.GOLD else C.TEXT, Parent = f })
+	t.RichText = true
+	if enabled then
+		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = f })
+		hit.Activated:Connect(onClick)
+	end
+	return f
+end
+
+local function list(parent, rows, selected, onPick)
+	local scroll = new("ScrollingFrame", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = parent,
+	})
+	new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	new("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), Parent = scroll })
+	if #rows == 0 then
+		txt({ Size = UDim2.new(1, 0, 0, 60), Text = "없음", TextSize = 16, TextColor3 = C.DIM, Parent = scroll })
+	end
+	for i, r in rows do
+		local cell = UIKit.panel({ small = true, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = i, Parent = scroll })
+		Window.select(cell, r.key == selected)
+		txt({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0.72, -10, 1, 0), Text = r.name, TextSize = 16, TextColor3 = r.color or C.TEXT, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell })
+		txt({ Position = UDim2.fromScale(0.72, 0), Size = UDim2.new(0.28, -10, 1, 0), Text = r.right or "", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = R, Parent = cell })
+		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+		hit.Activated:Connect(function()
+			onPick(r.key)
+		end)
+	end
+	return scroll
+end
+
+local render
+
+local function itemRows(filter)
+	local rows = {}
+	for _, it in SmithClient.data.equipment do
+		if not filter or filter(it) then
+			table.insert(rows, { key = it.uid, it = it, name = itemName(it), color = tierColor(it), right = (if isEquipped(it.uid) then "착용 중 · " else "") .. (Equipment.SLOT_NAMES[it.slot] or "") })
+		end
+	end
+	table.sort(rows, function(a, b)
+		local ta = if a.it.numbers then 7 else a.it.tier or 1
+		local tb = if b.it.numbers then 7 else b.it.tier or 1
+		if ta ~= tb then
+			return ta > tb
+		end
+		return (a.it.level or 0) > (b.it.level or 0)
+	end)
+	return rows
+end
+
+local function findItem(uid)
+	for _, it in SmithClient.data.equipment do
+		if it.uid == uid then
+			return it
+		end
+	end
+	return nil
+end
+
+local function detailLines(parent, lines)
+	local y = 0
+	for _, l in lines do
+		local h = l.h or 26
+		local t = txt({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h), Text = l.text, TextSize = l.size or 16, TextColor3 = l.color or C.TEXT, TextXAlignment = L, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = parent })
+		t.RichText = true
+		y += h + 4
+	end
+	return y
+end
+
+local function craftTab(left, right)
+	local rows = {}
+	for id, c in SmithClient.data.mats do
+		local m = Materials.list[id]
+		if m then
+			table.insert(rows, { key = id, name = m.name, right = string.format("%d단계 · %d개", m.tier, c), tier = m.tier })
+		end
+	end
+	table.sort(rows, function(a, b)
+		return a.tier > b.tier
+	end)
+	list(left, rows, selMat, function(k)
+		selMat = k
+		render()
+	end)
+	local m = selMat and Materials.list[selMat]
+	if not m then
+		txt({ Size = UDim2.new(1, 0, 0, 80), Text = "왼쪽에서 소재를 고르세요.\n소재는 던전 몬스터에게서 가끔 나옵니다.", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = right })
+		return
+	end
+	local have = SmithClient.data.mats[selMat] or 0
+	local stone = Equipment.enhanceCost(m.tier, 0) * Materials.CRAFT_STONE_MULT
+	local y = detailLines(right, {
+		{ text = string.format('<font color="#D6B46C">%s</font>  %d단계 · 가진 수 %d', m.name, m.tier, have), size = 20, h = 30 },
+		{ text = string.format("만들 때 마석 %d개 (가진 마석 %d) · 옵션은 무작위", stone, player:GetAttribute("Manastone") or 0), color = C.DIM },
+	})
+	local job = player:GetAttribute("Job") or ""
+	local opts = {}
+	if m.kind == "wood" then
+		for _, k in { "bow", "staff" } do
+			table.insert(opts, { slot = "weapon", kind = k, label = Equipment.WEAPONS[k].name, note = if (Equipment.JOB_WEAPONS[job] or {})[k] then nil else "직업 불가" })
+		end
+	else
+		if m.kind == "metal" then
+			for _, k in { "sword", "mace", "spear", "dagger" } do
+				table.insert(opts, { slot = "weapon", kind = k, label = Equipment.WEAPONS[k].name, note = if (Equipment.JOB_WEAPONS[job] or {})[k] then nil else "직업 불가" })
+			end
+			table.insert(opts, { slot = "shield", label = "방패", note = if Equipment.JOB_SHIELD[job] then nil else "직업 불가" })
+			table.insert(opts, { slot = "ring", label = "반지" })
+		end
+		local names = if m.kind == "metal" then Equipment.ARMOR_NAMES.heavy else Equipment.ARMOR_NAMES.light
+		for _, s in { "helm", "armor", "gloves", "legs", "boots" } do
+			table.insert(opts, { slot = s, label = names[s] })
+		end
+	end
+	local col, bw, bh = 0, 170, 52
+	y += 6
+	for i, o in opts do
+		local need = Materials.CRAFT_COUNT[o.slot]
+		local ok = have >= need
+		local label = string.format("%s\n<font size=\"13\" color=\"#A09A8E\">%s %d개%s</font>", o.label, m.name, need, if o.note then " · " .. o.note else "")
+		local col0 = (i - 1) % 3
+		local row0 = (i - 1) // 3
+		button(right, UDim2.fromOffset(col0 * (bw + 8), y + row0 * (bh + 8)), UDim2.fromOffset(bw, bh), label, ok, false, function()
+			Remotes.EquipAction:FireServer("craft", { mat = selMat, slot = o.slot, kind = o.kind })
+		end)
+		col = row0
+	end
+end
+
+local function enhanceTab(left, right)
+	list(left, itemRows(), selItem, function(k)
+		selItem = k
+		render()
+	end)
+	local it = selItem and findItem(selItem)
+	if not it then
+		txt({ Size = UDim2.new(1, 0, 0, 60), Text = "왼쪽에서 강화할 장비를 고르세요.", TextSize = 16, TextColor3 = C.DIM, Parent = right })
+		return
+	end
+	local level, max = it.level or 0, Equipment.maxLevel(it)
+	local lines = {
+		{ text = string.format('<font color="#%s">%s</font>', tierColor(it):ToHex(), itemName(it)), size = 20, h = 30 },
+		{ text = baseText(it) },
+		{ text = optText(it.opts), color = C.DIM, h = 44 },
+	}
+	if level >= max then
+		table.insert(lines, { text = string.format("최대 강화(+%d)입니다", max), color = C.GOLD })
+		detailLines(right, lines)
+		return
+	end
+	local row = (if it.numbers then Equipment.ENHANCE_NUMBERS else Equipment.ENHANCE)[level + 1]
+	local cost = Equipment.enhanceCost(it.tier or 1, level, it.numbers ~= nil)
+	local nextIt = table.clone(it)
+	nextIt.level = level + 1
+	local fail = if row[2] > 0 then string.format("실패하면 −%d", row[2]) else "실패해도 그대로"
+	table.insert(lines, { text = string.format("+%d → +%d   (최대 +%d)", level, level + 1, max), size = 18, color = C.GOLD })
+	table.insert(lines, { text = "강화 후: " .. baseText(nextIt) })
+	table.insert(lines, { text = string.format('성공 <font color="#96C878">%d%%</font> · %s%s', row[1], fail, if row[3] > 0 then string.format(' · <font color="#E2685C">파괴 %d%%</font>', row[3]) else "") })
+	table.insert(lines, { text = string.format("마석 %d개 (가진 마석 %d)", cost, player:GetAttribute("Manastone") or 0), color = C.DIM })
+	local y = detailLines(right, lines)
+	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(200, 50), "강화하기", (player:GetAttribute("Manastone") or 0) >= cost, true, function()
+		Remotes.EquipAction:FireServer("enhance", selItem)
+	end)
+end
+
+local function inheritTab(left, right)
+	local fromIt = selFrom and findItem(selFrom)
+	if not fromIt then
+		txt({ Size = UDim2.new(1, 0, 0, 24), Text = "① 강화를 넘겨줄 장비 (+3 이상, 넘버스 제외)", TextSize = 15, TextColor3 = C.GOLD, TextXAlignment = L, Parent = right })
+		list(left, itemRows(function(it)
+			return not it.numbers and (it.level or 0) > Equipment.INHERIT_LOSS
+		end), selFrom, function(k)
+			selFrom, selTo = k, nil
+			render()
+		end)
+		txt({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 120), Text = "승계하면 강화 단계가 2 줄어서 넘어가고, 넘겨준 장비는 사라집니다. 부위는 상관없고, 같은 단계나 더 높은 단계 장비로만 옮길 수 있습니다. 받는 장비는 +0이어야 합니다.", TextSize = 15, TextColor3 = C.DIM, TextWrapped = true, TextXAlignment = L, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
+		return
+	end
+	list(left, itemRows(function(it)
+		return it.uid ~= fromIt.uid and not it.numbers and (it.level or 0) == 0 and (it.tier or 1) >= (fromIt.tier or 1)
+	end), selTo, function(k)
+		selTo = k
+		render()
+	end)
+	local toIt = selTo and findItem(selTo)
+	local moved = (fromIt.level or 0) - Equipment.INHERIT_LOSS
+	local lines = {
+		{ text = string.format('넘겨줄 장비: <font color="#%s">%s</font>', tierColor(fromIt):ToHex(), itemName(fromIt)), size = 17 },
+		{ text = "② 왼쪽에서 받을 장비를 고르세요 (+0, 같은 단계 이상)", color = C.GOLD },
+	}
+	local cost = 0
+	if toIt then
+		cost = Equipment.ENHANCE_COST[toIt.tier or 1] * moved * Equipment.INHERIT_COST
+		lines[2] = { text = string.format('받을 장비: <font color="#%s">%s</font> → <font color="#D6B46C">+%d</font>', tierColor(toIt):ToHex(), itemName(toIt), moved), size = 17 }
+		table.insert(lines, { text = string.format("마석 %d개 (가진 마석 %d) · %s은(는) 사라집니다", cost, player:GetAttribute("Manastone") or 0, Equipment.displayName(fromIt)), color = C.DIM, h = 44 })
+	end
+	local y = detailLines(right, lines)
+	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(160, 46), "다시 고르기", true, false, function()
+		selFrom, selTo = nil, nil
+		render()
+	end)
+	if toIt then
+		button(right, UDim2.fromOffset(170, y + 8), UDim2.fromOffset(200, 46), "승계하기", (player:GetAttribute("Manastone") or 0) >= cost, true, function()
+			Remotes.EquipAction:FireServer("inherit", { from = selFrom, to = selTo })
+			selFrom, selTo = nil, nil
+		end)
+	end
+end
+
+local function gearTab(left, right)
+	list(left, itemRows(), selItem, function(k)
+		selItem = k
+		render()
+	end)
+	-- 오른쪽 위: 착용 중인 부위
+	local eq = {}
+	for _, slot in Equipment.SLOTS do
+		local it = SmithClient.data.equipped[slot] and findItem(SmithClient.data.equipped[slot])
+		table.insert(eq, string.format("%s: %s", Equipment.SLOT_NAMES[slot], if it then string.format('<font color="#%s">%s</font>', tierColor(it):ToHex(), itemName(it)) else '<font color="#A09A8E">비어 있음</font>'))
+	end
+	local lines = { { text = table.concat(eq, "\n"), h = 8 * 22, size = 15 } }
+	local it = selItem and findItem(selItem)
+	if it then
+		table.insert(lines, { text = string.format('<font color="#%s">%s</font>', tierColor(it):ToHex(), itemName(it)), size = 19, h = 28 })
+		table.insert(lines, { text = baseText(it) })
+		table.insert(lines, { text = optText(it.opts), color = C.DIM, h = 44 })
+		local n = it.numbers and Equipment.NUMBERS_BY_NO[it.numbers]
+		if n then
+			table.insert(lines, { text = string.format("No.%d · %s", n.no, n.desc), color = C.GOLD, h = 44 })
+		end
+	end
+	local y = detailLines(right, lines)
+	if it then
+		local on = isEquipped(it.uid)
+		button(right, UDim2.fromOffset(0, y + 6), UDim2.fromOffset(150, 46), if on then "해제" else "착용", true, true, function()
+			if on then
+				Remotes.EquipAction:FireServer("unequip", it.slot)
+			else
+				Remotes.EquipAction:FireServer("equip", it.uid)
+			end
+		end)
+		button(right, UDim2.fromOffset(160, y + 6), UDim2.fromOffset(150, 46), "버리기", not on, false, function()
+			Remotes.EquipAction:FireServer("discard", it.uid)
+			selItem = nil
+		end)
+	end
+end
+
+render = function()
+	if not win or not win.gui.Parent then
+		return
+	end
+	local body = win.body
+	body:ClearAllChildren()
+	win.setSub(string.format('<font color="#9684BA">◆ 마석 %d</font>', player:GetAttribute("Manastone") or 0))
+	for i, t in { { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" } } do
+		button(body, UDim2.fromOffset((i - 1) * 110, 0), UDim2.fromOffset(100, 36), t[2], true, tab == t[1], function()
+			if tab ~= t[1] then
+				tab = t[1]
+				selItem, selFrom, selTo = nil, nil, nil
+				render()
+			end
+		end)
+	end
+	local left = new("Frame", { Position = UDim2.fromOffset(0, 50), Size = UDim2.new(0, 330, 1, -50), BackgroundTransparency = 1, Parent = body })
+	local right = new("Frame", { Position = UDim2.fromOffset(350, 50), Size = UDim2.new(1, -350, 1, -50), BackgroundTransparency = 1, Parent = body })
+	if tab == "craft" then
+		craftTab(left, right)
+	elseif tab == "enhance" then
+		enhanceTab(left, right)
+	elseif tab == "inherit" then
+		inheritTab(left, right)
+	else
+		gearTab(left, right)
+	end
+end
+
+function SmithClient.open()
+	win = Window.open({ name = "SmithWindow", title = "대장간", W = 960, H = 620, camera = ShoulderCamera })
+	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
+	render()
+	win.show()
+	Remotes.EquipAction:FireServer("sync")
+end
+
+function SmithClient.start()
+	Remotes.EquipSync.OnClientEvent:Connect(function(e)
+		if type(e) ~= "table" then
+			return
+		end
+		if e.equipment then
+			SmithClient.data = { equipment = e.equipment, equipped = e.equipped or {}, mats = e.mats or {} }
+			changed:Fire()
+			render()
+		end
+	end)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
+		if who == player and prompt:GetAttribute("Smith") then
+			SmithClient.open()
+		end
+	end)
+end
+
+return SmithClient

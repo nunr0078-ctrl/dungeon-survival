@@ -10,6 +10,8 @@
 --   /mode soul|soul_stamina   전투 자원 방식 바꾸기
 --   /essence 정수id [색]   정수를 가방에 넣기(흡수할지 물어봄) — 정수 id는 Config/Essences.luau(몬스터 id와 같음, 오크 히어로 OrcHero)
 --   /ecast 액티브id  정수 액티브를 비용·쿨 없이 바로 써 보기(예: E_OrcHero_3)
+--   /gear [단계] [부위]  장비 하나 받기(부위 없으면 무작위) · /gearset [단계]  내 직업 무기+방패+방어구 5+반지 한 벌
+--   /mats [단계] [개수]  그 단계 소재 전부 받기 · /numbers [번호]  넘버스 받기(번호 없으면 1차 20종 전부)
 --   /setess id[:색],...  흡수한 정수를 바로 바꿔 끼우기(테스트, 칸 제한 없음) — 비우면 지금 목록·패시브만
 --   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
 --   /manastone 개수  마석 주기
@@ -191,6 +193,47 @@ local function handle(player: Player, message: string)
 	elseif cmd == "droprate" then
 		Workspace:SetAttribute("EssenceDropMult", tonumber(rest) or 1)
 		say(player, "정수 드롭률 ×" .. (tonumber(rest) or 1))
+	elseif cmd == "gear" or cmd == "gearset" or cmd == "mats" or cmd == "numbers" then
+		local EquipmentService = require(script.Parent.EquipmentService)
+		local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+		local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+		local a, b = string.match(rest or "", "^(%S*)%s*(%S*)")
+		local rng = Random.new()
+		if cmd == "gear" then
+			local tier = math.clamp(tonumber(a) or 1, 1, 6)
+			local slot = if b ~= "" and Equipment.SLOT_NAMES[b] then b else Equipment.SLOTS[rng:NextInteger(1, #Equipment.SLOTS)]
+			EquipmentService.give(player, Equipment.roll(rng, slot, tier))
+		elseif cmd == "gearset" then
+			local tier = math.clamp(tonumber(a) or 1, 1, 6)
+			local kinds = Equipment.JOB_WEAPONS[data.job] or { sword = true }
+			local kind = next(kinds)
+			EquipmentService.give(player, Equipment.roll(rng, "weapon", tier, kind), true)
+			if Equipment.JOB_SHIELD[data.job] then
+				EquipmentService.give(player, Equipment.roll(rng, "shield", tier), true)
+			end
+			for _, s in { "helm", "armor", "gloves", "legs", "boots" } do
+				EquipmentService.give(player, Equipment.roll(rng, s, tier, nil, data.job == "Warrior"), true)
+			end
+			EquipmentService.give(player, Equipment.roll(rng, "ring", tier), true)
+			say(player, tier .. "단계 장비 한 벌", "reward")
+		elseif cmd == "mats" then
+			local tier, n = tonumber(a), tonumber(b) or 20
+			for id, m in Materials.list do
+				if not tier or m.tier == tier then
+					EquipmentService.giveMaterial(player, id, n, true)
+				end
+			end
+			say(player, "소재 +" .. n, "reward")
+		else
+			if tonumber(a) then
+				EquipmentService.give(player, Equipment.makeNumbers(tonumber(a)))
+			else
+				for _, nn in Equipment.NUMBERS do
+					EquipmentService.give(player, Equipment.makeNumbers(nn.no), true)
+				end
+				say(player, "넘버스 20종", "reward")
+			end
+		end
 	elseif cmd == "manastone" then
 		PlayerData.update(player, function(d)
 			d.manastone += tonumber(rest) or 10

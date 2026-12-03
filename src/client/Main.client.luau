@@ -15,6 +15,7 @@ local RunClient = require(script.Parent.RunClient)
 local TreasureClient = require(script.Parent.TreasureClient)
 local DevPanel = require(script.Parent.DevPanel)
 local RunSummary = require(script.Parent.RunSummary)
+local SmithClient = require(script.Parent.SmithClient)
 
 ShoulderCamera.start()
 ScreenFx.start()
@@ -32,3 +33,4 @@ RunClient.start()
 TreasureClient.start() -- 희귀 보물 표시(가까이·감지)
 DevPanel.start() -- 개발자 칸(스튜디오에서만)
 RunSummary.start() -- 던전 결산창
+SmithClient.start() -- 대장간(제작·강화·승계·착용)

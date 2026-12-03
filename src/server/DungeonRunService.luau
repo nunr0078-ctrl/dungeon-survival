@@ -15,6 +15,8 @@ local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local CombatService = require(script.Parent.CombatService)
@@ -69,14 +71,34 @@ local function lootOf(player: Player, run)
 			table.insert(ess, it)
 		end
 	end
-	local tr = {}
+	local tr, mats = {}, {}
 	for id, c in d.items or {} do
 		local gained = c - ((run.startItems or {})[id] or 0)
-		if Treasures.isTreasure(id) and gained > 0 then
-			tr[id] = gained
+		if gained > 0 then
+			if Treasures.isTreasure(id) then
+				tr[id] = gained
+			elseif Materials.fromItemId(id) then
+				mats[id] = gained -- 장비 소재(12-04)
+			end
 		end
 	end
-	return ms, ess, tr
+	local gear = {} -- 판 시작 때 없던 장비(12-04)
+	for _, it in d.equipment or {} do
+		if not (run.startGear or {})[it.uid] then
+			table.insert(gear, it)
+		end
+	end
+	return ms, ess, tr, mats, gear
+end
+
+DungeonRun.onGearChanged = nil :: ((Player) -> ())? -- EquipmentService 가 넣는다(장비·소재가 바뀌면 화면에 다시 보냄)
+
+local function gearSet(d)
+	local s = {}
+	for _, it in d.equipment or {} do
+		s[it.uid] = true
+	end
+	return s
 end
 
 -- 희귀 보물을 바닥에 떨구는 함수(TreasureService 가 넣는다)
@@ -94,6 +116,7 @@ function DungeonRun.secureLoot(player: Player): boolean
 		run.startUids[it.uid] = true
 	end
 	run.startItems = table.clone(d.items or {})
+	run.startGear = gearSet(d)
 	return true
 end
 
@@ -144,10 +167,77 @@ local function spawnManastonePile(amount: number, pos: Vector3)
 	end)
 end
 
+-- 쓰러진 자리에 떨군 장비·소재 꾸러미: 누구나 주울 수 있다(12-04)
+local function spawnGearBundle(mats, gear, pos: Vector3)
+	local bag = Instance.new("Part")
+	bag.Name = "GearBundle"
+	bag.Size = Vector3.new(1.6, 1.2, 1.6)
+	bag.Material = Enum.Material.Fabric
+	bag.Color = Color3.fromRGB(120, 92, 60)
+	bag.Anchored = true
+	bag.CanCollide = false
+	bag.CanQuery = false
+	bag.CanTouch = false
+	bag.CFrame = CFrame.new(pos + Vector3.new(0, 0.8, 0))
+	local count = #gear
+	for _, n in mats do
+		count += n
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "줍기"
+	prompt.ObjectText = "장비·소재 꾸러미 (" .. count .. ")"
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = bag
+	local taken = false
+	prompt.Triggered:Connect(function(picker: Player)
+		if taken then
+			return
+		end
+		taken = true
+		PlayerData.update(picker, function(d)
+			for id, n in mats do
+				d.items[id] = (d.items[id] or 0) + n
+			end
+			d.equipment = d.equipment or {}
+			for _, it in gear do
+				table.insert(d.equipment, it)
+			end
+		end)
+		notify(picker, string.format("꾸러미를 주웠다 (장비 %d · 소재 %d)", #gear, count - #gear), "reward")
+		if DungeonRun.onGearChanged then
+			task.spawn(DungeonRun.onGearChanged, picker)
+		end
+		bag:Destroy()
+	end)
+	bag.Parent = lootFolder
+	task.delay(600, function()
+		if bag.Parent then
+			bag:Destroy()
+		end
+	end)
+end
+
 -- 파밍물 잃기. frac = 잃는 비율(1 = 전부). dropAt 이 있으면 그 자리에 떨구고, 없으면 사라진다
 local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
-	local ms, ess, tr = lootOf(player, run)
+	local ms, ess, tr, mats, gear = lootOf(player, run)
 	local lostMs = math.floor(ms * frac + 0.5)
+	-- 장비 소재·새 장비(12-04): 비율만큼 잃는다
+	local lostMats, nMats = {}, 0
+	for id, c in mats do
+		local n = if frac >= 1 then c else math.floor(c * frac + math.random())
+		if n > 0 then
+			lostMats[id] = n
+			nMats += n
+		end
+	end
+	local lostGear = {}
+	for _, it in gear do
+		if frac >= 1 or math.random() < frac then
+			table.insert(lostGear, it)
+		end
+	end
 	local lost = {}
 	for _, it in ess do
 		if frac >= 1 or math.random() < frac then
@@ -162,8 +252,12 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 			nTr += n
 		end
 	end
-	if lostMs <= 0 and #lost == 0 and nTr == 0 then
+	if lostMs <= 0 and #lost == 0 and nTr == 0 and nMats == 0 and #lostGear == 0 then
 		return 0, 0, 0
+	end
+	local lostGearSet = {}
+	for _, it in lostGear do
+		lostGearSet[it.uid] = true
 	end
 	local lostSet = {}
 	for _, it in lost do
@@ -182,7 +276,27 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 				d.items[id] = nil
 			end
 		end
+		for id, n in lostMats do
+			d.items[id] = math.max(0, (d.items[id] or 0) - n)
+			if d.items[id] == 0 then
+				d.items[id] = nil
+			end
+		end
+		for i = #(d.equipment or {}), 1, -1 do
+			if lostGearSet[d.equipment[i].uid] then
+				table.remove(d.equipment, i)
+			end
+		end
+		for slot, uid in d.equipped or {} do
+			if lostGearSet[uid] then
+				d.equipped[slot] = nil
+			end
+		end
 	end)
+	if (nMats > 0 or #lostGear > 0) and DungeonRun.onGearChanged then
+		task.spawn(DungeonRun.onGearChanged, player)
+		PlayerData.bumpStats(player)
+	end
 	if nTr > 0 then -- 상점 대화가 보는 보물 개수·값
 		local d = PlayerData.get(player)
 		local n, value = Treasures.count(d and d.items)
@@ -204,6 +318,9 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 				EssenceService.spawnOrb(it.id, it.color, spot())
 			end
 		end
+		if nMats > 0 or #lostGear > 0 then
+			spawnGearBundle(lostMats, lostGear, spot())
+		end
 		if DungeonRun.dropTreasure then
 			for id, n in lostTr do
 				for _ = 1, n do
@@ -212,7 +329,7 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 			end
 		end
 	end
-	return lostMs, #lost, nTr
+	return lostMs, #lost, nTr, nMats + #lostGear
 end
 
 -- 10층 길티고스 [원죄 포식](원작: 탐험가는 마석을 뱉거나 낮은 확률로 가진 정수를 떨군다) — 이번 판 파밍물에서만 뺀다
@@ -287,7 +404,7 @@ function DungeonRun.start(player: Player)
 		uids[it.uid] = true
 	end
 	local t = now()
-	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = d.manastone, startUids = uids, startItems = table.clone(d.items or {}), downed = false,
+	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = d.manastone, startUids = uids, startItems = table.clone(d.items or {}), startGear = gearSet(d), downed = false,
 		-- 결산창: 처치(이름 → 마리), 얻은 경험치, 시작 레벨, 들른 층(순서대로)
 		kills = {}, killOrder = {}, exp = 0, startLevel = d.level, maxFloor = 0, floors = {} }
 	runs[player] = run
@@ -332,6 +449,24 @@ local function summaryOf(player: Player, run, reason: string)
 	table.sort(trList, function(a, b)
 		return a.price > b.price
 	end)
+	local _, _, _, mats, gear = lootOf(player, run)
+	local matList = {}
+	for itemId, c in mats do
+		local m = Materials.list[Materials.fromItemId(itemId) or ""]
+		if m then
+			table.insert(matList, { name = m.name, count = c, tier = m.tier })
+		end
+	end
+	table.sort(matList, function(a, b)
+		return a.tier > b.tier
+	end)
+	local gearList = {}
+	for _, it in gear do
+		table.insert(gearList, { name = Equipment.displayName(it), tier = it.tier or 6, numbers = it.numbers })
+	end
+	table.sort(gearList, function(a, b)
+		return (a.numbers and 1 or 0) * 10 + a.tier > (b.numbers and 1 or 0) * 10 + b.tier
+	end)
 	local kills, total = {}, 0
 	for _, name in run.killOrder do
 		local k = run.kills[name]
@@ -359,6 +494,8 @@ local function summaryOf(player: Player, run, reason: string)
 		treasureGold = trGold,
 		kills = kills,
 		killTotal = total,
+		materials = matList,
+		gear = gearList,
 	}
 end
 
@@ -370,13 +507,13 @@ function DungeonRun.finish(player: Player, reason: string)
 		return
 	end
 	runs[player] = nil
-	local lostMs, lostEss, lostTr = 0, 0, 0
+	local lostMs, lostEss, lostTr, lostGear = 0, 0, 0, 0
 	local _, hum, root = charParts(player)
 	local summary = summaryOf(player, run, reason)
 	if reason == "timeout" and Dungeon.TIMEOUT_LOSS > 0 then
-		lostMs, lostEss, lostTr = loseLoot(player, run, Dungeon.TIMEOUT_LOSS, nil)
+		lostMs, lostEss, lostTr, lostGear = loseLoot(player, run, Dungeon.TIMEOUT_LOSS, nil)
 	elseif reason == "death" then
-		lostMs, lostEss, lostTr = loseLoot(player, run, 1, root and root.Position)
+		lostMs, lostEss, lostTr, lostGear = loseLoot(player, run, 1, root and root.Position)
 	end
 	if run.downed then
 		CombatService.setDowned(player, 0)
@@ -396,7 +533,7 @@ function DungeonRun.finish(player: Player, reason: string)
 			hum.Health = hum.MaxHealth
 		end
 	end
-	summary.lostMs, summary.lostEss, summary.lostTr = lostMs, lostEss, lostTr
+	summary.lostMs, summary.lostEss, summary.lostTr, summary.lostGear = lostMs, lostEss, lostTr, lostGear
 	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss, lostTr = lostTr, summary = summary })
 end
 
