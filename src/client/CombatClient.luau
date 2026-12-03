@@ -18,6 +18,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
 local Window = require(script.Parent.Window)
 local Toast = require(script.Parent.Toast)
+local SkillIcon = require(script.Parent.SkillIcon)
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
 
@@ -209,11 +210,12 @@ function CombatClient.start()
 		local frame = UIKit.panel({ small = true, Size = UDim2.fromOffset(SLOT_SIZE, SLOT_SIZE), LayoutOrder = i, Parent = row })
 		label({ Position = UDim2.fromOffset(7, 4), Size = UDim2.fromOffset(16, 16), Text = Progression.SKILL_BAR_KEYS[i] or tostring(i), TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
 		local costLbl = label({ Position = UDim2.new(1, -36, 0, 4), Size = UDim2.fromOffset(30, 16), TextSize = 13, TextColor3 = K.GEM, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
-		local nameLbl = label({ Position = UDim2.new(0, 3, 1, -28), Size = UDim2.new(1, -6, 0, 22), TextSize = 15, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
+		local icon = SkillIcon.create(frame, { Position = UDim2.new(0.5, 0, 0, 31), size = 30 }) -- 스킬 아이콘(지금은 임시 그림, 6.5단계에 진짜 그림)
+		local nameLbl = label({ Position = UDim2.new(0, 3, 1, -16), Size = UDim2.new(1, -6, 0, 14), TextSize = 11, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
 		local cdOverlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, ZIndex = 4, Parent = frame })
 		local cdText = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 30), TextSize = 24, FontFace = UIKit.FontHeavy, ZIndex = 5, Parent = frame })
 		local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Parent = frame })
-		slots[i] = { frame = frame, name = nameLbl, cost = costLbl, overlay = cdOverlay, cdText = cdText, btn = btn, id = "" }
+		slots[i] = { frame = frame, icon = icon, name = nameLbl, cost = costLbl, overlay = cdOverlay, cdText = cdText, btn = btn, id = "" }
 	end
 
 	-- 오른쪽 아래 버튼: 기본 공격(큰 판), 회피(작은 칸)
@@ -289,10 +291,12 @@ function CombatClient.start()
 				s.cost.Text = tostring(skill.cost)
 				local usable = skill.essence or Combat.IMPLEMENTED_SKILLS[skill.id]
 				s.name.TextTransparency = usable and 0 or 0.6
+				s.icon.set(skill, not usable)
 				s.frame.BackgroundColor3 = if usable and soul >= skill.cost then UIKit.C.SLOT else UIKit.C.WELL
 			else
 				s.name.Text = ""
 				s.cost.Text = ""
+				s.icon.set(nil)
 				s.frame.BackgroundColor3 = UIKit.C.WELL
 			end
 		end

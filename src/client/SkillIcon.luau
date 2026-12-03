@@ -1,0 +1,80 @@
+-- 스킬 아이콘 자리(12-04): 스킬 바(핫바)·스킬창 목록·스킬창 아래 바에 같은 아이콘을 쓴다
+--   스킬 정의에 icon(rbxassetid://…)이 있으면 그 그림, 없으면 임시 그림(속성·직업 색 바탕 + 이름 첫 글자)
+--   6.5단계 그래픽 개편 때 스킬마다 icon 만 채우면 전부 그림으로 바뀐다
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+
+local new = UIKit.new
+
+local SkillIcon = {}
+
+-- 정수 스킬 속성 색(임시 그림 바탕)
+local ELEMENT_COLOR = {
+	fire = Color3.fromRGB(214, 98, 52),
+	frost = Color3.fromRGB(110, 178, 226),
+	dark = Color3.fromRGB(128, 86, 176),
+	light = Color3.fromRGB(226, 196, 104),
+	poison = Color3.fromRGB(110, 176, 84),
+	lightning = Color3.fromRGB(220, 206, 90),
+	earth = Color3.fromRGB(160, 120, 80),
+	wind = Color3.fromRGB(140, 206, 170),
+	water = Color3.fromRGB(80, 140, 210),
+	blood = Color3.fromRGB(176, 52, 60),
+}
+local ESSENCE_DEFAULT = Color3.fromRGB(150, 132, 186)
+
+local function colorOf(skill): Color3
+	if skill.iconColor then
+		return skill.iconColor
+	end
+	if skill.element and ELEMENT_COLOR[skill.element] then
+		return ELEMENT_COLOR[skill.element]
+	end
+	if skill.essence ~= nil or skill.cd and not skill.kind then -- 정수 액티브
+		return ESSENCE_DEFAULT
+	end
+	local job = Jobs.list[Players.LocalPlayer:GetAttribute("Job") or ""]
+	return job and job.color or UIKit.C.GOLD
+end
+
+-- parent 안에 아이콘 칸을 만든다. 반환: { frame, set(skill?) }
+function SkillIcon.create(parent: Instance, props)
+	local frame = new("Frame", {
+		Name = "SkillIcon", AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5), Position = props.Position, Size = UDim2.fromOffset(props.size, props.size),
+		BackgroundColor3 = UIKit.C.WELL, BorderSizePixel = 0, ZIndex = props.ZIndex or 2, Parent = parent,
+	})
+	new("UICorner", { CornerRadius = UDim.new(0, math.floor(props.size * 0.18)), Parent = frame })
+	local stroke = new("UIStroke", { Thickness = 1, Transparency = 0.3, Color = UIKit.C.INNER, Parent = frame })
+	local image = new("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = frame.ZIndex + 1, Parent = frame })
+	new("UICorner", { CornerRadius = UDim.new(0, math.floor(props.size * 0.18)), Parent = image })
+	local glyph = UIKit.outline(UIKit.text({ Size = UDim2.fromScale(1, 1), TextSize = math.floor(props.size * 0.5), FontFace = UIKit.FontHeavy, ZIndex = frame.ZIndex + 1, Parent = frame }))
+	local api = { frame = frame }
+	function api.set(skill, dim: boolean?)
+		if not skill then
+			frame.Visible = false
+			return
+		end
+		frame.Visible = true
+		local c = colorOf(skill)
+		if skill.icon then
+			image.Image = skill.icon
+			image.Visible = true
+			glyph.Text = ""
+		else
+			image.Visible = false
+			glyph.Text = string.sub(skill.name or "?", 1, utf8.offset(skill.name or "?", 2) - 1)
+			glyph.TextColor3 = c:Lerp(Color3.new(1, 1, 1), 0.55)
+		end
+		frame.BackgroundColor3 = c:Lerp(Color3.new(0, 0, 0), 0.55)
+		stroke.Color = c
+		frame.BackgroundTransparency = if dim then 0.5 else 0
+		glyph.TextTransparency = if dim then 0.5 else 0
+		image.ImageTransparency = if dim then 0.5 else 0
+	end
+	return api
+end
+
+return SkillIcon

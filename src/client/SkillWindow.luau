@@ -11,6 +11,7 @@ local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
+local SkillIcon = require(script.Parent.SkillIcon)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -186,14 +187,15 @@ function SkillWindow.open(camera, onClose)
 				cell.BackgroundTransparency = 0.35
 			end
 			Window.select(cell, on)
+			SkillIcon.create(cell, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), size = 32 }).set(findDef(r.id), dim)
 			local nameLbl = txt({
-				Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 10, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = r.name, TextSize = 18,
+				Position = UDim2.fromOffset(48, 0), Size = UDim2.new(0, 10, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = r.name, TextSize = 18,
 				TextColor3 = if on then C.GOLD elseif dim then C.DIM else C.TEXT, TextXAlignment = L, Parent = cell,
 			})
 			if r.passive then
-				local tag = txt({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 50, 1, 0), Text = "패시브", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
+				local tag = txt({ Position = UDim2.fromOffset(48, 0), Size = UDim2.new(0, 50, 1, 0), Text = "패시브", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
 				task.defer(function()
-					tag.Position = UDim2.fromOffset(12 + nameLbl.TextBounds.X + 8, 1)
+					tag.Position = UDim2.fromOffset(48 + nameLbl.TextBounds.X + 8, 1)
 				end)
 			end
 			if tab == "job" then
@@ -246,7 +248,8 @@ function SkillWindow.open(camera, onClose)
 		end
 		local rank = if kind == "job" then ranks[selected] or 0 else 1
 		local passive = def.kind == "passive"
-		txt({ Position = UDim2.fromOffset(4, 0), Size = UDim2.new(1, -8, 0, 34), Text = def.name, TextSize = 28, TextColor3 = C.GOLD, TextXAlignment = L, Parent = right })
+		SkillIcon.create(right, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), size = 52 }).set(def)
+		txt({ Position = UDim2.fromOffset(68, 0), Size = UDim2.new(1, -72, 0, 34), Text = def.name, TextSize = 28, TextColor3 = C.GOLD, TextXAlignment = L, Parent = right })
 		local meta = {}
 		table.insert(meta, if kind == "essence" then "정수 액티브" elseif passive then "패시브" else "액티브")
 		if kind == "job" then
@@ -256,7 +259,7 @@ function SkillWindow.open(camera, onClose)
 			table.insert(meta, string.format("쿨 %s초", tostring(def.cd)))
 			table.insert(meta, string.format("영혼력 %s", tostring(def.cost)))
 		end
-		txt({ Position = UDim2.fromOffset(4, 36), Size = UDim2.new(1, -8, 0, 22), Text = table.concat(meta, " · "), TextSize = 17, TextColor3 = C.DIM, TextXAlignment = L, Parent = right })
+		txt({ Position = UDim2.fromOffset(68, 36), Size = UDim2.new(1, -72, 0, 22), Text = table.concat(meta, " · "), TextSize = 17, TextColor3 = C.DIM, TextXAlignment = L, Parent = right })
 		Window.goldLine(right, UDim2.fromOffset(0, 70), UDim.new(1, 0))
 		txt({
 			Position = UDim2.fromOffset(4, 82), Size = UDim2.new(1, -8, 0, 54), Text = def.desc, TextSize = 20, TextXAlignment = L,
@@ -336,10 +339,13 @@ function SkillWindow.open(camera, onClose)
 				Window.select(cell, true)
 			end
 			txt({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Text = Progression.SKILL_BAR_KEYS[i] or tostring(i), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
-			txt({
-				Position = UDim2.fromOffset(4, 22), Size = UDim2.new(1, -8, 1, -26), Text = if def then def.name else "비어 있음", TextSize = if def then 15 else 13,
-				TextColor3 = if def then C.TEXT else C.DIM, TextWrapped = true, Parent = cell,
-			})
+			if def then -- 아이콘 + 작은 이름
+				SkillIcon.create(cell, { Position = UDim2.new(0.5, 0, 0, 38), size = 34 }).set(def)
+				local n = txt({ Position = UDim2.new(0, 3, 1, -18), Size = UDim2.new(1, -6, 0, 15), Text = def.name, TextSize = 12, Parent = cell })
+				n.TextTruncate = Enum.TextTruncate.AtEnd
+			else
+				txt({ Position = UDim2.fromOffset(4, 22), Size = UDim2.new(1, -8, 1, -26), Text = "비어 있음", TextSize = 13, TextColor3 = C.DIM, TextWrapped = true, Parent = cell })
+			end
 			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 			hit.Activated:Connect(function()
 				if assigning and selected then
