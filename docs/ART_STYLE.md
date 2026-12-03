@@ -44,7 +44,7 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 | 현상수배소 | 사용자 생성 모델(medieval_notice_board) + 블렌더에서 양쪽 박공벽·뒷방 바닥 메움 | 100800963593460 | 32 |
 | 명예의 전당 | 06_hall_v2.png (석상 제거·앞면 전체 트임) | 97660015102924 | 28 (가로 52) |
 | 도서관 | 07_library.png | 129537977938933 | 42 |
-| 길드 | 08_guild_v2.png (간판 사슬→굵은 들보) | 112377053619875 | 38 |
+| 길드 | **부품 조립 v2**(아래 참고) | 105794723146715 | 42 |
 | 훈련장 | 09_training_v2.png (허수아비·과녁 제거) | 99019813668385 | 24 (가로 60) |
 - 파일: `문서\DungeonAssets\concepts\buildings_v1\` (4방향은 `mv\`), FBX는 `문서\DungeonAssets\buildings_v1\`.
 - 스튜디오 배치: 광장 밖 임시 줄(x=±130)에 겹침 검사 후 배치. 최종 마을 배치는 사용자 확인 후.
@@ -62,3 +62,14 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 - 컨셉 그림이 있으면 이미지→3D가 가장 정확, 없으면 고정 문구 텍스트→3D.
 - 무기처럼 얇은 물건은 캐릭터와 따로 만들어 손에 붙인다.
 - 같은 몸 변종(일반/엘리트 등)은 새로 만들지 않고 텍스처·색만 바꾼다.
+
+## 부품 조립 방식 (12-04 길드로 첫 시험 — 이후 건물 기본)
+통째로 3D를 뽑으면 구멍·막힘·뭉개짐이 계속 나서, 건물마다 **그 건물 전용 부품**을 따로 뽑아 블렌더에서 조립한다(공용 부품 아님).
+1. 건물 컨셉 1장(조명 없는 평면 색 프롬프트) — 부품이 잘 나뉘어 보이게 "made of clearly separate repeated parts" 포함.
+2. 컨셉 카드 「이미지 편집」(Nano Banana Pro, 무료)으로 부품을 하나씩 뽑기: "Show only ONE single part of this building, completely alone, everything else removed: …"
+3. 부품별 이미지→3D. **단순 덩어리(기둥·들보·버팀대·바닥판)=P1(약 35)**, **창문 벽·지붕·간판처럼 복잡한 것=P2(약 110)** — 사용자 지시.
+4. 블렌더 검수: 구멍·모양 확인 → AI가 지어낸 **뒷면 무늬는 앞면을 대칭 복사**(symmetrize)로 교체 → 색 튀는 부품은 기준 부품 평균색에 맞춤.
+5. 조립: 같은 부품을 여러 번 배치(길드: 기둥 4·버팀대 4·1층 벽 6·2층 창벽 10·들보 4·박공 2·지붕 2·간판 1, 총 35조각). 무거운 부품은 감면(데시메이트)해서 부품당 6천 면 이하.
+6. FBX → 업로드 → 배치. 길드 v2: 9 MeshPart, 약 3.2만 면, 46×42×40칸, 앞 1층 전체가 열린 통로.
+- 길드 v2 비용: 부품 9개 × P2 ≈ 990 크레딧(22,515 → 21,525). 다음부터 단순 부품은 P1이라 약 절반으로 줄어듦.
+- 블렌더 조립 파일: `문서\DungeonAssets\guild_parts\guild_v2_assembly.blend`
