@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
+local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local CombatService = require(script.Parent.CombatService)
@@ -260,6 +261,10 @@ function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	run.floor = floor
 	run.region = region
 	local name = Dungeon.floorName(floor, region)
+	run.maxFloor = math.max(run.maxFloor or 0, floor)
+	if run.floors and run.floors[#run.floors] ~= name then
+		table.insert(run.floors, name)
+	end
 	player:SetAttribute("RunFloor", floor)
 	player:SetAttribute("RunFloorName", name)
 	player:SetAttribute("FloorAt", now())
@@ -282,7 +287,9 @@ function DungeonRun.start(player: Player)
 		uids[it.uid] = true
 	end
 	local t = now()
-	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = d.manastone, startUids = uids, startItems = table.clone(d.items or {}), downed = false }
+	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = d.manastone, startUids = uids, startItems = table.clone(d.items or {}), downed = false,
+		-- 결산창: 처치(이름 → 마리), 얻은 경험치, 시작 레벨, 들른 층(순서대로)
+		kills = {}, killOrder = {}, exp = 0, startLevel = d.level, maxFloor = 0, floors = {} }
 	runs[player] = run
 	player:SetAttribute("RunEndsAt", run.endsAt)
 	DungeonRun.setFloor(player, 1, nil)
@@ -303,6 +310,58 @@ local function removeRevivePrompt(player: Player)
 	end
 end
 
+-- 결산창에 보낼 이번 판 요약(떨구기 전에 잰다). 값은 상점 판매가로 어림한다(정수는 팔 곳이 없어 값 없음)
+local function summaryOf(player: Player, run, reason: string)
+	local ms, ess, tr = lootOf(player, run)
+	local d = PlayerData.get(player)
+	local essList = {}
+	for _, it in ess do
+		local e = Essences.list[it.id]
+		table.insert(essList, { name = e and e.name or it.id, grade = e and e.grade or 9 })
+	end
+	table.sort(essList, function(a, b)
+		return a.grade < b.grade
+	end)
+	local trList, trGold = {}, 0
+	for id, c in tr do
+		local def = Treasures.list and Treasures.list[id]
+		local price = def and def.price or 0
+		trGold += price * c
+		table.insert(trList, { name = def and def.name or id, count = c, price = price })
+	end
+	table.sort(trList, function(a, b)
+		return a.price > b.price
+	end)
+	local kills, total = {}, 0
+	for _, name in run.killOrder do
+		local k = run.kills[name]
+		total += k.count
+		table.insert(kills, { name = name, count = k.count, grade = k.grade, rank = k.rank })
+	end
+	table.sort(kills, function(a, b)
+		if a.grade ~= b.grade then
+			return a.grade < b.grade
+		end
+		return a.count > b.count
+	end)
+	return {
+		reason = reason,
+		seconds = math.floor(now() - run.startedAt),
+		maxFloor = run.maxFloor or run.floor,
+		floors = run.floors or {},
+		exp = run.exp or 0,
+		levelFrom = run.startLevel or (d and d.level) or 1,
+		levelTo = d and d.level or 1,
+		manastone = ms,
+		manastoneGold = ms * Monsters.MANASTONE_PRICE,
+		essences = essList,
+		treasures = trList,
+		treasureGold = trGold,
+		kills = kills,
+		killTotal = total,
+	}
+end
+
 -- reason: "leave"(포탈로 나감, 손실 없음·이동은 부른 쪽) / "clear" / "wait"(포탈 근처에서 끝날 때까지 기다리기)
 --   / "timeout"(1시간 끝, 손실 없음) / "death"(전부 떨굼)
 function DungeonRun.finish(player: Player, reason: string)
@@ -313,6 +372,7 @@ function DungeonRun.finish(player: Player, reason: string)
 	runs[player] = nil
 	local lostMs, lostEss, lostTr = 0, 0, 0
 	local _, hum, root = charParts(player)
+	local summary = summaryOf(player, run, reason)
 	if reason == "timeout" and Dungeon.TIMEOUT_LOSS > 0 then
 		lostMs, lostEss, lostTr = loseLoot(player, run, Dungeon.TIMEOUT_LOSS, nil)
 	elseif reason == "death" then
@@ -336,7 +396,8 @@ function DungeonRun.finish(player: Player, reason: string)
 			hum.Health = hum.MaxHealth
 		end
 	end
-	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss, lostTr = lostTr })
+	summary.lostMs, summary.lostEss, summary.lostTr = lostMs, lostEss, lostTr
+	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss, lostTr = lostTr, summary = summary })
 end
 
 -- 포탈 근처에서 나가기(12-03): 원작은 층이 닫힐 때까지 기다려야 도시로 돌아간다 → 「던전이 끝날 때까지 기다리기」로
@@ -358,8 +419,16 @@ function DungeonRun.addWaitPrompt(part: BasePart)
 	prompt.Parent = part
 	prompt.Triggered:Connect(function(player)
 		local run = runs[player]
-		if run and not run.downed then
-			DungeonRun.finish(player, "wait")
+		if run then
+			if not run.downed then
+				DungeonRun.finish(player, "wait")
+			end
+		else
+			-- 판 밖에서 온 경우(개발자 이동 등)에도 F 를 누르면 광장으로 돌아간다 — 전에는 아무 일도 없어 F 가 안 먹는 것처럼 보였다
+			local ch = player.Character
+			if ch then
+				ch:PivotTo(plazaCFrame())
+			end
 		end
 	end)
 end
@@ -459,6 +528,33 @@ function DungeonRun.init()
 	lootFolder.Parent = Workspace
 
 	CombatService.onLethal = down
+
+	-- 결산창: 이번 판 처치·경험치
+	PlayerData.onExp = function(player: Player, amount: number)
+		local run = runs[player]
+		if run then
+			run.exp = (run.exp or 0) + amount
+		end
+	end
+	local MonsterService = require(script.Parent.MonsterService)
+	table.insert(MonsterService.killListeners, function(rec, damagers)
+		local def = rec.def
+		if def.dummy then
+			return
+		end
+		for player, dmg in damagers do
+			local run = runs[player]
+			if run and dmg > 0 then
+				local k = run.kills[def.name]
+				if not k then
+					k = { count = 0, grade = def.grade or 9, rank = def.rank }
+					run.kills[def.name] = k
+					table.insert(run.killOrder, def.name)
+				end
+				k.count += 1
+			end
+		end
+	end)
 
 	Remotes.RunAction.OnServerEvent:Connect(function(player: Player, action: any)
 		if action == "giveup" then

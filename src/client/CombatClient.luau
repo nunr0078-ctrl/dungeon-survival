@@ -353,7 +353,9 @@ function CombatClient.start()
 		if s.id == "" then
 			return
 		end
-		if not Combat.IMPLEMENTED_SKILLS[s.id] then
+		local skill = slotSkill(i)
+		-- 정수 액티브는 전부 서버에 구현돼 있다. 예전엔 직업 스킬 목록만 봐서 정수 스킬이 늘 「준비 중」으로 막혔다
+		if not (skill and (skill.essence or Combat.IMPLEMENTED_SKILLS[s.id])) then
 			say("준비 중인 스킬", "warn")
 			return
 		end

@@ -14,6 +14,7 @@ local ScreenFx = require(script.Parent.ScreenFx)
 local RunClient = require(script.Parent.RunClient)
 local TreasureClient = require(script.Parent.TreasureClient)
 local DevPanel = require(script.Parent.DevPanel)
+local RunSummary = require(script.Parent.RunSummary)
 
 ShoulderCamera.start()
 ScreenFx.start()
@@ -30,3 +31,4 @@ MonsterCull.start() -- 멀리 있는 몬스터는 내 화면에서만 감춘다(
 RunClient.start()
 TreasureClient.start() -- 희귀 보물 표시(가까이·감지)
 DevPanel.start() -- 개발자 칸(스튜디오에서만)
+RunSummary.start() -- 던전 결산창

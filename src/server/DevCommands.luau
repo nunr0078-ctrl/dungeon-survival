@@ -573,6 +573,7 @@ local function handle(player: Player, message: string)
 				end
 			end
 			if best then
+				DungeonRun.start(player) -- 광장에서 바로 와도 판 안으로 친다(포탈 F 「기다리기」·결산창이 그대로 동작하게)
 				player.Character:PivotTo(CFrame.new(best.pos + best.facing * 8 + Vector3.new(0, 4, 0)))
 			end
 		end

@@ -258,6 +258,7 @@ end
 PlayerData.onLevelUp = nil :: ((Player, number, number) -> ())? -- (player, 이전 레벨, 새 레벨) 알림용
 
 -- 경험치 추가 + 레벨업 처리 (회귀 단계별 최대 레벨에서 멈춤). 회귀 1 보너스: 경험치 +5%
+PlayerData.onExp = nil :: ((Player, number) -> ())?
 function PlayerData.addExp(player: Player, amount: number)
 	local before, after = 0, 0
 	local pd = PlayerData.get(player)
@@ -283,6 +284,9 @@ function PlayerData.addExp(player: Player, amount: number)
 	end)
 	if after > before and PlayerData.onLevelUp then
 		task.spawn(PlayerData.onLevelUp, player, before, after)
+	end
+	if PlayerData.onExp then -- 던전 결산창(이번 판에 얻은 경험치)
+		PlayerData.onExp(player, amount)
 	end
 end
 
