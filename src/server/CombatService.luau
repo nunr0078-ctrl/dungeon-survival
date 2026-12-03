@@ -179,16 +179,17 @@ local function hookPlayer(player: Player)
 	local function onChar(char: Model)
 		char:WaitForChild("Humanoid")
 		-- ForceField(스폰 보호막)가 있으면 회피 연출이 이상하므로 지운다
-		for _, c in char:GetChildren() do
-			if c:IsA("ForceField") then
+		-- 로블록스 기본 「Health」 스크립트(초당 최대 체력 1% 회복)도 지운다: 회복은 전투 코드(자연 재생·전투 밖 회복)가 맡는다.
+		-- 남겨 두면 원귀의 협곡(치유·재생 봉인)·빙하의 눈(재생 역적용) 같은 필드 효과를 뚫고 몰래 회복된다(12-03 발견)
+		local function strip(c: Instance)
+			if c:IsA("ForceField") or (c:IsA("Script") and c.Name == "Health") then
 				c:Destroy()
 			end
 		end
-		char.ChildAdded:Connect(function(c)
-			if c:IsA("ForceField") then
-				c:Destroy()
-			end
-		end)
+		for _, c in char:GetChildren() do
+			strip(c)
+		end
+		char.ChildAdded:Connect(strip)
 		refreshStats(player, true)
 	end
 	player.CharacterAdded:Connect(onChar)
@@ -722,6 +723,14 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 			local dist = opts.knock * (1 - (if stats then stats.knockbackRes else 0))
 			if dist > 0.5 then
 				toPlayer(player, { t = "dash", dir = flat(root.Position - fromPos), dist = dist, dur = 0.2 })
+			end
+		end
+		-- 빨아들이기(벨라리오스 [폭풍의 눈]): 넉백과 반대로 끌려간다. 넉백 면역이면 버틴다
+		if opts.pull and fromPos and not (stats and stats.passives.knockImmune) and now >= (st.knockImmuneUntil or 0) then
+			local gap = Vector3.new(fromPos.X - root.Position.X, 0, fromPos.Z - root.Position.Z).Magnitude
+			local dist = math.min(opts.pull * (1 - (if stats then stats.knockbackRes else 0)), gap - 4)
+			if dist > 0.5 then
+				toPlayer(player, { t = "dash", dir = flat(fromPos - root.Position), dist = dist, dur = 0.3 })
 			end
 		end
 	end
@@ -1512,6 +1521,10 @@ function CombatService.testEssence(player: Player, activeId: string): string
 end
 CombatService.getState = getState
 CombatService.refreshStats = refreshStats
+function CombatService.statsOf(player: Player) -- 지금 전투 수치(디버그·필드 효과 확인용)
+	local st = states[player]
+	return st and st.stats
+end
 CombatService.onAction = onAction
 
 function CombatService.start()

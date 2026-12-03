@@ -169,7 +169,8 @@ function MonsterBars.start()
 		if not m then
 			return
 		end
-		local tag = if m:GetAttribute("Boss") then '<font color="#E07A4E">◆ 필드 보스</font> ' else '<font color="#D6B46C">◆ 정예</font> '
+		local tag = if m:GetAttribute("Raid") then '<font color="#C04A3A">◆ 레이드</font> '
+			elseif m:GetAttribute("Boss") then '<font color="#E07A4E">◆ 필드 보스</font> ' else '<font color="#D6B46C">◆ 정예</font> '
 		nameLabel.Text = tag .. tostring(m:GetAttribute("DisplayName") or m.Name)
 		local frac = math.clamp((m:GetAttribute("Hp") or 0) / math.max(1, m:GetAttribute("MaxHp") or 1), 0, 1)
 		fill.Size = UDim2.fromScale(frac, 1)

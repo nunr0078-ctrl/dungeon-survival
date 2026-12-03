@@ -25,6 +25,7 @@
 --   /f4 [단계] [시련]  4층 천공의 탑으로(시련: COURAGE·ENDURANCE·HEAT·COLD·GRIEF·RARE5 / 다음 문: WISDOM·FATE·SPECIAL / 운명 결과: LOCKED·RESET·TRIAL·RARE5FATE / 히든 필드: LARKAZ·ARENA·GARDEN)
 --   /f5 [START|HELLFIRE|WRAITH|FROST|LAVA|ASH|IFRIT|SOUL|ROPE|MIRROR|MILA|QUAKE|REGEN]  5층 대마경으로(필드·보스·로프·불의 거울·밀라로든 소환·땅울림·새로 만들기)
 --   /f6 [RAIMIA|PARUNE|GATE|GRANDROCK|DEEP|ATLANTE|WAVE]  6층 대해 섬으로(DEEP: 붉은 바위섬 해금 건너뛰고 유적지로, ATLANTE: 아틀란테로)
+--   /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|ICE|CAVE|EYE|BOTTOM]  7층 암흑대륙·아이스록 필드로
 --   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
@@ -50,6 +51,7 @@ local Floor3Service = require(script.Parent.Floor3Service)
 local Floor4Service = require(script.Parent.Floor4Service)
 local Floor5Service = require(script.Parent.Floor5Service)
 local Floor6Service = require(script.Parent.Floor6Service)
+local Floor7Service = require(script.Parent.Floor7Service)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
@@ -255,6 +257,21 @@ local function handle(player: Player, message: string)
 			local d = Floor6Service.hidden.places()
 			Floor6Service.teleport(player, if key == "DEEP" then d.ruinsIn else d.atlanteIn)
 		end
+	elseif cmd == "f7" then -- /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|ICE|CAVE|EYE|BOTTOM]
+		local key = if rest ~= "" then string.upper(rest) else "CANYON"
+		local ice = key == "ICE" or key == "PLAIN" or key == "CAVE" or key == "EYE" or key == "BOTTOM"
+		if not Floor7Service.enter(player, if ice then "ICE" else "DARK") then
+			say(player, "7층 없음", "warn")
+		elseif key ~= "CANYON" and key ~= "ICE" then
+			local cf = Floor7Service.fieldSpot(key)
+			if cf then
+				Floor7Service.teleport(player, cf)
+			end
+		end
+	elseif cmd == "f7info" then
+		local info = Floor7Service.debugInfo(player)
+		print("[f7info] " .. info)
+		say(player, info)
 	elseif cmd == "f3" or cmd == "regen3" then
 		if cmd == "regen3" then
 			Floor3Service.generate()

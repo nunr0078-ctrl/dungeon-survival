@@ -892,6 +892,263 @@ Monsters.list.MermalPriest = { -- 4등급(원작 이름·등급만). 아틀란�
 	exp = 2400,
 }
 
+---------------------------------------------------------------- 7층 암흑대륙 (원작 근거·설계 구분은 Config/Floor7.luau 머리말)
+-- 원작: 이름·등급·필드(원귀의 협곡·판텔리온·회색 벌판·용의 산맥), 협곡 망령·고스티즈 같은 영체, 기가울프·마공학 골렘·비행 기계(판텔리온),
+--   놋쇠 처형자 민첩, 바이테리온 야수종·물리 내성 매우 높음·[물어뜯기], 벨라리오스 이무기 모습·[용맥]·[소용돌이]·[폭풍의 눈]·높은 재생력
+-- 모습(다른 층 모습을 빌려 색으로 구분)·수치·패턴은 설계. 수치는 등급 기준표(Monsters.GRADE)를 따른다
+-- 원귀의 협곡(언데드·영체: 어둠)
+Monsters.list.Deadburn = { -- 7등급(원작 이름만): 불에 그을린 시체(설계)
+	name = "데드번", kind = "melee", look = "ghoul", grade = 7, rank = "normal",
+	hp = 880, atk = 31, def = 12, speed = 17, element = "dark",
+	scale = 1.2, radius = 1.9, color = Color3.fromRGB(58, 50, 46),
+	aggro = 26, leash = 100, attackRange = 6, windup = 0.45, cooldown = 1.4,
+	exp = 150,
+}
+Monsters.list.CanyonWraith = { -- 7등급(원작 이름만): 안개 속을 떠도는 망령, 물리로 잡기 어렵다(설계)
+	name = "협곡 망령", kind = "archer", look = "banshee", grade = 7, rank = "normal",
+	hp = 700, atk = 30, def = 6, speed = 16, physRes = 0.5, element = "dark",
+	scale = 1.2, radius = 1.7, color = Color3.fromRGB(110, 118, 140),
+	aggro = 30, leash = 110, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 14, shootRange = 30, shootCd = 2.4, projSpeed = 60, bolt = Color3.fromRGB(140, 110, 200),
+	exp = 150,
+}
+Monsters.list.DeadEye = { -- 6등급(원작 이름만): 외눈이 붉게 빛나는 해골 저격수(설계)
+	name = "데드아이", kind = "archer", look = "skeleton", grade = 6, rank = "normal",
+	hp = 1200, atk = 40, def = 14, speed = 14, element = "dark",
+	scale = 1.3, radius = 1.7, color = Color3.fromRGB(190, 180, 160),
+	aggro = 40, leash = 120, attackRange = 6, windup = 0.6, cooldown = 1.8,
+	keepAway = 20, shootRange = 46, shootCd = 2.8, projSpeed = 110, bolt = Color3.fromRGB(255, 70, 60),
+	exp = 320,
+}
+Monsters.list.ToothSkeleton = { -- 6등급(원작 이름만): 이빨이 큰 해골, 물어뜯어 출혈(설계)
+	name = "티쓰 스켈레톤", kind = "melee", look = "skeleton", grade = 6, rank = "normal",
+	hp = 1700, atk = 38, def = 24, speed = 15, element = "dark",
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(206, 196, 176),
+	aggro = 28, leash = 110, attackRange = 7, windup = 0.45, cooldown = 1.4,
+	hitStatus = { bleed = { dps = 8, dur = 4 } }, hitNote = "출혈",
+	exp = 320,
+}
+Monsters.list.Ghosties = { -- 6등급(원작 이름만): 떼 지어 덮치는 작은 유령(설계)
+	name = "고스티즈", kind = "wolf", look = "shade", grade = 6, rank = "normal",
+	hp = 1000, atk = 35, def = 8, speed = 22, physRes = 0.5, element = "dark",
+	scale = 1.0, radius = 1.6, color = Color3.fromRGB(150, 160, 190),
+	aggro = 34, smell = 16, leash = 120, attackRange = 10, windup = 0.35, cooldown = 1.6,
+	lungeSpeed = 60, lungeTime = 0.24,
+	exp = 320,
+}
+Monsters.list.CliffGhoul = { -- 미정(원작 이름만) → 설계 6등급: 절벽에 매달려 있다가 셋이 함께 덮친다
+	name = "절벽귀", kind = "ghoul", look = "ghoul", grade = 6, rank = "normal",
+	hp = 1500, atk = 38, def = 18, speed = 19, element = "dark",
+	scale = 1.4, radius = 2.0, color = Color3.fromRGB(70, 74, 80),
+	aggro = 13, leash = 90, attackRange = 6, windup = 0.4, cooldown = 1.4,
+	exp = 320,
+}
+Monsters.list.MalderElephant = { -- 5등급(원작 이름만): 거대한 코끼리 짐승, 들이받기(설계)
+	name = "말더 엘펀트", kind = "werewolf", look = "bear", grade = 5, rank = "normal",
+	hp = 3800, atk = 76, def = 30, speed = 15, knockImmune = true,
+	scale = 2.4, radius = 3.2, color = Color3.fromRGB(96, 92, 96),
+	aggro = 30, leash = 110, attackRange = 9, windup = 0.6, cooldown = 1.7,
+	lungeRange = 24, lungeCd = 9, lungeSpeed = 50, lungeTime = 0.42,
+	exp = 700,
+}
+Monsters.list.SkeletonMermaidQueen = { -- 미정(원작 이름만) → 설계 5등급: 검은 바다 기슭, 해골 인어 여왕이 티쓰 스켈레톤을 부른다
+	name = "스켈레톤 머메이드 퀸", kind = "archer", look = "banshee", grade = 5, rank = "normal",
+	hp = 3400, atk = 74, def = 20, speed = 13, element = "dark",
+	scale = 1.8, radius = 2.2, color = Color3.fromRGB(214, 206, 190),
+	aggro = 40, leash = 90, homeLeash = true, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 16, shootRange = 36, shootCd = 2.0, projSpeed = 70, bolt = Color3.fromRGB(90, 200, 170),
+	summon = { id = "ToothSkeleton", count = 2, cd = 20, max = 4 },
+	exp = 780,
+}
+-- 판텔리온 유적지(기계 — 원작: 강철 몸의 개조형 야수·거대한 마공학 골렘·드론처럼 나는 기계, 기계 마물 사이에 섞인 도펠르)
+Monsters.list.GigaWolf = { -- 6등급(원작 이름·필드). 강철로 개조한 늑대(원작 묘사 '개조형 야수')
+	name = "기가울프", kind = "wolf", grade = 6, rank = "normal",
+	hp = 1500, atk = 38, def = 26, speed = 23, physRes = 0.2,
+	scale = 1.6, radius = 2.2, color = Color3.fromRGB(120, 128, 140),
+	aggro = 30, smell = 16, leash = 120, attackRange = 11, windup = 0.4, cooldown = 1.7,
+	lungeSpeed = 62, lungeTime = 0.26,
+	exp = 320,
+}
+Monsters.list.IronWing = { -- 설계 이름 「철익」 5등급(원작 묘사: 드론처럼 날아다니는 기계형 비행 몬스터)
+	name = "철익", kind = "archer", look = "falcon", grade = 5, rank = "normal",
+	hp = 2200, atk = 70, def = 20, speed = 20,
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(150, 150, 160),
+	aggro = 40, leash = 120, attackRange = 6, windup = 0.45, cooldown = 1.6,
+	keepAway = 18, shootRange = 38, shootCd = 2.0, projSpeed = 90, bolt = Color3.fromRGB(255, 170, 80),
+	exp = 680,
+}
+Monsters.list.Doppelr = { -- 5등급(설계 등급, 원작: 이종족을 빼닮은 마물, 판텔리온 기계 마물 사이에 섞여 나온다)
+	name = "도펠르", kind = "melee", look = "orc", grade = 5, rank = "normal",
+	hp = 2800, atk = 74, def = 24, speed = 17,
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(150, 160, 176),
+	aggro = 30, leash = 110, attackRange = 7.5, windup = 0.5, cooldown = 1.5,
+	slam = { cd = 9, windup = 0.9, reach = 3, radius = 8, mult = 1.5, knock = 8, stagger = 0.4 },
+	exp = 680,
+}
+Monsters.list.ArcaneGolem = { -- 설계 이름 「마공학 골렘」 4등급(원작 묘사: 거대한 마공학 골렘)
+	name = "마공학 골렘", kind = "golem", look = "golem", grade = 4, rank = "normal",
+	hp = 6000, atk = 120, def = 40, speed = 10, physRes = 0.3, knockImmune = true,
+	scale = 2.6, radius = 3.4, color = Color3.fromRGB(150, 110, 70),
+	aggro = 30, leash = 90, attackRange = 9, windup = 0.7, cooldown = 2.0,
+	suppress = { cd = 12, windup = 0.8, range = 20, dur = 4 },
+	slam = { cd = 8, windup = 1.1, reach = 3, radius = 11, mult = 1.5, knock = 10, stagger = 0.5 },
+	exp = 1400,
+}
+-- 회색 벌판 웨이브(원작 이름·등급)
+Monsters.list.VoidAnt = {
+	name = "공허 개미", kind = "wolf", look = "crayfish", grade = 6, rank = "normal",
+	hp = 1200, atk = 36, def = 18, speed = 21,
+	scale = 1.2, radius = 1.8, color = Color3.fromRGB(70, 50, 96),
+	aggro = 40, leash = 140, attackRange = 9, windup = 0.35, cooldown = 1.5,
+	lungeSpeed = 55, lungeTime = 0.22,
+	exp = 320,
+}
+Monsters.list.Helgum = {
+	name = "헬구움", kind = "melee", look = "worm", grade = 6, rank = "normal",
+	hp = 1800, atk = 38, def = 16, speed = 13,
+	scale = 1.5, radius = 2.2, color = Color3.fromRGB(120, 60, 50),
+	aggro = 40, leash = 140, attackRange = 7, windup = 0.5, cooldown = 1.6,
+	hitStatus = { poison = { dps = 8, dur = 4 } }, hitNote = "중독",
+	exp = 320,
+}
+Monsters.list.Mainum = {
+	name = "마이눔", kind = "melee", look = "halftroll", grade = 5, rank = "normal",
+	hp = 3200, atk = 76, def = 26, speed = 15,
+	scale = 1.8, radius = 2.4, color = Color3.fromRGB(96, 100, 104),
+	aggro = 40, leash = 140, attackRange = 8, windup = 0.55, cooldown = 1.6,
+	slam = { cd = 9, windup = 1.0, reach = 3, radius = 9, mult = 1.5, knock = 9, stagger = 0.5 },
+	exp = 700,
+}
+Monsters.list.Zambet = {
+	name = "잠베트", kind = "archer", look = "lizard", grade = 5, rank = "normal",
+	hp = 2400, atk = 72, def = 20, speed = 16,
+	scale = 1.4, radius = 1.9, color = Color3.fromRGB(150, 140, 80),
+	aggro = 40, leash = 140, attackRange = 6, windup = 0.45, cooldown = 1.5,
+	keepAway = 14, shootRange = 30, shootCd = 2.2, projSpeed = 65, bolt = Color3.fromRGB(150, 220, 80),
+	poison = { dps = 10, dur = 3 },
+	exp = 680,
+}
+Monsters.list.BrassExecutioner = { -- 4등급(원작: 민첩한 몸놀림으로 창을 피한다)
+	name = "놋쇠 처형자", kind = "melee", look = "steelguard", grade = 4, rank = "normal",
+	hp = 4700, atk = 125, def = 34, speed = 20,
+	scale = 1.7, radius = 2.2, color = Color3.fromRGB(176, 140, 70),
+	aggro = 40, leash = 140, attackRange = 8, windup = 0.45, cooldown = 1.4,
+	dodge = 0.2, -- 민첩(원작) → 20% 확률로 피한다(설계 수치)
+	slam = { cd = 8, windup = 0.9, reach = 3.5, radius = 8, mult = 1.6, knock = 9, stagger = 0.5 },
+	exp = 1400,
+}
+Monsters.list.DarkCrystal = {
+	name = "다크 크리스탈", kind = "archer", look = "megalith", grade = 4, rank = "normal",
+	hp = 5200, atk = 118, def = 40, speed = 9, physRes = 0.3,
+	scale = 1.8, radius = 2.4, color = Color3.fromRGB(70, 40, 110),
+	aggro = 44, leash = 140, attackRange = 6, windup = 0.6, cooldown = 1.8,
+	keepAway = 0, shootRange = 40, shootCd = 2.4, projSpeed = 80, bolt = Color3.fromRGB(170, 90, 255),
+	exp = 1400,
+}
+Monsters.list.Karpa = {
+	name = "카르파", kind = "werewolf", look = "tiger", grade = 4, rank = "normal",
+	hp = 4500, atk = 120, def = 28, speed = 21,
+	scale = 1.8, radius = 2.4, color = Color3.fromRGB(96, 110, 90),
+	aggro = 44, leash = 140, attackRange = 7.5, windup = 0.4, cooldown = 1.2,
+	lungeRange = 20, lungeCd = 7, lungeSpeed = 60, lungeTime = 0.3, bleed = { dps = 16, dur = 4 },
+	exp = 1400,
+}
+-- 3등급 레이드(12-03 확정): 근처 인원수만큼 체력이 늘어난다(raid). 체력은 한 사람 몫 = 3등급 기준 × 보스 배수
+Monsters.list.Byterion = { -- 회색 벌판 희귀(원작): 야수종, 약점 속성 없음, 물리 내성 매우 높음, [물어뜯기]
+	name = "바이테리온", kind = "werewolf", look = "chimera", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 37, speed = 20, physRes = 0.6, knockImmune = true,
+	scale = 2.6, radius = 3.4, color = Color3.fromRGB(110, 110, 116),
+	aggro = 60, leash = 180, attackRange = 9, windup = 0.5, cooldown = 1.5,
+	lungeRange = 24, lungeCd = 8, lungeSpeed = 60, lungeTime = 0.35, bleed = { dps = 30, dur = 4 },
+	essenceDrop = 0.05, -- 원작: 3등급 중에는 드롭률 5%인 몬스터도 있다
+	exp = 6000,
+}
+Monsters.list.Belarios = { -- 용의 산맥(원작): 동양계 용·이무기 모습, 7층 클랜 수십 명이 잡는다, 재생력 매우 높음
+	name = "벨라리오스", kind = "melee", look = "imugi", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 37, speed = 14, knockImmune = true,
+	scale = 2.4, radius = 3.6, color = Color3.fromRGB(46, 90, 86),
+	aggro = 60, leash = 170, homeLeash = true, attackRange = 13, windup = 0.7, cooldown = 1.8,
+	slam = { cd = 8, windup = 1.0, reach = 5, radius = 14, mult = 1.4, knock = 14, stagger = 0.6 }, -- 꼬리 휩쓸기(설계)
+	-- [용맥](원작): 땅이 붉게 변하며 대상 아래 표식 → 잠시 뒤 공기 기둥 → 뚫린 자리에서 [소용돌이](맞으면 묶이고 영혼력을 빼앗긴다)
+	pillars = { cd = 11, windup = 1.6, range = 70, extra = 3, radius = 8, mult = 1.3, color = Color3.fromRGB(200, 40, 30), element = "wind",
+		vortex = { dur = 4, radius = 8, root = 2, drain = 0.03 } },
+	-- [폭풍의 눈](원작): 주변에 소용돌이가 치며 그 안의 것들을 5초간 빨아들인다
+	stormEye = { cd = 18, radius = 26, dur = 5, pull = 5, mult = 0.2 },
+	regen = 0.015, regenDelay = 4, -- 재생력이 엄청 높다(원작)
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+---------------------------------------------------------------- 7층 아이스록 (냉기: 아이스록에선 냉기 내성 −100)
+Monsters.list.FrozenSoul = { -- 6등급(원작 이름만): 얼어붙은 혼령(설계)
+	name = "얼어붙은 영혼", kind = "archer", look = "shade", grade = 6, rank = "normal",
+	hp = 1300, atk = 37, def = 10, speed = 15, physRes = 0.5, element = "frost",
+	scale = 1.2, radius = 1.7, color = Color3.fromRGB(170, 210, 240),
+	aggro = 34, leash = 120, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 14, shootRange = 30, shootCd = 2.2, projSpeed = 60, bolt = Color3.fromRGB(180, 230, 255),
+	slow = { mult = 0.7, dur = 1.5 },
+	exp = 320,
+}
+Monsters.list.FrostfireTurtle = { -- 미정(원작: 고위 거북형 야수종) → 설계 5등급
+	name = "서리불꽃 거북", kind = "melee", look = "turtle", grade = 5, rank = "normal",
+	hp = 4200, atk = 72, def = 38, speed = 9, element = "frost", knockImmune = true,
+	scale = 2.2, radius = 3.2, color = Color3.fromRGB(80, 110, 130),
+	aggro = 26, leash = 100, attackRange = 8, windup = 0.7, cooldown = 1.9,
+	slam = { cd = 9, windup = 1.1, reach = 3, radius = 10, mult = 1.5, knock = 10, stagger = 0.5 },
+	exp = 720,
+}
+Monsters.list.TaintedSnowSpirit = { -- 4등급(원작 이름만): 더럽혀진 눈의 정령(설계)
+	name = "오염된 눈의 정령", kind = "archer", look = "shade", grade = 4, rank = "normal",
+	hp = 4000, atk = 118, def = 20, speed = 15, physRes = 0.4, element = "frost",
+	scale = 1.6, radius = 2.0, color = Color3.fromRGB(190, 170, 210),
+	aggro = 40, leash = 120, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 16, shootRange = 36, shootCd = 2.0, projSpeed = 70, bolt = Color3.fromRGB(200, 170, 255),
+	slow = { mult = 0.6, dur = 2 },
+	exp = 1400,
+}
+Monsters.list.Lich = { -- 4등급(원작 이름만): 얼어붙은 영혼을 부리는 리치(설계)
+	name = "리치", kind = "archer", look = "skeleton", grade = 4, rank = "normal",
+	hp = 4500, atk = 122, def = 24, speed = 13, element = "frost",
+	scale = 1.5, radius = 1.9, color = Color3.fromRGB(70, 80, 110),
+	aggro = 42, leash = 120, attackRange = 6, windup = 0.55, cooldown = 1.7,
+	keepAway = 18, shootRange = 40, shootCd = 2.2, projSpeed = 75, bolt = Color3.fromRGB(140, 220, 255),
+	summon = { id = "FrozenSoul", count = 2, cd = 22, max = 4 },
+	exp = 1400,
+}
+Monsters.list.FrozenWebter = { -- 5등급(원작 이름만): 얼음 거미줄을 쏘는 동굴 벌레(설계)
+	name = "프로즌 웹터", kind = "archer", look = "crayfish", grade = 5, rank = "normal",
+	hp = 2600, atk = 70, def = 22, speed = 14, element = "frost",
+	scale = 1.4, radius = 1.9, color = Color3.fromRGB(200, 226, 240),
+	aggro = 30, leash = 90, attackRange = 6, windup = 0.45, cooldown = 1.5,
+	keepAway = 10, shootRange = 28, shootCd = 2.4, projSpeed = 55, bolt = Color3.fromRGB(230, 240, 255),
+	slow = { mult = 0.5, dur = 2.5 }, -- 얼음 거미줄(설계)
+	exp = 680,
+}
+Monsters.list.FrostfireGoblin = { -- 5등급(원작 이름만): 푸른 서리불꽃을 던지는 고블린 변이(설계)
+	name = "서리불꽃 고블린", kind = "goblin", grade = 5, rank = "normal",
+	hp = 2200, atk = 72, def = 18, speed = 16, element = "frost",
+	scale = 1.3, radius = 1.7, color = Color3.fromRGB(90, 140, 190),
+	aggro = 30, leash = 90, attackRange = 5.5, windup = 0.35, cooldown = 1.3,
+	keepAway = 9, throwRange = 26, throwCd = 2.2, projSpeed = 60, throwMult = 0.8,
+	exp = 680,
+}
+Monsters.list.UnmeltingCocoon = { -- 4등급(원작 이름만): 움직이지 않는 얼음 고치, 웹터가 깨어 나온다(설계)
+	name = "녹지 않는 고치", kind = "deathworm", look = "megalith", grade = 4, rank = "normal",
+	hp = 5600, atk = 110, def = 40, speed = 0, physRes = 0.3, element = "frost",
+	scale = 1.7, radius = 2.4, color = Color3.fromRGB(220, 236, 246),
+	aggro = 34, leash = 60, attackRange = 7, windup = 0.7, cooldown = 2.0,
+	shootRange = 36, shootCd = 3.0, projSpeed = 55, bolt = Color3.fromRGB(220, 240, 255), slow = { mult = 0.6, dur = 2 },
+	summon = { id = "FrozenWebter", count = 1, cd = 24, max = 3 },
+	exp = 1400,
+}
+Monsters.list.BlueFlameBird = { -- 미정(원작: 빙하의 눈에서 잡힌 나는 몬스터 「청염조」) → 설계 5등급
+	name = "청염조", kind = "wolf", look = "falcon", grade = 5, rank = "normal",
+	hp = 2200, atk = 72, def = 14, speed = 22, element = "fire",
+	scale = 1.6, radius = 2.0, color = Color3.fromRGB(70, 140, 230),
+	aggro = 44, smell = 18, leash = 140, attackRange = 12, windup = 0.4, cooldown = 1.8,
+	lungeSpeed = 70, lungeTime = 0.26,
+	exp = 680,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

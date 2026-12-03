@@ -15,6 +15,7 @@ local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
+local Floor7 = require(ReplicatedStorage.Shared.Config.Floor7)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -63,6 +64,7 @@ local function enterDungeon(z: string)
 		elseif z == "F4" then Floor4.LIGHTING.DEFAULT
 		elseif z == "F5" then Floor5.LIGHTING.DEFAULT
 		elseif z == "F6" then Floor6.LIGHTING
+		elseif z == "F7" then Floor7.LIGHTING.DEFAULT
 		else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do
 		(saved :: any)[k] = (Lighting :: any)[k];
@@ -200,6 +202,8 @@ function DungeonClient.start()
 					nowZone = "F5"
 				elseif Floor6.contains(root.Position) or Floor6.deepAt(root.Position) then
 					nowZone = "F6"
+				elseif Floor7.contains(root.Position) then
+					nowZone = "F7"
 				else
 					local r = Floor2.regionAt(root.Position)
 					nowZone = if r then "F2" .. r else nil
@@ -439,6 +443,26 @@ function DungeonClient.start()
 		end
 		if challengerAura then
 			challengerAura.Transparency = 1
+		end
+		if zone == "F7" then
+			-- 7층: 필드마다 조명(원귀의 협곡 짙은 안개, 용의 심처는 빛조차 없다 — 원작), 아이스록 평야엔 눈
+			local f = player:GetAttribute("Floor7Field")
+			local L = Floor7.LIGHTING[f or "DEFAULT"] or Floor7.LIGHTING.DEFAULT
+			local k = math.min(1, dt * 1.2)
+			for _, key in LERP_KEYS do
+				(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
+			end
+			Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
+			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
+			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
+			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+			local kind = if f == "PLAIN" or f == "EYE" then "COLD" elseif f == "GREY" then "ASH" else nil
+			towerParticles(kind)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and towerFx then
+				towerFx.CFrame = CFrame.new(root.Position + Vector3.new(0, 18, 0))
+			end
+			return
 		end
 		if zone == "F5" then
 			-- 5층 대마경: 필드마다 조명(스타트 포인트는 정육점 같은 빨간 조명 — 원작), 지옥불·용암·불의 거울엔 불티, 서리엔 눈, 잿빛산맥엔 재

@@ -22,6 +22,7 @@ MonsterService.onDamaged = nil :: ((Player?, any, number, boolean) -> ())?
 MonsterService.isHidden = nil :: ((Player) -> boolean)? -- 연막 등
 MonsterService.nav = nil :: any -- 동굴(cave): nextPoint / isSafe
 MonsterService.activeRange = 150
+MonsterService.raidRadius = 110 -- 3등급 레이드: 이 거리 안 인원수만큼 체력(Floor7.RAID_RADIUS)
 -- 처치 알림을 받는 함수들: fn(rec, damagers, topPlayer) — 정수·마석 드롭, 업적 등
 MonsterService.killListeners = {} :: { (any, { [Player]: number }, Player?) -> () }
 MonsterService.onDummyHit = nil :: ((Player, any, number) -> ())? -- 훈련장 허수아비를 쳤을 때
@@ -233,6 +234,42 @@ local function buildModel(def, cf: CFrame)
 		piece("EyeL", Vector3.new(0.12, 0.12, 0.08), CFrame.new(-0.15, -0.2, -1.5), Color3.fromRGB(10, 10, 10))
 		piece("EyeR", Vector3.new(0.12, 0.12, 0.08), CFrame.new(0.15, -0.2, -1.5), Color3.fromRGB(10, 10, 10))
 		piece("Tail", Vector3.new(0.1, 0.1, 1.6), CFrame.new(0, -0.5, 1.6), c)
+	elseif def.look == "imugi" then
+		-- 벨라리오스(원작): 동양계의 용, 이무기를 떠올리게 하는 모습. 굽이치는 긴 몸 + 뿔·수염 머리 + 짧은 네 발(모습은 설계)
+		local scale = { Material = Enum.Material.SmoothPlastic }
+		local segs = { { 0, 1.2, -1.6, 2.6 }, { 1.0, 0.9, 0.6, 2.5 }, { -0.4, 0.6, 2.6, 2.3 }, { -1.3, 0.4, 4.6, 2.1 }, { -0.4, 0.3, 6.5, 1.8 }, { 0.9, 0.2, 8.2, 1.5 }, { 1.5, 0.1, 9.7, 1.1 } }
+		for k, sg in segs do
+			piece(if k == 1 then "Body" else "Seg", Vector3.new(sg[4], sg[4], sg[4] * 1.3), CFrame.new(sg[1], sg[2], sg[3]), if k % 2 == 0 then dark else c, ball)
+			piece("Fin", Vector3.new(0.15, sg[4] * 0.5, sg[4] * 0.8), CFrame.new(sg[1], sg[2] + sg[4] * 0.55, sg[3]), Color3.fromRGB(200, 60, 50), scale)
+		end
+		piece("Head", Vector3.new(2.0, 1.6, 2.8), CFrame.new(0, 2.0, -3.6), c, scale)
+		piece("Snout", Vector3.new(1.4, 0.9, 1.6), CFrame.new(0, 1.7, -5.2), c, scale)
+		piece("Jaw", Vector3.new(1.3, 0.4, 2.2), CFrame.new(0, 1.1, -4.8), dark)
+		piece("EyeL", Vector3.new(0.35, 0.35, 0.2), CFrame.new(-0.75, 2.4, -4.4), Color3.fromRGB(255, 200, 60), neonEye)
+		piece("EyeR", Vector3.new(0.35, 0.35, 0.2), CFrame.new(0.75, 2.4, -4.4), Color3.fromRGB(255, 200, 60), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Horn", Vector3.new(0.25, 0.25, 2.4), CFrame.new(0.6 * side, 3.0, -2.6) * CFrame.Angles(0.7, 0.25 * side, 0), Color3.fromRGB(220, 210, 180))
+			piece("Whisker", Vector3.new(0.1, 0.1, 3.2), CFrame.new(0.7 * side, 1.6, -6.4) * CFrame.Angles(-0.3, 0.6 * side, 0), Color3.fromRGB(230, 220, 190))
+			piece("LegF", Vector3.new(0.6, 1.6, 0.6), CFrame.new(1.3 * side, -0.4, -1.2), dark)
+			piece("LegB", Vector3.new(0.6, 1.4, 0.6), CFrame.new(1.1 * side, -0.6, 4.4), dark)
+		end
+	elseif def.look == "turtle" then
+		-- 서리불꽃 거북(원작: 거북형 야수종). 둥근 등딱지 + 얼음 결정, 머리·네 다리(모습은 설계)
+		piece("Body", Vector3.new(3.2, 1.8, 3.8), CFrame.new(0, -0.1, 0), c, ball)
+		piece("Shell", Vector3.new(3.6, 2.2, 4.2), CFrame.new(0, 0.4, 0.1), dark, ball)
+		for k = 1, 5 do
+			local a = k / 5 * math.pi * 2
+			piece("Crystal", Vector3.new(0.5, 1.4, 0.5), CFrame.new(math.cos(a) * 0.9, 1.6, math.sin(a) * 1.0) * CFrame.Angles(math.sin(a) * 0.4, 0, math.cos(a) * 0.4),
+				Color3.fromRGB(160, 220, 255), { Material = Enum.Material.Neon, Transparency = 0.2 })
+		end
+		piece("Head", Vector3.new(1.2, 1.0, 1.4), CFrame.new(0, 0.1, -2.5), c, ball)
+		piece("EyeL", Vector3.new(0.18, 0.18, 0.12), CFrame.new(-0.35, 0.3, -3.1), Color3.fromRGB(120, 200, 255), neonEye)
+		piece("EyeR", Vector3.new(0.18, 0.18, 0.12), CFrame.new(0.35, 0.3, -3.1), Color3.fromRGB(120, 200, 255), neonEye)
+		for _, side in { -1, 1 } do
+			piece("LegF", Vector3.new(0.8, 1.0, 0.8), CFrame.new(1.4 * side, -0.9, -1.2), c)
+			piece("LegB", Vector3.new(0.8, 1.0, 0.8), CFrame.new(1.4 * side, -0.9, 1.3), c)
+		end
+		piece("Tail", Vector3.new(0.4, 0.4, 0.9), CFrame.new(0, -0.3, 2.3), c)
 	elseif def.look == "crayfish" then
 		-- 스터렙: 대형견 크기의 가재 괴물(원작). 납작한 껍질 몸통 + 마디 꼬리 + 큰 집게 둘(모습은 설계)
 		local shell = { Material = Enum.Material.SmoothPlastic }
@@ -1016,6 +1053,9 @@ end
 ---------------------------------------------------------------- 생성·무리
 local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 	local def = if elite then Monsters.elite(id) else Monsters.list[id]
+	if def.raid then
+		def = table.clone(def) -- 레이드(3등급): 인원수만큼 체력이 늘어나므로 몬스터마다 따로
+	end
 	local gy = groundY(pos)
 	local model, hum, root, fill, bar, visual, hip = buildModel(def, CFrame.new(pos.X, gy + 10, pos.Z))
 	local y = gy + root.Size.Y / 2 + hip + 0.05
@@ -1029,6 +1069,9 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 	end
 	if def.boss then
 		model:SetAttribute("Boss", true) -- 필드 보스(5층 이프리트·소울이터): 화면 위 큰 체력바
+	end
+	if def.raid then
+		model:SetAttribute("Raid", true) -- 3등급 레이드(7층): 큰 체력바에 「레이드」
 	end
 	model.Parent = folder
 	root:SetNetworkOwner(nil)
@@ -1191,6 +1234,7 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 		return nil
 	end
 	local def0 = rec.def
+	rec.dormant = nil -- 맞으면 깬다
 	if def0.dodge and attacker and not dotTick and math.random() < def0.dodge then
 		-- 프로그맨 「미끈한 점액」(원작): 몸에 닿아도 미끄러져 빗나간다
 		Remotes.CombatEvent:FireAllClients({ t = "miss", pos = rec.root.Position + Vector3.new(0, 3 * def0.scale, 0) })
@@ -1999,8 +2043,9 @@ local function startPillars(rec, now: number)
 		local at = c + Vector3.new(math.cos(a), 0, math.sin(a)) * (6 + math.random() * (pl.range * 0.6))
 		table.insert(spots, Vector3.new(at.X, groundY(at), at.Z))
 	end
+	local fx = pl.color or PILLAR_FX
 	for _, g in spots do
-		Remotes.CombatEvent:FireAllClients({ t = "zone", pos = g + Vector3.new(0, 0.3, 0), r = pl.radius, color = PILLAR_FX, hold = pl.windup, dur = 0.2 })
+		Remotes.CombatEvent:FireAllClients({ t = "zone", pos = g + Vector3.new(0, 0.3, 0), r = pl.radius, color = fx, hold = pl.windup, dur = 0.2 })
 	end
 	task.delay(pl.windup * 0.5, function()
 		if not rec.dead then
@@ -2012,7 +2057,7 @@ local function startPillars(rec, now: number)
 			return
 		end
 		for _, g in spots do
-			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = g + Vector3.new(0, 3, 0), r = pl.radius, color = PILLAR_FX, dur = 0.6 })
+			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = g + Vector3.new(0, 3, 0), r = pl.radius, color = fx, dur = 0.6 })
 		end
 		for _, p in Players:GetPlayers() do
 			local _, r = playerParts(p)
@@ -2020,12 +2065,75 @@ local function startPillars(rec, now: number)
 				for _, g in spots do
 					if flatDist(g, r.Position) <= pl.radius and math.abs(r.Position.Y - g.Y) < 12 then
 						if MonsterService.damagePlayer then
-							MonsterService.damagePlayer(p, def.atk * pl.mult, g, { source = rec, knock = 4, stagger = 0.3, element = "fire", magic = true })
+							MonsterService.damagePlayer(p, def.atk * pl.mult, g, { source = rec, knock = 4, stagger = 0.3, element = pl.element or "fire", magic = true })
 						end
 						break
 					end
 				end
 			end
+		end
+		-- 벨라리오스 [용맥] 뒤 [소용돌이](원작): 뚫린 자리에서 소용돌이 — 안에 들면 묶이고 영혼력을 빼앗긴다
+		local vx = pl.vortex
+		if vx then
+			for _, g in spots do
+				Remotes.CombatEvent:FireAllClients({ t = "zone", pos = g + Vector3.new(0, 0.3, 0), r = vx.radius, color = Color3.fromRGB(170, 230, 240), hold = vx.dur, dur = 0.2 })
+			end
+			task.spawn(function()
+				local caught = {}
+				local t0 = os.clock()
+				while os.clock() - t0 < vx.dur and not rec.dead do
+					for _, p in Players:GetPlayers() do
+						local _, r = playerParts(p)
+						if r and not inSafe(r.Position) then
+							for _, g in spots do
+								if flatDist(g, r.Position) <= vx.radius and math.abs(r.Position.Y - g.Y) < 14 then
+									if MonsterService.statusPlayer then
+										MonsterService.statusPlayer(p, { root = if caught[p] then nil else vx.root, drain = vx.drain })
+									end
+									if not caught[p] then
+										caught[p] = true
+										Remotes.CombatEvent:FireClient(p, { t = "note", text = "소용돌이" })
+									end
+									break
+								end
+							end
+						end
+					end
+					task.wait(0.5)
+				end
+			end)
+		end
+	end)
+end
+
+-- 벨라리오스 [폭풍의 눈](원작): 주변에 소용돌이가 치며 그 안의 것들을 몇 초 동안 빨아들인다
+local STORM_FX = Color3.fromRGB(150, 210, 220)
+local function startStormEye(rec, now: number)
+	local def = rec.def
+	local se = def.stormEye
+	rec.attacking = true
+	rec.nextStorm = now + se.cd
+	rec.nextAttack = now + se.dur + def.cooldown
+	rec.hum:MoveTo(rec.root.Position)
+	flash(rec, STORM_FX)
+	local c = rec.root.Position
+	Remotes.CombatEvent:FireAllClients({ t = "zone", pos = Vector3.new(c.X, groundY(c) + 0.3, c.Z), r = se.radius, color = STORM_FX, hold = se.dur, dur = 0.3 })
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < se.dur and not rec.dead do
+			local at = rec.root.Position
+			for _, p in Players:GetPlayers() do
+				local _, r = playerParts(p)
+				if r and not inSafe(r.Position) and flatDist(r.Position, at) <= se.radius and math.abs(r.Position.Y - at.Y) < 16 then
+					if MonsterService.damagePlayer then
+						MonsterService.damagePlayer(p, def.atk * se.mult, at, { source = rec, pull = se.pull, element = "wind", magic = true, trap = true })
+					end
+				end
+			end
+			task.wait(0.5)
+		end
+		if not rec.dead then
+			rec.attacking = false
 		end
 	end)
 end
@@ -2088,10 +2196,42 @@ local function step(rec, now: number)
 		return
 	end
 	rec.sleeping = false
+	if rec.dormant then -- 잠든 몬스터(7층 판텔리온 유적지): 침입자를 감지하기 전까지 그 자리에 가만히
+		return
+	end
 
 	tickStatus(rec, now)
 	if rec.dead then
 		return
+	end
+	local raid = def.raid -- 3등급 레이드(12-03 확정): 근처 인원수만큼 체력이 늘어난다(줄지는 않는다)
+	if raid and now >= (rec.nextRaid or 0) then
+		rec.nextRaid = now + 2
+		local n = 0
+		for _, p in Players:GetPlayers() do
+			local _, r = playerParts(p)
+			if r and flatDist(r.Position, rec.root.Position) <= MonsterService.raidRadius then
+				n += 1
+			end
+		end
+		rec.raidN = rec.raidN or 1
+		if n > rec.raidN then
+			local f = n / rec.raidN
+			rec.raidN = n
+			def.hp = math.floor(def.hp * f)
+			rec.hp *= f
+			hum.MaxHealth = def.hp
+			hum.Health = rec.hp
+			rec.model:SetAttribute("MaxHp", def.hp)
+			rec.model:SetAttribute("Hp", rec.hp)
+			rec.model:SetAttribute("RaidN", n)
+			for _, p in Players:GetPlayers() do
+				local _, r = playerParts(p)
+				if r and flatDist(r.Position, rec.root.Position) <= MonsterService.raidRadius then
+					Remotes.CombatEvent:FireClient(p, { t = "note", text = string.format("레이드 %d명", n) })
+				end
+			end
+		end
 	end
 	local aura = def.aura -- 라르카즈 「불타는 가죽」(원작): 피부를 덮은 불길이 곁에 있는 자를 태운다
 	if aura and now >= (rec.nextAura or 0) then
@@ -2216,6 +2356,10 @@ local function step(rec, now: number)
 	end
 	if def.pillars and d <= def.pillars.range and now >= (rec.nextPillars or 0) and now >= rec.nextAttack then
 		startPillars(rec, now)
+		return
+	end
+	if def.stormEye and d <= def.stormEye.radius and now >= (rec.nextStorm or 0) and now >= rec.nextAttack then
+		startStormEye(rec, now)
 		return
 	end
 

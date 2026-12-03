@@ -29,6 +29,7 @@ local Floor5Service = require(script.Parent.Floor5Service)
 local Floor5Mirror = require(script.Parent.Floor5Mirror)
 local Floor6Service = require(script.Parent.Floor6Service)
 local Floor6Hidden = require(script.Parent.Floor6Hidden)
+local Floor7Service = require(script.Parent.Floor7Service)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -61,3 +62,5 @@ Floor4Service.onFifthFloor = Floor5Service.enter
 Floor6Hidden.init(Floor6Service) -- 6층 히든 필드 아틀란테(그랜드록 → 지저섬)
 Floor6Service.start() -- 6층 대해: 5층 망령의 협곡 6층 포탈과 연결(12-03 형태만)
 Floor5Service.onSixthFloor = Floor6Service.enter
+Floor7Service.start() -- 7층 암흑대륙·아이스록: 6층 항로의 끝 포탈 / 그랜드록 동쪽 빙해와 연결(12-03 형태만)
+Floor6Service.onSeventh = Floor7Service.enter
