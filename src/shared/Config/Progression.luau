@@ -2,6 +2,7 @@
 local Progression = {}
 
 Progression.BASE_MAX_LEVEL = 50
+Progression.SOUL_PACT_LEVEL = 40 -- 하우시엘 정수 [영혼의 계약](원작: 즉시 8레벨) → Lv 40(설계)
 Progression.LEVEL_PER_REBIRTH = 10
 Progression.MAX_REBIRTH = 5
 Progression.SKILL_MAX_RANK = 5

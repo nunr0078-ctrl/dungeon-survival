@@ -1897,6 +1897,131 @@ function Monsters.elite(id: string)
 	return e
 end
 
+---------------------------------------------------------------- 1~7층 균열 몬스터 (12-03 밤, 형태만)
+-- 원작 근거·설계 구분은 Config/Rifts.luau 머리말. 이름·등급은 원작(나무위키 설정/몬스터·설정/미궁), 모습·수치·패턴은 설계.
+-- 수치는 위 등급 기준표에서 배수로: mob(일반·중간 보스) · guard(균열 수호자 = 보스 배수, 근처 인원수만큼 체력 = 레이드)
+-- 원작 「무등급」 데드맨 무리는 9등급 수치 + 마석 없음
+local RIFT_EXP = { [9] = 12, [8] = 60, [7] = 120, [6] = 300, [5] = 750, [4] = 1400, [3] = 5000, [2] = 14000, [1] = 30000 }
+local function fillRift(t, grade: number, hm: number, am: number)
+	local g = Monsters.GRADE[grade]
+	t.grade = grade
+	t.hp = math.floor(g.hp * hm)
+	t.atk = math.floor(g.atk * am * 10 + 0.5) / 10
+	t.def = math.floor(g.def * (t.defM or 1) + 0.5)
+	t.defM = nil
+	t.rank = t.rank or "normal"
+	t.exp = t.exp or math.floor(RIFT_EXP[grade] * math.max(1, hm * 0.8))
+	t.aggro = t.aggro or 30
+	t.leash = t.leash or 100
+	t.windup = t.windup or 0.5
+	t.cooldown = t.cooldown or 1.6
+	t.speed = t.speed or 14
+	return t
+end
+local function rmob(id: string, grade: number, hm: number, am: number, t)
+	Monsters.list[id] = fillRift(t, grade, hm, am)
+end
+local function rguard(id: string, grade: number, hm: number, am: number, t)
+	t.rank, t.boss, t.raid, t.knockImmune, t.homeLeash = "guardian", true, true, true, true
+	t.leash = t.leash or 200
+	t.aggro = t.aggro or 70
+	t.exp = RIFT_EXP[grade] * 2
+	Monsters.list[id] = fillRift(t, grade, Monsters.BOSS.hp * hm, Monsters.BOSS.atk * am)
+end
+local function rdevice(id: string, name: string, look: string, hp: number, color: Color3, scale: number)
+	Monsters.list[id] = {
+		name = name, kind = "melee", look = look, grade = 9, rank = "device", static = true, noLoot = true,
+		hp = hp, atk = 0, def = 30, speed = 0, knockImmune = true,
+		scale = scale, radius = 2.4 * scale, color = color,
+		aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1, exp = 0,
+	}
+end
+local function RGB(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+local SLAM = function(radius: number, mult: number, cd: number?)
+	return { cd = cd or 9, windup = 1.0, reach = 3, radius = radius, mult = mult, knock = 8, stagger = 0.4 }
+end
+
+-- 1층 핏빛성채
+rmob("Deadman", 9, 0.7, 0.8, { name = "데드맨", kind = "skeleton", look = "ghoul", scale = 1.0, radius = 1.5, color = RGB(110, 120, 96), speed = 13, attackRange = 5.5, noManastone = true, exp = 6 })
+rmob("SoldierDeadman", 9, 1.1, 1.0, { name = "병사 데드맨", kind = "skeleton", look = "skeleton", gear = "sword", scale = 1.05, radius = 1.5, color = RGB(124, 112, 92), attackRange = 6, noManastone = true, exp = 8 })
+rmob("CommanderDeadman", 9, 2.6, 1.3, { name = "지휘관 데드맨", kind = "skeleton", look = "skeleton", gear = "sword", scale = 1.35, radius = 1.9, color = RGB(100, 92, 80), attackRange = 6.5, slam = SLAM(6, 1.4), noManastone = true, exp = 20 })
+rmob("CorpseGolem", 7, 4.0, 1.2, { name = "시체골렘", kind = "golem", look = "golem", scale = 2.4, radius = 3, color = RGB(150, 110, 100), speed = 10, attackRange = 8, knockImmune = true, slam = SLAM(9, 1.5, 8), hitStatus = { poison = { dps = 8, dur = 4 } }, hitNote = "살점폭발 · 산성독" })
+rmob("GargoyleStatue", 8, 1.2, 1.0, { name = "가고일 석상", kind = "golem", look = "golem", scale = 1.5, radius = 2.2, color = RGB(112, 112, 118), speed = 12, aggro = 22, attackRange = 6.5, suppress = { cd = 14, windup = 0.8, range = 16, dur = 3 } }) -- [석화](원작) → 진압 틀로
+rmob("BoneKnight", 7, 1.2, 1.1, { name = "본 나이트", kind = "skeleton", look = "skeleton", gear = "sword", scale = 1.3, radius = 1.8, color = RGB(232, 228, 212), speed = 15, attackRange = 6.5, slam = SLAM(6, 1.3) })
+rguard("Blatter", 6, 1, 1, { name = "저주받은 기사 블라터", kind = "melee", look = "dullahan", scale = 2.2, radius = 2.8, color = RGB(40, 34, 44), speed = 15, attackRange = 9, physRes = 0.3, element = "dark", slam = SLAM(10, 1.3) })
+rguard("Camborimer", 5, 1.3, 1.2, { name = "뱀파이어 공작 캠보르미어", kind = "melee", look = "cultist", scale = 1.7, radius = 2.1, color = RGB(120, 20, 30), speed = 18, attackRange = 7, element = "dark", magicRes = 0.2, regen = 0.006, regenDelay = 3 })
+-- 1층 빙하굴
+rmob("FrostWolf", 9, 0.9, 0.9, { name = "서리 늑대", kind = "wolf", scale = 1.0, radius = 1.7, color = RGB(214, 226, 236), speed = 22, aggro = 34, smell = 18, attackRange = 9, windup = 0.35, lungeSpeed = 50, lungeTime = 0.22, element = "frost" })
+rmob("Yeti", 7, 1.6, 1.0, { name = "예티", kind = "melee", look = "bear", scale = 1.9, radius = 2.6, color = RGB(236, 240, 244), attackRange = 7.5, element = "frost", slam = SLAM(7, 1.4), hitStatus = { slow = { mult = 0.7, dur = 2 } }, hitNote = "오한" })
+rmob("Katumba", 7, 5.0, 1.4, { name = "설원의 군주 카툼바", kind = "golem", look = "bear", scale = 2.6, radius = 3.2, color = RGB(250, 252, 255), speed = 13, attackRange = 8.5, knockImmune = true, element = "frost", suppress = { cd = 12, windup = 0.8, range = 18, dur = 4 }, slam = SLAM(9, 1.5) }) -- 상위 변이종 예티 [진압](원작)
+rmob("IceGolem", 8, 1.4, 0.9, { name = "아이스 골렘", kind = "golem", look = "golem", scale = 1.8, radius = 2.6, color = RGB(170, 210, 236), speed = 9, attackRange = 7, element = "frost", aura = { radius = 6, mult = 0.06, element = "frost" } }) -- 둔화 오러(원작) → 냉기 오러
+rmob("Owlbear", 8, 1.3, 1.1, { name = "아울베어", kind = "melee", look = "bear", scale = 1.6, radius = 2.4, color = RGB(130, 112, 92), speed = 15, attackRange = 7, slam = SLAM(6, 1.3) })
+rmob("IceOrc", 7, 1.0, 1.0, { name = "아이스 오크 전사", kind = "melee", look = "orc", gear = "greataxe", scale = 1.5, radius = 2.2, color = RGB(130, 170, 200), attackRange = 7 })
+rmob("IceOrcShaman", 7, 0.8, 1.0, { name = "아이스 오크 주술사", kind = "archer", look = "orc", gear = "staff", scale = 1.4, radius = 2.0, color = RGB(150, 190, 220), speed = 12, attackRange = 5, keepAway = 16, shootRange = 30, shootCd = 2.8, projSpeed = 60, bolt = RGB(170, 230, 255), element = "frost" })
+rguard("Tarunbas", 7, 1, 1, { name = "폭군 타룬바스", kind = "melee", look = "werewolf", scale = 2.6, radius = 3, color = RGB(222, 230, 238), speed = 18, attackRange = 9, element = "frost", elemMult = { lightning = 1.5 }, slam = SLAM(9, 1.3) }) -- 원작: 얼음 속성이라 전격에 약하다
+rguard("Kirdui", 5, 1.2, 1.1, { name = "타락한 짐승 키르뒤", kind = "melee", look = "troll", scale = 3.4, radius = 3.8, color = RGB(40, 40, 44), speed = 16, attackRange = 11, regen = 0.012, regenDelay = 3 })
+-- 1층 녹색 탄광
+rmob("GoblinMiner", 8, 0.9, 1.0, { name = "고블린 광부", kind = "hobgoblin", scale = 1.0, radius = 1.6, color = RGB(96, 124, 62), speed = 15, attackRange = 6, slam = SLAM(5, 1.4, 10) })
+rmob("MineralSlime", 8, 1.2, 0.8, { name = "광물 슬라임", kind = "melee", look = "slime", scale = 1.3, radius = 1.8, color = RGB(150, 150, 140), speed = 10, attackRange = 5, physRes = 0.3 })
+rmob("Slime", 9, 0.8, 0.8, { name = "슬라임", kind = "melee", look = "slime", scale = 1.0, radius = 1.5, color = RGB(110, 220, 110), speed = 11, attackRange = 5 })
+rmob("HobgoblinMiner", 7, 1.0, 1.0, { name = "홉고블린 광부", kind = "hobgoblin", scale = 1.5, radius = 2.2, color = RGB(80, 104, 56), attackRange = 7, slam = SLAM(7, 1.6, 8) })
+rmob("CopperGolem", 7, 1.3, 0.9, { name = "코퍼 골렘", kind = "golem", look = "golem", scale = 1.8, radius = 2.6, color = RGB(184, 115, 51), speed = 9, attackRange = 7.5, knockImmune = true, slam = SLAM(8, 1.4) })
+rmob("GoblinBomber", 6, 2.5, 1.0, { name = "고블린 폭탄병", kind = "goblin", scale = 1.3, radius = 1.8, color = RGB(120, 110, 60), speed = 13, attackRange = 5.5, keepAway = 14, throwRange = 26, throwCd = 2.2, projSpeed = 45, throwMult = 1.6 })
+rguard("KingSlime", 6, 1, 1, { name = "킹 슬라임", kind = "melee", look = "slime", scale = 4.0, radius = 5, color = RGB(90, 210, 100), speed = 11, attackRange = 10, slam = SLAM(12, 1.3, 8) })
+-- 1층 강철의 묘
+rmob("Mummy", 9, 1.0, 1.0, { name = "머미", kind = "skeleton", look = "ghoul", scale = 1.05, radius = 1.5, color = RGB(200, 184, 150), speed = 12, attackRange = 5.5 })
+rmob("Buriedan", 8, 1.0, 1.0, { name = "배리드언", kind = "skeleton", look = "skeleton", gear = "axe", scale = 1.3, radius = 1.8, color = RGB(90, 84, 76), attackRange = 6.5 })
+rmob("GuardianEye", 8, 0.7, 1.0, { name = "수호자의 눈", kind = "archer", look = "eye", scale = 1.0, radius = 1.5, color = RGB(230, 200, 120), speed = 8, attackRange = 4, keepAway = 14, shootRange = 32, shootCd = 2.4, projSpeed = 80, bolt = RGB(255, 220, 120) })
+rmob("IronCavalry", 7, 1.2, 1.1, { name = "철기병", kind = "werewolf", look = "steelguard", scale = 1.5, radius = 2.2, color = RGB(120, 124, 132), speed = 17, attackRange = 7, physRes = 0.25, lungeRange = 22, lungeCd = 7, lungeSpeed = 60, lungeTime = 0.3 })
+rmob("IronLizardman", 7, 1.0, 1.0, { name = "아이언 리자드맨", kind = "melee", look = "lizard", scale = 1.3, radius = 1.8, color = RGB(110, 116, 124), speed = 16, attackRange = 6.5, physRes = 0.2 })
+rguard("Ildium", 6, 1, 1, { name = "철인 일디움", kind = "melee", look = "steelguard", scale = 2.6, radius = 3.2, color = RGB(150, 154, 164), speed = 13, attackRange = 10, physRes = 0.35, slam = SLAM(10, 1.4) })
+-- 2층 총포 사막
+rmob("KoboldGunner", 8, 0.8, 1.2, { name = "코볼트 총잡이", kind = "archer", look = "kobold", scale = 1.0, radius = 1.5, color = RGB(150, 110, 80), speed = 15, attackRange = 4, keepAway = 18, shootRange = 40, shootCd = 1.8, projSpeed = 160, bolt = RGB(255, 230, 140) })
+rmob("CannonGolem", 7, 1.4, 1.3, { name = "캐논 골렘", kind = "archer", look = "golem", scale = 2.0, radius = 2.8, color = RGB(90, 88, 84), speed = 7, attackRange = 6, keepAway = 20, shootRange = 46, shootCd = 4, projSpeed = 55, bolt = RGB(60, 56, 52), knockImmune = true })
+rmob("WestSandman", 7, 1.0, 1.1, { name = "웨스트 샌드맨", kind = "archer", look = "sandman", scale = 1.4, radius = 2, color = RGB(200, 170, 120), speed = 13, attackRange = 5, keepAway = 18, shootRange = 38, shootCd = 2.2, projSpeed = 140, bolt = RGB(255, 230, 140) })
+rguard("GunBoss", 6, 1, 1, { name = "총잡이 두목 코볼트", kind = "archer", look = "kobold", scale = 1.8, radius = 2.4, color = RGB(120, 80, 60), speed = 15, attackRange = 6, keepAway = 16, shootRange = 44, shootCd = 1.4, projSpeed = 170, bolt = RGB(255, 210, 100) })
+-- 3층 백색신전
+rmob("WhiteArmorGuard", 6, 1.2, 1.0, { name = "백갑 수호병", kind = "melee", look = "bluegiant", scale = 2.0, radius = 2.6, color = RGB(230, 230, 236), speed = 13, attackRange = 8, knockImmune = true, slam = SLAM(8, 1.4) })
+rmob("GreenArmorScout", 6, 0.9, 1.1, { name = "녹갑 탐사병", kind = "werewolf", look = "bluegiant", scale = 1.7, radius = 2.2, color = RGB(110, 170, 110), speed = 18, attackRange = 7, lungeRange = 24, lungeCd = 6, lungeSpeed = 62, lungeTime = 0.3 })
+rmob("SilverProphet", 6, 0.8, 1.1, { name = "은실의 예언병", kind = "archer", look = "cultist", scale = 1.5, radius = 2, color = RGB(200, 204, 214), speed = 12, attackRange = 5, keepAway = 18, shootRange = 32, shootCd = 2.6, projSpeed = 60, bolt = RGB(220, 224, 255), hitStatus = { fear = 0.6 }, hitNote = "예언" })
+rmob("BlueWhiteJudge", 6, 0.9, 1.2, { name = "청백궁 심판자", kind = "archer", look = "bluegiant", gear = "bow", scale = 1.7, radius = 2.2, color = RGB(170, 200, 250), speed = 13, attackRange = 6, keepAway = 20, shootRange = 40, shootCd = 2.0, projSpeed = 120 })
+rguard("DoomKnight", 5, 1, 1, { name = "종말의 기사", kind = "melee", look = "dullahan", scale = 1.8, radius = 2.2, color = RGB(60, 56, 70), speed = 17, attackRange = 8, slam = SLAM(9, 1.3) })
+rmob("SpiritHorse", 7, 1.0, 1.0, { name = "혼령마", kind = "werewolf", look = "tiger", scale = 1.8, radius = 2.4, color = RGB(170, 190, 220), speed = 22, attackRange = 7, physRes = 0.3, lungeRange = 26, lungeCd = 6, lungeSpeed = 70, lungeTime = 0.3 })
+-- 4층 황금 유적
+rmob("GoldGolem", 5, 0.9, 0.9, { name = "황금 골렘", kind = "golem", look = "golem", scale = 1.9, radius = 2.6, color = RGB(230, 190, 70), speed = 9, attackRange = 7.5, knockImmune = true, slam = SLAM(8, 1.4) })
+rmob("GoldScarab", 6, 0.7, 0.9, { name = "황금 풍뎅이", kind = "wolf", look = "crayfish", scale = 0.9, radius = 1.6, color = RGB(240, 200, 60), speed = 20, attackRange = 8, lungeSpeed = 50, lungeTime = 0.22 })
+rguard("Kalpion", 4, 1, 1, { name = "황금독니 칼피온", kind = "werewolf", look = "imugi", scale = 2.0, radius = 3, color = RGB(230, 190, 70), speed = 17, attackRange = 10, element = "poison", lungeRange = 26, lungeCd = 8, lungeSpeed = 60, lungeTime = 0.35, hitStatus = { poison = { dps = 40, dur = 4 } }, hitNote = "황금 독니" })
+-- 4층 도플갱어 숲
+rmob("DoppelSpawn", 6, 0.7, 0.9, { name = "도플갱어 하위 개체", kind = "melee", look = "shade", scale = 1.0, radius = 1.5, color = RGB(60, 50, 80), speed = 16, attackRange = 6, noManastone = true }) -- 원작: 잡아도 마석을 뱉지 않는다
+rmob("Manticore", 5, 1.6, 1.0, { name = "만티코어", kind = "werewolf", look = "chimera", scale = 2.0, radius = 2.8, color = RGB(190, 140, 80), speed = 18, attackRange = 9, knockImmune = true, lungeRange = 24, lungeCd = 7, lungeSpeed = 60, lungeTime = 0.3, slam = SLAM(8, 1.4) })
+rmob("Bicorn", 5, 1.3, 1.0, { name = "이각수", kind = "werewolf", look = "goat", scale = 1.9, radius = 2.5, color = RGB(60, 56, 64), speed = 20, attackRange = 8, lungeRange = 24, lungeCd = 6, lungeSpeed = 64, lungeTime = 0.3 })
+rmob("Kulbes", 5, 1.3, 1.0, { name = "큘베스", kind = "wolf", look = "hound", scale = 1.7, radius = 2.4, color = RGB(90, 60, 110), speed = 22, attackRange = 9, lungeSpeed = 56, lungeTime = 0.26, lungeStun = 0.8 })
+rmob("DoppelSoldier", 5, 0.8, 1.0, { name = "도플갱어 분신", kind = "melee", look = "shade", gear = "sword", scale = 1.2, radius = 1.7, color = RGB(80, 70, 110), speed = 16, attackRange = 6.5, noManastone = true })
+rmob("DoppelClone", 5, 0.35, 0.7, { name = "도플갱어 분신체", kind = "melee", look = "shade", scale = 1.0, radius = 1.5, color = RGB(30, 24, 40), speed = 17, attackRange = 6, noManastone = true, essenceDrop = 0, exp = 0 })
+rguard("Doppelganger", 5, 1, 1, { name = "도플갱어", kind = "melee", look = "shade", scale = 1.0, radius = 1.6, color = RGB(20, 16, 26), speed = 18, attackRange = 7 }) -- 원작: 꼬마 모습 → 검은 점액질
+-- 5층 불타는 숲 · 빛의 틈새 · 영혼의 요새 · 낙원의 섬
+rguard("Pianil", 4, 1, 1, { name = "화주 피아닐", kind = "melee", look = "ifrit", scale = 2.0, radius = 2.6, color = RGB(255, 120, 40), speed = 14, attackRange = 9, element = "fire", flame = 1.2, aura = { radius = 5, mult = 0.1, element = "fire" }, slam = SLAM(9, 1.3) })
+rmob("RiftLight", 5, 0.8, 1.0, { name = "틈새의 빛 정령", kind = "archer", look = "eye", scale = 1.2, radius = 1.7, color = RGB(236, 232, 255), speed = 12, attackRange = 4, keepAway = 16, shootRange = 30, shootCd = 2.4, projSpeed = 70, bolt = RGB(255, 250, 220), element = "holy" })
+rguard("Herja", 4, 1, 1, { name = "지옥거인 헤르쟈", kind = "melee", look = "troll", scale = 3.4, radius = 3.8, color = RGB(120, 70, 90), speed = 14, attackRange = 12, slam = SLAM(12, 1.3) })
+rdevice("SoulCore", "영혼의 마석", "eye", 6000, RGB(180, 140, 255), 1.6)
+rguard("Hausiel", 4, 1, 1, { name = "영혼지기 하우시엘", kind = "archer", look = "eye", scale = 4.0, radius = 5, color = RGB(170, 120, 255), speed = 0, static = true, attackRange = 0, keepAway = 0, shootRange = 60, shootCd = 2.0, projSpeed = 60, bolt = RGB(200, 160, 255) })
+rmob("Humerite", 5, 0.8, 0.9, { name = "휴머라이트", kind = "melee", look = "cultist", scale = 1.3, radius = 1.8, color = RGB(150, 130, 120), speed = 15, attackRange = 6.5 })
+rmob("Illumanica", 4, 3.0, 1.2, { name = "일루마니카", kind = "melee", look = "dryad", scale = 2.4, radius = 3, color = RGB(140, 30, 50), attackRange = 9, knockImmune = true, slam = SLAM(9, 1.4) }) -- 원작: 4등급 상위 변이종(검붉은 샘)
+rguard("Mortis", 3, 1, 1, { name = "몽상가 모르티스", kind = "archer", look = "angel", scale = 2.2, radius = 2.8, color = RGB(90, 80, 110), speed = 10, attackRange = 8, keepAway = 14, shootRange = 40, shootCd = 2.4, projSpeed = 60, bolt = RGB(200, 160, 255), element = "dark" })
+-- 7층 발란티스의 묘궁
+rmob("BalantisFixer", 7, 0.9, 1.1, { name = "발란티스 해결사", kind = "werewolf", look = "skeleton", gear = "sword", scale = 1.2, radius = 1.7, color = RGB(70, 80, 100), speed = 18, attackRange = 6.5, lungeRange = 20, lungeCd = 6, lungeSpeed = 60, lungeTime = 0.25 })
+rmob("BalantisKnight", 6, 1.2, 1.0, { name = "발란티스 기사", kind = "melee", look = "dullahan", scale = 1.5, radius = 2.1, color = RGB(80, 96, 120), speed = 15, attackRange = 7.5, physRes = 0.2, slam = SLAM(7, 1.3) })
+rmob("IceMass", 6, 1.5, 0.9, { name = "빙괴", kind = "golem", look = "golem", scale = 2.0, radius = 2.8, color = RGB(180, 220, 250), speed = 8, attackRange = 8, element = "frost", knockImmune = true, slam = SLAM(8, 1.3) })
+rmob("FrozenMimic", 6, 1.2, 1.2, { name = "프로즌 미믹", kind = "melee", look = "crayfish", scale = 1.4, radius = 2, color = RGB(150, 190, 220), attackRange = 6.5, aggro = 10 }) -- 미믹: 가까이 가기 전엔 가만히(설계)
+rmob("BalantisMage", 5, 0.8, 1.1, { name = "발란티스 마법사", kind = "archer", look = "cultist", scale = 1.4, radius = 1.9, color = RGB(60, 70, 110), speed = 12, attackRange = 5, keepAway = 18, shootRange = 34, shootCd = 2.6, projSpeed = 60, bolt = RGB(140, 200, 255), element = "frost" })
+rmob("BalantisCourtKnight", 4, 1.2, 1.0, { name = "발란티스 궁정 기사", kind = "melee", look = "dullahan", scale = 1.8, radius = 2.4, color = RGB(110, 130, 170), speed = 15, attackRange = 8.5, physRes = 0.2, knockImmune = true, slam = SLAM(8, 1.4) })
+rmob("BalantisSoldier", 6, 0.6, 0.8, { name = "발란티스 병사", kind = "melee", look = "skeleton", gear = "sword", scale = 1.2, radius = 1.6, color = RGB(40, 44, 60), speed = 16, attackRange = 6, noManastone = true, essenceDrop = 0, exp = 0 })
+rguard("Balantis", 2, 1, 1, { name = "몰락의 별 발란티스", kind = "melee", look = "ghoul", scale = 3.4, radius = 3.6, color = RGB(30, 30, 36), speed = 14, attackRange = 12, onlyElement = "fire", magicRes = 0.2, slam = SLAM(12, 1.3) }) -- 원작: 불 속성 이외에는 공격이 통하지 않는다
+rdevice("BalantisStar", "별", "eye", 9000, RGB(20, 20, 26), 2.4)
+rguard("Gachabon", 2, 1, 1, { name = "가챠본", kind = "melee", look = "skeleton", scale = 3.2, radius = 3.4, color = RGB(200, 190, 170), speed = 15, attackRange = 11, element = "dark", slam = SLAM(12, 1.4) }) -- 원작 6등급 언데드 → 변종 수호자(상위 변이종) 2등급 수치(설계)
+
 -- 마석 상점 판매가(개당, 설계). 몬스터는 돈을 떨구지 않는다 — 돈은 마석·전리품을 상점에 팔아서 번다
 Monsters.MANASTONE_PRICE = 100
 

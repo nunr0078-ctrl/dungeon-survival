@@ -128,6 +128,12 @@ function StatCalc.passives(d)
 			p.huigwang = p.huigwang or fx.huigwang == true -- 회광반조(스닉투라, 원작)
 			p.devour = p.devour or fx.devour == true -- 원죄 포식(길티고스, 원작)
 			p.origin = p.origin or fx.origin == true -- 기원(스톰거쉬, 원작): 바닷물에 닿으면 재생 상승
+			p.unholy = p.unholy or fx.unholy == true -- 부정한 자(캠보르미어, 원작): 정수 최대치 −1, 모든 정수 액티브 1.5배
+			p.chivalry = p.chivalry or fx.chivalry == true -- 기사도(종말의 기사, 원작): 쓰러질 피해를 한 번 버틴다(장비 단계 전엔 장비 파괴 없이)
+			p.soulPact = p.soulPact or fx.soulPact == true -- 영혼의 계약(하우시엘, 원작): 즉시 8레벨, 경험치 습득 불가
+			p.oneEye = p.oneEye or fx.oneEye == true -- 외눈박이(헤르쟈, 원작): 보이지 않는 것을 본다
+			p.refuseRest = p.refuseRest or fx.refuseRest == true -- 영면을 거부하는 자(발란티스, 원작)
+			p.preservative = p.preservative or fx.preservative == true -- 방부제(본 나이트, 원작): 독·출혈·부패 절반
 			p.primalCell = p.primalCell or fx.primalCell == true -- 태초의 세포(심해 거인, 원작): 변신 스킬 소모 절반·효과 1.5배
 		end
 	end

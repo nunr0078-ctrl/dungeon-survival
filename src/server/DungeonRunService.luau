@@ -198,6 +198,7 @@ function DungeonRun.spit(player: Player, ms: number, essChance: number, dropAt: 
 end
 
 ---------------------------------------------------------------- 시작·층·끝
+DungeonRun.floorListeners = {} :: { (Player, number, string?, any) -> () } -- 층에 들어설 때(1~7층 균열 3% 등)
 function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	local run = runs[player]
 	if not run then
@@ -210,6 +211,9 @@ function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	player:SetAttribute("RunFloorName", name)
 	player:SetAttribute("FloorAt", now())
 	Remotes.RunEvent:FireClient(player, { t = "floor", floor = floor, name = name })
+	for _, f in DungeonRun.floorListeners do
+		task.spawn(f, player, floor, region, run)
+	end
 end
 
 function DungeonRun.start(player: Player)

@@ -41,8 +41,17 @@ local function statLine(essenceId: string): string
 end
 EssenceService.statLine = statLine
 
-local function slotsOpen(d): number
-	return math.max(d.essenceSlotMax or 1, Progression.essenceSlots(d.level))
+local function slotsOpen(d, adding): number
+	local n = math.max(d.essenceSlotMax or 1, Progression.essenceSlots(d.level))
+	-- [부정한 자](캠보르미어 정수, 원작): 정수 최대치가 −1로 줄어든다
+	local function unholy(e)
+		return e and e.passive and e.passive.fx and e.passive.fx.unholy
+	end
+	local has = unholy(adding)
+	for _, ess in d.essences do
+		has = has or unholy(Essences.list[ess.id])
+	end
+	return if has then math.max(1, n - 1) else n
 end
 
 ---------------------------------------------------------------- 드롭·구슬
@@ -168,8 +177,8 @@ function EssenceService.absorb(player: Player, uid: any)
 		return
 	end
 	local e = Essences.list[item.id]
-	if #d.essences >= slotsOpen(d) then
-		notify(player, string.format("정수 칸이 없다 (%d/%d)", #d.essences, slotsOpen(d)), "warn")
+	if #d.essences >= slotsOpen(d, e) then
+		notify(player, string.format("정수 칸이 없다 (%d/%d)", #d.essences, slotsOpen(d, e)), "warn")
 		return
 	end
 	for _, ess in d.essences do
@@ -182,6 +191,13 @@ function EssenceService.absorb(player: Player, uid: any)
 	PlayerData.update(player, function(data)
 		table.remove(data.essenceInv, idx)
 		table.insert(data.essences, { id = item.id, color = item.color, at = os.time() })
+		-- [영혼의 계약](하우시엘 정수, 원작): 즉시 8레벨로 → 우리 Lv 40(설계: 원작 8레벨 ≈ 최대 50의 40), 그 뒤 경험치 불가
+		local fx = e.passive and e.passive.fx
+		if fx and fx.soulPact and data.level < Progression.SOUL_PACT_LEVEL then
+			data.level = math.min(Progression.SOUL_PACT_LEVEL, Progression.maxLevel(data.rebirth or 0))
+			data.exp = 0
+			data.essenceSlotMax = math.max(data.essenceSlotMax or 1, Progression.essenceSlots(data.level))
+		end
 		-- 액티브를 빈 스킬 칸에 자동으로 끼움
 		for _, aid in actives do
 			local has = false

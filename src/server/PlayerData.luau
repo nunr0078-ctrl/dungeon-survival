@@ -260,6 +260,10 @@ PlayerData.onLevelUp = nil :: ((Player, number, number) -> ())? -- (player, 이�
 -- 경험치 추가 + 레벨업 처리 (회귀 단계별 최대 레벨에서 멈춤). 회귀 1 보너스: 경험치 +5%
 function PlayerData.addExp(player: Player, amount: number)
 	local before, after = 0, 0
+	local pd = PlayerData.get(player)
+	if pd and StatCalc.passives(pd).soulPact then -- [영혼의 계약](하우시엘 정수, 원작): 더 이상 경험치 습득이 불가능하다
+		return
+	end
 	PlayerData.update(player, function(d)
 		if (d.rebirth or 0) >= 1 then
 			amount = math.floor(amount * (1 + Progression.REBIRTH_BONUS[1].exp) + 0.5)

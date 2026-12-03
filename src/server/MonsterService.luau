@@ -379,6 +379,21 @@ local function buildModel(def, cf: CFrame)
 		piece("EyeL", Vector3.new(0.12, 0.12, 0.08), CFrame.new(-0.15, -0.2, -1.5), Color3.fromRGB(10, 10, 10))
 		piece("EyeR", Vector3.new(0.12, 0.12, 0.08), CFrame.new(0.15, -0.2, -1.5), Color3.fromRGB(10, 10, 10))
 		piece("Tail", Vector3.new(0.1, 0.1, 1.6), CFrame.new(0, -0.5, 1.6), c)
+	elseif def.look == "slime" then
+		-- 슬라임(1층 균열 녹색 탄광, 원작: 초록색 점액질 형태 · 킹 슬라임 「뀨이이잇」): 반투명 덩어리 + 눈 둘(모습은 설계)
+		piece("Body", Vector3.new(2.6, 2.0, 2.6), CFrame.new(0, -0.6, 0), c, { Shape = Enum.PartType.Ball, Material = Enum.Material.Glass, Transparency = 0.25 })
+		piece("Core", Vector3.new(1.0, 1.0, 1.0), CFrame.new(0, -0.5, 0.1), dark, ball)
+		piece("EyeL", Vector3.new(0.3, 0.3, 0.2), CFrame.new(-0.45, -0.1, -1.15), Color3.fromRGB(20, 20, 20), ball)
+		piece("EyeR", Vector3.new(0.3, 0.3, 0.2), CFrame.new(0.45, -0.1, -1.15), Color3.fromRGB(20, 20, 20), ball)
+		if def.boss then
+			piece("Crown", Vector3.new(1.2, 0.5, 1.2), CFrame.new(0, 0.55, 0), Color3.fromRGB(230, 200, 80), { Material = Enum.Material.Metal })
+		end
+	elseif def.look == "eye" then
+		-- 떠 있는 눈(1층 균열 수호자의 눈 · 5층 영혼지기 하우시엘 「눈깔 형태의 거대한 마석」, 원작): 공 + 홍채 + 둘레 고리(모습은 설계)
+		piece("Body", Vector3.new(2.4, 2.4, 2.4), CFrame.new(0, 0.8, 0), c, { Shape = Enum.PartType.Ball, Material = Enum.Material.Glass, Transparency = 0.1 })
+		piece("Iris", Vector3.new(1.1, 1.1, 0.4), CFrame.new(0, 0.8, -1.05), dark, { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
+		piece("Pupil", Vector3.new(0.5, 0.5, 0.2), CFrame.new(0, 0.8, -1.25), Color3.fromRGB(10, 10, 14), ball)
+		piece("Ring", Vector3.new(0.15, 3.4, 3.4), CFrame.new(0, 0.8, 0) * CFrame.Angles(0, 0, math.pi / 2), c, { Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 0.5 })
 	elseif def.look == "imugi" then
 		-- 벨라리오스(원작): 동양계의 용, 이무기를 떠올리게 하는 모습. 굽이치는 긴 몸 + 뿔·수염 머리 + 짧은 네 발(모습은 설계)
 		local scale = { Material = Enum.Material.SmoothPlastic }

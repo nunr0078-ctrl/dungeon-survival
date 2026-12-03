@@ -79,3 +79,10 @@ Floor8Service.onNinth = Floor9Service.enter
 Floor9Hidden.start() -- 9층 히든 필드: 정령의 문 → 이터널 홀(네 지대·원시 정령) → [토성체] → 원시 정령의 땅(12-03 형태만)
 Floor10Service.start() -- 10층 심연: 함정 다리 → 계층군주 녹타르 → 심연의 문 → 무리마다 「심연의 방」 → 클리어(12-03 형태만)
 Floor9Service.onTenth = Floor10Service.enter
+local RiftGuardians = require(script.Parent.RiftGuardians)
+local RiftOpen = require(script.Parent.RiftOpen)
+RiftGuardians.start() -- 1~7층 균열 수호자 패턴·장식·특수 규칙(12-03 밤 형태만)
+RiftOpen.init({ -- 1~7층 균열: 판마다 층에 처음 들어설 때 3%, 클리어 포탈은 다음 층/열린 자리
+	Floor1 = Floor1Service, Floor2 = Floor2Service, Floor3 = Floor3Service, Floor4 = Floor4Service,
+	Floor5 = Floor5Service, Floor6 = Floor6Service, Floor7 = Floor7Service, Floor8 = Floor8Service,
+})

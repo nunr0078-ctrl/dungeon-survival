@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Rifts = require(ReplicatedStorage.Shared.Config.Rifts)
+local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -100,6 +101,10 @@ local function noteTo(list: { Player }, text: string)
 end
 
 local function setHp(rec, hp: number)
+	if rec.hum.MaxHealth ~= rec.def.hp then -- 수치를 바꾼 몬스터(신전 강화·혼령마·봉인 해제 분신체): 최대 체력도 맞춘다
+		rec.hum.MaxHealth = rec.def.hp
+		rec.model:SetAttribute("MaxHp", rec.def.hp)
+	end
 	rec.hp = math.clamp(hp, 1, rec.def.hp)
 	rec.hum.Health = rec.hp
 	rec.fill.Size = UDim2.fromScale(math.clamp(rec.hp / rec.def.hp, 0, 1), 1)
@@ -342,7 +347,7 @@ end
 
 local function tagRift(inst, rec)
 	if rec then
-		rec.lootMult = Rifts.LOOT -- 균열: 정수 드랍률이 기하급수적으로 오른다(원작) → ×3(설계)
+		rec.lootMult = inst.def.loot or Rifts.LOOT -- 균열: 정수 드랍률이 기하급수적으로 오른다(원작) → ×3(설계). 황금 유적은 마석 ×5
 		rec.rift = inst
 	end
 	return rec
@@ -400,6 +405,17 @@ end
 
 local startGuardian -- 아래
 
+-- 방 하나를 다 잡았을 때(문 열기 전): 백색신전 「신전의 저주」 등 특수 규칙이 쓴다
+RiftService.roomListeners = {} :: { (any, any) -> () }
+-- 방에서 나온 몬스터마다(백색신전: 앞 방을 깬 만큼 강해진다)
+RiftService.spawnListeners = {} :: { (any, any) -> () }
+
+local function onSpawned(inst, rec)
+	for _, f in RiftService.spawnListeners do
+		pcall(f, inst, rec)
+	end
+end
+
 local function spawnRoom(inst, room)
 	room.spawned = true
 	local ch = room.chapter
@@ -408,6 +424,24 @@ local function spawnRoom(inst, room)
 		return
 	end
 	local rng = Random.new()
+	room.waveLeft = room.waveLeft or (ch.waves or 1)
+	local function roomDone()
+		room.waveLeft -= 1
+		if room.waveLeft > 0 and inst.alive then -- 웨이브(빙하굴 토템·핏빛성채 도개교, 원작: 버텨야 한다)
+			local who = playersIn(inst, room)
+			noteTo(who, string.format("웨이브 %d/%d", (ch.waves or 1) - room.waveLeft + 1, ch.waves or 1))
+			task.delay(2, function()
+				if inst.alive then
+					spawnRoom(inst, room)
+				end
+			end)
+			return
+		end
+		for _, f in RiftService.roomListeners do
+			pcall(f, inst, room)
+		end
+		openGate(inst, room)
+	end
 	for _, comp in ch.packs or {} do
 		local ids = rollPack(rng, comp)
 		local entries = {}
@@ -419,15 +453,23 @@ local function spawnRoom(inst, room)
 				break
 			end
 		end
-		local group = MonsterService.spawnMixed(entries, function()
-			openGate(inst, room)
-		end, { noNav = true, eliteChance = 0.5 }) -- 일반 필드에서 나오지 않는 정예(원작) → 무리 절반에 정예 하나(설계)
+		local lastWave = room.waveLeft <= 1
+		-- 중간 보스(핏빛성채 시체골렘·녹색 탄광 고블린 폭탄병) · 마지막 웨이브 보스(빙하굴 카툼바·낙원의 섬 일루마니카): 무리와 함께, 정예 없음
+		local extra = (ch.midboss and room.waveLeft == (ch.waves or 1) and ch.midboss) or (lastWave and ch.waveBoss)
+		if extra then
+			table.insert(entries, { id = extra, pos = room.c + Vector3.new(0, 2, room.l / 4) })
+		end
+		local group = MonsterService.spawnMixed(entries, roomDone, { noNav = true, eliteChance = if ch.noElite or extra then 0 else 0.5 }) -- 일반 필드에서 나오지 않는 정예(원작) → 무리 절반에 정예 하나(설계)
 		for _, m in group.members do
 			tagRift(inst, m)
+			onSpawned(inst, m)
+			if extra and Monsters.list[extra] and m.def.name == Monsters.list[extra].name then
+				noteTo(playersIn(inst, room), m.def.name)
+			end
 		end
 		room.group = group
 		if #group.members == 0 then
-			openGate(inst, room)
+			roomDone()
 		end
 	end
 	-- 희귀종(니바로크): 가끔 한 마리 섞인다(설계)
@@ -965,10 +1007,16 @@ end
 startGuardian = function(inst, room)
 	local ch = room.chapter
 	local back = room.c + Vector3.new(0, 2, room.l / 4)
-	local rec = MonsterService.spawn(ch.boss, back, false)
+	-- 변종 수호자(원작: 아주 드문 확률로 기존 수호자가 아닌 다른 몬스터 — 핏빛성채 캠보르미어·빙하굴 키르뒤·발란티스 묘궁 가챠본)
+	local bossId = ch.boss
+	if ch.variant and (inst.forceVariant or math.random() < ch.variant.chance) then
+		bossId = ch.variant.id
+	end
+	local rec = MonsterService.spawn(bossId, back, false)
 	if not rec then
 		return
 	end
+	onSpawned(inst, rec)
 	tagRift(inst, rec)
 	rec.lootMult = nil -- 수호자 정수는 원작대로 33%(균열 배수 없음)
 	rec.home = back
@@ -995,7 +1043,10 @@ startGuardian = function(inst, room)
 	for _, p in who do
 		Remotes.CombatEvent:FireClient(p, { t = "shake", power = 0.35, dur = 1.2 })
 	end
-	local script = GUARD[ch.boss]
+	if bossId ~= ch.boss then
+		noteTo(who, "변종 균열")
+	end
+	local script = GUARD[bossId]
 	if script then
 		task.spawn(function()
 			local ok, err = pcall(script, inst, room, rec)
@@ -1031,8 +1082,11 @@ local function onCleared(inst)
 	inst.clearedAt = os.clock()
 	local room = inst.rooms[#inst.rooms]
 	local f = inst.def.floor
-	exitStele(inst, room, -1, string.format("%d층 · %s", f + 1, Dungeon.FLOOR_NAME[f + 1] or ""), "NEXT")
-	exitStele(inst, room, 1, string.format("%d층 · %s", f, Dungeon.FLOOR_NAME[f] or ""), "BACK")
+	-- 지역이 있는 층(2층·7층)은 지역 이름으로: 1층 균열은 마석을 바치는 2층 지역(nextDir), 돌아가기는 균열이 열렸던 지역
+	local nextRegion = if f == 1 then inst.def.nextDir else nil
+	local backRegion = inst.ret and inst.ret.region
+	exitStele(inst, room, -1, string.format("%d층 · %s", f + 1, Dungeon.floorName(f + 1, nextRegion)), "NEXT")
+	exitStele(inst, room, 1, string.format("%d층 · %s", f, Dungeon.floorName(f, backRegion)), "BACK")
 	local who = playersIn(inst)
 	noteTo(who, "균열 클리어")
 	for _, p in who do
@@ -1167,6 +1221,11 @@ function RiftService.enter(player: Player, inst): boolean
 		player:SetAttribute("RunFloorName", "균열 · " .. inst.def.name)
 	end
 	Remotes.CombatEvent:FireClient(player, { t = "note", text = inst.def.name })
+	if inst.def.fieldNote then
+		task.delay(1.5, function()
+			Remotes.CombatEvent:FireClient(player, { t = "note", text = inst.def.fieldNote })
+		end)
+	end
 	pcall(CombatService.refreshStats, player, false)
 	return true
 end
@@ -1203,6 +1262,9 @@ table.insert(CombatService.statOverrides, function(player: Player, s)
 			local r = (totals["res_" .. el] or 0) + (totals.resAll or 0) + add
 			s.elemRes[el] = if r >= 0 then math.min(0.8, r / (r + 100)) else math.max(-0.5, r / 100)
 		end
+	end
+	if def and def.moveMult then -- 빙하굴 [저체온증](원작: 민첩 수치 대폭 하락) → 이동 속도 −15%(설계)
+		s.moveSpeed *= def.moveMult
 	end
 end)
 
@@ -1256,7 +1318,11 @@ local function tick(dt: number)
 				local r = rootOf(p)
 				local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 				if r and hum and where[p] == inst and flat(r.Position, hz.pos) <= hz.r and r.Position.Y - hz.pos.Y < 6 then
-					CombatService.damagePlayer(p, hum.MaxHealth * 0.06 * dt / 0.5, nil, { trap = true, magic = true, element = "fire" })
+					if hz.spike then -- 강철의 묘 함정 발판(설계): 물리
+						CombatService.damagePlayer(p, hum.MaxHealth * 0.08 * dt / 0.5, nil, { trap = true })
+					else
+						CombatService.damagePlayer(p, hum.MaxHealth * 0.06 * dt / 0.5, nil, { trap = true, magic = true, element = "fire" })
+					end
 				end
 			end
 		end
@@ -1276,6 +1342,24 @@ local function tick(dt: number)
 		end
 	end
 end
+
+-- 1~7층 균열 수호자·장식(RiftGuardians)이 이 틀에 붙는다
+RiftService.GUARD = GUARD
+RiftService.DECO = DECO
+RiftService.util = {
+	playersIn = playersIn, noteTo = noteTo, setHp = setHp, hitCircle = hitCircle, fxAll = fxAll,
+	tagRift = function(inst, rec)
+		local r = tagRift(inst, rec)
+		if r then
+			onSpawned(inst, r)
+		end
+		return r
+	end,
+	rootOf = rootOf, flat = flat, glow = glow, part = part, prompt = prompt, segDist = segDist,
+	where = function(p: Player)
+		return where[p]
+	end,
+}
 
 function RiftService.start()
 	table.insert(MonsterService.killListeners, onKill)

@@ -332,10 +332,15 @@ local function handle(player: Player, message: string)
 		if not Floor8Service.enter(player) then
 			say(player, "8층 없음", "warn")
 		end
-	elseif cmd == "rift" then -- /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD]  새 균열을 열고 들어가기
-		local key = if rest ~= "" then string.upper(rest) else nil
+	elseif cmd == "rift" then -- /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD]  새 균열을 열고 들어가기 · 1~7층 균열은 /rift BLOODCASTLE [v](변종 수호자)
+		local word, flag = string.match(rest, "^(%S*)%s*(%S*)")
+		local key = if word and word ~= "" then string.upper(word) else nil
 		local def = key and Rifts.list[key]
-		if def and def.floor == 9 then
+		if def and def.floor <= 7 then
+			local RiftOpen = require(script.Parent.RiftOpen)
+			local inst = RiftOpen.devOpen(player, key, flag == "v")
+			say(player, if inst then ("균열 · " .. def.name .. (if flag == "v" then " (변종)" else "")) else "못 열었다")
+		elseif def and def.floor == 9 then
 			Floor9Service.enter(player)
 			Floor9Service.openRift(key)
 			Floor9Service.enterRift(player)
@@ -395,6 +400,27 @@ local function handle(player: Player, message: string)
 	elseif cmd == "riftboss" then -- 지금 균열의 수호자 방 앞으로(앞 방은 연 셈)
 		if not RiftService.toBoss(player) then
 			say(player, "균열 안이 아님", "warn")
+		end
+	elseif cmd == "riftchance" then -- /riftchance 1  1~7층 균열이 열릴 확률(테스트용, 서버 껐다 켜면 3%로)
+		Rifts.CHANCE = tonumber(rest) or Rifts.CHANCE
+		say(player, string.format("균열 확률 %d%%", math.floor(Rifts.CHANCE * 100 + 0.5)))
+	elseif cmd == "hurtguard" then -- /hurtguard 비율  지금 균열 수호자(없으면 별 같은 장치)만 깎기 — 페이즈 확인용
+		local inst = RiftService.instanceOf(player)
+		local rec = inst and inst.guardian
+		if rec and (rec.dead or rec.immune) then
+			for _, d in inst.devices or {} do
+				if not d.dead then
+					rec = d
+					break
+				end
+			end
+		end
+		if rec and not rec.dead then
+			MonsterService.damage(rec, rec.def.hp * (tonumber(rest) or 0.3), player, false)
+			say(player, string.format("%s 체력 %d/%d", rec.def.name, math.max(0, math.floor(rec.hp)), rec.def.hp))
+			print(string.format("[hurtguard] %s %d/%d", rec.def.name, math.max(0, math.floor(rec.hp)), rec.def.hp))
+		else
+			say(player, "수호자 없음", "warn")
 		end
 	elseif cmd == "f7info" then
 		local info = Floor7Service.debugInfo(player)

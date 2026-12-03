@@ -2776,5 +2776,515 @@ return function(api)
 			end
 		end)
 	end
+		---------------------------------------------------------------- 1~7층 균열 정수 (12-03 밤) — 원작 이름은 원작, 효과·수치 설계
+	local RC = {
+		dark = Color3.fromRGB(120, 60, 110), blood = Color3.fromRGB(180, 30, 50), ice = Color3.fromRGB(160, 220, 255),
+		green = Color3.fromRGB(110, 220, 110), steel = Color3.fromRGB(200, 204, 214), gold = Color3.fromRGB(255, 214, 90),
+		ember = Color3.fromRGB(255, 120, 40), pale = Color3.fromRGB(200, 210, 235), purple = Color3.fromRGB(170, 120, 255),
+		bone = Color3.fromRGB(220, 210, 190), gray = Color3.fromRGB(170, 170, 176), white = Color3.fromRGB(235, 238, 245),
+		sand = Color3.fromRGB(255, 220, 130), holy = Color3.fromRGB(255, 246, 210),
+	}
+	local function front(ctx, d: number): Vector3
+		return ctx.root.Position + ctx.aim * d
+	end
+	local function aimed(ctx, d: number): Vector3
+		if ctx.point and (ctx.point - ctx.root.Position).Magnitude < d * 1.6 then
+			return ctx.point
+		end
+		return front(ctx, d)
+	end
+	local function target(ctx, r: number)
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 4, r)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+		end
+		return rec
+	end
+	local function maxHp(ctx): number
+		local _, hum = api.getChar(ctx.player)
+		return if hum then hum.MaxHealth else ctx.stats.maxHp
+	end
+	local function healPct(ctx, pct: number)
+		api.healOverTime(ctx, maxHp(ctx) * pct, 1)
+	end
+	local function eCircle(ctx, center: Vector3, r: number, mult: number, color: Color3, element: string?, onHit: ((any) -> ())?)
+		burst(center - Vector3.new(0, 2, 0), r, color, 0.45)
+		local n = 0
+		for _, rec in api.inRadius(center, r) do
+			n += 1
+			api.hit(ctx, rec, mult, if element then { element = element } else nil)
+			if onHit and not rec.dead then
+				onHit(rec)
+			end
+		end
+		return n
+	end
+	local function eCone(ctx, range: number, half: number, mult: number, color: Color3, element: string?, onHit: ((any) -> ())?)
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = ctx.aim, big = true, color = color, range = range })
+		local n = 0
+		for _, rec in api.inCone(ctx.root.Position, ctx.aim, range, half) do
+			n += 1
+			api.hit(ctx, rec, mult, if element then { element = element } else nil)
+			if onHit and not rec.dead then
+				onHit(rec)
+			end
+		end
+		return n
+	end
+	local function shot(ctx, mult: number, o)
+		api.launch(ctx.root.Position + Vector3.new(0, 1, 0), o.dir or ctx.aim, {
+			speed = o.speed or 100, range = o.range or 36, radius = o.radius or 1.2,
+			size = o.size or Vector3.new(0.6, 0.6, 1.8), shape = Enum.PartType.Block, color = o.color, pierce = o.pierce,
+			onHit = function(rec)
+				api.hit(ctx, rec, mult, if o.element then { element = o.element } else nil)
+				if o.onHit and not rec.dead then
+					o.onHit(rec)
+				end
+			end,
+		})
+	end
+	local function leap(ctx, rec, mult: number, color: Color3, onHit: ((any) -> ())?)
+		local to = rec.root.Position - ctx.root.Position
+		local dir = api.flat(to)
+		local dist = math.max(0, Vector3.new(to.X, 0, to.Z).Magnitude - rec.def.radius - 1.5)
+		api.dash(ctx, dir, dist, 0.2, nil)
+		task.delay(0.2, function()
+			if not rec.dead then
+				api.fx({ t = "slash", pos = rec.root.Position, dir = dir, big = true, color = color, range = 4 })
+				api.hit(ctx, rec, mult)
+				if onHit and not rec.dead then
+					onHit(rec)
+				end
+			end
+		end)
+	end
+	-- 나를 따라다니는 오오라 / 한자리 장판: interval 초마다 onTick(rec)
+	local function aura(ctx, r: number, duration: number, interval: number, color: Color3, follow: boolean, onTick: (any) -> ())
+		local fixed = ctx.root.Position
+		api.fx({ t = "zone", pos = fixed - Vector3.new(0, 2.5, 0), r = r, color = color, hold = if follow then 0.6 else duration, dur = 0.3 })
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < duration and ctx.player.Parent do
+				local c = fixed
+				if follow then
+					local _, _, root = api.getChar(ctx.player)
+					if not root then
+						return
+					end
+					c = root.Position
+				end
+				for _, rec in api.inRadius(c, r) do
+					onTick(rec)
+				end
+				task.wait(interval)
+			end
+		end)
+	end
+	local function knock(ctx, rec, dist: number)
+		if not rec.def.knockImmune then
+			api.knockback(rec, api.flat(rec.root.Position - ctx.root.Position), dist, 0.3)
+		end
+	end
+	local function fearAround(ctx, r: number, dur: number, color: Color3)
+		burst(ctx.root.Position, r, color, 0.5)
+		for _, rec in api.inRadius(ctx.root.Position, r) do
+			api.applyFear(rec, dur, ctx.root.Position)
+		end
+	end
+	local function lineHit(ctx, len: number, width: number, mult: number, color: Color3, element: string?)
+		local a = ctx.root.Position
+		local b = a + ctx.aim * len
+		api.fx({ t = "beam", a = a, b = b, w = width, h = width, color = color, hold = 0.1, dur = 0.3 })
+		local seen = {}
+		for d = 2, len, 2 do
+			for _, rec in api.inRadius(a + ctx.aim * d, width) do
+				if not seen[rec] then
+					seen[rec] = true
+					api.hit(ctx, rec, mult, if element then { element = element } else nil)
+				end
+			end
+		end
+	end
+
+	-- 수호자
+	S.E_Blatter_1 = function(ctx) -- 원한
+		aura(ctx, 12, 10, 0.5, RC.dark, true, function(rec)
+			api.hit(ctx, rec, 0.25, { element = "dark" })
+			if not rec.dead then
+				api.applySlow(rec, 0.8, 0.6)
+			end
+		end)
+	end
+	S.E_Blatter_2 = function(ctx) -- 저주의 돌격
+		charge(ctx, 14, 0.25, 2.6, 10, RC.dark)
+	end
+	S.E_Camborimer_1 = function(ctx) -- 흡혈
+		local rec = target(ctx, 14)
+		if not rec then
+			return false
+		end
+		burst(rec.root.Position, 3, RC.blood, 0.4)
+		api.hit(ctx, rec, 3.0, { element = "dark" })
+		healPct(ctx, 0.08)
+	end
+	S.E_Camborimer_2 = function(ctx) -- 박쥐 떼
+		api.stealth(ctx.player, 5, true)
+		api.speedBuff(ctx.player, 0.3, 5)
+		burst(ctx.root.Position, 4, RC.blood, 0.4)
+	end
+	S.E_Camborimer_3 = function(ctx) -- 피의 파동
+		local n = eCircle(ctx, ctx.root.Position, 10, 2.2, RC.blood, "dark")
+		if n > 0 then
+			healPct(ctx, 0.03 * n)
+		end
+	end
+	S.E_Kirdui_1 = function(ctx) -- 휘두르기(원작: 오우거)
+		eCone(ctx, 10, 75, 3.0, RC.gray, nil, function(rec)
+			knock(ctx, rec, 10)
+		end)
+	end
+	S.E_Kirdui_2 = function(ctx) -- 검은 포효
+		fearAround(ctx, 9, 2, RC.dark)
+	end
+	S.E_KingSlime_1 = function(ctx) -- 내려앉기
+		eCircle(ctx, ctx.root.Position, 8, 2.2, RC.green, nil, function(rec)
+			api.applyStun(rec, 0.8)
+		end)
+	end
+	S.E_KingSlime_2 = function(ctx) -- 분열
+		shadowAllies(ctx, 2, 8, 0.5, RC.green)
+	end
+	S.E_Ildium_1 = function(ctx) -- 강철화
+		api.addDr(ctx.player, "IronSkin", 0.5, 6)
+		burst(ctx.root.Position, 4, RC.steel, 0.5)
+	end
+	S.E_Ildium_2 = function(ctx) -- 회전 베기
+		eCircle(ctx, ctx.root.Position, 7, 2.4, RC.steel, nil)
+	end
+	S.E_GunBoss_1 = function(ctx) -- 난사
+		for k = -2, 2 do
+			shot(ctx, 0.9, { dir = CFrame.Angles(0, math.rad(k * 10), 0) * ctx.aim, speed = 150, range = 34, color = RC.sand })
+		end
+	end
+	S.E_GunBoss_2 = function(ctx) -- 저격
+		shot(ctx, 4.0, { speed = 180, range = 60, pierce = true, size = Vector3.new(0.4, 0.4, 3), color = RC.sand })
+	end
+	S.E_DoomKnight_1 = function(ctx) -- 종복(원작): 혼령마
+		shadowAllies(ctx, 1, 15, 1.2, RC.pale)
+	end
+	S.E_DoomKnight_2 = function(ctx) -- 기사의 돌격
+		charge(ctx, 16, 0.3, 2.8, 12, RC.pale)
+	end
+	S.E_Kalpion_1 = function(ctx) -- 황금 독니
+		local rec = target(ctx, 14)
+		if not rec then
+			return false
+		end
+		leap(ctx, rec, 3.2, RC.gold, function(r)
+			api.applyPoison(r, ctx.player, ctx.stats.atk * 0.25, 5)
+		end)
+	end
+	S.E_Kalpion_2 = function(ctx) -- 황금 비
+		local c = aimed(ctx, 12)
+		for _ = 1, 6 do
+			local at = c + Vector3.new(math.random(-8, 8), 0, math.random(-8, 8))
+			api.fx({ t = "zone", pos = at - Vector3.new(0, 2.5, 0), r = 3, color = RC.gold, hold = 0.7, dur = 0.2 })
+			task.delay(0.7, function()
+				eCircle(ctx, at, 3, 1.6, RC.gold, nil)
+			end)
+		end
+	end
+	S.E_Doppel_1 = function(ctx) -- 바꿔치기
+		shadowAllies(ctx, 1, 8, 0.7, RC.purple)
+		api.dash(ctx, -api.flat(ctx.aim), 10, 0.2, nil)
+	end
+	S.E_Doppel_2 = function(ctx) -- 결정화
+		api.addDr(ctx.player, "Crystal", 0.9, 3)
+		burst(ctx.root.Position, 4, Color3.fromRGB(220, 220, 240), 0.6)
+	end
+	S.E_Pianil_1 = function(ctx) -- 재의 낙인
+		local rec = target(ctx, 16)
+		if not rec then
+			return false
+		end
+		rec.vuln = { untilT = os.clock() + 8, v = 0.15 }
+		api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.2, 8)
+		burst(rec.root.Position, 2.5, Color3.fromRGB(160, 150, 140), 0.5)
+	end
+	S.E_Pianil_2 = function(ctx) -- 잿불의 종
+		shadowAllies(ctx, 2, 12, 0.8, RC.ember)
+	end
+	S.E_Herja_1 = function(ctx) -- 파동 연결
+		local rec = target(ctx, 14)
+		if not rec then
+			return false
+		end
+		api.hit(ctx, rec, 3.2)
+		for _, other in api.inRadius(rec.root.Position, 12) do
+			if other ~= rec and not other.dead then
+				api.fx({ t = "beam", a = rec.root.Position, b = other.root.Position, w = 0.4, h = 0.4, color = RC.purple, hold = 0.1, dur = 0.3 })
+				api.hit(ctx, other, 3.2)
+				break
+			end
+		end
+	end
+	S.E_Herja_2 = function(ctx) -- 외눈의 시선
+		lineHit(ctx, 28, 3, 2.8, RC.purple, nil)
+	end
+	S.E_Hausiel_1 = function(ctx) -- 방어체계
+		task.spawn(function()
+			for _ = 1, 10 do
+				local _, _, root = api.getChar(ctx.player)
+				if not root then
+					return
+				end
+				local list = api.inRadius(root.Position, 18)
+				if #list > 0 then
+					local rec = list[math.random(#list)]
+					api.fx({ t = "beam", a = rec.root.Position + Vector3.new(0, 24, 0), b = rec.root.Position, w = 0.6, h = 0.6, color = RC.purple, hold = 0.05, dur = 0.25 })
+					api.hit(ctx, rec, 1.0)
+				end
+				task.wait(1)
+			end
+		end)
+	end
+	S.E_Mortis_1 = function(ctx) -- 꿈의 왕국
+		aura(ctx, 14, 12, 0.5, RC.purple, false, function(rec)
+			api.hit(ctx, rec, 0.3, { element = "dark" })
+			if not rec.dead then
+				api.applySlow(rec, 0.6, 0.6)
+			end
+		end)
+	end
+	S.E_Balantis_1 = function(ctx) -- 일식
+		eCircle(ctx, ctx.root.Position, 16, 3.0, Color3.fromRGB(40, 20, 40), "dark", function(rec)
+			api.applyFear(rec, 2, ctx.root.Position)
+		end)
+	end
+	S.E_Balantis_2 = function(ctx) -- 부정 물질
+		aura(ctx, 14, 6, 0.5, Color3.fromRGB(60, 20, 60), false, function(rec)
+			api.hit(ctx, rec, 0.7, { element = "fire" })
+		end)
+	end
+	S.E_Balantis_3 = function(ctx) -- 쇄국
+		aura(ctx, 12, 10, 0.5, Color3.fromRGB(80, 60, 90), true, function(rec)
+			api.applySlow(rec, 0.5, 0.6)
+			rec.vuln = { untilT = os.clock() + 0.6, v = 0.15 }
+		end)
+	end
+	S.E_Balantis_4 = function(ctx) -- 미래 확정
+		api.buffAtk(ctx.player, 0.4, 8)
+		api.addDr(ctx.player, "FutureFixed", 0.3, 8)
+		burst(ctx.root.Position, 5, Color3.fromRGB(60, 40, 70), 0.6)
+	end
+	S.E_Gachabon_1 = function(ctx) -- 뼈 폭풍
+		eCircle(ctx, ctx.root.Position, 9, 2.6, RC.bone, nil)
+	end
+	S.E_Gachabon_2 = function(ctx) -- 해골 부르기
+		shadowAllies(ctx, 2, 10, 0.7, RC.bone)
+	end
+
+	-- 잡몹
+	S.E_BoneKnight_1 = function(ctx) -- 생기 흡수(원작)
+		local n = eCone(ctx, 6, 50, 2.0, RC.white, nil)
+		if n > 0 then
+			healPct(ctx, 0.03 * n)
+		end
+	end
+	S.E_CorpseGolem_1 = function(ctx) -- 살점폭발(원작)
+		eCircle(ctx, ctx.root.Position, 7, 1.8, RC.blood, nil, function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.2, 4)
+		end)
+	end
+	S.E_IceOrcShaman_1 = function(ctx) -- 강철빙벽(원작)
+		api.addDr(ctx.player, "IceWall", 0.4, 6)
+		burst(ctx.root.Position, 4, RC.ice, 0.5)
+	end
+	S.E_Yeti_1 = function(ctx) -- 오한
+		eCone(ctx, 6, 50, 2.0, RC.ice, "frost", function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	S.E_Katumba_1 = function(ctx) -- 설원의 포효
+		eCircle(ctx, ctx.root.Position, 9, 1.6, RC.ice, "frost", function(rec)
+			api.applyRoot(rec, 1)
+		end)
+	end
+	S.E_GoblinBomber_1 = function(ctx) -- 폭탄 던지기
+		local c = aimed(ctx, 10)
+		api.fx({ t = "zone", pos = c - Vector3.new(0, 2.5, 0), r = 6, color = RC.ember, hold = 0.5, dur = 0.2 })
+		task.delay(0.5, function()
+			eCircle(ctx, c, 6, 2.2, RC.ember, "fire")
+		end)
+	end
+	S.E_KoboldGunner_1 = function(ctx) -- 속사
+		task.spawn(function()
+			for _ = 1, 3 do
+				shot(ctx, 0.8, { speed = 150, range = 34, color = RC.sand })
+				task.wait(0.12)
+			end
+		end)
+	end
+	S.E_CannonGolem_1 = function(ctx) -- 포격
+		local c = aimed(ctx, 16)
+		api.fx({ t = "zone", pos = c - Vector3.new(0, 2.5, 0), r = 7, color = RC.gray, hold = 1, dur = 0.2 })
+		task.delay(1, function()
+			eCircle(ctx, c, 7, 2.5, RC.gray, nil)
+		end)
+	end
+	S.E_WhiteArmorGuard_1 = function(ctx) -- 백갑 내려찍기
+		eCircle(ctx, front(ctx, 5), 6, 2.3, RC.white, nil, function(rec)
+			api.applyStun(rec, 1)
+		end)
+	end
+	S.E_GreenArmorScout_1 = function(ctx) -- 탐사 돌진
+		charge(ctx, 16, 0.25, 2.2, 0, RC.green)
+	end
+	S.E_SilverProphet_1 = function(ctx) -- 예언
+		fearAround(ctx, 10, 2, RC.white)
+	end
+	S.E_BlueWhiteJudge_1 = function(ctx) -- 심판의 화살
+		shot(ctx, 3.0, { speed = 140, range = 50, pierce = true, color = Color3.fromRGB(170, 200, 250) })
+	end
+	S.E_Manticore_1 = function(ctx) -- 가시 꼬리
+		shot(ctx, 2.5, { speed = 110, range = 34, color = Color3.fromRGB(150, 220, 90), element = "poison", onHit = function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.25, 4)
+		end })
+	end
+	S.E_Manticore_2 = function(ctx) -- 사자후
+		fearAround(ctx, 9, 1.5, Color3.fromRGB(220, 170, 90))
+	end
+	S.E_Bicorn_1 = function(ctx) -- 이각 돌진
+		charge(ctx, 18, 0.3, 2.6, 10, Color3.fromRGB(90, 80, 100))
+	end
+	S.E_Kulbes_1 = function(ctx) -- 그림자 물기
+		local rec = target(ctx, 14)
+		if not rec then
+			return false
+		end
+		leap(ctx, rec, 2.6, RC.purple, function(r)
+			api.applyBleed(r, ctx.player, ctx.stats.atk * 0.25, 4)
+		end)
+	end
+	S.E_Humerite_1 = function(ctx) -- 모방
+		shadowAllies(ctx, 1, 8, 0.8, RC.gray)
+	end
+	S.E_Illumanica_1 = function(ctx) -- 검붉은 샘
+		eCircle(ctx, ctx.root.Position, 9, 2.2, RC.blood, nil)
+		healPct(ctx, 0.1)
+	end
+	S.E_Illumanica_2 = function(ctx) -- 촉수
+		lineHit(ctx, 10, 2.5, 2.5, RC.blood, nil)
+	end
+	S.E_BalantisMage_1 = function(ctx) -- 빙결 화살
+		shot(ctx, 2.8, { speed = 90, range = 40, color = RC.ice, element = "frost", onHit = function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end })
+	end
+	S.E_BalantisCourtKnight_1 = function(ctx) -- 궁정 검술
+		eCone(ctx, 7, 50, 3.0, RC.white, nil)
+	end
+	S.E_BalantisCourtKnight_2 = function(ctx) -- 수호의 맹세
+		api.addDr(ctx.player, "CourtOath", 0.35, 6)
+		burst(ctx.root.Position, 4, RC.white, 0.5)
+	end
+	S.E_BalantisKnight_1 = function(ctx) -- 기사 돌격
+		charge(ctx, 14, 0.25, 2.2, 6, RC.gray)
+	end
+	S.E_IceMass_1 = function(ctx) -- 빙괴 낙하
+		local c = aimed(ctx, 10)
+		api.fx({ t = "zone", pos = c - Vector3.new(0, 2.5, 0), r = 7, color = RC.ice, hold = 0.8, dur = 0.2 })
+		task.delay(0.8, function()
+			eCircle(ctx, c, 7, 2.4, RC.ice, "frost", function(rec)
+				api.applyFreeze(rec, 1)
+			end)
+		end)
+	end
+	S.E_FrozenMimic_1 = function(ctx) -- 덥석
+		eCone(ctx, 5, 50, 2.6, RC.ice, nil, function(rec)
+			api.applyRoot(rec, 1.5)
+		end)
+	end
+	S.E_GoldGolem_1 = function(ctx) -- 황금 주먹
+		eCircle(ctx, front(ctx, 4), 5, 2.6, RC.gold, nil, function(rec)
+			api.applyStun(rec, 1)
+		end)
+	end
+	S.E_GoldScarab_1 = function(ctx) -- 굴러 들이받기
+		charge(ctx, 12, 0.22, 2.0, 4, RC.gold)
+	end
+	S.E_IronCavalry_1 = function(ctx) -- 철기 돌격
+		charge(ctx, 16, 0.25, 2.2, 6, RC.steel)
+	end
+	S.E_IronLizardman_1 = function(ctx) -- 철갑 할퀴기
+		eCone(ctx, 5, 50, 2.0, RC.steel, nil)
+	end
+	S.E_GuardianEye_1 = function(ctx) -- 응시 광선
+		shot(ctx, 1.6, { speed = 120, range = 36, color = RC.sand })
+	end
+	S.E_Owlbear_1 = function(ctx) -- 할퀴기
+		eCone(ctx, 5, 50, 1.8, Color3.fromRGB(170, 130, 90), nil)
+	end
+	S.E_IceGolem_1 = function(ctx) -- 둔화 오러
+		aura(ctx, 9, 8, 0.5, RC.ice, true, function(rec)
+			api.applySlow(rec, 0.7, 0.6)
+		end)
+	end
+	S.E_FrostWolf_1 = function(ctx) -- 서리 물기
+		local rec = target(ctx, 10)
+		if not rec then
+			return false
+		end
+		burst(rec.root.Position, 2, RC.ice, 0.4)
+		api.hit(ctx, rec, 1.5, { element = "frost" })
+		api.applySlow(rec, 0.7, 1.5)
+	end
+	S.E_Mummy_1 = function(ctx) -- 붕대 휘감기
+		local rec = target(ctx, 12)
+		if not rec then
+			return false
+		end
+		burst(rec.root.Position, 2, Color3.fromRGB(210, 196, 160), 0.4)
+		api.hit(ctx, rec, 1.0)
+		api.applyRoot(rec, 1.5)
+	end
+	S.E_GoblinMiner_1 = function(ctx) -- 곡괭이질
+		eCircle(ctx, front(ctx, 3), 4, 2.0, Color3.fromRGB(150, 130, 90), nil)
+	end
+	S.E_MineralSlime_1 = function(ctx) -- 산성 점액
+		shot(ctx, 1.5, { speed = 80, range = 30, color = RC.green, element = "poison", onHit = function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.2, 3)
+		end })
+	end
+	S.E_GargoyleStatue_1 = function(ctx) -- 악의 소리
+		eCircle(ctx, ctx.root.Position, 8, 1.2, RC.gray, nil, function(rec)
+			api.applyFear(rec, 1.5, ctx.root.Position)
+		end)
+	end
+	S.E_CopperGolem_1 = function(ctx) -- 구리 주먹
+		eCircle(ctx, front(ctx, 4), 5, 2.2, Color3.fromRGB(184, 115, 51), nil)
+	end
+	S.E_HobgoblinMiner_1 = function(ctx) -- 대곡괭이 내려찍기
+		eCircle(ctx, front(ctx, 4), 6, 2.4, Color3.fromRGB(150, 130, 90), nil, function(rec)
+			api.applyStun(rec, 0.8)
+		end)
+	end
+	S.E_Buriedan_1 = function(ctx) -- 묻힌 자의 도끼
+		eCone(ctx, 5, 50, 1.7, RC.dark, nil)
+	end
+	S.E_SpiritHorse_1 = function(ctx) -- 혼령 질주
+		api.speedBuff(ctx.player, 0.35, 6)
+		burst(ctx.root.Position, 3, RC.pale, 0.4)
+	end
+	S.E_RiftLight_1 = function(ctx) -- 빛살
+		shot(ctx, 2.6, { speed = 130, range = 44, pierce = true, color = RC.holy, element = "holy" })
+	end
+	S.E_BalantisFixer_1 = function(ctx) -- 처리
+		local rec = target(ctx, 12)
+		if not rec then
+			return false
+		end
+		leap(ctx, rec, 2.4, RC.dark)
+	end
 	return S
 end

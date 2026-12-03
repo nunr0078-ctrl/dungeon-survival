@@ -21,6 +21,7 @@ local EssenceSkillsFactory = require(script.Parent.EssenceSkills)
 local CombatService = {}
 CombatService.statOverride = nil :: ((Player, any) -> ())? -- 필드 효과가 전투 수치를 바꿀 때(refreshStats 끝에서 부름)
 CombatService.statOverrides = {} :: { (Player, any) -> () } -- 여러 층의 필드 효과(5층 「잿불낙인」·「지박령」 등). 위 statOverride 와 함께 차례로 부름
+CombatService.skillListeners = {} :: { (Player, string) -> () } -- 스킬(직업·정수)을 실제로 쓴 뒤 부름(5층 균열 피아닐 [재의 낙인] 등)
 local states: { [Player]: any } = {}
 local api = {} -- 스킬 구현에 넘기는 도구 모음(아래에서 채움). 정수 패시브가 hitMonster 에서 쓰므로 먼저 선언
 local skillImpl: { [string]: (any) -> any }
@@ -561,6 +562,14 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if now < (rec.drUntil or 0) then -- 스톤윈터 「빙벽」 등: 받는 피해 감소(설계)
 		amount *= 1 - (rec.dr or 0)
 	end
+	local em = rec.def.elemMult -- 속성 약점(폭군 타룬바스: 전격에 약하다, 원작)
+	if em and opts.element and em[opts.element] then
+		amount *= em[opts.element]
+	end
+	local only = rec.onlyElement or rec.def.onlyElement -- 몰락의 별 발란티스: 불 속성 외에는 공격이 통하지 않는다(원작) → 다른 피해 10%(설계)
+	if only and opts.element ~= only then
+		amount *= 0.1
+	end
 	if now < (rec.greedUntil or 0) then -- 벨라리오스 [탐욕의 비늘]: 마법 피해를 더 줄이고 줄인 만큼 물리도 버틴다(설계)
 		amount *= if opts.magic or opts.element then 0.5 else 0.75
 	end
@@ -857,6 +866,9 @@ function CombatService.applyPlayerStatus(player: Player, status)
 			if stats.poisonHalf then -- 문턱: 독 내성 100 이상이면 중독(상)이 중독(하)로
 				inDps *= 0.5
 			end
+			if stats.passives.preservative then -- [방부제](본 나이트 정수, 원작): 모든 상처 악화 효과(독·출혈·부패) 절반
+				inDps *= 0.5
+			end
 		end
 		local dps = math.max(inDps, cur and cur.dps or 0)
 		st.pPoison = { dps = dps, untilT = math.max(now + status.poison.dur * keep, cur and cur.untilT or 0) }
@@ -870,7 +882,8 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	end
 	if status.bleed then -- 출혈: 고통내성·항마력이 지속을 줄인다(keep)
 		local cur = st.pBleed
-		st.pBleed = { dps = math.max(status.bleed.dps, cur and cur.dps or 0), untilT = math.max(now + status.bleed.dur * keep, cur and cur.untilT or 0) }
+		local bdps = status.bleed.dps * (if stats and stats.passives.preservative then 0.5 else 1) -- [방부제](본 나이트 정수, 원작)
+		st.pBleed = { dps = math.max(bdps, cur and cur.dps or 0), untilT = math.max(now + status.bleed.dur * keep, cur and cur.untilT or 0) }
 	end
 	if status.suppress and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 스톤골렘 「진압」: 맞기 전까지 꼼짝 못 함(원작)
 		st.suppressUntil = now + status.suppress * keep
@@ -1224,6 +1237,23 @@ function CombatService.loseHp(player: Player, hum: Humanoid, amount: number)
 		CombatService.onHurt(player, amount)
 	end
 	local after = hum.Health - amount
+	-- [기사도](종말의 기사 정수, 원작: 사망에 이르는 피해 → 입은 장비를 부수고 착용 시간에 비례해 회복)
+	--   장비가 5단계에 들어오기 전엔: 5분에 한 번 최대 체력 30%로 버틴다(설계)
+	local stc = st.stats
+	if after <= 0 and amount > 0 and stc and stc.passives.chivalry and now >= (st.chivalryCd or 0) then
+		st.chivalryCd = now + 300
+		hum.Health = math.max(1, hum.MaxHealth * 0.3)
+		toPlayer(player, { t = "note", text = "기사도" })
+		return
+	end
+	-- [영면을 거부하는 자](발란티스 정수, 원작: 0%가 되면 '별'이 떠올라 부서지기 전까지 모든 피해 면역) → 10분에 한 번 5초 무적 + 체력 20%(설계)
+	if after <= 0 and amount > 0 and stc and stc.passives.refuseRest and now >= (st.refuseRestCd or 0) then
+		st.refuseRestCd = now + 600
+		st.iframesUntil = math.max(st.iframesUntil, now + 5)
+		hum.Health = math.max(1, hum.MaxHealth * 0.2)
+		toPlayer(player, { t = "note", text = "영면을 거부하는 자" })
+		return
+	end
 	if after <= 0 and CombatService.onLethal and CombatService.onLethal(player) then
 		hum.Health = 1
 		return
@@ -1624,6 +1654,9 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		rank = rank, skill = skill, stats = st.stats,
 		rankMult = 1 + Combat.RANK_DAMAGE_PER_RANK * (rank - 1),
 	}
+	if string.sub(id, 1, 2) == "E_" and st.stats.passives.unholy then -- [부정한 자](캠보르미어 정수, 원작): 모든 액티브 스킬 성능 1.5배
+		ctx.rankMult *= 1.5
+	end
 	if string.sub(id, 1, 2) == "E_" and id ~= "E_Bayon_1" and now < (st.transcendUntil or 0) then -- [초월](켬, 바이욘 원작): 다음 액티브 하나의 숨은 능력 개방 → 위력 1.5배(설계)
 		ctx.rankMult *= 1.5
 		ctx.transcended = true
@@ -1664,6 +1697,9 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		end
 	end
 	st.cds[id] = now + cdLeft
+	for _, f in CombatService.skillListeners do
+		task.spawn(f, player, id)
+	end
 	local jp = st.jobPassives
 	st.castCount += 1
 	if jp.M_Overload and jp.M_Overload >= 5 and st.castCount % 3 == 0 then -- 마력 과부하 각성: 3번마다 다음 스킬 비용 0
