@@ -96,9 +96,18 @@ function EssenceWindow.open(camera, onClose)
 		return if ok then math.ceil(v.Y) else size * 2
 	end
 
+	local shownKey = nil -- 같은 정수를 다시 그릴 땐 스크롤 위치를 그대로 둔다(다른 정수를 고를 때만 맨 위로)
 	local function renderDetail(ess)
+		local key = ess and (ess.id .. ":" .. tostring(ess.color)) or ""
+		local keepY = if key == shownKey then right.CanvasPosition.Y else 0
+		shownKey = key
 		right:ClearAllChildren()
 		right.CanvasPosition = Vector2.zero
+		if keepY > 0 then
+			task.defer(function()
+				right.CanvasPosition = Vector2.new(0, keepY)
+			end)
+		end
 		if not ess then
 			txt({ Position = UDim2.fromOffset(4, 150), Size = UDim2.new(1, -8, 0, 34), Text = "흡수한 정수가 없다", TextSize = 26, TextColor3 = C.DIM, Parent = right })
 			txt({ Position = UDim2.fromOffset(4, 192), Size = UDim2.new(1, -8, 0, 52), Text = "던전에서 몬스터가 떨어뜨린 정수를 주워 흡수하면\n스탯·패시브·액티브 스킬이 붙는다.", TextSize = 18, TextColor3 = C.DIM, TextWrapped = true, Parent = right })

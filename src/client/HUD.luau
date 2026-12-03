@@ -609,6 +609,8 @@ function HUD.start(camera)
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutMenu)
 	end
 	-- 시작 화면(12-04): 접속하면 먼저 「DUNGEON SURVIVAL」 제목과 START 버튼 → 누르면 종족 뽑기 연출(처음일 때)·길 안내
+	-- 나중에 손볼 것(12-03 사용자 요청): 광장을 다 만든 뒤, 배경을 무작위 광장 장면으로 깔고 카메라가 천천히 돌면서
+	-- 글자와 START 가 뜨게. 게임 시작 전에는 무조건 이 화면을 거친다
 	local function titleScreen()
 		local tg = new("ScreenGui", { Name = "TitleScreen", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 100, Parent = player:WaitForChild("PlayerGui") })
 		local bg = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 7, 10), BorderSizePixel = 0, Active = true, Parent = tg })

@@ -111,7 +111,13 @@ function SkillWindow.open(camera, onClose)
 	end
 
 	-- 왼쪽 목록
+	-- 목록 스크롤 위치(탭마다). 누를 때마다 목록을 다시 그려서 맨 위로 올라가던 것 → 그리기 전 위치를 기억했다가 되돌린다(12-03)
+	local scrollY = { job = 0, essence = 0 }
 	local function renderList(ranks)
+		local old = left:FindFirstChild("List")
+		if old and old:IsA("ScrollingFrame") and old:GetAttribute("Tab") then
+			scrollY[old:GetAttribute("Tab")] = old.CanvasPosition.Y
+		end
 		left:ClearAllChildren()
 		-- 탭
 		for i, t in { { "job", "직업" }, { "essence", "정수" } } do
@@ -133,12 +139,23 @@ function SkillWindow.open(camera, onClose)
 		end
 
 		local scroll = new("ScrollingFrame", {
+			Name = "List",
 			Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -46), BackgroundTransparency = 1, BorderSizePixel = 0,
 			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4,
 			ScrollBarImageColor3 = C.GOLD, ScrollBarImageTransparency = 0.3, ScrollingDirection = Enum.ScrollingDirection.Y, Parent = left,
 		})
 		new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
 		new("UIPadding", { PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), Parent = scroll })
+		scroll:SetAttribute("Tab", tab)
+		local keepY = scrollY[tab] or 0
+		if keepY > 0 then
+			-- 칸을 다 채운 뒤(캔버스 크기가 정해진 뒤)에 되돌린다
+			task.defer(function()
+				if scroll.Parent then
+					scroll.CanvasPosition = Vector2.new(0, keepY)
+				end
+			end)
+		end
 
 		local rows = {}
 		if tab == "job" then
