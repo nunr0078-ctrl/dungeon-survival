@@ -25,7 +25,8 @@
 --   /f4 [단계] [시련]  4층 천공의 탑으로(시련: COURAGE·ENDURANCE·HEAT·COLD·GRIEF·RARE5 / 다음 문: WISDOM·FATE·SPECIAL / 운명 결과: LOCKED·RESET·TRIAL·RARE5FATE / 히든 필드: LARKAZ·ARENA·GARDEN)
 --   /f5 [START|HELLFIRE|WRAITH|FROST|LAVA|ASH|IFRIT|SOUL|ROPE|MIRROR|MILA|QUAKE|REGEN]  5층 대마경으로(필드·보스·로프·불의 거울·밀라로든 소환·땅울림·새로 만들기)
 --   /f6 [RAIMIA|PARUNE|GATE|GRANDROCK|DEEP|ATLANTE|WAVE]  6층 대해 섬으로(DEEP: 붉은 바위섬 해금 건너뛰고 유적지로, ATLANTE: 아틀란테로)
---   /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|ICE|CAVE|EYE|BOTTOM]  7층 암흑대륙·아이스록 필드로
+--   /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|IMMORTAL|ICE|CAVE|EYE|BOTTOM]  7층 암흑대륙·아이스록 필드로 · /f7raid  쓰러진 레이드 다시
+--   /storm  6층 네 번째 웨이브(스톰거쉬) · /giant  아틀란테 심해 거인
 --   /hall [EARTH|WATER|FIRE|WIND|GATE]  이터널 홀 · /prime  원시 정령의 땅
 --   /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤 · /meteor  내 자리에 운석 · /altar n  태고의 제단 충전
 --   /f10 [NEST|SWAMP|SPIRE|BRIDGE|PLAZA|DOOR]  10층 심연 · /noctar  녹타르 다시 · /abysskey  문 열쇠 받기 · /abyssroom  심연의 방으로
@@ -275,7 +276,23 @@ local function handle(player: Player, message: string)
 			local d = Floor6Service.hidden.places()
 			Floor6Service.teleport(player, if key == "DEEP" then d.ruinsIn else d.atlanteIn)
 		end
-	elseif cmd == "f7" then -- /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|ICE|CAVE|EYE|BOTTOM]
+	elseif cmd == "f7raid" then -- 쓰러진 7층 3등급 레이드 보스를 바로 다시
+		say(player, "레이드 " .. Floor7Service.respawnRaids() .. "마리 다시")
+	elseif cmd == "storm" then -- 6층 파루네 네 번째 웨이브(스톰거쉬) 바로
+		Floor6Service.enter(player)
+		local c = Floor6.ORIGIN + Floor6.ISLANDS.PARUNE.pos
+		player.Character:PivotTo(CFrame.new(c + Vector3.new(0, 6, 30)))
+		say(player, if Floor6Service.runStorm(player) then "폭풍의 웨이브" else "웨이브 중", "warn")
+	elseif cmd == "giant" then -- 6층 아틀란테 심해 거인 바로(알 앞으로)
+		if Floor6Service.enter(player) and Floor6Service.hidden then
+			Floor6Service.hidden.debugOpen()
+			local d = Floor6Service.hidden.places()
+			Floor6Service.teleport(player, CFrame.new(Floor6.DEEP.ATLANTE + Vector3.new(0, 5, 70)))
+			if not (d.giant and not d.giant.dead) then
+				Floor6Service.hidden.spawnGiant()
+			end
+		end
+	elseif cmd == "f7" then -- /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|IMMORTAL|ICE|CAVE|EYE|BOTTOM]
 		local key = if rest ~= "" then string.upper(rest) else "CANYON"
 		local ice = key == "ICE" or key == "PLAIN" or key == "CAVE" or key == "EYE" or key == "BOTTOM"
 		if not Floor7Service.enter(player, if ice then "ICE" else "DARK") then

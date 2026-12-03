@@ -2,6 +2,7 @@
 --   5층 6층 포탈 → 시작의 섬 라이미아(백색 모래사장, 에메랄드빛 바다, 진짜 하늘)
 --   부두에서 출항 → 섬 고르기(배를 타고 바다를 건너는 짧은 항해). 7층 항로는 무풍지대: 마석 추진(빨리) 또는 노 젓기(느리게)
 --   파루네 섬: 크룽비 등 배회 무리 + 파도의 비석으로 웨이브 시작(바닷길이 파도로 막힘, 세 웨이브, 웨이브마다 4등급 중간보스)
+--     → 세 웨이브를 다 막으면 1분 동안 「폭풍에 맞서기」: 네 번째 웨이브 + 3등급 스톰거쉬(레이드, 12-03 저녁)
 --   항로의 끝: 7층 포탈(암흑대륙) / 그랜드록 동쪽 빙해 → 7층 아이스록(원작: 그랜드록을 넘어 닿는다)
 -- 플레이어 속성(클라이언트가 씀): Floor6Island(RAIMIA·PARUNE·GATE·SEA)
 local Players = game:GetService("Players")
@@ -12,6 +13,7 @@ local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
+local CombatService = require(script.Parent.CombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Gen5 = require(script.Parent.Floor5Generator)
@@ -173,7 +175,7 @@ local function sail(player: Player, from: string, to: string, fast: boolean)
 		end
 	end
 	if (player:GetAttribute("Tailwind") or 0) > os.clock() then
-		secs /= 1.5 -- 벨라리오스 정수 [순풍](원작): 타고 있는 배의 이동 속도 +50%
+		secs /= 1.5 -- [순풍](원작: 타고 있는 배 +50%) — 12-03 저녁: 벨라리오스 정수가 아니어서 지금 주는 곳 없음(나중에 순풍을 가진 정수가 생기면 Tailwind 속성으로)
 	end
 	sailing[player] = true
 	local a = land.docks[from].stand.Position
@@ -328,12 +330,218 @@ local function runWaves(land, gen: number, starter: Player)
 			task.wait(Floor6.WAVE_GAP)
 		end
 	end
-	if #nearPlayers() > 0 then
+	local cleared = #nearPlayers() > 0 and generation == gen
+	if cleared then
 		say("파도가 잦아들었다")
 	end
 	waveLock = false
 	setWaveWall(land, false)
 	land.waveReadyAt = os.clock() + Floor6.WAVE_COOLDOWN
+	if cleared and land.stormPrompt then -- 세 웨이브를 다 막았다 → 잠깐 동안 네 번째 웨이브(폭풍)를 열 수 있다(설계)
+		land.stormUntil = os.clock() + Floor6.STORM_WAVE.window
+		land.stormPrompt.Enabled = true
+		land.wavePrompt.Enabled = false -- 같은 비석에 손잡이가 둘이면 하나만 뜬다 → 그동안 웨이브 손잡이는 숨김
+		task.delay(Floor6.STORM_WAVE.window, function()
+			if land.stormPrompt and os.clock() >= (land.stormUntil or 0) then
+				land.stormPrompt.Enabled = false
+				land.wavePrompt.Enabled = true
+			end
+		end)
+	end
+end
+
+---------------------------------------------------------------- 네 번째 웨이브: 3등급 스톰거쉬(원작: 10~14인 모드의 최종 보스)
+local function setHp(rec, hp: number)
+	rec.hp = math.clamp(hp, 1, rec.def.hp)
+	rec.hum.Health = rec.hp
+	rec.fill.Size = UDim2.fromScale(math.clamp(rec.hp / rec.def.hp, 0, 1), 1)
+	rec.model:SetAttribute("Hp", rec.hp)
+end
+
+local STORMC, RAINC = Color3.fromRGB(150, 210, 220), Color3.fromRGB(70, 120, 200)
+-- 스킬 이름·효과는 원작, 주기·수치는 설계
+local function startStormgush(rec, gen: number)
+	local now0 = os.clock()
+	local nextRoar, nextKin = now0 + 10, now0 + 18
+	local rainDone, callDone, priestDone = false, false, false
+	local rainUntil, kinUntil = 0, 0
+	local baseRegen, baseAtk = rec.def.regen, rec.def.atk
+	local function near(r: number): { Player }
+		local out = {}
+		for _, p in Players:GetPlayers() do
+			local pr = rootOf(p)
+			if pr and flat(pr.Position, rec.root.Position) <= r and math.abs(pr.Position.Y - rec.root.Position.Y) < 30 then
+				table.insert(out, p)
+			end
+		end
+		return out
+	end
+	local function note(text: string)
+		for _, p in near(90) do
+			Remotes.CombatEvent:FireClient(p, { t = "note", text = text })
+		end
+	end
+	while not rec.dead and generation == gen do
+		task.wait(0.25)
+		local now = os.clock()
+		local frac = rec.hp / rec.def.hp
+		-- 비가 오는 동안·혈족 동안: 재생력·육체 수치 상승
+		local regenMult = (if now < rainUntil then 2 else 1) * (if now < kinUntil then 3 else 1)
+		rec.def.regen = baseRegen * regenMult
+		rec.def.atk = baseAtk * (if now < rainUntil then 1.15 else 1) * (if now < kinUntil then 1.2 else 1)
+		if not rainDone and frac <= 0.7 then -- [기우제]: 비가 내려 재생력·육체가 크게 오르고, 적은 각종 디버프(원작)
+			rainDone = true
+			rainUntil = now + 30
+			note("기우제")
+			Remotes.CombatEvent:FireAllClients({ t = "zone", pos = rec.root.Position - Vector3.new(0, 2, 0), r = 46, color = RAINC, hold = 30, dur = 0.5 })
+		end
+		if not callDone and frac <= 0.4 then -- [폭풍부름]: 바람을 빨아들여 회복 — 비가 오면 연계로 체력까지 크게(원작)
+			callDone = true
+			note("폭풍부름")
+			setHp(rec, rec.hp + rec.def.hp * (if now < rainUntil then 0.15 else 0.05))
+			for _, p in near(30) do
+				local pr = rootOf(p)
+				if pr then
+					local to = rec.root.Position - pr.Position
+					Remotes.CombatEvent:FireClient(p, { t = "dash", dir = Vector3.new(to.X, 0, to.Z).Unit, dist = math.min(8, to.Magnitude - 6), dur = 0.4 })
+				end
+			end
+		end
+		if not priestDone and frac <= 0.1 then -- [폭풍의 제사장]: 게이지가 찰 때까지 못 움직이는 대신 모든 피해 면역 → 방어 대폭·주변 광역, 스킬 못 씀(원작)
+			priestDone = true
+			note("폭풍의 제사장")
+			rec.immune = true
+			local d = rec.def
+			local sp = d.speed
+			d.speed = 0
+			rec.hum.WalkSpeed = 0
+			Remotes.CombatEvent:FireAllClients({ t = "zone", pos = rec.root.Position - Vector3.new(0, 2, 0), r = 14, color = STORMC, hold = 6, dur = 0.3 })
+			task.delay(6, function()
+				if rec.dead then
+					return
+				end
+				rec.immune = nil
+				d.speed = sp
+				d.def *= 3
+				d.physRes = 0.6
+				d.pillars = nil
+				d.stormEye = nil
+				d.slam = nil
+				task.spawn(function()
+					while not rec.dead and generation == gen do
+						Remotes.CombatEvent:FireAllClients({ t = "burst", pos = rec.root.Position, r = 12, color = STORMC, dur = 0.4 })
+						for _, p in near(12) do
+							CombatService.damagePlayer(p, rec.def.atk * 0.6, rec.root.Position, { source = rec, magic = true, element = "lightning" })
+						end
+						task.wait(1)
+					end
+				end)
+			end)
+		end
+		local who = near(70)
+		if #who == 0 or rec.immune or priestDone then
+			continue
+		end
+		if now < rainUntil and math.random() < 0.06 then -- 비를 맞은 적: 각종 디버프(설계: 둔화·영혼력 빼앗김)
+			for _, p in near(46) do
+				MonsterService.statusPlayer(p, { slow = { mult = 0.8, dur = 2 }, drain = 0.02 })
+			end
+		end
+		if now >= nextRoar and not rec.attacking then -- [폭군의 포효]: 반경 10m 최대 2초 기절, 항마력·정신에 비례해 줄어든다(원작)
+			nextRoar = now + 16
+			rec.attacking = true
+			rec.hum:MoveTo(rec.root.Position)
+			note("폭군의 포효")
+			Remotes.CombatEvent:FireAllClients({ t = "zone", pos = rec.root.Position - Vector3.new(0, 2, 0), r = 18, color = Color3.fromRGB(230, 220, 200), hold = 1, dur = 0.2 })
+			task.delay(1, function()
+				rec.attacking = false
+				if rec.dead then
+					return
+				end
+				Remotes.CombatEvent:FireAllClients({ t = "burst", pos = rec.root.Position, r = 18, color = Color3.fromRGB(230, 220, 200), dur = 0.5 })
+				for _, p in near(18) do
+					MonsterService.statusPlayer(p, { stun = 2 })
+				end
+			end)
+		end
+		if now >= nextKin then -- [폭풍의 혈족]: 일시적으로 재생력·육체 급증(원작)
+			nextKin = now + 28
+			kinUntil = now + 8
+			note("폭풍의 혈족")
+			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = rec.root.Position, r = 8, color = Color3.fromRGB(90, 200, 160), dur = 0.6 })
+		end
+	end
+end
+
+local function runStorm(land, gen: number, starter: Player)
+	waveLock = true
+	setWaveWall(land, true)
+	local c = islandCenter("PARUNE")
+	local r = Floor6.ISLANDS.PARUNE.r
+	local W = Floor6.STORM_WAVE
+	local state = { alive = 0 }
+	local function nearCount(): number
+		local n = 0
+		for _, p in Players:GetPlayers() do
+			local rr = rootOf(p)
+			if rr and flat(rr.Position, c) <= r + 30 then
+				n += 1
+				Remotes.CombatEvent:FireClient(p, { t = "note", text = "폭풍의 웨이브" })
+				Remotes.CombatEvent:FireClient(p, { t = "shake", power = 0.4, dur = 1.5 })
+			end
+		end
+		return n
+	end
+	nearCount()
+	local function spawnAt(id: string)
+		local a = math.random() * math.pi * 2
+		local at = groundAt(c + Vector3.new(math.cos(a), 0, math.sin(a)) * (r - 12))
+		local rec = MonsterService.spawn(id, at, false)
+		if rec then
+			rec.nav = false
+			rec.wave = state
+			rec.target = starter.Parent and starter or nil
+			state.alive += 1
+		end
+		return rec
+	end
+	for id, n in W.mobs do
+		for _ = 1, n do
+			spawnAt(id)
+		end
+	end
+	local boss = spawnAt(W.boss)
+	if boss then
+		boss.home = boss.root.Position
+		task.spawn(startStormgush, boss, gen)
+	end
+	while generation == gen do
+		task.wait(1)
+		local n = 0
+		for _, p in Players:GetPlayers() do
+			local rr = rootOf(p)
+			if rr and flat(rr.Position, c) <= r + 30 then
+				n += 1
+			end
+		end
+		if state.alive <= 0 or n == 0 then
+			break
+		end
+	end
+	if boss and not boss.dead then -- 섬에 아무도 없으면 폭풍도 물러간다
+		MonsterService.remove(boss)
+	end
+	waveLock = false
+	setWaveWall(land, false)
+	land.waveReadyAt = os.clock() + Floor6.WAVE_COOLDOWN
+end
+Floor6Service.runStorm = function(starter: Player) -- 디버그
+	local land = Floor6Service.land
+	if land and not waveLock then
+		task.spawn(runStorm, land, generation, starter)
+		return true
+	end
+	return false
 end
 
 -- 웨이브 몬스터가 죽으면 남은 수를 줄인다
@@ -408,6 +616,19 @@ function Floor6Service.generate(seed: number?)
 			return
 		end
 		task.spawn(runWaves, land, gen, p)
+	end)
+	local sp = prompt(waveStone, "폭풍에 맞서기", "네 번째 웨이브", 1)
+	sp.Enabled = false
+	land.stormPrompt = sp
+	land.wavePrompt = wp
+	sp.Triggered:Connect(function(p)
+		if waveLock or os.clock() >= (land.stormUntil or 0) then
+			return
+		end
+		land.stormUntil = 0
+		sp.Enabled = false
+		wp.Enabled = true
+		task.spawn(runStorm, land, gen, p)
 	end)
 	DungeonRun.addWaitPrompt(waveStone)
 	for k = 0, 23 do

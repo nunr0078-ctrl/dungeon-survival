@@ -756,7 +756,23 @@ Monsters.list.Bertas = {
 }
 
 ---------------------------------------------------------------- 6층 대해 (원작: 나무위키 설정/미궁·몬스터 — 이름·등급·파루네 섬·웨이브 중간보스·가르벨 증식·소라고동뿔 독액)
--- 모습(다른 층 모습을 빌려 색으로 구분)·수치·패턴은 설계. 12-03: 3등급 스톰거쉬는 나중(밸런스)
+-- 모습(다른 층 모습을 빌려 색으로 구분)·수치·패턴은 설계. 12-03 저녁: 3등급 스톰거쉬 = 파루네 네 번째 웨이브 레이드 보스
+Monsters.list.Stormgush = { -- 원작: 3등급 스톰거쉬 「바다의 오우거」 — 5m 리자드맨형 갑각 해수종, 뼈 삼지창·긴 꼬리·손톱, 높은 물리 내성·항마력,
+	-- 재생력이 엄청 높지만 생명력은 오우거보다 낮다, 7층 클랜 수십 명이 잡는다. 스킬 여덟은 Floor6Service 머리말(이름·효과 원작, 수치·타이밍 설계)
+	name = "스톰거쉬", kind = "melee", look = "lizard", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 17000, atk = 284, def = 40, speed = 17, physRes = 0.35, magicRes = 0.3, knockImmune = true, element = "water",
+	scale = 2.9, radius = 3.8, color = Color3.fromRGB(40, 86, 96),
+	aggro = 70, leash = 170, homeLeash = true, attackRange = 13, windup = 0.6, cooldown = 1.6,
+	slam = { cd = 8, windup = 0.9, reach = 5, radius = 13, mult = 1.3, knock = 12, stagger = 0.5 }, -- 삼지창·꼬리 휩쓸기(설계)
+	-- [용맥](원작): 땅이 붉게 변하며 대상 아래 표식 → 잠시 뒤 공기 기둥 → 뚫린 자리에서 [소용돌이](맞으면 묶이고 영혼력을 빼앗긴다)
+	pillars = { cd = 11, windup = 1.6, range = 70, extra = 2, radius = 8, mult = 1.2, color = Color3.fromRGB(200, 40, 30), element = "wind",
+		vortex = { dur = 4, radius = 8, root = 2, drain = 0.03 } },
+	-- [폭풍의 눈](원작): 5m 안에 소용돌이가 치며 그 안의 것들을 5초간 빨아들인다
+	stormEye = { cd = 16, radius = 15, dur = 5, pull = 5, mult = 0.2 },
+	regen = 0.015, regenDelay = 4, -- 재생력이 엄청 높다(원작)
+	essenceDrop = 0.05,
+	exp = 6000,
+}
 Monsters.list.Krungbi = { -- 곤충형 마물, 사람 얼굴보다 큰 형체, 활공(원작). 벌레 떼를 소환한다(원작)
 	name = "크룽비", kind = "wolf", look = "falcon", grade = 8, rank = "normal",
 	hp = 380, atk = 22, def = 6, speed = 22,
@@ -853,7 +869,52 @@ Monsters.list.Elfrot = { -- 4등급(원작 이름·등급만). 세 번째 웨이
 
 ---------------------------------------------------------------- 6층 히든 필드 아틀란테 (원작: 지저섬, 몬스터 이름·등급, 해신석 특성)
 -- 원작: 미정 나가쿨로스 · 6등급 해저 수호병 · 5등급 해신석·라비토르 · 4등급 머멀 제사장·리우모비딕 · 3등급 심해 거인
--- 12-03: 3등급 심해 거인·정보 없는 나가쿨로스·리우모비딕은 나중. 모습·수치 설계
+-- 12-03 저녁: 심해 거인(알 앞 레이드 보스, 심장 약점), 나가쿨로스·리우모비딕(원작 정보 없음 → 4등급 설계). 모습·수치·패턴 설계
+Monsters.list.DeepGiant = { -- 원작: 3등급 심해 거인 — 아틀란테 푸른 알에 다가서면 나온다, [칼날 급류]·[생명의 근원](심장에 비축한 생명력으로 회복,
+	-- 그만큼 심장 방어도가 낮아진다), 약점은 심장. 9층에선 군집(DeepGiantSwarm). 패턴·수치 설계
+	name = "심해 거인", kind = "melee", look = "bluegiant", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 37, speed = 13, physRes = 0.3, knockImmune = true, element = "water",
+	scale = 3.2, radius = 4.2, color = Color3.fromRGB(46, 96, 140),
+	aggro = 80, leash = 120, homeLeash = true, attackRange = 14, windup = 0.7, cooldown = 1.8,
+	slam = { cd = 9, windup = 1.0, reach = 5, radius = 14, mult = 1.3, knock = 14, stagger = 0.6 },
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+Monsters.list.DeepGiantHeart = { -- 설계: 심해 거인의 심장(약점, 거인을 따라다니는 표적) — 부수면 [생명의 근원]을 못 쓰고 받는 피해 +50%
+	name = "거인의 심장", kind = "melee", look = "circle", grade = 9, rank = "device", static = true, noLoot = true,
+	hp = 6000, atk = 0, def = 60, speed = 0, knockImmune = true,
+	scale = 0.9, radius = 2.4, color = Color3.fromRGB(90, 200, 255),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 0,
+}
+Monsters.list.DeepGiantSwarm = { -- 원작: 9층에서는 잡몹처럼 군집을 이룬 채 다니고 약점(심장)이 드러나지 않은 상태 → 9층 일반 3등급
+	name = "심해 거인", kind = "melee", look = "bluegiant", grade = 3, rank = "normal",
+	hp = 7100, atk = 210, def = 37, speed = 13, physRes = 0.3, knockImmune = true, element = "water",
+	scale = 2.4, radius = 3.2, color = Color3.fromRGB(46, 96, 140),
+	aggro = 44, leash = 130, attackRange = 11, windup = 0.65, cooldown = 1.8,
+	slam = { cd = 10, windup = 1.0, reach = 4, radius = 10, mult = 1.2, knock = 10, stagger = 0.5 },
+	essenceDrop = 0.05,
+	exp = 3000,
+}
+Monsters.list.NagaColossus = { -- 원작: 이름만(등급 미정) → 설계: 4등급 거대 나가, 삼지창 투척·물의 장막
+	name = "나가쿨로스", kind = "archer", look = "imugi", grade = 4, rank = "normal", boss = true,
+	hp = 15000, atk = 162, def = 30, speed = 15, element = "water", knockImmune = true,
+	scale = 1.7, radius = 3.0, color = Color3.fromRGB(70, 120, 110),
+	aggro = 60, leash = 150, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.6,
+	keepAway = 12, shootRange = 46, shootCd = 2.2, projSpeed = 85, bolt = Color3.fromRGB(150, 230, 220),
+	pillars = { cd = 13, windup = 1.3, range = 46, extra = 2, radius = 6, mult = 1.1, color = Color3.fromRGB(90, 200, 220), element = "water" },
+	essenceDrop = 0.33,
+	exp = 2600,
+}
+Monsters.list.RiuMobydick = { -- 원작: 4등급(이름만) → 설계: 아틀란테 바닥을 헤엄치는 흰 고래, 돌진·물기둥
+	name = "리우모비딕", kind = "werewolf", look = "worm", grade = 4, rank = "normal", boss = true,
+	hp = 16000, atk = 162, def = 34, speed = 18, element = "water", knockImmune = true, physRes = 0.2,
+	scale = 2.4, radius = 4.0, color = Color3.fromRGB(226, 232, 236),
+	aggro = 60, leash = 170, homeLeash = true, attackRange = 12, windup = 0.6, cooldown = 1.8,
+	lungeRange = 40, lungeCd = 7, lungeSpeed = 90, lungeTime = 0.45, -- 물기둥은 Floor6Hidden(설계)
+	essenceDrop = 0.33,
+	exp = 2600,
+}
 Monsters.list.SeabedGuard = {
 	name = "해저 수호병", kind = "melee", look = "steelguard", grade = 6, rank = "normal",
 	hp = 1500, atk = 37, def = 22, speed = 14, element = "water",
@@ -894,7 +955,9 @@ Monsters.list.MermalPriest = { -- 4등급(원작 이름·등급만). 아틀란�
 
 ---------------------------------------------------------------- 7층 암흑대륙 (원작 근거·설계 구분은 Config/Floor7.luau 머리말)
 -- 원작: 이름·등급·필드(원귀의 협곡·판텔리온·회색 벌판·용의 산맥), 협곡 망령·고스티즈 같은 영체, 기가울프·마공학 골렘·비행 기계(판텔리온),
---   놋쇠 처형자 민첩, 바이테리온 야수종·물리 내성 매우 높음·[물어뜯기], 벨라리오스 이무기 모습·[용맥]·[소용돌이]·[폭풍의 눈]·높은 재생력
+--   놋쇠 처형자 민첩, 바이테리온 야수종·물리 내성 매우 높음·[물어뜯기], 벨라리오스 이무기 모습(정수: [탐욕의 비늘]·[재해]·[용의 보주]·[파쇄]·
+--   [물결유영]·[죽음의 숨결], 항마력이 어느 몬스터보다 높다)
+--   ※ 12-03 저녁 바로잡음: [용맥]·[소용돌이]·[폭풍의 눈]·높은 재생력은 스톰거쉬 것이었다 → 스톰거쉬로 옮기고 벨라리오스는 정수 스킬로 다시 짬
 -- 모습(다른 층 모습을 빌려 색으로 구분)·수치·패턴은 설계. 수치는 등급 기준표(Monsters.GRADE)를 따른다
 -- 원귀의 협곡(언데드·영체: 어둠)
 Monsters.list.Deadburn = { -- 7등급(원작 이름만): 불에 그을린 시체(설계)
@@ -1073,18 +1136,79 @@ Monsters.list.Byterion = { -- 회색 벌판 희귀(원작): 야수종, 약점 �
 	essenceDrop = 0.05, -- 원작: 3등급 중에는 드롭률 5%인 몬스터도 있다
 	exp = 6000,
 }
-Monsters.list.Belarios = { -- 용의 산맥(원작): 동양계 용·이무기 모습, 7층 클랜 수십 명이 잡는다, 재생력 매우 높음
+Monsters.list.Belarios = { -- 용의 산맥(원작): 동양계 용·이무기 모습, 3등급. 항마력이 어느 몬스터보다 높다(원작 정수 설명) → 마법 피해 −50%(설계)
+	-- 패턴(이름 원작, 효과 수치 설계): [재해]·[파쇄]·[용의 보주]·[죽음의 숨결]·[탐욕의 비늘] — Floor7Service 가 돌린다
 	name = "벨라리오스", kind = "melee", look = "imugi", grade = 3, rank = "normal", boss = true, raid = true,
-	hp = 22700, atk = 284, def = 37, speed = 14, knockImmune = true,
+	hp = 22700, atk = 284, def = 37, speed = 14, knockImmune = true, magicRes = 0.5, element = "wind",
 	scale = 2.4, radius = 3.6, color = Color3.fromRGB(46, 90, 86),
 	aggro = 60, leash = 170, homeLeash = true, attackRange = 13, windup = 0.7, cooldown = 1.8,
 	slam = { cd = 8, windup = 1.0, reach = 5, radius = 14, mult = 1.4, knock = 14, stagger = 0.6 }, -- 꼬리 휩쓸기(설계)
-	-- [용맥](원작): 땅이 붉게 변하며 대상 아래 표식 → 잠시 뒤 공기 기둥 → 뚫린 자리에서 [소용돌이](맞으면 묶이고 영혼력을 빼앗긴다)
-	pillars = { cd = 11, windup = 1.6, range = 70, extra = 3, radius = 8, mult = 1.3, color = Color3.fromRGB(200, 40, 30), element = "wind",
-		vortex = { dur = 4, radius = 8, root = 2, drain = 0.03 } },
-	-- [폭풍의 눈](원작): 주변에 소용돌이가 치며 그 안의 것들을 5초간 빨아들인다
-	stormEye = { cd = 18, radius = 26, dur = 5, pull = 5, mult = 0.2 },
-	regen = 0.015, regenDelay = 4, -- 재생력이 엄청 높다(원작)
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+---------------------------------------------------------------- 7층 3등급 레이드 보스 (12-03 저녁 추가 — 7층의 3등급은 근처 인원수만큼 체력이 느는 레이드)
+Monsters.list.UndyingBayon = { -- 원작: 바이욘은 '불멸의 땅'에 나온다(가끔 9층 옛바위 초원). 인간형 소형 불사종, 정수를 써서 싸우고 개체마다 조합이 다르며
+	-- 공통으로 [초월]을 쓴다 → 설계: 나올 때마다 정수 패턴 셋을 무작위로 갖고, 20초마다 [초월]로 다음 패턴 1.5배
+	name = "바이욘", kind = "werewolf", look = "skeleton", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 38, speed = 19, element = "dark",
+	scale = 1.4, radius = 1.8, color = Color3.fromRGB(200, 186, 150),
+	aggro = 60, leash = 150, homeLeash = true, attackRange = 8, windup = 0.45, cooldown = 1.3,
+	lungeRange = 24, lungeCd = 7, lungeSpeed = 70, lungeTime = 0.3,
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+Monsters.list.BoneDragonianLord = { -- 원작: 3등급 본 드래고니안은 7층 암흑대륙(용의 심처) → 7층 레이드 보스판(네크로폴리스 균열의 것은 일반)
+	name = "본 드래고니안", kind = "melee", look = "lizard", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 40, speed = 16, physRes = 0.3, element = "dark", knockImmune = true,
+	scale = 2.4, radius = 3.2, color = Color3.fromRGB(214, 206, 186),
+	aggro = 60, leash = 160, homeLeash = true, attackRange = 11, windup = 0.55, cooldown = 1.6,
+	slam = { cd = 8, windup = 1.0, reach = 4, radius = 11, mult = 1.4, knock = 12, stagger = 0.5 },
+	pillars = { cd = 13, windup = 1.4, range = 50, extra = 3, radius = 7, mult = 1.2, color = Color3.fromRGB(214, 206, 186), element = "dark" }, -- 뼈 창(설계)
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+Monsters.list.RisenExplorer = { -- 원작: 불멸의 땅 [불멸의 속삭임] — 죽은 탐험가가 언데드로 되살아나 동료를 공격한다 → 설계: 그 자리에 「되살아난 탐험가」
+	name = "되살아난 탐험가", kind = "melee", look = "skeleton", grade = 4, rank = "normal", noLoot = true,
+	hp = 4700, atk = 120, def = 30, speed = 18, element = "dark",
+	scale = 1.15, radius = 1.6, color = Color3.fromRGB(120, 150, 130),
+	aggro = 60, leash = 140, attackRange = 7, windup = 0.45, cooldown = 1.3,
+	exp = 0,
+}
+Monsters.list.StoneWinter = { -- 원작: 3등급 스톤윈터(아이스록 평야), 「초대형」으로 분류 → 모습·패턴 설계: 얼음 바위 거인, 눈사태·빙벽
+	name = "스톤윈터", kind = "melee", look = "golem", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 44, speed = 10, physRes = 0.4, knockImmune = true, element = "frost",
+	scale = 4.2, radius = 5.6, color = Color3.fromRGB(150, 176, 196),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 16, windup = 0.9, cooldown = 2.2,
+	slam = { cd = 8, windup = 1.2, reach = 6, radius = 18, mult = 1.5, knock = 18, stagger = 0.8 },
+	pillars = { cd = 12, windup = 1.6, range = 70, extra = 4, radius = 9, mult = 1.2, color = Color3.fromRGB(200, 230, 255), element = "frost" }, -- 눈사태 바위(설계)
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+Monsters.list.FrostGuardian = { -- 원작: 3등급 프로스트 가디언(아이스록 평야, 이름만) → 설계: 얼음 갑주 수호자, 서리 방패·빙결 창
+	name = "프로스트 가디언", kind = "melee", look = "steelguard", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 44, speed = 14, physRes = 0.3, knockImmune = true, element = "frost", frontGuard = 0.5,
+	scale = 2.6, radius = 3.0, color = Color3.fromRGB(160, 210, 240),
+	aggro = 60, leash = 150, homeLeash = true, attackRange = 11, windup = 0.6, cooldown = 1.6,
+	slam = { cd = 9, windup = 1.0, reach = 4, radius = 10, mult = 1.4, knock = 12, stagger = 0.6 },
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+Monsters.list.GlacierGiant = { -- 원작: 3등급 빙하 거인(아이스록 평야, 이름만) → 설계: 얼음 거인, 빙하 던지기·한파
+	name = "빙하 거인", kind = "melee", look = "bluegiant", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 40, speed = 13, physRes = 0.25, knockImmune = true, element = "frost",
+	scale = 3.4, radius = 4.4, color = Color3.fromRGB(190, 226, 246),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 14, windup = 0.7, cooldown = 1.8,
+	slam = { cd = 9, windup = 1.0, reach = 5, radius = 14, mult = 1.3, knock = 14, stagger = 0.6 }, -- 빙하 던지기·한파는 Floor7Service(설계)
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+Monsters.list.Meran = { -- 원작: 3등급 메르안(아이스록에서만 출현 — 얼음 동굴, 이름만) → 설계: 동굴에 사는 얼음 비룡, 서리 숨결·고드름 비
+	name = "메르안", kind = "werewolf", look = "wyvern", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 38, speed = 18, knockImmune = true, element = "frost",
+	scale = 2.6, radius = 3.4, color = Color3.fromRGB(176, 214, 240),
+	aggro = 50, leash = 110, homeLeash = true, attackRange = 11, windup = 0.55, cooldown = 1.6,
+	lungeRange = 30, lungeCd = 8, lungeSpeed = 80, lungeTime = 0.35,
+	pillars = { cd = 12, windup = 1.3, range = 50, extra = 3, radius = 6, mult = 1.1, color = Color3.fromRGB(180, 230, 255), element = "frost" }, -- 고드름 비(설계)
 	essenceDrop = 0.05,
 	exp = 6000,
 }

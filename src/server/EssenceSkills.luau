@@ -1410,30 +1410,9 @@ return function(api)
 		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 18, Color3.fromRGB(200, 226, 240))
 	end
 	-- 벨라리오스(원작 정수 액티브)
-	S.E_Belarios_1 = function(ctx) -- 용맥: 대상 아래 표식 → 1.2초 뒤 공기 기둥 300% → 그 자리 4초 소용돌이(초당 40%, 둔화)
-		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 8, 26)
-		if not rec then
-			api.notify(ctx.player, "대상 없음")
-			return false
-		end
-		local g = rec.root.Position
-		api.fx({ t = "zone", pos = g - Vector3.new(0, 2.5, 0), r = 6, color = Color3.fromRGB(200, 40, 30), hold = 1.2, dur = 0.2 })
-		task.delay(1.2, function()
-			burst(g, 6, Color3.fromRGB(220, 230, 240), 0.6)
-			for _, m in api.inRadius(g, 6) do
-				api.hit(ctx, m, 3.0, { element = "wind" })
-			end
-			api.fx({ t = "zone", pos = g - Vector3.new(0, 2.5, 0), r = 6, color = Color3.fromRGB(170, 230, 240), hold = 4, dur = 0.2 })
-			for _ = 1, 4 do
-				task.wait(1)
-				for _, m in api.inRadius(g, 6) do
-					api.hit(ctx, m, 0.4, { element = "wind" })
-					if not m.dead then
-						api.applySlow(m, 0.5, 1.2)
-					end
-				end
-			end
-		end)
+	S.E_Belarios_1 = function(ctx) -- 탐욕의 비늘(원작): 12초 — 받는 마법 피해가 항마력에 비례해 줄고(최대 50%), 줄인 만큼 물리도 버틴다
+		api.greedScale(ctx.player, 12)
+		burst(ctx.root.Position, 4, Color3.fromRGB(70, 150, 230), 0.7)
 	end
 	S.E_Belarios_2 = function(ctx) -- 용의 보주: 6초 주변 10m 다른 사람 소모 12배, 내 소모는 영혼력으로 돌려받음(= 비용 0)
 		local pos = ctx.root.Position
@@ -1446,40 +1425,64 @@ return function(api)
 		end
 		api.freeCast(ctx.player, 6)
 	end
-	S.E_Belarios_3 = function(ctx) -- 파쇄: 앞쪽 7m 부채꼴 300% + 6초 받는 피해 +15%(표식)
-		cone(ctx, 7, 55, 3.0, Color3.fromRGB(190, 180, 170), function(rec)
-			rec.status.mark = { untilT = os.clock() + 6, owner = ctx.player }
-		end)
-	end
-	S.E_Belarios_4 = function(ctx) -- 가뭄: 주변 12m 적 상태 이상 50% 연장 + 8초 받는 피해 +15%
-		local pos = ctx.root.Position
-		api.fx({ t = "disc", pos = pos, r = 12, color = Color3.fromRGB(170, 120, 70), dur = 0.8 })
-		local now = os.clock()
-		for _, rec in api.inRadius(pos, 12) do
-			for _, st in rec.status do
-				if type(st) == "table" and st.untilT and st.untilT > now then
-					st.untilT = now + (st.untilT - now) * 1.5
-				end
-			end
-			rec.status.mark = { untilT = now + 8, owner = ctx.player }
+	S.E_Belarios_3 = function(ctx) -- 파쇄(원작): 원거리 지정 대상 주변을 우그러뜨린다, 가까이 쓰면 위력이 크게 오르는 회피·방어 불가 즉발
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 10, 30)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
 		end
+		local near = (rec.root.Position - ctx.root.Position).Magnitude <= 6 + rec.def.radius
+		burst(rec.root.Position, 3 + rec.def.radius, Color3.fromRGB(240, 210, 90), 0.4)
+		api.hit(ctx, rec, if near then 4.8 else 2.4)
 	end
-	S.E_Belarios_5 = function(ctx) -- 순풍: 30초 항해 50% 빠르게(배 위) + 주변 15m 아군 영혼력 10초 동안 초당 3%
-		ctx.player:SetAttribute("Tailwind", os.clock() + 30)
+	S.E_Belarios_4 = function(ctx) -- 재해(원작): 반경 안에 무작위 필드 효과, 적과 아군 모두
 		local pos = ctx.root.Position
-		api.fx({ t = "disc", pos = pos, r = 15, color = Color3.fromRGB(240, 210, 90), dur = 0.8 })
-		local targets = api.playersNear(pos, 15)
-		task.spawn(function()
-			for _ = 1, 10 do
-				for _, p in targets do
-					local st = api.state(p)
-					if st and st.stats then
-						st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulMax * 0.03)
+		local kinds = { "TYPHOON", "QUAKE", "DROUGHT" }
+		local kind = kinds[math.random(#kinds)]
+		local col = if kind == "TYPHOON" then Color3.fromRGB(170, 220, 240) elseif kind == "QUAKE" then Color3.fromRGB(170, 120, 70) else Color3.fromRGB(220, 170, 90)
+		api.fx({ t = "zone", pos = pos - Vector3.new(0, 2.5, 0), r = 14, color = col, hold = 8, dur = 0.3 })
+		for _, p in api.playersNear(pos, 14) do
+			api.setCalamity(p, kind, 8)
+		end
+		local now = os.clock()
+		if kind == "DROUGHT" then
+			for _, rec in api.inRadius(pos, 14) do
+				for _, st in rec.status do
+					if type(st) == "table" and st.untilT and st.untilT > now then
+						st.untilT = now + (st.untilT - now) * 1.5
 					end
 				end
-				task.wait(1)
+				rec.status.mark = { untilT = now + 8, owner = ctx.player }
 			end
-		end)
+		elseif kind == "QUAKE" then
+			for _, rec in api.inRadius(pos, 14) do
+				api.applyRoot(rec, 4)
+			end
+		else
+			task.spawn(function()
+				for _ = 1, 8 do
+					for _, rec in api.inRadius(pos, 14) do
+						if math.random() < 0.5 then
+							api.applyStun(rec, 0.5)
+						end
+					end
+					task.wait(1)
+				end
+			end)
+		end
+	end
+	S.E_Belarios_5 = function(ctx) -- 물결유영(원작 이름): 물결을 타고 미끄러지며 지나간 적 180%, 3초 이동 속도 +30%
+		charge(ctx, 18, 0.3, 1.8, 6, Color3.fromRGB(150, 210, 240))
+		api.speedBuff(ctx.player, 0.3, 3)
+	end
+	S.E_Belarios_6 = function(ctx) -- 죽음의 숨결(원작 이름): 앞쪽 14m 숨결 320% 어둠 + 5초 받는 피해 +10%
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = ctx.aim, big = true, color = Color3.fromRGB(60, 50, 80), range = 14 })
+		for _, rec in api.inCone(ctx.root.Position, ctx.aim, 14, 40) do
+			api.hit(ctx, rec, 3.2, { element = "dark" })
+			if not rec.dead then
+				rec.vuln = { untilT = os.clock() + 5, v = 0.1 }
+			end
+		end
 	end
 	-- 바이테리온([물어뜯기] 원작)
 	S.E_Byterion_1 = function(ctx) -- 물어뜯기: 앞쪽 6m 320% + 6초 출혈
@@ -2263,6 +2266,254 @@ return function(api)
 	end
 	S.E_WindSpirit_2 = function(ctx) -- 바람 도약: 18m 220%
 		return leap(ctx, 18, 2.2, WINDC)
+	end
+
+	---------------------------------------------------------------- 6층 스톰거쉬 (원작 이름·효과, 수치 설계)
+	local STORM, VENOM_G = Color3.fromRGB(150, 210, 220), Color3.fromRGB(90, 160, 220)
+	S.E_Stormgush_1 = function(ctx) -- 폭풍의 눈: 5초 반경 10m 적을 끌어당긴다
+		local player = ctx.player
+		api.fx({ t = "zone", pos = ctx.root.Position - Vector3.new(0, 2.5, 0), r = 10, color = STORM, hold = 5, dur = 0.3 })
+		task.spawn(function()
+			for _ = 1, 10 do
+				local _, _, root = api.getChar(player)
+				if not root then
+					return
+				end
+				for _, m in api.inRadius(root.Position, 10) do
+					local to = root.Position - m.root.Position
+					if Vector3.new(to.X, 0, to.Z).Magnitude > 3 then
+						api.knockback(m, api.flat(to), 2, 0.3)
+					end
+					api.hit(ctx, m, 0.4, { element = "wind" })
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
+	S.E_Stormgush_2 = function(ctx) -- 용맥: 대상 아래 표식 → 1.2초 뒤 공기 기둥 300% → 그 자리 4초 소용돌이(묶임, 초당 40%)
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 8, 26)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		local g = rec.root.Position
+		api.fx({ t = "zone", pos = g - Vector3.new(0, 2.5, 0), r = 6, color = Color3.fromRGB(200, 40, 30), hold = 1.2, dur = 0.2 })
+		task.delay(1.2, function()
+			burst(g, 6, Color3.fromRGB(220, 230, 240), 0.6)
+			for _, m in api.inRadius(g, 6) do
+				api.hit(ctx, m, 3.0, { element = "wind" })
+			end
+			api.fx({ t = "zone", pos = g - Vector3.new(0, 2.5, 0), r = 6, color = STORM, hold = 4, dur = 0.2 })
+			for _ = 1, 4 do
+				task.wait(1)
+				for _, m in api.inRadius(g, 6) do
+					api.hit(ctx, m, 0.4, { element = "wind" })
+					if not m.dead then
+						api.applyRoot(m, 1.1)
+					end
+				end
+			end
+		end)
+	end
+	S.E_Stormgush_3 = function(ctx) -- 폭군의 포효: 반경 10m 2초 기절
+		burst(ctx.root.Position, 10, Color3.fromRGB(230, 220, 200), 0.5)
+		for _, rec in api.inRadius(ctx.root.Position, 10) do
+			api.applyStun(rec, 2)
+		end
+	end
+	S.E_Stormgush_4 = function(ctx) -- 폭풍의 혈족: 10초 초당 체력 2% + 공격력 +25%
+		local hum = ctx.char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			api.healOverTime(ctx, hum.MaxHealth * 0.02, 10)
+		end
+		api.buffAtk(ctx.player, 0.25, 10)
+		burst(ctx.root.Position, 4, Color3.fromRGB(90, 200, 160), 0.6)
+	end
+	S.E_Stormgush_5 = function(ctx) -- 기우제: 12초 반경 14m 비
+		local pos = ctx.root.Position
+		local st = ctx.st
+		st.rainUntil = os.clock() + 12
+		st.rainPos = pos
+		api.fx({ t = "zone", pos = pos - Vector3.new(0, 2.5, 0), r = 14, color = VENOM_G, hold = 12, dur = 0.3 })
+		task.spawn(function()
+			for _ = 1, 12 do
+				local _, hum, root = api.getChar(ctx.player)
+				if root and hum and (root.Position - pos).Magnitude <= 14 then
+					api.buffAtk(ctx.player, 0.2, 1.2)
+					api.heal(ctx.player, hum.MaxHealth * 0.01)
+				end
+				for _, rec in api.inRadius(pos, 14) do
+					api.applySlow(rec, 0.7, 1.2)
+					rec.vuln = { untilT = os.clock() + 1.2, v = 0.1 }
+				end
+				task.wait(1)
+			end
+		end)
+	end
+	S.E_Stormgush_6 = function(ctx) -- 폭풍부름: 영혼력 30%, 비 안이면 체력 15%
+		local st = ctx.st
+		st.soul = math.min(ctx.stats.soulMax, st.soul + ctx.stats.soulMax * 0.3)
+		burst(ctx.root.Position, 6, STORM, 0.5)
+		if os.clock() < (st.rainUntil or 0) and st.rainPos and (ctx.root.Position - st.rainPos).Magnitude <= 14 then
+			local hum = ctx.char:FindFirstChildOfClass("Humanoid")
+			if hum then
+				api.heal(ctx.player, hum.MaxHealth * 0.15)
+			end
+		end
+	end
+	S.E_Stormgush_7 = function(ctx) -- 폭풍의 제사장: 3초 면역·정지 → 20초 받는 피해 −40% + 주변 8m 초당 100%, 스킬 봉인
+		local player = ctx.player
+		api.priest(player, 3, 20)
+		api.fx({ t = "zone", pos = ctx.root.Position - Vector3.new(0, 2.5, 0), r = 8, color = STORM, hold = 3, dur = 0.3 })
+		task.delay(3, function()
+			api.addDr(player, "StormPriest", 0.4, 20)
+			for _ = 1, 20 do
+				local _, _, root = api.getChar(player)
+				if not root then
+					return
+				end
+				burst(root.Position, 8, STORM, 0.3)
+				for _, rec in api.inRadius(root.Position, 8) do
+					api.hit(ctx, rec, 1.0, { element = "wind" })
+				end
+				task.wait(1)
+			end
+		end)
+	end
+	---------------------------------------------------------------- 6층 아틀란테 (심해 거인 원작 이름·효과, 나가쿨로스·리우모비딕 설계)
+	local DEEPC = Color3.fromRGB(90, 170, 255)
+	S.E_DeepGiant_1 = function(ctx) -- 칼날 급류: 앞으로 물길 열둘, 각 60%
+		for k = -5, 6 do
+			local dir = (CFrame.Angles(0, math.rad((k - 0.5) * 6), 0) * ctx.aim).Unit
+			api.launch(ctx.root.Position + Vector3.new(0, 1, 0), dir, {
+				speed = 120, range = 32, radius = 1, size = Vector3.new(0.25, 0.25, 2.2), shape = Enum.PartType.Block, color = DEEPC,
+				onHit = function(rec)
+					api.hit(ctx, rec, 0.6, { element = "water" })
+				end,
+			})
+		end
+	end
+	S.E_DeepGiant_2 = function(ctx) -- 생명의 근원: 체력 25% 회복, 8초 받는 피해 +20%
+		local hum = ctx.char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			api.heal(ctx.player, hum.MaxHealth * 0.25)
+		end
+		api.vulnerable(ctx.player, 0.2, 8)
+		burst(ctx.root.Position, 4, DEEPC, 0.6)
+	end
+	S.E_DeepGiant_3 = function(ctx) -- 영혼 잠수: 비어 있는 영혼력의 40%
+		local st = ctx.st
+		st.soul = math.min(ctx.stats.soulMax, st.soul + (ctx.stats.soulMax - st.soul) * 0.4)
+		burst(ctx.root.Position, 4, Color3.fromRGB(90, 220, 160), 0.6)
+	end
+	S.E_DeepGiant_4 = function(ctx) -- 거인의 피(변신): 15초 공격력 +30%·받는 피해 −25%·넉백 면역 / [태초의 세포]면 효과 1.5배
+		local k = if ctx.stats.passives.primalCell then 1.5 else 1
+		api.buffAtk(ctx.player, 0.3 * k, 15)
+		api.addDr(ctx.player, "GiantBlood", math.min(0.5, 0.25 * k), 15)
+		api.knockImmune(ctx.player, 15)
+		local hl = Instance.new("Highlight")
+		hl.FillColor = DEEPC
+		hl.FillTransparency = 0.6
+		hl.OutlineColor = Color3.fromRGB(200, 240, 255)
+		hl.Parent = ctx.char
+		task.delay(15, function()
+			hl:Destroy()
+		end)
+		burst(ctx.root.Position, 6, DEEPC, 0.7)
+	end
+	S.E_NagaColossus_1 = function(ctx) -- 삼지창 투척: 250% 물 관통
+		api.launch(ctx.root.Position + Vector3.new(0, 1, 0), ctx.aim, {
+			speed = 110, range = 40, radius = 1.2, size = Vector3.new(0.4, 0.4, 3), shape = Enum.PartType.Block, color = Color3.fromRGB(150, 230, 220), pierce = true,
+			onHit = function(rec)
+				api.hit(ctx, rec, 2.5, { element = "water" })
+			end,
+		})
+	end
+	S.E_NagaColossus_2 = function(ctx) -- 물기둥 셋: 각 200%
+		local spots = spotsAround(ctx, 26, 3, 5)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 5, 2.0, Color3.fromRGB(90, 200, 220), 1, "water")
+	end
+	S.E_RiuMobydick_1 = function(ctx) -- 고래 돌진: 20m 260% + 큰 넉백
+		charge(ctx, 20, 0.3, 2.6, 14, Color3.fromRGB(226, 232, 236))
+	end
+	S.E_RiuMobydick_2 = function(ctx) -- 물기둥: 주변 10m 240% + 띄움(0.8초 기절)
+		circle(ctx, ctx.root.Position, 10, 2.4, DEEPC, function(rec)
+			api.applyStun(rec, 0.8)
+		end)
+	end
+	---------------------------------------------------------------- 7층 아이스록 3등급 (설계)
+	local ICEC = Color3.fromRGB(190, 230, 255)
+	S.E_StoneWinter_1 = function(ctx) -- 눈사태: 다섯 곳 각 260% 냉기
+		local spots = spotsAround(ctx, 28, 5, 7)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 5, 2.6, ICEC, 1, "frost")
+	end
+	S.E_StoneWinter_2 = function(ctx) -- 빙벽: 8초 받는 피해 −40%
+		api.addDr(ctx.player, "IceWall", 0.4, 8)
+		burst(ctx.root.Position, 4, ICEC, 0.6)
+	end
+	S.E_StoneWinter_3 = function(ctx) -- 동토 강타: 주변 12m 300% + 1초 기절
+		circle(ctx, ctx.root.Position, 12, 3.0, ICEC, function(rec)
+			api.applyStun(rec, 1)
+		end)
+	end
+	S.E_FrostGuardian_1 = function(ctx) -- 빙결 창: 앞쪽 9m 320% + 2초 둔화 50%
+		cone(ctx, 9, 22, 3.2, ICEC, function(rec)
+			api.applySlow(rec, 0.5, 2)
+		end)
+	end
+	S.E_FrostGuardian_2 = function(ctx) -- 서리 방패: 6초 받는 피해 −50%
+		api.addDr(ctx.player, "FrostShield", 0.5, 6)
+		burst(ctx.root.Position, 3.5, ICEC, 0.6)
+	end
+	S.E_FrostGuardian_3 = function(ctx) -- 얼음 감옥: 주변 10m 2초 묶음 + 180%
+		circle(ctx, ctx.root.Position, 10, 1.8, ICEC, function(rec)
+			api.applyRoot(rec, 2)
+		end)
+	end
+	S.E_GlacierGiant_1 = function(ctx) -- 빙하 던지기: 340% + 맞은 자리 5m 둔화
+		api.launch(ctx.root.Position + Vector3.new(0, 2, 0), ctx.aim, {
+			speed = 80, range = 40, radius = 2, size = Vector3.new(2.4, 2.4, 2.4), color = ICEC,
+			onHit = function(rec, at)
+				api.hit(ctx, rec, 3.4, { element = "frost" })
+				local c = at or rec.root.Position
+				burst(c, 5, ICEC, 0.4)
+				for _, m in api.inRadius(c, 5) do
+					api.applySlow(m, 0.6, 3)
+				end
+			end,
+		})
+	end
+	S.E_GlacierGiant_2 = function(ctx) -- 한파: 주변 14m 4초 둔화 50% + 200%
+		circle(ctx, ctx.root.Position, 14, 2.0, ICEC, function(rec)
+			api.applySlow(rec, 0.5, 4)
+		end)
+	end
+	S.E_GlacierGiant_3 = function(ctx) -- 짓밟기: 앞쪽 6m 380% + 넉백
+		local c = ctx.root.Position
+		cone(ctx, 6, 50, 3.8, Color3.fromRGB(200, 210, 220), function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 10, 0.3)
+		end)
+	end
+	S.E_Meran_1 = function(ctx) -- 서리 숨결: 앞쪽 12m 300% + 둔화
+		cone(ctx, 12, 40, 3.0, ICEC, function(rec)
+			api.applySlow(rec, 0.6, 2.5)
+		end)
+	end
+	S.E_Meran_2 = function(ctx) -- 고드름 비: 네 곳 각 240%
+		local spots = spotsAround(ctx, 26, 4, 6)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 5, 2.4, ICEC, 1, "frost")
+	end
+	S.E_Meran_3 = function(ctx) -- 활강: 가까운 적에게 날아들어 280%
+		return leap(ctx, 22, 2.8, ICEC)
 	end
 
 	---------------------------------------------------------------- 10층 심연 (녹타르 셋은 기획서 설계, 나머지 이름은 원작·수치 설계)

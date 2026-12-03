@@ -311,10 +311,24 @@ local function regenLoop()
 							heal += hum.MaxHealth * st.stats.regenIdle
 						end
 						heal *= 1 + st.stats.passives.regenMult -- 정수 패시브 「육체보존」(데스핀드)
+						if st.stats.passives.origin then -- [기원](스톰거쉬 정수, 원작): 바닷물에 닿아 있으면 재생이 오르고, 오래일수록 더(최대 3배, 설계)
+							local wet = hum:GetState() == Enum.HumanoidStateType.Swimming
+								or player:GetAttribute("Floor6Island") == "ATLANTE" or player:GetAttribute("Floor6Island") == "RUINS"
+							if wet then
+								st.originSince = st.originSince or now
+								heal *= 1 + math.min(2, (now - st.originSince) / 30)
+							else
+								st.originSince = nil
+							end
+						end
 						if now < st.healUntil then
 							heal += st.healPerSec
 						end
-						hum.Health = math.min(hum.MaxHealth, hum.Health + heal * dt)
+						if heal < 0 then -- 회복이 거꾸로(불멸의 땅 [기회박탈] 등)
+							CombatService.loseHp(player, hum, -heal * dt)
+						else
+							hum.Health = math.min(hum.MaxHealth, hum.Health + heal * dt)
+						end
 					end
 					syncResources(player, st)
 				end
@@ -541,6 +555,15 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if rec.def.physRes and not opts.magic and not opts.element then -- 밴시·듀라한: 물리로는 잘 안 들어간다(원작)
 		amount *= 1 - rec.def.physRes
 	end
+	if rec.def.magicRes and (opts.magic or opts.element) then -- 벨라리오스(항마력이 어느 몬스터보다 높다)·스톰거쉬(높은 항마력): 마법 피해 감소
+		amount *= 1 - rec.def.magicRes
+	end
+	if now < (rec.drUntil or 0) then -- 스톤윈터 「빙벽」 등: 받는 피해 감소(설계)
+		amount *= 1 - (rec.dr or 0)
+	end
+	if now < (rec.greedUntil or 0) then -- 벨라리오스 [탐욕의 비늘]: 마법 피해를 더 줄이고 줄인 만큼 물리도 버틴다(설계)
+		amount *= if opts.magic or opts.element then 0.5 else 0.75
+	end
 	if rec.def.frontGuard and not opts.magic and not opts.element then -- 코볼트 방패병: 정면에서 온 공격은 방패로 막는다(설계)
 		local _, _, root = getChar(player)
 		if root and flat(rec.root.CFrame.LookVector):Dot(flat(root.Position - rec.root.Position)) > 0.3 then
@@ -599,6 +622,10 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	end
 	if not opts.sure and (now < st.iframesUntil or (st.smokedUntil > now and math.random() < 0.4)
 		or (stats and not opts.trap and math.random() < stats.dodgeChance + movingDodge(player, stats))) then -- 유연성·시야: 자동 회피 (sure: 피할 수 없는 일격 — 스닉투라 [멸망의 씨앗] 등)
+		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
+		return
+	end
+	if now < (st.priestImmuneUntil or 0) then -- [폭풍의 제사장](스톰거쉬 정수, 원작): 게이지가 차는 동안 모든 피해 면역
 		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
 		return
 	end
@@ -668,6 +695,12 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	end
 	if now < st.drUntil then
 		dmg *= (1 - st.dr)
+	end
+	if now < (st.greedUntil or 0) then -- [탐욕의 비늘](벨라리오스 정수, 원작): 항마력에 비례해 마법 피해를 줄이고, 줄인 만큼 물리도 버틴다
+		dmg *= 1 - (if opts.magic or opts.element then st.greedRed else st.greedRed * 0.5)
+	end
+	if now < (st.vulnUntil or 0) then -- [생명의 근원](심해 거인 정수): 그만큼 심장 방어도가 낮아진다
+		dmg *= 1 + st.vuln
 	end
 	if now < st.rallyUntil then -- 전열 정비
 		dmg *= (1 - st.rallyDr)
@@ -813,6 +846,9 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	end
 	local stats = st.stats
 	local keep = 1 - (stats and stats.statusRes or 0) -- 항마력: 상태 이상 지속 감소
+	if st.calamity == "DROUGHT" and now < (st.calamityUntil or 0) then -- [재해]·가뭄: 해로운 효과 강화
+		keep *= 1.5
+	end
 	if status.poison then
 		local cur = st.pPoison
 		local inDps = status.poison.dps
@@ -847,7 +883,10 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	end
 	if status.drain and stats then -- 세이렌 여왕 [소용돌이](원작): 맞으면 영혼력을 빼앗긴다(최대치의 비율)
 		st.soul = math.max(0, st.soul - stats.soulMax * status.drain)
-		toPlayer(player, { t = "note", text = "소용돌이" })
+		if now >= (st.drainNoteAt or 0) then -- 소용돌이 안에서 0.5초마다 빼앗겨도 알림은 5초에 한 번
+			st.drainNoteAt = now + 5
+			toPlayer(player, { t = "note", text = "소용돌이" })
+		end
 	end
 	if status.fear and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 공포(10층 크립티드 [타락의 전조] 등): 몸이 굳는다(설계)
 		st.stunUntil = math.max(st.stunUntil, now + status.fear * keep)
@@ -1028,9 +1067,33 @@ function CombatService.heal(player: Player, amount: number)
 		return
 	end
 	local mult = if st and st.stats then st.stats.restoreMult else 1
+	if mult < 0 then -- 7층 불멸의 땅 [기회박탈](원작): 모든 치유·회복 효과가 반대로
+		CombatService.loseHp(player, hum, amount * -mult)
+		return
+	end
 	hum.Health = math.min(hum.MaxHealth, hum.Health + amount * mult)
 end
 api.heal = CombatService.heal
+
+-- 7층 벨라리오스 [재해](원작): 반경 안에 무작위 필드 효과 — TYPHOON(스킬 절반 실패) · QUAKE(이동기 봉인) · DROUGHT(이로운 효과 제거·해로운 효과 1.5배)
+function CombatService.setCalamity(player: Player, kind: string, duration: number)
+	local st = getState(player)
+	local now = os.clock()
+	st.calamity = kind
+	st.calamityUntil = now + duration
+	if kind == "DROUGHT" then
+		st.atkBuffUntil = 0
+		st.drUntil = 0
+		st.shieldUntil = 0
+		st.healUntil = 0
+		st.speedBuffUntil = 0
+		st.devourUntil = 0
+	end
+	toPlayer(player, { t = "note", text = if kind == "TYPHOON" then "재해 · 태풍" elseif kind == "QUAKE" then "재해 · 지진" else "재해 · 가뭄" })
+end
+local function calamityOf(st, now: number): string?
+	return if st.calamity and now < (st.calamityUntil or 0) then st.calamity else nil
+end
 
 -- 처치했을 때(직업 패시브 각성 등)
 function CombatService.onKill(player: Player, st, rec)
@@ -1299,6 +1362,34 @@ function api.healOverTime(ctx, perSec: number, duration: number)
 	ctx.st.healPerSec = perSec * ctx.stats.restoreMult
 end
 
+api.setCalamity = CombatService.setCalamity
+CombatService.costCurse = function(player: Player, mult: number, duration: number) -- 벨라리오스 [용의 보주](몬스터 쪽)
+	api.costCurse(player, mult, duration)
+end
+function api.greedScale(player: Player, duration: number) -- [탐욕의 비늘]: 감소율 = 항마력 비율(최대 50%) + 10%
+	local st = states[player]
+	if st and st.stats then
+		st.greedUntil = os.clock() + duration
+		st.greedRed = math.min(0.5, (st.stats.magicResPct or 0) + 0.1)
+	end
+end
+function api.vulnerable(player: Player, amount: number, duration: number)
+	local st = states[player]
+	if st then
+		st.vulnUntil = os.clock() + duration
+		st.vuln = amount
+	end
+end
+function api.priest(player: Player, channel: number, duration: number) -- [폭풍의 제사장]: 채널 동안 면역·정지, 끝날 때까지 스킬 봉인
+	local st = states[player]
+	if st then
+		local now = os.clock()
+		st.priestImmuneUntil = now + channel
+		st.rootUntil = math.max(st.rootUntil, now + channel)
+		st.priestUntil = now + channel + duration
+	end
+end
+
 function CombatService.isPoisoned(player: Player): boolean
 	local st = states[player]
 	return st ~= nil and st.pPoison ~= nil and st.pPoison.untilT > os.clock()
@@ -1424,6 +1515,11 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	if now < st.nextDodge or now < st.stunUntil then
 		return
 	end
+	if calamityOf(st, now) == "QUAKE" then -- [재해]·지진: 이동에 관련된 모든 효과 봉인(원작)
+		st.nextDodge = now + 0.6
+		toPlayer(player, { t = "note", text = "지진 · 이동기 봉인" })
+		return
+	end
 	local _, _, root = getChar(player)
 	if not root then
 		return
@@ -1482,6 +1578,10 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	if now < st.stunUntil then
 		return
 	end
+	if now < (st.priestUntil or 0) then -- [폭풍의 제사장](스톰거쉬 정수, 원작): 끝날 때까지 스킬 사용 불가
+		notify(player, "폭풍의 제사장 · 스킬 봉인")
+		return
+	end
 	-- 충전식(점멸 각성 등): 쓴 충전이 차례로 돌아온다
 	local maxCh = if skill.awakenCharges and rank >= 5 then skill.awakenCharges else 1
 	if maxCh > 1 then
@@ -1499,6 +1599,9 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		return
 	end
 	local cost = math.ceil(skill.cost * (st.stats.costMult or 1) * curseOf(st, now)) -- 「잿불낙인」: 모든 소모 값 1.5배(원작) / 「용의 보주」: 12배
+	if skill.transform and st.stats.passives.primalCell then -- [태초의 세포](심해 거인 정수, 원작): 변신 스킬 영혼력 소모 절반
+		cost = math.ceil(cost * 0.5)
+	end
 	if st.freeCast or now < st.freeUntil then -- 마력 과부하·영혼 순환 각성: 비용 0
 		cost = 0
 	end
@@ -1508,6 +1611,11 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	end
 	local ch, _, root = getChar(player)
 	if not ch or not root then
+		return
+	end
+	if calamityOf(st, now) == "TYPHOON" and math.random() < 0.5 then -- [재해]·태풍: 모든 스킬의 발동률 50%(원작)
+		st.cds[id] = now + 1
+		toPlayer(player, { t = "note", text = "태풍 · 발동 실패" })
 		return
 	end
 

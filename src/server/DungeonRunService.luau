@@ -329,6 +329,7 @@ local function revive(player: Player, by: Player?)
 end
 DungeonRun.revive = revive
 
+DungeonRun.instantDeath = nil :: ((Player) -> boolean)? -- 바로 사망하는 곳(7층 불멸의 땅)
 local function down(player: Player): boolean
 	local run = runs[player]
 	if not run then
@@ -338,6 +339,10 @@ local function down(player: Player): boolean
 		return true
 	end
 	if CombatService.tryAltar and CombatService.tryAltar(player) then -- 이블루스 정수 [이교 제단]: 쓰러지는 대신 제단 위에서 부활
+		return true
+	end
+	if DungeonRun.instantDeath and DungeonRun.instantDeath(player) then -- 7층 불멸의 땅 [기회박탈]: 쓰러짐 없이 바로 사망
+		task.defer(DungeonRun.finish, player, "death")
 		return true
 	end
 	run.downed = true

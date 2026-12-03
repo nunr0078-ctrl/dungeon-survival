@@ -144,7 +144,8 @@ Essences.actives = {
 	E_MermalPriest_1 = { name = "수호병 부르기", desc = "해저 수호병 하나를 불러낸다(20초)", cd = 32, cost = 26 },
 	E_MermalPriest_2 = { name = "삼지창 물살", desc = "앞으로 물살 세 갈래, 각 180% 물 피해", cd = 10, cost = 18, element = "water" },
 	E_MermalPriest_3 = { name = "심해의 축복", desc = "나와 주변 12m 아군 8초 동안 받는 피해 −20%", cd = 28, cost = 24 },
-	-- 7층 암흑대륙 · 아이스록 (벨라리오스 [용맥]·[용의 보주]·[파쇄]·[가뭄]·[순풍], 바이테리온 [물어뜯기] 이름은 원작, 효과 수치와 나머지는 설계)
+	-- 7층 암흑대륙 · 아이스록 (벨라리오스 [탐욕의 비늘]·[용의 보주]·[파쇄]·[재해]·[물결유영]·[죽음의 숨결], 바이테리온 [물어뜯기] 이름은 원작, 효과 수치와 나머지는 설계)
+	-- ※ 12-03 저녁 바로잡음: [용맥]은 스톰거쉬 것, [순풍]은 벨라리오스 정수가 아니었다 → 원작 목록대로 다시 짬
 	E_MalderElephant_1 = { name = "코끼리 돌진", desc = "앞으로 16m 돌진, 부딪힌 적 220% + 큰 넉백", cd = 12, cost = 18 },
 	E_MalderElephant_2 = { name = "짓밟기", desc = "주변 8m 200% + 1초 기절", cd = 14, cost = 18 },
 	E_MermaidQueen_1 = { name = "해골 부르기", desc = "티쓰 스켈레톤 하나를 불러낸다(18초)", cd = 30, cost = 24 },
@@ -180,11 +181,12 @@ Essences.actives = {
 	E_Lich_2 = { name = "서리 화살", desc = "서리 화살 280% 냉기 + 1초 빙결", cd = 10, cost = 18, element = "frost" },
 	E_UnmeltingCocoon_1 = { name = "고치 감싸기", desc = "4초 동안 받는 피해 −70%, 움직이지 못함 + 최대 체력 15% 회복", cd = 30, cost = 22 },
 	E_UnmeltingCocoon_2 = { name = "부화", desc = "프로즌 웹터 하나를 불러낸다(18초)", cd = 30, cost = 24 },
-	E_Belarios_1 = { name = "용맥", desc = "가까운 적 아래 표식 → 1.2초 뒤 공기 기둥 300% + 그 자리 4초 소용돌이(초당 40%, 둔화)(원작)", cd = 14, cost = 26, element = "wind" },
+	E_Belarios_1 = { name = "탐욕의 비늘", desc = "12초 동안 푸른 비늘 — 받는 마법 피해가 항마력에 비례해 준다(최대 50%), 줄인 만큼 물리 피해도 줄어든다(원작 효과 → 수치 설계)", cd = 40, cost = 28 },
 	E_Belarios_2 = { name = "용의 보주", desc = "6초 동안 주변 10m 다른 사람의 소모 12배, 내 소모는 영혼력으로 돌려받는다(원작)", cd = 40, cost = 30 },
-	E_Belarios_3 = { name = "파쇄", desc = "앞쪽 7m 부채꼴 300% + 6초 동안 받는 피해 +15%(원작 이름)", cd = 12, cost = 22 },
-	E_Belarios_4 = { name = "가뭄", desc = "주변 12m 적의 상태 이상이 50% 길어지고 8초 동안 받는 피해 +15%(원작)", cd = 24, cost = 24 },
-	E_Belarios_5 = { name = "순풍", desc = "배를 타고 있으면 30초 동안 항해가 50% 빨라지고, 주변 15m 아군 영혼력이 10초 동안 빠르게 찬다(원작)", cd = 45, cost = 20 },
+	E_Belarios_3 = { name = "파쇄", desc = "30m 안 적 하나 주변을 우그러뜨린다 240%, 가까이(6m) 쓰면 2배 — 피할 수 없는 즉발(원작)", cd = 12, cost = 24 },
+	E_Belarios_4 = { name = "재해", desc = "주변 14m에 8초 동안 무작위 필드 효과 — 태풍(스킬 절반 실패)·지진(이동기 봉인)·가뭄(이로운 효과 제거, 해로운 효과 1.5배). 적과 아군 모두(원작)", cd = 30, cost = 26 },
+	E_Belarios_5 = { name = "물결유영", desc = "앞으로 18m 물결을 타고 미끄러지며 지나간 적 180%, 3초 동안 이동 속도 +30%(원작 이름, 효과 설계)", cd = 12, cost = 18, element = "water" },
+	E_Belarios_6 = { name = "죽음의 숨결", desc = "앞쪽 14m 부채꼴 숨결 320% 어둠 + 5초 동안 받는 피해 +10%(원작 이름, 효과 설계)", cd = 14, cost = 26, element = "dark" },
 	E_Byterion_1 = { name = "물어뜯기", desc = "앞쪽 6m 320% + 6초 출혈(원작)", cd = 10, cost = 22 },
 	E_Byterion_2 = { name = "야수의 포효", desc = "주변 12m 적 2.5초 공포", cd = 20, cost = 20 },
 	E_Byterion_3 = { name = "들이받기", desc = "앞으로 16m 돌진, 부딪힌 적 260% + 넉백", cd = 12, cost = 20 },
@@ -278,6 +280,36 @@ Essences.actives = {
 	E_Ramansis_4 = { name = "그림자 덮치기", desc = "20m 안 적에게 뛰어들어 300%", cd = 12, cost = 24 },
 	E_Ramansis_2 = { name = "어둠 기둥", desc = "가까운 적 둘레 네 곳에 1초 뒤 어둠 기둥, 각 260%", cd = 13, cost = 28, element = "dark" },
 	E_Abyssfish_1 = { name = "심연 물기", desc = "앞쪽 3m 150%", cd = 6, cost = 6 },
+	-- 6층 스톰거쉬(원작 이름·효과 일곱, 수치 설계 — 원작: 정수로 얻은 스킬은 몬스터보다 약하다)
+	E_Stormgush_1 = { name = "폭풍의 눈", desc = "5초 동안 반경 10m 적을 내 쪽으로 끌어당긴다(0.5초마다 40% 바람, 넉백 면역은 버틴다, 원작)", cd = 18, cost = 26, element = "wind" },
+	E_Stormgush_2 = { name = "용맥", desc = "가까운 적 아래 표식 → 1.2초 뒤 공기 기둥 300% → 그 자리 4초 소용돌이(묶임, 초당 40%, 원작)", cd = 14, cost = 26, element = "wind" },
+	E_Stormgush_3 = { name = "폭군의 포효", desc = "반경 10m 적 2초 기절(원작)", cd = 24, cost = 26 },
+	E_Stormgush_4 = { name = "폭풍의 혈족", desc = "10초 동안 초당 체력 2% 재생 + 공격력 +25%(원작 효과 → 수치 설계)", cd = 35, cost = 24 },
+	E_Stormgush_5 = { name = "기우제", desc = "12초 동안 반경 14m 비 — 안에 있으면 내 공격력 +20%·초당 체력 1%, 적은 둔화 30%·받는 피해 +10%(원작)", cd = 40, cost = 28 },
+	E_Stormgush_6 = { name = "폭풍부름", desc = "주변 바람을 빨아들여 영혼력 30% 회복, 기우제 비 안이면 체력도 15%(원작)", cd = 30, cost = 0 },
+	E_Stormgush_7 = { name = "폭풍의 제사장", desc = "3초 동안 못 움직이는 대신 모든 피해 면역 → 20초 동안 받는 피해 −40% + 주변 8m 초당 100%, 그동안 스킬 사용 불가(원작)", cd = 90, cost = 40 },
+	-- 6층 아틀란테 (심해 거인 [칼날 급류]·[생명의 근원]·[영혼 잠수]·[거인의 피] 이름·효과 원작, 나가쿨로스·리우모비딕 설계)
+	E_DeepGiant_1 = { name = "칼날 급류", desc = "앞으로 날카로운 물길 수십 갈래, 각 60% 물(원작)", cd = 12, cost = 26, element = "water" },
+	E_DeepGiant_2 = { name = "생명의 근원", desc = "심장에 비축한 생명력으로 체력 25% 회복, 대신 8초 동안 받는 피해 +20%(원작)", cd = 40, cost = 24 },
+	E_DeepGiant_3 = { name = "영혼 잠수", desc = "쓴 영혼력에 비례해 영혼력이 차오른다 — 비어 있는 영혼력의 40% 회복(원작)", cd = 45, cost = 0 },
+	E_DeepGiant_4 = { name = "거인의 피", desc = "15초 동안 거인으로 변신 — 공격력 +30%, 받는 피해 −25%, 넉백 면역(원작: 변신기)", cd = 50, cost = 34, transform = true },
+	E_NagaColossus_1 = { name = "삼지창 투척", desc = "삼지창을 던져 250% 물 + 관통(설계)", cd = 9, cost = 18, element = "water" },
+	E_NagaColossus_2 = { name = "물기둥 셋", desc = "가까운 적 둘레에 물기둥 셋, 각 200%(설계)", cd = 14, cost = 22, element = "water" },
+	E_RiuMobydick_1 = { name = "고래 돌진", desc = "앞으로 20m 돌진, 부딪힌 적 260% + 큰 넉백(설계)", cd = 12, cost = 20 },
+	E_RiuMobydick_2 = { name = "물기둥", desc = "주변 10m 물기둥 240% + 띄움(설계)", cd = 16, cost = 22, element = "water" },
+	-- 7층 아이스록 3등급(원작 이름만 → 효과 설계)
+	E_StoneWinter_1 = { name = "눈사태", desc = "가까운 적 둘레 다섯 곳에 얼음 바위, 각 260% 냉기", cd = 14, cost = 26, element = "frost" },
+	E_StoneWinter_2 = { name = "빙벽", desc = "8초 동안 받는 피해 −40%", cd = 30, cost = 22 },
+	E_StoneWinter_3 = { name = "동토 강타", desc = "주변 12m 300% 냉기 + 1초 기절", cd = 16, cost = 26, element = "frost" },
+	E_FrostGuardian_1 = { name = "빙결 창", desc = "앞쪽 9m 찌르기 320% 냉기 + 2초 둔화 50%", cd = 9, cost = 20, element = "frost" },
+	E_FrostGuardian_2 = { name = "서리 방패", desc = "6초 동안 받는 피해 −50%", cd = 26, cost = 20 },
+	E_FrostGuardian_3 = { name = "얼음 감옥", desc = "주변 10m 적 2초 묶음 + 180% 냉기", cd = 20, cost = 24, element = "frost" },
+	E_GlacierGiant_1 = { name = "빙하 던지기", desc = "얼음덩이 340% 냉기 + 맞은 자리 5m 둔화", cd = 10, cost = 22, element = "frost" },
+	E_GlacierGiant_2 = { name = "한파", desc = "주변 14m 적 4초 둔화 50% + 200% 냉기", cd = 18, cost = 24, element = "frost" },
+	E_GlacierGiant_3 = { name = "짓밟기", desc = "앞쪽 6m 380% + 넉백", cd = 11, cost = 22 },
+	E_Meran_1 = { name = "서리 숨결", desc = "앞쪽 12m 부채꼴 300% 냉기 + 둔화", cd = 12, cost = 24, element = "frost" },
+	E_Meran_2 = { name = "고드름 비", desc = "가까운 적 둘레 네 곳 각 240% 냉기", cd = 14, cost = 24, element = "frost" },
+	E_Meran_3 = { name = "활강", desc = "가까운 적에게 날아들어 280%", cd = 10, cost = 20 },
 	-- 10층 심연 (녹타르 액티브 셋은 기획서 설계, 스닉투라 [자가 복제]·[멸망의 씨앗]·[독액분출]·크립티드 [타락의 전조] 이름은 원작)
 	E_Noctar_1 = { name = "공허 붕괴", desc = "가까운 적 자리 반경 8m를 끌어당긴 뒤 3초 후 폭발 600% 어둠", cd = 20, cost = 40, element = "dark" },
 	E_Noctar_2 = { name = "그림자 분신", desc = "그림자 분신 둘을 불러낸다(20초)", cd = 40, cost = 34 },
@@ -890,16 +922,18 @@ Essences.list = {
 		passive = { name = "녹지 않는 껍질", desc = "자연 재생 +100%", fx = { regenMult = 1.0 } },
 		colors = { { name = "하양", color = C.white, active = "E_UnmeltingCocoon_1" }, { name = "파랑", color = C.blue, active = "E_UnmeltingCocoon_2" } },
 	},
-	Belarios = { -- 원작 정수: (P) 순환의 고리, (A) 용맥·용의 보주·순풍(노랑)·파쇄·가뭄. 스탯·수치는 설계(원작: 3등급부터 색이 대여섯 개)
+	Belarios = { -- 원작 정수: (P) 순환의 고리, (A) 탐욕의 비늘(녹색)·재해·용의 보주·물결유영·죽음의 숨결·파쇄(노랑) — 항마력이 어느 몬스터보다 높고
+		-- 속성 감응도가 덤으로 붙는다(원작). 수치·나머지 색은 설계(3등급 예산 350, 희귀 ×2.5)
 		name = "벨라리오스", grade = 3, monster = "Belarios",
-		stats = { ["근력"] = 60, ["영혼력"] = 30, ["바람 감응도"] = 30, ["물리 내성"] = 20, ["자연 재생력"] = 18, ["지구력"] = 45 },
+		stats = { ["항마력"] = 100, ["모든 속성 감응도"] = 40 },
 		passive = { name = "순환의 고리", desc = "주변에서 3등급 이상 마물이 쓰러지면 25% 확률로 스탯 하나가 영구 +1(한계 없음, 원작)", fx = { cycleRing = { chance = 0.25, range = 40 } } },
 		colors = {
-			{ name = "빨강", color = C.red, active = "E_Belarios_1" },
+			{ name = "녹색", color = C.green, active = "E_Belarios_1" },
 			{ name = "파랑", color = C.blue, active = "E_Belarios_2" },
-			{ name = "회색", color = C.gray, active = "E_Belarios_3" },
+			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_Belarios_3" },
 			{ name = "갈색", color = C.brown, active = "E_Belarios_4" },
-			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_Belarios_5" },
+			{ name = "하늘", color = Color3.fromRGB(150, 210, 240), active = "E_Belarios_5" },
+			{ name = "검정", color = C.black, active = "E_Belarios_6" },
 		},
 	},
 	Byterion = { -- 원작: 3등급 야수종, 약점 속성 없음, 물리 내성 매우 높음, [물어뜯기]. 정수 정보 없음 → 설계
@@ -978,7 +1012,7 @@ Essences.list = {
 		colors = { { name = "빨강", color = C.red, active = "E_LavaGiant_1" }, { name = "검정", color = C.black, active = "E_LavaGiant_2" } },
 	},
 	BoneDragonian = { -- 원작 몬스터(3등급), 정수는 설계
-		name = "본 드래고니안", grade = 3, monster = "BoneDragonian",
+		name = "본 드래고니안", grade = 3, monster = "BoneDragonian", monsters = { "BoneDragonianLord" },
 		stats = { ["근력"] = 80, ["골강도"] = 90, ["어둠 내성"] = 70, ["투쟁심"] = 60, ["물리 내성"] = 20 },
 		passive = { name = "뼈 비늘", desc = "받는 투사체 피해 −12%", fx = { rangedTakenRed = 0.12 } },
 		colors = { { name = "하양", color = C.white, active = "E_BoneDragonian_1" }, { name = "회색", color = C.gray, active = "E_BoneDragonian_2" } },
@@ -1009,7 +1043,7 @@ Essences.list = {
 	},
 	---------------------------------------------------------------- 9층 별무덤 (1등급 650 · 2등급 480 · 3등급 350 · 4등급 250 · 5등급 170, 설계)
 	Bayon = { -- 원작 수치·스킬: 영혼력 +100, 영혼 재생력 +30, 근력 +25, 고통내성 +30, 골강도 +30, 항마력 +20, 시야 +25 / [초월] — 색이 달라도 스킬은 같다(원작)
-		name = "바이욘", grade = 3, monster = "Bayon",
+		name = "바이욘", grade = 3, monster = "Bayon", monsters = { "UndyingBayon" },
 		stats = { ["영혼력"] = 100, ["영혼 재생력"] = 30, ["근력"] = 25, ["고통내성"] = 30, ["골강도"] = 30, ["항마력"] = 20, ["시야"] = 25 },
 		passive = { name = "초월", desc = "꺼 둔 동안 다른 정수 패시브 성능 1.5배(원작)", fx = { transcend = true } },
 		colors = {
@@ -1160,6 +1194,92 @@ Essences.list = {
 		stats = { ["폐활량"] = 8, ["어둠 내성"] = 6, ["적응력"] = 6 },
 		passive = { name = "심연의 비늘", desc = "받는 투사체 피해 −4%", fx = { rangedTakenRed = 0.04 } },
 		colors = { { name = "남색", color = C.blue, active = "E_Abyssfish_1" } },
+	},
+	---------------------------------------------------------------- 6층 스톰거쉬 (원작 정수)
+	Stormgush = { -- 원작: 3등급(군청색) 근력 +90, 민첩성 +55, 물리 내성 +75, 자연 재생 +50, 폐활량 +40, 번개 내성 −30 / (P) 기원 / 액티브 일곱
+		name = "스톰거쉬", grade = 3, monster = "Stormgush",
+		stats = { ["근력"] = 90, ["민첩성"] = 55, ["물리 내성"] = 75, ["자연 재생력"] = 50, ["폐활량"] = 40, ["번개 내성"] = -30 },
+		passive = { name = "기원", desc = "바닷물에 닿아 있으면 자연 재생이 오르고, 오래 닿아 있을수록 더 오른다(최대 3배, 원작 효과 → 수치 설계)", fx = { origin = true } },
+		colors = {
+			{ name = "군청", color = Color3.fromRGB(40, 60, 150), active = "E_Stormgush_1" }, -- 원작: 군청색 = 폭풍의 눈
+			{ name = "빨강", color = C.red, active = "E_Stormgush_2" },
+			{ name = "검정", color = C.black, active = "E_Stormgush_3" },
+			{ name = "초록", color = C.green, active = "E_Stormgush_4" },
+			{ name = "파랑", color = C.blue, active = "E_Stormgush_5" },
+			{ name = "하양", color = C.white, active = "E_Stormgush_6" },
+			{ name = "보라", color = C.purple, active = "E_Stormgush_7" },
+		},
+	},
+	---------------------------------------------------------------- 6층 아틀란테 (심해 거인 원작 정수, 나머지 설계 — 4등급 250 · 3등급 350)
+	DeepGiant = { -- 원작: (P) 태초의 세포, (A) 칼날 급류(적색)·생명의 근원(파란색)·영혼 잠수(녹색)·거인의 피(변신기). 스탯은 설계
+		name = "심해 거인", grade = 3, monster = "DeepGiant", monsters = { "DeepGiantSwarm" },
+		stats = { ["근력"] = 90, ["골강도"] = 60, ["체중"] = 60, ["폐활량"] = 60, ["물 감응도"] = 20, ["물리 내성"] = 12 },
+		passive = { name = "태초의 세포", desc = "변신 스킬의 영혼력 소모 절반, 변신 동안 효과 1.5배(원작: 가장 높은 능력치 1.5배 → 설계)", fx = { primalCell = true } },
+		colors = {
+			{ name = "적색", color = C.red, active = "E_DeepGiant_1" },
+			{ name = "파란색", color = C.blue, active = "E_DeepGiant_2" },
+			{ name = "녹색", color = C.green, active = "E_DeepGiant_3" },
+			{ name = "보라", color = C.purple, active = "E_DeepGiant_4" },
+		},
+	},
+	NagaColossus = { -- 원작 몬스터(이름만), 정수는 설계
+		name = "나가쿨로스", grade = 4, monster = "NagaColossus",
+		stats = { ["민첩성"] = 50, ["물 감응도"] = 20, ["유연성"] = 40, ["시야"] = 30, ["근력"] = 40, ["폐활량"] = 40 },
+		passive = { name = "물의 장막", desc = "받는 원거리 피해 −15%", fx = { rangedTakenRed = 0.15 } },
+		colors = {
+			{ name = "청록", color = Color3.fromRGB(80, 190, 180), active = "E_NagaColossus_1" },
+			{ name = "파랑", color = C.blue, active = "E_NagaColossus_2" },
+		},
+	},
+	RiuMobydick = { -- 원작 몬스터(4등급, 이름만), 정수는 설계
+		name = "리우모비딕", grade = 4, monster = "RiuMobydick",
+		stats = { ["체중"] = 80, ["근력"] = 50, ["폐활량"] = 60, ["골강도"] = 40, ["모든 내성"] = 20 },
+		passive = { name = "거구", desc = "넉백 면역", fx = { knockImmune = true } },
+		colors = {
+			{ name = "하양", color = C.white, active = "E_RiuMobydick_1" },
+			{ name = "파랑", color = C.blue, active = "E_RiuMobydick_2" },
+		},
+	},
+	---------------------------------------------------------------- 7층 아이스록 3등급 (원작 이름만 → 설계, 3등급 350)
+	StoneWinter = {
+		name = "스톤윈터", grade = 3, monster = "StoneWinter",
+		stats = { ["골강도"] = 100, ["체중"] = 80, ["물리 내성"] = 30, ["냉기 내성"] = 50, ["근력"] = 45 },
+		passive = { name = "동토", desc = "넉백 면역, 받는 피해 −8%", fx = { knockImmune = true, dmgTakenRed = 0.08 } },
+		colors = {
+			{ name = "하양", color = C.white, active = "E_StoneWinter_1" },
+			{ name = "회색", color = C.gray, active = "E_StoneWinter_2" },
+			{ name = "파랑", color = C.blue, active = "E_StoneWinter_3" },
+		},
+	},
+	FrostGuardian = {
+		name = "프로스트 가디언", grade = 3, monster = "FrostGuardian",
+		stats = { ["골강도"] = 80, ["냉기 내성"] = 60, ["물리 내성"] = 24, ["지구력"] = 60, ["근력"] = 50, ["고통내성"] = 40 },
+		passive = { name = "서리 방패", desc = "정면에서 받는 피해 −15%", fx = { frontGuard = 0.15 } },
+		colors = {
+			{ name = "하늘", color = Color3.fromRGB(150, 210, 240), active = "E_FrostGuardian_1" },
+			{ name = "은색", color = C.steel, active = "E_FrostGuardian_2" },
+			{ name = "파랑", color = C.blue, active = "E_FrostGuardian_3" },
+		},
+	},
+	GlacierGiant = {
+		name = "빙하 거인", grade = 3, monster = "GlacierGiant",
+		stats = { ["근력"] = 100, ["체중"] = 70, ["냉기 감응도"] = 30, ["냉기 내성"] = 50, ["지구력"] = 55 },
+		passive = { name = "빙하의 몸", desc = "넉백 면역, 받는 피해 −5%", fx = { knockImmune = true, dmgTakenRed = 0.05 } },
+		colors = {
+			{ name = "하양", color = C.white, active = "E_GlacierGiant_1" },
+			{ name = "파랑", color = C.blue, active = "E_GlacierGiant_2" },
+			{ name = "회색", color = C.gray, active = "E_GlacierGiant_3" },
+		},
+	},
+	Meran = {
+		name = "메르안", grade = 3, monster = "Meran",
+		stats = { ["민첩성"] = 90, ["냉기 감응도"] = 40, ["시야"] = 40, ["도약력"] = 60, ["영혼력"] = 24 },
+		passive = { name = "서리 발톱", desc = "공격 시 15% 확률로 2초 둔화 30%", fx = { slowOnHit = { chance = 0.15, mult = 0.7, dur = 2 } } },
+		colors = {
+			{ name = "하늘", color = Color3.fromRGB(150, 210, 240), active = "E_Meran_1" },
+			{ name = "하양", color = C.white, active = "E_Meran_2" },
+			{ name = "파랑", color = C.blue, active = "E_Meran_3" },
+		},
 	},
 	---------------------------------------------------------------- 10층 심연 (1등급 650)
 	Noctar = { -- 기획서 「정수 목록」 탭(10층 계층군주, 설계): 스탯·[심연의 눈]·액티브 셋(3색 중 하나)

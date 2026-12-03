@@ -1,6 +1,7 @@
 -- 6층 히든 필드 「아틀란테」(지저섬) — 원작 근거·설계 구분은 Config/Floor6.luau (DEEP 머리말). 12-03 형태만
 --   그랜드록 둘레 붉은 바위섬 셋(봉인 깨기 → 해저 수호병 무리 → 해금) → 셋 다 해금되면 그랜드록에 「잠수」 소용돌이
 --   → 물에 잠긴 유적지(빛나는 기둥, 피라미드 사원, 꼭대기 방의 포탈) → 아틀란테([과호흡]·[도전자], 거대한 기둥 원, 푸른 알 업적)
+--   12-03 저녁: 알에 다가서면 심해 거인(레이드, 심장 약점·[생명의 근원]·[칼날 급류]) + 나가쿨로스·리우모비딕(설계)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -277,7 +278,163 @@ local function buildAtlante(folder: Instance, rng: Random, gen: number)
 		end
 	end
 	priest()
+	-- 나가쿨로스(사원 앞)·리우모비딕(바깥 고리) — 원작 이름만, 패턴 설계
+	local function boss(id: string, at: Vector3)
+		local rec = MonsterService.spawn(id, at, false)
+		if rec then
+			rec.nav = false
+			rec.home = at
+			deep.towers[rec] = function()
+				task.delay(D.BOSS_RESPAWN, function()
+					if gen == generation then
+						boss(id, at)
+					end
+				end)
+			end
+			if id == "RiuMobydick" then
+				task.spawn(Hidden.startMoby, rec, gen)
+			end
+		end
+	end
+	boss("NagaColossus", c + D.NAGA_AT)
+	boss("RiuMobydick", c + D.MOBY_AT)
+	deep.giantReady = 0
 end
+
+---------------------------------------------------------------- 심해 거인(원작 3등급) — 알에 다가서면 깨어난다
+local function nearPlayers(pos: Vector3, r: number): { Player }
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		local pr = rootOf(p)
+		if pr and flat(pr.Position, pos) <= r and math.abs(pr.Position.Y - pos.Y) < 40 then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+local function setHp(rec, hp: number)
+	rec.hp = math.clamp(hp, 1, rec.def.hp)
+	rec.hum.Health = rec.hp
+	rec.fill.Size = UDim2.fromScale(math.clamp(rec.hp / rec.def.hp, 0, 1), 1)
+	rec.model:SetAttribute("Hp", rec.hp)
+end
+local WATERC = Color3.fromRGB(90, 170, 255)
+
+-- 리우모비딕(설계): 가끔 몸 둘레로 물기둥을 터뜨려 띄운다
+function Hidden.startMoby(rec, gen: number)
+	local nextSpout = os.clock() + 8
+	while not rec.dead and gen == generation do
+		task.wait(0.25)
+		local now = os.clock()
+		if now >= nextSpout and not rec.attacking and #nearPlayers(rec.root.Position, 40) > 0 then
+			nextSpout = now + 14
+			rec.attacking = true
+			rec.hum:MoveTo(rec.root.Position)
+			local at = rec.root.Position
+			Remotes.CombatEvent:FireAllClients({ t = "zone", pos = at - Vector3.new(0, 2, 0), r = 14, color = WATERC, hold = 1.2, dur = 0.2 })
+			task.delay(1.2, function()
+				rec.attacking = false
+				if rec.dead then
+					return
+				end
+				Remotes.CombatEvent:FireAllClients({ t = "burst", pos = at, r = 14, color = WATERC, dur = 0.6 })
+				for _, p in nearPlayers(at, 14) do
+					CombatService.damagePlayer(p, rec.def.atk * 1.5, at, { source = rec, magic = true, element = "water" })
+					MonsterService.statusPlayer(p, { stun = 0.8 })
+				end
+			end)
+		end
+	end
+end
+
+local function startGiant(rec, heart, gen: number)
+	local heals = { 0.6, 0.3 }
+	local healIdx = 1
+	local nextBlade = os.clock() + 8
+	local broken = false
+	local function note(text: string)
+		for _, p in nearPlayers(rec.root.Position, 120) do
+			Remotes.CombatEvent:FireClient(p, { t = "note", text = text })
+		end
+	end
+	while not rec.dead and gen == generation do
+		task.wait(0.25)
+		local now = os.clock()
+		if heart and not heart.dead then -- 심장이 가슴 앞에 붙어 따라다닌다
+			heart.model:PivotTo(rec.root.CFrame * CFrame.new(0, 2, -(rec.def.radius + 1.5)))
+		elseif not broken then
+			broken = true
+			rec.vuln = { untilT = math.huge, v = 0.5 }
+			note("심장 파괴 · 생명의 근원 봉인")
+			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = rec.root.Position, r = 10, color = WATERC, dur = 0.7 })
+		end
+		local frac = rec.hp / rec.def.hp
+		if healIdx <= #heals and frac <= heals[healIdx] then -- [생명의 근원](원작): 심장의 생명력으로 회복, 그만큼 심장 방어도가 낮아진다
+			healIdx += 1
+			if not broken then
+				setHp(rec, rec.hp + rec.def.hp * 0.12)
+				heart.vuln = { untilT = now + 12, v = 2.0 }
+				note("생명의 근원 · 심장이 드러났다")
+				Remotes.CombatEvent:FireAllClients({ t = "burst", pos = heart.root.Position, r = 5, color = Color3.fromRGB(150, 230, 255), dur = 0.6 })
+			end
+		end
+		local who = nearPlayers(rec.root.Position, 80)
+		if #who > 0 and now >= nextBlade and not rec.attacking then -- [칼날 급류](원작): 날카로운 궤적의 물길이 직선으로 날아든다
+			nextBlade = now + 12
+			local tr = rootOf(who[math.random(#who)])
+			if tr then
+				rec.attacking = true
+				rec.hum:MoveTo(rec.root.Position)
+				local c = rec.root.Position
+				local look = Vector3.new(tr.Position.X - c.X, 0, tr.Position.Z - c.Z)
+				look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
+				local lines = {}
+				for k = -2, 2 do
+					local dir = CFrame.Angles(0, math.rad(k * 11), 0) * look
+					for dist = 8, 64, 8 do
+						local g = c + dir * dist
+						table.insert(lines, g)
+						Remotes.CombatEvent:FireAllClients({ t = "zone", pos = Vector3.new(g.X, D.ATLANTE.Y + 0.3, g.Z), r = 3.5, color = WATERC, hold = 1.2, dur = 0.15 })
+					end
+				end
+				note("칼날 급류")
+				task.delay(1.2, function()
+					rec.attacking = false
+					if rec.dead then
+						return
+					end
+					local hitSet = {}
+					for _, g in lines do
+						for _, p in nearPlayers(g, 3.5) do
+							if not hitSet[p] then
+								hitSet[p] = true
+								CombatService.damagePlayer(p, rec.def.atk * 1.6, c, { source = rec, magic = true, element = "water" })
+							end
+						end
+					end
+				end)
+			end
+		end
+	end
+	if heart and not heart.dead then
+		MonsterService.remove(heart)
+	end
+end
+
+local function spawnGiant()
+	local at = D.ATLANTE + D.GIANT_AT
+	local rec = MonsterService.spawn("DeepGiant", at, false)
+	if not rec then
+		return
+	end
+	rec.nav = false
+	rec.home = at
+	deep.giant = rec
+	local heart = MonsterService.spawn("DeepGiantHeart", at + Vector3.new(0, 4, -6), false)
+	noteNear(D.ATLANTE, D.ATLANTE_R, "심해 거인")
+	task.spawn(startGiant, rec, heart, generation)
+end
+Hidden.spawnGiant = spawnGiant
 
 -- 해신석·머멀 제사장 다시 나오기
 table.insert(MonsterService.killListeners, function(rec)
@@ -285,6 +442,11 @@ table.insert(MonsterService.killListeners, function(rec)
 	if fn then
 		deep.towers[rec] = nil
 		fn()
+	end
+	if deep and rec == deep.giant then -- 심해 거인이 쓰러지면 소용돌이가 잦아들고, 한참 뒤 다시 깨어날 수 있다
+		deep.giant = nil
+		deep.giantReady = os.clock() + D.BOSS_RESPAWN
+		deep.whirlUntil = 0
 	end
 end)
 
@@ -338,6 +500,10 @@ function Hidden.tick(now: number)
 		if d <= D.EGG_SEE then
 			AchievementService.unlock(player, "blueEgg")
 		end
+		-- 알에 다가서면 심해 거인(원작)
+		if d <= D.GIANT_CALL and not deep.giant and now >= (deep.giantReady or 0) then
+			spawnGiant()
+		end
 		if d <= D.RING_R then
 			anyInRing = true
 		end
@@ -362,7 +528,10 @@ function Hidden.tick(now: number)
 			end
 		end
 	end
-	-- 소용돌이: 누가 기둥 안에 들어가면 돌아갈 길을 막는다(원작). 심해 거인(나중)이 생기기 전까지는 잠깐 뒤 잦아든다(설계)
+	-- 소용돌이: 누가 기둥 안에 들어가면 돌아갈 길을 막는다(원작). 심해 거인이 살아 있는 동안은 계속, 없으면 잠깐 뒤 잦아든다(설계)
+	if deep.giant and not deep.giant.dead and deep.whirlOn then
+		deep.whirlUntil = now + 1
+	end
 	if anyInRing and not deep.whirlOn and now >= (deep.whirlReady or 0) then
 		deep.whirlOn = true
 		deep.whirlUntil = now + D.WHIRL_TIME

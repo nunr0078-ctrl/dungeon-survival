@@ -55,7 +55,7 @@ Floor9.RIFT_AT = Vector3.new(-120, 0, 40) -- 9층 균열(지옥성) 틈(설계 �
 Floor9.PACKS = {
 	OLDROCK = { count = 7, comp = { { Bayon = { 1, 2 } }, { Ogre = { 1, 1 } }, { Bayon = { 1, 1 } } } }, -- 오우거: 혼자 다닌다(원작)
 	VENOM = { count = 8, comp = { { Popensis = { 3, 4 } }, { VolHerchan = { 2, 3 } }, { Popensis = { 2, 3 }, LavaGiant = { 1, 1 } } } }, -- 볼-헤르찬: 군집(원작)
-	DREAM = { count = 6, comp = { { Hopfish = { 3, 4 } }, { Nightmare = { 1, 2 }, Hopfish = { 1, 2 } } } },
+	DREAM = { count = 7, comp = { { Hopfish = { 3, 4 } }, { Nightmare = { 1, 2 }, Hopfish = { 1, 2 } }, { DeepGiantSwarm = { 2, 3 } } } }, -- 심해 거인: 9층에선 군집(원작), 물가라 꿈결 폭포에(설계 배치)
 	BONE = { count = 7, comp = { { ZombieLord = { 3, 5 } }, { BoneDragonian = { 1, 1 }, ZombieLord = { 2, 3 } } } },
 }
 

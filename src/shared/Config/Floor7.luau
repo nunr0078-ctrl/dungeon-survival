@@ -21,10 +21,17 @@
 --     자연 재생이 거꾸로 적용, 몬스터 90%가 날 수 있다(원거리 딜러), 다른 계층에서도 잡히는 몬스터들, 청염조. 마지막 관문
 --
 -- 설계(12-03 확정 범위: 암흑대륙 핵심 6곳 + 아이스록 3곳, 3등급은 벨라리오스·바이테리온만 레이드 보스)
---   · 불멸의 땅·데드우드·아이언폴즈·패자의 안식처는 뺌. 계층군주 데드레드는 넣지 않음(10층 오리지널 군주)
+--   · 데드우드·아이언폴즈·패자의 안식처는 뺌(원작 정보 없음). 계층군주 데드레드는 넣지 않음(10층 오리지널 군주)
+--   · 12-03 저녁 추가(본인 요청 「7층 3등급·불멸의 땅」):
+--     불멸의 땅(원작: 7층 암흑대륙 필드, 3등급 바이욘이 나온다, [필드 효과] [불멸의 속삭임] 죽으면 언데드로 되살아나 팀킬 /
+--       [기회박탈] '카운트 다운' 제거 + 모든 치유·회복이 반대로) → 설계: 쓰러짐(15초 부활 대기) 없이 바로 사망, 그 자리에 「되살아난 탐험가」,
+--       자연 재생·회복이 체력을 깎는다. 자리는 강어귀 동쪽(설계)
+--     3등급 레이드(7층의 3등급은 근처 인원수만큼 체력): 용의 심처 본 드래고니안(원작 7층), 아이스록 평야 스톤윈터·프로스트 가디언·빙하 거인,
+--       얼음 동굴 메르안(원작: 아이스록에서만) — 모습·패턴 설계. 벨라리오스 패턴은 원작 정수 스킬로 바로잡음(Monsters.luau)
+--     빙하의 마법사 카리아데아(엘더 리치)는 원작 소환 조건(폐쇄 5~10일 전 빙하의 눈에서 1등급 시공 마법)이 우리 게임에 없어 뺌
 --   · 맵 배치·크기, 회색 벌판 웨이브 구성·주기, 빙하의 눈 바닥의 8층 포탈, 3등급 레이드(근처 인원수만큼 체력),
 --     이름만 있거나 미정인 몬스터의 모습·등급·패턴·수치, 판텔리온 기계 몬스터 이름(철익·마공학 골렘)
---   · 3등급 메르안·스톤윈터·프로스트 가디언·빙하 거인·본 드래고니안·바이욘은 나중
+
 local Floor7 = {}
 
 Floor7.NAME = "암흑대륙"
@@ -42,8 +49,23 @@ Floor7.FIELDS = {
 	DRAGON = { name = "용의 산맥", c = Vector3.new(0, 0, -110), r = 220 },
 	GREY = { name = "회색 벌판", c = Vector3.new(0, 0, -540), hx = 270, hz = 190 },
 	NEST = { name = "용의 심처", c = Vector3.new(0, 0, -920), r = 190 },
+	IMMORTAL = { name = "불멸의 땅", c = Vector3.new(290, 0, 300), r = 110 }, -- 강어귀 동쪽(설계 자리)
 }
-Floor7.DARK_ORDER = { "NEST", "GREY", "DRAGON", "PANTELION", "ESTUARY", "CANYON" } -- 겹칠 때 먼저 보는 순서
+Floor7.DARK_ORDER = { "IMMORTAL", "NEST", "GREY", "DRAGON", "PANTELION", "ESTUARY", "CANYON" } -- 겹칠 때 먼저 보는 순서
+
+-- 3등급 레이드 보스 자리(필드 중심 기준, 설계). respawn = 쓰러진 뒤 다시(초)
+Floor7.RAIDS = {
+	{ id = "UndyingBayon", region = "DARK", field = "IMMORTAL", at = Vector3.new(30, 0, -20) },
+	{ id = "BoneDragonianLord", region = "DARK", field = "NEST", at = Vector3.new(0, 0, 40) },
+	{ id = "StoneWinter", region = "ICE", field = "PLAIN", at = Vector3.new(-150, 0, 120) },
+	{ id = "FrostGuardian", region = "ICE", field = "PLAIN", at = Vector3.new(160, 0, 80) },
+	{ id = "GlacierGiant", region = "ICE", field = "PLAIN", at = Vector3.new(0, 0, -130) },
+	{ id = "Meran", region = "ICE", field = "CAVE", at = Vector3.new(0, 0, 0) },
+}
+Floor7.RAID_RESPAWN = 900
+Floor7.IMMORTAL_PACKS = { { RisenExplorer = { 1, 2 } }, { Deadburn = { 2, 3 } } } -- 바이욘 말고는 정보 없음 → 앞선 탐험가들의 시체가 일어난 것(설계)
+Floor7.IMMORTAL_SPOTS = 4
+Floor7.IMMORTAL_DRAIN = 0.004 -- [기회박탈] 회복 역적용: 초당 최대 체력 비율 + 자연 재생력만큼 깎인다(설계)
 
 -- 원귀의 협곡: 검은 바다 해안 → 굽이치는 협곡 → 강어귀
 Floor7.CANYON_PATH = {
@@ -148,6 +170,7 @@ Floor7.LIGHTING = {
 	DRAGON = L(Color3.fromRGB(58, 40, 40), Color3.fromRGB(66, 44, 44), 0.35, Color3.fromRGB(26, 12, 12), 70, 460),
 	GREY = L(Color3.fromRGB(80, 80, 82), Color3.fromRGB(90, 90, 92), 0.45, Color3.fromRGB(60, 60, 62), 40, 360),
 	NEST = L(Color3.fromRGB(6, 6, 8), Color3.fromRGB(6, 6, 8), 0, Color3.fromRGB(0, 0, 0), 10, 90), -- 빛조차 없다(원작)
+	IMMORTAL = L(Color3.fromRGB(40, 54, 46), Color3.fromRGB(46, 60, 50), 0.25, Color3.fromRGB(18, 26, 20), 20, 220), -- 불멸의 땅(설계 색)
 	PLAIN = L(Color3.fromRGB(170, 186, 204), Color3.fromRGB(180, 196, 214), 1.2, Color3.fromRGB(200, 214, 228), 40, 420, 0.2),
 	CAVE = L(Color3.fromRGB(60, 84, 110), Color3.fromRGB(60, 84, 110), 0.2, Color3.fromRGB(14, 26, 40), 30, 200),
 	EYE = L(Color3.fromRGB(80, 104, 130), Color3.fromRGB(80, 104, 130), 0.4, Color3.fromRGB(24, 40, 60), 40, 320),

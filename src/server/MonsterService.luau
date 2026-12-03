@@ -2229,7 +2229,7 @@ local function startPillars(rec, now: number)
 				end
 			end
 		end
-		-- 벨라리오스 [용맥] 뒤 [소용돌이](원작): 뚫린 자리에서 소용돌이 — 안에 들면 묶이고 영혼력을 빼앗긴다
+		-- 스톰거쉬 [용맥] 뒤 [소용돌이](원작 스톰거쉬 정수 스킬): 뚫린 자리에서 소용돌이 — 안에 들면 묶이고 영혼력을 빼앗긴다
 		local vx = pl.vortex
 		if vx then
 			for _, g in spots do
@@ -2249,7 +2249,9 @@ local function startPillars(rec, now: number)
 									end
 									if not caught[p] then
 										caught[p] = true
-										Remotes.CombatEvent:FireClient(p, { t = "note", text = "소용돌이" })
+										if not vx.drain then -- 영혼력을 빼앗으면 그쪽(CombatService)에서 알린다 — 겹쳐 뜨지 않게
+											Remotes.CombatEvent:FireClient(p, { t = "note", text = "소용돌이" })
+										end
 									end
 									break
 								end
@@ -2263,7 +2265,7 @@ local function startPillars(rec, now: number)
 	end)
 end
 
--- 벨라리오스 [폭풍의 눈](원작): 주변에 소용돌이가 치며 그 안의 것들을 몇 초 동안 빨아들인다
+-- 스톰거쉬 [폭풍의 눈](원작 스톰거쉬 정수 스킬): 주변에 소용돌이가 치며 그 안의 것들을 몇 초 동안 빨아들인다
 local STORM_FX = Color3.fromRGB(150, 210, 220)
 local function startStormEye(rec, now: number)
 	local def = rec.def

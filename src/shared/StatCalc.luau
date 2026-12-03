@@ -92,6 +92,7 @@ function StatCalc.passives(d)
 		backstab = 0, fearOnHit = nil, dmgTakenRed = 0, frontGuard = 0, rangedTakenRed = 0, knockImmune = false, regenMult = 0,
 		slowOnHit = nil, stunOnHit = nil, grudge = 0, heroPath = nil, moving = nil, bluntDodge = false, cycleRing = nil, list = {},
 		essenceDrop = 0, ironHide = false, evolvingHide = false, transcend = false, abyssEye = false, huigwang = false, devour = false,
+		origin = false, primalCell = false,
 	}
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
@@ -126,6 +127,8 @@ function StatCalc.passives(d)
 			p.abyssEye = p.abyssEye or fx.abyssEye == true -- 심연의 눈(녹타르): 은신·환각 간파, 어둠 피해 +30%
 			p.huigwang = p.huigwang or fx.huigwang == true -- 회광반조(스닉투라, 원작)
 			p.devour = p.devour or fx.devour == true -- 원죄 포식(길티고스, 원작)
+			p.origin = p.origin or fx.origin == true -- 기원(스톰거쉬, 원작): 바닷물에 닿으면 재생 상승
+			p.primalCell = p.primalCell or fx.primalCell == true -- 태초의 세포(심해 거인, 원작): 변신 스킬 소모 절반·효과 1.5배
 		end
 	end
 	if p.transcend then -- [초월](꺼둠, 원작): 다른 패시브 수치를 1.5배로

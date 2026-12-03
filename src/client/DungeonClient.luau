@@ -534,7 +534,7 @@ function DungeonClient.start()
 			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
 			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
 			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
-			local kind = if f == "PLAIN" or f == "EYE" then "COLD" elseif f == "GREY" then "ASH" else nil
+			local kind = if f == "PLAIN" or f == "EYE" then "COLD" elseif f == "GREY" or f == "IMMORTAL" then "ASH" else nil
 			towerParticles(kind)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root and towerFx then
