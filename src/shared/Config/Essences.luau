@@ -101,6 +101,22 @@ Essences.actives = {
 	E_OrcHero_1 = { name = "열광의 함성", desc = "나와 주변 15m 아군 8초 공격력 +20%, 주변 적 2초 공포(원작 이름)", cd = 24, cost = 24 },
 	E_OrcHero_2 = { name = "투쟁의 깃발", desc = "깃발을 꽂아 12초 동안 반경 10m 아군 받는 피해 −20%(원작 이름)", cd = 28, cost = 24 },
 	E_OrcHero_3 = { name = "거대화", desc = "12초 동안 몸이 1.3배, 공격력 +25%, 받는 피해 −15%, 넉백 면역(원작)", cd = 40, cost = 30 },
+	-- 4층 천공의 탑 · 히든 필드 (트롤 액티브 이름·효과는 원작, 나머지 설계)
+	E_BlueGiant_1 = { name = "철퇴 내려찍기", desc = "앞쪽 6m 지점 반경 5m 240% + 1.5초 기절", cd = 12, cost = 18 },
+	E_BlueGiant_2 = { name = "거신의 발구르기", desc = "주변 7m 150% + 2초 둔화 50%", cd = 12, cost = 16 },
+	E_Troll_1 = { name = "광분", desc = "8초 동안 통증이 사라진다: 넉백 면역, 공격력 +25%, 이동 속도 +15%(원작)", cd = 30, cost = 22 },
+	E_Troll_2 = { name = "초재생", desc = "체력 40% 이하일 때만: 즉시 최대 체력 30% 회복 + 5초 동안 15% 더(원작: 목숨이 위험할 때)", cd = 45, cost = 26 },
+	E_Baikundus_1 = { name = "핼버드 휩쓸기", desc = "앞쪽 8m 넓게 190% + 넉백", cd = 10, cost = 14 },
+	E_Baikundus_2 = { name = "메에엑", desc = "주변 8m 적 2초 공포 + 6초 이동 속도 +15%", cd = 16, cost = 14 },
+	E_Baphomet_1 = { name = "무리 부르기", desc = "산양 그림자 하나를 불러 15초 동안 함께 싸운다", cd = 32, cost = 26 },
+	E_Baphomet_2 = { name = "불붙은 눈", desc = "불덩이 260% + 4초 화상", cd = 9, cost = 16, element = "fire" },
+	E_Argos_1 = { name = "꿰뚫는 시선", desc = "앞으로 적을 꿰뚫는 붉은 광선 230%", cd = 9, cost = 16 },
+	E_Argos_2 = { name = "천 개의 눈", desc = "12초 동안 50m 안 몬스터·숨은 적이 보인다", cd = 25, cost = 14 },
+	E_Minotaur_1 = { name = "황소 돌진", desc = "앞으로 12m 돌진, 부딪힌 적 200% + 큰 넉백", cd = 11, cost = 16 },
+	E_Minotaur_2 = { name = "양날 도끼", desc = "주변 6m 두 번 휘둘러 각 120%", cd = 11, cost = 16 },
+	E_Minotaur_3 = { name = "미궁의 포효", desc = "주변 10m 적 2.5초 공포 + 8초 공격력 +15%", cd = 24, cost = 20 },
+	E_Gardener_1 = { name = "덩굴 속박", desc = "앞쪽 10m 지점 반경 6m 120% + 2.5초 속박", cd = 14, cost = 18 },
+	E_Gardener_2 = { name = "꽃가루비", desc = "나와 주변 12m 아군 6초 동안 최대 체력 20% 회복", cd = 30, cost = 24 },
 }
 for id, a in Essences.actives do
 	a.id = id
@@ -431,6 +447,56 @@ Essences.list = {
 			{ name = "초록", color = C.green, active = "E_OrcHero_3" },
 		},
 		colorBy = { OrcHeroDanish = 1, OrcHeroBelta = 2, OrcHeroTargus = 3 },
+	},
+	---------------------------------------------------------------- 4층 천공의 탑
+	BlueGiant = { -- 설계(원작: 이족 보행 5m 중간 보스형 6등급, 정수 정보 없음)
+		name = "청갑 거신병", grade = 6, monster = "BlueGiant",
+		stats = { ["근력"] = 30, ["체중"] = 25, ["골강도"] = 30, ["물리 내성"] = 10 },
+		passive = { name = "청강 갑주", desc = "받는 피해 −6%", fx = { dmgTakenRed = 0.06 } },
+		colors = { { name = "파랑", color = C.blue, active = "E_BlueGiant_1" }, { name = "강철", color = C.steel, active = "E_BlueGiant_2" } },
+	},
+	Troll = { -- 액티브 [광분]·[초재생] 원작, 스탯·패시브 설계
+		name = "트롤", grade = 5, monster = "Troll",
+		stats = { ["근력"] = 50, ["체중"] = 25, ["고통내성"] = 30, ["자연 재생력"] = 10, ["골강도"] = 40 },
+		passive = { name = "재생의 대명사", desc = "자연 재생 +200%", fx = { regenMult = 2.0 } },
+		colors = { { name = "초록", color = C.green, active = "E_Troll_1" }, { name = "회색", color = C.gray, active = "E_Troll_2" } },
+	},
+	-- 라르카즈의 미로
+	Baikundus = { -- 설계(원작: 이족보행 산양, 초대형 핼버드, 정수 정보 없음)
+		name = "바이쿤두스", grade = 6, monster = "Baikundus",
+		stats = { ["근력"] = 30, ["민첩성"] = 22, ["체중"] = 18, ["지구력"] = 20, ["고통내성"] = 20 },
+		passive = { name = "갈고리 날", desc = "공격이 12% 확률로 2초 둔화 30%", fx = { slowOnHit = { chance = 0.12, mult = 0.7, dur = 2 } } },
+		colors = { { name = "갈색", color = C.brown, active = "E_Baikundus_1" }, { name = "회색", color = C.gray, active = "E_Baikundus_2" } },
+	},
+	Baphomet = { -- 설계(원작: 상위 변이종, 이름만)
+		name = "바포메트", grade = 5, monster = "Baphomet",
+		stats = { ["근력"] = 40, ["정신력"] = 30, ["통제력"] = 30, ["영혼력"] = 16, ["어둠 내성"] = 30 },
+		passive = { name = "검은 제단", desc = "공격이 10% 확률로 1.5초 공포", fx = { fearOnHit = { chance = 0.1, dur = 1.5 } } },
+		colors = { { name = "검정", color = C.black, active = "E_Baphomet_1" }, { name = "빨강", color = C.red, active = "E_Baphomet_2" } },
+	},
+	Argos = { -- 설계(원작: 상위 변이종, 이름만)
+		name = "아르고스", grade = 5, monster = "Argos",
+		stats = { ["시각"] = 40, ["명중률"] = 40, ["육감"] = 30, ["민첩성"] = 30, ["시야"] = 30 },
+		passive = { name = "사각 없는 눈", desc = "적의 등 뒤를 치면 피해 +12%", fx = { backstab = 0.12 } },
+		colors = { { name = "빨강", color = C.red, active = "E_Argos_1" }, { name = "보라", color = C.purple, active = "E_Argos_2" } },
+	},
+	-- 라르카즈(상위 변이종)는 미노타우로스 정수를 떨군다. [불타는 가죽]은 이프리트의 이능을 빌려 쓴 것이라 정수에 없다(원작 원칙, 12-03 확정)
+	Minotaur = { -- 설계
+		name = "미노타우로스", grade = 5, monsters = { "Larkaz" },
+		stats = { ["근력"] = 55, ["체중"] = 35, ["골강도"] = 30, ["투쟁심"] = 25, ["고통내성"] = 25 },
+		passive = { name = "성난 황소", desc = "체력 40% 이하일 때 공격력 +15%", fx = { lowHpAtk = { below = 0.4, atk = 0.15 } } },
+		colors = {
+			{ name = "빨강", color = C.red, active = "E_Minotaur_1" },
+			{ name = "갈색", color = C.brown, active = "E_Minotaur_2" },
+			{ name = "검정", color = C.black, active = "E_Minotaur_3" },
+		},
+	},
+	-- 뒤집힌 정원(설계 필드)
+	Gardener = { -- 설계
+		name = "정원지기", grade = 5, monster = "Gardener",
+		stats = { ["자연 재생력"] = 12, ["정신력"] = 30, ["통제력"] = 30, ["유연성"] = 30, ["골강도"] = 50 },
+		passive = { name = "뿌리내림", desc = "자연 재생 +100%, 받는 피해 −4%", fx = { regenMult = 1.0, dmgTakenRed = 0.04 } },
+		colors = { { name = "초록", color = C.green, active = "E_Gardener_1" }, { name = "분홍", color = Color3.fromRGB(240, 150, 200), active = "E_Gardener_2" } },
 	},
 }
 

@@ -828,5 +828,129 @@ return function(api)
 		end)
 	end
 
+	---------------------------------------------------------------- 4층 천공의 탑 · 히든 필드 (트롤 액티브 이름·효과 원작, 수치와 나머지는 설계)
+	S.E_BlueGiant_1 = function(ctx) -- 철퇴 내려찍기: 앞쪽 6m 지점 반경 5m 240% + 1.5초 기절
+		circle(ctx, ctx.root.Position + ctx.aim * 6, 5, 2.4, Color3.fromRGB(90, 150, 255), function(rec)
+			api.applyStun(rec, 1.5)
+		end)
+	end
+
+	S.E_BlueGiant_2 = function(ctx) -- 거신의 발구르기: 주변 7m 150% + 2초 둔화 50%
+		circle(ctx, ctx.root.Position, 7, 1.5, Color3.fromRGB(150, 175, 220), function(rec)
+			api.applySlow(rec, 0.5, 2)
+		end)
+	end
+
+	S.E_Troll_1 = function(ctx) -- 광분(원작): 8초 통증이 사라진다 — 넉백 면역, 공격력 +25%, 이동 속도 +15%
+		api.knockImmune(ctx.player, 8)
+		api.buffAtk(ctx.player, 0.25, 8)
+		api.speedBuff(ctx.player, 0.15, 8)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(110, 220, 90), 0.6)
+		api.notify(ctx.player, "광분")
+	end
+
+	S.E_Troll_2 = function(ctx) -- 초재생(원작: 목숨이 위험할 때): 체력 40% 이하일 때만 즉시 30% + 5초 동안 15%
+		local _, hum = api.getChar(ctx.player)
+		if not hum or hum.Health > hum.MaxHealth * 0.4 then
+			api.notify(ctx.player, "아직 쓸 수 없다")
+			return false
+		end
+		api.heal(ctx.player, hum.MaxHealth * 0.3)
+		api.healOverTime(ctx, hum.MaxHealth * 0.15 / 5, 5)
+		burst(ctx.root.Position, 3, Color3.fromRGB(226, 214, 186), 0.7)
+	end
+
+	S.E_Baikundus_1 = function(ctx) -- 핼버드 휩쓸기: 앞쪽 8m 넓게 190% + 넉백
+		cone(ctx, 8, 70, 1.9, Color3.fromRGB(170, 120, 70), function(rec)
+			api.knockback(rec, ctx.aim, 8, 0.25)
+		end)
+	end
+
+	S.E_Baikundus_2 = function(ctx) -- 메에엑: 주변 8m 적 2초 공포 + 6초 이동 속도 +15%
+		local pos = ctx.root.Position
+		burst(pos, 8, Color3.fromRGB(190, 180, 170), 0.5)
+		for _, rec in api.inRadius(pos, 8) do
+			api.applyFear(rec, 2, pos)
+		end
+		api.speedBuff(ctx.player, 0.15, 6)
+	end
+
+	S.E_Baphomet_1 = function(ctx) -- 무리 부르기: 산양 그림자 하나 15초
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 15, Color3.fromRGB(46, 38, 52))
+	end
+
+	S.E_Baphomet_2 = function(ctx) -- 불붙은 눈: 불덩이 260% + 4초 화상
+		api.launch(ctx.root.Position + Vector3.new(0, 1.5, 0), ctx.aim, {
+			speed = 80, range = 38, radius = 1.4, size = Vector3.new(1.4, 1.4, 1.4),
+			color = Color3.fromRGB(255, 120, 40),
+			onHit = function(rec)
+				api.hit(ctx, rec, 2.6, { element = "fire" })
+				if not rec.dead then
+					api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.2, 4)
+				end
+			end,
+		})
+	end
+
+	S.E_Argos_1 = function(ctx) -- 꿰뚫는 시선: 적을 꿰뚫는 붉은 광선 230%
+		local from = ctx.root.Position + Vector3.new(0, 1.5, 0)
+		api.fx({ t = "beam", a = from, b = from + ctx.aim * 32, w = 0.5, h = 0.5, color = Color3.fromRGB(255, 70, 60), hold = 0.15, dur = 0.35 })
+		for _, rec in api.inCone(ctx.root.Position, ctx.aim, 32, 6) do
+			api.hit(ctx, rec, 2.3)
+		end
+	end
+
+	S.E_Argos_2 = function(ctx) -- 천 개의 눈: 12초 동안 50m 안 몬스터·숨은 적이 보인다(쓴 사람 화면에만)
+		api.toPlayer(ctx.player, { t = "thermal", dur = 12, r = 50 })
+		burst(ctx.root.Position, 3, Color3.fromRGB(170, 100, 230), 0.5)
+		api.notify(ctx.player, "천 개의 눈")
+	end
+
+	S.E_Minotaur_1 = function(ctx) -- 황소 돌진: 12m 200% + 큰 넉백
+		charge(ctx, 12, 0.3, 2.0, 11, Color3.fromRGB(230, 80, 70))
+	end
+
+	S.E_Minotaur_2 = function(ctx) -- 양날 도끼: 주변 6m 두 번 각 120%
+		circle(ctx, ctx.root.Position, 6, 1.2, Color3.fromRGB(170, 120, 70), nil)
+		task.delay(0.35, function()
+			local _, _, root = api.getChar(ctx.player)
+			if root then
+				circle(ctx, root.Position, 6, 1.2, Color3.fromRGB(170, 120, 70), nil)
+			end
+		end)
+	end
+
+	S.E_Minotaur_3 = function(ctx) -- 미궁의 포효: 주변 10m 적 2.5초 공포 + 8초 공격력 +15%
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 10, color = Color3.fromRGB(70, 66, 80), dur = 0.6 })
+		for _, rec in api.inRadius(pos, 10) do
+			api.applyFear(rec, 2.5, pos)
+		end
+		api.buffAtk(ctx.player, 0.15, 8)
+	end
+
+	S.E_Gardener_1 = function(ctx) -- 덩굴 속박: 앞쪽 10m 지점 반경 6m 120% + 2.5초 속박
+		circle(ctx, ctx.root.Position + ctx.aim * 10, 6, 1.2, Color3.fromRGB(110, 220, 90), function(rec)
+			api.applyRoot(rec, 2.5)
+		end)
+	end
+
+	S.E_Gardener_2 = function(ctx) -- 꽃가루비: 나와 주변 12m 아군 6초 동안 최대 체력 20% 회복
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 12, color = Color3.fromRGB(240, 150, 200), dur = 0.8 })
+		local targets = api.playersNear(pos, 12)
+		task.spawn(function()
+			for _ = 1, 12 do
+				for _, p in targets do
+					local _, hum = api.getChar(p)
+					if hum and hum.Health > 0 then
+						api.heal(p, hum.MaxHealth * 0.2 / 12)
+					end
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
+
 	return S
 end
