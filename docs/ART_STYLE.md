@@ -21,7 +21,10 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 ```
 - 건물은 「컨셉 그림 → 이미지→3D」가 기본 (글만으로 만들면 표면이 뭉개짐).
 - 무겁고 어두운 분위기는 모델이 아니라 광장 조명(흐린 하늘·안개·랜턴)으로 낸다.
-- 기준작: 대장간 v3 — `concepts/smithy_v3a.png` → Tripo 01a23d4e-72a2-7a2c-aaea-b8e58701e360 (Roblox 104619612713273), 스튜디오 높이 40칸.
+- 기준작: 대장간 v4(확정) — `concepts/smithy_v4_sign.png` → Tripo 01a23d5c-e6a9-7ee0-9e21-3b97bd272dea (Roblox 71172249161414), 스튜디오 높이 45칸(가로 약 60칸), 앞이 트인 작업장 + 마당 입구 간판.
+- 건물은 들어갈 수 있게: 1층 앞을 트고(기둥만), 마당 입구를 둔다. 스튜디오에서 MeshPart CollisionFidelity = PreciseConvexDecomposition.
+- 그림 순서: Nano Banana로 처음 그림 → 부분 수정은 Nano Banana Pro(이미지 편집). 한 장마다 사용자 확인, 오케이 후에만 3D.
+- 그림 속 무기 거치대 같은 소품은 나중에 지우거나 실제 무기 모델로 교체.
 
 ## 생성 설정
 | 분류 | 방식 | 면 수(face_limit) | 스튜디오 높이 |
