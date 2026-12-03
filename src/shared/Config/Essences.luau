@@ -117,6 +117,16 @@ Essences.actives = {
 	E_Minotaur_3 = { name = "미궁의 포효", desc = "주변 10m 적 2.5초 공포 + 8초 공격력 +15%", cd = 24, cost = 20 },
 	E_Gardener_1 = { name = "덩굴 속박", desc = "앞쪽 10m 지점 반경 6m 120% + 2.5초 속박", cd = 14, cost = 18 },
 	E_Gardener_2 = { name = "꽃가루비", desc = "나와 주변 12m 아군 6초 동안 최대 체력 20% 회복", cd = 30, cost = 24 },
+	-- 5층 대마경 · 불의 거울
+	E_Ifrit_1 = { name = "불타는 가죽", desc = "10초 동안 거대한 불길이 피부를 뒤덮어, 주변 4m 적에게 0.5초마다 35% 화염 피해", cd = 22, cost = 22 },
+	E_Bertas_1 = { name = "증오의 군단", desc = "증오의 그림자 셋을 불러낸다(15초)", cd = 30, cost = 26 },
+	E_Bertas_2 = { name = "파멸광선", desc = "앞으로 35m를 꿰뚫는 광선 280% 화염 피해", cd = 14, cost = 22 },
+	E_HellFlame_1 = { name = "지옥불덩이", desc = "불덩이 240% + 4초 화상", cd = 10, cost = 16 },
+	E_HellFlame_2 = { name = "불꽃 기둥", desc = "앞쪽 12m 지점 반경 5m 200% 화염 피해", cd = 14, cost = 18 },
+	E_BloodWraith_1 = { name = "피 빨기", desc = "가까운 적에게 날아들어 180% + 최대 체력 8% 회복", cd = 12, cost = 16 },
+	E_Darkirion_1 = { name = "암흑 일격", desc = "앞쪽 7m 부채꼴 220% + 1초 기절", cd = 11, cost = 16 },
+	E_Darkirion_2 = { name = "흑기사의 맹세", desc = "8초 동안 넉백 면역 + 공격력 +15%", cd = 24, cost = 20 },
+	E_Redwood_1 = { name = "줄기 채찍", desc = "앞쪽 10m 좁게 200% + 1.5초 속박", cd = 12, cost = 16 },
 }
 for id, a in Essences.actives do
 	a.id = id
@@ -497,6 +507,44 @@ Essences.list = {
 		stats = { ["자연 재생력"] = 12, ["정신력"] = 30, ["통제력"] = 30, ["유연성"] = 30, ["골강도"] = 50 },
 		passive = { name = "뿌리내림", desc = "자연 재생 +100%, 받는 피해 −4%", fx = { regenMult = 1.0, dmgTakenRed = 0.04 } },
 		colors = { { name = "초록", color = C.green, active = "E_Gardener_1" }, { name = "분홍", color = Color3.fromRGB(240, 150, 200), active = "E_Gardener_2" } },
+	},
+	-- 5층 대마경 (12-03 확정: 원작 정보 있는 2종 + 5등급만 설계, 6~8등급은 정수 없음, 소울이터는 원작대로 정수 없음)
+	Ifrit = { -- 액티브 [불타는 가죽] 원작(거대한 불길을 피부에 뒤덮는다), 스탯·패시브 설계
+		name = "이프리트", grade = 5, monster = "Ifrit",
+		stats = { ["근력"] = 35, ["화염 감응도"] = 40, ["화염 내성"] = 50, ["투쟁심"] = 25, ["체중"] = 20 },
+		passive = { name = "들불", desc = "체력 50% 이하일 때 공격력 +15%", fx = { lowHpAtk = { below = 0.5, atk = 0.15 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_Ifrit_1" } },
+	},
+	HellFlame = { -- 설계(원작: 지옥불 협곡 5등급, 정수 정보 없음)
+		name = "헬 프레임", grade = 5, monster = "HellFlame",
+		stats = { ["화염 감응도"] = 50, ["영혼력"] = 20, ["정신력"] = 30, ["민첩성"] = 30, ["화염 내성"] = 40 },
+		passive = { name = "불꽃 망령", desc = "받는 피해 −5%", fx = { dmgTakenRed = 0.05 } },
+		colors = { { name = "빨강", color = C.red, active = "E_HellFlame_1" }, { name = "주황", color = Color3.fromRGB(255, 150, 60), active = "E_HellFlame_2" } },
+	},
+	BloodWraith = { -- 설계(원작: 망령의 협곡 5등급, 정수 정보 없음)
+		name = "혈원귀", grade = 5, monster = "BloodWraith",
+		stats = { ["민첩성"] = 35, ["어둠 내성"] = 40, ["자연 재생력"] = 10, ["절삭력"] = 35, ["육감"] = 30, ["영혼력"] = 20 },
+		passive = { name = "피의 갈증", desc = "공격이 20% 확률로 4초 출혈", fx = { bleedOnHit = { chance = 0.2, ratio = 0.25, dur = 4 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_BloodWraith_1" } },
+	},
+	Darkirion = { -- 설계(원작: 망령의 협곡 5등급, 정수 정보 없음)
+		name = "다키리온", grade = 5, monster = "Darkirion",
+		stats = { ["근력"] = 40, ["골강도"] = 35, ["물리 내성"] = 15, ["어둠 내성"] = 40, ["고통내성"] = 30, ["투쟁심"] = 10 },
+		passive = { name = "흑철 갑주", desc = "정면에서 받는 피해 −15%", fx = { frontGuard = 0.15 } },
+		colors = { { name = "검정", color = C.black, active = "E_Darkirion_1" }, { name = "회색", color = C.gray, active = "E_Darkirion_2" } },
+	},
+	-- 히든 필드 불의 거울
+	Redwood = { -- 설계(원작 몬스터: 식물종, 줄기 채찍을 휘두른다. 정수 정보 없음)
+		name = "레드우드", grade = 5, monster = "Redwood",
+		stats = { ["근력"] = 30, ["유연성"] = 35, ["자연 재생력"] = 12, ["골강도"] = 40, ["화염 내성"] = 30, ["지구력"] = 23 },
+		passive = { name = "붉은 나이테", desc = "자연 재생 +100%", fx = { regenMult = 1.0 } },
+		colors = { { name = "초록", color = C.green, active = "E_Redwood_1" } },
+	},
+	Bertas = { -- 액티브 [증오의 군단](소환기)·[파멸광선](원거리 공격기) 원작, 스탯·패시브 설계
+		name = "베르타스", grade = 5, monster = "Bertas",
+		stats = { ["투쟁심"] = 30, ["영혼력"] = 20, ["정신력"] = 40, ["화염 감응도"] = 40, ["어둠 내성"] = 40 },
+		passive = { name = "증오", desc = "마지막으로 나를 때린 적에게 피해 +15%", fx = { grudge = 0.15 } },
+		colors = { { name = "검정", color = C.black, active = "E_Bertas_1" }, { name = "빨강", color = C.red, active = "E_Bertas_2" } },
 	},
 }
 

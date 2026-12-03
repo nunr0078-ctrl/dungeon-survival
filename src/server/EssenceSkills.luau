@@ -952,5 +952,97 @@ return function(api)
 		end)
 	end
 
+	---------------------------------------------------------------- 5층 대마경 · 불의 거울 (이프리트 [불타는 가죽], 베르타스 [증오의 군단]·[파멸광선] 이름·종류 원작, 수치와 나머지는 설계)
+	S.E_Ifrit_1 = function(ctx) -- 불타는 가죽: 10초 동안 주변 4m 적에게 0.5초마다 35% 화염 피해
+		local _, _, root = api.getChar(ctx.player)
+		if not root then
+			return false
+		end
+		local fire = Instance.new("Fire")
+		fire.Size = 8
+		fire.Heat = 10
+		fire.Color = Color3.fromRGB(255, 110, 40)
+		fire.SecondaryColor = Color3.fromRGB(255, 200, 90)
+		fire.Parent = root
+		burst(root.Position, 4, Color3.fromRGB(255, 110, 40), 0.5)
+		task.spawn(function()
+			for _ = 1, 20 do
+				local _, hum, r = api.getChar(ctx.player)
+				if not r or not hum or hum.Health <= 0 then
+					break
+				end
+				for _, rec in api.inRadius(r.Position, 4) do
+					api.hit(ctx, rec, 0.35, { element = "fire" })
+				end
+				task.wait(0.5)
+			end
+			fire:Destroy()
+		end)
+	end
+
+	S.E_Bertas_1 = function(ctx) -- 증오의 군단: 증오의 그림자 셋(15초)
+		local side = Vector3.new(-ctx.aim.Z, 0, ctx.aim.X)
+		local tint = Color3.fromRGB(60, 24, 24)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 15, tint)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 2 + side * 3, 15, tint)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 2 - side * 3, 15, tint)
+	end
+
+	S.E_Bertas_2 = function(ctx) -- 파멸광선: 앞으로 35m 꿰뚫는 광선 280% 화염
+		local from = ctx.root.Position + Vector3.new(0, 1.5, 0)
+		api.fx({ t = "beam", a = from, b = from + ctx.aim * 35, w = 0.9, h = 0.9, color = Color3.fromRGB(255, 80, 40), hold = 0.2, dur = 0.4 })
+		for _, rec in api.inCone(ctx.root.Position, ctx.aim, 35, 6) do
+			api.hit(ctx, rec, 2.8, { element = "fire" })
+		end
+	end
+
+	S.E_HellFlame_1 = function(ctx) -- 지옥불덩이: 240% + 4초 화상
+		api.launch(ctx.root.Position + Vector3.new(0, 1.5, 0), ctx.aim, {
+			speed = 85, range = 38, radius = 1.4, size = Vector3.new(1.4, 1.4, 1.4),
+			color = Color3.fromRGB(255, 120, 40),
+			onHit = function(rec)
+				api.hit(ctx, rec, 2.4, { element = "fire" })
+				if not rec.dead then
+					api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.2, 4)
+				end
+			end,
+		})
+	end
+
+	S.E_HellFlame_2 = function(ctx) -- 불꽃 기둥: 앞쪽 12m 지점 반경 5m 200% 화염
+		local center = ctx.root.Position + ctx.aim * 12
+		burst(center - Vector3.new(0, 2, 0), 5, Color3.fromRGB(255, 150, 60), 0.5)
+		for _, rec in api.inRadius(center, 5) do
+			api.hit(ctx, rec, 2.0, { element = "fire" })
+		end
+	end
+
+	S.E_BloodWraith_1 = function(ctx) -- 피 빨기: 가까운 적에게 날아들어 180% + 최대 체력 8% 회복
+		return leap(ctx, 14, 1.8, Color3.fromRGB(200, 40, 50), function()
+			local _, hum = api.getChar(ctx.player)
+			if hum and hum.Health > 0 then
+				api.heal(ctx.player, hum.MaxHealth * 0.08)
+			end
+		end)
+	end
+
+	S.E_Darkirion_1 = function(ctx) -- 암흑 일격: 앞쪽 7m 부채꼴 220% + 1초 기절
+		cone(ctx, 7, 60, 2.2, Color3.fromRGB(70, 66, 80), function(rec)
+			api.applyStun(rec, 1)
+		end)
+	end
+
+	S.E_Darkirion_2 = function(ctx) -- 흑기사의 맹세: 8초 넉백 면역 + 공격력 +15%
+		api.knockImmune(ctx.player, 8)
+		api.buffAtk(ctx.player, 0.15, 8)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(70, 66, 80), 0.6)
+	end
+
+	S.E_Redwood_1 = function(ctx) -- 줄기 채찍: 앞쪽 10m 좁게 200% + 1.5초 속박
+		cone(ctx, 10, 20, 2.0, Color3.fromRGB(150, 60, 40), function(rec)
+			api.applyRoot(rec, 1.5)
+		end)
+	end
+
 	return S
 end

@@ -680,7 +680,7 @@ Monsters.list.SoulEater = {
 	knockImmune = true,
 	summon = { id = "SoulRider", count = 2, cd = 20, max = 4 }, -- 영혼기병(원작)
 	slam = { cd = 9, windup = 1.0, reach = 3.5, radius = 10, mult = 1.6, knock = 12, stagger = 0.6 },
-	essenceDrop = 0.33,
+	-- 정수 없음(원작: 소울이터는 원래 정수를 뱉지 않는다, 12-03 확정)
 	exp = 1300,
 }
 
