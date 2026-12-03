@@ -2918,21 +2918,28 @@ return function(api)
 	S.E_Blatter_2 = function(ctx) -- 저주의 돌격
 		charge(ctx, 14, 0.25, 2.6, 10, RC.dark)
 	end
-	S.E_Camborimer_1 = function(ctx) -- 흡혈
-		local rec = target(ctx, 14)
-		if not rec then
+	S.E_Camborimer_1 = function(ctx) -- 제물 각인(원작 이름): 붉은 문신을 새긴 제물 수만큼 강해진다
+		local n = 0
+		for _, rec in api.inRadius(ctx.root.Position, 10) do
+			if n >= 3 then
+				break
+			end
+			n += 1
+			burst(rec.root.Position, 2.5, RC.blood, 0.4)
+			api.hit(ctx, rec, 1.2, { element = "dark" })
+		end
+		if n == 0 then
+			api.notify(ctx.player, "대상 없음")
 			return false
 		end
-		burst(rec.root.Position, 3, RC.blood, 0.4)
-		api.hit(ctx, rec, 3.0, { element = "dark" })
-		healPct(ctx, 0.08)
+		api.buffAtk(ctx.player, 0.08 * n, 8)
 	end
-	S.E_Camborimer_2 = function(ctx) -- 박쥐 떼
-		api.stealth(ctx.player, 5, true)
-		api.speedBuff(ctx.player, 0.3, 5)
-		burst(ctx.root.Position, 4, RC.blood, 0.4)
+	S.E_Camborimer_2 = function(ctx) -- 영생자(원작 이름)
+		api.healOverTime(ctx, maxHp(ctx) * 0.2 / 6, 6)
+		api.addDr(ctx.player, "Undying", 0.2, 6)
+		burst(ctx.root.Position, 4, RC.blood, 0.5)
 	end
-	S.E_Camborimer_3 = function(ctx) -- 피의 파동
+	S.E_Camborimer_3 = function(ctx) -- 피의 주인(원작 이름)
 		local n = eCircle(ctx, ctx.root.Position, 10, 2.2, RC.blood, "dark")
 		if n > 0 then
 			healPct(ctx, 0.03 * n)
@@ -3080,8 +3087,10 @@ return function(api)
 	S.E_Gachabon_1 = function(ctx) -- 뼈 폭풍
 		eCircle(ctx, ctx.root.Position, 9, 2.6, RC.bone, nil)
 	end
-	S.E_Gachabon_2 = function(ctx) -- 해골 부르기
-		shadowAllies(ctx, 2, 10, 0.7, RC.bone)
+	S.E_Gachabon_2 = function(ctx) -- 위험부담(원작 이름): 세게 치는 만큼 더 맞는다
+		api.buffAtk(ctx.player, 0.4, 10)
+		api.addDr(ctx.player, "RiskTaking", -0.2, 10)
+		burst(ctx.root.Position, 4, RC.bone, 0.5)
 	end
 
 	-- 잡몹
@@ -3151,8 +3160,19 @@ return function(api)
 			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.25, 4)
 		end })
 	end
-	S.E_Manticore_2 = function(ctx) -- 사자후
-		fearAround(ctx, 9, 1.5, Color3.fromRGB(220, 170, 90))
+	S.E_Manticore_2 = function(ctx) -- 도약(원작 이름)
+		local rec = target(ctx, 16)
+		if not rec then
+			return false
+		end
+		local to = rec.root.Position - ctx.root.Position
+		local land = rec.root.Position
+		api.dash(ctx, api.flat(to), math.max(0, Vector3.new(to.X, 0, to.Z).Magnitude - rec.def.radius - 1.5), 0.2, nil)
+		task.delay(0.22, function()
+			if ctx.player.Parent then
+				eCircle(ctx, land, 5, 2.4, Color3.fromRGB(220, 170, 90), nil)
+			end
+		end)
 	end
 	S.E_Bicorn_1 = function(ctx) -- 이각 돌진
 		charge(ctx, 18, 0.3, 2.6, 10, Color3.fromRGB(90, 80, 100))

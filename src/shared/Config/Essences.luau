@@ -328,9 +328,9 @@ Essences.actives = {
 	---------------------------------------------------------------- 1~7층 균열 (12-03 밤) — 원작 이름은 원작, 효과·수치 설계
 	E_Blatter_1 = { name = "원한", desc = "10초 동안 주변 12m 적에게 0.5초마다 25% 어둠 + 둔화 20%(원작 [원한]: 범위 안 치유·재생 감소 → 몬스터에게는 지속 피해, 설계)", cd = 25, cost = 24, element = "dark" },
 	E_Blatter_2 = { name = "저주의 돌격", desc = "앞으로 14m 돌진 260% + 넉백(설계)", cd = 12, cost = 20 },
-	E_Camborimer_1 = { name = "흡혈", desc = "가까운 적 하나 300% 어둠 + 최대 체력 8% 회복(설계)", cd = 10, cost = 22, element = "dark" },
-	E_Camborimer_2 = { name = "박쥐 떼", desc = "5초 은신 + 이동 속도 +30%(설계)", cd = 22, cost = 20 },
-	E_Camborimer_3 = { name = "피의 파동", desc = "주변 10m 220% 어둠, 맞힌 적마다 체력 3% 회복(설계)", cd = 16, cost = 26, element = "dark" },
+	E_Camborimer_1 = { name = "제물 각인", desc = "주변 10m 적 셋까지 붉은 문신 + 120% 어둠, 8초 동안 제물 하나마다 공격력 +8%(원작: 제물 수만큼 육체 능력 상승 → 수치 설계)", cd = 16, cost = 22, element = "dark" },
+	E_Camborimer_2 = { name = "영생자", desc = "6초 동안 최대 체력 20% 회복 + 받는 피해 −20%(이름 원작, 효과 설계)", cd = 30, cost = 24 },
+	E_Camborimer_3 = { name = "피의 주인", desc = "주변 10m 220% 어둠, 맞힌 적마다 체력 3% 회복(이름 원작, 효과 설계)", cd = 16, cost = 26, element = "dark" },
 	E_Kirdui_1 = { name = "휘두르기", desc = "앞쪽 10m 넓은 부채꼴 300% + 넉백(원작: 오우거의 [휘두르기])", cd = 12, cost = 24 },
 	E_Kirdui_2 = { name = "검은 포효", desc = "주변 9m 적 2초 공포(설계)", cd = 20, cost = 18 },
 	E_KingSlime_1 = { name = "내려앉기", desc = "제자리 착지 충격 — 주변 8m 220% + 0.8초 기절(설계)", cd = 12, cost = 20 },
@@ -356,7 +356,7 @@ Essences.actives = {
 	E_Balantis_3 = { name = "쇄국", desc = "10초 오오라 — 주변 12m 적 둔화 50% + 받는 피해 +15%(원작: 오오라형)", cd = 30, cost = 30 },
 	E_Balantis_4 = { name = "미래 확정", desc = "8초 동안 공격력 +40%·받는 피해 −30%(원작 이름)", cd = 40, cost = 34 },
 	E_Gachabon_1 = { name = "뼈 폭풍", desc = "주변 9m 260%(설계)", cd = 12, cost = 22 },
-	E_Gachabon_2 = { name = "해골 부르기", desc = "해골 둘을 불러 10초(각 70%, 설계)", cd = 30, cost = 24 },
+	E_Gachabon_2 = { name = "위험부담", desc = "10초 동안 공격력 +40%, 받는 피해 +20%(이름 원작, 효과 설계)", cd = 30, cost = 20 },
 	E_BoneKnight_1 = { name = "생기 흡수", desc = "앞쪽 6m 200%, 맞힌 적마다 체력 3% 회복(원작: 타격 시 생명력 회복)", cd = 9, cost = 16 },
 	E_CorpseGolem_1 = { name = "살점폭발", desc = "주변 7m 180% + 4초 중독(원작)", cd = 12, cost = 18, element = "poison" },
 	E_IceOrcShaman_1 = { name = "강철빙벽", desc = "6초 동안 받는 피해 −40%(원작)", cd = 22, cost = 18, element = "frost" },
@@ -370,7 +370,7 @@ Essences.actives = {
 	E_SilverProphet_1 = { name = "예언", desc = "주변 10m 적 2초 공포(설계)", cd = 18, cost = 18 },
 	E_BlueWhiteJudge_1 = { name = "심판의 화살", desc = "꿰뚫는 화살 300%(설계)", cd = 10, cost = 20 },
 	E_Manticore_1 = { name = "가시 꼬리", desc = "독 가시 250% + 4초 중독(설계)", cd = 10, cost = 20, element = "poison" },
-	E_Manticore_2 = { name = "사자후", desc = "주변 9m 적 1.5초 공포(설계)", cd = 18, cost = 18 },
+	E_Manticore_2 = { name = "도약", desc = "가까운 적에게 뛰어올라 내려찍기 — 주변 5m 240%(이름 원작, 효과 설계)", cd = 10, cost = 18 },
 	E_Bicorn_1 = { name = "이각 돌진", desc = "앞으로 18m 돌진 260% + 넉백(설계)", cd = 11, cost = 20 },
 	E_Kulbes_1 = { name = "그림자 물기", desc = "가까운 적에게 뛰어들어 260% + 출혈(설계)", cd = 10, cost = 20 },
 	E_Humerite_1 = { name = "모방", desc = "8초 동안 나를 닮은 그림자 하나(80%, 설계)", cd = 26, cost = 22 },
@@ -1161,7 +1161,7 @@ Essences.list = {
 	},
 	VolHerchan = { -- 원작 수치·스킬(「정수 목록」 탭): 물리 내성 +70, 자연 재생력 +40, 독 내성 +120, 근질량 +15, 지구력 +30, 시각 +20, 골강도 +80, 민첩성 −30, 유연성 −5 / [진화형 외피]·녹색 [철옹성]
 		name = "볼-헤르찬", grade = 3, monster = "VolHerchan",
-		stats = { ["물리 내성"] = 70, ["자연 재생력"] = 40, ["독 내성"] = 120, ["근질량"] = 15, ["지구력"] = 30, ["시각"] = 20, ["골강도"] = 80, ["민첩성"] = -30, ["유연성"] = -5 },
+		stats = { ["물리 내성"] = 70, ["자연 재생력"] = 40, ["독 내성"] = 120, ["근질량"] = 15, ["지구력"] = 30, ["시각"] = 20, ["골강도"] = 80, ["민첩성"] = -30, ["유연성"] = -50 }, -- 유연성 −50: 겜바바 아카이브(12-04 확정, 예전 −5)
 		passive = { name = "진화형 외피", desc = "물리 내성 70 이상 근접 물리 −25%, 350 이상 투사체 −25%, 750 이상 모든 물리 −25% 더(원작 문턱, 감소량 설계)", fx = { evolvingHide = true } },
 		colors = {
 			{ name = "초록", color = C.green, active = "E_VolHerchan_1" },
@@ -1427,9 +1427,9 @@ Essences.list = {
 		colors = { { name = "무지개", color = C.black, active = "E_Blatter_1" } },
 		actives = { "E_Blatter_1", "E_Blatter_2" },
 	},
-	Camborimer = { -- 원작: 뱀파이어 공작 캠보르미어(수호자, 5등급) — 패시브 [부정한 자] 원작, 스탯·액티브 설계. 5등급 ×1.5 = 255
+	Camborimer = { -- 원작: 뱀파이어 공작 캠보르미어(수호자, 5등급) — 스탯·액티브 이름은 겜바바 아카이브(비요른의 뱀파이어 수호자 정수), 패시브 [부정한 자]는 나무위키(12-04 사용자 확정), 액티브 효과는 설계
 		name = "뱀파이어 공작 캠보르미어", grade = 5, guardian = true, rainbow = true, monster = "Camborimer",
-		stats = { ["근력"] = 50, ["민첩성"] = 50, ["어둠 내성"] = 50, ["자연 재생력"] = 14, ["정신력"] = 30, ["시야"] = 40 },
+		stats = { ["자연 재생력"] = 45, ["근력"] = 15, ["민첩성"] = 15, ["항마력"] = 30, ["물리 내성"] = 12, ["영혼력"] = 21, ["마나 감응도"] = 30, ["어둠 내성"] = 12, ["태양 내성"] = -12 },
 		passive = { name = "부정한 자", desc = "정수 최대치 −1, 모든 정수 액티브 위력 1.5배(원작)", fx = { unholy = true } },
 		colors = { { name = "무지개", color = C.red, active = "E_Camborimer_1" } },
 		actives = { "E_Camborimer_1", "E_Camborimer_2", "E_Camborimer_3" },
@@ -1518,10 +1518,10 @@ Essences.list = {
 		colors = { { name = "무지개", color = C.black, active = "E_Balantis_1" } },
 		actives = { "E_Balantis_1", "E_Balantis_2", "E_Balantis_3", "E_Balantis_4" },
 	},
-	Gachabon = { -- 원작: 가챠본(6등급 언데드, 정수 정보 없음) — 7층 균열 희귀 수호자(12-02 결정), 내용 설계
+	Gachabon = { -- 원작: 가챠본 6등급 정수(겜바바 아카이브: 육감 +40·물리내성 +15·어둠저항력 +30·명중률 +45·골밀도 +110·행운 −50·통제력 −30, [체형 인간화]·[위험부담], 12-04 확정) — 7층 균열 변종 수호자라 수호자 규칙대로 스탯 1.5배(12-02 결정), 효과 설계
 		name = "가챠본", grade = 6, guardian = true, rainbow = true, monster = "Gachabon",
-		stats = { ["골강도"] = 50, ["어둠 내성"] = 45, ["근력"] = 40, ["고통내성"] = 30 },
-		passive = { name = "뼈 무더기", desc = "받는 피해 −6%", fx = { dmgTakenRed = 0.06 } },
+		stats = { ["육감"] = 60, ["물리 내성"] = 23, ["어둠 내성"] = 45, ["명중률"] = 68, ["골밀도"] = 165, ["행운"] = -75, ["통제력"] = -45 },
+		passive = { name = "체형 인간화", desc = "받는 피해 −6%(이름 원작, 효과 설계)", fx = { dmgTakenRed = 0.06 } },
 		colors = { { name = "무지개", color = C.gray, active = "E_Gachabon_1" } },
 		actives = { "E_Gachabon_1", "E_Gachabon_2" },
 	},
@@ -1531,10 +1531,10 @@ Essences.list = {
 		passive = { name = "방부제", desc = "독·출혈 같은 상처 악화 효과 절반(원작)", fx = { preservative = true } },
 		colors = { { name = "하양", color = C.white, active = "E_BoneKnight_1" } },
 	},
-	CorpseGolem = { -- 원작: 시체골렘 7등급(핏빛성채 중간 보스, [살점폭발]) — 스탯·패시브 설계
+	CorpseGolem = { -- 원작: 시체골렘 7등급(핏빛성채 중간 보스, [살점폭발]) — 스탯은 겜바바 아카이브(비요른의 시체골렘 정수, 12-04 확정), 패시브는 원작 미상이라 설계
 		name = "시체골렘", grade = 7, monster = "CorpseGolem",
-		stats = { ["체중"] = 25, ["고통내성"] = 25, ["독 내성"] = 20 },
-		passive = { name = "살점", desc = "받는 피해 −4%", fx = { dmgTakenRed = 0.04 } },
+		stats = { ["고통내성"] = 70, ["근력"] = 15, ["골강도"] = 55, ["독 내성"] = 12, ["인지력"] = -5, ["식욕"] = 9, ["체중"] = 21 },
+		passive = { name = "산성 피", desc = "받는 피해 −4%(원작: 체액에 산성독 — 이름·효과 설계)", fx = { dmgTakenRed = 0.04 } },
 		colors = { { name = "빨강", color = C.red, active = "E_CorpseGolem_1" } },
 	},
 	IceOrcShaman = { -- 원작: 아이스 오크 주술사 7등급 — 액티브 [강철빙벽] 원작, 스탯·패시브 설계
@@ -1597,11 +1597,11 @@ Essences.list = {
 		passive = { name = "심판의 눈", desc = "공격 시 5% 확률로 0.5초 기절", fx = { stunOnHit = { chance = 0.05, dur = 0.5 } } },
 		colors = { { name = "파랑", color = C.blue, active = "E_BlueWhiteJudge_1" } },
 	},
-	Manticore = { -- 원작: 만티코어 5등급(도플갱어 숲 중간 보스, 고유 능력 [무작위 스킬 난사]는 정수로 얻을 수 없음) — 내용 설계
+	Manticore = { -- 원작: 만티코어 5등급(도플갱어 숲 중간 보스, 고유 능력 [무작위 스킬 난사]는 정수로 얻을 수 없음) — 스탯·패시브 [유전]·액티브 [도약]은 겜바바 아카이브(비요른의 만티코어 정수, 12-04 확정), 효과 수치·둘째 색은 설계
 		name = "만티코어", grade = 5, monster = "Manticore",
-		stats = { ["근력"] = 50, ["민첩성"] = 40, ["독 내성"] = 40, ["투쟁심"] = 40 },
-		passive = { name = "사자의 몸", desc = "체력 40% 이하일 때 공격력 +15%", fx = { lowHpAtk = { below = 0.4, atk = 0.15 } } },
-		colors = { { name = "빨강", color = C.red, active = "E_Manticore_1" }, { name = "갈색", color = C.brown, active = "E_Manticore_2" } },
+		stats = { ["분별력"] = 40, ["식욕"] = 30, ["도약력"] = 30, ["항마력"] = 200 },
+		passive = { name = "유전", desc = "체력 40% 이하일 때 공격력 +15%(이름 원작, 효과 설계)", fx = { lowHpAtk = { below = 0.4, atk = 0.15 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_Manticore_2" }, { name = "갈색", color = C.brown, active = "E_Manticore_1" } },
 	},
 	Bicorn = { -- 원작: 이각수 5등급(도플갱어 숲 중간 보스, 이름만) — 내용 설계
 		name = "이각수", grade = 5, monster = "Bicorn",
