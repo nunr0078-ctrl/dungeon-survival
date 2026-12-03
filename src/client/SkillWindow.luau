@@ -338,11 +338,12 @@ function SkillWindow.open(camera, onClose)
 			elseif id ~= "" and id == selected then
 				Window.select(cell, true)
 			end
-			txt({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Text = Progression.SKILL_BAR_KEYS[i] or tostring(i), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
-			if def then -- 아이콘 + 작은 이름
-				SkillIcon.create(cell, { Position = UDim2.new(0.5, 0, 0, 38), size = 34 }).set(def)
-				local n = txt({ Position = UDim2.new(0, 3, 1, -18), Size = UDim2.new(1, -6, 0, 15), Text = def.name, TextSize = 12, Parent = cell })
-				n.TextTruncate = Enum.TextTruncate.AtEnd
+			txt({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Text = Progression.SKILL_BAR_KEYS[i] or tostring(i), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, ZIndex = 3, Parent = cell })
+			if def then -- 칸 전체에 은은한 아이콘 + 아래 이름(길면 두 줄) — 핫바와 같은 모양(시안 B)
+				local holder = new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 1, Parent = cell })
+				SkillIcon.create(holder, { fill = true, ZIndex = 1, edge = 14 }).set(def)
+				local n = txt({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -4), Size = UDim2.new(1, -6, 0, 30), Text = def.name, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, ZIndex = 3, Parent = cell })
+				n.LineHeight = 0.95
 			else
 				txt({ Position = UDim2.fromOffset(4, 22), Size = UDim2.new(1, -8, 1, -26), Text = "비어 있음", TextSize = 13, TextColor3 = C.DIM, TextWrapped = true, Parent = cell })
 			end

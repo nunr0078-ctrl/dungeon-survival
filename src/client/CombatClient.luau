@@ -208,10 +208,13 @@ function CombatClient.start()
 	local slots = {}
 	for i = 1, SLOTS do
 		local frame = UIKit.panel({ small = true, Size = UDim2.fromOffset(SLOT_SIZE, SLOT_SIZE), LayoutOrder = i, Parent = row })
-		label({ Position = UDim2.fromOffset(7, 4), Size = UDim2.fromOffset(16, 16), Text = Progression.SKILL_BAR_KEYS[i] or tostring(i), TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
-		local costLbl = label({ Position = UDim2.new(1, -36, 0, 4), Size = UDim2.fromOffset(30, 16), TextSize = 13, TextColor3 = K.GEM, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
-		local icon = SkillIcon.create(frame, { Position = UDim2.new(0.5, 0, 0, 31), size = 30 }) -- 스킬 아이콘(지금은 임시 그림, 6.5단계에 진짜 그림)
-		local nameLbl = label({ Position = UDim2.new(0, 3, 1, -16), Size = UDim2.new(1, -6, 0, 14), TextSize = 11, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
+		-- 스킬 아이콘: 칸 전체에 은은하게 + 가장자리 어둡게(12-04 시안 B). 지금은 임시 그림, 6.5단계에 진짜 그림
+		local iconHolder = new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 1, Parent = frame })
+		local icon = SkillIcon.create(iconHolder, { fill = true, ZIndex = 1, edge = 12 })
+		label({ Position = UDim2.fromOffset(7, 4), Size = UDim2.fromOffset(16, 16), Text = Progression.SKILL_BAR_KEYS[i] or tostring(i), TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = frame })
+		local costLbl = label({ Position = UDim2.new(1, -36, 0, 4), Size = UDim2.fromOffset(30, 16), TextSize = 13, TextColor3 = K.GEM, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = frame })
+		-- 이름: 길면 잘리지 않고 두 줄로(아래에서 위로 쌓임)
+		local nameLbl = label({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -4), Size = UDim2.new(1, -6, 0, 26), TextSize = 11, TextScaled = false, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, TextStrokeTransparency = 0.3, LineHeight = 0.95, ZIndex = 3, Parent = frame })
 		local cdOverlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, ZIndex = 4, Parent = frame })
 		local cdText = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 30), TextSize = 24, FontFace = UIKit.FontHeavy, ZIndex = 5, Parent = frame })
 		local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Parent = frame })
@@ -291,7 +294,7 @@ function CombatClient.start()
 				s.cost.Text = tostring(skill.cost)
 				local usable = skill.essence or Combat.IMPLEMENTED_SKILLS[skill.id]
 				s.name.TextTransparency = usable and 0 or 0.6
-				s.icon.set(skill, not usable)
+				s.icon.set(skill, not usable or soul < skill.cost) -- 못 쓰거나 영혼력이 모자라면 흐리게
 				s.frame.BackgroundColor3 = if usable and soul >= skill.cost then UIKit.C.SLOT else UIKit.C.WELL
 			else
 				s.name.Text = ""
