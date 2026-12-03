@@ -388,6 +388,18 @@ local function buildModel(def, cf: CFrame)
 		if def.boss then
 			piece("Crown", Vector3.new(1.2, 0.5, 1.2), CFrame.new(0, 0.55, 0), Color3.fromRGB(230, 200, 80), { Material = Enum.Material.Metal })
 		end
+	elseif def.look == "chest" then
+		-- 미믹(원작: 뒹굴거리는 상자 형태): 나무 상자 + 벌린 뚜껑 + 이빨·혀(모습은 설계)
+		local wood = { Material = Enum.Material.WoodPlanks }
+		piece("Body", Vector3.new(2.6, 1.6, 1.8), CFrame.new(0, -0.6, 0), c, wood)
+		piece("Lid", Vector3.new(2.7, 0.5, 1.9), CFrame.new(0, 0.6, 0.35) * CFrame.Angles(math.rad(-35), 0, 0), dark, wood)
+		piece("Band", Vector3.new(2.75, 0.25, 1.85), CFrame.new(0, -0.2, 0), Color3.fromRGB(200, 170, 80), { Material = Enum.Material.Metal })
+		for k = -2, 2 do
+			piece("Tooth", Vector3.new(0.25, 0.35, 0.25), CFrame.new(k * 0.5, 0.25, -0.8), Color3.fromRGB(240, 236, 220))
+		end
+		piece("Tongue", Vector3.new(0.8, 0.2, 1.4), CFrame.new(0, -0.05, -1.2) * CFrame.Angles(math.rad(-20), 0, 0), Color3.fromRGB(200, 60, 80))
+		piece("EyeL", Vector3.new(0.3, 0.3, 0.2), CFrame.new(-0.6, 0.75, -0.55), Color3.fromRGB(255, 220, 90), neonEye)
+		piece("EyeR", Vector3.new(0.3, 0.3, 0.2), CFrame.new(0.6, 0.75, -0.55), Color3.fromRGB(255, 220, 90), neonEye)
 	elseif def.look == "eye" then
 		-- 떠 있는 눈(1층 균열 수호자의 눈 · 5층 영혼지기 하우시엘 「눈깔 형태의 거대한 마석」, 원작): 공 + 홍채 + 둘레 고리(모습은 설계)
 		piece("Body", Vector3.new(2.4, 2.4, 2.4), CFrame.new(0, 0.8, 0), c, { Shape = Enum.PartType.Ball, Material = Enum.Material.Glass, Transparency = 0.1 })

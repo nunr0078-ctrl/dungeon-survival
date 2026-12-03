@@ -479,6 +479,13 @@ local function spawnRoom(inst, room)
 			noteTo(playersIn(inst, room), r.def.name)
 		end
 	end
+	-- 임프(원작 7등급, 기획서 「균열 공용」): 1~7층 균열 방에 가끔 한 마리 섞여 든다(설계 12%) — 방을 깨는 데는 세지 않는다
+	if (inst.floor or 99) <= 7 and room.waveLeft == (ch.waves or 1) and rng:NextNumber() < 0.12 then
+		local r = tagRift(inst, MonsterService.spawn("Imp", room.c + Vector3.new(rng:NextNumber(-room.w / 3, room.w / 3), 2, rng:NextNumber(0, room.l / 3)), false))
+		if r then
+			onSpawned(inst, r)
+		end
+	end
 end
 
 ---------------------------------------------------------------- 수호자 패턴 (원작 패턴 이름, 수치·타이밍은 설계)

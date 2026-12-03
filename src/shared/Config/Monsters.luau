@@ -1947,7 +1947,7 @@ end
 rmob("Deadman", 9, 0.7, 0.8, { name = "데드맨", kind = "skeleton", look = "ghoul", scale = 1.0, radius = 1.5, color = RGB(110, 120, 96), speed = 13, attackRange = 5.5, noManastone = true, exp = 6 })
 rmob("SoldierDeadman", 9, 1.1, 1.0, { name = "병사 데드맨", kind = "skeleton", look = "skeleton", gear = "sword", scale = 1.05, radius = 1.5, color = RGB(124, 112, 92), attackRange = 6, noManastone = true, exp = 8 })
 rmob("CommanderDeadman", 9, 2.6, 1.3, { name = "지휘관 데드맨", kind = "skeleton", look = "skeleton", gear = "sword", scale = 1.35, radius = 1.9, color = RGB(100, 92, 80), attackRange = 6.5, slam = SLAM(6, 1.4), noManastone = true, exp = 20 })
-rmob("CorpseGolem", 7, 4.0, 1.2, { name = "시체골렘", kind = "golem", look = "golem", scale = 2.4, radius = 3, color = RGB(150, 110, 100), speed = 10, attackRange = 8, knockImmune = true, slam = SLAM(9, 1.5, 8), hitStatus = { poison = { dps = 8, dur = 4 } }, hitNote = "살점폭발 · 산성독" })
+rmob("CorpseGolem", 7, 4.0, 1.2, { name = "시체골렘", kind = "golem", look = "golem", scale = 2.4, radius = 3, color = RGB(150, 110, 100), speed = 10, attackRange = 8, knockImmune = true, slam = SLAM(9, 1.5, 8), hitStatus = { poison = { dps = 8, dur = 4 } }, hitNote = "살점폭발 · 산성독", elemMult = { fire = 1.5 } }) -- 원작: 불이 약점
 rmob("GargoyleStatue", 8, 1.2, 1.0, { name = "가고일 석상", kind = "golem", look = "golem", scale = 1.5, radius = 2.2, color = RGB(112, 112, 118), speed = 12, aggro = 22, attackRange = 6.5, suppress = { cd = 14, windup = 0.8, range = 16, dur = 3 } }) -- [석화](원작) → 진압 틀로
 rmob("BoneKnight", 7, 1.2, 1.1, { name = "본 나이트", kind = "skeleton", look = "skeleton", gear = "sword", scale = 1.3, radius = 1.8, color = RGB(232, 228, 212), speed = 15, attackRange = 6.5, slam = SLAM(6, 1.3) })
 rguard("Blatter", 6, 1, 1, { name = "저주받은 기사 블라터", kind = "melee", look = "dullahan", scale = 2.2, radius = 2.8, color = RGB(40, 34, 44), speed = 15, attackRange = 9, physRes = 0.3, element = "dark", slam = SLAM(10, 1.3) })
@@ -2021,6 +2021,11 @@ rmob("BalantisSoldier", 6, 0.6, 0.8, { name = "발란티스 병사", kind = "mel
 rguard("Balantis", 2, 1, 1, { name = "몰락의 별 발란티스", kind = "melee", look = "ghoul", scale = 3.4, radius = 3.6, color = RGB(30, 30, 36), speed = 14, attackRange = 12, onlyElement = "fire", magicRes = 0.2, slam = SLAM(12, 1.3) }) -- 원작: 불 속성 이외에는 공격이 통하지 않는다
 rdevice("BalantisStar", "별", "eye", 9000, RGB(20, 20, 26), 2.4)
 rguard("Gachabon", 2, 1, 1, { name = "가챠본", kind = "melee", look = "skeleton", scale = 3.2, radius = 3.4, color = RGB(200, 190, 170), speed = 15, attackRange = 11, element = "dark", slam = SLAM(12, 1.4) }) -- 원작 6등급 언데드 → 변종 수호자(상위 변이종) 2등급 수치(설계)
+-- 희귀 보물 자리 · 균열 공용(12-04, 형태만)
+-- 미믹(원작: 희귀종, 비선공 · 뒹굴거리는 상자 형태, [보물창고]) — 필드 보물 자리에 상자로 위장, 열면 깨어난다(설계). 잡으면 그 자리 보물을 떨군다
+rmob("Mimic", 7, 2.2, 1.2, { name = "미믹", kind = "melee", look = "chest", scale = 1.3, radius = 1.9, color = RGB(120, 84, 50), speed = 16, aggro = 40, attackRange = 6, windup = 0.4, lungeRange = 16, lungeCd = 6, lungeSpeed = 55, lungeTime = 0.25 })
+-- 임프(원작 7등급 「골밀도를 올려주는 정수, 적지만 항마력」 · 기획서 「균열 공용」) — 1~7층 균열 방에 가끔 한 마리(설계)
+rmob("Imp", 7, 0.7, 1.0, { name = "임프", kind = "archer", look = "ifrit", scale = 0.8, radius = 1.3, color = RGB(190, 60, 50), speed = 17, attackRange = 4, keepAway = 14, shootRange = 30, shootCd = 2.2, projSpeed = 70, bolt = RGB(255, 140, 60), element = "fire" })
 
 -- 마석 상점 판매가(개당, 설계). 몬스터는 돈을 떨구지 않는다 — 돈은 마석·전리품을 상점에 팔아서 번다
 Monsters.MANASTONE_PRICE = 100

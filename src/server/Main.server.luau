@@ -82,6 +82,7 @@ Floor9Service.onTenth = Floor10Service.enter
 local RiftGuardians = require(script.Parent.RiftGuardians)
 local RiftOpen = require(script.Parent.RiftOpen)
 RiftGuardians.start() -- 1~7층 균열 수호자 패턴·장식·특수 규칙(12-03 밤 형태만)
+require(script.Parent.TreasureService).start() -- 희귀 보물 13종 · 미믹(12-04 형태만)
 RiftOpen.init({ -- 1~7층 균열: 판마다 층에 처음 들어설 때 3%, 클리어 포탈은 다음 층/열린 자리
 	Floor1 = Floor1Service, Floor2 = Floor2Service, Floor3 = Floor3Service, Floor4 = Floor4Service,
 	Floor5 = Floor5Service, Floor6 = Floor6Service, Floor7 = Floor7Service, Floor8 = Floor8Service,

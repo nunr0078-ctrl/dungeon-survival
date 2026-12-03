@@ -3286,5 +3286,19 @@ return function(api)
 		end
 		leap(ctx, rec, 2.4, RC.dark)
 	end
+
+	-- 희귀 보물 자리 · 균열 공용(12-04)
+	S.E_Mimic_1 = function(ctx) -- 보물창고
+		local DungeonRun = require(script.Parent.DungeonRunService)
+		if not DungeonRun.secureLoot(ctx.player) then
+			api.notify(ctx.player, "던전 안에서만")
+			return false
+		end
+		burst(ctx.root.Position, 3, Color3.fromRGB(200, 160, 90), 0.5)
+		api.notify(ctx.player, "보물창고 · 지금까지 주운 것을 넣었다")
+	end
+	S.E_Imp_1 = function(ctx) -- 불씨
+		shot(ctx, 1.8, { speed = 90, range = 36, color = RC.ember, element = "fire" })
+	end
 	return S
 end

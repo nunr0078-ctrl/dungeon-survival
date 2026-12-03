@@ -2,7 +2,7 @@
 --   광장에서 1층에 들어가면 시작 → 최대 1시간(12-03 변경). 층은 같은 서버 안 구역(포탈 이동)
 --   끝나는 법: 10층 클리어 / 포탈 근처에서 「던전이 끝날 때까지 기다리기」(바로 귀환) / 1시간 끝 귀환 — 둘 다 손실 없음
 --   쓰러짐: 15초 안에 파티원이 일으켜 세우지 않으면 광장 귀환 + 이번 판 파밍물 전부 그 자리에 떨굼(누구나 주움)
---   「이번 판 파밍물」 = 판 시작 뒤 늘어난 마석 + 새로 주운(흡수 안 한) 정수. 장비·희귀 보물은 5단계·4단계 뒤에 더한다
+--   「이번 판 파밍물」 = 판 시작 뒤 늘어난 마석 + 새로 주운(흡수 안 한) 정수 + 새로 주운 희귀 보물(12-04). 장비는 5단계 뒤에 더한다
 -- 클라이언트에는 플레이어 속성으로 알려 준다:
 --   RunEndsAt(서버 시각) · RunFloor · RunFloorName · FloorAt(서버 시각) · DownedUntil(서버 시각) · ReviveBy(일으키는 사람)·ReviveAt
 --   층별 제한 시간은 없다(원작처럼 원하는 층에서 계속 사냥 가능). 1시간 안에 10층까지 깨지게 층 길이로 맞출 뿐
@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 
 local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local CombatService = require(script.Parent.CombatService)
@@ -54,11 +55,11 @@ function DungeonRun.inRun(player: Player): boolean
 end
 
 ---------------------------------------------------------------- 이번 판 파밍물
--- 판 시작 뒤 늘어난 마석, 판 시작 때 없던(=이번 판에 주운) 흡수 전 정수
+-- 판 시작 뒤 늘어난 마석, 판 시작 때 없던(=이번 판에 주운) 흡수 전 정수, 늘어난 희귀 보물(id → 개수)
 local function lootOf(player: Player, run)
 	local d = PlayerData.get(player)
 	if not d then
-		return 0, {}
+		return 0, {}, {}
 	end
 	local ms = math.max(0, d.manastone - run.startManastone)
 	local ess = {}
@@ -67,7 +68,32 @@ local function lootOf(player: Player, run)
 			table.insert(ess, it)
 		end
 	end
-	return ms, ess
+	local tr = {}
+	for id, c in d.items or {} do
+		local gained = c - ((run.startItems or {})[id] or 0)
+		if Treasures.isTreasure(id) and gained > 0 then
+			tr[id] = gained
+		end
+	end
+	return ms, ess, tr
+end
+
+-- 희귀 보물을 바닥에 떨구는 함수(TreasureService 가 넣는다)
+DungeonRun.dropTreasure = nil :: ((string, Vector3) -> ())?
+
+-- 미믹 정수 [보물창고](원작: 개인 아공간 창고): 지금까지 주운 파밍물을 창고에 넣은 셈 — 쓰러져도 떨구지 않는다(설계)
+function DungeonRun.secureLoot(player: Player): boolean
+	local run = runs[player]
+	local d = PlayerData.get(player)
+	if not run or not d then
+		return false
+	end
+	run.startManastone = d.manastone
+	for _, it in d.essenceInv do
+		run.startUids[it.uid] = true
+	end
+	run.startItems = table.clone(d.items or {})
+	return true
 end
 
 -- 바닥에 떨군 마석 더미: 누구나 주울 수 있다
@@ -119,7 +145,7 @@ end
 
 -- 파밍물 잃기. frac = 잃는 비율(1 = 전부). dropAt 이 있으면 그 자리에 떨구고, 없으면 사라진다
 local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
-	local ms, ess = lootOf(player, run)
+	local ms, ess, tr = lootOf(player, run)
 	local lostMs = math.floor(ms * frac + 0.5)
 	local lost = {}
 	for _, it in ess do
@@ -127,8 +153,16 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 			table.insert(lost, it)
 		end
 	end
-	if lostMs <= 0 and #lost == 0 then
-		return 0, 0
+	local lostTr, nTr = {}, 0
+	for id, c in tr do
+		local n = if frac >= 1 then c else math.floor(c * frac + math.random())
+		if n > 0 then
+			lostTr[id] = n
+			nTr += n
+		end
+	end
+	if lostMs <= 0 and #lost == 0 and nTr == 0 then
+		return 0, 0, 0
 	end
 	local lostSet = {}
 	for _, it in lost do
@@ -141,7 +175,19 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 				table.remove(d.essenceInv, i)
 			end
 		end
+		for id, n in lostTr do
+			d.items[id] = math.max(0, (d.items[id] or 0) - n)
+			if d.items[id] == 0 then
+				d.items[id] = nil
+			end
+		end
 	end)
+	if nTr > 0 then -- 상점 대화가 보는 보물 개수·값
+		local d = PlayerData.get(player)
+		local n, value = Treasures.count(d and d.items)
+		player:SetAttribute("TreasureCount", n)
+		player:SetAttribute("TreasureValue", value)
+	end
 	if dropAt then
 		local n = 0
 		local function spot(): Vector3
@@ -157,8 +203,15 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 				EssenceService.spawnOrb(it.id, it.color, spot())
 			end
 		end
+		if DungeonRun.dropTreasure then
+			for id, n in lostTr do
+				for _ = 1, n do
+					DungeonRun.dropTreasure(id, spot())
+				end
+			end
+		end
 	end
-	return lostMs, #lost
+	return lostMs, #lost, nTr
 end
 
 -- 10층 길티고스 [원죄 포식](원작: 탐험가는 마석을 뱉거나 낮은 확률로 가진 정수를 떨군다) — 이번 판 파밍물에서만 뺀다
@@ -229,7 +282,7 @@ function DungeonRun.start(player: Player)
 		uids[it.uid] = true
 	end
 	local t = now()
-	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = d.manastone, startUids = uids, downed = false }
+	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = d.manastone, startUids = uids, startItems = table.clone(d.items or {}), downed = false }
 	runs[player] = run
 	player:SetAttribute("RunEndsAt", run.endsAt)
 	DungeonRun.setFloor(player, 1, nil)
@@ -258,12 +311,12 @@ function DungeonRun.finish(player: Player, reason: string)
 		return
 	end
 	runs[player] = nil
-	local lostMs, lostEss = 0, 0
+	local lostMs, lostEss, lostTr = 0, 0, 0
 	local _, hum, root = charParts(player)
 	if reason == "timeout" and Dungeon.TIMEOUT_LOSS > 0 then
-		lostMs, lostEss = loseLoot(player, run, Dungeon.TIMEOUT_LOSS, nil)
+		lostMs, lostEss, lostTr = loseLoot(player, run, Dungeon.TIMEOUT_LOSS, nil)
 	elseif reason == "death" then
-		lostMs, lostEss = loseLoot(player, run, 1, root and root.Position)
+		lostMs, lostEss, lostTr = loseLoot(player, run, 1, root and root.Position)
 	end
 	if run.downed then
 		CombatService.setDowned(player, 0)
@@ -283,7 +336,7 @@ function DungeonRun.finish(player: Player, reason: string)
 			hum.Health = hum.MaxHealth
 		end
 	end
-	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss })
+	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss, lostTr = lostTr })
 end
 
 -- 포탈 근처에서 나가기(12-03): 원작은 층이 닫힐 때까지 기다려야 도시로 돌아간다 → 「던전이 끝날 때까지 기다리기」로

@@ -1,4 +1,4 @@
--- 상점 임시 화면: 「마석 팔기」를 확정된 A4 대화창으로. 상점 창(P)은 6단계에서 시안 컨펌 뒤 만든다.
+-- 상점 임시 화면: 「마석 팔기」·「희귀 보물 팔기」(12-04)를 확정된 A4 대화창으로. 상점 창(P)은 6단계에서 시안 컨펌 뒤 만든다.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,10 +20,36 @@ local function comma(n: number): string
 	return s
 end
 
+local function sellTreasures()
+	local n = player:GetAttribute("TreasureCount") or 0
+	local value = player:GetAttribute("TreasureValue") or 0
+	local pick = Dialogue.ask({
+		name = "상점 주인", title = "희귀 보물 매입", color = Color3.fromRGB(214, 180, 108),
+		text = string.format("희귀 보물 %d개, 다 합쳐 %s G 쳐 주지. 대장간이 생기면 강화 재료로도 쓰이니 남겨 둘지 잘 생각해.", n, comma(value)),
+		choices = { { text = string.format("전부 판다 (%s G)", comma(value)), primary = true }, { text = "그만둔다" } },
+	})
+	if pick == 1 then
+		Remotes.SellTreasures:FireServer()
+	end
+end
+
 local function sell()
 	local stone = player:GetAttribute("Manastone") or 0
 	local price = Monsters.MANASTONE_PRICE
 	local who = { name = "상점 주인", title = "마석 매입", color = Color3.fromRGB(214, 180, 108) }
+	if (player:GetAttribute("TreasureCount") or 0) > 0 then -- 희귀 보물이 있으면 무엇을 팔지 먼저 묻는다
+		local what = Dialogue.ask({
+			name = who.name, title = "매입", color = who.color,
+			text = "뭘 팔러 왔나?",
+			choices = { { text = "마석", primary = true }, { text = "희귀 보물" }, { text = "그만둔다" } },
+		})
+		if what == 2 then
+			sellTreasures()
+			return
+		elseif what ~= 1 then
+			return
+		end
+	end
 	if stone <= 0 then
 		Dialogue.ask({
 			name = who.name, title = who.title, color = who.color,

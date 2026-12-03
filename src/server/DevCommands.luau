@@ -401,6 +401,25 @@ local function handle(player: Player, message: string)
 		if not RiftService.toBoss(player) then
 			say(player, "균열 안이 아님", "warn")
 		end
+	elseif cmd == "treasure" then -- /treasure [보물 id] [m]  내 앞에 희귀 보물 하나(m = 미믹 상자). id 를 비우면 지금 장소의 보물
+		local TS = require(script.Parent.TreasureService)
+		local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
+		local word, flag = string.match(rest, "^(%S*)%s*(%S*)")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local run = DungeonRun.get(player)
+		local id = if word ~= "" then word else (run and Treasures.byPlace[TS.placeOf(player, run) or ""])
+		if root and id and TS.spawnAt(id, root.Position + root.CFrame.LookVector * 8 - Vector3.new(0, 3, 0), flag == "m") then
+			say(player, "보물 · " .. id)
+		else
+			say(player, "보물 없음", "warn")
+		end
+	elseif cmd == "tchance" then -- /tchance 배수  이번 판 희귀 보물 확률 배수 + 지금까지 들른 장소를 다시 굴림(테스트용)
+		local run = DungeonRun.get(player)
+		if run then
+			run.treasureMult = tonumber(rest) or 1
+			run.tPlaces = {}
+			say(player, "보물 확률 ×" .. tostring(run.treasureMult))
+		end
 	elseif cmd == "riftchance" then -- /riftchance 1  1~7층 균열이 열릴 확률(테스트용, 서버 껐다 켜면 3%로)
 		Rifts.CHANCE = tonumber(rest) or Rifts.CHANCE
 		say(player, string.format("균열 확률 %d%%", math.floor(Rifts.CHANCE * 100 + 0.5)))

@@ -400,6 +400,9 @@ Essences.actives = {
 	E_SpiritHorse_1 = { name = "혼령 질주", desc = "6초 동안 이동 속도 +35%(설계)", cd = 20, cost = 14 },
 	E_RiftLight_1 = { name = "빛살", desc = "꿰뚫는 빛 260% 신성(설계)", cd = 9, cost = 20, element = "holy" },
 	E_BalantisFixer_1 = { name = "처리", desc = "가까운 적에게 파고들어 240%(설계)", cd = 9, cost = 16 },
+	-- 희귀 보물 자리 · 균열 공용(12-04)
+	E_Mimic_1 = { name = "보물창고", desc = "이번 판에 주운 마석·정수·희귀 보물을 아공간 창고에 넣는다 — 쓰러져도 떨구지 않는다(원작: 개인 아공간 창고를 연다, 영혼력 소모 없음 → 가방이 생기기 전엔 설계)", cd = 300, cost = 0 },
+	E_Imp_1 = { name = "불씨", desc = "불씨를 쏘아 180% 화염(설계)", cd = 7, cost = 12, element = "fire" },
 	-- 10층 심연 (녹타르 액티브 셋은 기획서 설계, 스닉투라 [자가 복제]·[멸망의 씨앗]·[독액분출]·크립티드 [타락의 전조] 이름은 원작)
 	E_Noctar_1 = { name = "공허 붕괴", desc = "가까운 적 자리 반경 8m를 끌어당긴 뒤 3초 후 폭발 600% 어둠", cd = 20, cost = 40, element = "dark" },
 	E_Noctar_2 = { name = "그림자 분신", desc = "그림자 분신 둘을 불러낸다(20초)", cd = 40, cost = 34 },
@@ -1751,6 +1754,18 @@ Essences.list = {
 		stats = { ["민첩성"] = 30, ["절삭력"] = 25, ["청각"] = 15 },
 		passive = { name = "해결사", desc = "등 뒤에서 공격하면 +10%", fx = { backstab = 0.1 } },
 		colors = { { name = "검정", color = C.black, active = "E_BalantisFixer_1" } },
+	},
+	Mimic = { -- 원작: 미믹 7등급 정수 — 스탯 육감 +50·행운 +20, 패시브 [탐욕] 마석 드랍률 +30%, 액티브 [보물창고] 모두 원작(창고 효과만 설계)
+		name = "미믹", grade = 7, monster = "Mimic",
+		stats = { ["육감"] = 50, ["행운"] = 20 },
+		passive = { name = "탐욕", desc = "마석 드롭 +30%(원작)", fx = { manastoneDrop = 0.3 } },
+		colors = { { name = "갈색", color = C.brown, active = "E_Mimic_1" } },
+	},
+	Imp = { -- 원작: 임프 7등급 「골밀도를 올려주는 정수, 적지만 항마력도 붙어 있다」 — 수치·패시브·액티브 설계(7등급 예산 70)
+		name = "임프", grade = 7, monster = "Imp",
+		stats = { ["골밀도"] = 40, ["항마력"] = 6, ["민첩성"] = 16 },
+		passive = { name = "작은 악마", desc = "받는 피해 −4%", fx = { dmgTakenRed = 0.04 } },
+		colors = { { name = "빨강", color = C.red, active = "E_Imp_1" } },
 	},
 	---------------------------------------------------------------- 10층 심연 (1등급 650)
 	Noctar = { -- 기획서 「정수 목록」 탭(10층 계층군주, 설계): 스탯·[심연의 눈]·액티브 셋(3색 중 하나)

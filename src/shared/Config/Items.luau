@@ -1,4 +1,6 @@
--- 아이템 이름표 (가방·상점이 생기기 전까지 알림·대화 표시용)
+-- 아이템 이름표 (가방·상점이 생기기 전까지 알림·대화 표시용). 희귀 보물 13종은 Config/Treasures
+local Treasures = require(script.Parent.Treasures)
+
 local Items = {}
 
 Items.list = {
@@ -7,7 +9,7 @@ Items.list = {
 }
 
 function Items.name(id: string): string
-	local it = Items.list[id]
+	local it = Items.list[id] or Treasures.list[id]
 	return if it then it.name else id
 end
 
