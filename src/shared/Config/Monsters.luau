@@ -1517,7 +1517,7 @@ Monsters.list.FrostLord = { -- 원작 이름: 서리군주(8층 균열 서리군
 
 ---------------------------------------------------------------- 10층 심연 (Config/Floor10.luau 머리말) — 1등급이 보통 몬스터
 Monsters.list.Gilthigos = { -- 원작: 1등급 길티고스(악마종, 날개 달린 돼지 새끼, 같은 마물을 먹는다, 공격력은 2등급을 넘지만 맷집이 아주 약한 유리대포)
-	name = "길티고스", kind = "werewolf", look = "piglet", grade = 1, rank = "normal",
+	name = "길티고스", demon = true, kind = "werewolf", look = "piglet", grade = 1, rank = "normal", -- demon: 악마종(크라울의 악마분쇄기 +30%)
 	hp = 9000, atk = 780, def = 40, speed = 23, element = "dark",
 	scale = 1.8, radius = 2.4, color = Color3.fromRGB(150, 90, 100),
 	aggro = 50, leash = 160, attackRange = 9, windup = 0.35, cooldown = 1.1,

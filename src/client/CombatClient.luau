@@ -21,6 +21,7 @@ local Toast = require(script.Parent.Toast)
 local SkillIcon = require(script.Parent.SkillIcon)
 local SmithClient = require(script.Parent.SmithClient)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
+local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
 
@@ -287,7 +288,7 @@ function CombatClient.start()
 		if id == "" or job == "" then
 			return nil
 		end
-		return Essences.getActive(id) or Jobs.getSkill(job, id) -- 정수 액티브도 스킬 바에 들어감
+		return Essences.getActive(id) or Jobs.getSkill(job, id) or Equipment.numbersSkill(id) -- 정수 액티브·넘버스 사용 효과도 스킬 바에 들어감
 	end
 
 	local function refreshBars()
@@ -314,8 +315,8 @@ function CombatClient.start()
 			s.id = skill and skill.id or ""
 			if skill then
 				s.name.Text = skill.name
-				s.cost.Text = tostring(skill.cost)
-				local usable = skill.essence or Combat.IMPLEMENTED_SKILLS[skill.id]
+				s.cost.Text = if (skill.cost or 0) > 0 then tostring(skill.cost) else ""
+				local usable = skill.essence or skill.numbersUse or Combat.IMPLEMENTED_SKILLS[skill.id]
 				s.name.TextTransparency = usable and 0 or 0.6
 				s.icon.set(skill, not usable or soul < skill.cost) -- 못 쓰거나 영혼력이 모자라면 흐리게
 				s.frame.BackgroundColor3 = if usable and soul >= skill.cost then UIKit.C.SLOT else UIKit.C.WELL
@@ -417,7 +418,7 @@ function CombatClient.start()
 		end
 		local skill = slotSkill(i)
 		-- 정수 액티브는 전부 서버에 구현돼 있다. 예전엔 직업 스킬 목록만 봐서 정수 스킬이 늘 「준비 중」으로 막혔다
-		if not (skill and (skill.essence or Combat.IMPLEMENTED_SKILLS[s.id])) then
+		if not (skill and (skill.essence or skill.numbersUse or Combat.IMPLEMENTED_SKILLS[s.id])) then
 			say("준비 중인 스킬", "warn")
 			return
 		end

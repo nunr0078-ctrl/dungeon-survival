@@ -237,6 +237,19 @@ for _, n in Equipment.NUMBERS do
 	Equipment.NUMBERS_BY_NO[n.no] = n
 end
 
+-- 넘버스 사용 효과를 스킬처럼(12-04 컨펌: 스킬 바에 넣어 쓴다). id = "N_번호", 영혼력 소모 없음, 재사용 대기는 원작 수치
+function Equipment.numbersSkill(id: string)
+	if type(id) ~= "string" or string.sub(id, 1, 2) ~= "N_" then
+		return nil
+	end
+	local n = Equipment.NUMBERS_BY_NO[tonumber(string.sub(id, 3)) or -1]
+	if not n or not n.use then
+		return nil
+	end
+	local desc = string.match(n.desc, "사용: ([^/]+)") or n.desc
+	return { id = id, name = n.name, desc = desc, cd = n.use.cd, cost = 0, kind = "active", numbersUse = n.use, numbers = n.no, iconColor = Equipment.NUMBERS_COLOR }
+end
+
 ---------------------------------------------------------------- 이름 만들기
 -- 일반 장비: 「라이티늄 장검」「와이번 가죽 장화」. heavy: true = 중갑(방어구만)
 -- item.mat(소재 id)가 있으면 그 소재 이름(제작·드롭 모두 소재를 정해 둔다), 없으면 단계 기본 이름

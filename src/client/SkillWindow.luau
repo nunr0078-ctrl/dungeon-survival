@@ -12,6 +12,8 @@ local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local SkillIcon = require(script.Parent.SkillIcon)
+local SmithClient = require(script.Parent.SmithClient)
+local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -69,7 +71,7 @@ function SkillWindow.open(camera, onClose)
 	local right = new("Frame", { Position = UDim2.fromOffset(312, 0), Size = UDim2.new(1, -312, 1, -118), BackgroundTransparency = 1, Parent = body })
 	local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 100), BackgroundTransparency = 1, Parent = body })
 
-	local tab = "job" -- "job" | "essence"
+	local tab = "job" -- "job" | "essence" | "gear"(착용한 넘버스 사용 효과, 12-04)
 	local selected = nil -- 고른 스킬 id
 	local assigning = false -- 「스킬 바에 넣기」를 누른 뒤 칸을 고르는 중
 	local render
@@ -88,6 +90,10 @@ function SkillWindow.open(camera, onClose)
 		local e = Essences.getActive(id)
 		if e then
 			return e, "essence"
+		end
+		local ns = Equipment.numbersSkill(id)
+		if ns then
+			return ns, "gear"
 		end
 		return nil, nil
 	end
@@ -113,7 +119,7 @@ function SkillWindow.open(camera, onClose)
 
 	-- 왼쪽 목록
 	-- 목록 스크롤 위치(탭마다). 누를 때마다 목록을 다시 그려서 맨 위로 올라가던 것 → 그리기 전 위치를 기억했다가 되돌린다(12-03)
-	local scrollY = { job = 0, essence = 0 }
+	local scrollY = { job = 0, essence = 0, gear = 0 }
 	local function renderList(ranks)
 		local old = left:FindFirstChild("List")
 		if old and old:IsA("ScrollingFrame") and old:GetAttribute("Tab") then
@@ -121,7 +127,7 @@ function SkillWindow.open(camera, onClose)
 		end
 		left:ClearAllChildren()
 		-- 탭
-		for i, t in { { "job", "직업" }, { "essence", "정수" } } do
+		for i, t in { { "job", "직업" }, { "essence", "정수" }, { "gear", "장비" } } do
 			local on = tab == t[1]
 			local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset((i - 1) * 96, 0), Size = UDim2.fromOffset(88, 34), Parent = left })
 			if on then
@@ -165,9 +171,21 @@ function SkillWindow.open(camera, onClose)
 				local rank = ranks[s.id] or 0
 				table.insert(rows, { id = s.id, name = s.name, passive = s.kind == "passive", rank = rank, order = (if rank > 0 then 0 else 100) + i, canLearn = rank == 0 and learnLeft > 0 })
 			end
-		else
+		elseif tab == "essence" then
 			for i, a in essenceActives(player) do
 				table.insert(rows, { id = a.id, name = a.def.name, essence = a.from, order = i })
+			end
+		else -- 착용한 넘버스 중 사용 효과가 있는 것
+			local eq = SmithClient.data.equipped or {}
+			for _, it in SmithClient.data.equipment or {} do
+				local ns = it.numbers and Equipment.numbersSkill("N_" .. it.numbers)
+				local worn = false
+				for _, u in eq do
+					worn = worn or u == it.uid
+				end
+				if ns and worn then
+					table.insert(rows, { id = ns.id, name = ns.name, essence = "No." .. it.numbers, order = it.numbers })
+				end
 			end
 		end
 		table.sort(rows, function(a, b)
@@ -177,7 +195,7 @@ function SkillWindow.open(camera, onClose)
 			selected = rows[1].id
 		end
 		if #rows == 0 then
-			txt({ Size = UDim2.new(1, 0, 0, 60), Text = "흡수한 정수의 스킬이 여기에 나온다", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = scroll })
+			txt({ Size = UDim2.new(1, 0, 0, 60), Text = if tab == "gear" then "착용한 넘버스의 사용 효과가 여기에 나온다" else "흡수한 정수의 스킬이 여기에 나온다", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = scroll })
 		end
 		for i, r in rows do
 			local on = r.id == selected
@@ -251,13 +269,15 @@ function SkillWindow.open(camera, onClose)
 		SkillIcon.create(right, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), size = 52 }).set(def)
 		txt({ Position = UDim2.fromOffset(68, 0), Size = UDim2.new(1, -72, 0, 34), Text = def.name, TextSize = 28, TextColor3 = C.GOLD, TextXAlignment = L, Parent = right })
 		local meta = {}
-		table.insert(meta, if kind == "essence" then "정수 액티브" elseif passive then "패시브" else "액티브")
+		table.insert(meta, if kind == "essence" then "정수 액티브" elseif kind == "gear" then "넘버스 사용 효과" elseif passive then "패시브" else "액티브")
 		if kind == "job" then
 			table.insert(meta, if rank > 0 then string.format("랭크 %d / %d", rank, MAX_RANK) else "아직 안 배움")
 		end
 		if not passive then
 			table.insert(meta, string.format("쿨 %s초", tostring(def.cd)))
-			table.insert(meta, string.format("영혼력 %s", tostring(def.cost)))
+			if (def.cost or 0) > 0 then -- 넘버스 사용 효과는 영혼력을 쓰지 않는다
+				table.insert(meta, string.format("영혼력 %s", tostring(def.cost)))
+			end
 		end
 		txt({ Position = UDim2.fromOffset(68, 36), Size = UDim2.new(1, -72, 0, 22), Text = table.concat(meta, " · "), TextSize = 17, TextColor3 = C.DIM, TextXAlignment = L, Parent = right })
 		Window.goldLine(right, UDim2.fromOffset(0, 70), UDim.new(1, 0))
@@ -306,7 +326,7 @@ function SkillWindow.open(camera, onClose)
 				button(right, UDim2.fromOffset(0, by), 230, "최대 랭크", true, false, function() end)
 			end
 		end
-		if not passive and (kind == "essence" or rank > 0) then
+		if not passive and (kind == "essence" or kind == "gear" or rank > 0) then
 			local onBar = barIndexOf(selected)
 			local bx = if kind == "job" then 242 else 0
 			if onBar then
@@ -354,7 +374,7 @@ function SkillWindow.open(camera, onClose)
 					Remotes.SetSkillSlot:FireServer(i, selected)
 				elseif id ~= "" then
 					selected = id
-					tab = if Essences.getActive(id) then "essence" else "job"
+					tab = if Essences.getActive(id) then "essence" elseif string.sub(id, 1, 2) == "N_" then "gear" else "job"
 					render()
 				end
 			end)
@@ -389,6 +409,7 @@ function SkillWindow.open(camera, onClose)
 	for _, attr in { "Skills", "LearnLeft", "NextLearnLevel", "SkillPoints", "Level", "Job", "Essences", "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6", "Slot7", "Slot8", "Slot9" } do
 		table.insert(win.conns, player:GetAttributeChangedSignal(attr):Connect(schedule))
 	end
+	table.insert(win.conns, SmithClient.changed:Connect(schedule)) -- 넘버스를 끼고 벗으면 「장비」 탭이 바뀐다
 	win.show()
 	return win
 end

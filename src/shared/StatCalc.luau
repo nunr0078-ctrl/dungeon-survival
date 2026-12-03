@@ -279,6 +279,18 @@ function StatCalc.derive(d, extra)
 		end
 	end
 	atk = math.max(1, atk + gear.atk)
+	-- 착용한 넘버스 고유 효과(fx) 모음: 숫자는 더하고 나머지는 켬(12-04)
+	local nfx = {}
+	for _, it in StatCalc.equippedItems(d) do
+		local n = it.numbers and Equipment.NUMBERS_BY_NO[it.numbers]
+		for k, val in n and n.fx or {} do
+			if type(val) == "number" then
+				nfx[k] = (nfx[k] or 0) + val
+			else
+				nfx[k] = val
+			end
+		end
+	end
 	-- 가방 무게(근력 연동)
 	local carried = Equipment.carried(d)
 	local carryCap = Equipment.capacity(v("str"))
@@ -324,12 +336,13 @@ function StatCalc.derive(d, extra)
 		soulMax = soulMax,
 		soulRegen = soulMax * 0.04 * (1 + v("soulRegen") / 50) * restoreMult, -- 초당
 		staminaMax = math.max(20, 60 + v("vigor") * 2 + v("endurance")),
-		staminaRegen = math.max(5, 15 + v("endurance") * 0.7), -- 초당
+		staminaRegen = math.max(5, 15 + v("endurance") * 0.7) * (1 + (nfx.staminaRegen or 0)), -- 초당(조난자의 기력 반지 +30%)
 		regenCombat = math.max(0, v("regen") * 0.1) * restoreMult, -- 초당 체력(전투 중에도)
 		regenIdle = 0.015 * restoreMult, -- 전투 밖 최대 체력 비율(초당)
 		restoreMult = restoreMult,
 
 		moveSpeed = 16 * clamp(1 + (v("agi") - 10) * 0.004, 0.75, 1.5) * (1 + (b.moveSpeed or 0)) * (1 + gear.move) * weightMult, -- 무게가 넘치면 느려짐
+		numbersFx = nfx,
 		weight = carried,
 		weightCap = carryCap,
 		attackSpeed = clamp(1 + (v("agi") - 10) * 0.003, 0.7, 1.6), -- 기본 공격 간격을 이것으로 나눔

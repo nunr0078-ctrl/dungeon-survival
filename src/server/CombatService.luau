@@ -11,6 +11,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
+local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local PlayerData = require(script.Parent.PlayerData)
 local AchievementService = require(script.Parent.AchievementService)
 local QuestService = require(script.Parent.QuestService)
@@ -254,7 +255,9 @@ local function regenLoop()
 				local _, hum = getChar(player)
 				if hum then
 					-- 영혼력 재생은 총량에 비례(+영혼 재생력·수복력), 방식별 기본 속도 차이는 유지
-					st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulRegen * (mode.soulRegen / 2.5) * dt)
+					local sru = st.stats.numbersFx and st.stats.numbersFx.soulRegenUnhurt -- 순환의 보주: 다치지 않은 동안(3초) 영혼력 회복 2배
+					local sm = if sru and now - st.lastHurt > 3 then 1 + sru else 1
+					st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulRegen * sm * (mode.soulRegen / 2.5) * dt)
 					local stMax = st.staminaMax or 0
 					if stMax > 0 and now - st.lastStaminaUse >= mode.staminaDelay and now >= st.exhaustedUntil then
 						st.stamina = math.min(stMax, st.stamina + st.stats.staminaRegen * (mode.staminaRegen / 22) * dt)
@@ -602,6 +605,17 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if fromStealth then
 		amount *= 1.5
 	end
+	local nfx = stats.numbersFx or {} -- 착용한 넘버스 고유 효과
+	local physical = not opts.magic and not opts.element
+	if physical and nfx.physAmp then -- 이그제니스 마룡검: 물리 피해 +25%
+		amount *= 1 + nfx.physAmp
+	end
+	if fromStealth and nfx.stealthAmp then -- 흑단 휘장: 은신 공격 피해 +50%
+		amount *= 1 + nfx.stealthAmp
+	end
+	if nfx.demonDmg and rec.def.demon then -- 크라울의 악마분쇄기: 악마종 +30%
+		amount *= 1 + nfx.demonDmg
+	end
 	if (stats.passives.backstab or 0) > 0 then -- 정수 패시브 「뒤치기」(고블린 검사): 등 뒤에서 +
 		local _, _, root = getChar(player)
 		if root and flat(rec.root.CFrame.LookVector):Dot(flat(root.Position - rec.root.Position)) < -0.2 then
@@ -638,7 +652,10 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if crit then
 		def *= (1 - stats.critArmorPen)
 	end
-	if rec.def.physRes and not opts.magic and not opts.element then -- 밴시·듀라한: 물리로는 잘 안 들어간다(원작)
+	if nfx.pierce then -- 독사의 송곳니: 관통력(방어 일부 무시)
+		def *= 1 - nfx.pierce
+	end
+	if rec.def.physRes and not opts.magic and not opts.element and not nfx.toMagic then -- 밴시·듀라한: 물리로는 잘 안 들어간다(원작) — 이그제니스 마룡검은 마법 피해로 바뀌어 통한다
 		amount *= 1 - rec.def.physRes
 	end
 	if rec.def.magicRes and (opts.magic or opts.element) then -- 벨라리오스(항마력이 어느 몬스터보다 높다)·스톰거쉬(높은 항마력): 마법 피해 감소
@@ -673,6 +690,22 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 		CombatService.onKill(player, st, rec)
 		if ccd and (jp.R_Opportunist or 0) >= 5 then -- 기회주의자 각성: 그런 적을 처치하면 회피 쿨 초기화
 			CombatService.resetDodge(player, st)
+		end
+	end
+	-- 넘버스 공격 효과: 서리혼령 가락지(확률 냉기) · 로암의 용광로 망치(화염 관통 추가) · 나락갈퀴(확률 출혈)
+	if dealt and not rec.dead and not rec.def.dummy and not opts.proc then
+		if nfx.frostOnHit and math.random() < nfx.frostOnHit then
+			hitMonster(player, st, rec, 0.5, { element = "frost", proc = true })
+		end
+		if nfx.fireOnHit and physical and not rec.dead then
+			local em3 = rec.def.elemMult
+			MonsterService.damage(rec, dealt * nfx.fireOnHit * (em3 and em3.fire or 1), player, false)
+			if rec.dead then
+				CombatService.onKill(player, st, rec)
+			end
+		end
+		if nfx.bleedOnHit and not rec.dead and math.random() < nfx.bleedOnHit then
+			rec.status.bleed = { untilT = now + 4, dps = stats.atk * 0.15 * dotMult(player), owner = player, stacks = 1 }
 		end
 	end
 	-- 정수 패시브: 공격 시 확률로 중독 / 「위압」(홉고블린): 확률로 공포
@@ -804,6 +837,22 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 			blocked = true
 		end
 	end
+	-- 방패(장비): 정면 공격을 확률로 막아 피해 절반. 확률 = 방패 막기 + 넘버스(철벽·수호병단의 징표). 극지 방패는 막으면 적 2초 둔화
+	local gb = stats and stats.gear and stats.gear.block or 0
+	if not blocked and gb > 0 and fromPos and not opts.trap and not opts.sure then
+		local toSrc = Vector3.new(fromPos.X - root.Position.X, 0, fromPos.Z - root.Position.Z)
+		if toSrc.Magnitude < 0.1 or flat(root.CFrame.LookVector):Dot(toSrc.Unit) > 0.2 then
+			local nf = stats.numbersFx or {}
+			if math.random() < gb + (nf.blockBonus or 0) then
+				amount *= 0.5
+				blocked = true
+				toAll({ t = "burst", pos = root.Position + flat(root.CFrame.LookVector) * 1.5, r = 1.6, color = Color3.fromRGB(220, 210, 170), dur = 0.2 })
+				if nf.blockFrost and opts.source and not opts.source.dead then
+					api.applySlow(opts.source, 0.5, 2)
+				end
+			end
+		end
+	end
 	-- 강철 피부 각성: 5% 확률로 피해 무효
 	if jp.W_IronSkin and jp.W_IronSkin >= 5 and math.random() < 0.05 then
 		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
@@ -908,6 +957,16 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	local ratio = if hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
 	if jp.W_LastStand and ratio < 0.3 then -- 최후의 저항: 체력 30% 이하 받는 피해 랭크당 −3%
 		dmg *= 1 - 0.03 * jp.W_LastStand
+	end
+	local nfxp = stats and stats.numbersFx or {}
+	if nfxp.dr then -- 수호자의 팔목 보호대: 받는 피해 −5%
+		dmg *= 1 - nfxp.dr
+	end
+	if nfxp.fireAbsorbSoul and opts.element == "fire" then -- 용암 방패: 화염 피해를 흡수해 그만큼 영혼력 회복
+		local absorbed = dmg * nfxp.fireAbsorbSoul
+		dmg -= absorbed
+		st.soul = math.min(stats.soulMax, st.soul + absorbed)
+		syncResources(player, st)
 	end
 	dmg = math.max(1, math.floor(dmg + 0.5))
 	-- 도발의 함성 각성: 받은 피해 일부를 때린 몬스터에게 돌려줌
@@ -1386,6 +1445,16 @@ function CombatService.loseHp(player: Player, hum: Humanoid, amount: number)
 		CombatService.onHurt(player, amount)
 	end
 	local after = hum.Health - amount
+	-- [두 번째 심장](넘버스 3120): 치명상을 입으면 한 번 버팀 — 체력 15%, 1초 무적(재사용 120초)
+	local stc0 = st.stats
+	local lg = stc0 and stc0.numbersFx and stc0.numbersFx.lethalGuard
+	if after <= 0 and amount > 0 and lg and now >= (st.lethalGuardCd or 0) then
+		st.lethalGuardCd = now + lg
+		st.iframesUntil = math.max(st.iframesUntil, now + 1)
+		hum.Health = math.max(1, hum.MaxHealth * 0.15)
+		toPlayer(player, { t = "note", text = "두 번째 심장" })
+		return
+	end
 	-- [기사도](종말의 기사 정수, 원작: 사망에 이르는 피해 → 입은 장비를 부수고 착용 시간에 비례해 회복)
 	--   장비가 5단계에 들어오기 전엔: 5분에 한 번 최대 체력 30%로 버틴다(설계)
 	local stc = st.stats
@@ -1625,7 +1694,9 @@ end
 function api.applyPoison(rec, owner: Player, dps: number, duration: number, maxStacks: number?)
 	local cur = rec.status.poison
 	local stacks = math.min(maxStacks or 3, (cur and cur.stacks or 0) + 1)
-	rec.status.poison = { untilT = os.clock() + duration, dps = dps * dotMult(owner), owner = owner, stacks = stacks }
+	local ost = states[owner]
+	local pm = ost and ost.stats and ost.stats.numbersFx and ost.stats.numbersFx.poisonMult or 1 -- 독사의 송곳니: 중독 피해 2배
+	rec.status.poison = { untilT = os.clock() + duration, dps = dps * dotMult(owner) * pm, owner = owner, stacks = stacks }
 end
 
 -- 클라이언트 캐릭터를 잠깐 밀게 시키고(대시), 서버는 그동안 위치를 따라가며 onTick 을 부른다
@@ -1788,13 +1859,80 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	TrainingService.onDodge(player, root.Position)
 end
 
+-- 넘버스 사용 효과(12-04): 착용 중인 넘버스만, 스킬 바에서 발동
+local function ownsNumbersUse(data, id: string): boolean
+	local sk = Equipment.numbersSkill(id)
+	if not sk then
+		return false
+	end
+	for _, it in StatCalc.equippedItems(data) do
+		if it.numbers == sk.numbers then
+			return true
+		end
+	end
+	return false
+end
+CombatService.ownsNumbersUse = ownsNumbersUse
+
+local function numbersUseImpl(ctx)
+	local st, player, root = ctx.st, ctx.player, ctx.root
+	local fx = ctx.skill.numbersUse.fx
+	local now = os.clock()
+	if fx.resDouble then -- 룩베르타의 비둘기 장화(원작): 잠깐 물리 내성·항마력 2배
+		local t = st.stats.totals or {}
+		st.itemBuffs = st.itemBuffs or {}
+		for i = #st.itemBuffs, 1, -1 do
+			if st.itemBuffs[i].id == ctx.skillId then
+				table.remove(st.itemBuffs, i)
+			end
+		end
+		table.insert(st.itemBuffs, { id = ctx.skillId, stat = "physRes", value = t.physRes or 0, untilT = now + fx.resDouble })
+		table.insert(st.itemBuffs, { id = ctx.skillId, stat = "magicRes", value = t.magicRes or 0, untilT = now + fx.resDouble })
+		refreshStats(player, false)
+		task.delay(fx.resDouble + 0.1, function()
+			if states[player] == st then
+				refreshStats(player, false)
+			end
+		end)
+		toAll({ t = "burst", pos = root.Position, r = 4, color = Color3.fromRGB(230, 230, 255), dur = 0.4 })
+		toPlayer(player, { t = "note", text = string.format("%s · %d초 동안 물리 내성·항마력 2배", ctx.skill.name, fx.resDouble) })
+	elseif fx.pushCleanse then -- 수호자의 팔목 보호대(원작): 주변을 밀쳐내고 해로운 효과 해제
+		for _, rec in monstersInRadius(root.Position, fx.pushCleanse) do
+			MonsterService.knockback(rec, rec.root.Position - root.Position, 10, 0.25)
+		end
+		st.pPoison = nil
+		st.pBleed = nil
+		st.slowUntil = 0
+		st.rootUntil = 0
+		toAll({ t = "disc", pos = root.Position - Vector3.new(0, 2.5, 0), r = fx.pushCleanse, color = Color3.fromRGB(230, 210, 150), dur = 0.4 })
+		toPlayer(player, { t = "note", text = ctx.skill.name .. " · 밀쳐내고 해로운 효과 해제" })
+	elseif fx.cdCut then -- 파벨러의 고장난 회중시계(원작): 잠깐 스킬 재사용 대기 대폭 감소
+		st.cdCut = fx.cdCut[1]
+		st.cdCutUntil = now + fx.cdCut[2]
+		toAll({ t = "burst", pos = root.Position, r = 3, color = Color3.fromRGB(200, 180, 120), dur = 0.5 })
+		toPlayer(player, { t = "note", text = string.format("%s · %d초 동안 스킬 대기 %d%% 감소", ctx.skill.name, fx.cdCut[2], math.floor(fx.cdCut[1] * 100 + 0.5)) })
+	end
+	return true
+end
+
+function CombatService.numbersFx(player: Player)
+	local st = states[player]
+	return st and st.stats and st.stats.numbersFx or {}
+end
+
 local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, point: Vector3?)
 	local id = data.skillBar[slot]
 	if type(id) ~= "string" or id == "" then
 		return
 	end
 	local skill, rank, impl
-	if Essences.getActive(id) then -- 정수 액티브: 흡수한 정수(색)에 있는 것만
+	if string.sub(id, 1, 2) == "N_" then -- 넘버스 사용 효과
+		if not ownsNumbersUse(data, id) then
+			notify(player, "그 넘버스를 착용하고 있지 않다")
+			return
+		end
+		skill, rank, impl = Equipment.numbersSkill(id), 1, numbersUseImpl
+	elseif Essences.getActive(id) then -- 정수 액티브: 흡수한 정수(색)에 있는 것만
 		if not CombatService.ownsEssenceActive(data, id) then
 			return
 		end
@@ -1892,6 +2030,9 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	st.soul -= cost
 	ctx.paidCost = cost -- [어미새](인면조): 소환수가 사라지면 80% 환급
 	local cdLeft = skill.cd * (ctx.cdMult or 1) -- 급소 찌르기 각성 등: 쿨 일부 돌려받기
+	if now < (st.cdCutUntil or 0) and string.sub(id, 1, 2) ~= "N_" then -- 파벨러의 고장난 회중시계
+		cdLeft *= 1 - (st.cdCut or 0)
+	end
 	local scp = st.stats.passives.shortCircuit
 	if scp and string.sub(id, 1, 2) == "E_" then -- [합선지대](기가제르오스 정수, 원작): 스킬 쿨타임 감소
 		cdLeft *= 1 - scp.cdRed
@@ -1967,7 +2108,11 @@ local function setSkillSlot(player: Player, slot: any, id: any)
 		return
 	end
 	if id ~= "" then
-		if Essences.getActive(id) then
+		if string.sub(id, 1, 2) == "N_" then -- 넘버스 사용 효과: 착용 중인 것만
+			if not ownsNumbersUse(data, id) then
+				return
+			end
+		elseif Essences.getActive(id) then
 			if not CombatService.ownsEssenceActive(data, id) then
 				return
 			end

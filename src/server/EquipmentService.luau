@@ -127,6 +127,9 @@ local function onKill(rec, damagers, top: Player?)
 		return -- 판 밖(훈련장 등)에서는 장비·소재가 나오지 않는다
 	end
 	local class = dropClass(rec)
+	-- 초심자의 행운(넘버스 9999): 장비·소재 드롭률 +5%
+	local nfx = CombatService.numbersFx and CombatService.numbersFx(top) or {}
+	local luck = 1 + (nfx.dropRate or 0)
 	-- 소재
 	for _, matId in Materials.byMonster[rec.id] or {} do
 		local m = Materials.list[matId]
@@ -134,7 +137,7 @@ local function onKill(rec, damagers, top: Player?)
 		if m.tier >= 6 then
 			chance *= Materials.TIER6_CHANCE
 		end
-		if rng:NextNumber() < chance then
+		if rng:NextNumber() < chance * luck then
 			local n = if class == "boss" then rng:NextInteger(Materials.BOSS_COUNT[1], Materials.BOSS_COUNT[2]) else 1
 			EquipmentService.giveMaterial(top, matId, n)
 		end
@@ -144,7 +147,7 @@ local function onKill(rec, damagers, top: Player?)
 	end
 	-- 완성 장비
 	local drop = Equipment.DROP[class]
-	if drop and rng:NextNumber() < drop.chance then
+	if drop and rng:NextNumber() < drop.chance * luck then
 		local floor = math.clamp(run.floor or 1, 1, #Equipment.FLOOR_TIER)
 		local tier = Equipment.FLOOR_TIER[floor]
 		if rng:NextNumber() < drop.up then
