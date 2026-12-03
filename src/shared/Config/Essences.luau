@@ -468,13 +468,13 @@ Essences.list = {
 		passive = { name = "갈고리 날", desc = "공격이 12% 확률로 2초 둔화 30%", fx = { slowOnHit = { chance = 0.12, mult = 0.7, dur = 2 } } },
 		colors = { { name = "갈색", color = C.brown, active = "E_Baikundus_1" }, { name = "회색", color = C.gray, active = "E_Baikundus_2" } },
 	},
-	Baphomet = { -- 설계(원작: 상위 변이종, 이름만)
+	Baphomet = { -- 설계(원작: 바이쿤두스의 상위 변이종, 정수 정보 없음)
 		name = "바포메트", grade = 5, monster = "Baphomet",
 		stats = { ["근력"] = 40, ["정신력"] = 30, ["통제력"] = 30, ["영혼력"] = 16, ["어둠 내성"] = 30 },
 		passive = { name = "검은 제단", desc = "공격이 10% 확률로 1.5초 공포", fx = { fearOnHit = { chance = 0.1, dur = 1.5 } } },
 		colors = { { name = "검정", color = C.black, active = "E_Baphomet_1" }, { name = "빨강", color = C.red, active = "E_Baphomet_2" } },
 	},
-	Argos = { -- 설계(원작: 상위 변이종, 이름만)
+	Argos = { -- 설계(원작: 미궁의 악마, 상위 변이종, 정수 정보 없음)
 		name = "아르고스", grade = 5, monster = "Argos",
 		stats = { ["시각"] = 40, ["명중률"] = 40, ["육감"] = 30, ["민첩성"] = 30, ["시야"] = 30 },
 		passive = { name = "사각 없는 눈", desc = "적의 등 뒤를 치면 피해 +12%", fx = { backstab = 0.12 } },
