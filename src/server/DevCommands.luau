@@ -24,6 +24,7 @@
 --   /f3 [N|E|S|W|WITCH|ORC|TEMPLE|REED]  3층 도착 지점·필드로 바로 · /regen3  3층 새로 만들기
 --   /f4 [단계] [시련]  4층 천공의 탑으로(시련: COURAGE·ENDURANCE·HEAT·COLD·GRIEF·RARE5 / 다음 문: WISDOM·FATE·SPECIAL / 운명 결과: LOCKED·RESET·TRIAL·RARE5FATE / 히든 필드: LARKAZ·ARENA·GARDEN)
 --   /f5 [START|HELLFIRE|WRAITH|FROST|LAVA|ASH|IFRIT|SOUL|ROPE|MIRROR|MILA|QUAKE|REGEN]  5층 대마경으로(필드·보스·로프·불의 거울·밀라로든 소환·땅울림·새로 만들기)
+--   /f6 [RAIMIA|PARUNE|GATE]  6층 대해 섬으로(형태만)
 --   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
@@ -48,8 +49,10 @@ local Floor2Service = require(script.Parent.Floor2Service)
 local Floor3Service = require(script.Parent.Floor3Service)
 local Floor4Service = require(script.Parent.Floor4Service)
 local Floor5Service = require(script.Parent.Floor5Service)
+local Floor6Service = require(script.Parent.Floor6Service)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
+local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 
@@ -239,6 +242,14 @@ local function handle(player: Player, message: string)
 			else
 				say(player, "5층 " .. key .. " 없음", "warn")
 			end
+		end
+	elseif cmd == "f6" then
+		local key = if rest ~= "" then string.upper(rest) else "RAIMIA"
+		if not Floor6Service.enter(player) then
+			say(player, "6층 없음", "warn")
+		elseif Floor6.ISLANDS[key] and key ~= "RAIMIA" then
+			local c = Floor6.ORIGIN + Floor6.ISLANDS[key].pos
+			player.Character:PivotTo(CFrame.new(c + Vector3.new(0, 6, 30)))
 		end
 	elseif cmd == "f3" or cmd == "regen3" then
 		if cmd == "regen3" then

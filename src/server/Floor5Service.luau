@@ -21,6 +21,7 @@ local DungeonRun = require(script.Parent.DungeonRunService)
 local Floor5Service = {}
 Floor5Service.land = nil :: any
 Floor5Service.mirror = nil :: any -- Floor5Mirror: enter(players, at) — 히든 필드 불의 거울
+Floor5Service.onSixthFloor = nil :: ((Player) -> boolean)? -- 6층 대해(Floor6Service)
 local generation = 0
 
 local function notify(player: Player, text: string, kind: string?)
@@ -335,7 +336,10 @@ local function goSixth(player: Player)
 	if not sixthOpen() then
 		return
 	end
-	-- 6층 대해는 아직 없다: 판을 끝내고(손실 없음) 광장으로
+	if Floor5Service.onSixthFloor and Floor5Service.onSixthFloor(player) then
+		return
+	end
+	-- 6층이 없을 때: 판을 끝내고(손실 없음) 광장으로
 	DungeonRun.finish(player, "leave")
 	local ch = player.Character
 	if ch then

@@ -30,6 +30,7 @@ local FLOOR_COLORS = {
 	["짐승의 소굴"] = { Color3.fromRGB(224, 160, 126), Color3.fromRGB(138, 74, 54) },
 	["망자의 땅"] = { Color3.fromRGB(196, 204, 196), Color3.fromRGB(94, 106, 98) },
 	["바위사막"] = { C.GOLD, LINE },
+	["대해"] = { Color3.fromRGB(170, 230, 220), Color3.fromRGB(60, 140, 130) },
 	["순례자의 길"] = { Color3.fromRGB(214, 196, 168), Color3.fromRGB(120, 100, 80) },
 	["천공의 탑"] = { Color3.fromRGB(190, 200, 226), Color3.fromRGB(92, 100, 128) },
 	["대마경"] = { Color3.fromRGB(232, 138, 90), Color3.fromRGB(138, 58, 36) },

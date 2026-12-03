@@ -755,6 +755,83 @@ Monsters.list.Bertas = {
 	exp = 1800,
 }
 
+---------------------------------------------------------------- 6층 대해 (원작: 나무위키 설정/미궁·몬스터 — 이름·등급·파루네 섬·웨이브 중간보스·가르벨 증식·소라고동뿔 독액)
+-- 모습(다른 층 모습을 빌려 색으로 구분)·수치·패턴은 설계. 12-03: 3등급 스톰거쉬는 나중(밸런스)
+Monsters.list.Krungbi = { -- 활공이 가능한 곤충형(원작)
+	name = "크룽비", kind = "wolf", look = "falcon", grade = 8, rank = "normal",
+	hp = 380, atk = 22, def = 6, speed = 22,
+	scale = 1.0, radius = 1.5, color = Color3.fromRGB(120, 150, 70),
+	aggro = 34, smell = 0, leash = 90, attackRange = 14, windup = 0.45, cooldown = 1.8,
+	lungeSpeed = 64, lungeTime = 0.24,
+	exp = 60,
+}
+Monsters.list.LanemutWarrior = { -- 6층의 대표적 해양 몬스터(원작)
+	name = "라네무트 전사", kind = "melee", look = "frog", grade = 7, rank = "normal",
+	hp = 920, atk = 31, def = 12, speed = 17,
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(60, 120, 120),
+	aggro = 32, leash = 100, attackRange = 7, windup = 0.45, cooldown = 1.4,
+	exp = 150,
+}
+Monsters.list.ConchHorn = { -- 원거리에서 독액을 내뿜는다(원작)
+	name = "소라고동뿔", kind = "archer", look = "wormstone", grade = 7, rank = "normal",
+	hp = 780, atk = 28, def = 16, speed = 11,
+	scale = 1.4, radius = 2.0, color = Color3.fromRGB(214, 170, 140),
+	aggro = 34, leash = 100, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 14, shootRange = 32, shootCd = 2.4, projSpeed = 60, bolt = Color3.fromRGB(150, 210, 80),
+	poison = { dps = 6, dur = 4 },
+	exp = 150,
+}
+Monsters.list.Garbel = { -- 처치 시 세 번까지 증식한다(원작) → Floor6Service 가 처치될 때 둘로 나눈다
+	name = "가르벨", kind = "melee", look = "worm", grade = 7, rank = "normal",
+	hp = 700, atk = 29, def = 10, speed = 15,
+	scale = 1.3, radius = 1.9, color = Color3.fromRGB(110, 80, 150),
+	aggro = 30, leash = 100, attackRange = 6, windup = 0.45, cooldown = 1.4,
+	split = 3,
+	exp = 90,
+}
+Monsters.list.Siren = {
+	name = "세이렌", kind = "archer", look = "banshee", grade = 5, rank = "normal",
+	hp = 2100, atk = 42, def = 14, speed = 15, element = "water",
+	scale = 1.4, radius = 1.8, color = Color3.fromRGB(120, 200, 210),
+	aggro = 40, leash = 120, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 16, shootRange = 34, shootCd = 2.2, projSpeed = 70, bolt = Color3.fromRGB(150, 230, 255),
+	charm = { cd = 14, windup = 0.8, range = 26, dur = 2 }, -- 노랫소리로 홀린다(설계)
+	essenceDrop = 0.06,
+	exp = 620,
+}
+Monsters.list.SirenQueen = { -- 첫 번째 웨이브 중간보스(원작, 4등급)
+	name = "세이렌 여왕", kind = "archer", look = "banshee", grade = 4, rank = "normal", boss = true,
+	hp = 14000, atk = 74, def = 28, speed = 15, element = "water",
+	scale = 2.4, radius = 3.0, color = Color3.fromRGB(80, 170, 200),
+	aggro = 70, leash = 200, attackRange = 8, windup = 0.5, cooldown = 1.4,
+	keepAway = 14, shootRange = 40, shootCd = 1.6, projSpeed = 80, bolt = Color3.fromRGB(170, 240, 255),
+	charm = { cd = 12, windup = 0.8, range = 32, dur = 2.5 },
+	summon = { id = "Siren", count = 1, cd = 24, max = 2 },
+	knockImmune = true,
+	essenceDrop = 0.33,
+	exp = 2400,
+}
+Monsters.list.GuanoSerpent = { -- 두 번째 웨이브 중간보스(원작, 4등급)
+	name = "구아노 씨 서펜트", kind = "melee", look = "deathworm", grade = 4, rank = "normal", boss = true,
+	hp = 16000, atk = 80, def = 30, speed = 14, element = "water",
+	scale = 1.6, radius = 3.6, color = Color3.fromRGB(70, 110, 100),
+	aggro = 70, leash = 200, attackRange = 11, windup = 0.6, cooldown = 1.5,
+	slam = { cd = 8, windup = 1.1, reach = 4, radius = 12, mult = 1.6, knock = 16, stagger = 0.7 },
+	knockImmune = true,
+	essenceDrop = 0.33,
+	exp = 2600,
+}
+Monsters.list.Elfrot = { -- 4등급(원작 이름·등급만). 세 번째 웨이브 중간보스는 설계
+	name = "엘프로트", kind = "melee", look = "bluegiant", grade = 4, rank = "normal", boss = true,
+	hp = 15000, atk = 78, def = 32, speed = 13,
+	scale = 2.6, radius = 3.4, color = Color3.fromRGB(80, 120, 90),
+	aggro = 70, leash = 200, attackRange = 11, windup = 0.6, cooldown = 1.6,
+	slam = { cd = 9, windup = 1.0, reach = 4, radius = 11, mult = 1.7, knock = 14, stagger = 0.7 },
+	knockImmune = true,
+	essenceDrop = 0.33,
+	exp = 2500,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

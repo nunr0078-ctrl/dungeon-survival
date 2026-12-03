@@ -14,6 +14,7 @@ local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
+local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -61,6 +62,7 @@ local function enterDungeon(z: string)
 		elseif z == "F3" then Floor3.LIGHTING.DEFAULT
 		elseif z == "F4" then Floor4.LIGHTING.DEFAULT
 		elseif z == "F5" then Floor5.LIGHTING.DEFAULT
+		elseif z == "F6" then Floor6.LIGHTING
 		else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do
 		(saved :: any)[k] = (Lighting :: any)[k];
@@ -69,7 +71,7 @@ local function enterDungeon(z: string)
 	-- 하늘·대기·햇빛 효과는 동굴 안에서 끈다 (내 화면에서만)
 	table.clear(savedChildren)
 	for _, c in Lighting:GetChildren() do
-		if c:IsA("Sky") or c:IsA("Atmosphere") or c:IsA("SunRaysEffect") then
+		if z ~= "F6" and (c:IsA("Sky") or c:IsA("Atmosphere") or c:IsA("SunRaysEffect")) then -- 6층 대해는 진짜 하늘과 태양(원작)
 			table.insert(savedChildren, c)
 			c.Parent = nil
 		end
@@ -196,6 +198,8 @@ function DungeonClient.start()
 					nowZone = "F4"
 				elseif Floor5.contains(root.Position) or Floor5.inMirror(root.Position) then
 					nowZone = "F5"
+				elseif Floor6.contains(root.Position) then
+					nowZone = "F6"
 				else
 					local r = Floor2.regionAt(root.Position)
 					nowZone = if r then "F2" .. r else nil
@@ -214,7 +218,7 @@ function DungeonClient.start()
 				ensureHandLight()
 			end
 			if handLight then
-				handLight.Enabled = inside
+				handLight.Enabled = inside and zone ~= "F6" -- 6층은 낮
 			end
 
 			-- 감지 종족: 덫과 숨은 노움이 반쯤 보인다
