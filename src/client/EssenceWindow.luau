@@ -2,8 +2,10 @@
 -- 단축키·스킬 칸 번호 없음(스킬은 스킬 창에서 원하는 칸에 끼운다). 흡수 전 정수는 인벤토리에서 다룬다(5단계 가방).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local Window = require(script.Parent.Window)
@@ -68,26 +70,48 @@ end
 
 function EssenceWindow.open(camera, onClose)
 	local player = Players.LocalPlayer
-	local win = Window.open({ name = "EssenceWindow", title = "정수", W = 900, H = 560, camera = camera, onClose = onClose })
+	local win = Window.open({ name = "EssenceWindow", title = "정수", W = 900, H = 620, camera = camera, onClose = onClose })
 	local body = win.body
 	local left = new("Frame", { Size = UDim2.new(0, 270, 1, 0), BackgroundTransparency = 1, Parent = body })
-	local right = new("Frame", { Position = UDim2.fromOffset(292, 0), Size = UDim2.new(1, -292, 1, 0), BackgroundTransparency = 1, Parent = body })
+	-- 오른쪽(자세히): 글이 길면 줄을 바꾸고, 그래도 넘치면 아래로 스크롤
+	local right = new("ScrollingFrame", {
+		Position = UDim2.fromOffset(292, 0), Size = UDim2.new(1, -292, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 6, ScrollBarImageColor3 = C.DIM, Parent = body,
+	})
+	local RIGHT_W = 900 - 36 - 292 - 12 -- 창 폭 기준 내용 폭(스크롤 막대 자리 뺌)
 	local selected = 1
+
+	-- 글 높이 재기(줄 바꿈 포함)
+	local function textHeight(text: string, size: number, width: number): number
+		if text == "" then
+			return 0
+		end
+		local params = Instance.new("GetTextBoundsParams")
+		params.Text = text
+		params.Font = UITheme.Bold
+		params.Size = size
+		params.Width = width
+		local ok, v = pcall(TextService.GetTextBoundsAsync, TextService, params)
+		return if ok then math.ceil(v.Y) else size * 2
+	end
 
 	local function renderDetail(ess)
 		right:ClearAllChildren()
+		right.CanvasPosition = Vector2.zero
 		if not ess then
 			txt({ Position = UDim2.fromOffset(4, 150), Size = UDim2.new(1, -8, 0, 34), Text = "흡수한 정수가 없다", TextSize = 26, TextColor3 = C.DIM, Parent = right })
-			txt({ Position = UDim2.fromOffset(4, 192), Size = UDim2.new(1, -8, 0, 52), Text = "던전에서 몬스터가 떨어뜨린 정수를 주워 흡수하면\n스탯·패시브·액티브 스킬이 붙는다.", TextSize = 18, TextColor3 = C.DIM, Parent = right })
+			txt({ Position = UDim2.fromOffset(4, 192), Size = UDim2.new(1, -8, 0, 52), Text = "던전에서 몬스터가 떨어뜨린 정수를 주워 흡수하면\n스탯·패시브·액티브 스킬이 붙는다.", TextSize = 18, TextColor3 = C.DIM, TextWrapped = true, Parent = right })
 			return
 		end
 		local e = Essences.list[ess.id]
 		local c = colorOf(ess)
 		gem(right, UDim2.fromOffset(2, 0), 62, c.color, e.rainbow)
-		txt({ Position = UDim2.fromOffset(80, 4), Size = UDim2.new(1, -80, 0, 34), Text = e.name .. "의 정수", TextSize = 30, TextColor3 = C.GOLD, TextXAlignment = L, Parent = right })
+		local title = txt({ Position = UDim2.fromOffset(80, 4), Size = UDim2.new(1, -86, 0, 34), Text = e.name .. "의 정수", TextSize = 30, TextColor3 = C.GOLD, TextXAlignment = L, TextScaled = true, Parent = right })
+		new("UITextSizeConstraint", { MaxTextSize = 30, Parent = title })
 		local kind = if e.guardian then "균열 수호자 · " else ""
-		txt({ Position = UDim2.fromOffset(80, 38), Size = UDim2.new(1, -80, 0, 22), Text = string.format("%s%d등급 · %s", kind, e.grade, c.name), TextSize = 18, TextColor3 = C.DIM, TextXAlignment = L, Parent = right })
-		Window.goldLine(right, UDim2.fromOffset(0, 76), UDim.new(1, 0))
+		txt({ Position = UDim2.fromOffset(80, 38), Size = UDim2.new(1, -86, 0, 22), Text = string.format("%s%d등급 · %s", kind, e.grade, c.name), TextSize = 18, TextColor3 = C.DIM, TextXAlignment = L, Parent = right })
+		Window.goldLine(right, UDim2.fromOffset(0, 76), UDim.new(1, -12))
 
 		-- 스탯: 두 줄씩
 		local y = 88
@@ -97,7 +121,7 @@ function EssenceWindow.open(camera, onClose)
 			if v then
 				local col, row = i % 2, math.floor(i / 2)
 				local cell = new("Frame", {
-					Position = UDim2.new(col * 0.5, col * 12, 0, y + row * 32), Size = UDim2.new(0.5, -12, 0, 30),
+					Position = UDim2.new(col * 0.5, col * 6, 0, y + row * 32), Size = UDim2.new(0.5, -18, 0, 30),
 					BackgroundTransparency = 1, Parent = right,
 				})
 				txt({ Size = UDim2.fromScale(1, 1), Text = Stats.list[sid].name, TextSize = 20, TextXAlignment = L, Parent = cell })
@@ -107,32 +131,47 @@ function EssenceWindow.open(camera, onClose)
 		end
 		y += math.ceil(i / 2) * 32 + 12
 
-		-- 패시브
-		local pas = UIKit.panel({ small = true, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 50), Parent = right })
+		-- 패시브: 이름 한 줄, 설명은 그 아래로 줄을 바꿔 전부
+		local pText = if e.passive then e.passive.desc else ""
+		local pH = textHeight(pText, 18, RIGHT_W - 28)
+		local pasH = 12 + 26 + (if pH > 0 then pH + 6 else 0) + 10
+		local pas = UIKit.panel({ small = true, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, -12, 0, pasH), Parent = right })
 		UIKit.wash(pas, C.GOLD, 0.82, 1).ZIndex = 0
-		local pName = txt({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0, 10, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = if e.passive then e.passive.name else "패시브 없음", TextSize = 20, TextColor3 = C.GOLD, TextXAlignment = L, Parent = pas })
-		local pDesc = txt({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), Text = if e.passive then e.passive.desc else "", TextSize = 18, TextColor3 = C.DIM, TextXAlignment = L, Parent = pas })
-		task.defer(function()
-			pDesc.Position = UDim2.fromOffset(14 + pName.TextBounds.X + 14, 0)
-		end)
-		y += 50 + 12
-
-		-- 액티브
-		local acts = Essences.activesOf(ess.id, ess.color)
-		for k, aid in acts do
-			local a = Essences.actives[aid]
-			local col = (k - 1) % 2
-			local row = math.floor((k - 1) / 2)
-			local box = UIKit.panel({
-				small = true, Position = UDim2.new(col * 0.5, if col == 1 then 6 else 0, 0, y + row * 82),
-				Size = UDim2.new(0.5, -6, 0, 74), Parent = right,
-			})
-			txt({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 26), Text = a.name, TextSize = 21, TextXAlignment = L, Parent = box })
+		txt({ Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 26), Text = if e.passive then e.passive.name else "패시브 없음", TextSize = 20, TextColor3 = C.GOLD, TextXAlignment = L, Parent = pas })
+		if pH > 0 then
 			txt({
-				Position = UDim2.fromOffset(14, 36), Size = UDim2.new(1, -28, 0, 32), Text = a.desc, TextSize = 15, TextColor3 = C.DIM,
-				TextXAlignment = L, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Parent = box,
+				Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, pH + 4), Text = pText, TextSize = 18, TextColor3 = C.DIM,
+				TextXAlignment = L, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Parent = pas,
 			})
 		end
+		y += pasH + 12
+
+		-- 액티브: 두 칸씩, 칸 높이는 그 줄에서 긴 설명에 맞춤
+		local acts = Essences.activesOf(ess.id, ess.color)
+		local boxW = math.floor((RIGHT_W - 12) / 2) - 6
+		for k = 1, #acts, 2 do
+			local rowH = 0
+			for j = k, math.min(k + 1, #acts) do
+				local a = Essences.actives[acts[j]]
+				rowH = math.max(rowH, 36 + textHeight(a.desc, 15, boxW - 28) + 12)
+			end
+			for j = k, math.min(k + 1, #acts) do
+				local a = Essences.actives[acts[j]]
+				local col = j - k
+				local box = UIKit.panel({
+					small = true, Position = UDim2.new(col * 0.5, if col == 1 then 0 else 0, 0, y),
+					Size = UDim2.new(0.5, -12, 0, rowH), Parent = right,
+				})
+				txt({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 26), Text = a.name, TextSize = 21, TextXAlignment = L, Parent = box })
+				txt({
+					Position = UDim2.fromOffset(14, 36), Size = UDim2.new(1, -28, 0, rowH - 42), Text = a.desc, TextSize = 15, TextColor3 = C.DIM,
+					TextXAlignment = L, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Parent = box,
+				})
+			end
+			y += rowH + 8
+		end
+		-- 스크롤 끝 여백
+		new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(1, 4), BackgroundTransparency = 1, Parent = right })
 	end
 
 	local function render()
@@ -151,7 +190,8 @@ function EssenceWindow.open(camera, onClose)
 				local e = Essences.list[ess.id]
 				local c = colorOf(ess)
 				gem(cell, UDim2.fromOffset(12, 18), 36, c.color, e.rainbow)
-				txt({ Position = UDim2.fromOffset(60, 12), Size = UDim2.new(1, -70, 0, 26), Text = e.name, TextSize = 21, TextColor3 = if i == selected then C.GOLD else C.TEXT, TextXAlignment = L, Parent = cell })
+				local nm = txt({ Position = UDim2.fromOffset(60, 12), Size = UDim2.new(1, -70, 0, 26), Text = e.name, TextSize = 21, TextScaled = true, TextColor3 = if i == selected then C.GOLD else C.TEXT, TextXAlignment = L, Parent = cell })
+				new("UITextSizeConstraint", { MaxTextSize = 21, Parent = nm }) -- 긴 이름은 글자를 줄여 칸 안에
 				txt({ Position = UDim2.fromOffset(60, 38), Size = UDim2.new(1, -70, 0, 20), Text = string.format("%d등급 · %s", e.grade, c.name), TextSize = 16, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
 				Window.select(cell, i == selected)
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
