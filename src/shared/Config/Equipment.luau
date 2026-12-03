@@ -1,0 +1,323 @@
+-- 장비 데이터 (5단계, 12-04 확정 규칙)
+--   등급 = 원작 소재 단계 1~6(강철 → 라이티늄 → 아이디움 → 월광석 → 미스릴 → 미스티움). 넘버스는 그 위에 따로
+--   부위 8: 무기·방패·투구·갑옷·장갑·하의·신발·반지 / 무기 6종(직업별로 쓸 수 있는 것이 정해짐)
+--   방어구는 중갑(금속)·경갑(가죽)으로 나뉜다. 중갑 = 방어↑ 이동↓, 경갑 = 방어 중간·회피·이동↑
+--   능력치 = 기본(공격력·방어력·체력) + 세부 스탯 옵션 0~3개(무작위, 높은 단계일수록 많이)
+--   강화: 일반 +15 / 넘버스 +8~+10(더 어렵고 1강 폭이 큼). 승계: −2강, 어느 부위로든, 넘버스는 없음
+-- 수치는 1차 값이다. 종족 강화·강화 +15까지 다 들어간 뒤 최종 밸런스에서 다시 맞춘다(로드맵 10단계)
+local Equipment = {}
+
+---------------------------------------------------------------- 소재 단계
+-- metal: 원작 금속 / leather: 경갑 가죽 / wood: 활·지팡이 재료
+-- 원작에 단계가 나온 것: 강철1 · 라이티늄2 · 와이번 가죽2 · 아이디움3 · 트롤 뼈3 · 월광석4 · 보르탈 나무4 · 미스릴5 · 오우거 가죽5 · 미스티움6
+-- 원작에 없어 채운 것(설계): 1단계 가죽·나무, 3·4·6단계 가죽, 2·5·6단계 나무
+Equipment.TIERS = {
+	{ metal = "강철", leather = "칼날늑대 가죽", wood = "물푸레나무", color = Color3.fromRGB(170, 170, 176) },
+	{ metal = "라이티늄", leather = "와이번 가죽", wood = "레드우드", color = Color3.fromRGB(236, 236, 240) },
+	{ metal = "아이디움", leather = "트롤 가죽", wood = "트롤 뼈", color = Color3.fromRGB(120, 190, 150) },
+	{ metal = "월광석", leather = "바실리스크 가죽", wood = "보르탈 나무", color = Color3.fromRGB(150, 170, 240) },
+	{ metal = "미스릴", leather = "오우거 가죽", wood = "미스릴", color = Color3.fromRGB(190, 140, 240) },
+	{ metal = "미스티움", leather = "드레이크 가죽", wood = "세계수", color = Color3.fromRGB(240, 180, 90) },
+}
+Equipment.NUMBERS_COLOR = Color3.fromRGB(240, 110, 90)
+
+-- 층 → 나오는 소재 단계(4층 탐험가쯤 돼야 2단계 — 원작 감각)
+Equipment.FLOOR_TIER = { 1, 1, 1, 2, 2, 3, 3, 4, 5, 5 }
+
+---------------------------------------------------------------- 부위·무기
+Equipment.SLOTS = { "weapon", "shield", "helm", "armor", "gloves", "legs", "boots", "ring" }
+Equipment.SLOT_NAMES = {
+	weapon = "무기", shield = "방패", helm = "투구", armor = "갑옷", gloves = "장갑", legs = "하의", boots = "신발", ring = "반지",
+}
+
+-- 무기 6종. atk: 단계 기본 공격력 배수, speed: 공격 간격 배수(작을수록 빠름)
+Equipment.WEAPONS = {
+	sword = { name = "장검", mat = "metal", atk = 1.0, speed = 1.0 },
+	mace = { name = "철퇴", mat = "metal", atk = 1.15, speed = 1.15 }, -- 무겁고 느림, 체중 피해 보정
+	spear = { name = "창", mat = "metal", atk = 1.05, speed = 1.05, reach = 1.3 }, -- 원작 비중이 커서 추가(12-04)
+	dagger = { name = "단검", mat = "metal", atk = 0.8, speed = 0.85 },
+	bow = { name = "장궁", mat = "wood", atk = 1.0, speed = 1.0 },
+	staff = { name = "지팡이", mat = "wood", atk = 1.0, speed = 1.0 },
+}
+-- 직업별로 들 수 있는 무기·방패(12-04 확정: 기본 공격이 직업별이라 두 번 일하지 않게)
+Equipment.JOB_WEAPONS = {
+	Warrior = { sword = true, mace = true, spear = true },
+	Rogue = { dagger = true, sword = true },
+	Archer = { bow = true },
+	Mage = { staff = true },
+}
+Equipment.JOB_SHIELD = { Warrior = true, Rogue = true }
+
+-- 방어구 이름(중갑·경갑)
+Equipment.ARMOR_NAMES = {
+	heavy = { helm = "투구", armor = "흉갑", gloves = "건틀릿", legs = "각반", boots = "철장화" },
+	light = { helm = "두건", armor = "갑옷", gloves = "장갑", legs = "바지", boots = "장화" }, -- 소재 이름에 「가죽」이 들어가 있다(와이번 가죽 갑옷 — 원작)
+}
+
+---------------------------------------------------------------- 기본 능력치(단계별, 강화 0)
+Equipment.BASE = {
+	weaponAtk = { 8, 18, 36, 65, 110, 180 },
+	shieldDef = { 5, 11, 22, 40, 68, 108 },
+	armorDef = { 3, 7, 14, 26, 44, 70 }, -- 중갑 한 부위(투구·흉갑·장갑·하의·신발)
+	chestHp = { 15, 35, 70, 130, 220, 350 }, -- 흉갑(갑옷 부위)만 체력도 준다
+}
+Equipment.LIGHT_DEF = 0.6 -- 경갑 방어 배수
+Equipment.LIGHT_HP = 0.7 -- 경갑 갑옷 체력 배수
+Equipment.HEAVY_MOVE = -0.015 -- 중갑 한 부위당 이동 속도
+Equipment.LIGHT_DODGE = 0.006 -- 경갑 한 부위당 회피 확률
+Equipment.LIGHT_MOVE = 0.01 -- 경갑 한 부위당 이동 속도
+Equipment.SHIELD_BLOCK = 0.25 -- 방패를 들면 정면 피해 감소(막기 스킬과 별개)
+
+---------------------------------------------------------------- 세부 스탯 옵션(무작위)
+-- 단계별 옵션 개수(min, max). 반지는 +1
+Equipment.OPTION_COUNT = { { 0, 1 }, { 0, 1 }, { 1, 2 }, { 1, 2 }, { 2, 3 }, { 2, 3 } }
+Equipment.OPTION_SCALE = { 1, 1.8, 3, 4.5, 6.5, 9 } -- 단계별 옵션 크기 배수
+Equipment.OPTION_BASE = { 2, 4 } -- 일반 스탯 기준 범위(× 단계 배수)
+Equipment.OPTION_RARE = 0.4 -- 희귀 스탯(물리 내성·항마력·감응도 등)은 이만큼
+Equipment.OPTION_SUPER_MIN_TIER = 5 -- 초희귀(근질량·영혼 재생력·수복력)는 5단계부터, 아주 작게
+Equipment.OPTION_SUPER = 0.15
+Equipment.OPTION_EXCLUDE = { appetite = true, boneDensity = true } -- 효과 없는 스탯은 안 붙음
+-- 부위별로 잘 붙는 스탯(가중치 3배). 나머지 스탯도 낮은 확률로 붙는다
+Equipment.OPTION_BIAS = {
+	weapon = { "str", "agi", "cutting", "accuracy", "luck", "mana", "fight" },
+	shield = { "bone", "physRes", "weight", "pain", "magicRes" },
+	helm = { "mental", "sight", "hearing", "sixth", "magicRes" },
+	armor = { "bone", "physRes", "regen", "vigor", "resAll" },
+	gloves = { "str", "cutting", "accuracy", "flex" },
+	legs = { "endurance", "weight", "pain", "bone" },
+	boots = { "agi", "jump", "flex", "endurance" },
+	ring = { "soul", "luck", "senseAll", "mana", "resAll", "magicRes" },
+}
+
+---------------------------------------------------------------- 강화
+-- 일반: +15. 기획서 강화 표(성공 %, 실패 시 하락, 파괴 %)
+Equipment.ENHANCE = {
+	{ 100, 0, 0 }, { 95, 0, 0 }, { 90, 0, 0 }, { 85, 0, 0 }, { 80, 0, 0 }, -- +0→1 ~ +4→5
+	{ 70, 0, 0 }, { 65, 0, 0 }, { 60, 0, 0 }, { 55, 0, 0 }, { 50, 0, 0 }, -- +5→6 ~ +9→10
+	{ 45, 1, 0 }, { 40, 1, 0 }, -- +10→11, +11→12
+	{ 35, 1, 2 }, { 30, 1, 4 }, { 25, 1, 6 }, -- +12→13 ~ +14→15
+}
+-- 넘버스: 상한 +10(네·세 자리) / +8(두·한 자리). 더 어렵고 +5부터 하락, +7부터 파괴
+Equipment.ENHANCE_NUMBERS = {
+	{ 85, 0, 0 }, { 80, 0, 0 }, { 70, 0, 0 }, { 65, 0, 0 }, { 60, 0, 0 },
+	{ 55, 1, 0 }, { 50, 1, 0 },
+	{ 45, 1, 2 }, { 40, 1, 4 }, { 35, 1, 6 },
+}
+Equipment.NUMBERS_CAP_HIGH = 10 -- 100번 이상
+Equipment.NUMBERS_CAP_LOW = 8 -- 99번 이하
+-- 1강당 기본 능력치 상승(옵션은 그대로)
+Equipment.PER_LEVEL = 0.05
+Equipment.PER_LEVEL_HIGH = 0.08 -- +10 넘는 단계부터(일반)
+Equipment.PER_LEVEL_NUMBERS = 0.12
+
+-- 강화 1회 마석 비용 = 단계 기본 × (현재 강화 + 1)^1.4. 넘버스는 6단계 기준 × 1.5
+Equipment.ENHANCE_COST = { 5, 12, 25, 50, 90, 150 }
+Equipment.NUMBERS_COST_MULT = 1.5
+
+-- 승계: −2강, 어느 부위로든, 같은 단계 이상으로만, 받는 장비는 +0, 넘겨준 장비는 사라짐, 넘버스 제외
+Equipment.INHERIT_LOSS = 2
+Equipment.INHERIT_COST = 3 -- 받는 장비 단계 기본 비용 × 넘어가는 강화 수 × 이 값
+
+function Equipment.enhanceMult(level: number, numbers: boolean?): number
+	if numbers then
+		return 1 + level * Equipment.PER_LEVEL_NUMBERS
+	end
+	local low = math.min(level, 10)
+	local high = math.max(0, level - 10)
+	return 1 + low * Equipment.PER_LEVEL + high * Equipment.PER_LEVEL_HIGH
+end
+
+function Equipment.enhanceCost(tier: number, level: number, numbers: boolean?): number
+	local base = if numbers then Equipment.ENHANCE_COST[6] * Equipment.NUMBERS_COST_MULT else Equipment.ENHANCE_COST[tier] or 5
+	return math.floor(base * (level + 1) ^ 1.4 + 0.5)
+end
+
+function Equipment.maxLevel(item): number
+	local n = item and item.numbers
+	if n then
+		return if n >= 100 then Equipment.NUMBERS_CAP_HIGH else Equipment.NUMBERS_CAP_LOW
+	end
+	return #Equipment.ENHANCE
+end
+
+---------------------------------------------------------------- 드롭
+-- 몬스터 한 마리가 장비를 떨굴 확률(급별). 단계는 층 단계, 정예 이상은 한 단계 위가 나올 때가 있다
+Equipment.DROP = {
+	normal = { chance = 0.015, up = 0 },
+	elite = { chance = 0.12, up = 0.1 },
+	guardian = { chance = 0.35, up = 0.15 }, -- 중간 보스·필드 수호자
+	boss = { chance = 1.0, up = 0.25 },
+}
+Equipment.TIER6_RIFT_GUARDIAN = 0.02 -- 균열 수호자 → 6단계
+Equipment.TIER6_FLOOR10_BOSS = 0.03 -- 10층 보스 → 6단계
+Equipment.NUMBERS_RIFT_GUARDIAN = 0.33 -- 원작: 균열 수호자 드롭 넘버스 33%
+-- 넘버스를 고를 때 번호가 작을수록 덜 나온다: 무게 = 번호^NUMBERS_WEIGHT_POW
+Equipment.NUMBERS_WEIGHT_POW = 0.7
+
+---------------------------------------------------------------- 넘버스 1차 20종
+-- base: 기본 능력치를 몇 단계 장비 기준으로 줄지(네 자리 4, 세 자리 5, 두 자리 6, 한 자리 6×1.25)
+-- opts: 고정 세부 스탯 / fx: 고유 효과 키(전투 쪽에서 구현) / use: 사용 효과(있으면 장비창에서 「사용」, 재사용 대기 초)
+-- src: "원작" = 원작에 효과가 나온 것, "이름" = 원작엔 이름·번호만 있어 효과를 설계한 것
+Equipment.NUMBERS = {
+	{ no = 9999, name = "초심자의 행운", slot = "ring", src = "이름", opts = { luck = 25 }, fx = { dropRate = 0.05 }, desc = "행운이 깃든 꽃. 드롭률 +5%" },
+	{ no = 9981, name = "조난자의 기력 반지", slot = "ring", src = "이름", opts = { endurance = 30, vigor = 30 }, fx = { staminaRegen = 0.3 }, desc = "기력 재생 +30%" },
+	{ no = 9425, name = "서리혼령 가락지", slot = "ring", src = "이름", opts = { sense_frost = 15, res_frost = 20 }, fx = { frostOnHit = 0.08 }, desc = "공격할 때 8% 확률로 냉기 추가 피해" },
+	{ no = 8820, name = "철벽", slot = "shield", src = "이름", opts = { bone = 30, physRes = 10 }, fx = { blockBonus = 0.15 }, desc = "방패로 막는 피해 +15%p" },
+	{ no = 5991, name = "독사의 송곳니", slot = "weapon", kind = "dagger", src = "원작", opts = { cutting = 20 }, fx = { pierce = 0.2, poisonMult = 2 }, desc = "관통력 크게 상승, 이 무기로 입힌 중독 피해 2배" },
+	{ no = 4819, name = "용암 방패", slot = "shield", src = "원작", opts = { res_fire = 30 }, fx = { fireAbsorbSoul = 0.5 }, desc = "화염 피해를 흡수해 그만큼 영혼력 회복, 화염 내성 +30" },
+	{ no = 3402, name = "룩베르타의 비둘기 장화", slot = "boots", src = "원작", opts = { agi = 20 }, use = { cd = 40, fx = { resDouble = 3 } }, desc = "사용: 3초 동안 물리 내성·항마력 2배" },
+	{ no = 3120, name = "두 번째 심장", slot = "armor", heavy = true, src = "원작", opts = { regen = 6 }, fx = { lethalGuard = 120 }, desc = "치명상을 입으면 한 번 버팀(재사용 120초)" },
+	{ no = 3112, name = "수호자의 팔목 보호대", slot = "gloves", heavy = true, src = "원작", opts = { physRes = 8 }, fx = { dr = 0.05 }, use = { cd = 30, fx = { pushCleanse = 10 } }, desc = "받는 피해 −5% / 사용: 주변 적을 밀쳐내고 해로운 효과 해제" },
+	{ no = 2988, name = "수호병단의 징표", slot = "shield", src = "원작", opts = { weight = 25 }, fx = { blockBonus = 0.25 }, desc = "막을 때 받는 충격 50%까지 감소" },
+	{ no = 2578, name = "하늘갑주", slot = "armor", heavy = true, src = "원작", opts = {}, fx = { defMult = 1.6 }, desc = "옵션은 없지만 방어력이 아주 높다(기본 방어 ×1.6)" },
+	{ no = 1911, name = "파벨러의 고장난 회중시계", slot = "ring", src = "원작", opts = { control = 20 }, use = { cd = 300, fx = { cdCut = { 0.7, 30 } } }, desc = "사용: 30초 동안 스킬 재사용 대기 70% 감소(재사용 5분)" },
+	{ no = 989, name = "순환의 보주", slot = "weapon", kind = "staff", src = "원작", opts = { soul = 30, mana = 10 }, fx = { soulRegenUnhurt = 1.0 }, desc = "다치지 않은 동안 영혼력 회복 속도 2배" },
+	{ no = 761, name = "로암의 용광로 망치", slot = "weapon", kind = "mace", src = "원작", opts = { str = 30, sense_fire = 10 }, fx = { fireOnHit = 0.25 }, desc = "공격할 때 물리 공격력의 25%만큼 화염 관통 피해 추가" },
+	{ no = 760, name = "화룡의 반지", slot = "ring", src = "원작", opts = { sense_fire = 30, res_fire = 20 }, fx = {}, desc = "화염 특화" },
+	{ no = 535, name = "극지 방패", slot = "shield", src = "이름", opts = { res_frost = 40, bone = 30 }, fx = { blockFrost = 0.5 }, desc = "막으면 공격한 적을 2초 둔화" },
+	{ no = 87, name = "크라울의 악마분쇄기", slot = "weapon", kind = "mace", src = "이름", opts = { str = 45, weight = 30 }, fx = { demonDmg = 0.3 }, desc = "악마종에게 주는 피해 +30%" },
+	{ no = 35, name = "나락갈퀴", slot = "weapon", kind = "dagger", src = "원작", opts = { agi = 40, cutting = 25 }, fx = { bleedOnHit = 0.15 }, desc = "한 쌍의 갈퀴. 공격할 때 15% 확률로 출혈" },
+	{ no = 19, name = "이그제니스 마룡검", slot = "weapon", kind = "sword", src = "원작", opts = { str = 50, cutting = 40 }, fx = { physAmp = 0.25, toMagic = true }, desc = "물리 피해 +25%, 물리 내성이 높은 적에겐 마법 피해로 바뀜" },
+	{ no = 16, name = "흑단 휘장", slot = "armor", heavy = false, src = "원작", opts = { agi = 30, hearing = 20 }, fx = { stealthAmp = 0.5 }, desc = "은신 중 스탯 상승, 은신 공격 피해 +50%" },
+}
+Equipment.NUMBERS_BY_NO = {}
+for _, n in Equipment.NUMBERS do
+	Equipment.NUMBERS_BY_NO[n.no] = n
+end
+
+---------------------------------------------------------------- 이름 만들기
+-- 일반 장비: 「라이티늄 장검」「와이번 가죽 장화」. heavy: true = 중갑(방어구만)
+function Equipment.displayName(item): string
+	if item.numbers then
+		local n = Equipment.NUMBERS_BY_NO[item.numbers]
+		return n and n.name or ("No." .. item.numbers)
+	end
+	local t = Equipment.TIERS[item.tier] or Equipment.TIERS[1]
+	local slot = item.slot
+	if slot == "weapon" then
+		local w = Equipment.WEAPONS[item.kind] or Equipment.WEAPONS.sword
+		return t[w.mat] .. " " .. w.name
+	elseif slot == "shield" then
+		return t.metal .. " 방패"
+	elseif slot == "ring" then
+		return t.metal .. " 반지"
+	end
+	local set = if item.heavy then Equipment.ARMOR_NAMES.heavy else Equipment.ARMOR_NAMES.light
+	local mat = if item.heavy then t.metal else t.leather
+	return mat .. " " .. set[slot]
+end
+
+---------------------------------------------------------------- 장비 한 개(저장 형식)
+-- { uid, slot, tier(1~6), kind(무기 종류), heavy(방어구: true=중갑), level(강화), opts = { 스탯id = 값 }, numbers = 번호(넘버스만) }
+
+local Stats = require(script.Parent.Stats)
+
+local function optionPool(slot: string, tier: number)
+	local bias = {}
+	for _, id in Equipment.OPTION_BIAS[slot] or {} do
+		bias[id] = true
+	end
+	local pool, total = {}, 0
+	for id, s in Stats.list do
+		if not Equipment.OPTION_EXCLUDE[id] and (s.rare ~= "super" or tier >= Equipment.OPTION_SUPER_MIN_TIER) then
+			local w = if bias[id] then 3 else 1
+			table.insert(pool, { id = id, w = w, rare = s.rare })
+			total += w
+		end
+	end
+	return pool, total
+end
+
+-- 새 일반 장비를 굴린다. rng: Random. kind/heavy 를 안 주면 무작위
+function Equipment.roll(rng: Random, slot: string, tier: number, kind: string?, heavy: boolean?)
+	local item = { slot = slot, tier = tier, level = 0, opts = {} }
+	if slot == "weapon" then
+		if not kind then
+			local kinds = {}
+			for k in Equipment.WEAPONS do
+				table.insert(kinds, k)
+			end
+			table.sort(kinds)
+			kind = kinds[rng:NextInteger(1, #kinds)]
+		end
+		item.kind = kind
+	elseif slot ~= "shield" and slot ~= "ring" then
+		item.heavy = if heavy == nil then rng:NextNumber() < 0.5 else heavy
+	end
+	local range = Equipment.OPTION_COUNT[tier] or { 0, 1 }
+	local count = rng:NextInteger(range[1], range[2]) + (if slot == "ring" then 1 else 0)
+	local pool, total = optionPool(slot, tier)
+	local scale = Equipment.OPTION_SCALE[tier] or 1
+	for _ = 1, count do
+		local r = rng:NextNumber() * total
+		for _, p in pool do
+			r -= p.w
+			if r <= 0 then
+				local mult = if p.rare == "super" then Equipment.OPTION_SUPER elseif p.rare then Equipment.OPTION_RARE else 1
+				local v = rng:NextNumber(Equipment.OPTION_BASE[1], Equipment.OPTION_BASE[2]) * scale * mult
+				item.opts[p.id] = (item.opts[p.id] or 0) + math.max(1, math.floor(v + 0.5))
+				break
+			end
+		end
+	end
+	return item
+end
+
+-- 넘버스 한 개를 만든다(옵션 고정)
+function Equipment.makeNumbers(no: number)
+	local n = Equipment.NUMBERS_BY_NO[no]
+	if not n then
+		return nil
+	end
+	return { slot = n.slot, kind = n.kind, heavy = n.heavy, numbers = no, level = 0, opts = table.clone(n.opts) }
+end
+
+-- 넘버스가 기본 능력치를 몇 단계 장비 기준으로 받는지
+local function numbersTier(no: number): (number, number)
+	if no >= 1000 then
+		return 4, 1
+	elseif no >= 100 then
+		return 5, 1
+	elseif no >= 10 then
+		return 6, 1
+	end
+	return 6, 1.25
+end
+
+-- 장비 한 개가 주는 기본 능력치(강화 반영) + 옵션
+-- 반환: { atk, def, hp, move, dodge, block, opts }
+function Equipment.statsOf(item)
+	local tier, extra = item.tier or 1, 1
+	if item.numbers then
+		tier, extra = numbersTier(item.numbers)
+	end
+	local m = Equipment.enhanceMult(item.level or 0, item.numbers ~= nil) * extra
+	local out = { atk = 0, def = 0, hp = 0, move = 0, dodge = 0, block = 0, opts = item.opts or {} }
+	local slot = item.slot
+	if slot == "weapon" then
+		local w = Equipment.WEAPONS[item.kind] or Equipment.WEAPONS.sword
+		out.atk = Equipment.BASE.weaponAtk[tier] * w.atk * m
+	elseif slot == "shield" then
+		out.def = Equipment.BASE.shieldDef[tier] * m
+		out.block = Equipment.SHIELD_BLOCK
+	elseif slot ~= "ring" then
+		local light = not item.heavy
+		out.def = Equipment.BASE.armorDef[tier] * m * (if light then Equipment.LIGHT_DEF else 1)
+		if slot == "armor" then
+			out.hp = Equipment.BASE.chestHp[tier] * m * (if light then Equipment.LIGHT_HP else 1)
+		end
+		if light then
+			out.move = Equipment.LIGHT_MOVE
+			out.dodge = Equipment.LIGHT_DODGE
+		else
+			out.move = Equipment.HEAVY_MOVE
+		end
+	end
+	local n = item.numbers and Equipment.NUMBERS_BY_NO[item.numbers]
+	if n and n.fx and n.fx.defMult then
+		out.def *= n.fx.defMult
+	end
+	return out
+end
+
+return Equipment
