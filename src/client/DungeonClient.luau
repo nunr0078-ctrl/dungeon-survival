@@ -198,7 +198,7 @@ function DungeonClient.start()
 					nowZone = "F4"
 				elseif Floor5.contains(root.Position) or Floor5.inMirror(root.Position) then
 					nowZone = "F5"
-				elseif Floor6.contains(root.Position) then
+				elseif Floor6.contains(root.Position) or Floor6.deepAt(root.Position) then
 					nowZone = "F6"
 				else
 					local r = Floor2.regionAt(root.Position)
@@ -218,7 +218,8 @@ function DungeonClient.start()
 				ensureHandLight()
 			end
 			if handLight then
-				handLight.Enabled = inside and zone ~= "F6" -- 6층은 낮
+				local f6 = player:GetAttribute("Floor6Island")
+				handLight.Enabled = inside and (zone ~= "F6" or f6 == "RUINS" or f6 == "ATLANTE") -- 6층 바다 위는 낮
 			end
 
 			-- 감지 종족: 덫과 숨은 노움이 반쯤 보인다
@@ -341,6 +342,7 @@ function DungeonClient.start()
 		ScreenFx.setEye(player:GetAttribute("WitchEye") or 0) -- 마녀의 눈: 한자리에 오래 있을수록 가장자리가 보랏빛으로 차오른다
 	end)
 
+	local challengerAura: Part? = nil -- 6층 아틀란테 [도전자]
 	-- 4층 천공의 탑: 석실은 횃불빛, 인내의 시련(더위·추위·슬픔)·지혜의 미로마다 조명이 바뀐다. 추위엔 눈, 더위엔 불티
 	local towerFx: Part? = nil
 	local function towerParticles(kind: string?)
@@ -397,6 +399,47 @@ function DungeonClient.start()
 		ash.Rate = if kind == "ASH" then 70 else 0
 	end
 	RunService.RenderStepped:Connect(function(dt)
+		if zone == "F6" then
+			-- 6층 대해: 바다 위는 낮(진짜 하늘), 물에 잠긴 유적지·아틀란테는 깊은 바다빛. [도전자](원작)는 발밑에 붉은 오오라
+			local where = player:GetAttribute("Floor6Island")
+			local L = if where == "RUINS" or where == "ATLANTE" then Floor6.DEEP.LIGHTING else Floor6.LIGHTING
+			local k = math.min(1, dt * 1.5)
+			for _, key in LERP_KEYS do
+				(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
+			end
+			Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
+			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
+			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
+			Lighting.ClockTime += (L.ClockTime - Lighting.ClockTime) * k
+			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local on = player:GetAttribute("Challenger") == true
+			if on and not challengerAura then
+				local a = Instance.new("Part")
+				a.Name = "ChallengerAura"
+				a.Shape = Enum.PartType.Cylinder
+				a.Size = Vector3.new(0.2, 7, 7)
+				a.Material = Enum.Material.Neon
+				a.Color = Color3.fromRGB(255, 50, 50)
+				a.Transparency = 0.45
+				a.Anchored = true
+				a.CanCollide = false
+				a.CanQuery = false
+				a.CanTouch = false
+				a.Parent = Workspace.CurrentCamera
+				challengerAura = a
+			end
+			if challengerAura then
+				challengerAura.Transparency = if on and root then 0.45 + math.sin(os.clock() * 6) * 0.15 else 1
+				if root then
+					challengerAura.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.9, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+				end
+			end
+			return
+		end
+		if challengerAura then
+			challengerAura.Transparency = 1
+		end
 		if zone == "F5" then
 			-- 5층 대마경: 필드마다 조명(스타트 포인트는 정육점 같은 빨간 조명 — 원작), 지옥불·용암·불의 거울엔 불티, 서리엔 눈, 잿빛산맥엔 재
 			local f = player:GetAttribute("Floor5Field")

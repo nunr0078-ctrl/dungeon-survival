@@ -24,12 +24,14 @@ Floor6.ISLANDS = {
 	RAIMIA = { name = "시작의 섬 라이미아", pos = Vector3.new(0, 0, 400), r = 150 },
 	PARUNE = { name = "파루네 섬", pos = Vector3.new(-380, 0, -150), r = 240 },
 	GATE = { name = "항로의 끝", pos = Vector3.new(700, 0, -900), r = 90 }, -- 7층으로 가는 항로 끝(설계)
+	GRANDROCK = { name = "그랜드록", pos = Vector3.new(980, 0, 320), r = 150, rocky = true }, -- 극동부 해역, 바위섬·화산섬·암초(원작)
 }
 -- 항해(부두에서 출항 → 섬 고르기): 걸리는 시간(초)
 Floor6.SAIL = {
-	RAIMIA = { PARUNE = 8, GATE = 20 },
-	PARUNE = { RAIMIA = 8, GATE = 18 },
-	GATE = { RAIMIA = 20, PARUNE = 18 },
+	RAIMIA = { PARUNE = 8, GATE = 20, GRANDROCK = 14 },
+	PARUNE = { RAIMIA = 8, GATE = 18, GRANDROCK = 20 },
+	GATE = { RAIMIA = 20, PARUNE = 18, GRANDROCK = 16 },
+	GRANDROCK = { RAIMIA = 14, PARUNE = 20, GATE = 16 },
 }
 Floor6.CALM_STONES = 5 -- 무풍지대(원작): 마석 추진 장치. 7층 항로는 무풍지대 — 마석을 내면 빨리, 없으면 노를 저어 3배
 Floor6.CALM_SLOW = 3
@@ -41,6 +43,7 @@ Floor6.PACKS = {
 	{ Krungbi = { 2, 3 }, LanemutWarrior = { 1, 1 } },
 	{ ConchHorn = { 1, 2 }, Krungbi = { 2, 2 } },
 	{ Garbel = { 1, 1 }, Krungbi = { 2, 3 } },
+	{ Stirep = { 3, 5 } }, -- 9등급 스터렙(원작)
 }
 Floor6.PACK_SPOTS = 12
 Floor6.RESPAWN = 60
@@ -54,6 +57,41 @@ Floor6.WAVES = {
 Floor6.WAVE_GAP = 8 -- 웨이브 사이 숨 돌리기
 Floor6.WAVE_COOLDOWN = 600 -- 끝난 뒤 다시 시작할 수 있을 때까지
 
+-- 히든 필드 아틀란테(원작: 「지저섬」이라고도 함)
+--   · 극동부 해역 그랜드록: 미궁이 열릴 때마다 붉은 바위섬 셋이 랜덤으로 생기고, 셋 모두 해금 이벤트를 끝내야 숨겨진 지저섬이 드러난다
+--   · 잠수해 2시간쯤 가면 물에 잠겨 부식된 유적지 — 들어서면 기둥들이 빛을 뿜어 주변을 비춘다, 중심부 거대한 사원(피라미드),
+--     꼭대기 좁은 방에 포탈 → 「아틀란테」 입장
+--   · [필드 효과 - 아틀란테] → [과호흡]: 물의 영향을 받지 않는 대신 모든 자원 소모량 2배 / [도전자]: 전투가 벌어지면 도주할 수 없다(발밑에 붉은 오오라)
+--   · 중심부는 수십 층 빌딩만 한 기둥이 원형을 이룬 광활한 공터, 가운데 거대한 푸른 알 — 목격하면 업적(영혼력 +10)
+--   · 기둥 안에 들어가면 거대한 소용돌이가 돌아갈 길을 막는다. 알에 다가서면 심해 거인(3등급)
+-- 설계(12-03): 해금 이벤트 = 붉은 바위섬의 봉인을 깨면 해저 수호병 무리 → 다 잡으면 해금 / 2시간 잠수는 「잠수」 한 번으로 줄임 /
+--   [도전자] = 싸우는 동안 처음 자리에서 40 밖으로 못 감 / 소용돌이는 심해 거인(나중) 전까지 20초 뒤 잦아듦
+Floor6.DEEP = {
+	ROCKS = 3, ROCK_R = 34, ROCK_SPREAD = { 200, 300 }, -- 그랜드록 둘레 붉은 바위섬
+	RUINS = Vector3.new(9500, 0, -7700), -- 물에 잠긴 유적지
+	ATLANTE = Vector3.new(9500, 0, -6700), -- 아틀란테 중심(푸른 알)
+	ATLANTE_R = 280,
+	RING_R = 70, -- 거대한 기둥 원
+	EGG_SEE = 95, -- 이만큼 다가가면 「목격」
+	CHALLENGER_LEASH = 40,
+	WHIRL_TIME = 20,
+	BREATH_COST = 2, -- [과호흡] 모든 자원 소모량 2배(원작)
+	PACKS = {
+		{ SeabedGuard = { 2, 3 } },
+		{ Rabitor = { 1, 2 } },
+		{ SeabedGuard = { 1, 2 }, Rabitor = { 1, 1 } },
+	},
+	PACK_SPOTS = 7,
+	TOWERS = 4, -- 해신석(움직이지 못하는 타워형)
+	RESPAWN = 120,
+	BOSS_RESPAWN = 600,
+	LIGHTING = {
+		Ambient = Color3.fromRGB(40, 70, 100), OutdoorAmbient = Color3.fromRGB(40, 70, 100), Brightness = 0.2, ClockTime = 0,
+		FogColor = Color3.fromRGB(10, 40, 70), FogStart = 30, FogEnd = 260,
+		EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0, ExposureCompensation = 0.3,
+	},
+}
+
 -- 진짜 하늘이 있는 층(원작): 낮 조명
 Floor6.LIGHTING = {
 	Ambient = Color3.fromRGB(150, 150, 150), OutdoorAmbient = Color3.fromRGB(160, 160, 160), Brightness = 2.4, ClockTime = 13.5,
@@ -64,6 +102,23 @@ Floor6.LIGHTING = {
 function Floor6.contains(pos: Vector3): boolean
 	local O = Floor6.ORIGIN
 	return math.abs(pos.X - O.X) < Floor6.SEA_HALF and math.abs(pos.Z - O.Z) < Floor6.SEA_HALF and pos.Y > O.Y - 60 and pos.Y < O.Y + 200
+end
+
+-- 깊은 곳(유적지·아틀란테): "RUINS" · "ATLANTE" · nil
+function Floor6.deepAt(pos: Vector3): string?
+	local D = Floor6.DEEP
+	if pos.Y < -60 or pos.Y > 260 then
+		return nil
+	end
+	local function near(c: Vector3, r: number): boolean
+		return Vector3.new(pos.X - c.X, 0, pos.Z - c.Z).Magnitude < r
+	end
+	if near(D.ATLANTE, D.ATLANTE_R + 30) then
+		return "ATLANTE"
+	elseif near(D.RUINS, 260) then
+		return "RUINS"
+	end
+	return nil
 end
 
 -- 이 자리가 어느 섬인가(바다 위면 "SEA")
@@ -82,7 +137,7 @@ end
 
 function Floor6.name(id: string?): string
 	local isl = id and Floor6.ISLANDS[id]
-	return if isl then isl.name elseif id == "SEA" then "바다" else Floor6.NAME
+	return if isl then isl.name elseif id == "SEA" then "바다" elseif id == "RUINS" then "물에 잠긴 유적지" elseif id == "ATLANTE" then "아틀란테" else Floor6.NAME
 end
 
 return Floor6

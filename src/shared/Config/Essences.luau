@@ -127,6 +127,15 @@ Essences.actives = {
 	E_Darkirion_1 = { name = "암흑 일격", desc = "앞쪽 7m 부채꼴 220% + 1초 기절", cd = 11, cost = 16 },
 	E_Darkirion_2 = { name = "흑기사의 맹세", desc = "8초 동안 넉백 면역 + 공격력 +15%", cd = 24, cost = 20 },
 	E_Redwood_1 = { name = "줄기 채찍", desc = "앞쪽 10m 좁게 200% + 1.5초 속박", cd = 12, cost = 16 },
+	-- 6층 대해
+	E_SirenQueen_1 = { name = "바다의 노래", desc = "8초 동안 주변 10m 적이 노래를 들을수록 느려진다(최대 둔화 55%)", cd = 20, cost = 22 },
+	E_SirenQueen_2 = { name = "소용돌이", desc = "소용돌이를 내뿜어 220% + 맞힌 적 하나당 영혼력 4% 빼앗기", cd = 12, cost = 18 },
+	E_SirenQueen_3 = { name = "충성의 증거", desc = "세이렌을 불러낸다(20초)", cd = 34, cost = 28 },
+	E_Siren_1 = { name = "유혹의 노래", desc = "주변 9m 적 2초 기절(홀림)", cd = 16, cost = 18 },
+	E_GuanoSerpent_1 = { name = "휘감기", desc = "앞쪽 8m 250% + 2초 속박", cd = 13, cost = 20 },
+	E_GuanoSerpent_2 = { name = "해일 내려찍기", desc = "주변 9m 220% + 큰 넉백", cd = 15, cost = 22 },
+	E_Elfrot_1 = { name = "거신의 주먹", desc = "앞쪽 6m 지점 반경 6m 300% + 1.5초 기절", cd = 14, cost = 22 },
+	E_Elfrot_2 = { name = "해저 진군", desc = "10초 동안 이동 속도 +20% + 넉백 면역", cd = 26, cost = 20 },
 }
 for id, a in Essences.actives do
 	a.id = id
@@ -545,6 +554,35 @@ Essences.list = {
 		stats = { ["투쟁심"] = 30, ["영혼력"] = 20, ["정신력"] = 40, ["화염 감응도"] = 40, ["어둠 내성"] = 40 },
 		passive = { name = "증오", desc = "마지막으로 나를 때린 적에게 피해 +15%", fx = { grudge = 0.15 } },
 		colors = { { name = "검정", color = C.black, active = "E_Bertas_1" }, { name = "빨강", color = C.red, active = "E_Bertas_2" } },
+	},
+	-- 6층 대해 (12-03 확정: 원작 정보 있는 세이렌 여왕 + 4·5등급만 설계, 7~9등급은 정수 없음)
+	SirenQueen = { -- 액티브 [바다의 노래]·[소용돌이]·[충성의 증거] 원작, 스탯·패시브 설계
+		name = "세이렌 여왕", grade = 4, monster = "SirenQueen",
+		stats = { ["정신력"] = 50, ["영혼력"] = 40, ["통제력"] = 40, ["유연성"] = 40, ["청각"] = 40, ["육감"] = 40 },
+		passive = { name = "파도의 여왕", desc = "공격이 12% 확률로 1.5초 공포", fx = { fearOnHit = { chance = 0.12, dur = 1.5 } } },
+		colors = {
+			{ name = "파랑", color = C.blue, active = "E_SirenQueen_1" },
+			{ name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_SirenQueen_2" },
+			{ name = "하양", color = C.white, active = "E_SirenQueen_3" },
+		},
+	},
+	Siren = { -- 설계(원작: 5등급, 정수 정보 없음)
+		name = "세이렌", grade = 5, monster = "Siren",
+		stats = { ["정신력"] = 30, ["영혼력"] = 20, ["청각"] = 30, ["유연성"] = 30, ["민첩성"] = 30, ["시각"] = 30 },
+		passive = { name = "홀리는 목소리", desc = "공격이 10% 확률로 1.5초 공포", fx = { fearOnHit = { chance = 0.1, dur = 1.5 } } },
+		colors = { { name = "파랑", color = C.blue, active = "E_Siren_1" } },
+	},
+	GuanoSerpent = { -- 설계(원작: 4등급, 두 번째 웨이브 중간보스, 정수 정보 없음)
+		name = "구아노 씨 서펜트", grade = 4, monster = "GuanoSerpent",
+		stats = { ["근력"] = 60, ["체중"] = 50, ["골강도"] = 50, ["지구력"] = 40, ["폐활량"] = 30, ["물리 내성"] = 20 },
+		passive = { name = "바다뱀 비늘", desc = "넉백 면역, 받는 피해 −6%", fx = { knockImmune = true, dmgTakenRed = 0.06 } },
+		colors = { { name = "초록", color = C.green, active = "E_GuanoSerpent_1" }, { name = "파랑", color = C.blue, active = "E_GuanoSerpent_2" } },
+	},
+	Elfrot = { -- 설계(원작: 4등급, 이름·등급만)
+		name = "엘프로트", grade = 4, monster = "Elfrot",
+		stats = { ["근력"] = 70, ["골강도"] = 50, ["체중"] = 40, ["고통내성"] = 40, ["투쟁심"] = 30, ["물리 내성"] = 20 },
+		passive = { name = "심해의 분노", desc = "체력 50% 이하일 때 공격력 +20%", fx = { lowHpAtk = { below = 0.5, atk = 0.2 } } },
+		colors = { { name = "초록", color = C.green, active = "E_Elfrot_1" }, { name = "회색", color = C.gray, active = "E_Elfrot_2" } },
 	},
 }
 

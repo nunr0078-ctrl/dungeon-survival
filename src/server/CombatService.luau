@@ -771,6 +771,10 @@ function CombatService.applyPlayerStatus(player: Player, status)
 		st.stunUntil = math.max(st.stunUntil, now + status.stun * keep)
 		toPlayer(player, { t = "note", text = "기절" })
 	end
+	if status.drain and stats then -- 세이렌 여왕 [소용돌이](원작): 맞으면 영혼력을 빼앗긴다(최대치의 비율)
+		st.soul = math.max(0, st.soul - stats.soulMax * status.drain)
+		toPlayer(player, { t = "note", text = "소용돌이" })
+	end
 	if status.charm and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 드라이어드 「매혹」: 홀려서 꼼짝 못 함(끌려가는 건 몬스터 쪽)
 		st.stunUntil = math.max(st.stunUntil, now + status.charm * keep)
 		toPlayer(player, { t = "note", text = "매혹" })

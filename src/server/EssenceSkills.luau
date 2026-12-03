@@ -1044,5 +1044,75 @@ return function(api)
 		end)
 	end
 
+	---------------------------------------------------------------- 6층 대해 (세이렌 여왕 [바다의 노래]·[소용돌이]·[충성의 증거] 이름·효과 원작, 수치와 나머지는 설계)
+	S.E_SirenQueen_1 = function(ctx) -- 바다의 노래: 8초 동안 주변 10m 적이 들을수록 느려진다
+		local stacks = {}
+		api.fx({ t = "disc", pos = ctx.root.Position, r = 10, color = Color3.fromRGB(90, 150, 255), dur = 0.8 })
+		task.spawn(function()
+			for _ = 1, 8 do
+				local _, hum, r = api.getChar(ctx.player)
+				if not r or not hum or hum.Health <= 0 then
+					break
+				end
+				for _, rec in api.inRadius(r.Position, 10) do
+					stacks[rec] = (stacks[rec] or 0) + 1
+					api.applySlow(rec, math.max(0.45, 1 - 0.08 * stacks[rec]), 1.3)
+				end
+				task.wait(1)
+			end
+		end)
+	end
+
+	S.E_SirenQueen_2 = function(ctx) -- 소용돌이: 220% + 맞힌 적 하나당 영혼력 4%
+		api.launch(ctx.root.Position + Vector3.new(0, 1.2, 0), ctx.aim, {
+			speed = 70, range = 30, radius = 2.2, pierce = true, size = Vector3.new(2.4, 2.4, 2.4),
+			color = Color3.fromRGB(80, 210, 200),
+			onHit = function(rec)
+				api.hit(ctx, rec, 2.2, { element = "water" })
+				local st = api.state(ctx.player)
+				if st and st.stats then
+					st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulMax * 0.04)
+				end
+			end,
+		})
+	end
+
+	S.E_SirenQueen_3 = function(ctx) -- 충성의 증거: 세이렌을 불러낸다(20초)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 20, Color3.fromRGB(120, 200, 210))
+	end
+
+	S.E_Siren_1 = function(ctx) -- 유혹의 노래: 주변 9m 적 2초 기절
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 9, color = Color3.fromRGB(150, 230, 255), dur = 0.6 })
+		for _, rec in api.inRadius(pos, 9) do
+			api.applyStun(rec, 2)
+		end
+	end
+
+	S.E_GuanoSerpent_1 = function(ctx) -- 휘감기: 앞쪽 8m 250% + 2초 속박
+		cone(ctx, 8, 40, 2.5, Color3.fromRGB(70, 140, 110), function(rec)
+			api.applyRoot(rec, 2)
+		end)
+	end
+
+	S.E_GuanoSerpent_2 = function(ctx) -- 해일 내려찍기: 주변 9m 220% + 큰 넉백
+		local pos = ctx.root.Position
+		circle(ctx, pos, 9, 2.2, Color3.fromRGB(90, 160, 220), function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - pos), 12, 0.3)
+		end)
+	end
+
+	S.E_Elfrot_1 = function(ctx) -- 거신의 주먹: 앞쪽 6m 지점 반경 6m 300% + 1.5초 기절
+		circle(ctx, ctx.root.Position + ctx.aim * 6, 6, 3.0, Color3.fromRGB(80, 140, 100), function(rec)
+			api.applyStun(rec, 1.5)
+		end)
+	end
+
+	S.E_Elfrot_2 = function(ctx) -- 해저 진군: 10초 이동 속도 +20% + 넉백 면역
+		api.speedBuff(ctx.player, 0.2, 10)
+		api.knockImmune(ctx.player, 10)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(80, 140, 100), 0.6)
+	end
+
 	return S
 end

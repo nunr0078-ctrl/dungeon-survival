@@ -28,6 +28,7 @@ local Floor4Hidden = require(script.Parent.Floor4Hidden)
 local Floor5Service = require(script.Parent.Floor5Service)
 local Floor5Mirror = require(script.Parent.Floor5Mirror)
 local Floor6Service = require(script.Parent.Floor6Service)
+local Floor6Hidden = require(script.Parent.Floor6Hidden)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -57,5 +58,6 @@ Floor3Service.onFourthFloor = Floor4Service.enter
 Floor5Mirror.init(Floor5Service) -- 5층 히든 필드 불의 거울(밀라로든의 거울)
 Floor5Service.start() -- 5층 대마경: 4층 10단계 5층 포탈과 연결
 Floor4Service.onFifthFloor = Floor5Service.enter
+Floor6Hidden.init(Floor6Service) -- 6층 히든 필드 아틀란테(그랜드록 → 지저섬)
 Floor6Service.start() -- 6층 대해: 5층 망령의 협곡 6층 포탈과 연결(12-03 형태만)
 Floor5Service.onSixthFloor = Floor6Service.enter

@@ -219,6 +219,13 @@ local function buildModel(def, cf: CFrame)
 		for _, side in { -1, 1 } do
 			piece("Arm", Vector3.new(0.35, 2.2, 0.35), CFrame.new(1.1 * side, 1.0, -0.4) * CFrame.Angles(0.5, 0, 0.2 * side), c, ghost)
 		end
+		if def.trident then -- 세이렌 여왕(원작): 삼지창이 주무기
+			local metal = { Material = Enum.Material.Metal }
+			piece("Shaft", Vector3.new(0.2, 4.4, 0.2), CFrame.new(1.4, 1.6, -0.7), Color3.fromRGB(110, 150, 160), metal)
+			for k = -1, 1 do
+				piece("Prong", Vector3.new(0.14, 0.9, 0.14), CFrame.new(1.4 + k * 0.28, 4.1, -0.7), Color3.fromRGB(170, 220, 230), metal)
+			end
+		end
 	elseif def.look == "rat" then
 		-- 해골쥐: 뼈만 남은 쥐
 		piece("Body", Vector3.new(1.0, 0.8, 1.8), CFrame.new(0, -0.4, 0), c, ball)
@@ -1535,8 +1542,8 @@ local function shootArrow(rec, target: Player)
 					if MonsterService.damagePlayer then
 						MonsterService.damagePlayer(p, def.atk, pos, { source = rec, ranged = true, element = def.element })
 					end
-					if MonsterService.statusPlayer and (def.poison or def.slow) then
-						MonsterService.statusPlayer(p, { poison = def.poison, slow = def.slow })
+					if MonsterService.statusPlayer and (def.poison or def.slow or def.soulDrain) then
+						MonsterService.statusPlayer(p, { poison = def.poison, slow = def.slow, drain = def.soulDrain }) -- drain: 세이렌 여왕 [소용돌이](원작) 영혼력을 빼앗는다
 					end
 					part:Destroy()
 					return
@@ -2073,6 +2080,26 @@ local function step(rec, now: number)
 			local _, r = playerParts(p)
 			if r and flatDist(r.Position, rec.root.Position) <= aura.radius * def.scale and math.abs(r.Position.Y - rec.root.Position.Y) < 10 and MonsterService.damagePlayer then
 				MonsterService.damagePlayer(p, def.atk * aura.mult, rec.root.Position, { trap = true, element = aura.element })
+			end
+		end
+	end
+	local song = def.song -- 세이렌 여왕 [바다의 노래](원작): 오오라형 — 듣고 있는 시간에 비례해 능력치가 떨어진다(여기선 둔화가 점점 깊어짐, 설계)
+	if song and now >= (rec.nextSong or 0) then
+		rec.nextSong = now + 1
+		rec.songStacks = rec.songStacks or {}
+		for _, p in Players:GetPlayers() do
+			local _, r = playerParts(p)
+			if r and flatDist(r.Position, rec.root.Position) <= song.radius and math.abs(r.Position.Y - rec.root.Position.Y) < 14 and not inSafe(r.Position) then
+				local n = (rec.songStacks[p] or 0) + 1
+				rec.songStacks[p] = n
+				if MonsterService.statusPlayer then
+					MonsterService.statusPlayer(p, { slow = { mult = math.max(song.floor, 1 - song.per * n), dur = 1.4 } })
+				end
+				if n == 1 then
+					Remotes.CombatEvent:FireClient(p, { t = "note", text = "바다의 노래" })
+				end
+			else
+				rec.songStacks[p] = nil
 			end
 		end
 	end

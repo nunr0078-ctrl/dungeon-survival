@@ -757,13 +757,29 @@ Monsters.list.Bertas = {
 
 ---------------------------------------------------------------- 6층 대해 (원작: 나무위키 설정/미궁·몬스터 — 이름·등급·파루네 섬·웨이브 중간보스·가르벨 증식·소라고동뿔 독액)
 -- 모습(다른 층 모습을 빌려 색으로 구분)·수치·패턴은 설계. 12-03: 3등급 스톰거쉬는 나중(밸런스)
-Monsters.list.Krungbi = { -- 활공이 가능한 곤충형(원작)
+Monsters.list.Krungbi = { -- 곤충형 마물, 사람 얼굴보다 큰 형체, 활공(원작). 벌레 떼를 소환한다(원작)
 	name = "크룽비", kind = "wolf", look = "falcon", grade = 8, rank = "normal",
 	hp = 380, atk = 22, def = 6, speed = 22,
 	scale = 1.0, radius = 1.5, color = Color3.fromRGB(120, 150, 70),
 	aggro = 34, smell = 0, leash = 90, attackRange = 14, windup = 0.45, cooldown = 1.8,
 	lungeSpeed = 64, lungeTime = 0.24,
+	summon = { id = "BugSwarm", count = 2, cd = 16, max = 3 }, -- 벌레 떼(원작)
 	exp = 60,
+}
+Monsters.list.BugSwarm = { -- 크룽비가 부르는 벌레 떼(설계: 약하고 빠른 소환수, 보상 없음)
+	name = "벌레 떼", kind = "melee", look = "rat", grade = 9, rank = "normal",
+	hp = 60, atk = 8, def = 0, speed = 24,
+	scale = 0.6, radius = 0.9, color = Color3.fromRGB(90, 110, 50),
+	aggro = 40, leash = 60, attackRange = 4, windup = 0.25, cooldown = 0.9,
+	noLoot = true,
+	exp = 0,
+}
+Monsters.list.Stirep = { -- 9등급(원작 이름·등급만, 파루네 섬). 모습·수치 설계
+	name = "스터렙", kind = "melee", look = "lizard", grade = 9, rank = "normal",
+	hp = 150, atk = 12, def = 3, speed = 16,
+	scale = 0.9, radius = 1.3, color = Color3.fromRGB(190, 160, 110),
+	aggro = 26, leash = 70, attackRange = 5, windup = 0.4, cooldown = 1.3,
+	exp = 20,
 }
 Monsters.list.LanemutWarrior = { -- 6층의 대표적 해양 몬스터(원작)
 	name = "라네무트 전사", kind = "melee", look = "frog", grade = 7, rank = "normal",
@@ -799,14 +815,17 @@ Monsters.list.Siren = {
 	essenceDrop = 0.06,
 	exp = 620,
 }
-Monsters.list.SirenQueen = { -- 첫 번째 웨이브 중간보스(원작, 4등급)
-	name = "세이렌 여왕", kind = "archer", look = "banshee", grade = 4, rank = "normal", boss = true,
+-- 세이렌 여왕(원작): 첫 번째 웨이브 중간보스, 디버프 주술사 계열 보스, 삼지창이 주무기, '캬아아악' 소리.
+--   [바다의 노래](오오라형, 노출 시간에 비례해 능력치 감소) · [소용돌이](맞으면 영혼력을 빼앗긴다) · [충성의 증거](세이렌 소환) — 원작 정수 액티브
+Monsters.list.SirenQueen = {
+	name = "세이렌 여왕", kind = "archer", look = "banshee", trident = true, grade = 4, rank = "normal", boss = true,
 	hp = 14000, atk = 74, def = 28, speed = 15, element = "water",
 	scale = 2.4, radius = 3.0, color = Color3.fromRGB(80, 170, 200),
 	aggro = 70, leash = 200, attackRange = 8, windup = 0.5, cooldown = 1.4,
 	keepAway = 14, shootRange = 40, shootCd = 1.6, projSpeed = 80, bolt = Color3.fromRGB(170, 240, 255),
-	charm = { cd = 12, windup = 0.8, range = 32, dur = 2.5 },
-	summon = { id = "Siren", count = 1, cd = 24, max = 2 },
+	soulDrain = 0.08, -- [소용돌이]: 맞으면 영혼력 최대치의 8%를 빼앗긴다(수치 설계)
+	song = { radius = 22, per = 0.06, floor = 0.45 }, -- [바다의 노래]: 곁에 오래 있을수록 느려진다(수치 설계)
+	summon = { id = "Siren", count = 1, cd = 24, max = 2 }, -- [충성의 증거]
 	knockImmune = true,
 	essenceDrop = 0.33,
 	exp = 2400,
@@ -830,6 +849,47 @@ Monsters.list.Elfrot = { -- 4등급(원작 이름·등급만). 세 번째 웨이
 	knockImmune = true,
 	essenceDrop = 0.33,
 	exp = 2500,
+}
+
+---------------------------------------------------------------- 6층 히든 필드 아틀란테 (원작: 지저섬, 몬스터 이름·등급, 해신석 특성)
+-- 원작: 미정 나가쿨로스 · 6등급 해저 수호병 · 5등급 해신석·라비토르 · 4등급 머멀 제사장·리우모비딕 · 3등급 심해 거인
+-- 12-03: 3등급 심해 거인·정보 없는 나가쿨로스·리우모비딕은 나중. 모습·수치 설계
+Monsters.list.SeabedGuard = {
+	name = "해저 수호병", kind = "melee", look = "steelguard", grade = 6, rank = "normal",
+	hp = 1500, atk = 37, def = 22, speed = 14, element = "water",
+	scale = 1.7, radius = 2.2, color = Color3.fromRGB(60, 100, 120),
+	aggro = 30, leash = 100, attackRange = 8, windup = 0.55, cooldown = 1.6,
+	slam = { cd = 9, windup = 1.0, reach = 3, radius = 7, mult = 1.4, knock = 8, stagger = 0.4 },
+	exp = 320,
+}
+Monsters.list.SeaGodStone = { -- 해신석(원작): 높은 수준의 물리 내성, 느리지만 강력한 원거리 한 방, 움직이지 못하는 타워형
+	name = "해신석", kind = "deathworm", look = "megalith", grade = 5, rank = "normal",
+	hp = 2600, atk = 58, def = 30, speed = 0, physRes = 0.6, element = "water",
+	scale = 2.0, radius = 2.6, color = Color3.fromRGB(70, 110, 140),
+	aggro = 60, leash = 80, attackRange = 8, windup = 0.8, cooldown = 2.2,
+	shootRange = 60, shootCd = 4.5, projSpeed = 60, bolt = Color3.fromRGB(120, 220, 255),
+	essenceDrop = 0.06,
+	exp = 650,
+}
+Monsters.list.Rabitor = { -- 5등급(원작 이름·등급만)
+	name = "라비토르", kind = "wolf", look = "chimera", grade = 5, rank = "normal",
+	hp = 2300, atk = 44, def = 18, speed = 21, element = "water",
+	scale = 1.7, radius = 2.4, color = Color3.fromRGB(70, 130, 130),
+	aggro = 38, smell = 16, leash = 110, attackRange = 12, windup = 0.5, cooldown = 1.9,
+	lungeSpeed = 60, lungeTime = 0.28, lungeStun = 0.8,
+	essenceDrop = 0.06,
+	exp = 640,
+}
+Monsters.list.MermalPriest = { -- 4등급(원작 이름·등급만). 아틀란테 사원 앞을 지키는 주술사(설계)
+	name = "머멀 제사장", kind = "archer", look = "frog", gear = "staff", grade = 4, rank = "normal", boss = true,
+	hp = 13000, atk = 72, def = 26, speed = 14, element = "water",
+	scale = 2.2, radius = 2.8, color = Color3.fromRGB(50, 110, 130),
+	aggro = 60, leash = 160, homeLeash = true, attackRange = 7, windup = 0.5, cooldown = 1.5,
+	keepAway = 14, shootRange = 40, shootCd = 1.8, projSpeed = 75, bolt = Color3.fromRGB(90, 200, 255),
+	summon = { id = "SeabedGuard", count = 2, cd = 22, max = 3 },
+	knockImmune = true,
+	essenceDrop = 0.33,
+	exp = 2400,
 }
 
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)

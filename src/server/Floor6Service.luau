@@ -18,6 +18,7 @@ local Gen5 = require(script.Parent.Floor5Generator)
 
 local Floor6Service = {}
 Floor6Service.land = nil :: any
+Floor6Service.hidden = nil :: any -- Floor6Hidden: 그랜드록 붉은 바위섬 → 지저섬 → 아틀란테
 local generation = 0
 local part = Gen5.part
 
@@ -49,6 +50,7 @@ local function prompt(parent: Instance, action: string, object: string, hold: nu
 	pr.Parent = parent
 	return pr
 end
+Floor6Service.prompt = prompt
 
 local function teleport(player: Player, cf: CFrame)
 	local ch = player.Character
@@ -59,6 +61,7 @@ local function teleport(player: Player, cf: CFrame)
 	ch:PivotTo(cf)
 	Remotes.RunEvent:FireClient(player, { t = "face", look = cf.LookVector })
 end
+Floor6Service.teleport = teleport
 
 ---------------------------------------------------------------- 형태: 바다·섬·부두·배
 local SAND = Color3.fromRGB(236, 230, 210) -- 백색에 가까운 모래(원작)
@@ -88,9 +91,16 @@ local function buildIsland(folder: Instance, id: string, rng: Random)
 	local f = Instance.new("Folder")
 	f.Name = id
 	f.Parent = folder
-	-- 모래 원판 + 안쪽 풀숲(파루네)
-	part(f, { Name = "Beach", Shape = Enum.PartType.Cylinder, Size = Vector3.new(6, isl.r * 2, isl.r * 2), CFrame = CFrame.new(c + Vector3.new(0, -1, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = SAND, Material = Enum.Material.Sand })
-	if id ~= "GATE" then
+	-- 모래 원판 + 안쪽 풀숲(파루네). 그랜드록은 바위섬·화산섬·암초(원작)
+	part(f, { Name = "Beach", Shape = Enum.PartType.Cylinder, Size = Vector3.new(6, isl.r * 2, isl.r * 2), CFrame = CFrame.new(c + Vector3.new(0, -1, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = if isl.rocky then Color3.fromRGB(70, 64, 62) else SAND, Material = if isl.rocky then Enum.Material.Slate else Enum.Material.Sand })
+	if isl.rocky then
+		for _ = 1, 14 do
+			local a = rng:NextNumber(0, math.pi * 2)
+			local d = rng:NextNumber(30, isl.r - 20)
+			local h = rng:NextNumber(14, 44)
+			part(f, { Name = "Crag", Size = Vector3.new(rng:NextNumber(10, 22), h, rng:NextNumber(10, 22)), CFrame = CFrame.new(c + Vector3.new(math.cos(a) * d, h / 2, math.sin(a) * d)) * CFrame.Angles(0, rng:NextNumber(0, 3), rng:NextNumber(-0.2, 0.2)), Color = Color3.fromRGB(56, 50, 48), Material = Enum.Material.Slate })
+		end
+	elseif id ~= "GATE" then
 		part(f, { Name = "Inland", Shape = Enum.PartType.Cylinder, Size = Vector3.new(6, isl.r * 1.4, isl.r * 1.4), CFrame = CFrame.new(c + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(110, 150, 80), Material = Enum.Material.Grass })
 	end
 	-- 나무(라이미아: 특수 나무 — 원작: 3단계 금속 경도, 가벼워 물에 잘 뜬다 / 파루네: 야자 형태)
@@ -433,7 +443,10 @@ function Floor6Service.generate(seed: number?)
 			parts += 1
 		end
 	end
-	print(string.format("[Floor6] 생성 완료 seed=%d, 섬 3, 부품 %d", s, parts))
+	print(string.format("[Floor6] 생성 완료 seed=%d, 부품 %d", s, parts))
+	if Floor6Service.hidden then
+		Floor6Service.hidden.build(land, s)
+	end
 	return land
 end
 
@@ -459,12 +472,15 @@ local function tick()
 	end
 	for _, player in Players:GetPlayers() do
 		local r = rootOf(player)
-		local where = r and Floor6.islandAt(r.Position)
+		local where = r and (Floor6.islandAt(r.Position) or Floor6.deepAt(r.Position))
 		if player:GetAttribute("Floor6Island") ~= where then
 			player:SetAttribute("Floor6Island", where)
 			if where and DungeonRun.inRun(player) then
 				player:SetAttribute("RunFloorName", Floor6.NAME .. " · " .. Floor6.name(where))
 			end
+		end
+		if where == "ATLANTE" or where == "RUINS" then
+			continue
 		end
 		if r and where and not sailing[player] and r.Position.Y < Floor6.ORIGIN.Y + Floor6.SEA_Y - 3 then
 			local best, bd = "RAIMIA", math.huge
@@ -490,6 +506,12 @@ function Floor6Service.start()
 			local ok, err = pcall(tick)
 			if not ok then
 				warn("[Floor6] 오류:", err)
+			end
+			if Floor6Service.hidden then
+				local ok2, err2 = pcall(Floor6Service.hidden.tick, os.clock())
+				if not ok2 then
+					warn("[Floor6Deep] 오류:", err2)
+				end
 			end
 		end
 	end)
