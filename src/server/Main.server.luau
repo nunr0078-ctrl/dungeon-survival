@@ -25,6 +25,8 @@ local Floor2Service = require(script.Parent.Floor2Service)
 local Floor3Service = require(script.Parent.Floor3Service)
 local Floor4Service = require(script.Parent.Floor4Service)
 local Floor4Hidden = require(script.Parent.Floor4Hidden)
+local Floor5Service = require(script.Parent.Floor5Service)
+local Floor5Mirror = require(script.Parent.Floor5Mirror)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -51,3 +53,6 @@ Floor3Service.start() -- 3층 순례자의 길: 2층 네 지역의 3층 포탈�
 Floor4Hidden.init(Floor4Service) -- 4층 히든 필드 3종(특수 단계)
 Floor4Service.start() -- 4층 천공의 탑: 3층 마녀의 숲 한가운데 포탈과 연결
 Floor3Service.onFourthFloor = Floor4Service.enter
+Floor5Mirror.init(Floor5Service) -- 5층 히든 필드 불의 거울(밀라로든의 거울)
+Floor5Service.start() -- 5층 대마경: 4층 10단계 5층 포탈과 연결
+Floor4Service.onFifthFloor = Floor5Service.enter

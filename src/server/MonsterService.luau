@@ -794,6 +794,37 @@ local function buildModel(def, cf: CFrame)
 			piece("Leg", Vector3.new(0.5, 1.6, 0.55), CFrame.new(0.4 * side, -1.7, 0), c, smoky)
 		end
 		piece("Trail", Vector3.new(1.4, 1.0, 1.4), CFrame.new(0, -2.3, 0.2), c, { Shape = Enum.PartType.Ball, Transparency = 0.6 })
+	elseif def.look == "squirrel" then
+		-- 밀라로든(원작): 등짝에 거울을 단 아이만 한 다람쥐. 큰 꼬리·둥근 눈(모습 세부는 설계)
+		piece("Body", Vector3.new(1.6, 1.6, 2.0), CFrame.new(0, -0.2, 0.1), c, ball)
+		piece("Head", Vector3.new(1.3, 1.2, 1.2), CFrame.new(0, 0.7, -1.0), c, ball)
+		piece("Belly", Vector3.new(1.0, 1.1, 0.4), CFrame.new(0, -0.2, -0.8), Color3.fromRGB(236, 214, 180), ball)
+		piece("EyeL", Vector3.new(0.3, 0.3, 0.1), CFrame.new(-0.32, 0.85, -1.6), Color3.fromRGB(20, 16, 14), ball)
+		piece("EyeR", Vector3.new(0.3, 0.3, 0.1), CFrame.new(0.32, 0.85, -1.6), Color3.fromRGB(20, 16, 14), ball)
+		piece("EarL", Vector3.new(0.3, 0.6, 0.2), CFrame.new(-0.45, 1.45, -0.9), dark)
+		piece("EarR", Vector3.new(0.3, 0.6, 0.2), CFrame.new(0.45, 1.45, -0.9), dark)
+		piece("Tail", Vector3.new(1.1, 2.4, 1.0), CFrame.new(0, 0.6, 1.5) * CFrame.Angles(-0.35, 0, 0), c, ball)
+		piece("LegL", Vector3.new(0.4, 0.6, 0.5), CFrame.new(-0.45, -1.1, -0.2), dark)
+		piece("LegR", Vector3.new(0.4, 0.6, 0.5), CFrame.new(0.45, -1.1, -0.2), dark)
+		piece("MirrorFrame", Vector3.new(1.5, 1.7, 0.2), CFrame.new(0, 0.4, 0.95) * CFrame.Angles(-0.25, 0, 0), Color3.fromRGB(150, 120, 60), { Material = Enum.Material.Metal })
+		piece("Mirror", Vector3.new(1.2, 1.4, 0.1), CFrame.new(0, 0.42, 1.07) * CFrame.Angles(-0.25, 0, 0), Color3.fromRGB(255, 150, 110), { Material = Enum.Material.Glass, Reflectance = 0.6 })
+	elseif def.look == "ifrit" then
+		-- 이프리트(원작: 온몸이 활활 타오르는 불로 덮인 짐승). 네 발 짐승 꼴, 등과 갈기는 불길(세부는 설계)
+		local ember = { Material = Enum.Material.Neon }
+		piece("Body", Vector3.new(2.6, 2.2, 5.0), CFrame.new(0, 0.4, 0), c)
+		piece("Mane", Vector3.new(2.8, 2.4, 1.8), CFrame.new(0, 1.0, -1.8), Color3.fromRGB(255, 120, 40), ember)
+		piece("Head", Vector3.new(1.6, 1.5, 1.9), CFrame.new(0, 1.1, -3.1), c)
+		piece("Jaw", Vector3.new(1.2, 0.5, 1.2), CFrame.new(0, 0.45, -3.7), dark)
+		piece("EyeL", Vector3.new(0.3, 0.2, 0.1), CFrame.new(-0.45, 1.35, -4.05), Color3.fromRGB(255, 240, 160), neonEye)
+		piece("EyeR", Vector3.new(0.3, 0.2, 0.1), CFrame.new(0.45, 1.35, -4.05), Color3.fromRGB(255, 240, 160), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Horn", Vector3.new(0.3, 1.2, 0.3), CFrame.new(0.55 * side, 2.1, -2.9) * CFrame.Angles(-0.4, 0, -0.3 * side), Color3.fromRGB(40, 30, 28))
+			piece("LegF", Vector3.new(0.8, 2.2, 0.8), CFrame.new(1.0 * side, -1.3, -1.6), dark)
+			piece("LegB", Vector3.new(0.8, 2.2, 0.8), CFrame.new(1.0 * side, -1.3, 1.6), dark)
+			piece("Claw", Vector3.new(0.9, 0.3, 1.1), CFrame.new(1.0 * side, -2.35, -1.8), Color3.fromRGB(255, 140, 60), ember)
+		end
+		piece("Spine", Vector3.new(0.6, 0.8, 4.0), CFrame.new(0, 1.7, 0.3), Color3.fromRGB(255, 100, 30), ember)
+		piece("Tail", Vector3.new(0.6, 0.6, 2.6), CFrame.new(0, 1.0, 3.4) * CFrame.Angles(0.5, 0, 0), Color3.fromRGB(255, 110, 40), ember)
 	elseif def.kind == "dummy" then
 		-- 훈련장 허수아비: 나무 기둥 + 짚 몸통 + 가로 막대 팔
 		local wood = Color3.fromRGB(110, 78, 48)
@@ -819,6 +850,27 @@ local function buildModel(def, cf: CFrame)
 		for n = 0, 3 do
 			piece("Blade", Vector3.new(0.12, 1.3, 1.0), CFrame.new(0, 1.55, -1.3 + n * 0.95) * CFrame.Angles(-0.4, 0, 0),
 				Color3.fromRGB(205, 215, 230), { Material = Enum.Material.Metal })
+		end
+	end
+
+	-- 몸에 붙은 불길(5층 불 계열, 설계): def.flame = 불 크기(배율). 불 효과는 몸통 하나에만(성능)
+	if def.flame then
+		local host = model:FindFirstChild("Body") or model:FindFirstChild("Trunk")
+		if host then
+			local fire = Instance.new("Fire")
+			fire.Size = 4 * s * def.flame
+			fire.Heat = 7
+			fire.Color = Color3.fromRGB(255, 110, 40)
+			fire.SecondaryColor = Color3.fromRGB(255, 200, 90)
+			fire.Parent = host
+			if def.flame >= 1.4 then
+				local l = Instance.new("PointLight")
+				l.Color = Color3.fromRGB(255, 130, 60)
+				l.Range = 18
+				l.Brightness = 1.4
+				l.Shadows = false
+				l.Parent = host
+			end
 		end
 	end
 
@@ -947,6 +999,9 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 	model:SetAttribute("Hp", def.hp)
 	if elite then
 		model:SetAttribute("Elite", true) -- 클라이언트가 화면 위 큰 체력바를 띄운다
+	end
+	if def.boss then
+		model:SetAttribute("Boss", true) -- 필드 보스(5층 이프리트·소울이터): 화면 위 큰 체력바
 	end
 	model.Parent = folder
 	root:SetNetworkOwner(nil)
@@ -1386,7 +1441,7 @@ end
 
 -- 몬스터 공격이 플레이어에게 줄 경직·넉백. 정예는 묵직하게(밀리고 움찔), knock·stagger 는 기본값
 local function hitOpts(rec, knock: number, stagger: number)
-	local o = { source = rec }
+	local o = { source = rec, element = rec.def.element } -- element: 5층 불·어둠 계열(설계) — 화염·어둠 내성이 깎는다
 	if rec.def.rank == "elite" then
 		knock, stagger = math.max(knock, 5), math.max(stagger, 0.35)
 	end
@@ -1478,7 +1533,7 @@ local function shootArrow(rec, target: Player)
 				local _, r = playerParts(p)
 				if r and (r.Position - pos).Magnitude <= 2.4 then
 					if MonsterService.damagePlayer then
-						MonsterService.damagePlayer(p, def.atk, pos, { source = rec, ranged = true })
+						MonsterService.damagePlayer(p, def.atk, pos, { source = rec, ranged = true, element = def.element })
 					end
 					if MonsterService.statusPlayer and (def.poison or def.slow) then
 						MonsterService.statusPlayer(p, { poison = def.poison, slow = def.slow })
@@ -1894,6 +1949,60 @@ local function tickMines(now: number)
 	end
 end
 
+-- 이프리트 불기둥(설계): 둘레 사냥감 발밑과 그 주변 몇 곳이 달아오른 뒤(예고) 불기둥이 솟는다
+local PILLAR_FX = Color3.fromRGB(255, 110, 40)
+local function startPillars(rec, now: number)
+	local def = rec.def
+	local pl = def.pillars
+	rec.attacking = true
+	rec.nextPillars = now + pl.cd
+	rec.nextAttack = now + pl.windup * 0.5 + def.cooldown
+	rec.hum:MoveTo(rec.root.Position)
+	flash(rec, PILLAR_FX)
+	local spots = {}
+	local c = rec.root.Position
+	for _, p in Players:GetPlayers() do
+		local _, r = playerParts(p)
+		if r and flatDist(r.Position, c) <= pl.range then
+			table.insert(spots, Vector3.new(r.Position.X, groundY(r.Position), r.Position.Z))
+		end
+	end
+	for _ = 1, pl.extra do
+		local a = math.random() * math.pi * 2
+		local at = c + Vector3.new(math.cos(a), 0, math.sin(a)) * (6 + math.random() * (pl.range * 0.6))
+		table.insert(spots, Vector3.new(at.X, groundY(at), at.Z))
+	end
+	for _, g in spots do
+		Remotes.CombatEvent:FireAllClients({ t = "zone", pos = g + Vector3.new(0, 0.3, 0), r = pl.radius, color = PILLAR_FX, hold = pl.windup, dur = 0.2 })
+	end
+	task.delay(pl.windup * 0.5, function()
+		if not rec.dead then
+			rec.attacking = false -- 불기둥이 솟는 동안에도 움직인다
+		end
+	end)
+	task.delay(pl.windup, function()
+		if rec.dead then
+			return
+		end
+		for _, g in spots do
+			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = g + Vector3.new(0, 3, 0), r = pl.radius, color = PILLAR_FX, dur = 0.6 })
+		end
+		for _, p in Players:GetPlayers() do
+			local _, r = playerParts(p)
+			if r and not inSafe(r.Position) then
+				for _, g in spots do
+					if flatDist(g, r.Position) <= pl.radius and math.abs(r.Position.Y - g.Y) < 12 then
+						if MonsterService.damagePlayer then
+							MonsterService.damagePlayer(p, def.atk * pl.mult, g, { source = rec, knock = 4, stagger = 0.3, element = "fire", magic = true })
+						end
+						break
+					end
+				end
+			end
+		end
+	end)
+end
+
 -- 드라이어드 「매혹」(원작): 잠깐 홀려 움직이지도 공격하지도 못하고 드라이어드 쪽으로 끌려간다
 local CHARM_FX = Color3.fromRGB(255, 150, 210)
 local function startCharm(rec, target: Player, now: number)
@@ -2056,6 +2165,10 @@ local function step(rec, now: number)
 	end
 	if def.charm and d <= def.charm.range and now >= (rec.nextCharm or 0) and now >= rec.nextAttack and hasLOS(eye(rec), tr.Position) then
 		startCharm(rec, target, now)
+		return
+	end
+	if def.pillars and d <= def.pillars.range and now >= (rec.nextPillars or 0) and now >= rec.nextAttack then
+		startPillars(rec, now)
 		return
 	end
 

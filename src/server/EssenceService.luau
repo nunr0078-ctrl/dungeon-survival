@@ -270,7 +270,8 @@ local function onKill(rec, damagers, top: Player?)
 	end
 	-- 정수: 바닥에 구슬(색은 랜덤)
 	local essenceId = Essences.byMonster[rec.id]
-	if essenceId and math.random() < dropChance(def, top) then
+	local lm = rec.lootMult -- 5층 불의 거울 [이면세계](원작): 마석 드롭률 대폭·정수 드롭률 소폭 증가
+	if essenceId and math.random() < math.min(1, dropChance(def, top) * (lm and lm.essence or 1)) then
 		local e = Essences.list[essenceId]
 		local color = e.colorBy and e.colorBy[rec.id] or math.random(1, #e.colors) -- colorBy: 몬스터마다 정해진 색(오크 히어로)
 		EssenceService.spawnOrb(essenceId, color, rec.root.Position)
@@ -280,7 +281,7 @@ local function onKill(rec, damagers, top: Player?)
 	local d = top and PlayerData.get(top)
 	if ms and top and d then
 		local passives = StatCalc.passives(d)
-		if math.random() < ms.chance + passives.manastoneDrop then
+		if math.random() < (ms.chance + passives.manastoneDrop) * (lm and lm.manastone or 1) then
 			local race = Races.list[d.race]
 			local gain = race and race.bonus.manastoneGain or 0
 			local amount = math.max(1, math.floor(ms.amount * (1 + gain) + 0.5))

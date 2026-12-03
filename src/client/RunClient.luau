@@ -204,7 +204,11 @@ function RunClient.start()
 			end
 			angle = scrambleAngle
 		end
-		compassText.Text = string.format("%s %d°", DIR_LABEL[math.floor((angle + 22.5) / 45) % 8 + 1], math.floor(angle + 0.5))
+		if player:GetAttribute("Floor5Field") == "MIRROR" then
+			compassText.Text = "--" -- 불의 거울 [이면세계](원작): 나침반이 듣지 않는다
+		else
+			compassText.Text = string.format("%s %d°", DIR_LABEL[math.floor((angle + 22.5) / 45) % 8 + 1], math.floor(angle + 0.5))
+		end
 		local t = Workspace:GetServerTimeNow()
 		local downedUntil = player:GetAttribute("DownedUntil")
 		if downedUntil then
@@ -262,6 +266,11 @@ function RunClient.start()
 		end
 		if e.t == "floor" then
 			showTitle(e.floor or 1, e.name or "")
+		elseif e.t == "read" and type(e.text) == "string" then -- 비석·일기장 읽기(5층 불의 거울 등)
+			local Dialogue = require(script.Parent.Dialogue)
+			if not Dialogue.isOpen() then
+				task.spawn(Dialogue.say, { name = e.name or "", title = e.title or "", color = Color3.fromRGB(200, 170, 130), text = e.text })
+			end
 		end -- 판 끝·일어남은 글로 설명하지 않는다(화면 변화로 충분)
 	end)
 end

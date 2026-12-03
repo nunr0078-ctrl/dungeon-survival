@@ -22,6 +22,7 @@ local DungeonRun = require(script.Parent.DungeonRunService)
 local Floor4Service = {}
 Floor4Service.towers = {} :: { [number]: any }
 Floor4Service.hidden = nil :: any -- Floor4Hidden: enter(tower, key) — 히든 필드
+Floor4Service.onFifthFloor = nil :: ((Player) -> boolean)? -- 5층 대마경(Floor5Service)
 local towers = Floor4Service.towers
 
 local function notify(player: Player, text: string, kind: string?)
@@ -465,7 +466,10 @@ local function rare5(tower)
 end
 
 local function goFifth(player: Player)
-	-- 5층 대마경은 아직 없다: 판을 끝내고(손실 없음) 광장으로
+	if Floor4Service.onFifthFloor and Floor4Service.onFifthFloor(player) then
+		return
+	end
+	-- 5층이 없을 때: 판을 끝내고(손실 없음) 광장으로
 	DungeonRun.finish(player, "leave")
 	local ch = player.Character
 	if ch then

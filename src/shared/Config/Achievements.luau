@@ -13,7 +13,7 @@ Achievements.list = {
 	partyDeath = { text = "처음으로 파티원이 사망", reward = { mental = 1 }, src = "원작" },
 	grade3 = { text = "첫 3등급 몬스터 처치", reward = { mental = 1 }, src = "원작", ready = true },
 	grade1 = { text = "첫 1등급 몬스터 처치", reward = { soul = 10 }, src = "원작", ready = true },
-	floor5 = { text = "5층 도달", reward = { soul = 20 }, src = "원작" },
+	floor5 = { text = "5층 도달", reward = { soul = 20 }, src = "원작", ready = true },
 	floor8 = { text = "8층 도달", reward = { soul = 50 }, src = "원작" },
 	firstLord = { text = "첫 계층군주 처치", reward = { soul = 50 }, src = "원작" },
 	myth1 = { text = "신화적인 발견 1/5", reward = { soul = 10 }, src = "원작" },
@@ -22,6 +22,7 @@ Achievements.list = {
 	primeLand = { text = "9층 원시 정령의 땅 진입", reward = { res_earth = 10 }, src = "원작" },
 	firstGuardian = { text = "처음 균열 수호자 처치", reward = { soul = 10 }, src = "추가", ready = true },
 	firstElite = { text = "첫 정예 몬스터 처치", reward = { mental = 1 }, src = "추가", ready = true },
+	fireOrb = { text = "불의 거울에서 불의 보주를 손에 쥠", reward = { res_fire = 10 }, src = "추가", ready = true }, -- 원작: 불의 거울 지하실의 불의 보주(보상은 설계)
 	floor10Clear = { text = "처음 10층 클리어", reward = { soul = 50 }, src = "추가" },
 	hardClear = { text = "하드 던전 첫 클리어", reward = { mental = 10 }, src = "추가" },
 }
@@ -29,7 +30,7 @@ Achievements.list = {
 Achievements.order = {
 	"hp2", "hp01", "revived", "stamina5", "firstPK", "pk10", "partyDeath", "grade3", "grade1",
 	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand",
-	"firstGuardian", "firstElite", "floor10Clear", "hardClear",
+	"firstGuardian", "firstElite", "fireOrb", "floor10Clear", "hardClear",
 }
 for id, a in Achievements.list do
 	a.id = id

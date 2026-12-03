@@ -1,6 +1,6 @@
 -- 몬스터 체력바 (12-02 시안 1 확정)
 --   머리 위 바: 깎인 만큼 하얀 지연 띠가 잠깐 남았다가 따라 줄어든다
---   정예: 화면 위 가운데에 판 없이 「◆ 정예 이름」 + 긴 눈금 막대(지연 띠 + 숫자)
+--   정예·필드 보스(Boss 속성, 12-03): 화면 위 가운데에 판 없이 「◆ 정예 이름」 + 긴 눈금 막대(지연 띠 + 숫자)
 -- 수치는 서버가 몬스터 모델 속성(Hp·MaxHp·Elite·DisplayName)으로 준다. 여기는 보여주기만.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -169,7 +169,8 @@ function MonsterBars.start()
 		if not m then
 			return
 		end
-		nameLabel.Text = '<font color="#D6B46C">◆ 정예</font> ' .. tostring(m:GetAttribute("DisplayName") or m.Name)
+		local tag = if m:GetAttribute("Boss") then '<font color="#E07A4E">◆ 필드 보스</font> ' else '<font color="#D6B46C">◆ 정예</font> '
+		nameLabel.Text = tag .. tostring(m:GetAttribute("DisplayName") or m.Name)
 		local frac = math.clamp((m:GetAttribute("Hp") or 0) / math.max(1, m:GetAttribute("MaxHp") or 1), 0, 1)
 		fill.Size = UDim2.fromScale(frac, 1)
 		lag.Size = UDim2.fromScale(frac, 1)
@@ -212,13 +213,14 @@ function MonsterBars.start()
 			dyingUntil = now + 0.8
 			return
 		end
-		if not (alive(current) and dist(current :: Model) <= KEEP_RANGE) then
+		if not (alive(current) and dist(current :: Model) <= KEEP_RANGE * (if current and current:GetAttribute("Boss") then 2 else 1)) then
 			local best, bestScore = nil, math.huge
 			for _, m in folder:GetChildren() do
-				if m:IsA("Model") and m:GetAttribute("Elite") and alive(m) then
+				if m:IsA("Model") and (m:GetAttribute("Elite") or m:GetAttribute("Boss")) and alive(m) then
 					local d = dist(m)
 					local damaged = (m:GetAttribute("Hp") or 0) < (m:GetAttribute("MaxHp") or 0)
-					if d <= SHOW_RANGE or (damaged and d <= KEEP_RANGE) then
+					local reach = if m:GetAttribute("Boss") then 2 else 1 -- 필드 보스는 더 멀리서부터 띄운다
+					if d <= SHOW_RANGE * reach or (damaged and d <= KEEP_RANGE * reach) then
 						local score = d - (if damaged then 20 else 0)
 						if score < bestScore then
 							best, bestScore = m, score

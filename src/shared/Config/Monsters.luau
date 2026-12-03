@@ -567,6 +567,194 @@ Monsters.list.Gardener = {
 	exp = 850,
 }
 
+---------------------------------------------------------------- 5층 대마경 (원작: 나무위키 설정/미궁·몬스터)
+-- 지옥불 협곡: 8등급 불의 망자 · 7등급 밀라로든(희귀종)·레드머드 · 6등급 스톤번 · 5등급 이프리트·헬 프레임
+-- 망령의 협곡: 8등급 타락한 피조물 · 6등급 커스스톤 · 5등급 혈원귀·다키리온·소울이터(희귀종, 영혼기병 소환)
+-- 이름·등급·필드·이프리트 [불타는 가죽]·밀라로든 거울·소울이터 영혼기병 = 원작. 모습·수치·패턴 = 설계(다른 층 몬스터 모습을 빌려 색·불길로 구분)
+-- element: 이 몬스터에게 맞는 피해의 속성(설계) — 지옥불은 화염, 망령은 어둠. [잿불낙인]·[지박령]이 그 내성을 깎는다
+Monsters.list.FireDead = {
+	name = "불의 망자", kind = "melee", look = "skeleton", gear = "sword", grade = 8, rank = "normal",
+	hp = 560, atk = 27, def = 10, speed = 15, element = "fire", flame = 0.8,
+	scale = 1.3, radius = 1.7, color = Color3.fromRGB(70, 52, 44),
+	aggro = 30, leash = 90, attackRange = 6.5, windup = 0.45, cooldown = 1.4,
+	exp = 80,
+}
+Monsters.list.RedMud = {
+	name = "레드머드", kind = "archer", look = "sandman", grade = 7, rank = "normal",
+	hp = 820, atk = 30, def = 12, speed = 14, element = "fire",
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(150, 60, 44),
+	aggro = 32, leash = 90, attackRange = 6.5, windup = 0.5, cooldown = 1.6,
+	keepAway = 12, shootRange = 30, shootCd = 2.4, projSpeed = 64, bolt = Color3.fromRGB(230, 90, 50),
+	slow = { mult = 0.7, dur = 1.5 }, -- 끓는 진흙(설계)
+	exp = 140,
+}
+Monsters.list.StoneBurn = {
+	name = "스톤번", kind = "golem", look = "golem", grade = 6, rank = "normal",
+	hp = 1600, atk = 38, def = 22, speed = 10, element = "fire", flame = 1.2,
+	scale = 2.1, radius = 3.0, color = Color3.fromRGB(70, 50, 44),
+	aggro = 28, leash = 90, attackRange = 8, windup = 0.6, cooldown = 1.8,
+	slam = { cd = 8, windup = 1.0, reach = 3, radius = 8, mult = 1.5, knock = 8, stagger = 0.5 },
+	exp = 320,
+}
+Monsters.list.HellFlame = {
+	name = "헬 프레임", kind = "archer", look = "shade", grade = 5, rank = "normal",
+	hp = 2300, atk = 44, def = 18, speed = 15, element = "fire", flame = 1.5,
+	scale = 1.6, radius = 2.0, color = Color3.fromRGB(120, 40, 20),
+	aggro = 36, leash = 110, attackRange = 6, windup = 0.5, cooldown = 1.5,
+	keepAway = 16, shootRange = 36, shootCd = 1.8, projSpeed = 80, bolt = Color3.fromRGB(255, 120, 40),
+	essenceDrop = 0.06,
+	exp = 650,
+}
+-- 밀라로든(원작 희귀종): 등짝에 거울을 단 아이만 한 다람쥐. 싸우지 않는다(설계). 잡으면 등의 거울이 떨어진다 → 마력을 넣으면 불의 거울
+Monsters.list.Milarodon = {
+	name = "밀라로든", kind = "critter", look = "squirrel", grade = 7, rank = "normal",
+	hp = 700, atk = 0, def = 10, speed = 16,
+	scale = 1.3, radius = 1.6, color = Color3.fromRGB(176, 110, 70),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 200,
+}
+-- 이프리트(원작: 온몸이 불로 덮인 짐승, [불타는 가죽]). 지옥불 협곡 가장 깊은 원반의 필드 보스(12-03 확정)
+Monsters.list.Ifrit = {
+	name = "이프리트", kind = "melee", look = "ifrit", grade = 5, rank = "normal", boss = true,
+	hp = 9000, atk = 62, def = 26, speed = 18, element = "fire", flame = 2,
+	scale = 2.4, radius = 3.4, color = Color3.fromRGB(110, 40, 24),
+	aggro = 60, leash = 150, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.4,
+	knockImmune = true,
+	aura = { radius = 4.5, mult = 0.22, element = "fire" }, -- [불타는 가죽](원작)
+	slam = { cd = 9, windup = 1.0, reach = 4, radius = 11, mult = 1.7, knock = 14, stagger = 0.7 }, -- 덮치기(설계)
+	pillars = { cd = 11, windup = 1.4, range = 46, extra = 4, radius = 6, mult = 1.4 }, -- 불기둥(설계)
+	essenceDrop = 0.33,
+	exp = 1400,
+}
+Monsters.list.CorruptCreature = {
+	name = "타락한 피조물", kind = "melee", look = "ghoul", grade = 8, rank = "normal",
+	hp = 600, atk = 28, def = 10, speed = 18, element = "dark",
+	scale = 1.4, radius = 2.0, color = Color3.fromRGB(64, 58, 72),
+	aggro = 28, leash = 90, attackRange = 6, windup = 0.4, cooldown = 1.3,
+	exp = 85,
+}
+Monsters.list.CurseStone = {
+	name = "커스스톤", kind = "golem", look = "golem", grade = 6, rank = "normal",
+	hp = 1550, atk = 36, def = 22, speed = 10, element = "dark",
+	scale = 2.0, radius = 3.0, color = Color3.fromRGB(70, 56, 92),
+	aggro = 26, leash = 90, attackRange = 8, windup = 0.6, cooldown = 1.8,
+	hitStatus = { slow = { mult = 0.6, dur = 2.5 } }, hitNote = "저주", -- 저주(설계)
+	slam = { cd = 9, windup = 1.0, reach = 3, radius = 8, mult = 1.4, knock = 6, stagger = 0.4 },
+	exp = 310,
+}
+Monsters.list.BloodWraith = {
+	name = "혈원귀", kind = "melee", look = "banshee", grade = 5, rank = "normal",
+	hp = 2100, atk = 42, def = 14, speed = 17, physRes = 0.45, element = "dark",
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(150, 40, 46),
+	aggro = 34, leash = 110, attackRange = 8, windup = 0.5, cooldown = 1.5,
+	hitStatus = { bleed = { dps = 9, dur = 4 } }, hitNote = "출혈", -- 피를 빠는 원귀(설계)
+	essenceDrop = 0.06,
+	exp = 620,
+}
+Monsters.list.Darkirion = {
+	name = "다키리온", kind = "melee", look = "steelguard", grade = 5, rank = "normal",
+	hp = 2600, atk = 46, def = 26, speed = 15, element = "dark",
+	scale = 1.8, radius = 2.4, color = Color3.fromRGB(34, 30, 44),
+	aggro = 32, leash = 110, attackRange = 8.5, windup = 0.55, cooldown = 1.5,
+	knockImmune = true,
+	slam = { cd = 8, windup = 0.9, reach = 3.5, radius = 8, mult = 1.6, knock = 10, stagger = 0.5 },
+	essenceDrop = 0.06,
+	exp = 680,
+}
+-- 영혼기병(원작: 소울이터가 소환). 머리 없는 기사 모습은 설계
+Monsters.list.SoulRider = {
+	name = "영혼기병", kind = "werewolf", look = "dullahan", grade = 6, rank = "normal",
+	hp = 1100, atk = 34, def = 14, speed = 18, physRes = 0.4, element = "dark",
+	scale = 1.6, radius = 2.2, color = Color3.fromRGB(70, 80, 110),
+	aggro = 40, leash = 120, attackRange = 7.5, windup = 0.5, cooldown = 1.5,
+	lungeRange = 22, lungeCd = 7, lungeSpeed = 60, lungeTime = 0.3,
+	noLoot = true,
+	exp = 0,
+}
+-- 소울이터(원작 희귀종): 6층으로 가려면 꼭 잡아야 한다. 영혼기병을 소환한다. 미궁이 열렸을 때 한 마리만
+Monsters.list.SoulEater = {
+	name = "소울이터", kind = "melee", look = "deathfiend", grade = 5, rank = "normal", boss = true,
+	hp = 8200, atk = 58, def = 26, speed = 13, element = "dark",
+	scale = 2.4, radius = 3.2, color = Color3.fromRGB(46, 40, 58),
+	aggro = 60, leash = 150, homeLeash = true, attackRange = 10, windup = 0.6, cooldown = 1.6,
+	knockImmune = true,
+	summon = { id = "SoulRider", count = 2, cd = 20, max = 4 }, -- 영혼기병(원작)
+	slam = { cd = 9, windup = 1.0, reach = 3.5, radius = 10, mult = 1.6, knock = 12, stagger = 0.6 },
+	essenceDrop = 0.33,
+	exp = 1300,
+}
+
+---------------------------------------------------------------- 5층 히든 필드 불의 거울 (원작: 이면세계, 몬스터 이름·등급)
+-- 파멸불꽃 요정 · 8등급 그렘린·혼돈충 · 7등급 플레임 울프·헤드헌터 · 6등급 샐러맨더 · 5등급 레드우드 · 베르타스(희귀종)
+-- 모습·수치는 설계(원작 정보 없음)
+Monsters.list.DoomSprite = {
+	name = "파멸불꽃 요정", kind = "archer", look = "dryad", grade = 7, rank = "normal",
+	hp = 760, atk = 30, def = 8, speed = 17, element = "fire", flame = 0.6,
+	scale = 0.9, radius = 1.4, color = Color3.fromRGB(230, 120, 70),
+	aggro = 34, leash = 90, attackRange = 5, windup = 0.5, cooldown = 1.6,
+	keepAway = 16, shootRange = 32, shootCd = 2.0, projSpeed = 80, bolt = Color3.fromRGB(255, 90, 40),
+	exp = 150,
+}
+Monsters.list.Gremlin = {
+	name = "그렘린", kind = "melee", look = "kobold", grade = 8, rank = "normal",
+	hp = 520, atk = 26, def = 8, speed = 19, element = "fire",
+	scale = 1.0, radius = 1.4, color = Color3.fromRGB(120, 60, 40),
+	aggro = 30, leash = 90, attackRange = 5, windup = 0.35, cooldown = 1.1,
+	exp = 75,
+}
+Monsters.list.ChaosBug = {
+	name = "혼돈충", kind = "melee", look = "worm", grade = 8, rank = "normal",
+	hp = 580, atk = 27, def = 12, speed = 15, element = "fire",
+	scale = 1.1, radius = 1.8, color = Color3.fromRGB(110, 50, 70),
+	aggro = 26, leash = 80, attackRange = 6, windup = 0.45, cooldown = 1.4,
+	hitStatus = { poison = { dps = 6, dur = 4 } }, hitNote = "독",
+	exp = 80,
+}
+Monsters.list.FlameWolf = {
+	name = "플레임 울프", kind = "wolf", grade = 7, rank = "normal",
+	hp = 760, atk = 31, def = 10, speed = 23, element = "fire", flame = 0.8,
+	scale = 1.4, radius = 2.0, color = Color3.fromRGB(150, 60, 30),
+	aggro = 34, smell = 16, leash = 100, attackRange = 12, windup = 0.5, cooldown = 2.0,
+	lungeSpeed = 56, lungeTime = 0.26,
+	exp = 140,
+}
+Monsters.list.HeadHunter = {
+	name = "헤드헌터", kind = "melee", look = "skeleton", gear = "sword", grade = 7, rank = "normal",
+	hp = 840, atk = 33, def = 14, speed = 16, element = "fire", flame = 0.9,
+	scale = 1.5, radius = 1.9, color = Color3.fromRGB(56, 40, 36),
+	aggro = 32, leash = 100, attackRange = 7, windup = 0.45, cooldown = 1.3,
+	exp = 150,
+}
+Monsters.list.Salamander = {
+	name = "샐러맨더", kind = "melee", look = "lizard", grade = 6, rank = "normal",
+	hp = 1500, atk = 37, def = 18, speed = 16, element = "fire", flame = 1.1,
+	scale = 1.7, radius = 2.2, color = Color3.fromRGB(190, 70, 36),
+	aggro = 30, leash = 100, attackRange = 7.5, windup = 0.5, cooldown = 1.5,
+	slam = { cd = 9, windup = 0.9, reach = 3, radius = 7, mult = 1.4, knock = 8, stagger = 0.4 },
+	exp = 320,
+}
+Monsters.list.Redwood = {
+	name = "레드우드", kind = "melee", look = "gardener", grade = 5, rank = "normal",
+	hp = 3200, atk = 46, def = 24, speed = 12, element = "fire",
+	scale = 2.2, radius = 2.8, color = Color3.fromRGB(120, 50, 36),
+	aggro = 36, leash = 110, homeLeash = true, attackRange = 10, windup = 0.65, cooldown = 1.7,
+	knockImmune = true,
+	slam = { cd = 8, windup = 1.1, reach = 3, radius = 10, mult = 1.5, knock = 12, stagger = 0.5 }, -- 덩굴 채찍(설계)
+	essenceDrop = 0.06,
+	exp = 700,
+}
+Monsters.list.Bertas = {
+	name = "베르타스", kind = "melee", look = "ifrit", grade = 5, rank = "normal", boss = true,
+	hp = 11000, atk = 66, def = 28, speed = 17, element = "fire", flame = 1.6,
+	scale = 2.6, radius = 3.6, color = Color3.fromRGB(60, 30, 30),
+	aggro = 60, leash = 150, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.4,
+	knockImmune = true,
+	slam = { cd = 9, windup = 1.0, reach = 4, radius = 11, mult = 1.7, knock = 14, stagger = 0.7 },
+	pillars = { cd = 12, windup = 1.4, range = 46, extra = 5, radius = 6, mult = 1.4 },
+	essenceDrop = 0.4,
+	exp = 1800,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

@@ -20,6 +20,7 @@ local EssenceSkillsFactory = require(script.Parent.EssenceSkills)
 
 local CombatService = {}
 CombatService.statOverride = nil :: ((Player, any) -> ())? -- 필드 효과가 전투 수치를 바꿀 때(refreshStats 끝에서 부름)
+CombatService.statOverrides = {} :: { (Player, any) -> () } -- 여러 층의 필드 효과(5층 「잿불낙인」·「지박령」 등). 위 statOverride 와 함께 차례로 부름
 local states: { [Player]: any } = {}
 local api = {} -- 스킬 구현에 넘기는 도구 모음(아래에서 채움). 정수 패시브가 hitMonster 에서 쓰므로 먼저 선언
 local skillImpl: { [string]: (any) -> any }
@@ -140,8 +141,12 @@ local function refreshStats(player: Player, fillUp: boolean?)
 	if jp.R_QuickHands then -- 빠른 손: 공격 속도 랭크당 +3% (회피 쿨은 doDodge 에서)
 		s.attackSpeed *= 1 + 0.03 * jp.R_QuickHands
 	end
+	s.costMult = 1 -- 소모 값 배수(5층 「잿불낙인」 1.5)
 	if CombatService.statOverride then -- 필드 효과(4층 히든 필드 「균형의 수호자」·「역천」 등)
 		CombatService.statOverride(player, s)
+	end
+	for _, fn in CombatService.statOverrides do
+		fn(player, s)
 	end
 
 	local mode = modeCfg()
@@ -1186,10 +1191,11 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	end
 	local mode = modeCfg()
 	if mode.basicStamina > 0 then
-		if st.stamina < mode.basicStamina or now < st.exhaustedUntil then
+		local use = mode.basicStamina * (st.stats and st.stats.costMult or 1)
+		if st.stamina < use or now < st.exhaustedUntil then
 			return
 		end
-		st.stamina -= mode.basicStamina
+		st.stamina -= use
 		st.lastStaminaUse = now
 		CombatService.afterStaminaUse(player, st)
 	end
@@ -1253,10 +1259,11 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	end
 	local mode = modeCfg()
 	if mode.dodgeStamina > 0 then
-		if st.stamina < mode.dodgeStamina or now < st.exhaustedUntil then
+		local use = mode.dodgeStamina * (st.stats and st.stats.costMult or 1)
+		if st.stamina < use or now < st.exhaustedUntil then
 			return
 		end
-		st.stamina -= mode.dodgeStamina
+		st.stamina -= use
 		st.lastStaminaUse = now
 		CombatService.afterStaminaUse(player, st)
 	end
@@ -1320,7 +1327,7 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	elseif (st.cds[id] or 0) > now then
 		return
 	end
-	local cost = skill.cost
+	local cost = math.ceil(skill.cost * (st.stats.costMult or 1)) -- 「잿불낙인」: 모든 소모 값 1.5배(원작)
 	if st.freeCast or now < st.freeUntil then -- 마력 과부하·영혼 순환 각성: 비용 0
 		cost = 0
 	end

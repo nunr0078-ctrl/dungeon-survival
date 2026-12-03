@@ -13,6 +13,7 @@ local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
 local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
+local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -59,6 +60,7 @@ local function enterDungeon(z: string)
 	local lighting = if z == "F1" then DUNGEON_LIGHTING
 		elseif z == "F3" then Floor3.LIGHTING.DEFAULT
 		elseif z == "F4" then Floor4.LIGHTING.DEFAULT
+		elseif z == "F5" then Floor5.LIGHTING.DEFAULT
 		else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do
 		(saved :: any)[k] = (Lighting :: any)[k];
@@ -192,6 +194,8 @@ function DungeonClient.start()
 					nowZone = "F3"
 				elseif Floor4.contains(root.Position) then
 					nowZone = "F4"
+				elseif Floor5.contains(root.Position) or Floor5.inMirror(root.Position) then
+					nowZone = "F5"
 				else
 					local r = Floor2.regionAt(root.Position)
 					nowZone = if r then "F2" .. r else nil
@@ -368,6 +372,16 @@ function DungeonClient.start()
 			ember.Rate = 0
 			ember.LightEmission = 1
 			ember.Parent = p
+			local ash = Instance.new("ParticleEmitter") -- 5층 잿빛산맥: 내려앉는 재
+			ash.Name = "Ash"
+			ash.Color = ColorSequence.new(Color3.fromRGB(120, 116, 112), Color3.fromRGB(70, 68, 66))
+			ash.Size = NumberSequence.new(0.22)
+			ash.Lifetime = NumberRange.new(4, 6)
+			ash.Speed = NumberRange.new(2, 4)
+			ash.EmissionDirection = Enum.NormalId.Bottom
+			ash.SpreadAngle = Vector2.new(35, 35)
+			ash.Rate = 0
+			ash.Parent = p
 			towerFx = p
 		end
 		local p = towerFx :: Part
@@ -375,8 +389,30 @@ function DungeonClient.start()
 		local ember = p:FindFirstChild("Ember") :: ParticleEmitter
 		snow.Rate = if kind == "COLD" then 90 else 0
 		ember.Rate = if kind == "HEAT" then 40 else 0
+		local ash = p:FindFirstChild("Ash") :: ParticleEmitter
+		ash.Rate = if kind == "ASH" then 70 else 0
 	end
 	RunService.RenderStepped:Connect(function(dt)
+		if zone == "F5" then
+			-- 5층 대마경: 필드마다 조명(스타트 포인트는 정육점 같은 빨간 조명 — 원작), 지옥불·용암·불의 거울엔 불티, 서리엔 눈, 잿빛산맥엔 재
+			local f = player:GetAttribute("Floor5Field")
+			local L = Floor5.LIGHTING[f or "DEFAULT"] or Floor5.LIGHTING.DEFAULT
+			local k = math.min(1, dt * 1.2)
+			for _, key in LERP_KEYS do
+				(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
+			end
+			Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
+			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
+			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
+			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+			local kind = if f == "HELLFIRE" or f == "LAVA" or f == "MIRROR" then "HEAT" elseif f == "FROST" then "COLD" elseif f == "ASH" then "ASH" else nil
+			towerParticles(kind)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and towerFx then
+				towerFx.CFrame = CFrame.new(root.Position + Vector3.new(0, if kind == "HEAT" then -2 else 18, 0))
+			end
+			return
+		end
 		if zone ~= "F4" then
 			if towerFx then
 				towerParticles(nil)
