@@ -60,7 +60,8 @@ function Progression.essenceSlots(level: number): number
 	return 1
 end
 
-Progression.SKILL_BAR_SLOTS = 6
+Progression.SKILL_BAR_SLOTS = 9 -- 12-03: 6 → 9칸(1~6 + Z·X·C). 직업 액티브 9 + 정수 액티브까지 넣을 자리
+Progression.SKILL_BAR_KEYS = { "1", "2", "3", "4", "5", "6", "Z", "X", "C" } -- 칸에 적히는 키
 
 -- 레벨업 영혼력(12-02 확정): Lv 2~5 +10, Lv 6부터 +5 → 회귀 0 만렙(Lv 50) 265
 function Progression.levelSoul(level: number): number

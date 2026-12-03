@@ -191,7 +191,7 @@ function CombatClient.start()
 
 	-- 바(체력·영혼력·기력) + 스킬 바: 화면 아래 가운데 (UIKit 돌판 스타일)
 	local K = UIKit.C
-	local SLOT_SIZE, SLOT_GAP = 66, 10
+	local SLOT_SIZE, SLOT_GAP = 62, 8
 	local width = SLOTS * SLOT_SIZE + (SLOTS - 1) * SLOT_GAP
 	local bottom = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(width, 76 + 14 + SLOT_SIZE),
@@ -201,13 +201,13 @@ function CombatClient.start()
 	local soulBar = UIKit.bar({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 19), Color = K.SOUL, TextSize = 14, Parent = bottom })
 	local stBar = UIKit.bar({ Position = UDim2.fromOffset(0, 55), Size = UDim2.new(1, 0, 0, 19), Color = K.STAMINA, TextSize = 14, Parent = bottom })
 
-	-- 스킬 바 6칸: 번호(왼쪽 위) · 영혼력 소모(오른쪽 위) · 이름(아래), 쿨타임이면 칸 전체가 어두워지고 남은 시간이 가운데
+	-- 스킬 바 9칸(1~6 + Z·X·C): 번호(왼쪽 위) · 영혼력 소모(오른쪽 위) · 이름(아래), 쿨타임이면 칸 전체가 어두워지고 남은 시간이 가운데
 	local row = new("Frame", { Position = UDim2.fromOffset(0, 76 + 14), Size = UDim2.new(1, 0, 0, SLOT_SIZE), BackgroundTransparency = 1, Parent = bottom })
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, SLOT_GAP), Parent = row })
 	local slots = {}
 	for i = 1, SLOTS do
 		local frame = UIKit.panel({ small = true, Size = UDim2.fromOffset(SLOT_SIZE, SLOT_SIZE), LayoutOrder = i, Parent = row })
-		label({ Position = UDim2.fromOffset(7, 4), Size = UDim2.fromOffset(16, 16), Text = tostring(i), TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
+		label({ Position = UDim2.fromOffset(7, 4), Size = UDim2.fromOffset(16, 16), Text = Progression.SKILL_BAR_KEYS[i] or tostring(i), TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, Parent = frame })
 		local costLbl = label({ Position = UDim2.new(1, -36, 0, 4), Size = UDim2.fromOffset(30, 16), TextSize = 13, TextColor3 = K.GEM, TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
 		local nameLbl = label({ Position = UDim2.new(0, 3, 1, -28), Size = UDim2.new(1, -6, 0, 22), TextSize = 15, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
 		local cdOverlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, ZIndex = 4, Parent = frame })
@@ -377,6 +377,7 @@ function CombatClient.start()
 	local keyToSlot = {
 		[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3,
 		[Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6,
+		[Enum.KeyCode.Z] = 7, [Enum.KeyCode.X] = 8, [Enum.KeyCode.C] = 9,
 	}
 
 	UserInputService.InputBegan:Connect(function(input, processed)

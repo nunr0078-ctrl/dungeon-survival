@@ -327,7 +327,7 @@ function SkillWindow.open(camera, onClose)
 		for i = 1, Progression.SKILL_BAR_SLOTS do
 			local id = player:GetAttribute("Slot" .. i) or ""
 			local def = if id ~= "" then findDef(id) else nil
-			local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset(96 + (i - 1) * 86, 14), Size = UDim2.fromOffset(76, 76), Parent = bar })
+			local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset(96 + (i - 1) * 80, 14), Size = UDim2.fromOffset(72, 76), Parent = bar })
 			if assigning then
 				local ring = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = cell })
 				new("UIStroke", { Color = C.GOLD, Thickness = 1.5, Transparency = 0.2, Parent = ring })
@@ -335,7 +335,7 @@ function SkillWindow.open(camera, onClose)
 			elseif id ~= "" and id == selected then
 				Window.select(cell, true)
 			end
-			txt({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Text = tostring(i), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
+			txt({ Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Text = Progression.SKILL_BAR_KEYS[i] or tostring(i), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
 			txt({
 				Position = UDim2.fromOffset(4, 22), Size = UDim2.new(1, -8, 1, -26), Text = if def then def.name else "비어 있음", TextSize = if def then 15 else 13,
 				TextColor3 = if def then C.TEXT else C.DIM, TextWrapped = true, Parent = cell,
@@ -353,7 +353,7 @@ function SkillWindow.open(camera, onClose)
 			end)
 		end
 		if assigning then
-			txt({ Position = UDim2.fromOffset(96 + 6 * 86 + 8, 14), Size = UDim2.new(1, -(96 + 6 * 86 + 8), 0, 76), Text = "넣을 칸을\n누르세요", TextSize = 15, TextColor3 = C.GOLD, TextXAlignment = L, Parent = bar })
+			txt({ Position = UDim2.fromOffset(96 + Progression.SKILL_BAR_SLOTS * 80 + 6, 14), Size = UDim2.new(1, -(96 + Progression.SKILL_BAR_SLOTS * 80 + 6), 0, 76), Text = "넣을 칸을\n누르세요", TextSize = 15, TextColor3 = C.GOLD, TextXAlignment = L, Parent = bar })
 		end
 	end
 
@@ -379,7 +379,7 @@ function SkillWindow.open(camera, onClose)
 			end
 		end)
 	end
-	for _, attr in { "Skills", "LearnLeft", "NextLearnLevel", "SkillPoints", "Level", "Job", "Essences", "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6" } do
+	for _, attr in { "Skills", "LearnLeft", "NextLearnLevel", "SkillPoints", "Level", "Job", "Essences", "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6", "Slot7", "Slot8", "Slot9" } do
 		table.insert(win.conns, player:GetAttributeChangedSignal(attr):Connect(schedule))
 	end
 	win.show()
