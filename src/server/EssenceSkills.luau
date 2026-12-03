@@ -1831,20 +1831,98 @@ return function(api)
 			end
 		end)
 	end
-	S.E_Bayon_1 = function(ctx) -- 영웅의 일격: 앞쪽 6m 320%
-		cone(ctx, 6, 50, 3.2, Color3.fromRGB(190, 176, 140), nil)
+	S.E_Bayon_1 = function(ctx) -- [초월](켬, 원작): 다음 정수 액티브 하나 숨은 능력 개방(15초 안)
+		api.transcend(ctx.player, 15)
+		burst(ctx.root.Position, 4, Color3.fromRGB(220, 210, 255), 0.7)
+		api.notify(ctx.player, "초월")
 	end
-	S.E_Bayon_2 = function(ctx) -- 망령의 함성: 주변 12m 2초 공포
+	-- 오우거 (빨강 [휘두르기]·군청 [웅크리기] 원작, 나머지 설계)
+	local OGREC = Color3.fromRGB(150, 110, 80)
+	S.E_Ogre_1 = function(ctx) -- [휘두르기]: 근력에 비례해 크게, 근력 1200 이상이면 체력 90% 이상인 적에게 2배(원작)
+		local str = ctx.stats.totals and ctx.stats.totals.str or 0
+		local mult = 2.6 * (1 + str / 400)
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = ctx.aim, big = true, color = OGREC, range = 7 })
+		for _, rec in api.inCone(ctx.root.Position, ctx.aim, 7, 55) do
+			local m = mult
+			if str >= 1200 and rec.hp / rec.def.hp >= 0.9 then
+				m *= 2
+			end
+			api.hit(ctx, rec, m)
+		end
+	end
+	S.E_Ogre_2 = function(ctx) -- [웅크리기](원작 이름): 8초 받는 피해 −60%, 받은 피해만큼 20초 공격력(최대 +30%)
+		api.addDr(ctx.player, "Crouch", 0.6, 8)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(60, 70, 160), 0.6)
+		local _, hum = api.getChar(ctx.player)
+		if not hum then
+			return
+		end
+		task.spawn(function()
+			local lost, last = 0, hum.Health
+			for _ = 1, 32 do
+				task.wait(0.25)
+				if hum.Health < last then
+					lost += last - hum.Health
+				end
+				last = hum.Health
+			end
+			local bonus = math.min(0.3, lost / math.max(1, hum.MaxHealth))
+			if bonus > 0.01 then
+				api.buffAtk(ctx.player, bonus, 20)
+				api.notify(ctx.player, string.format("웅크리기 · 공격력 +%d%%", math.floor(bonus * 100)))
+			end
+		end)
+	end
+	S.E_Ogre_3 = function(ctx) -- 폭군의 포효: 주변 12m 2초 공포
 		local pos = ctx.root.Position
-		api.fx({ t = "disc", pos = pos, r = 12, color = Color3.fromRGB(150, 120, 220), dur = 0.6 })
+		api.fx({ t = "disc", pos = pos, r = 12, color = Color3.fromRGB(230, 140, 60), dur = 0.6 })
 		for _, rec in api.inRadius(pos, 12) do
 			api.applyFear(rec, 2, pos)
 		end
 	end
-	S.E_Bayon_3 = function(ctx) -- 정수 각성: 8초 공격 +20%, 이동 +15%
-		api.buffAtk(ctx.player, 0.2, 8)
-		api.speedBuff(ctx.player, 0.15, 8)
-		burst(ctx.root.Position, 3.5, Color3.fromRGB(230, 80, 70), 0.6)
+	S.E_Ogre_4 = function(ctx) -- 땅 구르기: 주변 9m 300% + 1초 기절
+		circle(ctx, ctx.root.Position, 9, 3.0, OGREC, function(rec)
+			api.applyStun(rec, 1)
+		end)
+	end
+	S.E_Ogre_5 = function(ctx) -- 바위 던지기: 320%
+		shoot(ctx, 3.2, Color3.fromRGB(120, 110, 100), {}, nil)
+	end
+	S.E_Ogre_6 = function(ctx) -- 폭군의 돌진: 18m 280%
+		charge(ctx, 18, 0.35, 2.8, 10, OGREC)
+	end
+	S.E_Ogre_7 = function(ctx) -- 짓밟기: 앞쪽 5m 380% + 2초 둔화
+		cone(ctx, 5, 60, 3.8, OGREC, function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	-- 볼-헤르찬 (초록 [철옹성] 원작, 나머지 설계)
+	local SHELLC = Color3.fromRGB(110, 140, 90)
+	S.E_VolHerchan_1 = function(ctx) -- [철옹성](원작): 10초 진화형 외피 효과 1.5배
+		api.fortress(ctx.player, 10)
+		burst(ctx.root.Position, 4, SHELLC, 0.7)
+	end
+	S.E_VolHerchan_2 = function(ctx) -- 껍질 구르기: 16m 260% + 넉백
+		charge(ctx, 16, 0.35, 2.6, 12, SHELLC)
+	end
+	S.E_VolHerchan_3 = function(ctx) -- 껍질 가시: 주변 8m 220% + 5초 받는 피해 −20%
+		circle(ctx, ctx.root.Position, 8, 2.2, SHELLC, nil)
+		api.addDr(ctx.player, "ShellSpike", 0.2, 5)
+	end
+	-- 니바로크 (그림자 도약은 「정수 목록」 탭, 나머지 설계)
+	local NIBC = Color3.fromRGB(70, 60, 90)
+	S.E_Nibarok_1 = function(ctx) -- 그림자 도약: 20m 300%
+		return leap(ctx, 20, 3.0, NIBC)
+	end
+	S.E_Nibarok_2 = function(ctx) -- 그림자 발톱: 앞쪽 6m 280% + 출혈
+		cone(ctx, 6, 55, 2.8, NIBC, function(rec)
+			api.applyBleed(rec, ctx.player, ctx.stats.atk * 0.2, 4)
+		end)
+	end
+	S.E_Nibarok_3 = function(ctx) -- 그늘 숨기: 6초 이동 +30%, 받는 피해 −20%
+		api.speedBuff(ctx.player, 0.3, 6)
+		api.addDr(ctx.player, "Shade", 0.2, 6)
+		burst(ctx.root.Position, 3, NIBC, 0.5)
 	end
 	S.E_GigaZeros_1 = function(ctx) -- 벼락 줄기: 네 곳 각 240% 번개
 		local spots = spotsAround(ctx, 26, 4, 6)
@@ -2059,8 +2137,11 @@ return function(api)
 		api.addDr(ctx.player, "HellKnight", 0.35, 6)
 		burst(ctx.root.Position, 3.5, HELLFIRE, 0.6)
 	end
-	S.E_Ramansis_1 = function(ctx) -- 그림자 덮치기: 20m 340%
-		return leap(ctx, 20, 3.4, Color3.fromRGB(110, 60, 140))
+	S.E_Ramansis_1 = function(ctx) -- 차원 틈: 앞으로 14m 틈을 지나가며 280%
+		charge(ctx, 14, 0.25, 2.8, 4, Color3.fromRGB(170, 90, 230))
+	end
+	S.E_Ramansis_4 = function(ctx) -- 그림자 덮치기: 20m 300%
+		return leap(ctx, 20, 3.0, Color3.fromRGB(110, 60, 140))
 	end
 	S.E_Ramansis_2 = function(ctx) -- 어둠 기둥: 네 곳 각 260%
 		local spots = spotsAround(ctx, 26, 4, 6)
@@ -2068,10 +2149,6 @@ return function(api)
 			return false
 		end
 		delayedSpots(ctx, spots, 5, 2.6, Color3.fromRGB(170, 90, 230), 1, "dark")
-	end
-	S.E_Ramansis_3 = function(ctx) -- 숨은 자의 눈: 8초 공격 +25%
-		api.buffAtk(ctx.player, 0.25, 8)
-		burst(ctx.root.Position, 3, Color3.fromRGB(170, 90, 230), 0.5)
 	end
 	S.E_Abyssfish_1 = function(ctx) -- 심연 물기: 앞쪽 3m 150%
 		cone(ctx, 3, 50, 1.5, Color3.fromRGB(40, 50, 90), nil)

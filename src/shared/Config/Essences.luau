@@ -225,9 +225,20 @@ Essences.actives = {
 	E_FrostKnight_1 = { name = "서리 베기", desc = "앞쪽 7m 300% 냉기 + 2초 둔화 40%", cd = 10, cost = 22, element = "frost" },
 	E_FrostKnight_2 = { name = "얼음 방패", desc = "5초 동안 받는 피해 −50%", cd = 24, cost = 18 },
 	-- 9층 별무덤 (바이욘 스탯·[본 브레스]·[꿈꾸는 연못] 이름은 원작, 나머지 설계)
-	E_Bayon_1 = { name = "영웅의 일격", desc = "앞쪽 6m 부채꼴 320%", cd = 10, cost = 22 },
-	E_Bayon_2 = { name = "망령의 함성", desc = "주변 12m 적 2초 공포", cd = 20, cost = 22 },
-	E_Bayon_3 = { name = "정수 각성", desc = "8초 동안 공격력 +20%, 이동 속도 +15%", cd = 26, cost = 24 },
+	E_Bayon_1 = { name = "초월", desc = "켜면 다음 정수 액티브 하나의 숨은 능력이 열린다 — 위력 1.5배(15초 안, 원작 이름)", cd = 25, cost = 30 },
+	E_Ogre_1 = { name = "휘두르기", desc = "앞쪽 7m 부채꼴 260% — 근력이 높을수록 크게, 근력 1200 이상이면 체력 90% 이상인 적에게 2배(원작)", cd = 9, cost = 24 },
+	E_Ogre_2 = { name = "웅크리기", desc = "8초 동안 받는 피해 −60%, 그동안 받은 피해만큼 20초 공격력 상승(최대 +30%, 원작 이름)", cd = 40, cost = 30 },
+	E_Ogre_3 = { name = "폭군의 포효", desc = "주변 12m 적 2초 공포", cd = 20, cost = 22 },
+	E_Ogre_4 = { name = "땅 구르기", desc = "주변 9m 300% + 1초 기절", cd = 14, cost = 26 },
+	E_Ogre_5 = { name = "바위 던지기", desc = "바위 320%", cd = 10, cost = 22 },
+	E_Ogre_6 = { name = "폭군의 돌진", desc = "앞으로 18m 돌진 280%", cd = 12, cost = 22 },
+	E_Ogre_7 = { name = "짓밟기", desc = "앞쪽 5m 380% + 2초 둔화", cd = 11, cost = 24 },
+	E_VolHerchan_1 = { name = "철옹성", desc = "10초 동안 진화형 외피 효과 1.5배(원작)", cd = 30, cost = 30 },
+	E_VolHerchan_2 = { name = "껍질 구르기", desc = "앞으로 16m 굴러 260% + 넉백", cd = 12, cost = 22 },
+	E_VolHerchan_3 = { name = "껍질 가시", desc = "주변 8m 220% + 5초 동안 받는 피해 −20%", cd = 18, cost = 24 },
+	E_Nibarok_1 = { name = "그림자 도약", desc = "20m 안 적 등 뒤로 뛰어들어 300%", cd = 10, cost = 22 },
+	E_Nibarok_2 = { name = "그림자 발톱", desc = "앞쪽 6m 부채꼴 280% + 출혈", cd = 8, cost = 18 },
+	E_Nibarok_3 = { name = "그늘 숨기", desc = "6초 동안 이동 속도 +30%, 받는 피해 −20%", cd = 24, cost = 20 },
 	E_GigaZeros_1 = { name = "벼락 줄기", desc = "가까운 적 둘레 네 곳에 1초 뒤 벼락, 각 240% 번개", cd = 12, cost = 28, element = "lightning" },
 	E_GigaZeros_2 = { name = "번개 돌진", desc = "앞으로 20m 번개처럼 돌진, 부딪힌 적 300%", cd = 12, cost = 24 },
 	E_GigaZeros_3 = { name = "방전", desc = "주변 10m 260% 번개 + 1초 기절", cd = 16, cost = 28, element = "lightning" },
@@ -263,9 +274,9 @@ Essences.actives = {
 	E_HellKnight_1 = { name = "지옥검 내려찍기", desc = "주변 9m 340% 화염 + 넉백", cd = 10, cost = 26, element = "fire" },
 	E_HellKnight_2 = { name = "불꽃 베기", desc = "앞쪽 8m 부채꼴 300% 화염", cd = 8, cost = 22, element = "fire" },
 	E_HellKnight_3 = { name = "기사의 맹세", desc = "6초 동안 받는 피해 −35%", cd = 26, cost = 22 },
-	E_Ramansis_1 = { name = "그림자 덮치기", desc = "20m 안 적에게 뛰어들어 340%", cd = 12, cost = 26 },
+	E_Ramansis_1 = { name = "차원 틈", desc = "앞으로 14m 틈을 열고 지나가며 280% — 그 끝에 선다", cd = 11, cost = 24 },
+	E_Ramansis_4 = { name = "그림자 덮치기", desc = "20m 안 적에게 뛰어들어 300%", cd = 12, cost = 24 },
 	E_Ramansis_2 = { name = "어둠 기둥", desc = "가까운 적 둘레 네 곳에 1초 뒤 어둠 기둥, 각 260%", cd = 13, cost = 28, element = "dark" },
-	E_Ramansis_3 = { name = "숨은 자의 눈", desc = "8초 동안 공격력 +25%", cd = 30, cost = 24 },
 	E_Abyssfish_1 = { name = "심연 물기", desc = "앞쪽 3m 150%", cd = 6, cost = 6 },
 	-- 9층 히든 필드 이터널 홀 ([토성체] 이름만 원작, 나머지 설계)
 	E_PrimalEarth_1 = { name = "대지 융기", desc = "주변 12m 360% 대지 + 넉백", cd = 11, cost = 30, element = "earth" },
@@ -984,14 +995,38 @@ Essences.list = {
 		colors = { { name = "파랑", color = C.blue, active = "E_FrostKnight_1" }, { name = "하양", color = C.white, active = "E_FrostKnight_2" } },
 	},
 	---------------------------------------------------------------- 9층 별무덤 (1등급 650 · 2등급 480 · 3등급 350 · 4등급 250 · 5등급 170, 설계)
-	Bayon = { -- 원작 정수 스탯(비요른 클랜원 흡수 기록): 영혼력 +100, 영혼 재생력 +30, 근력 +25, 고통내성 +30, 골강도 +30, 항마력 +20, 시야 +25. 패시브·액티브는 설계
+	Bayon = { -- 원작 수치·스킬: 영혼력 +100, 영혼 재생력 +30, 근력 +25, 고통내성 +30, 골강도 +30, 항마력 +20, 시야 +25 / [초월] — 색이 달라도 스킬은 같다(원작)
 		name = "바이욘", grade = 3, monster = "Bayon",
 		stats = { ["영혼력"] = 100, ["영혼 재생력"] = 30, ["근력"] = 25, ["고통내성"] = 30, ["골강도"] = 30, ["항마력"] = 20, ["시야"] = 25 },
-		passive = { name = "되살아난 영웅", desc = "체력 30% 이하일 때 공격력 +20%", fx = { lowHpAtk = { below = 0.3, atk = 0.2 } } },
+		passive = { name = "초월", desc = "꺼 둔 동안 다른 정수 패시브 성능 1.5배(원작)", fx = { transcend = true } },
 		colors = {
 			{ name = "회색", color = C.gray, active = "E_Bayon_1" },
-			{ name = "보라", color = C.purple, active = "E_Bayon_2" },
-			{ name = "빨강", color = C.red, active = "E_Bayon_3" },
+			{ name = "보라", color = C.purple, active = "E_Bayon_1" },
+			{ name = "빨강", color = C.red, active = "E_Bayon_1" },
+		},
+	},
+	Ogre = { -- 원작 수치·스킬(「정수 목록」 탭): 근력 +140, 항마력 +80, 물리 내성 +40, 모든 내성 +10, 자연 재생력 −40, 인지력 −20 / [무쇠가죽] / 7색 — 빨강 [휘두르기]·군청 [웅크리기]는 원작, 나머지 다섯 색 설계
+		name = "오우거", grade = 3, monster = "Ogre",
+		stats = { ["근력"] = 140, ["항마력"] = 80, ["물리 내성"] = 40, ["모든 내성"] = 10, ["자연 재생력"] = -40, ["인지력"] = -20 },
+		passive = { name = "무쇠가죽", desc = "물리 내성 수치 2배(원작)", fx = { ironHide = true } },
+		colors = {
+			{ name = "빨강", color = C.red, active = "E_Ogre_1" },
+			{ name = "군청", color = Color3.fromRGB(60, 70, 160), active = "E_Ogre_2" },
+			{ name = "주황", color = Color3.fromRGB(230, 140, 60), active = "E_Ogre_3" },
+			{ name = "갈색", color = C.brown, active = "E_Ogre_4" },
+			{ name = "회색", color = C.gray, active = "E_Ogre_5" },
+			{ name = "초록", color = C.green, active = "E_Ogre_6" },
+			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_Ogre_7" },
+		},
+	},
+	VolHerchan = { -- 원작 수치·스킬(「정수 목록」 탭): 물리 내성 +70, 자연 재생력 +40, 독 내성 +120, 근질량 +15, 지구력 +30, 시각 +20, 골강도 +80, 민첩성 −30, 유연성 −5 / [진화형 외피]·녹색 [철옹성]
+		name = "볼-헤르찬", grade = 3, monster = "VolHerchan",
+		stats = { ["물리 내성"] = 70, ["자연 재생력"] = 40, ["독 내성"] = 120, ["근질량"] = 15, ["지구력"] = 30, ["시각"] = 20, ["골강도"] = 80, ["민첩성"] = -30, ["유연성"] = -5 },
+		passive = { name = "진화형 외피", desc = "물리 내성 70 이상 근접 물리 −25%, 350 이상 투사체 −25%, 750 이상 모든 물리 −25% 더(원작 문턱, 감소량 설계)", fx = { evolvingHide = true } },
+		colors = {
+			{ name = "초록", color = C.green, active = "E_VolHerchan_1" },
+			{ name = "회색", color = C.gray, active = "E_VolHerchan_2" },
+			{ name = "갈색", color = C.brown, active = "E_VolHerchan_3" },
 		},
 	},
 	GigaZeros = { -- 원작 몬스터(2등급 천둥 거인), 정수 정보 없음 → 설계
@@ -1046,9 +1081,9 @@ Essences.list = {
 		passive = { name = "미끄러운 비늘", desc = "받는 투사체 피해 −8%", fx = { rangedTakenRed = 0.08 } },
 		colors = { { name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_Hopfish_1" }, { name = "파랑", color = C.blue, active = "E_Hopfish_2" } },
 	},
-	Nightmare = {
+	Nightmare = { -- 「정수 목록」 탭 설계값
 		name = "나이트메어", grade = 4, monster = "Nightmare",
-		stats = { ["민첩성"] = 60, ["정신력"] = 50, ["어둠 내성"] = 60, ["도약력"] = 40, ["육감"] = 40 },
+		stats = { ["정신력"] = 60, ["어둠 내성"] = 60, ["민첩성"] = 50, ["마나 감응도"] = 16 },
 		passive = { name = "악몽", desc = "공격 시 10% 확률로 1초 공포", fx = { fearOnHit = { chance = 0.1, dur = 1 } } },
 		colors = { { name = "검정", color = C.black, active = "E_Nightmare_1" }, { name = "보라", color = C.purple, active = "E_Nightmare_2" } },
 	},
@@ -1087,14 +1122,24 @@ Essences.list = {
 			{ name = "회색", color = C.gray, active = "E_HellKnight_3" },
 		},
 	},
-	Ramansis = { -- 원작 몬스터(9층 균열 히든 피스로만), 정수는 설계
-		name = "라망시스", grade = 2, monster = "Ramansis",
-		stats = { ["민첩성"] = 120, ["육감"] = 90, ["어둠 내성"] = 100, ["도약력"] = 70, ["인지력"] = 60, ["영혼력"] = 16 },
+	Ramansis = { -- 원작 몬스터(9층 균열 히든 피스로만), 정수는 「정수 목록」 탭 설계값(3등급 · 숨은 자 · 차원 틈)
+		name = "라망시스", grade = 3, monster = "Ramansis",
+		stats = { ["마나 감응도"] = 60, ["항마력"] = 40, ["정신력"] = 80 },
 		passive = { name = "숨은 자", desc = "뒤에서 공격하면 피해 +15%", fx = { backstab = 0.15 } },
 		colors = {
 			{ name = "보라", color = C.purple, active = "E_Ramansis_1" },
 			{ name = "검정", color = C.black, active = "E_Ramansis_2" },
-			{ name = "하양", color = C.white, active = "E_Ramansis_3" },
+			{ name = "하양", color = C.white, active = "E_Ramansis_4" },
+		},
+	},
+	Nibarok = { -- 「정수 목록」 탭: 균열 희귀 3등급(원작: 2등급급으로 귀한 정수) — 지옥성 검은 해자에 가끔(설계 배치)
+		name = "니바로크", grade = 3, monster = "Nibarok",
+		stats = { ["민첩성"] = 100, ["행운"] = 40, ["육감"] = 60, ["영혼력"] = 20 },
+		passive = { name = "희귀종", desc = "정수 드롭률 +15%", fx = { essenceDrop = 0.15 } },
+		colors = {
+			{ name = "검정", color = C.black, active = "E_Nibarok_1" },
+			{ name = "보라", color = C.purple, active = "E_Nibarok_2" },
+			{ name = "회색", color = C.gray, active = "E_Nibarok_3" },
 		},
 	},
 	Abyssfish = { -- 원작: 9등급 심연어(9층 균열에서 처음 발견, 다른 9등급보다 크게 좋을 것도 없는데 32억 스톤에 팔렸다) → 스탯·스킬 설계

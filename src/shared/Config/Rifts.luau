@@ -99,7 +99,7 @@ Rifts.list = {
 		chapters = {
 			{ name = "불타는 성문", w = 80, l = 90, deco = "cave", packs = { { HellHound = { 4, 5 }, HellGuard = { 2, 3 } } } },
 			{ name = "고문의 회랑", w = 50, l = 120, deco = "hellhall", hidden = "Ramansis", packs = { { HellGuard = { 2, 3 }, HellKnight = { 1, 1 } } } },
-			{ name = "검은 해자", w = 84, l = 96, deco = "moat", packs = { { HellKnight = { 2, 2 }, HellHound = { 2, 3 }, Abyssfish = { 3, 4 } } } },
+			{ name = "검은 해자", w = 84, l = 96, deco = "moat", rare = { id = "Nibarok", chance = 0.3 }, packs = { { HellKnight = { 2, 2 }, HellHound = { 2, 3 }, Abyssfish = { 3, 4 } } } },
 			{ name = "지옥성 왕좌", w = 130, l = 130, boss = "Taurburd", deco = "hellthrone" },
 		},
 	},

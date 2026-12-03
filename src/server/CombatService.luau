@@ -616,6 +616,24 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 				pr = math.max(pr, math.min(0.6, pr * 3))
 			end
 			dmg *= 1 - pr -- 물리 내성
+			local pzz = stats.passives
+			if pzz and pzz.evolvingHide then -- [진화형 외피](볼-헤르찬, 원작 문턱 70·350·750): 근접(도검)·투사체(관통)·모든 물리 — 감소량은 설계(원작 50%의 절반)
+				local raw = stats.physResRaw or 0
+				local red = 0
+				if raw >= 70 and not opts.ranged then
+					red += 0.25
+				end
+				if raw >= 350 and opts.ranged then
+					red += 0.25
+				end
+				if raw >= 750 then
+					red += 0.25
+				end
+				if now < (st.fortressUntil or 0) then -- [철옹성](원작): 진화형 외피 효과 1.5배
+					red *= 1.5
+				end
+				dmg *= 1 - math.min(0.75, red)
+			end
 		end
 		if opts.element then
 			dmg *= 1 - (stats.elemRes[opts.element] or 0)
@@ -1146,6 +1164,20 @@ function api.addDr(player: Player, key: string, amount: number, duration: number
 	end
 end
 
+-- [초월](바이욘): 다음 정수 액티브 하나 위력 1.5배 / [철옹성](볼-헤르찬): 진화형 외피 효과 1.5배
+function api.transcend(player: Player, duration: number)
+	local st = states[player]
+	if st then
+		st.transcendUntil = os.clock() + duration
+	end
+end
+function api.fortress(player: Player, duration: number)
+	local st = states[player]
+	if st then
+		st.fortressUntil = os.clock() + duration
+	end
+end
+
 -- 자원 소모량 배수(벨라리오스 [용의 보주]) · 비용 0 시간
 function api.costCurse(player: Player, mult: number, duration: number)
 	local st = states[player]
@@ -1437,6 +1469,10 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		rank = rank, skill = skill, stats = st.stats,
 		rankMult = 1 + Combat.RANK_DAMAGE_PER_RANK * (rank - 1),
 	}
+	if string.sub(id, 1, 2) == "E_" and id ~= "E_Bayon_1" and now < (st.transcendUntil or 0) then -- [초월](켬, 바이욘 원작): 다음 액티브 하나의 숨은 능력 개방 → 위력 1.5배(설계)
+		ctx.rankMult *= 1.5
+		ctx.transcended = true
+	end
 	castingPlayer = player
 	local ok, result = pcall(impl, ctx)
 	castingPlayer = nil
@@ -1447,6 +1483,10 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	QuestService.progress(player, "skill") -- 초보자 퀘스트 「스킬 써 보기」: 대상이 없어도 눌러 봤으면 인정
 	if result == false then
 		return -- 발동 조건이 안 맞음(대상 없음 등): 비용·쿨타임을 쓰지 않는다
+	end
+	if ctx.transcended then
+		st.transcendUntil = 0
+		toPlayer(player, { t = "note", text = "초월 · 숨은 능력" })
 	end
 	if cost == 0 and skill.cost > 0 and st.freeCast then
 		st.freeCast = false

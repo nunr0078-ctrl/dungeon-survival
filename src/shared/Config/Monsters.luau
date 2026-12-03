@@ -1459,15 +1459,24 @@ Monsters.list.Abyssfish = { -- 원작: 9등급 심연어(9층 균열에서 처�
 	essenceDrop = 0.1,
 	exp = 30,
 }
-Monsters.list.Ramansis = { -- 원작: 라망시스(9층 균열 히든 피스로만 마주친다) → 등급(2)·모습·패턴 설계
-	name = "라망시스", kind = "werewolf", look = "chimera", grade = 2, rank = "normal", boss = true,
-	hp = 32300, atk = 470, def = 45, speed = 19, element = "dark",
+Monsters.list.Ramansis = { -- 원작: 라망시스(9층 균열 히든 피스로만 마주친다) → 등급(3, 「정수 목록」 탭)·모습·패턴 설계
+	name = "라망시스", kind = "werewolf", look = "chimera", grade = 3, rank = "normal", boss = true,
+	hp = 22700, atk = 284, def = 37, speed = 19, element = "dark",
 	scale = 2.2, radius = 3.0, color = Color3.fromRGB(90, 40, 110),
 	aggro = 60, leash = 160, attackRange = 10, windup = 0.45, cooldown = 1.4,
 	lungeRange = 34, lungeCd = 7, lungeSpeed = 80, lungeTime = 0.35,
 	pillars = { cd = 11, windup = 1.2, range = 50, extra = 3, radius = 7, mult = 1.1, color = Color3.fromRGB(170, 90, 230), element = "dark" },
 	essenceDrop = 0.5,
-	exp = 14000,
+	exp = 9000,
+}
+Monsters.list.Nibarok = { -- 「정수 목록」 탭: 균열 희귀 3등급(원작: 2등급급으로 귀한 정수) → 지옥성 검은 해자에 가끔(설계), 모습·패턴 설계
+	name = "니바로크", kind = "werewolf", look = "tiger", grade = 3, rank = "normal",
+	hp = 7100, atk = 215, def = 36, speed = 22, element = "dark",
+	scale = 1.6, radius = 2.2, color = Color3.fromRGB(50, 44, 66),
+	aggro = 50, leash = 150, attackRange = 8, windup = 0.4, cooldown = 1.3,
+	lungeRange = 30, lungeCd = 6, lungeSpeed = 85, lungeTime = 0.3,
+	essenceDrop = 0.3,
+	exp = 4000,
 }
 Monsters.list.Taurburd = { -- 원작: 1등급 타우르부르드(9층 균열 지옥성 안에서만 나오는 수호자) → 지옥의 황소(모습·패턴 설계)
 	name = "타우르부르드", kind = "melee", look = "minotaur", grade = 1, rank = "guardian", boss = true, raid = true,
@@ -1487,6 +1496,23 @@ Monsters.list.Bayon = { -- 원작: 3등급 바이욘(옛바위 초원). 3등급 
 	aggro = 46, leash = 150, attackRange = 8, windup = 0.45, cooldown = 1.4,
 	lungeRange = 22, lungeCd = 8, lungeSpeed = 64, lungeTime = 0.3,
 	pillars = { cd = 14, windup = 1.3, range = 40, extra = 1, radius = 6, mult = 1.0, color = Color3.fromRGB(150, 120, 220), element = "dark" }, -- 정수 이능(설계)
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.Ogre = { -- 원작: 3등급 오우거(단독으로 다니는 보스급, 「숲의 폭군」, 육탄 능력은 지상 최고) → 옛바위 초원에 혼자(설계 배치)
+	name = "오우거", kind = "melee", look = "troll", grade = 3, rank = "normal",
+	hp = 8200, atk = 240, def = 40, speed = 16, physRes = 0.35, knockImmune = true,
+	scale = 2.3, radius = 3.0, color = Color3.fromRGB(150, 110, 80),
+	aggro = 44, leash = 150, attackRange = 11, windup = 0.65, cooldown = 1.7,
+	slam = { cd = 9, windup = 1.0, reach = 5, radius = 11, mult = 1.1, knock = 14, stagger = 0.6 }, -- 휘두르기(설계 패턴)
+	essenceDrop = 0.05,
+	exp = 3000,
+}
+Monsters.list.VolHerchan = { -- 원작: 3등급 볼-헤르찬(군집 개체, 온몸이 껍질로 덮인 초대형, 최상위 방어력) → 맹독 용암지 무리(설계 배치)
+	name = "볼-헤르찬", kind = "melee", look = "turtle", grade = 3, rank = "normal",
+	hp = 7600, atk = 200, def = 50, speed = 11, physRes = 0.5, knockImmune = true, element = "poison",
+	scale = 2.2, radius = 3.2, color = Color3.fromRGB(110, 140, 90),
+	aggro = 36, leash = 120, attackRange = 10, windup = 0.7, cooldown = 1.9,
 	essenceDrop = 0.05,
 	exp = 2800,
 }

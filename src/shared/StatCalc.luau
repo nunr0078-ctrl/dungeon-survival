@@ -91,6 +91,7 @@ function StatCalc.passives(d)
 		trapDamage = 0, manastoneDrop = 0, bleedOnHit = nil, packHunt = nil, lowHpAtk = nil, bowPoison = nil, poisonOnHit = nil,
 		backstab = 0, fearOnHit = nil, dmgTakenRed = 0, frontGuard = 0, rangedTakenRed = 0, knockImmune = false, regenMult = 0,
 		slowOnHit = nil, stunOnHit = nil, grudge = 0, heroPath = nil, moving = nil, bluntDodge = false, cycleRing = nil, list = {},
+		essenceDrop = 0, ironHide = false, evolvingHide = false, transcend = false,
 	}
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
@@ -118,7 +119,36 @@ function StatCalc.passives(d)
 			p.moving = fx.moving or p.moving -- 추적자의 발걸음(카니바로)
 			p.bluntDodge = p.bluntDodge or fx.bluntDodge == true -- 썩은 점액(프로그맨): 무기 종류가 생기면 쓴다
 			p.cycleRing = fx.cycleRing or p.cycleRing -- 순환의 고리(벨라리오스): EssenceService 처치 처리에서 쓴다
+			p.essenceDrop += fx.essenceDrop or 0 -- 희귀종(니바로크): 정수 드롭률 +
+			p.ironHide = p.ironHide or fx.ironHide == true -- 무쇠가죽(오우거, 원작): 물리 내성 2배
+			p.evolvingHide = p.evolvingHide or fx.evolvingHide == true -- 진화형 외피(볼-헤르찬, 원작)
+			p.transcend = p.transcend or fx.transcend == true -- 초월(바이욘, 원작): 모든 패시브 성능 1.5배
 		end
+	end
+	if p.transcend then -- [초월](꺼둠, 원작): 다른 패시브 수치를 1.5배로
+		local K = 1.5
+		for _, key in { "dmgTakenRed", "rangedTakenRed", "backstab", "frontGuard", "regenMult", "manastoneDrop", "grudge", "essenceDrop" } do
+			p[key] *= K
+		end
+		local function scaled(t, keys)
+			if not t then
+				return nil
+			end
+			local c = table.clone(t)
+			for _, k in keys do
+				if type(c[k]) == "number" then
+					c[k] *= K
+				end
+			end
+			return c
+		end
+		p.lowHpAtk = scaled(p.lowHpAtk, { "atk" })
+		p.packHunt = scaled(p.packHunt, { "atk" })
+		p.poisonOnHit = scaled(p.poisonOnHit, { "chance" })
+		p.bleedOnHit = scaled(p.bleedOnHit, { "chance" })
+		p.fearOnHit = scaled(p.fearOnHit, { "chance" })
+		p.stunOnHit = scaled(p.stunOnHit, { "chance" })
+		p.slowOnHit = scaled(p.slowOnHit, { "chance" })
 	end
 	return p
 end
@@ -167,16 +197,19 @@ function StatCalc.derive(d)
 	local soulMax = math.max(10, (50 + v("soul")) * job.soul * (1 + (b.soulPower or 0)))
 	local maxHp = math.max(20, (40 + mains.body * 0.8) * job.hp * (1 + (b.maxHp or 0))) -- 육체 평균 190 → 전사 약 240
 	local magicRes = v("magicRes")
+	local passives = StatCalc.passives(d)
+	local physResRaw = v("physRes") * (if passives.ironHide then 2 else 1) -- 무쇠가죽(원작): 물리 내성 수치 2배
 
 	return {
 		totals = totals, sources = sources, mains = mains,
 		power = StatCalc.power(mains, 0),
-		passives = StatCalc.passives(d),
+		passives = passives,
 
 		maxHp = maxHp,
 		atk = atk,
 		def = math.max(0, (v("bone") * 0.6 + v("weight") * 0.15) * job.def * (1 + (b.defense or 0))), -- 평균 약 9
-		physRes = reduction(v("physRes"), 150, 0.75), -- 받는 물리 피해 감소율
+		physRes = reduction(physResRaw, 150, 0.75), -- 받는 물리 피해 감소율
+		physResRaw = physResRaw, -- 진화형 외피 문턱용
 		magicResPct = reduction(magicRes, 150, 0.75), -- 받는 마법 피해 감소율
 		statusRes = reduction(magicRes, 200, 0.8), -- 상태 이상 지속 감소율
 		ccImmune = magicRes >= 400, -- 문턱: 항마력 400 이상 제압 면역

@@ -430,6 +430,13 @@ local function spawnRoom(inst, room)
 			openGate(inst, room)
 		end
 	end
+	-- 희귀종(니바로크): 가끔 한 마리 섞인다(설계)
+	if ch.rare and rng:NextNumber() < ch.rare.chance then
+		local r = tagRift(inst, MonsterService.spawn(ch.rare.id, room.c + Vector3.new(rng:NextNumber(-room.w / 3, room.w / 3), 2, room.l / 4), false))
+		if r then
+			noteTo(playersIn(inst, room), r.def.name)
+		end
+	end
 end
 
 ---------------------------------------------------------------- 수호자 패턴 (원작 패턴 이름, 수치·타이밍은 설계)

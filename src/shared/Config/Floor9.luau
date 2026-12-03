@@ -13,6 +13,8 @@
 --   · 용골산(남): 특수 보스 1등급 본 드래곤(불사종, [본 브레스], 3페이즈 전까지 마법 100% 면역, 부위 파괴 시 생명력 10% 감소),
 --     좀비 로드(물량으로 미는 언데드 잡몹)
 --   · 4등급 나이트메어(이름만)
+--   · 오우거(3등급, 단독으로 다니는 보스급 「숲의 폭군」)·볼-헤르찬(3등급 군집, 껍질로 덮인 초대형, 최상위 방어력) — 정수는 원작 수치·스킬,
+--     9층 배치는 기획서 「정수 목록」 탭 제안(원작 서식지 미상) → 오우거는 옛바위 초원에 혼자, 볼-헤르찬은 맹독 용암지 무리(독 내성 +120 정수와 맞춤)
 --
 -- 설계
 --   · 배치·크기, 운석 주기·피해 수치(즉사 = 최대 체력의 10배, 바깥 = 고정 1500), 기가제르오스 동시 최대 수,
@@ -51,8 +53,8 @@ Floor9.RIFT_AT = Vector3.new(-120, 0, 40) -- 9층 균열(지옥성) 틈(설계 �
 
 -- 몬스터 무리(필드별) — 3등급이 9층의 보통 몬스터(12-03 확정)
 Floor9.PACKS = {
-	OLDROCK = { count = 6, comp = { { Bayon = { 1, 2 } }, { Bayon = { 1, 1 } } } },
-	VENOM = { count = 7, comp = { { Popensis = { 3, 4 } }, { Popensis = { 2, 3 }, LavaGiant = { 1, 1 } } } },
+	OLDROCK = { count = 7, comp = { { Bayon = { 1, 2 } }, { Ogre = { 1, 1 } }, { Bayon = { 1, 1 } } } }, -- 오우거: 혼자 다닌다(원작)
+	VENOM = { count = 8, comp = { { Popensis = { 3, 4 } }, { VolHerchan = { 2, 3 } }, { Popensis = { 2, 3 }, LavaGiant = { 1, 1 } } } }, -- 볼-헤르찬: 군집(원작)
 	DREAM = { count = 6, comp = { { Hopfish = { 3, 4 } }, { Nightmare = { 1, 2 }, Hopfish = { 1, 2 } } } },
 	BONE = { count = 7, comp = { { ZombieLord = { 3, 5 } }, { BoneDragonian = { 1, 1 }, ZombieLord = { 2, 3 } } } },
 }
@@ -95,7 +97,7 @@ Floor9.PRIME = {
 	TOSEONG = { every = 18, r = 7, warn = 4 }, -- [토성체]
 	REGEN = 0.01, SLOW = 0.85, -- [지양분]
 	BONANZA = 60, -- 노다지: 이만큼마다 정수 하나(초)
-	BONANZA_POOL = { "Bayon", "Popensis", "Hopfish", "Nightmare", "ZombieLord", "EarthSpirit", "WaterSpirit", "FireSpirit", "WindSpirit" },
+	BONANZA_POOL = { "Bayon", "Ogre", "VolHerchan", "Popensis", "Hopfish", "Nightmare", "ZombieLord", "EarthSpirit", "WaterSpirit", "FireSpirit", "WindSpirit" },
 }
 
 ---------------------------------------------------------------- 조명(내 화면)
