@@ -608,8 +608,63 @@ function HUD.start(camera)
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutMenu)
 	end
-	-- 데이터가 오면: 방금 뽑은 종족이면 연출, 그다음 길 안내
+	-- 시작 화면(12-04): 접속하면 먼저 「DUNGEON SURVIVAL」 제목과 START 버튼 → 누르면 종족 뽑기 연출(처음일 때)·길 안내
+	local function titleScreen()
+		local tg = new("ScreenGui", { Name = "TitleScreen", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 100, Parent = player:WaitForChild("PlayerGui") })
+		local bg = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 7, 10), BorderSizePixel = 0, Active = true, Parent = tg })
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(46, 30, 70), Color3.fromRGB(6, 5, 8)), Rotation = 90, Parent = bg,
+		})
+		local title = new("TextLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromScale(0.9, 0.16),
+			BackgroundTransparency = 1, FontFace = UITheme.Heavy, Text = "DUNGEON SURVIVAL", TextScaled = true,
+			TextColor3 = Color3.fromRGB(236, 206, 140), Parent = bg,
+		})
+		new("UITextSizeConstraint", { MaxTextSize = 110, Parent = title })
+		new("UIStroke", { Color = Color3.fromRGB(20, 12, 4), Thickness = 3, Parent = title })
+		local sub = new("TextLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.05),
+			BackgroundTransparency = 1, FontFace = UITheme.Bold, Text = "던전에서 살아남기", TextScaled = true,
+			TextColor3 = Color3.fromRGB(180, 170, 200), Parent = bg,
+		})
+		new("UITextSizeConstraint", { MaxTextSize = 30, Parent = sub })
+		local start = new("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.7), Size = UDim2.fromOffset(240, 64),
+			BackgroundColor3 = Color3.fromRGB(150, 110, 50), BorderSizePixel = 0, AutoButtonColor = true,
+			FontFace = UITheme.Heavy, Text = "START", TextSize = 34, TextColor3 = Color3.fromRGB(255, 244, 220), Parent = bg,
+		})
+		new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = start })
+		new("UIStroke", { Color = Color3.fromRGB(240, 210, 140), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = start })
+		-- 버튼이 천천히 숨 쉬듯
+		local pulse = TweenService:Create(start, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundColor3 = Color3.fromRGB(190, 140, 64) })
+		pulse:Play()
+		gui.Enabled = false
+		local pressed = false
+		start.Activated:Connect(function()
+			pressed = true
+		end)
+		repeat
+			task.wait()
+		until pressed
+		pulse:Cancel()
+		start.Active = false
+		local fade = TweenInfo.new(0.4)
+		TweenService:Create(bg, fade, { BackgroundTransparency = 1 }):Play()
+		for _, d in bg:GetDescendants() do
+			if d:IsA("TextLabel") or d:IsA("TextButton") then
+				TweenService:Create(d, fade, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+			elseif d:IsA("UIStroke") then
+				TweenService:Create(d, fade, { Transparency = 1 }):Play()
+			end
+		end
+		task.wait(0.42)
+		tg:Destroy()
+		gui.Enabled = true
+	end
+
+	-- 데이터가 오면: 시작 화면 → 방금 뽑은 종족이면 연출, 그다음 길 안내
 	local function onReady()
+		titleScreen()
 		if player:GetAttribute("RaceJustRolled") then
 			showRaceReveal(player:GetAttribute("Race"), afterReveal)
 		else

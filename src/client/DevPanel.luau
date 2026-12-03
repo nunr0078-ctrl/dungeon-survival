@@ -117,7 +117,7 @@ local function essenceTab(page: Frame)
 	end
 	table.sort(all, function(a, b)
 		if a.e.grade ~= b.e.grade then
-			return a.e.grade > b.e.grade
+			return a.e.grade < b.e.grade
 		end
 		return a.e.name < b.e.name
 	end)
@@ -178,9 +178,6 @@ local function essenceTab(page: Frame)
 			local hit = q == "" or string.find(string.lower(it.e.name), q, 1, true) or string.find(string.lower(it.id), q, 1, true) or tostring(it.e.grade) == q
 			if hit then
 				n += 1
-				if n > 120 then
-					break
-				end
 				local b = button(list, string.format("%s  ·  %d등급%s", it.e.name, it.e.grade, if it.e.guardian then " · 수호자" else ""), function()
 					selId, selColor = it.id, 1
 					showDetail()
