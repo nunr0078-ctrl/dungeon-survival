@@ -136,6 +136,14 @@ Essences.actives = {
 	E_GuanoSerpent_2 = { name = "해일 내려찍기", desc = "주변 9m 220% + 큰 넉백", cd = 15, cost = 22 },
 	E_Elfrot_1 = { name = "거신의 주먹", desc = "앞쪽 6m 지점 반경 6m 300% + 1.5초 기절", cd = 14, cost = 22 },
 	E_Elfrot_2 = { name = "해저 진군", desc = "10초 동안 이동 속도 +20% + 넉백 면역", cd = 26, cost = 20 },
+	-- 6층 히든 필드 아틀란테 (설계 — 해신석 「느리지만 강력한 원거리 한 방」·「움직이지 못하는 타워」는 원작 몬스터 특성에서)
+	E_SeaGodStone_1 = { name = "해신의 일격", desc = "0.8초 힘을 모아 앞으로 45m 물 포탄 380% + 큰 넉백", cd = 14, cost = 22, element = "water" },
+	E_SeaGodStone_2 = { name = "부동", desc = "6초 동안 받는 피해 −35%, 넉백 면역, 이동 속도 −50%", cd = 24, cost = 18 },
+	E_Rabitor_1 = { name = "급류 돌진", desc = "앞으로 14m 돌진, 지나간 적 모두 230% + 0.8초 기절", cd = 11, cost = 16 },
+	E_Rabitor_2 = { name = "피 냄새", desc = "10초 동안 이동 속도 +20%, 공격력 +12%", cd = 24, cost = 18 },
+	E_MermalPriest_1 = { name = "수호병 부르기", desc = "해저 수호병 하나를 불러낸다(20초)", cd = 32, cost = 26 },
+	E_MermalPriest_2 = { name = "삼지창 물살", desc = "앞으로 물살 세 갈래, 각 180% 물 피해", cd = 10, cost = 18, element = "water" },
+	E_MermalPriest_3 = { name = "심해의 축복", desc = "나와 주변 12m 아군 8초 동안 받는 피해 −20%", cd = 28, cost = 24 },
 }
 for id, a in Essences.actives do
 	a.id = id
@@ -583,6 +591,29 @@ Essences.list = {
 		stats = { ["근력"] = 70, ["골강도"] = 50, ["체중"] = 40, ["고통내성"] = 40, ["투쟁심"] = 30, ["물리 내성"] = 20 },
 		passive = { name = "심해의 분노", desc = "체력 50% 이하일 때 공격력 +20%", fx = { lowHpAtk = { below = 0.5, atk = 0.2 } } },
 		colors = { { name = "초록", color = C.green, active = "E_Elfrot_1" }, { name = "회색", color = C.gray, active = "E_Elfrot_2" } },
+	},
+	-- 6층 히든 필드 아틀란테 (12-03 확정: 원작에 정수 정보가 없어 원작 몬스터 특성을 살려 오리지널로 설계)
+	SeaGodStone = { -- 원작 몬스터: 높은 물리 내성, 느리지만 강력한 원거리 한 방, 이동 불가 타워형
+		name = "해신석", grade = 5, monster = "SeaGodStone",
+		stats = { ["물리 내성"] = 20, ["골강도"] = 40, ["체중"] = 35, ["물 감응도"] = 10, ["고통내성"] = 20, ["민첩성"] = -10 },
+		passive = { name = "반석", desc = "넉백 면역, 받는 투사체 피해 −12%", fx = { knockImmune = true, rangedTakenRed = 0.12 } },
+		colors = { { name = "파랑", color = C.blue, active = "E_SeaGodStone_1" }, { name = "회색", color = C.gray, active = "E_SeaGodStone_2" } },
+	},
+	Rabitor = { -- 원작: 이름·등급만. 물살을 가르며 덮치는 심해 사냥 짐승(설계)
+		name = "라비토르", grade = 5, monster = "Rabitor",
+		stats = { ["민첩성"] = 40, ["근력"] = 30, ["유연성"] = 25, ["절삭력"] = 25, ["폐활량"] = 25, ["후각"] = 25 },
+		passive = { name = "급류의 송곳니", desc = "공격이 8% 확률로 0.6초 기절", fx = { stunOnHit = { chance = 0.08, dur = 0.6 } } },
+		colors = { { name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_Rabitor_1" }, { name = "빨강", color = C.red, active = "E_Rabitor_2" } },
+	},
+	MermalPriest = { -- 원작: 4등급 이름만. 머멀(원작: 삼지창, 파란 비늘 피부에 빛나는 문신)의 제사장 — 수호병을 부리는 주술사(설계)
+		name = "머멀 제사장", grade = 4, monster = "MermalPriest",
+		stats = { ["정신력"] = 45, ["영혼력"] = 24, ["물 감응도"] = 30, ["통제력"] = 40, ["폐활량"] = 30 },
+		passive = { name = "빛나는 문신", desc = "받는 피해 −8%", fx = { dmgTakenRed = 0.08 } },
+		colors = {
+			{ name = "파랑", color = C.blue, active = "E_MermalPriest_1" },
+			{ name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_MermalPriest_2" },
+			{ name = "하양", color = C.white, active = "E_MermalPriest_3" },
+		},
 	},
 }
 

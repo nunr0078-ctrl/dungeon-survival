@@ -774,8 +774,8 @@ Monsters.list.BugSwarm = { -- 크룽비가 부르는 벌레 떼(설계: 약하�
 	noLoot = true,
 	exp = 0,
 }
-Monsters.list.Stirep = { -- 9등급(원작 이름·등급만, 파루네 섬). 모습·수치 설계
-	name = "스터렙", kind = "melee", look = "lizard", grade = 9, rank = "normal",
+Monsters.list.Stirep = { -- 9등급(원작: 대형견 크기의 가재 괴물, 파루네 섬). 수치 설계
+	name = "스터렙", kind = "melee", look = "crayfish", grade = 9, rank = "normal",
 	hp = 150, atk = 12, def = 3, speed = 16,
 	scale = 0.9, radius = 1.3, color = Color3.fromRGB(190, 160, 110),
 	aggro = 26, leash = 70, attackRange = 5, windup = 0.4, cooldown = 1.3,

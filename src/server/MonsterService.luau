@@ -233,6 +233,26 @@ local function buildModel(def, cf: CFrame)
 		piece("EyeL", Vector3.new(0.12, 0.12, 0.08), CFrame.new(-0.15, -0.2, -1.5), Color3.fromRGB(10, 10, 10))
 		piece("EyeR", Vector3.new(0.12, 0.12, 0.08), CFrame.new(0.15, -0.2, -1.5), Color3.fromRGB(10, 10, 10))
 		piece("Tail", Vector3.new(0.1, 0.1, 1.6), CFrame.new(0, -0.5, 1.6), c)
+	elseif def.look == "crayfish" then
+		-- 스터렙: 대형견 크기의 가재 괴물(원작). 납작한 껍질 몸통 + 마디 꼬리 + 큰 집게 둘(모습은 설계)
+		local shell = { Material = Enum.Material.SmoothPlastic }
+		piece("Body", Vector3.new(1.8, 1.0, 2.2), CFrame.new(0, -0.3, -0.2), c, shell)
+		piece("Head", Vector3.new(1.3, 0.8, 1.0), CFrame.new(0, -0.2, -1.7), c, shell)
+		piece("EyeL", Vector3.new(0.18, 0.18, 0.18), CFrame.new(-0.35, 0.3, -2.1), Color3.fromRGB(20, 20, 20), ball)
+		piece("EyeR", Vector3.new(0.18, 0.18, 0.18), CFrame.new(0.35, 0.3, -2.1), Color3.fromRGB(20, 20, 20), ball)
+		for k, z in { 1.2, 1.9, 2.5 } do
+			piece("Tail" .. k, Vector3.new(1.4 - k * 0.25, 0.7, 0.7), CFrame.new(0, -0.45, z), c, shell)
+		end
+		piece("TailFan", Vector3.new(1.4, 0.15, 0.7), CFrame.new(0, -0.6, 3.1), dark)
+		for _, side in { -1, 1 } do
+			piece("Antenna", Vector3.new(0.08, 0.08, 2.2), CFrame.new(0.3 * side, 0.1, -3.0) * CFrame.Angles(0.25, 0.25 * side, 0), dark)
+			piece("ArmA", Vector3.new(0.35, 0.35, 1.2), CFrame.new(1.0 * side, -0.3, -2.0) * CFrame.Angles(0, -0.4 * side, 0), c)
+			piece("Claw", Vector3.new(0.7, 0.45, 1.3), CFrame.new(1.35 * side, -0.25, -2.9), c, shell)
+			piece("ClawTip", Vector3.new(0.25, 0.3, 0.7), CFrame.new(1.15 * side, -0.25, -3.65), dark)
+			for _, z in { -0.8, 0, 0.8 } do
+				piece("Leg", Vector3.new(0.9, 0.15, 0.15), CFrame.new(1.15 * side, -0.75, z) * CFrame.Angles(0, 0, -0.5 * side), dark)
+			end
+		end
 	elseif def.look == "deathfiend" then
 		-- 데스핀드: 3m 넘는 인간형 언데드, 한 팔은 칼, 한 팔은 뼈와 근육으로 된 방패(원작)
 		piece("Body", Vector3.new(2.6, 2.8, 1.6), CFrame.new(0, 0.4, 0), c)

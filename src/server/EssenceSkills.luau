@@ -1114,5 +1114,83 @@ return function(api)
 		burst(ctx.root.Position, 3.5, Color3.fromRGB(80, 140, 100), 0.6)
 	end
 
+	---------------------------------------------------------------- 6층 히든 필드 아틀란테 (설계)
+	S.E_SeaGodStone_1 = function(ctx) -- 해신의 일격: 0.8초 모았다가 45m 물 포탄 380% + 큰 넉백
+		burst(ctx.root.Position, 2.5, Color3.fromRGB(120, 220, 255), 0.8)
+		api.speedBuff(ctx.player, -0.6, 0.8)
+		task.delay(0.8, function()
+			local _, hum, root = api.getChar(ctx.player)
+			if not root or not hum or hum.Health <= 0 then
+				return
+			end
+			local dir = api.flat(root.CFrame.LookVector)
+			api.launch(root.Position + Vector3.new(0, 1.5, 0), dir, {
+				speed = 70, range = 45, radius = 2.4, size = Vector3.new(2.6, 2.6, 2.6),
+				color = Color3.fromRGB(120, 220, 255),
+				onHit = function(rec)
+					api.hit(ctx, rec, 3.8, { element = "water" })
+					if not rec.dead then
+						api.knockback(rec, dir, 14, 0.35)
+					end
+				end,
+			})
+		end)
+	end
+
+	S.E_SeaGodStone_2 = function(ctx) -- 부동: 6초 받는 피해 −35%, 넉백 면역, 이동 속도 −50%
+		api.addDr(ctx.player, "SeaGodStone", 0.35, 6)
+		api.knockImmune(ctx.player, 6)
+		api.speedBuff(ctx.player, -0.5, 6)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(110, 140, 160), 0.6)
+	end
+
+	S.E_Rabitor_1 = function(ctx) -- 급류 돌진: 14m 돌진, 지나간 적 230% + 0.8초 기절
+		local dir = api.flat(ctx.root.CFrame.LookVector)
+		local hitSet = {}
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = dir, big = true, color = Color3.fromRGB(80, 210, 200), range = 14 })
+		api.dash(ctx, dir, 14, 0.3, function(pos)
+			for _, rec in api.inRadius(pos, 3.5) do
+				if not hitSet[rec] then
+					hitSet[rec] = true
+					api.hit(ctx, rec, 2.3)
+					if not rec.dead then
+						api.applyStun(rec, 0.8)
+					end
+				end
+			end
+		end)
+	end
+
+	S.E_Rabitor_2 = function(ctx) -- 피 냄새: 10초 이동 속도 +20%, 공격력 +12%
+		api.speedBuff(ctx.player, 0.2, 10)
+		api.buffAtk(ctx.player, 0.12, 10)
+		burst(ctx.root.Position, 3, Color3.fromRGB(200, 60, 60), 0.5)
+	end
+
+	S.E_MermalPriest_1 = function(ctx) -- 수호병 부르기: 해저 수호병 하나(20초)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 20, Color3.fromRGB(60, 100, 120))
+	end
+
+	S.E_MermalPriest_2 = function(ctx) -- 삼지창 물살: 세 갈래 각 180% 물
+		for _, deg in { -14, 0, 14 } do
+			local dir = (CFrame.Angles(0, math.rad(deg), 0) * ctx.aim).Unit
+			api.launch(ctx.root.Position + Vector3.new(0, 1.3, 0), dir, {
+				speed = 80, range = 32, radius = 1.6, size = Vector3.new(1.6, 1.6, 1.6),
+				color = Color3.fromRGB(90, 200, 255),
+				onHit = function(rec)
+					api.hit(ctx, rec, 1.8, { element = "water" })
+				end,
+			})
+		end
+	end
+
+	S.E_MermalPriest_3 = function(ctx) -- 심해의 축복: 나와 주변 12m 아군 8초 받는 피해 −20%
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 12, color = Color3.fromRGB(200, 240, 255), dur = 0.8 })
+		for _, p in api.playersNear(pos, 12) do
+			api.addDr(p, "MermalBless", 0.2, 8)
+		end
+	end
+
 	return S
 end
