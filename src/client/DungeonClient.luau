@@ -19,6 +19,7 @@ local Floor7 = require(ReplicatedStorage.Shared.Config.Floor7)
 local Floor8 = require(ReplicatedStorage.Shared.Config.Floor8)
 local Rifts = require(ReplicatedStorage.Shared.Config.Rifts)
 local Floor9 = require(ReplicatedStorage.Shared.Config.Floor9)
+local Floor10 = require(ReplicatedStorage.Shared.Config.Floor10)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -70,6 +71,7 @@ local function enterDungeon(z: string)
 		elseif z == "F7" then Floor7.LIGHTING.DEFAULT
 		elseif z == "F8" then Floor8.LIGHTING
 		elseif z == "F9" then Floor9.LIGHTING[player:GetAttribute("Floor9Field") or "ANCIENT"] or Floor9.LIGHTING.ANCIENT
+		elseif z == "F10" then Floor10.LIGHTING[player:GetAttribute("Floor10Field") or "ABYSS"] or Floor10.LIGHTING.ABYSS
 		elseif z == "RIFT" then Rifts.LIGHTING[player:GetAttribute("RiftType") or "KALHEUM"] or Rifts.LIGHTING.KALHEUM
 		else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do
@@ -127,6 +129,9 @@ local function leaveDungeon()
 end
 
 local function canDetect(): boolean
+	if player:GetAttribute("AbyssEye") then -- 녹타르 정수 [심연의 눈](기획서): 은신 간파
+		return true
+	end
 	local race = Races.list[player:GetAttribute("Race") or ""]
 	if race ~= nil and race.bonus.detect == 1 then
 		return true
@@ -216,6 +221,8 @@ function DungeonClient.start()
 					nowZone = "RIFT"
 				elseif Floor9.contains(root.Position) or Floor9.hiddenAt(root.Position) then
 					nowZone = "F9"
+				elseif Floor10.contains(root.Position) or Floor10.roomAt(root.Position) then
+					nowZone = "F10"
 				else
 					local r = Floor2.regionAt(root.Position)
 					nowZone = if r then "F2" .. r else nil
@@ -476,6 +483,24 @@ function DungeonClient.start()
 			end
 			return
 		end
+		if zone == "F10" then
+			-- 10층 심연: 필드마다 조명(둥지는 핏빛, 늪은 독빛, 문 너머는 조금 밝게)
+			local L = Floor10.LIGHTING[player:GetAttribute("Floor10Field") or "ABYSS"] or Floor10.LIGHTING.ABYSS
+			local k = math.min(1, dt * 1.2)
+			for _, key in LERP_KEYS do
+				(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
+			end
+			Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
+			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
+			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
+			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+			towerParticles(if player:GetAttribute("Floor10Field") == "SWAMP" then "ASH" else nil)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and towerFx then
+				towerFx.CFrame = CFrame.new(root.Position + Vector3.new(0, 18, 0))
+			end
+			return
+		end
 		if zone == "RIFT" then
 			-- 균열: 종류마다 조명(적룡의 심처는 불티, 서리군주의 궁전은 눈)
 			local kind0 = player:GetAttribute("RiftType")
@@ -665,7 +690,7 @@ function DungeonClient.start()
 			task.wait(0.5)
 			local now = os.clock()
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if zone == "F3" and root and player:GetAttribute("Disoriented") then
+			if zone == "F3" and root and player:GetAttribute("Disoriented") and not player:GetAttribute("AbyssEye") then -- [심연의 눈]: 환각 간파
 				if now >= nextShadow then
 					nextShadow = now + 7 + math.random() * 8
 					fakeShadow(root)

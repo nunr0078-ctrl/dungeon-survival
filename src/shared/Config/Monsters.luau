@@ -1324,6 +1324,52 @@ Monsters.list.FrostLord = { -- 원작 이름: 서리군주(8층 균열 서리군
 	exp = 28000,
 }
 
+---------------------------------------------------------------- 10층 심연 (Config/Floor10.luau 머리말) — 1등급이 보통 몬스터
+Monsters.list.Gilthigos = { -- 원작: 1등급 길티고스(악마종, 날개 달린 돼지 새끼, 같은 마물을 먹는다, 공격력은 2등급을 넘지만 맷집이 아주 약한 유리대포)
+	name = "길티고스", kind = "werewolf", look = "piglet", grade = 1, rank = "normal",
+	hp = 9000, atk = 780, def = 40, speed = 23, element = "dark",
+	scale = 1.8, radius = 2.4, color = Color3.fromRGB(150, 90, 100),
+	aggro = 50, leash = 160, attackRange = 9, windup = 0.35, cooldown = 1.1,
+	lungeRange = 32, lungeCd = 5, lungeSpeed = 95, lungeTime = 0.3,
+	essenceDrop = 0.06,
+	exp = 30000,
+}
+Monsters.list.Kryptid = { -- 원작: 1등급 크립티드([타락의 전조]) → 모습·패턴 설계
+	name = "크립티드", kind = "archer", look = "shade", grade = 1, rank = "normal",
+	hp = 14000, atk = 630, def = 54, speed = 16, element = "dark", physRes = 0.25,
+	scale = 2.6, radius = 2.6, color = Color3.fromRGB(26, 20, 36),
+	aggro = 54, leash = 160, attackRange = 8, windup = 0.5, cooldown = 1.6,
+	keepAway = 18, shootRange = 44, shootCd = 2.0, projSpeed = 90, bolt = Color3.fromRGB(150, 80, 200),
+	essenceDrop = 0.06,
+	exp = 30000,
+}
+Monsters.list.Snigtura = { -- 원작: 1등급 스닉투라(종말의 뱀) [만독지체]·[회광반조]·[멸망의 씨앗]·[치명적인 중독]·[형태 변환] → 수치·타이밍 설계
+	name = "스닉투라", kind = "melee", look = "imugi", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 44800, atk = 850, def = 54, speed = 15, knockImmune = true, element = "poison", poisonImmune = true,
+	scale = 3.4, radius = 5.0, color = Color3.fromRGB(40, 70, 40),
+	aggro = 80, leash = 180, homeLeash = true, attackRange = 15, windup = 0.7, cooldown = 1.8,
+	slam = { cd = 9, windup = 1.0, reach = 5, radius = 15, mult = 1.0, knock = 14, stagger = 0.6 },
+	hitStatus = { poison = { dps = 120, dur = 5 } }, hitNote = "만독지체", -- 체액에 최상급 독(원작)
+	essenceDrop = 0.2,
+	exp = 90000,
+}
+Monsters.list.Noctar = { -- 기획서 설계: 10층 계층군주 「녹타르」(오리지널, 원작 군주는 넣지 않음 12-02 결정) — 이걸 잡으면 심연의 문이 열린다(12-03 결정)
+	name = "녹타르", kind = "melee", look = "cultist", grade = 1, rank = "normal", boss = true, raid = true, lord = true,
+	hp = 80000, atk = 1000, def = 60, speed = 16, knockImmune = true, element = "dark", physRes = 0.2,
+	scale = 3.2, radius = 4.6, color = Color3.fromRGB(46, 30, 66),
+	aggro = 90, leash = 120, homeLeash = true, attackRange = 15, windup = 0.7, cooldown = 1.7,
+	slam = { cd = 10, windup = 1.0, reach = 5, radius = 15, mult = 1.1, knock = 16, stagger = 0.6 },
+	pillars = { cd = 14, windup = 1.3, range = 60, extra = 4, radius = 8, mult = 1.0, color = Color3.fromRGB(150, 80, 220), element = "dark" },
+	essenceDrop = 0.1, -- 기획서: 일반 10%
+	exp = 150000,
+}
+Monsters.list.NoctarShade = { -- 설계: 녹타르 [그림자 분신]
+	name = "녹타르의 그림자", kind = "melee", look = "cultist", grade = 2, rank = "normal", noLoot = true,
+	hp = 6000, atk = 350, def = 30, speed = 19, element = "dark",
+	scale = 2.0, radius = 2.4, color = Color3.fromRGB(20, 14, 30),
+	aggro = 80, leash = 120, attackRange = 9, windup = 0.5, cooldown = 1.4,
+	exp = 0,
+}
 ---------------------------------------------------------------- 9층 히든 필드 이터널 홀·원시 정령의 땅 (Config/Floor9.luau 머리말)
 Monsters.list.PrimalEarth = { -- 원작: 1등급 원시 정령(이터널 홀, 타입마다), 이능 [토성체] → 대지 타입·모습·패턴 설계
 	name = "대지의 원시 정령", kind = "melee", look = "golem", grade = 1, rank = "normal", boss = true, raid = true,

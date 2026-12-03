@@ -15,7 +15,7 @@ Achievements.list = {
 	grade1 = { text = "첫 1등급 몬스터 처치", reward = { soul = 10 }, src = "원작", ready = true },
 	floor5 = { text = "5층 도달", reward = { soul = 20 }, src = "원작", ready = true },
 	floor8 = { text = "8층 도달", reward = { soul = 50 }, src = "원작" },
-	firstLord = { text = "첫 계층군주 처치", reward = { soul = 50 }, src = "원작" },
+	firstLord = { text = "첫 계층군주 처치", reward = { soul = 50 }, src = "원작", ready = true },
 	myth1 = { text = "신화적인 발견 1/5", reward = { soul = 10 }, src = "원작" },
 	myth2 = { text = "신화적인 발견 2/5", reward = { soul = 20 }, src = "원작" },
 	myth3 = { text = "신화적인 발견 3/5", reward = { soul = 30 }, src = "원작" },
@@ -25,7 +25,7 @@ Achievements.list = {
 	firstElite = { text = "첫 정예 몬스터 처치", reward = { mental = 1 }, src = "추가", ready = true },
 	fireOrb = { text = "불의 거울에서 불의 보주를 손에 쥠", reward = { res_fire = 10 }, src = "추가", ready = true }, -- 원작: 불의 거울 지하실의 불의 보주(보상은 설계)
 	blueEgg = { text = "아틀란테에서 거대한 푸른 알을 목격", reward = { soul = 10 }, src = "원작", ready = true },
-	floor10Clear = { text = "처음 10층 클리어", reward = { soul = 50 }, src = "추가" },
+	floor10Clear = { text = "처음 10층 클리어", reward = { soul = 50 }, src = "추가", ready = true },
 	hardClear = { text = "하드 던전 첫 클리어", reward = { mental = 10 }, src = "추가" },
 }
 

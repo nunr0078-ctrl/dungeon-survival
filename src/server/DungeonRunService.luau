@@ -161,6 +161,42 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 	return lostMs, #lost
 end
 
+-- 10층 길티고스 [원죄 포식](원작: 탐험가는 마석을 뱉거나 낮은 확률로 가진 정수를 떨군다) — 이번 판 파밍물에서만 뺀다
+-- ms = 뱉을 마석 수, essChance = 정수 하나 떨굴 확률. 반환: 뱉은 마석, 떨군 정수 수
+function DungeonRun.spit(player: Player, ms: number, essChance: number, dropAt: Vector3): (number, number)
+	local run = runs[player]
+	if not run then
+		return 0, 0
+	end
+	local have, ess = lootOf(player, run)
+	local outMs = math.min(have, ms)
+	local drop = nil
+	if #ess > 0 and math.random() < essChance then
+		drop = ess[math.random(1, #ess)]
+	end
+	if outMs <= 0 and not drop then
+		return 0, 0
+	end
+	PlayerData.update(player, function(d)
+		d.manastone = math.max(0, d.manastone - outMs)
+		if drop then
+			for i = #d.essenceInv, 1, -1 do
+				if d.essenceInv[i].uid == drop.uid then
+					table.remove(d.essenceInv, i)
+				end
+			end
+		end
+	end)
+	local a = math.random() * math.pi * 2
+	if outMs > 0 then
+		spawnManastonePile(outMs, dropAt + Vector3.new(math.cos(a), 0, math.sin(a)) * 3)
+	end
+	if drop and Essences.list[drop.id] then
+		EssenceService.spawnOrb(drop.id, drop.color, dropAt + Vector3.new(-math.cos(a), 0, -math.sin(a)) * 3)
+	end
+	return outMs, if drop then 1 else 0
+end
+
 ---------------------------------------------------------------- 시작·층·끝
 function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	local run = runs[player]
@@ -197,7 +233,7 @@ function DungeonRun.start(player: Player)
 end
 
 local function clearAttributes(player: Player)
-	for _, k in { "RunEndsAt", "RunFloor", "RunFloorName", "FloorAt", "DownedUntil", "ReviveBy", "ReviveAt", "OrcStones" } do
+	for _, k in { "RunEndsAt", "RunFloor", "RunFloorName", "FloorAt", "DownedUntil", "ReviveBy", "ReviveAt", "OrcStones", "AbyssKey" } do
 		player:SetAttribute(k, nil)
 	end
 end

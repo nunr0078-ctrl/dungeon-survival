@@ -153,6 +153,7 @@ local function refreshStats(player: Player, fillUp: boolean?)
 	for _, fn in CombatService.statOverrides do
 		fn(player, s)
 	end
+	player:SetAttribute("AbyssEye", if s.passives.abyssEye then true else nil) -- [심연의 눈]: 클라이언트가 숨은 몬스터를 보이고 환각을 건너뛴다
 
 	local mode = modeCfg()
 	local staminaMax = if mode.stamina > 0 then st.stats.staminaMax else 0
@@ -287,6 +288,19 @@ local function regenLoop()
 							local _, _, root = getChar(player)
 							if root then
 								toPlayer(player, { t = "poisoned", a = a, pos = root.Position + Vector3.new(0, 3, 0) })
+							end
+						end
+					end
+					-- [회광반조] 동안 근처(20m)에 적이 있으면 초당 0.5%씩 준다
+					if now < (st.huigwangUntil or 0) and now >= (st.huigwangTick or 0) then
+						st.huigwangTick = now + 0.5
+						local _, _, hr = getChar(player)
+						if hr then
+							for _, m in MonsterService.active do
+								if not m.dead and (m.root.Position - hr.Position).Magnitude <= 20 then
+									CombatService.loseHp(player, hum, hum.MaxHealth * 0.0025)
+									break
+								end
 							end
 						end
 					end
@@ -425,6 +439,9 @@ local function attackMult(player: Player, st, opts): number
 	if os.clock() < st.atkBuffUntil then
 		m *= 1 + st.atkBuff
 	end
+	if os.clock() < (st.devourUntil or 0) then -- [원죄 포식] 겹
+		m *= 1 + 0.04 * (st.devourN or 0)
+	end
 	return m
 end
 
@@ -474,6 +491,13 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	local mark = rec.status.mark
 	if mark and mark.untilT > now then -- 표식 사격: 누가 때려도 +15%
 		amount *= 1.15
+	end
+	local vuln = rec.vuln
+	if vuln and vuln.untilT > now then -- 길티고스 정수 [붉은 마안]: 받는 피해 +
+		amount *= 1 + vuln.v
+	end
+	if opts.element == "dark" and stats.passives.abyssEye then -- 녹타르 정수 [심연의 눈](기획서): 어둠 피해 +30%
+		amount *= 1.3
 	end
 	if fromStealth then
 		amount *= 1.5
@@ -573,15 +597,15 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	if now < st.downedUntil or player:GetAttribute("DevGod") then -- 쓰러진 사람은 더 맞지 않는다(DevGod: 스튜디오 테스트용 /god)
 		return
 	end
-	if now < st.iframesUntil or (st.smokedUntil > now and math.random() < 0.4)
-		or (stats and not opts.trap and math.random() < stats.dodgeChance + movingDodge(player, stats)) then -- 유연성·시야: 자동 회피
+	if not opts.sure and (now < st.iframesUntil or (st.smokedUntil > now and math.random() < 0.4)
+		or (stats and not opts.trap and math.random() < stats.dodgeChance + movingDodge(player, stats))) then -- 유연성·시야: 자동 회피 (sure: 피할 수 없는 일격 — 스닉투라 [멸망의 씨앗] 등)
 		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
 		return
 	end
 	local jp = st.jobPassives
 	local blocked = false
 	-- 방패 막기: 정면에서 온 공격 −70%, 막기 시작 0.3초 안이면 패링(적 1.5초 기절)
-	if now < st.blockUntil and fromPos and not opts.trap then
+	if now < st.blockUntil and fromPos and not opts.trap and not opts.sure then
 		local toSrc = Vector3.new(fromPos.X - root.Position.X, 0, fromPos.Z - root.Position.Z)
 		local look = flat(root.CFrame.LookVector)
 		if toSrc.Magnitude < 0.1 or look:Dot(toSrc.Unit) > 0.2 then
@@ -729,6 +753,20 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	else
 		CombatService.loseHp(player, hum, dmg)
 	end
+	-- [회광반조](스닉투라 정수, 원작): 체력 10% 미만 → 15초 공격력 2배·상태 이상 면역, 그동안 못 움직이고 적이 가까우면 체력이 준다(2분에 한 번)
+	if stats and stats.passives.huigwang and hum.Health > 0 and hum.MaxHealth > 0 and hum.Health / hum.MaxHealth < 0.1 and now >= (st.huigwangCd or 0)
+		and os.clock() >= st.downedUntil then -- 쓰러진 상태(체력 1)에서는 켜지지 않는다
+		st.huigwangCd = now + 120
+		st.huigwangUntil = now + 15
+		st.rootUntil = math.max(st.rootUntil, now + 15)
+		st.atkBuffUntil = now + 15
+		st.atkBuff = 1
+		st.pPoison = nil
+		st.pBleed = nil
+		st.stunUntil = now
+		toPlayer(player, { t = "note", text = "회광반조" })
+		toAll({ t = "burst", pos = root.Position, r = 6, color = Color3.fromRGB(110, 220, 90), dur = 0.6 })
+	end
 	-- 최후의 저항 각성: 30% 아래로 처음 떨어질 때 15% 회복(60초에 1번)
 	if jp.W_LastStand and jp.W_LastStand >= 5 and ratio >= 0.3 and hum.MaxHealth > 0 and hum.Health / hum.MaxHealth < 0.3
 		and hum.Health > 0 and now >= st.lastStandCd then
@@ -770,7 +808,7 @@ end
 function CombatService.applyPlayerStatus(player: Player, status)
 	local st = getState(player)
 	local now = os.clock()
-	if now < st.iframesUntil then
+	if now < st.iframesUntil or now < (st.huigwangUntil or 0) then -- [회광반조](스닉투라 정수, 원작): 상태 이상 면역
 		return
 	end
 	local stats = st.stats
@@ -810,6 +848,10 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	if status.drain and stats then -- 세이렌 여왕 [소용돌이](원작): 맞으면 영혼력을 빼앗긴다(최대치의 비율)
 		st.soul = math.max(0, st.soul - stats.soulMax * status.drain)
 		toPlayer(player, { t = "note", text = "소용돌이" })
+	end
+	if status.fear and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 공포(10층 크립티드 [타락의 전조] 등): 몸이 굳는다(설계)
+		st.stunUntil = math.max(st.stunUntil, now + status.fear * keep)
+		toPlayer(player, { t = "note", text = "공포" })
 	end
 	if status.charm and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 드라이어드 「매혹」: 홀려서 꼼짝 못 함(끌려가는 건 몬스터 쪽)
 		st.stunUntil = math.max(st.stunUntil, now + status.charm * keep)
@@ -1257,6 +1299,11 @@ function api.healOverTime(ctx, perSec: number, duration: number)
 	ctx.st.healPerSec = perSec * ctx.stats.restoreMult
 end
 
+function CombatService.isPoisoned(player: Player): boolean
+	local st = states[player]
+	return st ~= nil and st.pPoison ~= nil and st.pPoison.untilT > os.clock()
+end
+
 function api.buffAtk(player: Player, amount: number, duration: number)
 	local st = states[player]
 	if st then
@@ -1665,6 +1712,24 @@ function CombatService.start()
 
 	MonsterService.damagePlayer = CombatService.damagePlayer
 	MonsterService.statusPlayer = CombatService.applyPlayerStatus
+	-- [원죄 포식](길티고스 정수, 원작: 먹으면 강해진다): 15m 안에서 몬스터가 쓰러지면 체력 3% + 20초 공격력 +4%(최대 5번)
+	table.insert(MonsterService.killListeners, function(rec)
+		if rec.def.dummy or not rec.root then
+			return
+		end
+		for player, st in states do
+			if st.stats and st.stats.passives.devour and player.Parent then
+				local _, hum, root = getChar(player)
+				if hum and root and hum.Health > 0 and (root.Position - rec.root.Position).Magnitude <= 15 then
+					local now = os.clock()
+					st.devourN = if now < (st.devourUntil or 0) then math.min(5, (st.devourN or 0) + 1) else 1
+					st.devourUntil = now + 20
+					hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * 0.03)
+					toPlayer(player, { t = "note", text = "원죄 포식 " .. st.devourN })
+				end
+			end
+		end
+	end)
 	MonsterService.isHidden = function(player: Player)
 		local st = states[player]
 		local now = os.clock()

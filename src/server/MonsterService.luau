@@ -287,6 +287,19 @@ local function buildModel(def, cf: CFrame)
 		end
 		piece("Tail", Vector3.new(1.0, 1.0, 3.6), CFrame.new(0, 0.6, 4.4), c)
 		piece("Tail2", Vector3.new(0.7, 0.7, 3.2), CFrame.new(0, 0.4, 7.4), dark)
+	elseif def.look == "piglet" then
+		-- 길티고스(원작: 끔찍한 날개 달린 돼지 새끼, 앞발 손톱을 포크처럼 쓴다): 둥근 몸 + 주둥이 + 박쥐 날개(모습은 설계)
+		piece("Body", Vector3.new(2.4, 2.0, 2.8), CFrame.new(0, 0.3, 0), c, ball)
+		piece("Head", Vector3.new(1.6, 1.4, 1.5), CFrame.new(0, 1.0, -1.6), c, ball)
+		piece("Snout", Vector3.new(0.9, 0.7, 0.5), CFrame.new(0, 0.8, -2.4), c:Lerp(Color3.fromRGB(240, 150, 160), 0.4))
+		piece("Maw", Vector3.new(1.0, 0.25, 0.4), CFrame.new(0, 0.35, -2.2), Color3.fromRGB(60, 10, 14), { Material = Enum.Material.Neon })
+		piece("EyeL", Vector3.new(0.2, 0.2, 0.1), CFrame.new(-0.4, 1.4, -2.3), Color3.fromRGB(255, 60, 60), neonEye)
+		piece("EyeR", Vector3.new(0.2, 0.2, 0.1), CFrame.new(0.4, 1.4, -2.3), Color3.fromRGB(255, 60, 60), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Wing", Vector3.new(3.4, 0.12, 2.0), CFrame.new(2.2 * side, 1.2, 0.3) * CFrame.Angles(0, 0, 0.35 * side), dark)
+			piece("Claw", Vector3.new(0.25, 0.25, 1.4), CFrame.new(0.7 * side, -0.4, -1.8) * CFrame.Angles(-0.3, 0, 0), Color3.fromRGB(220, 210, 190))
+			piece("Leg", Vector3.new(0.5, 1.2, 0.5), CFrame.new(0.7 * side, -1.0, 0.7), dark)
+		end
 	elseif def.look == "shard" then
 		-- 원시 정령의 땅 파편(설계): 땅에서 솟은 덩어리 셋. 움직이지 않는다
 		local mat = if def.name == "수정 파편" then Enum.Material.Glass else Enum.Material.Slate

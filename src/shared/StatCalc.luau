@@ -91,7 +91,7 @@ function StatCalc.passives(d)
 		trapDamage = 0, manastoneDrop = 0, bleedOnHit = nil, packHunt = nil, lowHpAtk = nil, bowPoison = nil, poisonOnHit = nil,
 		backstab = 0, fearOnHit = nil, dmgTakenRed = 0, frontGuard = 0, rangedTakenRed = 0, knockImmune = false, regenMult = 0,
 		slowOnHit = nil, stunOnHit = nil, grudge = 0, heroPath = nil, moving = nil, bluntDodge = false, cycleRing = nil, list = {},
-		essenceDrop = 0, ironHide = false, evolvingHide = false, transcend = false,
+		essenceDrop = 0, ironHide = false, evolvingHide = false, transcend = false, abyssEye = false, huigwang = false, devour = false,
 	}
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
@@ -123,6 +123,9 @@ function StatCalc.passives(d)
 			p.ironHide = p.ironHide or fx.ironHide == true -- 무쇠가죽(오우거, 원작): 물리 내성 2배
 			p.evolvingHide = p.evolvingHide or fx.evolvingHide == true -- 진화형 외피(볼-헤르찬, 원작)
 			p.transcend = p.transcend or fx.transcend == true -- 초월(바이욘, 원작): 모든 패시브 성능 1.5배
+			p.abyssEye = p.abyssEye or fx.abyssEye == true -- 심연의 눈(녹타르): 은신·환각 간파, 어둠 피해 +30%
+			p.huigwang = p.huigwang or fx.huigwang == true -- 회광반조(스닉투라, 원작)
+			p.devour = p.devour or fx.devour == true -- 원죄 포식(길티고스, 원작)
 		end
 	end
 	if p.transcend then -- [초월](꺼둠, 원작): 다른 패시브 수치를 1.5배로

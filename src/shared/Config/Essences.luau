@@ -278,6 +278,19 @@ Essences.actives = {
 	E_Ramansis_4 = { name = "그림자 덮치기", desc = "20m 안 적에게 뛰어들어 300%", cd = 12, cost = 24 },
 	E_Ramansis_2 = { name = "어둠 기둥", desc = "가까운 적 둘레 네 곳에 1초 뒤 어둠 기둥, 각 260%", cd = 13, cost = 28, element = "dark" },
 	E_Abyssfish_1 = { name = "심연 물기", desc = "앞쪽 3m 150%", cd = 6, cost = 6 },
+	-- 10층 심연 (녹타르 액티브 셋은 기획서 설계, 스닉투라 [자가 복제]·[멸망의 씨앗]·[독액분출]·크립티드 [타락의 전조] 이름은 원작)
+	E_Noctar_1 = { name = "공허 붕괴", desc = "가까운 적 자리 반경 8m를 끌어당긴 뒤 3초 후 폭발 600% 어둠", cd = 20, cost = 40, element = "dark" },
+	E_Noctar_2 = { name = "그림자 분신", desc = "그림자 분신 둘을 불러낸다(20초)", cd = 40, cost = 34 },
+	E_Noctar_3 = { name = "심연의 문", desc = "가까운 적 등 뒤로 순간이동해 300% 어둠", cd = 12, cost = 26, element = "dark" },
+	E_Snigtura_1 = { name = "자가 복제", desc = "나를 닮은 분신(아군)을 불러낸다(25초, 원작)", cd = 45, cost = 36 },
+	E_Snigtura_2 = { name = "멸망의 씨앗", desc = "20m 안 무작위 적 하나에 피할 수 없는 일격 400%(원작 이름)", cd = 10, cost = 26 },
+	E_Snigtura_3 = { name = "독액분출", desc = "앞쪽 10m 부채꼴 300% 독 + 강한 중독(원작 이름)", cd = 12, cost = 28, element = "poison" },
+	E_Gilthigos_1 = { name = "붉은 마안", desc = "앞쪽 16m 적 하나를 노려 8초 동안 받는 피해 +25%(원작 [??색 마안] → 색 설계)", cd = 16, cost = 24 },
+	E_Gilthigos_2 = { name = "검은 마안", desc = "주변 12m 적 2초 공포(원작 [??색 마안] → 색 설계)", cd = 20, cost = 24 },
+	E_Gilthigos_3 = { name = "금빛 마안", desc = "8초 동안 공격력 +30%(원작 [??색 마안] → 색 설계)", cd = 30, cost = 26 },
+	E_Kryptid_1 = { name = "타락의 전조", desc = "가까운 적 자리에 표식 — 3초 뒤 반경 7m 500% 어둠 + 공포(원작 이름)", cd = 16, cost = 32, element = "dark" },
+	E_Kryptid_2 = { name = "그림자 손아귀", desc = "주변 14m 적을 끌어당기며 220%", cd = 14, cost = 24 },
+	E_Kryptid_3 = { name = "어둠의 장막", desc = "6초 동안 받는 피해 −30%", cd = 26, cost = 22 },
 	-- 9층 히든 필드 이터널 홀 ([토성체] 이름만 원작, 나머지 설계)
 	E_PrimalEarth_1 = { name = "대지 융기", desc = "주변 12m 360% 대지 + 넉백", cd = 11, cost = 30, element = "earth" },
 	E_PrimalEarth_2 = { name = "토성체", desc = "6초 동안 몸이 흙이 된다 — 받는 피해 −40%(원작 이름)", cd = 30, cost = 30 },
@@ -1147,6 +1160,47 @@ Essences.list = {
 		stats = { ["폐활량"] = 8, ["어둠 내성"] = 6, ["적응력"] = 6 },
 		passive = { name = "심연의 비늘", desc = "받는 투사체 피해 −4%", fx = { rangedTakenRed = 0.04 } },
 		colors = { { name = "남색", color = C.blue, active = "E_Abyssfish_1" } },
+	},
+	---------------------------------------------------------------- 10층 심연 (1등급 650)
+	Noctar = { -- 기획서 「정수 목록」 탭(10층 계층군주, 설계): 스탯·[심연의 눈]·액티브 셋(3색 중 하나)
+		name = "녹타르", grade = 1, monster = "Noctar",
+		stats = { ["영혼력"] = 120, ["항마력"] = 150, ["어둠 내성"] = 200, ["모든 속성 감응도"] = 60, ["자연 재생력"] = 80, ["정신력"] = 150, ["시야"] = -40 },
+		passive = { name = "심연의 눈", desc = "숨은 몬스터가 보이고 환각에 걸리지 않는다, 어둠 피해 +30%", fx = { abyssEye = true } },
+		colors = {
+			{ name = "자주", color = C.purple, active = "E_Noctar_1" },
+			{ name = "검정", color = C.black, active = "E_Noctar_2" },
+			{ name = "남색", color = C.blue, active = "E_Noctar_3" },
+		},
+	},
+	Snigtura = { -- 원작 정수: (P)[회광반조]·[자가 복제] — 스탯·나머지 두 색은 설계, [회광반조] 수치는 우리 판에 맞춰 줄임
+		name = "스닉투라", grade = 1, monster = "Snigtura",
+		stats = { ["독 내성"] = 200, ["근력"] = 100, ["민첩성"] = 100, ["자연 재생력"] = 60, ["고통내성"] = 100 },
+		passive = { name = "회광반조", desc = "체력 10% 미만이 되면 15초 동안 공격력 2배·상태 이상 면역, 그동안 움직일 수 없고 근처에 적이 있으면 체력이 초당 0.5%씩 준다(2분에 한 번, 원작 효과 → 수치 설계)", fx = { huigwang = true } },
+		colors = {
+			{ name = "초록", color = C.green, active = "E_Snigtura_1" },
+			{ name = "검정", color = C.black, active = "E_Snigtura_2" },
+			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_Snigtura_3" },
+		},
+	},
+	Gilthigos = { -- 원작 정수: (P)[원죄 포식](오오라, 먹으면 강해진다)·(A)[??색 마안] — 스탯·마안 색 설계
+		name = "길티고스", grade = 1, monster = "Gilthigos",
+		stats = { ["민첩성"] = 120, ["근력"] = 120, ["식욕"] = 150, ["도약력"] = 60, ["투쟁심"] = 80, ["영혼력"] = 20 },
+		passive = { name = "원죄 포식", desc = "주변 15m에서 몬스터가 쓰러지면 먹어 치운다 — 체력 3% 회복 + 20초 공격력 +4%(최대 5번)", fx = { devour = true } },
+		colors = {
+			{ name = "빨강", color = C.red, active = "E_Gilthigos_1" },
+			{ name = "검정", color = C.black, active = "E_Gilthigos_2" },
+			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_Gilthigos_3" },
+		},
+	},
+	Kryptid = { -- 원작 몬스터(1등급, [타락의 전조]), 정수는 설계
+		name = "크립티드", grade = 1, monster = "Kryptid",
+		stats = { ["정신력"] = 150, ["어둠 내성"] = 150, ["항마력"] = 60, ["육감"] = 80, ["통제력"] = 60 },
+		passive = { name = "타락", desc = "공격 시 10% 확률로 1초 공포", fx = { fearOnHit = { chance = 0.1, dur = 1 } } },
+		colors = {
+			{ name = "보라", color = C.purple, active = "E_Kryptid_1" },
+			{ name = "검정", color = C.black, active = "E_Kryptid_2" },
+			{ name = "회색", color = C.gray, active = "E_Kryptid_3" },
+		},
 	},
 	---------------------------------------------------------------- 9층 히든 필드 이터널 홀 (1등급 650 · 3등급 350, 설계 — 원시 정령 정수 정보 없음)
 	PrimalEarth = {

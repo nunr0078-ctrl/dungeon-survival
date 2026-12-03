@@ -19,7 +19,7 @@
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
 --   /elite [몬스터id]  앞에 정예 하나 소환(기본 Ghoul) · /elitechance 0~1  무리 정예 확률 바꾸기
 --   /spawn [몬스터id]  앞에 보통 몬스터 하나 소환 · /god  받는 피해 무시 켜고 끄기(테스트용)
---   /runtime 초   지금 판 남은 시간을 이만큼으로(1시간 끝 귀환 확인) · /down  쓰러지기(쓰러짐 확인)
+--   /runtime 초   지금 판 남은 시간을 이만큼으로(1시간 끝 귀환 확인) · /down  쓰러지기(쓰러짐 확인) · /selfhit 비율  내게 피해
 --   /f2 [N]  2층 지역으로 바로(판 시작) · /regen2 [N]  2층 지역 새로 만들기
 --   /f3 [N|E|S|W|WITCH|ORC|TEMPLE|REED]  3층 도착 지점·필드로 바로 · /regen3  3층 새로 만들기
 --   /f4 [단계] [시련]  4층 천공의 탑으로(시련: COURAGE·ENDURANCE·HEAT·COLD·GRIEF·RARE5 / 다음 문: WISDOM·FATE·SPECIAL / 운명 결과: LOCKED·RESET·TRIAL·RARE5FATE / 히든 필드: LARKAZ·ARENA·GARDEN)
@@ -28,6 +28,7 @@
 --   /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|ICE|CAVE|EYE|BOTTOM]  7층 암흑대륙·아이스록 필드로
 --   /hall [EARTH|WATER|FIRE|WIND|GATE]  이터널 홀 · /prime  원시 정령의 땅
 --   /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤 · /meteor  내 자리에 운석 · /altar n  태고의 제단 충전
+--   /f10 [NEST|SWAMP|SPIRE|BRIDGE|PLAZA|DOOR]  10층 심연 · /noctar  녹타르 다시 · /abysskey  문 열쇠 받기 · /abyssroom  심연의 방으로
 --   /f8  8층 여명의 땅 · /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD|HELLCASTLE]  새 균열 열고 들어가기(HELLCASTLE = 9층) · /riftboss  수호자 방 앞으로
 --   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
@@ -58,6 +59,7 @@ local Floor7Service = require(script.Parent.Floor7Service)
 local Floor8Service = require(script.Parent.Floor8Service)
 local Floor9Service = require(script.Parent.Floor9Service)
 local Floor9Hidden = require(script.Parent.Floor9Hidden)
+local Floor10Service = require(script.Parent.Floor10Service)
 local RiftService = require(script.Parent.RiftService)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
@@ -193,6 +195,12 @@ local function handle(player: Player, message: string)
 		else
 			say(player, "던전 판 밖", "warn")
 		end
+	elseif cmd == "selfhit" then -- /selfhit 비율  내게 최대 체력 비율만큼 피해(피할 수 없음 — 체력 문턱 패시브 확인용)
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			CombatService.damagePlayer(player, hum.MaxHealth * (tonumber(rest) or 0.1), nil, { trap = true, sure = true })
+			say(player, string.format("체력 %d/%d", hum.Health, hum.MaxHealth))
+		end
 	elseif cmd == "down" then
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if hum and not DungeonRun.down(player) then
@@ -303,6 +311,23 @@ local function handle(player: Player, message: string)
 				Floor9Service.teleport(player, cf)
 			end
 		end
+	elseif cmd == "f10" then -- /f10 [NEST|SWAMP|SPIRE|BRIDGE|PLAZA|DOOR]  10층 심연
+		if not Floor10Service.enter(player) then
+			say(player, "10층 없음", "warn")
+		elseif rest ~= "" then
+			local cf = Floor10Service.fieldSpot(string.upper(rest))
+			if cf then
+				Floor10Service.teleport(player, cf)
+			end
+		end
+	elseif cmd == "noctar" then -- 잡힌 녹타르 바로 다시
+		say(player, if Floor10Service.respawnLord() then "다시 나타났다" else "살아 있거나 없음")
+	elseif cmd == "abysskey" then -- 녹타르를 잡은 셈(심연의 문 열쇠)
+		say(player, "열쇠 " .. Floor10Service.giveKey(player))
+	elseif cmd == "abyssroom" then -- 심연의 방으로 바로(열쇠 없으면 새로 받음)
+		local key = player:GetAttribute("AbyssKey") or Floor10Service.giveKey(player)
+		Floor10Service.enter(player)
+		Floor10Service.enterRoom(player, key)
 	elseif cmd == "meteor" then -- 내 자리에 운석(9층 필드 효과 확인)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then

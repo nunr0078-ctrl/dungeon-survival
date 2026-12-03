@@ -2265,5 +2265,167 @@ return function(api)
 		return leap(ctx, 18, 2.2, WINDC)
 	end
 
+	---------------------------------------------------------------- 10층 심연 (녹타르 셋은 기획서 설계, 나머지 이름은 원작·수치 설계)
+	local VOID, VENOM, SIN = Color3.fromRGB(150, 80, 220), Color3.fromRGB(110, 220, 90), Color3.fromRGB(200, 50, 70)
+	-- 나를 따라다니며 가까운 적을 베는 그림자(형태만): n개, dur초, 1.1초마다 mult
+	local function shadowAllies(ctx, n: number, dur: number, mult: number, color: Color3)
+		local holder = Workspace:FindFirstChild("CombatFX") or Workspace
+		for k = 1, n do
+			local side = if k % 2 == 1 then -4 else 4
+			local body = Instance.new("Model")
+			body.Name = "ShadowAlly"
+			local torso = Instance.new("Part")
+			torso.Name = "Torso"
+			torso.Size = Vector3.new(2, 3, 1)
+			torso.Color = color
+			torso.Material = Enum.Material.Neon
+			torso.Transparency = 0.4
+			torso.Anchored = true
+			torso.CanCollide = false
+			torso.CanQuery = false
+			torso.CanTouch = false
+			torso.Parent = body
+			local head = torso:Clone()
+			head.Name = "Head"
+			head.Shape = Enum.PartType.Ball
+			head.Size = Vector3.new(1.4, 1.4, 1.4)
+			head.CFrame = torso.CFrame * CFrame.new(0, 2.2, 0)
+			head.Parent = body
+			body.PrimaryPart = torso
+			body:PivotTo(ctx.root.CFrame * CFrame.new(side, 0, 2))
+			body.Parent = holder
+			task.spawn(function()
+				local t0 = os.clock()
+				while os.clock() - t0 < dur and body.Parent and ctx.player.Parent do
+					task.wait(1.1)
+					local _, _, root = api.getChar(ctx.player)
+					if not root then
+						break
+					end
+					local rec = api.nearestMonster(root.Position, 24)
+					if rec and not rec.dead then
+						local at = rec.root.Position - api.flat(rec.root.Position - body:GetPivot().Position) * (rec.def.radius + 2)
+						at = Vector3.new(at.X, root.Position.Y, at.Z)
+						body:PivotTo(CFrame.lookAt(at, Vector3.new(rec.root.Position.X, at.Y, rec.root.Position.Z)))
+						api.fx({ t = "slash", pos = at, dir = api.flat(rec.root.Position - at), big = false, color = color, range = 4 })
+						api.hit(ctx, rec, mult, { keepStealth = true })
+					else
+						body:PivotTo(root.CFrame * CFrame.new(side, 0, 2))
+					end
+				end
+				body:Destroy()
+			end)
+		end
+	end
+	S.E_Noctar_1 = function(ctx) -- 공허 붕괴: 반경 8m 를 끌어당긴 뒤 3초 후 폭발 600% 어둠
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 10, 26)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		local c = rec.root.Position
+		api.fx({ t = "zone", pos = c - Vector3.new(0, 2.5, 0), r = 8, color = VOID, hold = 3, dur = 0.2 })
+		task.spawn(function()
+			for _ = 1, 6 do
+				task.wait(0.5)
+				for _, m in api.inRadius(c, 14) do
+					local to = c - m.root.Position
+					if Vector3.new(to.X, 0, to.Z).Magnitude > 2 then
+						api.knockback(m, api.flat(to), 2.5, 0.3)
+					end
+				end
+			end
+			burst(c, 8, VOID, 0.7)
+			for _, m in api.inRadius(c, 8) do
+				api.hit(ctx, m, 6.0, { element = "dark" })
+			end
+		end)
+	end
+	S.E_Noctar_2 = function(ctx) -- 그림자 분신: 20초 동안 그림자 둘이 따라다니며 벤다(1.1초마다 80%)
+		shadowAllies(ctx, 2, 20, 0.8, Color3.fromRGB(60, 30, 90))
+		burst(ctx.root.Position, 4, VOID, 0.5)
+	end
+	S.E_Noctar_3 = function(ctx) -- 심연의 문: 가까운 적 등 뒤로 순간이동해 300% 어둠
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 8, 24)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		burst(ctx.root.Position, 3, VOID, 0.4)
+		local back = api.flat(rec.root.CFrame.LookVector)
+		local at = rec.root.Position - back * (rec.def.radius + 3)
+		at = Vector3.new(at.X, ctx.root.Position.Y, at.Z)
+		ctx.char:PivotTo(CFrame.lookAt(at, Vector3.new(rec.root.Position.X, at.Y, rec.root.Position.Z)))
+		api.fx({ t = "slash", pos = at, dir = api.flat(rec.root.Position - at), big = true, color = VOID, range = 5 })
+		api.hit(ctx, rec, 3.0, { element = "dark" })
+	end
+	S.E_Snigtura_1 = function(ctx) -- 자가 복제(원작): 25초 동안 분신 하나(1.1초마다 120%)
+		shadowAllies(ctx, 1, 25, 1.2, Color3.fromRGB(60, 110, 60))
+		burst(ctx.root.Position, 4, VENOM, 0.5)
+	end
+	S.E_Snigtura_2 = function(ctx) -- 멸망의 씨앗(원작): 20m 안 무작위 적 하나에 피할 수 없는 일격 400%
+		local list = api.inRadius(ctx.root.Position, 20)
+		if #list == 0 then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		local rec = list[math.random(#list)]
+		burst(rec.root.Position, 4, VENOM, 0.5)
+		api.hit(ctx, rec, 4.0)
+	end
+	S.E_Snigtura_3 = function(ctx) -- 독액분출(원작): 앞쪽 10m 부채꼴 300% 독 + 강한 중독
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = ctx.aim, big = true, color = VENOM, range = 10 })
+		for _, rec in api.inCone(ctx.root.Position, ctx.aim, 10, 40) do
+			api.hit(ctx, rec, 3.0, { element = "poison" })
+			if not rec.dead then
+				api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.5, 6, 5)
+			end
+		end
+	end
+	S.E_Gilthigos_1 = function(ctx) -- 붉은 마안: 앞쪽 16m 적 하나 8초 받는 피해 +25%
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 6, 16)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		rec.vuln = { untilT = os.clock() + 8, v = 0.25 }
+		burst(rec.root.Position, 3, SIN, 0.6)
+	end
+	S.E_Gilthigos_2 = function(ctx) -- 검은 마안: 주변 12m 적 2초 공포
+		burst(ctx.root.Position, 12, Color3.fromRGB(40, 20, 40), 0.5)
+		for _, rec in api.inRadius(ctx.root.Position, 12) do
+			api.applyFear(rec, 2, ctx.root.Position)
+		end
+	end
+	S.E_Gilthigos_3 = function(ctx) -- 금빛 마안: 8초 공격력 +30%
+		api.buffAtk(ctx.player, 0.3, 8)
+		burst(ctx.root.Position, 3, Color3.fromRGB(240, 210, 90), 0.5)
+	end
+	S.E_Kryptid_1 = function(ctx) -- 타락의 전조(원작): 표식 3초 뒤 반경 7m 500% 어둠 + 공포
+		local spots = spotsAround(ctx, 28, 1, 0)
+		if not spots then
+			return false
+		end
+		local g = spots[1]
+		delayedSpots(ctx, spots, 7, 5.0, VOID, 3, "dark", function(m)
+			api.applyFear(m, 1.5, g)
+		end)
+	end
+	S.E_Kryptid_2 = function(ctx) -- 그림자 손아귀: 주변 14m 적을 끌어당기며 220%
+		local c = ctx.root.Position
+		burst(c, 14, Color3.fromRGB(40, 30, 60), 0.5)
+		for _, rec in api.inRadius(c, 14) do
+			local to = c - rec.root.Position
+			local d = Vector3.new(to.X, 0, to.Z).Magnitude
+			if d > 4 then
+				api.knockback(rec, api.flat(to), math.min(8, d - 3), 0.3)
+			end
+			api.hit(ctx, rec, 2.2, { element = "dark" })
+		end
+	end
+	S.E_Kryptid_3 = function(ctx) -- 어둠의 장막: 6초 받는 피해 −30%
+		api.addDr(ctx.player, "Veil", 0.3, 6)
+		burst(ctx.root.Position, 4, Color3.fromRGB(40, 30, 60), 0.6)
+	end
 	return S
 end
