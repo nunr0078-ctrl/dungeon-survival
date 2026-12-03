@@ -10,6 +10,7 @@ local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Items = require(ReplicatedStorage.Shared.Config.Items)
+local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local SmithClient = require(script.Parent.SmithClient)
@@ -101,7 +102,8 @@ local function entries(tab: string, sortBy: string)
 		for id, c in SmithClient.data.items or {} do
 			local tr = Treasures.list[id]
 			if (tab == "treasure") == (tr ~= nil) then
-				table.insert(list, { key = id, kind = "item", id = id, icon = "treasure", color = tr and tr.color or C.GOLD, lv = "×" .. c, eq = "", count = c })
+				local cons = Consumables.get(id)
+				table.insert(list, { key = id, kind = "item", id = id, icon = "treasure", color = if tr then tr.color elseif cons then cons.color else C.GOLD, lv = "×" .. c, eq = "", count = c })
 			end
 		end
 		table.sort(list, function(a, b)
@@ -200,9 +202,24 @@ function BagWindow.open(camera, onClose)
 			line("대장간에서 만들 수 있는 것: " .. use, 14, C.TEXT, 44)
 		else
 			local tr = Treasures.list[e.id]
-			line(if tr then "희귀 보물" else "아이템", 13, C.DIM)
+			local cons = Consumables.get(e.id)
+			line(if tr then "희귀 보물" elseif cons then ({ potion = "회복 물약", elixir = "비약", scroll = "스크롤", torch = "탐험 용품" })[cons.kind] else "아이템", 13, C.DIM)
 			line(Items.name(e.id), 21, e.color, 30)
 			line(string.format("가진 수 %d", e.count), 15)
+			if cons then
+				-- 소모품: 설명 + 사용 · 빠른 칸(R·T)에 넣기
+				line(cons.desc, 14, C.TEXT, 44)
+				local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 98), BackgroundTransparency = 1, Parent = parent })
+				button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.new(1, 0, 0, 46), textSize = 17 }, "사용", true, function()
+					Remotes.ItemAction:FireServer("use", e.id, nil)
+				end)
+				for i, key in { "R", "T" } do
+					local on = (player:GetAttribute("Quick" .. i) or "") == e.id
+					button(bar, { pos = UDim2.new((i - 1) * 0.5, if i == 1 then 0 else 4, 0, 54), size = UDim2.new(0.5, -4, 0, 44), textSize = 14, color = C.TEXT }, if on then key .. " 칸에서 빼기" else key .. " 칸에 넣기", on, function()
+						Remotes.ItemAction:FireServer("quick", i, if on then "" else e.id)
+					end)
+				end
+			end
 			if tr then
 				line("쓰임: " .. tr.use, 14, C.TEXT, 40)
 				line(string.format("상점 판매가 %s G", comma(tr.price)), 14, C.DIM)
@@ -392,6 +409,8 @@ function BagWindow.open(camera, onClose)
 
 	table.insert(win.conns, SmithClient.changed:Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Weight"):Connect(render))
+	table.insert(win.conns, player:GetAttributeChangedSignal("Quick1"):Connect(render))
+	table.insert(win.conns, player:GetAttributeChangedSignal("Quick2"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("WeightCap"):Connect(render))
 	render()
 	win.show()

@@ -23,6 +23,7 @@ local NAMES = {
 	"RunEvent", -- 서버 → 클라이언트: 던전 판 ({t="floor"}, {t="down"}, {t="revived"}, {t="end", reason, lostMs, lostEss})
 	"RunAction", -- 클라이언트 → 서버: 던전 판 ("giveup" = 쓰러졌을 때 포기하고 광장으로)
 	"EquipSync", -- 서버 → 클라이언트: 가진 장비·착용·소재 통째로 ({equipment, equipped, mats}) / 강화 결과({enhanceResult, uid})
+	"ItemAction", -- 클라이언트 → 서버: 소모품 ("use", id, 바라보는 방향) / ("quick", 칸 1~2, id 또는 "")
 	"EquipAction", -- 클라이언트 → 서버: 장비 ("equip", uid) / ("unequip", 부위) / ("craft", {mat, slot, kind}) / ("enhance", uid) / ("inherit", {from, to}) / ("discard", uid)
 }
 

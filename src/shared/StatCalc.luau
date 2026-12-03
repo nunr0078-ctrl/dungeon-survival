@@ -54,7 +54,7 @@ end
 
 -- 세부 스탯 합계 + 출처 목록
 -- 돌려줌: totals[id] = 값, sources[id] = { {src, name, value}, ... }
-function StatCalc.totals(d)
+function StatCalc.totals(d, extra)
 	local totals, sources = {}, {}
 	local function put(id, v, src, name)
 		if v == 0 or not Stats.list[id] then
@@ -99,6 +99,9 @@ function StatCalc.totals(d)
 		for id, v in st[key] or {} do
 			put(id, v, key, Stats.SOURCE_NAMES[key])
 		end
+	end
+	for id, v in extra or {} do -- 비약·스크롤로 잠깐 오른 스탯(서버 전투 상태가 넘겨줌)
+		put(id, v, "item", Stats.SOURCE_NAMES.item)
 	end
 	-- 회귀 4: 전 스탯 +5% (모든 출처 합에 곱함)
 	if (d.rebirth or 0) >= 4 then
@@ -241,8 +244,8 @@ local function reduction(r: number, k: number, cap: number): number
 end
 
 -- 전투 수치(서버가 전투에 쓰고, 상태창도 같은 값을 보여 줌)
-function StatCalc.derive(d)
-	local totals, sources = StatCalc.totals(d)
+function StatCalc.derive(d, extra)
+	local totals, sources = StatCalc.totals(d, extra)
 	local mains = StatCalc.mains(totals)
 	local function v(id)
 		return totals[id] or 0

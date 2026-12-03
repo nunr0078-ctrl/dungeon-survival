@@ -37,6 +37,7 @@ local Floor9Service = require(script.Parent.Floor9Service)
 local Floor9Hidden = require(script.Parent.Floor9Hidden)
 local Floor10Service = require(script.Parent.Floor10Service)
 local EquipmentService = require(script.Parent.EquipmentService)
+local ConsumableService = require(script.Parent.ConsumableService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -52,6 +53,7 @@ TrainingService.start(MonsterService) -- 광장 훈련장 허수아비
 CombatService.start()
 DungeonRun.init() -- 던전 한 판: 최대 1시간·층·쓰러짐·파밍물
 EquipmentService.start(MonsterService) -- 장비·소재 드롭, 착용, 대장간(제작·강화·승계)
+ConsumableService.start() -- 소모품 사용·빠른 칸 2개·횃불
 Floor1Service.damagePlayer = CombatService.damagePlayer
 Floor1Service.statusPlayer = CombatService.applyPlayerStatus
 DevCommands.start()

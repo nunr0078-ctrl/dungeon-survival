@@ -37,6 +37,7 @@ local DEFAULT = {
 	purchases = {}, -- [PurchaseId] = 지급한 시각 (중복 지급 방지)
 	firstJoin = 0,
 	items = {}, -- [아이템 id] = 개수 (가방 만들기 전 임시 보관). 장비 소재는 "mat_소재id"
+	quickSlots = { "", "" }, -- 소모품 빠른 칸 2개(R·T) — 소모품 id (12-04)
 	equipment = {}, -- 가진 장비: { {uid, slot, tier, kind, heavy, mat, level, opts, numbers} } (12-04)
 	equipped = {}, -- 착용: [부위] = uid
 	titles = {}, -- [칭호] = 얻은 시각

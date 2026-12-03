@@ -140,6 +140,7 @@ Stats.SOURCE_NAMES = {
 	deep = "심층 진입",
 	heredity = "유전",
 	equip = "장비",
+	item = "소모품", -- 비약·스크롤(일시)
 }
 
 return Stats

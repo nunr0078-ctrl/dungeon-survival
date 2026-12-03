@@ -19,6 +19,8 @@ local Dialogue = require(script.Parent.Dialogue)
 local Window = require(script.Parent.Window)
 local Toast = require(script.Parent.Toast)
 local SkillIcon = require(script.Parent.SkillIcon)
+local SmithClient = require(script.Parent.SmithClient)
+local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
 
@@ -221,6 +223,27 @@ function CombatClient.start()
 		slots[i] = { frame = frame, icon = icon, name = nameLbl, cost = costLbl, overlay = cdOverlay, cdText = cdText, btn = btn, id = "" }
 	end
 
+	-- 소모품 빠른 칸 2개(R·T): 스킬 바 오른쪽. 가방에서 넣은 소모품 · 남은 개수(오른쪽 아래) · 물약 대기 시간(12-04)
+	local QUICK_KEYS = { "R", "T" }
+	local quickFrame = new("Frame", {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, width / 2 + 16, 1, -16), Size = UDim2.fromOffset(Consumables.QUICK_SLOTS * SLOT_SIZE + (Consumables.QUICK_SLOTS - 1) * SLOT_GAP, SLOT_SIZE),
+		BackgroundTransparency = 1, Parent = gui,
+	})
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, SLOT_GAP), Parent = quickFrame })
+	local quick = {}
+	for i = 1, Consumables.QUICK_SLOTS do
+		local frame = UIKit.panel({ small = true, Size = UDim2.fromOffset(SLOT_SIZE, SLOT_SIZE), LayoutOrder = i, Parent = quickFrame })
+		local holder = new("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 1, Parent = frame })
+		local icon = SkillIcon.create(holder, { fill = true, ZIndex = 1, edge = 12 })
+		label({ Position = UDim2.fromOffset(7, 4), Size = UDim2.fromOffset(16, 16), Text = QUICK_KEYS[i], TextSize = 13, TextColor3 = K.DIM, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = frame })
+		local countLbl = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(30, 16), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.4, ZIndex = 3, Parent = frame })
+		local nameLbl = label({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -4), Size = UDim2.new(1, -6, 0, 26), TextSize = 11, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, TextStrokeTransparency = 0.3, LineHeight = 0.95, ZIndex = 3, Parent = frame })
+		local overlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, ZIndex = 4, Parent = frame })
+		local cdText = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 30), TextSize = 24, FontFace = UIKit.FontHeavy, ZIndex = 5, Parent = frame })
+		local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Parent = frame })
+		quick[i] = { icon = icon, count = countLbl, name = nameLbl, overlay = overlay, cdText = cdText, btn = btn }
+	end
+
 	-- 오른쪽 아래 버튼: 기본 공격(큰 판), 회피(작은 칸)
 	local attackFrame, attackBtn = UIKit.button({
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -150, 1, -26), Size = UDim2.fromOffset(88, 88), Text = "공격", TextSize = 24, Parent = gui,
@@ -305,8 +328,40 @@ function CombatClient.start()
 		end
 	end
 
+	local function refreshQuick()
+		local items = SmithClient.data.items or {}
+		for i = 1, Consumables.QUICK_SLOTS do
+			local q = quick[i]
+			local c = Consumables.get(player:GetAttribute("Quick" .. i) or "")
+			local n = c and items[c.id] or 0
+			if c then
+				q.icon.set({ name = c.name, iconColor = c.color, icon = c.icon }, n <= 0)
+				q.name.Text = c.name
+				q.count.Text = "×" .. n
+				q.count.TextColor3 = if n > 0 then K.TEXT else K.DIM
+			else
+				q.icon.set(nil)
+				q.name.Text = ""
+				q.count.Text = ""
+			end
+		end
+	end
+
 	local function updateCooldowns()
 		local now = os.clock()
+		local pcd = cooldowns.POTION -- 물약 공유 대기 시간
+		for i = 1, Consumables.QUICK_SLOTS do
+			local q = quick[i]
+			local c = Consumables.get(player:GetAttribute("Quick" .. i) or "")
+			if c and c.kind == "potion" and pcd and now - pcd.t0 < pcd.dur then
+				local left = pcd.dur - (now - pcd.t0)
+				q.overlay.Visible = true
+				q.cdText.Text = tostring(math.ceil(left))
+			else
+				q.overlay.Visible = false
+				q.cdText.Text = ""
+			end
+		end
 		for i = 1, SLOTS do
 			local s = slots[i]
 			local cd = cooldowns[s.id]
@@ -379,6 +434,20 @@ function CombatClient.start()
 		send("dodge", dir)
 	end
 
+	-- 소모품 빠른 칸 쓰기: 바라보는 방향을 같이 보낸다(라이트닝 스크롤)
+	local function useQuick(i: number)
+		local id = player:GetAttribute("Quick" .. i) or ""
+		if id == "" then
+			return
+		end
+		if ((SmithClient.data.items or {})[id] or 0) <= 0 then
+			say("남은 게 없다", "warn")
+			return
+		end
+		local look = aimInfo()
+		Remotes.ItemAction:FireServer("use", id, look)
+	end
+
 	local mouseHeld = false -- 월드를 좌클릭으로 누르고 있음
 	local buttonHeld = false -- 화면의 공격 버튼을 누르고 있음 (마우스·터치)
 	local keyToSlot = {
@@ -395,6 +464,10 @@ function CombatClient.start()
 			mouseHeld = true
 		elseif keyToSlot[input.KeyCode] then
 			useSlot(keyToSlot[input.KeyCode])
+		elseif input.KeyCode == Enum.KeyCode.R then
+			useQuick(1)
+		elseif input.KeyCode == Enum.KeyCode.T then
+			useQuick(2)
 		elseif input.KeyCode == Enum.KeyCode.Q then
 			dodge()
 		elseif input.KeyCode == Enum.KeyCode.LeftControl then
@@ -421,6 +494,11 @@ function CombatClient.start()
 	for i = 1, SLOTS do
 		slots[i].btn.Activated:Connect(function()
 			useSlot(i)
+		end)
+	end
+	for i = 1, Consumables.QUICK_SLOTS do
+		quick[i].btn.Activated:Connect(function()
+			useQuick(i)
 		end)
 	end
 
@@ -505,7 +583,7 @@ function CombatClient.start()
 		ScreenFx.forEvent(e)
 		if t == "cd" then
 			cooldowns[e.id] = { t0 = os.clock(), dur = e.dur }
-			if e.id ~= "DODGE" and not e.reset then
+			if e.id ~= "DODGE" and e.id ~= "POTION" and not e.reset then
 				Sfx.forCast(player:GetAttribute("Job") or "")
 			end
 		elseif t == "dmg" then
@@ -551,6 +629,11 @@ function CombatClient.start()
 	end)
 	refreshBars()
 	refreshSlots()
+	refreshQuick()
+	SmithClient.changed:Connect(refreshQuick)
+	for i = 1, Consumables.QUICK_SLOTS do
+		player:GetAttributeChangedSignal("Quick" .. i):Connect(refreshQuick)
+	end
 end
 
 return CombatClient

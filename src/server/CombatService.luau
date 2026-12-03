@@ -10,6 +10,7 @@ local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
+local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local PlayerData = require(script.Parent.PlayerData)
 local AchievementService = require(script.Parent.AchievementService)
 local QuestService = require(script.Parent.QuestService)
@@ -122,7 +123,17 @@ local function refreshStats(player: Player, fillUp: boolean?)
 	end
 	local st = getState(player)
 	local old = st.stats
-	st.stats = StatCalc.derive(d) -- 세부 스탯(종족·레벨·정수·업적·훈련·종족 강화) → 전투 수치
+	-- 비약·스크롤 일시 스탯(끝난 건 정리)
+	local extra, now0 = {}, os.clock()
+	for i = #(st.itemBuffs or {}), 1, -1 do
+		local b = st.itemBuffs[i]
+		if now0 >= b.untilT then
+			table.remove(st.itemBuffs, i)
+		elseif b.stat then
+			extra[b.stat] = (extra[b.stat] or 0) + b.value
+		end
+	end
+	st.stats = StatCalc.derive(d, extra) -- 세부 스탯(종족·레벨·정수·업적·훈련·종족 강화) → 전투 수치
 	-- 배운 직업 패시브 랭크(강철 피부·최후의 저항 등) — 전투 계산에서 바로 읽는다
 	local jp = {}
 	local job = Jobs.list[d.job]
@@ -141,6 +152,11 @@ local function refreshStats(player: Player, fillUp: boolean?)
 			s.critDmg += 0.3
 		end
 	end
+	for _, b in st.itemBuffs or {} do -- 스크롤: 기력 소모 감소·기력 재생 증가
+		if b.effect == "staminaRegen" then
+			s.staminaRegen *= b.value
+		end
+	end
 	if jp.A_Stride then -- 사냥꾼의 발걸음: 이동속도 랭크당 +2%
 		s.moveSpeed *= 1 + 0.02 * jp.A_Stride
 	end
@@ -148,6 +164,12 @@ local function refreshStats(player: Player, fillUp: boolean?)
 		s.attackSpeed *= 1 + 0.03 * jp.R_QuickHands
 	end
 	s.costMult = 1 -- 소모 값 배수(5층 「잿불낙인」 1.5)
+	s.staminaCost = 1 -- 기력 소모 배수(상급 지구력 보조 스크롤 0.7)
+	for _, b in st.itemBuffs or {} do
+		if b.effect == "staminaCost" then
+			s.staminaCost *= b.value
+		end
+	end
 	if CombatService.statOverride then -- 필드 효과(4층 히든 필드 「균형의 수호자」·「역천」 등)
 		CombatService.statOverride(player, s)
 	end
@@ -244,7 +266,7 @@ local function regenLoop()
 							speedMult = mode.sprintMult
 						elseif st.stamina >= 1 and now >= st.exhaustedUntil then
 							speedMult = mode.sprintMult
-							st.stamina = math.max(0, st.stamina - mode.sprintDrain * dt)
+							st.stamina = math.max(0, st.stamina - mode.sprintDrain * (st.stats.staminaCost or 1) * dt)
 							st.lastStaminaUse = now
 							CombatService.afterStaminaUse(player, st)
 						end
@@ -255,6 +277,9 @@ local function regenLoop()
 					end
 					if now < st.stealthUntil and not st.stealthAwaken then -- 은신 중엔 느려진다(각성하면 그대로)
 						speedMult *= 0.75
+					end
+					if now < (st.painUntil or 0) then -- 회복 물약 고통(바르면 아프다, 원작)
+						speedMult *= Consumables.PAIN_SLOW
 					end
 					if now < st.rootUntil or now < st.stunUntil then
 						speedMult = 0
@@ -1624,7 +1649,7 @@ end
 ---------------------------------------------------------------- 기본 공격·회피·스킬
 local function doBasic(player: Player, st, data, aimDir: Vector3)
 	local now = os.clock()
-	if now < st.nextBasic or now < st.stunUntil then
+	if now < st.nextBasic or now < st.stunUntil or now < (st.painUntil or 0) then
 		return
 	end
 	local job = Jobs.list[data.job]
@@ -1634,7 +1659,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	end
 	local mode = modeCfg()
 	if mode.basicStamina > 0 then
-		local use = mode.basicStamina * (st.stats and st.stats.costMult or 1) * curseOf(st, now)
+		local use = mode.basicStamina * (st.stats and st.stats.costMult or 1) * (st.stats and st.stats.staminaCost or 1) * curseOf(st, now)
 		if st.stamina < use or now < st.exhaustedUntil then
 			return
 		end
@@ -1738,7 +1763,7 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	end
 	local mode = modeCfg()
 	if mode.dodgeStamina > 0 then
-		local use = mode.dodgeStamina * (st.stats and st.stats.costMult or 1) * curseOf(st, now)
+		local use = mode.dodgeStamina * (st.stats and st.stats.costMult or 1) * (st.stats and st.stats.staminaCost or 1) * curseOf(st, now)
 		if st.stamina < use or now < st.exhaustedUntil then
 			return
 		end
@@ -1787,6 +1812,9 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		return
 	end
 	local now = os.clock()
+	if now < (st.painUntil or 0) then -- 물약 고통 중엔 스킬도 못 쓴다
+		return
+	end
 	if now < st.stunUntil then
 		return
 	end
@@ -2021,6 +2049,77 @@ function CombatService.testEssence(player: Player, activeId: string): string
 	return if not ok then "오류 " .. tostring(result) elseif result == false then "발동 안 함" else "ok"
 end
 CombatService.getState = getState
+-- 소모품(12-04): 회복 물약(고통) · 비약·스크롤(일시 효과) · 라이트닝 스크롤. 횃불은 ConsumableService 가 붙인다
+-- 반환: 썼는지, 못 쓴 이유
+function CombatService.useConsumable(player: Player, c, look: Vector3?): (boolean, string?)
+	local st = states[player]
+	local _, hum, root = getChar(player)
+	if not st or not st.stats or not hum or not root or hum.Health <= 0 then
+		return false, nil
+	end
+	local now = os.clock()
+	if now < st.downedUntil then
+		return false, "쓰러진 상태에서는 쓸 수 없다"
+	end
+	if c.kind == "potion" then
+		if now < (st.potionCd or 0) then
+			return false, string.format("물약은 %d초 뒤에", math.ceil(st.potionCd - now))
+		end
+		st.potionCd = now + Consumables.POTION_CD
+		toPlayer(player, { t = "cd", id = "POTION", dur = Consumables.POTION_CD })
+		-- 원작: 상처에 바르면 피가 끓으며 빠르게 재생되지만 아프다 → 잃은 체력이 많을수록 오래 아프다
+		local missing = 1 - hum.Health / math.max(1, hum.MaxHealth)
+		local pain = math.min(Consumables.PAIN_MAX, Consumables.PAIN_BASE + Consumables.PAIN_PER_MISSING * missing)
+		st.painUntil = math.max(st.painUntil or 0, now + pain)
+		local total = hum.MaxHealth * c.heal
+		toAll({ t = "burst", pos = root.Position, r = 3, color = c.color, dur = 0.5 })
+		toPlayer(player, { t = "note", text = string.format("%s · 아프다 (%.1f초)", c.name, pain) })
+		task.spawn(function()
+			local ticks = 10
+			for _ = 1, ticks do
+				task.wait(Consumables.POTION_TIME / ticks)
+				if states[player] ~= st then
+					return
+				end
+				CombatService.heal(player, total / ticks)
+			end
+		end)
+		return true, nil
+	elseif c.effect == "lightning" then
+		local dir = flat(look or root.CFrame.LookVector)
+		local best, bd = nil, math.huge
+		for _, rec in monstersInCone(root.Position, dir, c.range, 40) do
+			local d = flatDist(rec.root.Position, root.Position)
+			if d < bd and not rec.def.dummy then
+				best, bd = rec, d
+			end
+		end
+		if not best then
+			return false, "번개를 내리칠 적이 없다"
+		end
+		toAll({ t = "beam", a = root.Position + Vector3.new(0, 2, 0), b = best.root.Position, w = 0.6, h = 0.6, color = c.color, dur = 0.25 })
+		hitMonster(player, st, best, c.value, { magic = true, element = "lightning" })
+		return true, nil
+	elseif c.stat or c.effect then -- 비약·보조 스크롤: 같은 걸 또 쓰면 시간만 새로
+		st.itemBuffs = st.itemBuffs or {}
+		for i = #st.itemBuffs, 1, -1 do
+			if st.itemBuffs[i].id == c.id then
+				table.remove(st.itemBuffs, i)
+			end
+		end
+		table.insert(st.itemBuffs, { id = c.id, stat = c.stat, effect = c.effect, value = c.value, untilT = now + c.dur })
+		refreshStats(player, false)
+		toPlayer(player, { t = "note", text = c.name .. " · " .. c.desc })
+		task.delay(c.dur + 0.1, function()
+			if states[player] == st then
+				refreshStats(player, false)
+			end
+		end)
+		return true, nil
+	end
+	return true, nil
+end
+
 CombatService.refreshStats = refreshStats
 function CombatService.statsOf(player: Player) -- 지금 전투 수치(디버그·필드 효과 확인용)
 	local st = states[player]
