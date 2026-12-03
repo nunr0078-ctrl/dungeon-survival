@@ -465,6 +465,108 @@ Monsters.list.Dryad = {
 	exp = 70,
 }
 
+---------------------------------------------------------------- 4층 천공의 탑 (원작 근거·설계는 Config/Floor4.luau 머리말)
+-- 청갑 거신병(6등급): 원작 — 이족 보행, 5m. 3·4층 탐험가들이 5인으로 뭉쳐 잡아야 할 중간 보스 타입, 무력은 5등급보다 낮다.
+--   탑에서 드물게 섞여 나온다(12-03 확정). 푸른 갑주·철퇴·무게로 밀어붙이는 패턴은 설계
+Monsters.list.BlueGiant = {
+	name = "청갑 거신병", kind = "melee", look = "bluegiant", grade = 6, rank = "normal",
+	hp = 1900, atk = 40, def = 30, speed = 12,
+	scale = 2.9, radius = 3.4, color = Color3.fromRGB(64, 92, 150),
+	aggro = 60, leash = 140, attackRange = 10, windup = 0.75, cooldown = 1.9,
+	knockImmune = true,
+	slam = { cd = 8, windup = 1.2, reach = 3, radius = 10, mult = 1.7, knock = 14, stagger = 0.7 }, -- 철퇴로 바닥 내려찍기(설계)
+	exp = 320,
+}
+-- 트롤(5등급): 원작 — 4m가 넘는 체구, 입 밖으로 거대한 송곳니, 회백색 가죽, 꼽추처럼 굽은 척추와 기형적으로 벌어진 어깨.
+--   5등급 중에서도 최상급으로 까다로운 몬스터, 재생의 대명사(심장이나 머리가 터지면 죽는 건 똑같다).
+--   탑에선 극악 확률, 5층 포탈 단계의 문지기(12-03 확정). 수치·재생 방식은 설계
+Monsters.list.Troll = {
+	name = "트롤", kind = "melee", look = "troll", grade = 5, rank = "normal",
+	hp = 3600, atk = 50, def = 24, speed = 16,
+	scale = 2.6, radius = 3.2, color = Color3.fromRGB(176, 172, 162),
+	aggro = 70, leash = 160, attackRange = 9.5, windup = 0.6, cooldown = 1.5,
+	knockImmune = true,
+	regen = 0.025, regenDelay = 2.5, -- 재생의 대명사: 잠깐만 안 맞아도 아문다
+	burstHeal = { below = 0.45, heal = 0.22, cd = 24 }, -- 잘린 자리에서 뼈가 자라고 살이 차오른다(원작 묘사) — 체력이 깎이면 크게 한 번
+	slam = { cd = 9, windup = 1.0, reach = 3.5, radius = 9, mult = 1.6, knock = 12, stagger = 0.6 },
+	exp = 800,
+}
+-- 기억의 그림자(인내의 시련, 설계): 원작 — 환각계 시련은 과거에 상처 준 인물이 나와 멘탈을 공격한다.
+--   얼굴 없는 검은 사람 꼴. 경험치·정수 없음, 시련이 끝나면 흩어진다
+Monsters.list.MemoryShade = {
+	name = "기억의 그림자", kind = "melee", look = "shade", grade = 9, rank = "normal",
+	hp = 130, atk = 13, def = 2, speed = 15,
+	scale = 1.0, radius = 1.4, color = Color3.fromRGB(18, 16, 22),
+	aggro = 80, leash = 200, attackRange = 5, windup = 0.45, cooldown = 1.4,
+	hitStatus = { slow = { mult = 0.65, dur = 1.5 } }, hitNote = "움츠러듦",
+	noLoot = true,
+	exp = 0,
+}
+
+---------------------------------------------------------------- 4층 히든 필드
+-- 라르카즈의 미로(원작): 6등급 바이쿤두스, 5등급 바포메트·아르고스(중간 보스, 상위 변이종), 보스 라르카즈(미노타우로스 상위 변이종)
+-- 바이쿤두스: 원작 — 이족보행하는 산양, 뿔까지 2.5m, 초대형 핼버드, '메에엑' 하고 운다. 수치·패턴은 설계
+Monsters.list.Baikundus = {
+	name = "바이쿤두스", kind = "melee", look = "goat", grade = 6, rank = "normal",
+	hp = 1250, atk = 34, def = 18, speed = 16,
+	scale = 1.6, radius = 2.0, color = Color3.fromRGB(150, 132, 108),
+	aggro = 34, leash = 120, attackRange = 9, windup = 0.55, cooldown = 1.6, -- 긴 핼버드
+	slam = { cd = 9, windup = 0.9, reach = 3.2, radius = 6, mult = 1.4, knock = 9, stagger = 0.5 },
+	exp = 300,
+}
+-- 바포메트: 원작 — 바이쿤두스의 상위 변이종, 미로의 마법진으로 소환하는 중간 보스. 잡으면 미궁 전체 지도.
+--   검은 털·불붙은 눈·마법진 패턴(바이쿤두스를 부름)은 설계
+Monsters.list.Baphomet = {
+	name = "바포메트", kind = "melee", look = "goat", goatLord = true, grade = 5, rank = "normal",
+	hp = 3000, atk = 46, def = 22, speed = 16,
+	scale = 2.2, radius = 2.7, color = Color3.fromRGB(60, 52, 58),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.5,
+	knockImmune = true,
+	slam = { cd = 8, windup = 1.0, reach = 3.5, radius = 9, mult = 1.6, knock = 12, stagger = 0.6 },
+	summon = { id = "Baikundus", count = 1, cd = 22, max = 2 },
+	essenceDrop = 0.33, -- 히든 필드 중간 보스(균열 수호자와 같은 33%, 설계)
+	exp = 750,
+}
+-- 아르고스: 원작 — 「미궁의 악마」, 라르카즈의 미로 두 번째 중간 보스(상위 변이종). 잡으면 정수 봉인 스크롤 등 전리품.
+--   눈이 몸 곳곳에 달린 악마 모습·눈빛 광선·은신 간파는 설계(이름의 백 개의 눈에서 따옴)
+Monsters.list.Argos = {
+	name = "미궁의 악마 아르고스", kind = "archer", look = "argos", grade = 5, rank = "normal",
+	hp = 2700, atk = 44, def = 20, speed = 15,
+	scale = 2.0, radius = 2.5, color = Color3.fromRGB(110, 58, 54),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 8, windup = 0.5, cooldown = 1.5,
+	keepAway = 12, shootRange = 40, shootCd = 1.6, projSpeed = 110, bolt = Color3.fromRGB(255, 70, 60),
+	seeStealth = true,
+	slam = { cd = 10, windup = 1.0, reach = 2, radius = 8, mult = 1.4, knock = 10, stagger = 0.5 },
+	essenceDrop = 0.33,
+	exp = 750,
+}
+-- 라르카즈: 원작 — 라르카즈의 미로 보스, 고유 이름을 가진 미노타우로스 상위 변이종, 전투력은 4.5등급 정도.
+--   미노타우로스에게 없는 [불타는 가죽]: 거대한 불길이 피부 위를 덮는다. 큰 도끼·돌진 패턴·수치는 설계
+Monsters.list.Larkaz = {
+	name = "라르카즈", kind = "melee", look = "minotaur", grade = 5, rank = "normal",
+	hp = 5200, atk = 58, def = 26, speed = 17,
+	scale = 2.5, radius = 3.0, color = Color3.fromRGB(92, 56, 40),
+	aggro = 70, leash = 180, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.4,
+	knockImmune = true,
+	aura = { radius = 4.2, mult = 0.22, element = "fire" }, -- [불타는 가죽](원작)
+	slam = { cd = 8, windup = 1.0, reach = 3.5, radius = 10, mult = 1.7, knock = 14, stagger = 0.7 },
+	essenceDrop = 0.33,
+	exp = 900,
+}
+-- 뒤집힌 정원(설계 필드)의 주인 정원지기(설계): 탑을 점령했던 마녀 세력(땅을 하늘로 여긴 자들 — 원작)의 정원을 지키는 나무 거인
+Monsters.list.Gardener = {
+	name = "정원지기", kind = "melee", look = "gardener", grade = 5, rank = "normal",
+	hp = 4200, atk = 48, def = 24, speed = 13,
+	scale = 2.6, radius = 3.0, color = Color3.fromRGB(96, 80, 60),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 10, windup = 0.65, cooldown = 1.7,
+	knockImmune = true,
+	regen = 0.01, regenDelay = 4,
+	slam = { cd = 8, windup = 1.1, reach = 3, radius = 10, mult = 1.6, knock = 16, stagger = 0.6 }, -- 뿌리로 땅을 쳐 밀어낸다(정원 밖으로 떨어지게)
+	summon = { id = "Dryad", count = 2, cd = 20, max = 4 },
+	essenceDrop = 0.33,
+	exp = 850,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

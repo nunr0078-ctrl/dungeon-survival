@@ -2,7 +2,7 @@
 --   2층 지역마다 다른 도착 지점(녹빛꼬리 습지·강철바위 언덕·칠흑의 강어귀·황혼의 비탈길), 도착 지점엔 2층으로 돌아가는 포탈
 --   한가운데 마녀의 숲: 방향치·환청·환각·통각강화, 마녀의 눈(한자리에 오래 있으면 카니바로), 마녀의 오두막(유일한 안전지대)
 --   오크 군락지 제단: 대전사의 마석 7개를 바치면 석상에서 오크 히어로 셋이 깨어난다
---   숲 한가운데 4층 포탈 → 4층은 아직 없다(판을 끝내고 광장으로)
+--   숲 한가운데 4층 포탈 → 4층 천공의 탑(Floor4Service)
 -- 플레이어 속성(클라이언트가 씀): Floor3Field(지금 필드) · Disoriented(방향치) · PainAmp(통각강화 배율) · WitchEye(0~1, 마녀의 눈 차오름)
 --   · OrcStones(대전사의 마석)
 local Players = game:GetService("Players")
@@ -21,6 +21,7 @@ local DungeonRun = require(script.Parent.DungeonRunService)
 
 local Floor3Service = {}
 Floor3Service.land = nil :: any
+Floor3Service.onFourthFloor = nil :: ((Player) -> boolean)? -- 4층 천공의 탑(Floor4Service)
 local generation = 0
 
 local function notify(player: Player, text: string, kind: string?)
@@ -91,7 +92,10 @@ local function backToSecond(player: Player, dir: string)
 end
 
 local function goFourth(player: Player)
-	-- 4층 천공의 탑은 아직 없다: 판을 끝내고(손실 없음) 광장으로
+	if Floor3Service.onFourthFloor and Floor3Service.onFourthFloor(player) then
+		return
+	end
+	-- 4층이 없을 때: 판을 끝내고(손실 없음) 광장으로
 	DungeonRun.finish(player, "leave")
 	local ch = player.Character
 	if ch then

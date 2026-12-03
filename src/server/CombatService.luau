@@ -19,6 +19,7 @@ local SkillsFactory = require(script.Parent.Skills)
 local EssenceSkillsFactory = require(script.Parent.EssenceSkills)
 
 local CombatService = {}
+CombatService.statOverride = nil :: ((Player, any) -> ())? -- 필드 효과가 전투 수치를 바꿀 때(refreshStats 끝에서 부름)
 local states: { [Player]: any } = {}
 local api = {} -- 스킬 구현에 넘기는 도구 모음(아래에서 채움). 정수 패시브가 hitMonster 에서 쓰므로 먼저 선언
 local skillImpl: { [string]: (any) -> any }
@@ -138,6 +139,9 @@ local function refreshStats(player: Player, fillUp: boolean?)
 	end
 	if jp.R_QuickHands then -- 빠른 손: 공격 속도 랭크당 +3% (회피 쿨은 doDodge 에서)
 		s.attackSpeed *= 1 + 0.03 * jp.R_QuickHands
+	end
+	if CombatService.statOverride then -- 필드 효과(4층 히든 필드 「균형의 수호자」·「역천」 등)
+		CombatService.statOverride(player, s)
 	end
 
 	local mode = modeCfg()
@@ -394,6 +398,10 @@ local function attackMult(player: Player, st, opts): number
 		if ls and r < 0.3 then
 			m *= 1 + 0.04 * ls
 		end
+	end
+	local brand = player:GetAttribute("BrandStacks") -- 망각의 투기장 「투사의 낙인」: 연속 처치할수록 공격력 +
+	if type(brand) == "number" and brand > 0 then
+		m *= 1 + 0.03 * brand
 	end
 	local mv = stats.passives.moving -- 정수 패시브 「추적자의 발걸음」(카니바로): 움직이는 동안 공격력 +
 	if mv and hum and hum.MoveDirection.Magnitude > 0.1 then
@@ -1038,6 +1046,7 @@ api.stealth = CombatService.stealth
 
 -- 체력을 깎는다. 던전 판 안에서 0이 되면 죽지 않고 쓰러진다(onLethal 이 true 를 돌려주면)
 CombatService.onLethal = nil :: ((Player) -> boolean)?
+CombatService.onHurt = nil :: ((Player, number) -> ())?
 function CombatService.loseHp(player: Player, hum: Humanoid, amount: number)
 	local st = getState(player)
 	local now = os.clock()
@@ -1046,6 +1055,9 @@ function CombatService.loseHp(player: Player, hum: Humanoid, amount: number)
 			st.stunUntil = now
 		end
 		st.suppressUntil = 0
+	end
+	if amount > 0 and CombatService.onHurt then -- 맞으면(망각의 투기장 「투사의 낙인」 초기화 등)
+		CombatService.onHurt(player, amount)
 	end
 	local after = hum.Health - amount
 	if after <= 0 and CombatService.onLethal and CombatService.onLethal(player) then

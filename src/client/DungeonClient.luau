@@ -12,6 +12,7 @@ local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
 local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
+local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -57,6 +58,7 @@ local function enterDungeon(z: string)
 	saved = {}
 	local lighting = if z == "F1" then DUNGEON_LIGHTING
 		elseif z == "F3" then Floor3.LIGHTING.DEFAULT
+		elseif z == "F4" then Floor4.LIGHTING.DEFAULT
 		else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do
 		(saved :: any)[k] = (Lighting :: any)[k];
@@ -188,6 +190,8 @@ function DungeonClient.start()
 					nowZone = "F1"
 				elseif Floor3.contains(root.Position) then
 					nowZone = "F3"
+				elseif Floor4.contains(root.Position) then
+					nowZone = "F4"
 				else
 					local r = Floor2.regionAt(root.Position)
 					nowZone = if r then "F2" .. r else nil
@@ -327,6 +331,73 @@ function DungeonClient.start()
 		Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
 		Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
 		ScreenFx.setEye(player:GetAttribute("WitchEye") or 0) -- 마녀의 눈: 한자리에 오래 있을수록 가장자리가 보랏빛으로 차오른다
+	end)
+
+	-- 4층 천공의 탑: 석실은 횃불빛, 인내의 시련(더위·추위·슬픔)·지혜의 미로마다 조명이 바뀐다. 추위엔 눈, 더위엔 불티
+	local towerFx: Part? = nil
+	local function towerParticles(kind: string?)
+		if not towerFx then
+			local p = Instance.new("Part")
+			p.Name = "TowerAir"
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Transparency = 1
+			p.Size = Vector3.new(60, 1, 60)
+			p.Parent = Workspace.CurrentCamera
+			local snow = Instance.new("ParticleEmitter")
+			snow.Name = "Snow"
+			snow.Color = ColorSequence.new(Color3.fromRGB(230, 240, 255))
+			snow.Size = NumberSequence.new(0.18)
+			snow.Lifetime = NumberRange.new(4, 6)
+			snow.Speed = NumberRange.new(3, 6)
+			snow.EmissionDirection = Enum.NormalId.Bottom
+			snow.SpreadAngle = Vector2.new(20, 20)
+			snow.Rate = 0
+			snow.LightEmission = 0.3
+			snow.Parent = p
+			local ember = Instance.new("ParticleEmitter")
+			ember.Name = "Ember"
+			ember.Color = ColorSequence.new(Color3.fromRGB(255, 150, 60), Color3.fromRGB(255, 80, 30))
+			ember.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) })
+			ember.Lifetime = NumberRange.new(2, 3.5)
+			ember.Speed = NumberRange.new(2, 5)
+			ember.EmissionDirection = Enum.NormalId.Top
+			ember.SpreadAngle = Vector2.new(30, 30)
+			ember.Rate = 0
+			ember.LightEmission = 1
+			ember.Parent = p
+			towerFx = p
+		end
+		local p = towerFx :: Part
+		local snow = p:FindFirstChild("Snow") :: ParticleEmitter
+		local ember = p:FindFirstChild("Ember") :: ParticleEmitter
+		snow.Rate = if kind == "COLD" then 90 else 0
+		ember.Rate = if kind == "HEAT" then 40 else 0
+	end
+	RunService.RenderStepped:Connect(function(dt)
+		if zone ~= "F4" then
+			if towerFx then
+				towerParticles(nil)
+			end
+			return
+		end
+		local kind = player:GetAttribute("Floor4Zone")
+		local L = Floor4.LIGHTING[kind or "DEFAULT"] or Floor4.LIGHTING.DEFAULT
+		local k = math.min(1, dt * 1.5)
+		for _, key in LERP_KEYS do
+			(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
+		end
+		Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
+		Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
+		Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+		towerParticles(kind)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and towerFx then
+			local y = if kind == "COLD" then 18 else -2
+			towerFx.CFrame = CFrame.new(root.Position + Vector3.new(0, y, 0))
+		end
 	end)
 
 	-- 마녀의 숲 「환각」(원작): 안개 너머에 몬스터 그림자가 서 있다가, 다가가면 사라진다(내 화면에서만)

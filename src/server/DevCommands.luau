@@ -8,7 +8,7 @@
 --   /heal            체력·자원 가득
 --   /killall         몬스터 전부 제거 (리스폰 없음)
 --   /mode soul|soul_stamina   전투 자원 방식 바꾸기
---   /essence 정수id [색]   정수를 가방에 넣기(흡수할지 물어봄) — Goblin·Ghoul·Gnome·BladeWolf·Tarunbas
+--   /essence 정수id [색]   정수를 가방에 넣기(흡수할지 물어봄) — 정수 id는 Config/Essences.luau(몬스터 id와 같음, 오크 히어로 OrcHero)
 --   /ecast 액티브id  정수 액티브를 비용·쿨 없이 바로 써 보기(예: E_OrcHero_3)
 --   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
 --   /manastone 개수  마석 주기
@@ -19,9 +19,10 @@
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
 --   /elite [몬스터id]  앞에 정예 하나 소환(기본 Ghoul) · /elitechance 0~1  무리 정예 확률 바꾸기
 --   /spawn [몬스터id]  앞에 보통 몬스터 하나 소환 · /god  받는 피해 무시 켜고 끄기(테스트용)
---   /runtime 초   지금 판 남은 시간을 이만큼으로(30분 강제 귀환 확인) · /down  쓰러지기(쓰러짐 확인)
+--   /runtime 초   지금 판 남은 시간을 이만큼으로(1시간 끝 귀환 확인) · /down  쓰러지기(쓰러짐 확인)
 --   /f2 [N]  2층 지역으로 바로(판 시작) · /regen2 [N]  2층 지역 새로 만들기
 --   /f3 [N|E|S|W|WITCH|ORC|TEMPLE|REED]  3층 도착 지점·필드로 바로 · /regen3  3층 새로 만들기
+--   /f4 [단계] [시련]  4층 천공의 탑으로(시련: COURAGE·ENDURANCE·HEAT·COLD·GRIEF·RARE5 / 다음 문: WISDOM·FATE·SPECIAL / 운명 결과: LOCKED·RESET·TRIAL·RARE5FATE / 히든 필드: LARKAZ·ARENA·GARDEN)
 --   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
@@ -44,6 +45,7 @@ local TrainingService = require(script.Parent.TrainingService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Floor2Service = require(script.Parent.Floor2Service)
 local Floor3Service = require(script.Parent.Floor3Service)
+local Floor4Service = require(script.Parent.Floor4Service)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
@@ -183,6 +185,9 @@ local function handle(player: Player, message: string)
 		if not Floor2Service.enter(player, dir) then
 			say(player, "2층 " .. dir .. " 지역 없음", "warn")
 		end
+	elseif cmd == "f4" then
+		local args = string.split(rest, " ")
+		say(player, "4층 → " .. Floor4Service.debug(player, args))
 	elseif cmd == "f3" or cmd == "regen3" then
 		if cmd == "regen3" then
 			Floor3Service.generate()

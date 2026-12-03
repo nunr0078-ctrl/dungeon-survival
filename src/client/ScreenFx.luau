@@ -23,6 +23,17 @@ local hurtUntil = 0
 local downed = false
 local eye: ImageLabel? = nil -- 3층 마녀의 눈: 한자리에 오래 있을수록 가장자리가 보랏빛으로 차오른다
 local eyeGoal = 0
+local black: Frame? = nil -- 계단을 오를 때 잠깐 어두워졌다 밝아진다(4층)
+
+-- 화면을 잠깐 검게 덮었다가 걷는다
+function ScreenFx.fade(dur: number)
+	if not black then
+		return
+	end
+	local b = black :: Frame
+	b.BackgroundTransparency = 0
+	TweenService:Create(b, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
+end
 
 -- 쓰러졌을 때: 가장자리가 붉게 천천히 숨쉰다(일어나면 끔)
 function ScreenFx.setDowned(on: boolean)
@@ -70,6 +81,8 @@ function ScreenFx.forEvent(e)
 		ScreenFx.hurt((e.a or 0) / max)
 	elseif t == "shake" then
 		ScreenFx.rumble(e.power or 0.4, e.dur or 1)
+	elseif t == "fade" then
+		ScreenFx.fade(tonumber(e.dur) or 0.6)
 	elseif t == "dmg" and e.c then -- 내 치명타
 		ScreenFx.shake(0.07)
 	else
@@ -110,6 +123,15 @@ function ScreenFx.start()
 	dark = layer("Vignette", Color3.new(0, 0, 0), DARK.plaza)
 	red = layer("HurtEdge", Color3.fromRGB(170, 18, 18), 1)
 	eye = layer("WitchEye", Color3.fromRGB(120, 56, 170), 1)
+	local fadeFrame = Instance.new("Frame")
+	fadeFrame.Name = "Fade"
+	fadeFrame.Size = UDim2.fromScale(1, 1)
+	fadeFrame.BackgroundColor3 = Color3.new(0, 0, 0)
+	fadeFrame.BackgroundTransparency = 1
+	fadeFrame.BorderSizePixel = 0
+	fadeFrame.ZIndex = 5
+	fadeFrame.Parent = gui
+	black = fadeFrame
 
 	RunService:BindToRenderStep("ScreenShake", Enum.RenderPriority.Camera.Value + 3, function(dt)
 		local now = os.clock()

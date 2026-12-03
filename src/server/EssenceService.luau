@@ -265,7 +265,7 @@ end
 ---------------------------------------------------------------- 처치: 정수·마석 드롭
 local function onKill(rec, damagers, top: Player?)
 	local def = rec.def
-	if def.dummy then
+	if def.dummy or def.noLoot then -- noLoot: 시련이 만든 환영(기억의 그림자 등)
 		return
 	end
 	-- 정수: 바닥에 구슬(색은 랜덤)

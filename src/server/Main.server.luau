@@ -23,6 +23,8 @@ local QuestService = require(script.Parent.QuestService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Floor2Service = require(script.Parent.Floor2Service)
 local Floor3Service = require(script.Parent.Floor3Service)
+local Floor4Service = require(script.Parent.Floor4Service)
+local Floor4Hidden = require(script.Parent.Floor4Hidden)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -46,3 +48,6 @@ PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
 Floor1Service.start() -- 1층 수정동굴: 서버마다 새 지형 (몇 초 걸림)
 Floor2Service.start() -- 2층(고블린 숲): 판마다 새 숲, 1층 북쪽 포탈과 연결
 Floor3Service.start() -- 3층 순례자의 길: 2층 네 지역의 3층 포탈과 연결
+Floor4Hidden.init(Floor4Service) -- 4층 히든 필드 3종(특수 단계)
+Floor4Service.start() -- 4층 천공의 탑: 3층 마녀의 숲 한가운데 포탈과 연결
+Floor3Service.onFourthFloor = Floor4Service.enter
