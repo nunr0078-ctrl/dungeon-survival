@@ -227,6 +227,116 @@ local function buildModel(def, cf: CFrame)
 				piece("Prong", Vector3.new(0.14, 0.9, 0.14), CFrame.new(1.4 + k * 0.28, 4.1, -0.7), Color3.fromRGB(170, 220, 230), metal)
 			end
 		end
+	elseif def.look == "angel" then
+		-- 수호천사·밀라옐(원작: 타이타누스종 천계의 창지기, 신록거창): 흰 옷의 날개 달린 거인 + 빛 고리 + 긴 창(모습은 설계)
+		local gold = Color3.fromRGB(250, 214, 120)
+		local skin = Color3.fromRGB(236, 220, 196)
+		piece("Body", Vector3.new(2.0, 2.6, 1.2), CFrame.new(0, 0.5, 0), c)
+		piece("Robe", Vector3.new(2.4, 1.8, 1.6), CFrame.new(0, -1.4, 0), c:Lerp(Color3.new(1, 1, 1), 0.2))
+		piece("Belt", Vector3.new(2.1, 0.3, 1.3), CFrame.new(0, -0.6, 0), gold, { Material = Enum.Material.Metal })
+		piece("Head", Vector3.new(1.1, 1.2, 1.1), CFrame.new(0, 2.4, 0), skin, ball)
+		piece("EyeL", Vector3.new(0.18, 0.12, 0.08), CFrame.new(-0.22, 2.5, -0.53), Color3.fromRGB(255, 246, 200), neonEye)
+		piece("EyeR", Vector3.new(0.18, 0.12, 0.08), CFrame.new(0.22, 2.5, -0.53), Color3.fromRGB(255, 246, 200), neonEye)
+		piece("Halo", Vector3.new(0.12, 1.5, 1.5), CFrame.new(0, 3.35, 0.1) * CFrame.Angles(0, 0, math.pi / 2), gold,
+			{ Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 0.25 })
+		for _, side in { -1, 1 } do
+			piece("Wing", Vector3.new(0.15, 3.4, 2.6), CFrame.new(1.6 * side, 1.4, 0.9) * CFrame.Angles(0.2, 0.5 * side, 0.35 * side), Color3.fromRGB(250, 248, 240),
+				{ Material = Enum.Material.Neon, Transparency = 0.35 })
+			piece("Arm", Vector3.new(0.5, 2.1, 0.5), CFrame.new(1.25 * side, 0.3, -0.1), c)
+			piece("Leg", Vector3.new(0.6, 1.2, 0.6), CFrame.new(0.5 * side, -2.6, 0), skin)
+		end
+		piece("Shaft", Vector3.new(0.2, 0.2, 7.0), CFrame.new(1.3, 0.1, -2.4), Color3.fromRGB(120, 170, 110), { Material = Enum.Material.Wood })
+		piece("Tip", Vector3.new(0.14, 1.0, 1.0), CFrame.new(1.3, 0.1, -6.2) * CFrame.Angles(math.pi / 4, 0, 0), gold, { Material = Enum.Material.Neon })
+	elseif def.look == "wyvern" then
+		-- 와이번·드레이크(설계): 앞다리 대신 날개, 두 다리, 긴 목과 독침 꼬리
+		piece("Body", Vector3.new(2.2, 1.8, 3.2), CFrame.new(0, 0.4, 0), c, ball)
+		piece("Belly", Vector3.new(1.6, 1.0, 2.4), CFrame.new(0, -0.2, -0.1), c:Lerp(Color3.fromRGB(230, 210, 170), 0.35), ball)
+		piece("Neck", Vector3.new(0.9, 0.9, 2.0), CFrame.new(0, 1.2, -2.0) * CFrame.Angles(0.5, 0, 0), c)
+		piece("Head", Vector3.new(1.1, 0.9, 1.8), CFrame.new(0, 1.9, -3.2), c)
+		piece("Jaw", Vector3.new(0.9, 0.3, 1.4), CFrame.new(0, 1.35, -3.4), dark)
+		piece("EyeL", Vector3.new(0.18, 0.18, 0.12), CFrame.new(-0.4, 2.1, -3.7), Color3.fromRGB(255, 200, 60), neonEye)
+		piece("EyeR", Vector3.new(0.18, 0.18, 0.12), CFrame.new(0.4, 2.1, -3.7), Color3.fromRGB(255, 200, 60), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Wing", Vector3.new(4.6, 0.15, 2.6), CFrame.new(3.0 * side, 1.3, 0.2) * CFrame.Angles(0, 0, 0.3 * side), dark)
+			piece("WingBone", Vector3.new(4.8, 0.3, 0.3), CFrame.new(3.0 * side, 1.4, -1.0) * CFrame.Angles(0, 0, 0.3 * side), c)
+			piece("Leg", Vector3.new(0.6, 1.8, 0.7), CFrame.new(0.8 * side, -1.2, 0.5), dark)
+			piece("Horn", Vector3.new(0.2, 0.2, 1.0), CFrame.new(0.35 * side, 2.4, -2.7) * CFrame.Angles(0.6, 0, 0), Color3.fromRGB(220, 210, 180))
+		end
+		piece("Tail", Vector3.new(0.6, 0.6, 3.8), CFrame.new(0, 0.3, 3.4) * CFrame.Angles(0.15, 0, 0), c)
+		piece("Stinger", Vector3.new(0.3, 0.6, 0.8), CFrame.new(0, 0.1, 5.4), Color3.fromRGB(200, 220, 120), { Material = Enum.Material.Neon })
+	elseif def.look == "dragon" then
+		-- 레드 드래곤(원작 1등급 용족): 네 발 + 큰 날개 + 뿔, 등에 가시(모습은 설계)
+		local horn = Color3.fromRGB(60, 40, 36)
+		piece("Body", Vector3.new(3.4, 2.6, 5.4), CFrame.new(0, 0.6, 0), c)
+		piece("Chest", Vector3.new(2.8, 2.0, 2.0), CFrame.new(0, 0.3, -2.4), c:Lerp(Color3.fromRGB(240, 170, 90), 0.3))
+		piece("Neck", Vector3.new(1.4, 1.4, 2.8), CFrame.new(0, 2.0, -3.4) * CFrame.Angles(0.6, 0, 0), c)
+		piece("Head", Vector3.new(2.0, 1.5, 2.8), CFrame.new(0, 3.1, -5.0), c)
+		piece("Jaw", Vector3.new(1.6, 0.5, 2.2), CFrame.new(0, 2.3, -5.4), dark)
+		piece("EyeL", Vector3.new(0.3, 0.25, 0.15), CFrame.new(-0.7, 3.4, -5.9), Color3.fromRGB(255, 220, 80), neonEye)
+		piece("EyeR", Vector3.new(0.3, 0.25, 0.15), CFrame.new(0.7, 3.4, -5.9), Color3.fromRGB(255, 220, 80), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Horn", Vector3.new(0.35, 0.35, 2.4), CFrame.new(0.7 * side, 4.0, -4.0) * CFrame.Angles(0.8, 0.3 * side, 0), horn)
+			piece("Wing", Vector3.new(7.0, 0.2, 3.8), CFrame.new(4.6 * side, 2.4, 0.2) * CFrame.Angles(0, 0, 0.35 * side), dark)
+			piece("WingBone", Vector3.new(7.2, 0.45, 0.45), CFrame.new(4.6 * side, 2.6, -1.6) * CFrame.Angles(0, 0, 0.35 * side), c)
+			piece("LegF", Vector3.new(1.0, 2.6, 1.0), CFrame.new(1.5 * side, -1.6, -1.8), dark)
+			piece("LegB", Vector3.new(1.2, 2.6, 1.2), CFrame.new(1.5 * side, -1.6, 1.8), dark)
+			piece("Claw", Vector3.new(1.2, 0.4, 1.4), CFrame.new(1.5 * side, -2.9, -2.1), horn)
+		end
+		for k = 0, 4 do
+			piece("Spine", Vector3.new(0.3, 0.9, 0.9), CFrame.new(0, 2.1, -1.8 + k * 1.0) * CFrame.Angles(math.pi / 4, 0, 0), horn)
+		end
+		piece("Tail", Vector3.new(1.0, 1.0, 3.6), CFrame.new(0, 0.6, 4.4), c)
+		piece("Tail2", Vector3.new(0.7, 0.7, 3.2), CFrame.new(0, 0.4, 7.4), dark)
+	elseif def.look == "circle" then
+		-- 천공 마법진(원작 이름): 땅에 빛나는 원 + 떠 있는 결정(모습은 설계). 움직이지 않는다
+		piece("Body", Vector3.new(1.0, 2.4, 1.0), CFrame.new(0, 1.0, 0) * CFrame.Angles(0, math.pi / 4, 0), c, { Material = Enum.Material.Neon })
+		piece("Disc", Vector3.new(0.2, 8, 8), CFrame.new(0, -0.95, 0) * CFrame.Angles(0, 0, math.pi / 2), c,
+			{ Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 0.45 })
+		piece("Ring", Vector3.new(0.15, 4.6, 4.6), CFrame.new(0, 2.8, 0) * CFrame.Angles(0, 0, math.pi / 2), c,
+			{ Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Transparency = 0.5 })
+	elseif def.look == "altar" then
+		-- 이교 제단(원작 이름): 검은 돌 제단 + 초록 불(모습은 설계). 움직이지 않는다
+		piece("Body", Vector3.new(5.0, 2.0, 3.4), CFrame.new(0, -0.3, 0), c, { Material = Enum.Material.Slate })
+		piece("Top", Vector3.new(5.6, 0.4, 4.0), CFrame.new(0, 0.9, 0), dark, { Material = Enum.Material.Slate })
+		piece("Skull", Vector3.new(0.9, 0.9, 0.9), CFrame.new(0, 1.55, 0), Color3.fromRGB(214, 206, 186), ball)
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				piece("Flame", Vector3.new(0.4, 0.8, 0.4), CFrame.new(2.2 * sx, 1.5, 1.5 * sz), Color3.fromRGB(120, 240, 160), { Material = Enum.Material.Neon })
+			end
+		end
+	elseif def.look == "cultist" then
+		-- 이블루스(설계): 두건 쓴 이교 사제, 얼굴은 어둠 속 초록 눈, 해골 지팡이
+		piece("Body", Vector3.new(2.2, 2.4, 1.4), CFrame.new(0, 0.6, 0), c)
+		piece("Robe", Vector3.new(2.6, 2.4, 1.9), CFrame.new(0, -1.5, 0), dark)
+		piece("Hood", Vector3.new(1.5, 1.6, 1.5), CFrame.new(0, 2.4, 0.05), dark, ball)
+		piece("Face", Vector3.new(0.9, 0.9, 0.2), CFrame.new(0, 2.3, -0.62), Color3.fromRGB(8, 8, 10))
+		piece("EyeL", Vector3.new(0.2, 0.12, 0.08), CFrame.new(-0.22, 2.4, -0.74), Color3.fromRGB(120, 240, 160), neonEye)
+		piece("EyeR", Vector3.new(0.2, 0.12, 0.08), CFrame.new(0.22, 2.4, -0.74), Color3.fromRGB(120, 240, 160), neonEye)
+		for _, side in { -1, 1 } do
+			piece("Sleeve", Vector3.new(0.7, 2.0, 0.7), CFrame.new(1.4 * side, 0.4, -0.1), c)
+		end
+		piece("Staff", Vector3.new(0.2, 6.0, 0.2), CFrame.new(1.5, 0.4, -0.6), Color3.fromRGB(60, 50, 44), { Material = Enum.Material.Wood })
+		piece("Orb", Vector3.new(0.8, 0.8, 0.8), CFrame.new(1.5, 3.6, -0.6), Color3.fromRGB(120, 240, 160), { Shape = Enum.PartType.Ball, Material = Enum.Material.Neon })
+	elseif def.look == "frostlord" then
+		-- 서리군주(설계): 얼음 왕관을 쓴 왕, 서리 망토와 얼음 지팡이
+		local ice = Color3.fromRGB(180, 236, 255)
+		local metal = { Material = Enum.Material.Metal }
+		piece("Body", Vector3.new(2.4, 2.8, 1.4), CFrame.new(0, 0.5, 0), c, metal)
+		piece("Robe", Vector3.new(2.8, 2.2, 1.9), CFrame.new(0, -1.6, 0), dark)
+		piece("Cape", Vector3.new(2.8, 4.4, 0.2), CFrame.new(0, -0.2, 0.9) * CFrame.Angles(0.12, 0, 0), Color3.fromRGB(90, 130, 170))
+		piece("Head", Vector3.new(1.2, 1.3, 1.2), CFrame.new(0, 2.5, 0), Color3.fromRGB(200, 220, 236), ball)
+		piece("EyeL", Vector3.new(0.18, 0.12, 0.08), CFrame.new(-0.24, 2.6, -0.58), ice, neonEye)
+		piece("EyeR", Vector3.new(0.18, 0.12, 0.08), CFrame.new(0.24, 2.6, -0.58), ice, neonEye)
+		for k = 0, 4 do
+			local a = k / 5 * math.pi * 2
+			piece("Crown", Vector3.new(0.22, 0.8, 0.22), CFrame.new(math.cos(a) * 0.5, 3.35, math.sin(a) * 0.5), ice, { Material = Enum.Material.Neon })
+		end
+		for _, side in { -1, 1 } do
+			piece("Pauldron", Vector3.new(1.1, 0.6, 1.3), CFrame.new(1.4 * side, 1.6, 0), ice, { Material = Enum.Material.Glass, Transparency = 0.2 })
+			piece("Arm", Vector3.new(0.6, 2.1, 0.6), CFrame.new(1.4 * side, 0.2, -0.1), c, metal)
+		end
+		piece("Staff", Vector3.new(0.22, 6.2, 0.22), CFrame.new(1.6, 0.4, -0.6), ice, { Material = Enum.Material.Glass })
+		piece("Shard", Vector3.new(0.6, 1.4, 0.6), CFrame.new(1.6, 3.9, -0.6) * CFrame.Angles(0, math.pi / 4, 0), ice, { Material = Enum.Material.Neon })
 	elseif def.look == "rat" then
 		-- 해골쥐: 뼈만 남은 쥐
 		piece("Body", Vector3.new(1.0, 0.8, 1.8), CFrame.new(0, -0.4, 0), c, ball)
@@ -1073,6 +1183,9 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 	if def.raid then
 		model:SetAttribute("Raid", true) -- 3등급 레이드(7층): 큰 체력바에 「레이드」
 	end
+	if def.rank == "guardian" then
+		model:SetAttribute("Guardian", true) -- 균열 수호자(8층~): 큰 체력바에 「균열 수호자」
+	end
 	model.Parent = folder
 	root:SetNetworkOwner(nil)
 
@@ -1246,6 +1359,9 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	if def0.heroPath and rec.hp < def0.hp * 0.5 then -- 오크 히어로 「영웅의 길」(원작): 체력 50% 아래면 모든 저항·방어 상승
 		amount *= 1 - def0.heroPath
 	end
+	if rec.takenMult then -- 8층 균열: 천공 마법진(받는 피해 감소)·[빛의 가호] 등 수호자 패턴이 건다
+		amount *= rec.takenMult
+	end
 	amount = math.max(1, math.floor(amount + 0.5))
 	if rec.def.dummy then -- 허수아비: 숫자만 뜨고 쓰러지지 않음
 		if MonsterService.onDamaged then
@@ -1283,7 +1399,9 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	if MonsterService.onDamaged then
 		MonsterService.onDamaged(attacker, rec, amount, crit == true)
 	end
-	if rec.hp <= 0 then
+	if rec.hp <= 0 and rec.onLethal and rec.onLethal(rec) then
+		return amount -- 쓰러지는 대신 다른 일이 일어난다(이블루스 [이교 제단] 부활 등)
+	elseif rec.hp <= 0 then
 		killMonster(rec)
 	elseif def0.giant and not rec.giantDone and rec.hp < def0.hp * 0.5 then
 		-- 오크 히어로 「거대화」(원작): 체력이 반 아래로 처음 떨어지면 몸이 커지고 힘이 세진다(배율은 설계)
@@ -2197,6 +2315,10 @@ local function step(rec, now: number)
 	end
 	rec.sleeping = false
 	if rec.dormant then -- 잠든 몬스터(7층 판텔리온 유적지): 침입자를 감지하기 전까지 그 자리에 가만히
+		return
+	end
+	if def.static then -- 움직이지 않는 장치(8층 균열 천공 마법진·이교 제단): 상태 이상만 돌고 아무것도 안 한다
+		tickStatus(rec, now)
 		return
 	end
 

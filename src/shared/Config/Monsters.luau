@@ -1166,6 +1166,164 @@ Monsters.list.BlueFlameBird = { -- 미정(원작: 빙하의 눈에서 잡힌 나
 	exp = 680,
 }
 
+---------------------------------------------------------------- 8층 균열 (8층 균열 = 9층 난이도: 3·4등급 일반 + 2·1등급 수호자, Config/Rifts.luau)
+-- rank = "guardian": 균열 수호자(정수 33% 무지개, 경험치 표 ×10, 처치 보너스는 RiftService). static = true: 움직이지 않는 장치(제단·마법진)
+-- 빛의 도시 칼헤움
+Monsters.list.LightSpirit = { -- 원작: 밀라옐 [강림]으로 불러들이는 빛의 정령 → 등급·패턴 설계 4등급
+	name = "빛의 정령", kind = "archer", look = "shade", grade = 4, rank = "normal",
+	hp = 3800, atk = 116, def = 24, speed = 16, physRes = 0.3, element = "holy",
+	scale = 1.3, radius = 1.7, color = Color3.fromRGB(255, 236, 170),
+	aggro = 44, leash = 140, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 16, shootRange = 38, shootCd = 2.0, projSpeed = 80, bolt = Color3.fromRGB(255, 230, 140),
+	essenceDrop = 0.06,
+	exp = 1400,
+}
+Monsters.list.GuardianAngel = { -- 원작: 8층 균열에서 밀라옐 곁의 수호천사 → 등급·패턴 설계 3등급
+	name = "수호천사", kind = "melee", look = "angel", grade = 3, rank = "normal",
+	hp = 7600, atk = 205, def = 40, speed = 17, element = "holy",
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(236, 232, 220),
+	aggro = 44, leash = 140, attackRange = 9, windup = 0.55, cooldown = 1.7,
+	slam = { cd = 9, windup = 0.9, reach = 3, radius = 9, mult = 1.4, knock = 10, stagger = 0.5 }, -- 빛의 창 내려찍기(설계)
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.SkyCircle = { -- 원작: 밀라옐 곁의 천공 마법진 → 설계: 서 있는 동안 밀라옐이 받는 피해 −40%
+	name = "천공 마법진", kind = "melee", look = "circle", grade = 9, rank = "device", static = true, noLoot = true,
+	hp = 9000, atk = 0, def = 40, speed = 0, knockImmune = true,
+	scale = 1, radius = 4, color = Color3.fromRGB(255, 220, 120),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 0,
+}
+Monsters.list.Milayel = { -- 원작: 「천계의 창지기 밀라옐」 2등급 타이타누스종, 8층 균열 빛의 도시 칼헤움 마지막 보스방
+	-- 패턴(원작): 1페이즈 [재귀] / 2페이즈 [빛의 가호]+[혜성분열] / 3페이즈 광폭화 [강림] — RiftService가 페이즈를 돌린다
+	name = "천계의 창지기 밀라옐", kind = "melee", look = "angel", grade = 2, rank = "guardian", boss = true, raid = true,
+	hp = 32300, atk = 470, def = 45, speed = 15, knockImmune = true, element = "holy",
+	scale = 2.6, radius = 3.2, color = Color3.fromRGB(240, 234, 214),
+	aggro = 70, leash = 200, homeLeash = true, attackRange = 13, windup = 0.6, cooldown = 1.8,
+	slam = { cd = 10, windup = 1.0, reach = 5, radius = 13, mult = 1.3, knock = 12, stagger = 0.5 }, -- 창 휘두르기(설계)
+	exp = 28000,
+}
+-- 적룡의 심처 (사방이 불에 타오르는 균열)
+Monsters.list.Drake = { -- 설계 4등급: 적룡의 권속(불타는 동굴·용암 강)
+	name = "드레이크", kind = "werewolf", look = "wyvern", grade = 4, rank = "normal",
+	hp = 4800, atk = 124, def = 30, speed = 19, element = "fire", flame = 0.7,
+	scale = 1.5, radius = 2.4, color = Color3.fromRGB(170, 60, 40),
+	aggro = 42, leash = 140, attackRange = 8, windup = 0.45, cooldown = 1.6,
+	lungeRange = 24, lungeCd = 7, lungeSpeed = 60, lungeTime = 0.3,
+	essenceDrop = 0.06,
+	exp = 1400,
+}
+Monsters.list.LavaGiant = { -- 원작: 4등급 용암거인(적룡의 심처 3챕터 흑색 대리석 통로) → 패턴 설계
+	name = "용암거인", kind = "melee", look = "bluegiant", grade = 4, rank = "normal",
+	hp = 6200, atk = 130, def = 34, speed = 11, knockImmune = true, element = "fire", flame = 1.4,
+	scale = 1.8, radius = 2.8, color = Color3.fromRGB(110, 44, 30),
+	aggro = 36, leash = 120, attackRange = 9, windup = 0.7, cooldown = 1.9,
+	slam = { cd = 8, windup = 1.1, reach = 3, radius = 10, mult = 1.5, knock = 12, stagger = 0.6 },
+	aura = { radius = 4, mult = 0.12, element = "fire" }, -- 몸의 열기(설계)
+	essenceDrop = 0.06,
+	exp = 1600,
+}
+Monsters.list.RedDragon = { -- 원작: 1등급 레드 드래곤, 8층 균열 적룡의 심처 4챕터 수호자. 드래곤 공통 스킬 전부, 브레스 [붉은 숨결](웬만해선 즉사기)
+	name = "레드 드래곤", kind = "melee", look = "dragon", grade = 1, rank = "guardian", boss = true, raid = true,
+	hp = 44800, atk = 850, def = 54, speed = 14, knockImmune = true, element = "fire", flame = 1.6,
+	scale = 3.0, radius = 5.0, color = Color3.fromRGB(170, 34, 28),
+	aggro = 80, leash = 220, homeLeash = true, attackRange = 15, windup = 0.8, cooldown = 2.0,
+	slam = { cd = 9, windup = 1.1, reach = 4, radius = 15, mult = 1.1, knock = 16, stagger = 0.7 }, -- 꼬리 휩쓸기(설계)
+	aura = { radius = 4, mult = 0.08, element = "fire" }, -- 불타는 비늘(설계)
+	exp = 56000,
+}
+-- 네크로폴리스 (99% 불사종)
+Monsters.list.BoneDragonian = { -- 원작: 3등급 본 드래고니안(7층) → 불사종으로 네크로폴리스에(설계 배치), 패턴 설계
+	name = "본 드래고니안", kind = "melee", look = "lizard", grade = 3, rank = "normal",
+	hp = 7400, atk = 214, def = 40, speed = 16, physRes = 0.3, element = "dark",
+	scale = 1.7, radius = 2.4, color = Color3.fromRGB(214, 206, 186),
+	aggro = 40, leash = 130, attackRange = 9, windup = 0.55, cooldown = 1.7,
+	slam = { cd = 9, windup = 1.0, reach = 3, radius = 9, mult = 1.4, knock = 10, stagger = 0.5 },
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.WraithKnight = { -- 설계 3등급: 망령 기사(머리 없는 기사)
+	name = "망령 기사", kind = "melee", look = "dullahan", grade = 3, rank = "normal",
+	hp = 7000, atk = 220, def = 42, speed = 17, element = "dark",
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(70, 90, 84),
+	aggro = 42, leash = 130, attackRange = 9, windup = 0.5, cooldown = 1.6,
+	hitStatus = { slow = { mult = 0.7, dur = 1.5 } }, hitNote = "망령의 냉기",
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.EbilusAltar = { -- 원작 정수 액티브 [이교 제단]: 단 한 번 제단을 만들고 그 위에서 최대 3번 부활 → 부수기 전엔 이블루스가 되살아난다
+	name = "이교 제단", kind = "melee", look = "altar", grade = 9, rank = "device", static = true, noLoot = true,
+	hp = 10000, atk = 0, def = 45, speed = 0, knockImmune = true,
+	scale = 1, radius = 3.5, color = Color3.fromRGB(60, 50, 64),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 0,
+}
+Monsters.list.Ebilus = { -- 원작: 2등급 이블루스, 8층 균열 수호자 중 하나(어느 균열인지 미상 → 네크로폴리스 배정, 설계)
+	name = "이블루스", kind = "archer", look = "cultist", grade = 2, rank = "guardian", boss = true, raid = true,
+	hp = 32300, atk = 460, def = 45, speed = 14, element = "dark",
+	scale = 2.2, radius = 2.8, color = Color3.fromRGB(44, 40, 54),
+	aggro = 70, leash = 200, homeLeash = true, attackRange = 8, windup = 0.6, cooldown = 1.8,
+	keepAway = 14, shootRange = 44, shootCd = 2.0, projSpeed = 80, bolt = Color3.fromRGB(120, 230, 160),
+	pillars = { cd = 12, windup = 1.5, range = 60, extra = 3, radius = 7, mult = 1.1, color = Color3.fromRGB(90, 200, 140), element = "dark" }, -- 저주 기둥(설계)
+	summon = { id = "WraithKnight", count = 1, cd = 30, max = 2 },
+	exp = 28000,
+}
+-- 왕의 둥지 (와이번이나 새대가리 등 비행 몬스터)
+Monsters.list.Wyvern = { -- 원작 이름: 와이번(왕의 둥지) → 등급·패턴 설계 4등급
+	name = "와이번", kind = "werewolf", look = "wyvern", grade = 4, rank = "normal",
+	hp = 4600, atk = 122, def = 28, speed = 21,
+	scale = 1.6, radius = 2.4, color = Color3.fromRGB(90, 110, 70),
+	aggro = 46, leash = 150, attackRange = 8, windup = 0.45, cooldown = 1.6,
+	lungeRange = 28, lungeCd = 7, lungeSpeed = 70, lungeTime = 0.3,
+	hitStatus = { poison = { dps = 18, dur = 4 } }, hitNote = "독침", -- 꼬리 독침(설계)
+	essenceDrop = 0.06,
+	exp = 1400,
+}
+Monsters.list.Inmyeonjo = { -- 원작 이름(겜바바 아카이브 몬스터 도감): 인면조 → 등급·패턴 설계 4등급, 사람 얼굴의 새
+	name = "인면조", kind = "archer", look = "falcon", grade = 4, rank = "normal",
+	hp = 3600, atk = 112, def = 22, speed = 18,
+	scale = 1.7, radius = 2.2, color = Color3.fromRGB(200, 176, 150),
+	aggro = 46, leash = 150, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 18, shootRange = 36, shootCd = 2.1, projSpeed = 75, bolt = Color3.fromRGB(230, 210, 180),
+	slow = { mult = 0.7, dur = 1.5 }, -- 괴성(설계)
+	essenceDrop = 0.06,
+	exp = 1400,
+}
+Monsters.list.WyvernLord = { -- 설계: 왕의 둥지 수호자 「와이번 로드」 2등급(원작은 수호자 미상)
+	name = "와이번 로드", kind = "werewolf", look = "wyvern", grade = 2, rank = "guardian", boss = true, raid = true,
+	hp = 32300, atk = 470, def = 45, speed = 20, knockImmune = true,
+	scale = 3.0, radius = 4.4, color = Color3.fromRGB(70, 92, 60),
+	aggro = 80, leash = 220, homeLeash = true, attackRange = 12, windup = 0.55, cooldown = 1.7,
+	lungeRange = 44, lungeCd = 9, lungeSpeed = 80, lungeTime = 0.4,
+	hitStatus = { poison = { dps = 55, dur = 5 } }, hitNote = "왕의 독침",
+	stormEye = { cd = 20, radius = 24, dur = 4, pull = 4, mult = 0.18 }, -- 날갯짓 돌풍(설계)
+	summon = { id = "Wyvern", count = 2, cd = 26, max = 3 },
+	exp = 28000,
+}
+-- 서리군주의 궁전
+Monsters.list.FrostKnight = { -- 설계 3등급: 서리 기사(궁전 수비병)
+	name = "서리 기사", kind = "melee", look = "steelguard", grade = 3, rank = "normal",
+	hp = 7400, atk = 210, def = 44, speed = 15, element = "frost",
+	scale = 1.6, radius = 2.2, color = Color3.fromRGB(150, 196, 226),
+	aggro = 40, leash = 130, attackRange = 9, windup = 0.55, cooldown = 1.7,
+	slam = { cd = 9, windup = 1.0, reach = 3, radius = 9, mult = 1.3, knock = 8, stagger = 0.5 },
+	hitStatus = { slow = { mult = 0.7, dur = 1.5 } }, hitNote = "서리",
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.FrostLord = { -- 원작 이름: 서리군주(8층 균열 서리군주의 궁전, 정수 있음) → 등급(2)·패턴 설계
+	name = "서리군주", kind = "archer", look = "frostlord", grade = 2, rank = "guardian", boss = true, raid = true,
+	hp = 32300, atk = 460, def = 45, speed = 13, knockImmune = true, element = "frost",
+	scale = 2.4, radius = 3.0, color = Color3.fromRGB(170, 210, 236),
+	aggro = 70, leash = 200, homeLeash = true, attackRange = 9, windup = 0.6, cooldown = 1.8,
+	keepAway = 12, shootRange = 44, shootCd = 2.2, projSpeed = 80, bolt = Color3.fromRGB(170, 230, 255),
+	slow = { mult = 0.6, dur = 2 },
+	pillars = { cd = 11, windup = 1.4, range = 60, extra = 4, radius = 7, mult = 1.2, color = Color3.fromRGB(170, 230, 255), element = "frost" }, -- 얼음 창(설계)
+	stormEye = { cd = 20, radius = 24, dur = 5, pull = 3, mult = 0.2 }, -- 눈보라(설계)
+	summon = { id = "FrostKnight", count = 1, cd = 28, max = 2 },
+	exp = 28000,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

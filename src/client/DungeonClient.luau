@@ -16,6 +16,8 @@ local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
 local Floor7 = require(ReplicatedStorage.Shared.Config.Floor7)
+local Floor8 = require(ReplicatedStorage.Shared.Config.Floor8)
+local Rifts = require(ReplicatedStorage.Shared.Config.Rifts)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -65,6 +67,8 @@ local function enterDungeon(z: string)
 		elseif z == "F5" then Floor5.LIGHTING.DEFAULT
 		elseif z == "F6" then Floor6.LIGHTING
 		elseif z == "F7" then Floor7.LIGHTING.DEFAULT
+		elseif z == "F8" then Floor8.LIGHTING
+		elseif z == "RIFT" then Rifts.LIGHTING[player:GetAttribute("RiftType") or "KALHEUM"] or Rifts.LIGHTING.KALHEUM
 		else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do
 		(saved :: any)[k] = (Lighting :: any)[k];
@@ -73,13 +77,13 @@ local function enterDungeon(z: string)
 	-- 하늘·대기·햇빛 효과는 동굴 안에서 끈다 (내 화면에서만)
 	table.clear(savedChildren)
 	for _, c in Lighting:GetChildren() do
-		if z ~= "F6" and (c:IsA("Sky") or c:IsA("Atmosphere") or c:IsA("SunRaysEffect")) then -- 6층 대해는 진짜 하늘과 태양(원작)
+		if z ~= "F6" and z ~= "F8" and (c:IsA("Sky") or c:IsA("Atmosphere") or c:IsA("SunRaysEffect")) then -- 6층 대해는 진짜 하늘과 태양(원작), 8층 여명의 땅은 새벽 하늘(설계)
 			table.insert(savedChildren, c)
 			c.Parent = nil
 		end
 	end
 	-- 바람(원작: 짐승의 소굴은 들어서면 바람이 세다)
-	local wind = Floor2.WIND[string.sub(z, 3)]
+	local wind = if z == "F8" then Floor8.WIND else Floor2.WIND[string.sub(z, 3)] -- 8층: 따스한 바람(원작)
 	if wind then
 		savedWind = Workspace.GlobalWind
 		Workspace.GlobalWind = wind
@@ -204,6 +208,10 @@ function DungeonClient.start()
 					nowZone = "F6"
 				elseif Floor7.contains(root.Position) then
 					nowZone = "F7"
+				elseif Floor8.contains(root.Position) then
+					nowZone = "F8"
+				elseif Rifts.contains(root.Position) then
+					nowZone = "RIFT"
 				else
 					local r = Floor2.regionAt(root.Position)
 					nowZone = if r then "F2" .. r else nil
@@ -223,7 +231,7 @@ function DungeonClient.start()
 			end
 			if handLight then
 				local f6 = player:GetAttribute("Floor6Island")
-				handLight.Enabled = inside and (zone ~= "F6" or f6 == "RUINS" or f6 == "ATLANTE") -- 6층 바다 위는 낮
+				handLight.Enabled = inside and zone ~= "F8" and (zone ~= "F6" or f6 == "RUINS" or f6 == "ATLANTE") -- 6층 바다 위·8층 여명의 땅은 낮
 			end
 
 			-- 감지 종족: 덫과 숨은 노움이 반쯤 보인다
@@ -443,6 +451,27 @@ function DungeonClient.start()
 		end
 		if challengerAura then
 			challengerAura.Transparency = 1
+		end
+		if zone == "RIFT" then
+			-- 균열: 종류마다 조명(적룡의 심처는 불티, 서리군주의 궁전은 눈)
+			local kind0 = player:GetAttribute("RiftType")
+			local L = Rifts.LIGHTING[kind0 or "KALHEUM"] or Rifts.LIGHTING.KALHEUM
+			local k = math.min(1, dt * 1.5)
+			for _, key in LERP_KEYS do
+				(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
+			end
+			Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
+			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
+			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
+			Lighting.ClockTime += (L.ClockTime - Lighting.ClockTime) * k
+			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+			local kind = if kind0 == "REDDRAGON" then "HEAT" elseif kind0 == "FROSTLORD" then "COLD" elseif kind0 == "NECROPOLIS" then "ASH" else nil
+			towerParticles(kind)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and towerFx then
+				towerFx.CFrame = CFrame.new(root.Position + Vector3.new(0, if kind == "HEAT" then -2 else 18, 0))
+			end
+			return
 		end
 		if zone == "F7" then
 			-- 7층: 필드마다 조명(원귀의 협곡 짙은 안개, 용의 심처는 빛조차 없다 — 원작), 아이스록 평야엔 눈

@@ -30,6 +30,8 @@ local Floor5Mirror = require(script.Parent.Floor5Mirror)
 local Floor6Service = require(script.Parent.Floor6Service)
 local Floor6Hidden = require(script.Parent.Floor6Hidden)
 local Floor7Service = require(script.Parent.Floor7Service)
+local RiftService = require(script.Parent.RiftService)
+local Floor8Service = require(script.Parent.Floor8Service)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -64,3 +66,6 @@ Floor6Service.start() -- 6층 대해: 5층 망령의 협곡 6층 포탈과 연�
 Floor5Service.onSixthFloor = Floor6Service.enter
 Floor7Service.start() -- 7층 암흑대륙·아이스록: 6층 항로의 끝 포탈 / 그랜드록 동쪽 빙해와 연결(12-03 형태만)
 Floor6Service.onSeventh = Floor7Service.enter
+RiftService.start() -- 균열(미궁 속 미궁): 8층부터
+Floor8Service.start() -- 8층 여명의 땅: 7층 용의 심처·빙하의 눈 바닥 포탈과 연결, 늘 균열 하나(12-03 형태만)
+Floor7Service.onEighth = Floor8Service.enter

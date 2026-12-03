@@ -19,6 +19,7 @@ local Gen5 = require(script.Parent.Floor5Generator)
 
 local Floor7Service = {}
 Floor7Service.land = nil :: any
+Floor7Service.onEighth = nil :: ((Player) -> boolean)? -- 8층 여명의 땅(Main에서 연결)
 local generation = 0
 local state: { [Player]: any } = {}
 local part = Gen5.part
@@ -136,11 +137,14 @@ local function stele(parent: Instance, at: Vector3, color: Color3, rune: Color3?
 	return s
 end
 
--- 8층 포탈(원작: 용의 심처에 8층으로 가는 포탈 / 빙하의 눈 바닥은 설계) — 8층은 준비 중
+-- 8층 포탈(원작: 용의 심처에 8층으로 가는 포탈 / 빙하의 눈 바닥은 설계) → 8층 여명의 땅(onEighth)
 local function eighthPortal(parent: Instance, at: Vector3)
 	local s = stele(parent, at, Color3.fromRGB(46, 40, 42), Color3.fromRGB(255, 220, 150))
 	local pr = prompt(s, "들어가기", "8층 · 여명의 땅", 0.5)
 	pr.Triggered:Connect(function(p)
+		if Floor7Service.onEighth and Floor7Service.onEighth(p) then
+			return
+		end
 		DungeonRun.finish(p, "leave")
 		local ch = p.Character
 		if ch then

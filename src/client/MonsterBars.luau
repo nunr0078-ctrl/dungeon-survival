@@ -169,7 +169,8 @@ function MonsterBars.start()
 		if not m then
 			return
 		end
-		local tag = if m:GetAttribute("Raid") then '<font color="#C04A3A">◆ 레이드</font> '
+		local tag = if m:GetAttribute("Guardian") then '<font color="#B48CE8">◆ 균열 수호자</font> '
+			elseif m:GetAttribute("Raid") then '<font color="#C04A3A">◆ 레이드</font> '
 			elseif m:GetAttribute("Boss") then '<font color="#E07A4E">◆ 필드 보스</font> ' else '<font color="#D6B46C">◆ 정예</font> '
 		nameLabel.Text = tag .. tostring(m:GetAttribute("DisplayName") or m.Name)
 		local frac = math.clamp((m:GetAttribute("Hp") or 0) / math.max(1, m:GetAttribute("MaxHp") or 1), 0, 1)

@@ -243,6 +243,10 @@ function EssenceService.remove(player: Player, index: any)
 	end
 	local ess = d.essences[index]
 	local e = Essences.list[ess.id]
+	if e and e.noRemove then -- 이블루스의 정수는 신전에서 지울 수 없다(원작)
+		notify(player, "이 정수는 신전에서 지울 수 없다", "warn")
+		return
+	end
 	local cost = Essences.REMOVE_COST[e and e.grade or 9] or 0
 	if d.manastone < cost then
 		notify(player, string.format("마석이 모자란다 (%d/%d)", d.manastone, cost), "warn")

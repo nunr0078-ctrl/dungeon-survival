@@ -301,6 +301,9 @@ local function down(player: Player): boolean
 	if run.downed then
 		return true
 	end
+	if CombatService.tryAltar and CombatService.tryAltar(player) then -- 이블루스 정수 [이교 제단]: 쓰러지는 대신 제단 위에서 부활
+		return true
+	end
 	run.downed = true
 	local token = {}
 	run.downToken = token

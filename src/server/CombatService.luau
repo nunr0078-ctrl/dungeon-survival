@@ -796,7 +796,21 @@ function CombatService.applyPlayerStatus(player: Player, status)
 end
 
 ---------------------------------------------------------------- 투사체
+local castingPlayer: Player? = nil -- 스킬·정수 액티브를 쓰는 동안(동기 부분) 시전자 — 투사체 주인
 local function launch(origin: Vector3, dir: Vector3, opts)
+	-- 밀라옐 정수 [혜성분열](원작): 시전자의 모든 투사체가 복사된다(늘어난 것은 복제 판정 → 다시 복사되지 않음)
+	local owner = opts.owner or castingPlayer
+	if owner and not opts.copy then
+		local ost = states[owner]
+		if ost and os.clock() < (ost.cometUntil or 0) then
+			for _, deg in { -10, 10 } do
+				local o2 = table.clone(opts)
+				o2.copy = true
+				o2.owner = owner
+				launch(origin, (CFrame.Angles(0, math.rad(deg), 0) * dir).Unit, o2)
+			end
+		end
+	end
 	local part = Instance.new("Part")
 	part.Shape = opts.shape or Enum.PartType.Ball
 	part.Size = opts.size or Vector3.new(1, 1, 1)
@@ -1136,6 +1150,46 @@ function api.costCurse(player: Player, mult: number, duration: number)
 		st.costCurseUntil = os.clock() + duration
 	end
 end
+-- 이블루스 정수 [이교 제단](원작): 단 한 번 제단을 만들고, 죽으면 그 제단 위에서 최대 3번까지 부활한다
+function api.setAltar(player: Player, altar)
+	local st = states[player]
+	if st then
+		if st.altar and st.altar.part then
+			st.altar.part:Destroy()
+		end
+		st.altar = altar
+	end
+end
+function CombatService.tryAltar(player: Player): boolean
+	local st = states[player]
+	local a = st and st.altar
+	if not a or a.left <= 0 or os.clock() > a.untilT or not a.part or not a.part.Parent then
+		return false
+	end
+	a.left -= 1
+	local ch, hum = getChar(player)
+	if ch and hum then
+		ch:PivotTo(CFrame.new(a.pos + Vector3.new(0, 4, 0)))
+		st.iframesUntil = math.max(st.iframesUntil, os.clock() + 2)
+		task.defer(function()
+			if hum.Parent and hum.Health > 0 then
+				hum.Health = hum.MaxHealth * 0.5
+			end
+		end)
+	end
+	toPlayer(player, { t = "note", text = string.format("이교 제단 · 부활 (남은 %d)", a.left) })
+	if a.left <= 0 then
+		a.part:Destroy()
+		st.altar = nil
+	end
+	return true
+end
+function api.cometSplit(player: Player, duration: number) -- 밀라옐 정수 [혜성분열]
+	local st = states[player]
+	if st then
+		st.cometUntil = os.clock() + duration
+	end
+end
 function api.freeCast(player: Player, duration: number)
 	local st = states[player]
 	if st then
@@ -1266,6 +1320,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		local origin = root.Position + Vector3.new(0, 1, 0) + look * 1.5
 		local isMage = jobId == "Mage"
 		launch(origin, aimDir, {
+			owner = player,
 			speed = Combat.BASIC_PROJECTILE_SPEED, range = job.basic.range * st.stats.rangeMult, radius = 0.8, -- 시각: 사거리
 			homing = isMage, light = isMage, color = job.color,
 			size = if isMage then Vector3.new(1, 1, 1) else Vector3.new(0.25, 0.25, 2.2),
@@ -1378,7 +1433,9 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		rank = rank, skill = skill, stats = st.stats,
 		rankMult = 1 + Combat.RANK_DAMAGE_PER_RANK * (rank - 1),
 	}
+	castingPlayer = player
 	local ok, result = pcall(impl, ctx)
+	castingPlayer = nil
 	if not ok then
 		warn("[CombatService] 스킬 오류", id, result)
 		return
@@ -1536,7 +1593,9 @@ function CombatService.testEssence(player: Player, activeId: string): string
 		player = player, st = st, char = ch, root = root, aim = look, point = nil,
 		rank = 1, skill = skill, stats = st.stats, rankMult = 1,
 	}
+	castingPlayer = player
 	local ok, result = pcall(impl, ctx)
+	castingPlayer = nil
 	return if not ok then "오류 " .. tostring(result) elseif result == false then "발동 안 함" else "ok"
 end
 CombatService.getState = getState

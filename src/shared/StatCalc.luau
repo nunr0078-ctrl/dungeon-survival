@@ -54,7 +54,7 @@ function StatCalc.totals(d)
 			end
 		end
 	end
-	for _, key in { "ach", "train", "raceEnh", "growth" } do -- growth: 벨라리오스 [순환의 고리]로 쌓인 스탯
+	for _, key in { "ach", "train", "raceEnh", "growth", "deep" } do -- growth: 벨라리오스 [순환의 고리]로 쌓인 스탯 · deep: 처음 8층(심층) 영혼력 +50
 		for id, v in st[key] or {} do
 			put(id, v, key, Stats.SOURCE_NAMES[key])
 		end

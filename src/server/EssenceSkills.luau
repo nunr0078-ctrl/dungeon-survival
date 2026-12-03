@@ -1196,7 +1196,7 @@ return function(api)
 	local function shoot(ctx, mult: number, color: Color3, opts, onHit: ((any) -> ())?)
 		opts = opts or {}
 		api.launch(ctx.root.Position + Vector3.new(0, 1.3, 0), opts.dir or ctx.aim, {
-			speed = opts.speed or 85, range = opts.range or 36, radius = opts.radius or 1.4, pierce = opts.pierce,
+			owner = ctx.player, speed = opts.speed or 85, range = opts.range or 36, radius = opts.radius or 1.4, pierce = opts.pierce,
 			size = Vector3.new(1.4, 1.4, 1.4) * (opts.scale or 1), color = color,
 			onHit = function(rec)
 				api.hit(ctx, rec, mult, { element = opts.element })
@@ -1227,7 +1227,7 @@ return function(api)
 				local _, _, root = api.getChar(ctx.player)
 				if root then
 					api.launch(root.Position + Vector3.new(0, 1.3, 0), ctx.aim, {
-						speed = 110, range = 40, radius = 1, size = Vector3.new(0.4, 0.4, 1.6), shape = Enum.PartType.Block,
+						owner = ctx.player, speed = 110, range = 40, radius = 1, size = Vector3.new(0.4, 0.4, 1.6), shape = Enum.PartType.Block,
 						color = Color3.fromRGB(255, 170, 80),
 						onHit = function(rec)
 							api.hit(ctx, rec, 1.2)
@@ -1496,6 +1496,304 @@ return function(api)
 	end
 	S.E_Byterion_3 = function(ctx) -- 들이받기: 16m 260% + 넉백
 		charge(ctx, 16, 0.4, 2.6, 10, Color3.fromRGB(170, 120, 70))
+	end
+
+	---------------------------------------------------------------- 8층 균열 (설계, 밀라옐·이블루스·[붉은 숨결] 이름·뼈대는 원작)
+	local HOLY = Color3.fromRGB(255, 230, 140)
+	local function segHits(a: Vector3, b: Vector3, width: number)
+		local out = {}
+		local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+		local len = ab.Magnitude
+		if len < 0.1 then
+			return out
+		end
+		for _, rec in api.inRadius((a + b) / 2, len / 2 + width) do
+			local ap = Vector3.new(rec.root.Position.X - a.X, 0, rec.root.Position.Z - a.Z)
+			local t = math.clamp(ap:Dot(ab) / (len * len), 0, 1)
+			if (ap - ab * t).Magnitude <= width + rec.def.radius then
+				table.insert(out, rec)
+			end
+		end
+		return out
+	end
+	-- 밀라옐(원작 정수 액티브)
+	S.E_Milayel_1 = function(ctx) -- [재귀]: 회피 불가 창 투척 → 손으로 돌아온다. 쓸 때마다 전투가 끝날 때까지 다음 위력 +15%
+		local st = ctx.st
+		local now = os.clock()
+		if now - (st.recallAt or 0) > 20 then -- 20초 넘게 안 쓰면 전투가 끝난 셈
+			st.recallStacks = 0
+		end
+		st.recallAt = now
+		local stacks = st.recallStacks or 0
+		st.recallStacks = stacks + 1
+		local mult = 3.4 * (1 + 0.15 * stacks)
+		local a = ctx.root.Position + Vector3.new(0, 1.3, 0)
+		local b = a + ctx.aim * 40
+		api.fx({ t = "beam", a = a, b = b, w = 0.8, h = 0.8, color = HOLY, hold = 0.1, dur = 0.3 })
+		for _, rec in segHits(a, b, 2.5) do
+			api.hit(ctx, rec, mult, { element = "holy" })
+		end
+		task.delay(1.5, function()
+			local _, _, root = api.getChar(ctx.player)
+			if not root then
+				return
+			end
+			local back = root.Position + Vector3.new(0, 1.3, 0)
+			api.fx({ t = "beam", a = b, b = back, w = 0.6, h = 0.6, color = HOLY, hold = 0.1, dur = 0.3 })
+			for _, rec in segHits(b, back, 2.5) do
+				api.hit(ctx, rec, mult * 0.5, { element = "holy" })
+			end
+		end)
+	end
+	S.E_Milayel_2 = function(ctx) -- [빛의 가호]: 생명력 대폭 회복 + 쿨타임 동안 내구성 증가(원작) → 35% 회복, 20초 받는 피해 −20%
+		local _, hum = api.getChar(ctx.player)
+		if hum then
+			api.heal(ctx.player, hum.MaxHealth * 0.35)
+		end
+		api.addDr(ctx.player, "LightGuard", 0.2, 20)
+		burst(ctx.root.Position, 5, HOLY, 0.8)
+	end
+	S.E_Milayel_3 = function(ctx) -- [혜성분열]: 시전자의 모든 투사체가 복사된다(원작) → 10초
+		api.cometSplit(ctx.player, 10)
+		burst(ctx.root.Position, 4, HOLY, 0.6)
+		api.notify(ctx.player, "혜성분열")
+	end
+	S.E_Milayel_4 = function(ctx) -- [강림]: 빛의 날개, 빛의 정령을 불러들인다(원작) → 12초 이동 +35%, 정령 둘(15초)
+		api.speedBuff(ctx.player, 0.35, 12)
+		local side = Vector3.new(-ctx.aim.Z, 0, ctx.aim.X)
+		spawnGhoul(ctx, ctx.root.Position + side * 3, 15, HOLY)
+		spawnGhoul(ctx, ctx.root.Position - side * 3, 15, HOLY)
+		burst(ctx.root.Position, 6, HOLY, 0.9)
+	end
+	-- 레드 드래곤
+	S.E_RedDragon_1 = function(ctx) -- [붉은 숨결]: 앞쪽 14m 부채꼴 500% 화염 + 5초 화상
+		cone(ctx, 14, 50, 5.0, Color3.fromRGB(255, 90, 30), function(rec)
+			api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.3, 5)
+		end)
+	end
+	S.E_RedDragon_2 = function(ctx) -- 날갯짓: 주변 10m 220% + 크게 밀쳐낸다
+		local c = ctx.root.Position
+		circle(ctx, c, 10, 2.2, Color3.fromRGB(255, 180, 120), function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 16, 0.35)
+		end)
+	end
+	S.E_RedDragon_3 = function(ctx) -- 용의 위압: 주변 14m 적 2초 기절
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 14, color = Color3.fromRGB(255, 90, 30), dur = 0.6 })
+		for _, rec in api.inRadius(pos, 14) do
+			api.applyStun(rec, 2)
+		end
+	end
+	-- 이블루스
+	S.E_Ebilus_1 = function(ctx) -- [이교 제단](원작): 단 한 번 제단을 만들고, 죽으면 그 위에서 최대 3번 부활
+		local at = ctx.root.Position - Vector3.new(0, 2.6, 0)
+		local p = Instance.new("Part")
+		p.Name = "CultAltar"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.Size = Vector3.new(4, 1.2, 3)
+		p.Color = Color3.fromRGB(60, 50, 64)
+		p.Material = Enum.Material.Slate
+		p.CFrame = CFrame.new(at + Vector3.new(0, 0.6, 0))
+		local flame = Instance.new("PointLight")
+		flame.Color = Color3.fromRGB(120, 240, 160)
+		flame.Range = 12
+		flame.Brightness = 1.2
+		flame.Parent = p
+		p.Parent = workspace:FindFirstChild("CombatFX") or workspace
+		api.setAltar(ctx.player, { pos = ctx.root.Position, left = 3, untilT = os.clock() + 600, part = p })
+		task.delay(600, function()
+			if p.Parent then
+				p:Destroy()
+			end
+		end)
+		burst(ctx.root.Position, 4, Color3.fromRGB(120, 240, 160), 0.8)
+	end
+	S.E_Ebilus_2 = function(ctx) -- 저주 기둥: 가까운 적 둘레 네 곳, 1초 뒤 각 220% 어둠
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 8, 24)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		local g = rec.root.Position
+		local spots = { g }
+		for k = 1, 3 do
+			local a = k / 3 * math.pi * 2
+			table.insert(spots, g + Vector3.new(math.cos(a) * 6, 0, math.sin(a) * 6))
+		end
+		for _, sp in spots do
+			api.fx({ t = "zone", pos = sp - Vector3.new(0, 2.5, 0), r = 4, color = Color3.fromRGB(90, 200, 140), hold = 1, dur = 0.2 })
+		end
+		task.delay(1, function()
+			local hitSet = {}
+			for _, sp in spots do
+				burst(sp, 4, Color3.fromRGB(90, 200, 140), 0.5)
+				for _, m in api.inRadius(sp, 4) do
+					if not hitSet[m] then
+						hitSet[m] = true
+						api.hit(ctx, m, 2.2, { element = "dark" })
+					end
+				end
+			end
+		end)
+	end
+	S.E_Ebilus_3 = function(ctx) -- 망령 부르기: 망령 기사(20초)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 20, Color3.fromRGB(70, 90, 84))
+	end
+	-- 와이번 로드
+	S.E_WyvernLord_1 = function(ctx) -- 왕의 강하: 26m 안 적 320% + 둘레 넉백
+		return leap(ctx, 26, 3.2, Color3.fromRGB(230, 200, 140), function(rec)
+			for _, m in api.inRadius(rec.root.Position, 6) do
+				if m ~= rec then
+					api.knockback(m, api.flat(m.root.Position - rec.root.Position), 8, 0.25)
+				end
+			end
+		end)
+	end
+	S.E_WyvernLord_2 = function(ctx) -- 돌풍: 주변 10m 180% + 3초 둔화 50%
+		local c = ctx.root.Position
+		burst(c - Vector3.new(0, 2, 0), 10, Color3.fromRGB(220, 230, 240), 0.5)
+		for _, rec in api.inRadius(c, 10) do
+			api.hit(ctx, rec, 1.8, { element = "wind" })
+			if not rec.dead then
+				api.applySlow(rec, 0.5, 3)
+			end
+		end
+	end
+	S.E_WyvernLord_3 = function(ctx) -- 와이번 부르기(20초)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 20, Color3.fromRGB(90, 110, 70))
+	end
+	-- 서리군주
+	S.E_FrostLord_1 = function(ctx) -- 얼음 창 셋(꿰뚫음), 각 160% 냉기
+		for _, deg in { -8, 0, 8 } do
+			shoot(ctx, 1.6, Color3.fromRGB(170, 230, 255), { dir = (CFrame.Angles(0, math.rad(deg), 0) * ctx.aim).Unit, element = "frost", pierce = true, speed = 95 })
+		end
+	end
+	S.E_FrostLord_2 = function(ctx) -- 눈보라: 주변 12m 220% 냉기 + 3초 둔화 50%
+		local c = ctx.root.Position
+		burst(c - Vector3.new(0, 2, 0), 12, Color3.fromRGB(220, 236, 250), 0.6)
+		for _, rec in api.inRadius(c, 12) do
+			api.hit(ctx, rec, 2.2, { element = "frost" })
+			if not rec.dead then
+				api.applySlow(rec, 0.5, 3)
+			end
+		end
+	end
+	S.E_FrostLord_3 = function(ctx) -- 얼음 왕좌의 권능: 주변 14m 260% 냉기 + 2초 속박
+		local c = ctx.root.Position
+		burst(c - Vector3.new(0, 2, 0), 14, Color3.fromRGB(170, 230, 255), 0.7)
+		for _, rec in api.inRadius(c, 14) do
+			api.hit(ctx, rec, 2.6, { element = "frost" })
+			if not rec.dead then
+				api.applyRoot(rec, 2)
+			end
+		end
+	end
+	-- 일반
+	S.E_LightSpirit_1 = function(ctx) -- 빛의 화살 280%
+		shoot(ctx, 2.8, HOLY, { element = "holy", speed = 100 })
+	end
+	S.E_LightSpirit_2 = function(ctx) -- 정화의 빛: 나와 주변 12m 아군 최대 체력 12%
+		for _, p in api.playersNear(ctx.root.Position, 12) do
+			local _, hum = api.getChar(p)
+			if hum then
+				api.heal(p, hum.MaxHealth * 0.12)
+			end
+		end
+		api.fx({ t = "disc", pos = ctx.root.Position, r = 12, color = HOLY, dur = 0.7 })
+	end
+	S.E_GuardianAngel_1 = function(ctx) -- 빛의 창: 앞쪽 6m 지점 반경 6m 320%
+		circle(ctx, ctx.root.Position + ctx.aim * 6, 6, 3.2, HOLY, nil)
+	end
+	S.E_GuardianAngel_2 = function(ctx) -- 수호: 6초 받는 피해 −40%, 주변 12m 아군 −20%
+		for _, p in api.playersNear(ctx.root.Position, 12) do
+			api.addDr(p, "AngelGuard", if p == ctx.player then 0.4 else 0.2, 6)
+		end
+		api.fx({ t = "disc", pos = ctx.root.Position, r = 12, color = HOLY, dur = 0.7 })
+	end
+	S.E_GuardianAngel_3 = function(ctx) -- 천사의 돌진: 16m 280%
+		charge(ctx, 16, 0.35, 2.8, 6, HOLY)
+	end
+	S.E_Drake_1 = function(ctx) -- 화염 숨: 앞쪽 7m 260% 화염 + 4초 화상
+		cone(ctx, 7, 55, 2.6, Color3.fromRGB(255, 110, 40), function(rec)
+			api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.2, 4)
+		end)
+	end
+	S.E_Drake_2 = function(ctx) -- 덮치기: 20m 260%
+		return leap(ctx, 20, 2.6, Color3.fromRGB(200, 70, 50))
+	end
+	S.E_LavaGiant_1 = function(ctx) -- 용암 내려찍기: 주변 8m 260% 화염 + 3초 화상
+		local c = ctx.root.Position
+		burst(c - Vector3.new(0, 2, 0), 8, Color3.fromRGB(255, 100, 30), 0.5)
+		for _, rec in api.inRadius(c, 8) do
+			api.hit(ctx, rec, 2.6, { element = "fire" })
+			if not rec.dead then
+				api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.2, 3)
+			end
+		end
+	end
+	S.E_LavaGiant_2 = function(ctx) -- 용암 갑옷: 6초 받는 피해 −35%
+		api.addDr(ctx.player, "LavaArmor", 0.35, 6)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(255, 100, 30), 0.6)
+	end
+	S.E_BoneDragonian_1 = function(ctx) -- 꼬리 휩쓸기: 주변 9m 280% + 넉백
+		local c = ctx.root.Position
+		circle(ctx, c, 9, 2.8, Color3.fromRGB(214, 206, 186), function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 8, 0.25)
+		end)
+	end
+	S.E_BoneDragonian_2 = function(ctx) -- 뼈 창: 꿰뚫는 300%
+		shoot(ctx, 3.0, Color3.fromRGB(230, 222, 200), { pierce = true, speed = 95, scale = 1.2 })
+	end
+	S.E_WraithKnight_1 = function(ctx) -- 망령 베기: 앞쪽 7m 320% 어둠 + 2초 둔화
+		cone(ctx, 7, 50, 3.2, Color3.fromRGB(120, 220, 160), function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	S.E_WraithKnight_2 = function(ctx) -- 망령 돌격: 14m 260% + 1.5초 공포
+		local from = ctx.root.Position
+		charge(ctx, 14, 0.35, 2.6, 6, Color3.fromRGB(70, 90, 84))
+		task.delay(0.4, function()
+			local _, _, root = api.getChar(ctx.player)
+			if root then
+				for _, rec in api.inRadius(root.Position, 5) do
+					api.applyFear(rec, 1.5, from)
+				end
+			end
+		end)
+	end
+	S.E_Wyvern_1 = function(ctx) -- 독침 240% + 5초 중독
+		shoot(ctx, 2.4, Color3.fromRGB(150, 220, 80), { element = "poison" }, function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.25, 5)
+		end)
+	end
+	S.E_Wyvern_2 = function(ctx) -- 급강하: 22m 250%
+		return leap(ctx, 22, 2.5, Color3.fromRGB(120, 110, 80))
+	end
+	S.E_Inmyeonjo_1 = function(ctx) -- 괴성: 주변 10m 160% + 2초 둔화 50%
+		local c = ctx.root.Position
+		burst(c - Vector3.new(0, 2, 0), 10, Color3.fromRGB(230, 210, 180), 0.5)
+		for _, rec in api.inRadius(c, 10) do
+			api.hit(ctx, rec, 1.6)
+			if not rec.dead then
+				api.applySlow(rec, 0.5, 2)
+			end
+		end
+	end
+	S.E_Inmyeonjo_2 = function(ctx) -- 깃털 날리기: 부채꼴 다섯, 각 100%
+		for _, deg in { -20, -10, 0, 10, 20 } do
+			shoot(ctx, 1.0, Color3.fromRGB(230, 210, 180), { dir = (CFrame.Angles(0, math.rad(deg), 0) * ctx.aim).Unit, scale = 0.7, speed = 100, range = 30 })
+		end
+	end
+	S.E_FrostKnight_1 = function(ctx) -- 서리 베기: 앞쪽 7m 300% 냉기 + 2초 둔화 40%
+		cone(ctx, 7, 50, 3.0, Color3.fromRGB(170, 230, 255), function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	S.E_FrostKnight_2 = function(ctx) -- 얼음 방패: 5초 받는 피해 −50%
+		api.addDr(ctx.player, "IceShield", 0.5, 5)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(170, 230, 255), 0.6)
 	end
 
 	return S
