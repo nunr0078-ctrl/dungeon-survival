@@ -1,5 +1,6 @@
 -- 가방 창 (12-04 컨펌 시안 A-1): 아이콘 칸 8×5(넘치면 아래로 넘김) + 오른쪽 자세히(착용 중인 것과 비교)
 --   탭: 장비 · 소재 · 소모품 · 보물 / 정렬: 단계순 ↔ 부위순. 단축키 없음(메뉴 「가방」 버튼)
+--   「골라 버리기」(12-04): 장비 탭에서 켜면 칸을 눌러 여러 개 고르고 한 번에 버린다(착용 중·넘버스는 못 고름, 두 번 눌러 확정)
 --   제목 줄: 무게 / 들 수 있는 무게(근력 연동, 넘치면 빨갛게·이동 %). 아래 설명 줄 같은 군더더기는 붙이지 않는다(12-04)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -114,6 +115,7 @@ function BagWindow.open(camera, onClose)
 	local win = Window.open({ name = "BagWindow", title = "가방", W = 960, H = 620, camera = camera, onClose = onClose })
 	local body = win.body
 	local tab, sortBy, selected = "gear", "tier", nil
+	local picking, picks, confirm = false, {}, false -- 골라 버리기
 	local render
 
 	local function button(parent, props, text: string, on: boolean, onClick)
@@ -208,6 +210,73 @@ function BagWindow.open(camera, onClose)
 		end
 	end
 
+	local function pickable(it): boolean
+		return not it.numbers and not isEquipped(it.uid)
+	end
+
+	-- 골라 버리기 중 오른쪽 칸: 고른 개수·줄어드는 무게·이름 목록 + 버리기(두 번 눌러 확정)/전부 고르기/그만두기
+	local function pickPanel(parent, list)
+		local y = 0
+		local chosen, w = {}, 0
+		for _, e in list do
+			if picks[e.key] then
+				table.insert(chosen, e.it)
+				w += Equipment.weightOf(e.it)
+			end
+		end
+		txt({ Size = UDim2.new(1, 0, 0, 30), Text = "버릴 장비 고르기", TextSize = 21, TextColor3 = C.GOLD, TextXAlignment = L, Parent = parent })
+		y += 36
+		txt({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 22), Text = string.format("%d개 · 무게 −%s", #chosen, fmtW(w)), TextSize = 16, TextXAlignment = L, Parent = parent })
+		y += 30
+		local names = new("ScrollingFrame", {
+			Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 1, -(y + 150)), BackgroundTransparency = 1, BorderSizePixel = 0,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = parent,
+		})
+		new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, Parent = names })
+		for i, it in chosen do
+			local t = txt({ LayoutOrder = i, Size = UDim2.new(1, -8, 0, 20), Text = GearUI.name(it) .. (if (it.level or 0) > 0 then " +" .. it.level else ""), TextSize = 14, TextColor3 = GearUI.color(it), TextXAlignment = L, Parent = names })
+			t.TextTruncate = Enum.TextTruncate.AtEnd
+		end
+		local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 142), BackgroundTransparency = 1, Parent = parent })
+		button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.new(0.5, -4, 0, 40), textSize = 14, color = C.TEXT }, "전부 고르기", false, function()
+			for _, e in list do
+				if pickable(e.it) then
+					picks[e.key] = true
+				end
+			end
+			confirm = false
+			render()
+		end)
+		button(bar, { pos = UDim2.new(0.5, 4, 0, 0), size = UDim2.new(0.5, -4, 0, 40), textSize = 14, color = C.TEXT }, "모두 풀기", false, function()
+			table.clear(picks)
+			confirm = false
+			render()
+		end)
+		local label = if #chosen == 0 then "고른 것 없음" elseif confirm then string.format('<font color="#E2685C">정말 %d개 버리기</font>', #chosen) else string.format("%d개 버리기", #chosen)
+		button(bar, { pos = UDim2.fromOffset(0, 48), size = UDim2.new(1, 0, 0, 46), textSize = 17 }, label, #chosen > 0, function()
+			if #chosen == 0 then
+				return
+			end
+			if not confirm then
+				confirm = true
+				render()
+				return
+			end
+			local uids = {}
+			for _, it in chosen do
+				table.insert(uids, it.uid)
+			end
+			Remotes.EquipAction:FireServer("discardMany", uids)
+			picking, confirm, selected = false, false, nil
+			table.clear(picks)
+		end)
+		button(bar, { pos = UDim2.fromOffset(0, 102), size = UDim2.new(1, 0, 0, 40), textSize = 14, color = C.TEXT }, "그만두기", false, function()
+			picking, confirm = false, false
+			table.clear(picks)
+			render()
+		end)
+	end
+
 	render = function()
 		if not win.gui.Parent then
 			return
@@ -237,16 +306,24 @@ function BagWindow.open(camera, onClose)
 		end
 		-- 탭 + 정렬
 		for i, t in { { "gear", "장비", nGear }, { "mat", "소재", nMat }, { "item", "소모품", nItem }, { "treasure", "보물", nTr } } do
-			button(body, { pos = UDim2.fromOffset((i - 1) * 104, 0), size = UDim2.fromOffset(96, 34), textSize = 15 }, string.format("%s %d", t[2], t[3]), tab == t[1], function()
+			button(body, { pos = UDim2.fromOffset((i - 1) * 88, 0), size = UDim2.fromOffset(82, 34), textSize = 15 }, string.format("%s %d", t[2], t[3]), tab == t[1], function()
 				if tab ~= t[1] then
 					tab, selected = t[1], nil
+					picking, confirm = false, false
+					table.clear(picks)
 					render()
 				end
 			end)
 		end
 		if tab == "gear" then
-			button(body, { pos = UDim2.fromOffset(COLS * (CELL + GAP) + 14 - 120, 0), size = UDim2.fromOffset(120, 34), textSize = 13, color = C.TEXT }, if sortBy == "tier" then "정렬 · 단계순" else "정렬 · 부위순", false, function()
+			local right = COLS * (CELL + GAP) + 14
+			button(body, { pos = UDim2.fromOffset(right - 100, 0), size = UDim2.fromOffset(100, 34), textSize = 13, color = C.TEXT }, if sortBy == "tier" then "정렬 · 단계순" else "정렬 · 부위순", false, function()
 				sortBy = if sortBy == "tier" then "slot" else "tier"
+				render()
+			end)
+			button(body, { pos = UDim2.fromOffset(right - 100 - 8 - 92, 0), size = UDim2.fromOffset(92, 34), textSize = 13, color = C.TEXT }, "골라 버리기", picking, function()
+				picking, confirm, selected = not picking, false, nil
+				table.clear(picks)
 				render()
 			end)
 		end
@@ -270,19 +347,34 @@ function BagWindow.open(camera, onClose)
 		local selEntry = nil
 		for i = 1, count do
 			local e = list[i]
-			local on = e and e.key == selected
+			local on = e and e.key == selected and not picking
 			if on then
 				selEntry = e
 			end
+			local picked = picking and e and picks[e.key]
+			local locked = picking and e and e.kind == "gear" and not pickable(e.it) -- 착용 중·넘버스는 못 고름
 			local cell = new("Frame", { LayoutOrder = i, BackgroundColor3 = if e then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = scroll })
-			new("UIStroke", { Color = if on then C.GOLD else Color3.fromRGB(58, 53, 44), Thickness = if on then 2 else 1, Parent = cell })
+			new("UIStroke", { Color = if picked then GearUI.BAD elseif on then C.GOLD else Color3.fromRGB(58, 53, 44), Thickness = if on or picked then 2 else 1, Parent = cell })
 			if e then
 				GearUI.icon(cell, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48))
 				txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 1), Size = UDim2.fromOffset(40, 14), Text = e.lv, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = cell })
 				txt({ Position = UDim2.fromOffset(4, 1), Size = UDim2.fromOffset(14, 14), Text = e.eq, TextSize = 11, TextColor3 = GearUI.GOOD, TextXAlignment = L, ZIndex = 4, Parent = cell })
 				new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = e.color, BorderSizePixel = 0, ZIndex = 3, Parent = cell })
+				if picked then
+					txt({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(30, 30), Text = "✓", TextSize = 26, TextColor3 = GearUI.BAD, ZIndex = 6, Parent = cell })
+				elseif locked then
+					new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 5, Parent = cell })
+				end
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 				hit.Activated:Connect(function()
+					if picking then
+						if not locked then
+							picks[e.key] = if picks[e.key] then nil else true
+							confirm = false
+							render()
+						end
+						return
+					end
 					selected = e.key
 					render()
 				end)
@@ -291,7 +383,11 @@ function BagWindow.open(camera, onClose)
 		-- 자세히
 		local panel = UIKit.panel({ small = true, Position = UDim2.fromOffset(gridW + 16, 0), Size = UDim2.new(1, -(gridW + 16), 1, 0), Parent = body })
 		local inner = new("Frame", { Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 1, -28), BackgroundTransparency = 1, Parent = panel })
-		detail(inner, selEntry)
+		if picking then
+			pickPanel(inner, list)
+		else
+			detail(inner, selEntry)
+		end
 	end
 
 	table.insert(win.conns, SmithClient.changed:Connect(render))

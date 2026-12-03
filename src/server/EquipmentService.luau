@@ -417,6 +417,30 @@ local function discard(player: Player, uid: any)
 	EquipmentService.push(player)
 end
 
+-- 가방 「골라 버리기」: 여러 개를 한 번에(착용 중인 것은 건너뜀, 넘버스는 클라이언트에서 못 고르게 막고 여기서도 건너뜀)
+local function discardMany(player: Player, uids: any)
+	if type(uids) ~= "table" then
+		return
+	end
+	local want = {}
+	local n = 0
+	for _, u in uids do
+		if type(u) == "string" and n < 200 then
+			want[u] = true
+			n += 1
+		end
+	end
+	PlayerData.update(player, function(data)
+		for i = #data.equipment, 1, -1 do
+			local it = data.equipment[i]
+			if want[it.uid] and not it.numbers and not isEquipped(data, it.uid) then
+				table.remove(data.equipment, i)
+			end
+		end
+	end)
+	EquipmentService.push(player)
+end
+
 ---------------------------------------------------------------- 시작
 local function setupSmith()
 	local plaza = Workspace:WaitForChild("Plaza", 10)
@@ -455,6 +479,8 @@ function EquipmentService.start(MonsterService)
 			inherit(player, a)
 		elseif action == "discard" then
 			discard(player, a)
+		elseif action == "discardMany" then
+			discardMany(player, a)
 		elseif action == "sync" then
 			EquipmentService.push(player)
 		end

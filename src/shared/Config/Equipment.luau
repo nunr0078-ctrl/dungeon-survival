@@ -78,8 +78,8 @@ Equipment.WEIGHT = {
 }
 Equipment.WEIGHT_MATERIAL = 0.5 -- 소재 1개
 Equipment.WEIGHT_ITEM = 0.2 -- 보물·소모품 1개
-Equipment.CARRY_BASE = 40
-Equipment.CARRY_PER_STR = 1.5
+Equipment.CARRY_BASE = 60 -- 12-04: 40 → 60, 근력 1당 1.5 → 2.5 (근력 15 캐릭터가 장비 한 벌·소재만 들어도 거의 못 움직이던 문제)
+Equipment.CARRY_PER_STR = 2.5
 -- 넘친 비율(넘친 무게 / 들 수 있는 무게)만큼 이동 속도가 줄어든다: 1 − 넘친 비율 × 1.5, 가장 느려도 8%
 -- 예) 10% 넘침 → 85%, 30% → 55%, 50% → 25%, 62% 넘으면 8%(거의 못 움직임)
 Equipment.OVERWEIGHT_SLOPE = 1.5
