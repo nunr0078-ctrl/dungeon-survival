@@ -54,7 +54,18 @@ function StatCalc.totals(d)
 			end
 		end
 	end
-	for _, key in { "ach", "train", "raceEnh", "growth", "deep" } do -- growth: 벨라리오스 [순환의 고리]로 쌓인 스탯 · deep: 처음 8층(심층) 영혼력 +50
+	-- [설원의 피](폭군 타룬바스 정수, 원작): 냉기 감응도 수치 1.5배 — 정수로 얻은 냉기 감응도까지 합친 뒤에 곱한다
+	for _, ess in d.essences or {} do
+		local e = Essences.list[ess.id]
+		if e and e.passive and e.passive.fx and e.passive.fx.frostBlood and (totals.sense_frost or 0) > 0 then
+			local extra = totals.sense_frost * 0.5
+			add(totals, "sense_frost", extra)
+			sources.sense_frost = sources.sense_frost or {}
+			table.insert(sources.sense_frost, { src = "essence", name = "설원의 피(×1.5)", value = extra })
+			break
+		end
+	end
+	for _, key in { "ach", "train", "raceEnh", "growth", "deep", "heredity" } do -- growth: 벨라리오스 [순환의 고리]로 쌓인 스탯 · deep: 처음 8층(심층) 영혼력 +50 · heredity: 만티코어 [유전]
 		for id, v in st[key] or {} do
 			put(id, v, key, Stats.SOURCE_NAMES[key])
 		end
@@ -93,6 +104,9 @@ function StatCalc.passives(d)
 		slowOnHit = nil, stunOnHit = nil, grudge = 0, heroPath = nil, moving = nil, bluntDodge = false, cycleRing = nil, list = {},
 		essenceDrop = 0, ironHide = false, evolvingHide = false, transcend = false, abyssEye = false, huigwang = false, devour = false,
 		origin = false, primalCell = false,
+		-- 12-04 겜바바 아카이브 정수 도감 반영
+		paraPoison = nil, chill = nil, soulVessel = false, stench = false, soulmate = nil, shortCircuit = nil, explodeScar = nil,
+		motherBird = false, heredity = nil, poisonImmune = false,
 	}
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
@@ -135,6 +149,16 @@ function StatCalc.passives(d)
 			p.refuseRest = p.refuseRest or fx.refuseRest == true -- 영면을 거부하는 자(발란티스, 원작)
 			p.preservative = p.preservative or fx.preservative == true -- 방부제(본 나이트, 원작): 독·출혈·부패 절반
 			p.primalCell = p.primalCell or fx.primalCell == true -- 태초의 세포(심해 거인, 원작): 변신 스킬 소모 절반·효과 1.5배
+			p.paraPoison = fx.paraPoison or p.paraPoison -- 마비독 부여(고블린, 원작): 근접 공격마다 마비독
+			p.chill = fx.chill or p.chill -- 오한(예티, 원작): 모든 공격에 냉기 추가 피해 + 냉기 취약
+			p.soulVessel = p.soulVessel or fx.soulVessel == true -- 영혼의 함(리치, 원작 이름)
+			p.stench = p.stench or fx.stench == true -- 악취(구아노 씨 서펜트, 원작): 지속 피해 2배
+			p.soulmate = fx.soulmate or p.soulmate -- 단짝(라망시스, 원작): 나와 곁의 한 명에게 축복
+			p.shortCircuit = fx.shortCircuit or p.shortCircuit -- 합선지대(기가제르오스, 원작)
+			p.explodeScar = fx.explodeScar or p.explodeScar -- 폭발의 상흔(베르타스, 원작): 같은 곳 두 번이면 폭발
+			p.motherBird = p.motherBird or fx.motherBird == true -- 어미새(인면조, 원작): 소환수가 사라지면 영혼력·쿨 환급
+			p.heredity = fx.heredity or p.heredity -- 유전(만티코어, 원작): 마석을 먹으면 영구 스탯
+			p.poisonImmune = p.poisonImmune or fx.poisonImmune == true -- 만독지체(스닉투라, 원작): 독 면역
 		end
 	end
 	if p.transcend then -- [초월](꺼둠, 원작): 다른 패시브 수치를 1.5배로

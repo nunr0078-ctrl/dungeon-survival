@@ -1,4 +1,4 @@
--- 세부 스탯 38종 (기획서 「스탯·성장」 탭 v0.2 기준)
+-- 세부 스탯 38종 (기획서 「스탯·성장」 탭 v0.2 기준) + 원작 표기 스탯 5종(12-04: 겜바바 아카이브 정수 도감에만 나오는 인내심·손재주·신장·집착·인식방해 — 효과 없음, 종족 기본값 0)
 -- main: 육체(body) · 정신(mind) · 이능(arcane). 메인 수치 = 세부 스탯 × 계수의 합.
 -- coef: 일반 1 · 희귀 3 · 초희귀 5 (12-02 확정). rare: 정수 예산에서 1을 2.5로 치는 스탯.
 -- 속성 감응도·속성 내성은 기획서에서 한 줄(속성별)이라 38종으로 세고, 게임에선 속성마다 따로 갖는다.
@@ -36,6 +36,8 @@ local defs = {
 	{ "appetite", "식욕", "body", 1, nil, "효과 없음(원작 재미 요소)" },
 	{ "boneDensity", "골밀도", "body", 1, nil, "캐릭터 키가 약간 작아짐(외형)" },
 	{ "lung", "폐활량", "body", 1, nil, "물속 숨 참기 시간(6층 대해)" },
+	{ "dexterity", "손재주", "body", 1, nil, "효과 없음(원작 표기 스탯)" },
+	{ "height", "신장", "body", 1, nil, "효과 없음(원작 표기 스탯)" },
 	-- 정신
 	{ "fight", "투쟁심", "mind", 1, nil, "공포 저항, 체력 30% 이하일 때 공격력", "일정 이상이면 공포 상태에서 빨리 벗어남" },
 	{ "mental", "정신력", "mind", 1, nil, "정신계 상태 이상 저항" },
@@ -47,6 +49,9 @@ local defs = {
 	{ "luck", "행운", "mind", 1, nil, "치명타 확률, 드롭률" },
 	{ "discern", "분별력", "mind", 1, nil, "환각·위장(미믹·도플갱어) 간파" },
 	{ "accuracy", "명중률", "mind", 1, nil, "투사체 유도, 회피당할 확률 감소" },
+	{ "patience", "인내심", "mind", 1, nil, "효과 없음(원작 표기 스탯)" },
+	{ "obsession", "집착", "mind", 1, nil, "효과 없음(원작 표기 스탯)" },
+	{ "disrupt", "인식방해", "mind", 1, nil, "효과 없음(원작 표기 스탯)" },
 	-- 이능
 	{ "magicRes", "항마력", "arcane", 3, "rare", "받는 마법 피해 감소, 상태 이상 저항", "400 이상: 제압(기절·속박·넉백) 면역" },
 	{ "soul", "영혼력", "arcane", 3, "rare", "스킬 자원(영혼력) 최대치, 재생은 총량에 비례" },
@@ -81,13 +86,15 @@ Stats.byName["자연 재생"] = "regen"
 Stats.byName["지각"] = "perception"
 Stats.byName["시력"] = "sight"
 Stats.byName["태양 내성"] = "res_sun"
+Stats.byName["인식 방해"] = "disrupt"
+Stats.byName["어둠저항력"] = "res_dark"
 
 ---------------------------------------------------------------- 종족 기본값(처음 뽑을 때 랜덤, 다시 뽑으면 새로 굴림)
 -- 일반 5~15, 희귀 0~3, 초희귀 0, 육감 0~50, 행운 0~20. 속성별 감응도·내성은 0에서 시작(정수·장비로 얻음).
 -- 종족 보정: 그 스탯 범위 +5 (보정 합은 종족마다 같게)
 Stats.BASE_RANGE = { normal = { 5, 15 }, rare = { 0, 3 }, super = { 0, 0 } }
 Stats.BASE_SPECIAL = { sixth = { 0, 50 }, luck = { 0, 20 } }
-Stats.BASE_ZERO = { senseAll = true, resAll = true }
+Stats.BASE_ZERO = { senseAll = true, resAll = true, dexterity = true, height = true, patience = true, obsession = true, disrupt = true } -- 원작 표기 스탯 5종은 정수로만 얻는다
 for _, e in Stats.ELEMENTS do
 	Stats.BASE_ZERO["sense_" .. e] = true
 end
@@ -138,6 +145,7 @@ Stats.SOURCE_NAMES = {
 	raceEnh = "종족 강화",
 	growth = "순환의 고리",
 	deep = "심층 진입",
+	heredity = "유전",
 }
 
 return Stats

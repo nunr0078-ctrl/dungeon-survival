@@ -1470,15 +1470,15 @@ Monsters.list.Wyvern = { -- 원작 이름: 와이번(왕의 둥지) → 등급·
 	essenceDrop = 0.06,
 	exp = 1400,
 }
-Monsters.list.Inmyeonjo = { -- 원작 이름(겜바바 아카이브 몬스터 도감): 인면조 → 등급·패턴 설계 4등급, 사람 얼굴의 새
-	name = "인면조", kind = "archer", look = "falcon", grade = 4, rank = "normal",
-	hp = 3600, atk = 112, def = 22, speed = 18,
-	scale = 1.7, radius = 2.2, color = Color3.fromRGB(200, 176, 150),
+Monsters.list.Inmyeonjo = { -- 원작(겜바바 아카이브 몬스터 도감): 인면조 2등급 필드 보스, 사람 얼굴의 새 → 왕의 둥지 「둥지 언덕」 중간 보스(12-04 확정), 수치·패턴 설계(2등급 ×1.8)
+	name = "인면조", kind = "archer", look = "falcon", grade = 2, rank = "normal", boss = true,
+	hp = 18200, atk = 350, def = 45, speed = 18, knockImmune = true,
+	scale = 2.4, radius = 2.8, color = Color3.fromRGB(200, 176, 150),
 	aggro = 46, leash = 150, attackRange = 6, windup = 0.5, cooldown = 1.6,
 	keepAway = 18, shootRange = 36, shootCd = 2.1, projSpeed = 75, bolt = Color3.fromRGB(230, 210, 180),
 	slow = { mult = 0.7, dur = 1.5 }, -- 괴성(설계)
-	essenceDrop = 0.06,
-	exp = 1400,
+	essenceDrop = 0.05,
+	exp = 14000,
 }
 Monsters.list.WyvernLord = { -- 설계: 왕의 둥지 수호자 「와이번 로드」 2등급(원작은 수호자 미상)
 	name = "와이번 로드", kind = "werewolf", look = "wyvern", grade = 2, rank = "guardian", boss = true, raid = true,

@@ -79,7 +79,7 @@ Essences.actives = {
 	E_Deathworm_2 = { name = "모래 토하기", desc = "모래 덩이를 토해 250% + 3초 둔화 50%", cd = 9, cost = 25 },
 	E_Deathworm_3 = { name = "몸통 내려찍기", desc = "앞쪽 9m 넓게 300% + 큰 넉백", cd = 14, cost = 35 },
 	E_Tarunbas_1 = { name = "얼음 몽둥이", desc = "앞쪽 6m 냉기 220% + 2초 둔화 50%", cd = 10, cost = 18, element = "frost" },
-	E_Tarunbas_2 = { name = "빙결 포효", desc = "주변 8m 냉기 100% + 1초 속박", cd = 14, cost = 20, element = "frost" },
+	E_Tarunbas_2 = { name = "불굴", desc = "8초 동안 받는 피해 −30%, 기절·속박·공포·넉백 면역(이름 원작: 타룬바스 정수의 핵심 스킬, 효과 설계)", cd = 30, cost = 20 },
 	-- 3층 순례자의 길 (원작에 이름이 있는 것은 원작, 나머지는 설계)
 	E_Lizardman_1 = { name = "꼬리 후려치기", desc = "몸을 돌려 주변 5m 140% + 넉백", cd = 8, cost = 10 },
 	E_LizardScout_1 = { name = "체온색적", desc = "10초 동안 45m 안 몬스터·숨은 적이 체온으로 보인다(원작)", cd = 25, cost = 12 },
@@ -222,8 +222,8 @@ Essences.actives = {
 	E_WraithKnight_2 = { name = "망령 돌격", desc = "앞으로 14m 돌진 260% + 부딪힌 적 1.5초 공포", cd = 14, cost = 22 },
 	E_Wyvern_1 = { name = "독침", desc = "독침 240% + 5초 중독", cd = 8, cost = 16, element = "poison" },
 	E_Wyvern_2 = { name = "급강하", desc = "22m 안 적에게 내리꽂아 250%", cd = 10, cost = 16 },
-	E_Inmyeonjo_1 = { name = "괴성", desc = "주변 10m 160% + 2초 둔화 50%", cd = 14, cost = 18 },
-	E_Inmyeonjo_2 = { name = "깃털 날리기", desc = "부채꼴로 깃털 다섯, 각 100%", cd = 9, cost = 16 },
+	E_Inmyeonjo_1 = { name = "괴성", desc = "주변 10m 240% + 2초 둔화 50%(2등급으로 올라 160 → 240%, 12-04)", cd = 14, cost = 24 },
+	E_Inmyeonjo_2 = { name = "깃털 날리기", desc = "부채꼴로 깃털 다섯, 각 150%(2등급으로 올라 100 → 150%, 12-04)", cd = 9, cost = 20 },
 	E_FrostKnight_1 = { name = "서리 베기", desc = "앞쪽 7m 300% 냉기 + 2초 둔화 40%", cd = 10, cost = 22, element = "frost" },
 	E_FrostKnight_2 = { name = "얼음 방패", desc = "5초 동안 받는 피해 −50%", cd = 24, cost = 18 },
 	-- 9층 별무덤 (바이욘 스탯·[본 브레스]·[꿈꾸는 연못] 이름은 원작, 나머지 설계)
@@ -360,7 +360,7 @@ Essences.actives = {
 	E_BoneKnight_1 = { name = "생기 흡수", desc = "앞쪽 6m 200%, 맞힌 적마다 체력 3% 회복(원작: 타격 시 생명력 회복)", cd = 9, cost = 16 },
 	E_CorpseGolem_1 = { name = "살점폭발", desc = "주변 7m 180% + 4초 중독(원작)", cd = 12, cost = 18, element = "poison" },
 	E_IceOrcShaman_1 = { name = "강철빙벽", desc = "6초 동안 받는 피해 −40%(원작)", cd = 22, cost = 18, element = "frost" },
-	E_Yeti_1 = { name = "오한", desc = "앞쪽 6m 냉기 200% + 2초 둔화 40%(원작 이름)", cd = 10, cost = 16, element = "frost" },
+	E_Yeti_1 = { name = "서리 할퀴기", desc = "앞쪽 6m 냉기 200% + 2초 둔화 40%(설계)", cd = 10, cost = 16, element = "frost" },
 	E_Katumba_1 = { name = "설원의 포효", desc = "주변 9m 냉기 160% + 1초 속박(설계)", cd = 14, cost = 18, element = "frost" },
 	E_GoblinBomber_1 = { name = "폭탄 던지기", desc = "조준한 곳 6m 화염 220%(설계)", cd = 10, cost = 18, element = "fire" },
 	E_KoboldGunner_1 = { name = "속사", desc = "앞으로 세 발, 각 80%(설계)", cd = 8, cost = 12 },
@@ -452,11 +452,11 @@ end
 -- monsters = 같은 정수를 떨구는 몬스터 목록(변이종이 같은 종족 정수를 떨굴 때)
 Essences.list = {
 	-- 1층 · 수정동굴 (9등급)
-	-- 고블린: 패시브·액티브는 원작(영문 위키 Bestiary/Rank 9: 고블린 독 / 덫 만들기), 스탯은 원작에 없어 설계
-	Goblin = {
+	-- 고블린: 액티브는 원작(영문 위키 Bestiary/Rank 9: 덫 만들기). 패시브는 영문 위키 「고블린 독」 → 겜바바 아카이브 「마비독 부여」로 바꿈(12-04 사용자: 애매하면 아카이브)
+	Goblin = { -- 스탯·패시브 원작(겜바바 아카이브 정수 도감, 12-04: ±1은 도감 표기 그대로), 효과 수치·액티브 설계
 		name = "고블린", grade = 9, monster = "Goblin",
-		stats = { ["민첩"] = 8, ["시각"] = 6, ["독 내성"] = 6 },
-		passive = { name = "고블린 독", desc = "공격 시 25% 확률로 3초 중독", fx = { poisonOnHit = { chance = 0.25, ratio = 0.15, dur = 3 } } },
+		stats = { ["인내심"] = 1, ["후각"] = 1, ["독 내성"] = 1, ["손재주"] = 1, ["시각"] = 1 },
+		passive = { name = "마비독 부여", desc = "근접 무기로 칠 때마다 마비독: 3초 약한 중독 + 둔화 15%(원작: 근접 무기 사용 시 마비독 상시 부여)", fx = { paraPoison = { ratio = 0.05, dur = 3, slow = 0.85 } } },
 		colors = { { name = "보라", color = C.purple, active = "E_Goblin_2" } },
 	},
 	Ghoul = {
@@ -478,11 +478,10 @@ Essences.list = {
 		passive = { name = "무리 사냥", desc = "아군 근처(25m)에서 공격력 +5%", fx = { packHunt = { atk = 0.05, range = 25 } } },
 		colors = { { name = "강철", color = C.steel, active = "E_BladeWolf_1" }, { name = "빨강", color = C.red, active = "E_BladeWolf_2" } },
 	},
-	-- 2층 · 고블린 숲 (9등급) — 원작 수치(영문 위키 Bestiary/Rank 9).
-	--   원작 스탯 중 인지 방해 +6, 집착 +7 은 우리 38종에 없는 스탯이라 뺐다.
+	-- 2층 · 고블린 숲 (9등급) — 원작 수치(영문 위키 Bestiary/Rank 9 · 겜바바 아카이브 정수 도감, 12-04: 인식방해 +6·집착 +7까지 원작 표기 스탯으로 넣음)
 	GoblinArcher = {
 		name = "고블린 궁수", grade = 9, monster = "GoblinArcher",
-		stats = { ["민첩"] = 2, ["유연성"] = 4, ["시각"] = 6, ["후각"] = 2, ["인지력"] = 2, ["명중률"] = 8, ["독 내성"] = 4 },
+		stats = { ["민첩"] = 2, ["유연성"] = 4, ["시각"] = 6, ["후각"] = 2, ["인지력"] = 2, ["인식방해"] = 6, ["명중률"] = 8, ["독 내성"] = 4, ["집착"] = 7 },
 		passive = { name = "독화살", desc = "활 공격에 독 피해", fx = { bowPoison = { ratio = 0.2, dur = 4 } } },
 		colors = { { name = "초록", color = C.green, active = "E_GoblinArcher_1" } },
 	},
@@ -657,7 +656,7 @@ Essences.list = {
 	Tarunbas = {
 		name = "폭군 타룬바스", grade = 7, guardian = true, rainbow = true, monster = "Tarunbas",
 		stats = { ["근력"] = 30, ["냉기 내성"] = 26, ["체중"] = 15, ["고통내성"] = 15, ["자연 재생력"] = 5, ["골강도"] = 7 },
-		passive = { name = "라이칸스로프", desc = "체력 40% 이하일 때 공격력 +20%", fx = { lowHpAtk = { below = 0.4, atk = 0.2 } } },
+		passive = { name = "설원의 피", desc = "냉기 감응도 수치 1.5배(원작)", fx = { frostBlood = true } }, -- 겜바바 아카이브 정수 도감, 12-04
 		colors = { { name = "무지개", color = C.blue, active = "E_Tarunbas_1" } },
 		actives = { "E_Tarunbas_1", "E_Tarunbas_2" }, -- 무지개: 색에 상관없이 전부
 	},
@@ -741,10 +740,10 @@ Essences.list = {
 		passive = { name = "트롤의 피", desc = "자연 재생 +100%", fx = { regenMult = 1.0 } },
 		colors = { { name = "초록", color = C.green, active = "E_HalfTroll_1" } },
 	},
-	Carnivaro = { -- 스탯·패시브 효과 원작(집착은 우리 스탯에 없어 뺌), 패시브 이름·액티브 설계
+	Carnivaro = { -- 스탯·패시브 원작(겜바바 아카이브 정수 도감, 12-04, ±1은 도감 표기 그대로), 효과 수치·액티브 설계
 		name = "카니바로", grade = 7, monster = "Carnivaro",
-		stats = { ["민첩성"] = 16, ["명중률"] = 14, ["청각"] = 14, ["어둠 내성"] = 8, ["지구력"] = 8, ["육감"] = 8 },
-		passive = { name = "추적자의 발걸음", desc = "움직이는 동안 공격력 +8%, 자동 회피 +5%", fx = { moving = { atk = 0.08, dodge = 0.05 } } },
+		stats = { ["민첩성"] = 5, ["어둠 내성"] = -1, ["지구력"] = -1, ["명중률"] = 5, ["육감"] = -1, ["청각"] = 5, ["집착"] = 10 },
+		passive = { name = "추적 감각", desc = "움직이는 동안 공격력 +8%, 자동 회피 +5%(원작: 이동 시 민첩성·감각 상승)", fx = { moving = { atk = 0.08, dodge = 0.05 } } },
 		colors = { { name = "검정", color = C.black, active = "E_Carnivaro_1" }, { name = "보라", color = C.purple, active = "E_Carnivaro_2" } },
 	},
 	Dryad = { -- 액티브는 원작 행동(매혹), 나머지 설계
@@ -853,7 +852,7 @@ Essences.list = {
 	Bertas = { -- 액티브 [증오의 군단](소환기)·[파멸광선](원거리 공격기) 원작, 스탯·패시브 설계
 		name = "베르타스", grade = 5, monster = "Bertas",
 		stats = { ["투쟁심"] = 30, ["영혼력"] = 20, ["정신력"] = 40, ["화염 감응도"] = 40, ["어둠 내성"] = 40 },
-		passive = { name = "증오", desc = "마지막으로 나를 때린 적에게 피해 +15%", fx = { grudge = 0.15 } },
+		passive = { name = "폭발의 상흔", desc = "같은 적을 2초 안에 두 번 치면 터져 주변 3m에 준 피해의 50%(원작: 동일 부위를 두 번 가격하면 폭발)", fx = { explodeScar = { window = 2, r = 3, ratio = 0.5 } } }, -- 겜바바 아카이브 정수 도감, 12-04
 		colors = { { name = "검정", color = C.black, active = "E_Bertas_1" }, { name = "빨강", color = C.red, active = "E_Bertas_2" } },
 	},
 	-- 6층 대해 (12-03 확정: 원작 정보 있는 세이렌 여왕 + 4·5등급만 설계, 7~9등급은 정수 없음)
@@ -876,7 +875,7 @@ Essences.list = {
 	GuanoSerpent = { -- 설계(원작: 4등급, 두 번째 웨이브 중간보스, 정수 정보 없음)
 		name = "구아노 씨 서펜트", grade = 4, monster = "GuanoSerpent",
 		stats = { ["근력"] = 60, ["체중"] = 50, ["골강도"] = 50, ["지구력"] = 40, ["폐활량"] = 30, ["물리 내성"] = 20 },
-		passive = { name = "바다뱀 비늘", desc = "넉백 면역, 받는 피해 −6%", fx = { knockImmune = true, dmgTakenRed = 0.06 } },
+		passive = { name = "악취", desc = "내가 거는 지속 피해(독·출혈·화상) 2배(원작 — 원작의 정화 면역은 우리 게임에 정화가 없어 뺌)", fx = { stench = true } }, -- 겜바바 아카이브 정수 도감, 12-04
 		colors = { { name = "초록", color = C.green, active = "E_GuanoSerpent_1" }, { name = "파랑", color = C.blue, active = "E_GuanoSerpent_2" } },
 	},
 	Elfrot = { -- 설계(원작: 4등급, 이름·등급만)
@@ -1006,7 +1005,7 @@ Essences.list = {
 	Lich = { -- 원작: 아이스록 4등급, 이름만
 		name = "리치", grade = 4, monster = "Lich",
 		stats = { ["정신력"] = 55, ["영혼력"] = 20, ["냉기 감응도"] = 24, ["어둠 내성"] = 45, ["통제력"] = 40 },
-		passive = { name = "공포의 기운", desc = "공격 시 12% 확률로 1.5초 공포", fx = { fearOnHit = { chance = 0.12, dur = 1.5 } } },
+		passive = { name = "영혼의 함", desc = "쓰러질 피해를 받으면 영혼력을 모두 써서 체력 25%로 버틴다(영혼력이 절반 이상일 때, 10분에 한 번 — 이름 원작, 효과 설계)", fx = { soulVessel = true } }, -- 겜바바 아카이브 정수 도감, 12-04
 		colors = { { name = "하양", color = C.white, active = "E_Lich_1" }, { name = "파랑", color = C.blue, active = "E_Lich_2" } },
 	},
 	UnmeltingCocoon = { -- 원작: 아이스록 4등급, 이름만
@@ -1122,10 +1121,10 @@ Essences.list = {
 		passive = { name = "꼬리 독침", desc = "공격 시 20% 확률로 4초 중독", fx = { poisonOnHit = { chance = 0.2, ratio = 0.2, dur = 4 } } },
 		colors = { { name = "초록", color = C.green, active = "E_Wyvern_1" }, { name = "갈색", color = C.brown, active = "E_Wyvern_2" } },
 	},
-	Inmyeonjo = {
-		name = "인면조", grade = 4, monster = "Inmyeonjo",
-		stats = { ["청각"] = 60, ["정신력"] = 60, ["시야"] = 60, ["통제력"] = 40, ["행운"] = 30 },
-		passive = { name = "괴성", desc = "공격 시 8% 확률로 1초 공포", fx = { fearOnHit = { chance = 0.08, dur = 1 } } },
+	Inmyeonjo = { -- 원작: 인면조 2등급 필드 보스(겜바바 아카이브 정수 도감, 12-04) — 등급·패시브 [어미새] 원작, 스탯·액티브 설계(4등급 → 2등급 ×1.6)
+		name = "인면조", grade = 2, monster = "Inmyeonjo",
+		stats = { ["청각"] = 95, ["정신력"] = 95, ["시야"] = 95, ["통제력"] = 65, ["행운"] = 50 },
+		passive = { name = "어미새", desc = "소환수가 사라지면 그 스킬의 영혼력 80% 환급·남은 재사용 대기 80% 감소(원작)", fx = { motherBird = true } },
 		colors = { { name = "하양", color = C.white, active = "E_Inmyeonjo_1" }, { name = "갈색", color = C.brown, active = "E_Inmyeonjo_2" } },
 	},
 	FrostKnight = {
@@ -1172,7 +1171,7 @@ Essences.list = {
 	GigaZeros = { -- 원작 몬스터(2등급 천둥 거인), 정수 정보 없음 → 설계
 		name = "기가제르오스", grade = 2, monster = "GigaZeros",
 		stats = { ["민첩성"] = 110, ["번개 감응도"] = 60, ["근력"] = 90, ["번개 내성"] = 80, ["도약력"] = 50 },
-		passive = { name = "천둥 거인", desc = "공격 시 12% 확률로 1초 기절(감전)", fx = { stunOnHit = { chance = 0.12, dur = 1 } } },
+		passive = { name = "합선지대", desc = "주변 8m 적에게 1초마다 번개 피해(공격력 12%) — 그동안 내 영혼력이 초당 1% 줄고, 정수 스킬 재사용 대기 −15%(원작: 범위 영혼력 감소·쿨타임 감소·전격 속성·전도체 → 수치 설계)", fx = { shortCircuit = { r = 8, ratio = 0.12, drain = 0.01, cdRed = 0.15 } } }, -- 겜바바 아카이브 정수 도감, 12-04
 		colors = {
 			{ name = "파랑", color = C.blue, active = "E_GigaZeros_1" },
 			{ name = "하양", color = C.white, active = "E_GigaZeros_2" },
@@ -1265,7 +1264,7 @@ Essences.list = {
 	Ramansis = { -- 원작 몬스터(9층 균열 히든 피스로만), 정수는 「정수 목록」 탭 설계값(3등급 · 숨은 자 · 차원 틈)
 		name = "라망시스", grade = 3, monster = "Ramansis",
 		stats = { ["마나 감응도"] = 60, ["항마력"] = 40, ["정신력"] = 80 },
-		passive = { name = "숨은 자", desc = "뒤에서 공격하면 피해 +15%", fx = { backstab = 0.15 } },
+		passive = { name = "단짝", desc = "곁(15m)에 다른 탐험가가 있으면 나와 그 사람 모두 공격력 +10%·받는 피해 −10%(원작: 자신+주변 1명에게 강력한 축복, 호감도 MAX 필요 → 효과 설계)", fx = { soulmate = { atk = 0.1, dr = 0.1 } } }, -- 겜바바 아카이브 정수 도감, 12-04
 		colors = {
 			{ name = "보라", color = C.purple, active = "E_Ramansis_1" },
 			{ name = "검정", color = C.black, active = "E_Ramansis_2" },
@@ -1525,9 +1524,9 @@ Essences.list = {
 		colors = { { name = "무지개", color = C.gray, active = "E_Gachabon_1" } },
 		actives = { "E_Gachabon_1", "E_Gachabon_2" },
 	},
-	BoneKnight = { -- 원작: 본 나이트 7등급(갈망 타입) — 스탯·[방부제]·[생기 흡수] 원작(신장 −25는 스탯이 없어 뺌), 수치 설계
+	BoneKnight = { -- 원작: 본 나이트 7등급(갈망 타입) — 스탯·[방부제]·[생기 흡수] 원작(신장 −25도 원작 표기 스탯으로 넣음, 12-04), 수치 설계
 		name = "본 나이트", grade = 7, monster = "BoneKnight",
-		stats = { ["절삭력"] = 12, ["골밀도"] = 55, ["민첩성"] = 15, ["지구력"] = 15, ["유연성"] = -7 },
+		stats = { ["절삭력"] = 12, ["골밀도"] = 55, ["민첩성"] = 15, ["지구력"] = 15, ["유연성"] = -7, ["신장"] = -25 },
 		passive = { name = "방부제", desc = "독·출혈 같은 상처 악화 효과 절반(원작)", fx = { preservative = true } },
 		colors = { { name = "하양", color = C.white, active = "E_BoneKnight_1" } },
 	},
@@ -1543,10 +1542,10 @@ Essences.list = {
 		passive = { name = "서리 장막", desc = "받는 투사체 피해 −6%", fx = { rangedTakenRed = 0.06 } },
 		colors = { { name = "파랑", color = C.blue, active = "E_IceOrcShaman_1" } },
 	},
-	Yeti = { -- 원작: 예티 7등급(빙하굴 문지기, [오한]) — 스탯·패시브 설계
+	Yeti = { -- 원작: 예티 7등급(빙하굴 문지기) — 스탯·패시브 [오한] 원작(겜바바 아카이브 정수 도감, 12-04), 효과 수치·액티브 설계
 		name = "예티", grade = 7, monster = "Yeti",
-		stats = { ["근력"] = 25, ["냉기 내성"] = 30, ["체중"] = 15 },
-		passive = { name = "두꺼운 털", desc = "받는 피해 −4%", fx = { dmgTakenRed = 0.04 } },
+		stats = { ["근력"] = 10, ["민첩성"] = 10, ["골강도"] = 15, ["냉기 내성"] = 25, ["냉기 감응도"] = 15 },
+		passive = { name = "오한", desc = "모든 공격에 냉기 추가 피해 10% + 4초 동안 그 적이 받는 냉기 피해 +15%(원작: 냉기 추가 피해·대상 냉기 내성 감소)", fx = { chill = { ratio = 0.1, dur = 4 } } },
 		colors = { { name = "하양", color = C.white, active = "E_Yeti_1" } },
 	},
 	Katumba = { -- 원작: 설원의 군주 카툼바(예티의 상위 변이종, 스톤골렘의 이능 [진압]) — 스탯·나머지 설계
@@ -1600,7 +1599,7 @@ Essences.list = {
 	Manticore = { -- 원작: 만티코어 5등급(도플갱어 숲 중간 보스, 고유 능력 [무작위 스킬 난사]는 정수로 얻을 수 없음) — 스탯·패시브 [유전]·액티브 [도약]은 겜바바 아카이브(비요른의 만티코어 정수, 12-04 확정), 효과 수치·둘째 색은 설계
 		name = "만티코어", grade = 5, monster = "Manticore",
 		stats = { ["분별력"] = 40, ["식욕"] = 30, ["도약력"] = 30, ["항마력"] = 200 },
-		passive = { name = "유전", desc = "체력 40% 이하일 때 공격력 +15%(이름 원작, 효과 설계)", fx = { lowHpAtk = { below = 0.4, atk = 0.15 } } },
+		passive = { name = "유전", desc = "마석을 얻을 때 20% 확률로 스탯 하나가 영구히 +1(총합 200까지), 정수를 지우면 쌓은 것의 20%만 남는다(원작 — 확률·오르는 스탯은 설계)", fx = { heredity = { chance = 0.2, cap = 200 } } },
 		colors = { { name = "빨강", color = C.red, active = "E_Manticore_2" }, { name = "갈색", color = C.brown, active = "E_Manticore_1" } },
 	},
 	Bicorn = { -- 원작: 이각수 5등급(도플갱어 숲 중간 보스, 이름만) — 내용 설계
@@ -1712,8 +1711,13 @@ Essences.list = {
 		stats = { ["근력"] = 15, ["지구력"] = 15, ["골강도"] = 10 },
 		colors = { { name = "갈색", color = C.brown, active = "E_GoblinMiner_1" } },
 	},
-	MineralSlime = { -- 원작: 광물 슬라임 8등급(녹색 탄광) — 내용 설계. 슬라임(9등급)도 같은 정수
-		name = "광물 슬라임", grade = 8, monster = "MineralSlime", monsters = { "Slime" },
+	Slime = { -- 원작: 슬라임 9등급(겜바바 아카이브 정수 도감, 12-04: 골강도·물리 내성·근력·민첩 감소, 전투 밸류 낮은 정수, 패시브 없음) — 액티브는 광물 슬라임과 같은 점액(설계)
+		name = "슬라임", grade = 9, monster = "Slime",
+		stats = { ["골강도"] = -1, ["물리 내성"] = -1, ["근력"] = -1, ["민첩성"] = -1 },
+		colors = { { name = "초록", color = C.green, active = "E_MineralSlime_1" } },
+	},
+	MineralSlime = { -- 원작: 광물 슬라임 8등급(녹색 탄광) — 내용 설계
+		name = "광물 슬라임", grade = 8, monster = "MineralSlime",
 		stats = { ["골강도"] = 20, ["체중"] = 10, ["독 내성"] = 10 },
 		colors = { { name = "초록", color = C.green, active = "E_MineralSlime_1" } },
 	},
@@ -1761,9 +1765,9 @@ Essences.list = {
 		passive = { name = "탐욕", desc = "마석 드롭 +30%(원작)", fx = { manastoneDrop = 0.3 } },
 		colors = { { name = "갈색", color = C.brown, active = "E_Mimic_1" } },
 	},
-	Imp = { -- 원작: 임프 7등급 「골밀도를 올려주는 정수, 적지만 항마력도 붙어 있다」 — 수치·패시브·액티브 설계(7등급 예산 70)
+	Imp = { -- 원작: 임프 7등급 — 스탯은 겜바바 아카이브 정수 도감, 12-04(골밀도 +1, 도감 표기 그대로), 패시브·액티브 설계
 		name = "임프", grade = 7, monster = "Imp",
-		stats = { ["골밀도"] = 40, ["항마력"] = 6, ["민첩성"] = 16 },
+		stats = { ["골밀도"] = 1 },
 		passive = { name = "작은 악마", desc = "받는 피해 −4%", fx = { dmgTakenRed = 0.04 } },
 		colors = { { name = "빨강", color = C.red, active = "E_Imp_1" } },
 	},
@@ -1781,7 +1785,7 @@ Essences.list = {
 	Snigtura = { -- 원작 정수: (P)[회광반조]·[자가 복제] — 스탯·나머지 두 색은 설계, [회광반조] 수치는 우리 판에 맞춰 줄임
 		name = "스닉투라", grade = 1, monster = "Snigtura", monsters = { "SnigturaArta" }, -- 6층 종말의 기억 아르타 비밀기지 레이드도(원작)
 		stats = { ["독 내성"] = 200, ["근력"] = 100, ["민첩성"] = 100, ["자연 재생력"] = 60, ["고통내성"] = 100 },
-		passive = { name = "회광반조", desc = "체력 10% 미만이 되면 15초 동안 공격력 2배·상태 이상 면역, 그동안 움직일 수 없고 근처에 적이 있으면 체력이 초당 0.5%씩 준다(2분에 한 번, 원작 효과 → 수치 설계)", fx = { huigwang = true } },
+		passive = { name = "회광반조 · 만독지체", desc = "[회광반조] 체력 10% 미만이 되면 15초 동안 공격력 2배·상태 이상 면역, 그동안 움직일 수 없고 근처에 적이 있으면 체력이 초당 0.5%씩 준다(2분에 한 번, 원작 효과 → 수치 설계) / [만독지체] 모든 독 면역(원작, 겜바바 아카이브 정수 도감, 12-04)", fx = { huigwang = true, poisonImmune = true } },
 		colors = {
 			{ name = "초록", color = C.green, active = "E_Snigtura_1" },
 			{ name = "검정", color = C.black, active = "E_Snigtura_2" },

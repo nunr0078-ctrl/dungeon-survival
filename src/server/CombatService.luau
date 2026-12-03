@@ -305,6 +305,30 @@ local function regenLoop()
 							end
 						end
 					end
+					-- [합선지대](기가제르오스 정수, 원작: 범위 내 영혼력 지속 감소·전격 속성) → 주변 적에게 1초마다 번개 피해, 그동안 내 영혼력이 줄어든다(설계)
+					local scp = st.stats.passives.shortCircuit
+					if scp and now >= (st.scTick or 0) and now >= st.downedUntil then
+						st.scTick = now + 1
+						local _, _, sr = getChar(player)
+						if sr then
+							local hitList = {}
+							for _, m in MonsterService.active do
+								if not m.dead and not m.def.dummy and (m.root.Position - sr.Position).Magnitude <= scp.r then
+									table.insert(hitList, m)
+								end
+							end
+							for _, m in hitList do
+								local em = m.def.elemMult
+								MonsterService.damage(m, st.stats.atk * scp.ratio * (em and em.lightning or 1), player, false)
+								if m.dead then
+									CombatService.onKill(player, st, m)
+								end
+							end
+							if #hitList > 0 then
+								st.soul = math.max(0, st.soul - st.stats.soulMax * scp.drain)
+							end
+						end
+					end
 					-- 체력 재생: 자연 재생력(전투 중에도) + 전투 밖(6초 안 맞으면) 최대 체력 비율 + 회복 효과(포식 등)
 					if hum.Health < hum.MaxHealth and now >= st.downedUntil then
 						local heal = st.stats.regenCombat
@@ -382,6 +406,36 @@ local function nearestMonster(pos: Vector3, range: number)
 	return best
 end
 
+-- [악취](구아노 씨 서펜트 정수, 원작): 내가 거는 지속 피해(독·출혈·화상) 2배
+local function dotMult(owner: Player?): number
+	local s = owner and states[owner]
+	return if s and s.stats and s.stats.passives.stench then 2 else 1
+end
+
+-- [단짝](라망시스 정수, 원작: 자신과 주변 한 명에게 강력한 축복) — 내가 가졌고 곁(15m)에 다른 플레이어가 있거나, 곁의 누군가가 가졌으면 축복(설계)
+local function soulmateBond(player: Player)
+	local _, _, root = getChar(player)
+	if not root then
+		return nil
+	end
+	local mine = states[player] and states[player].stats and states[player].stats.passives.soulmate
+	for _, p in Players:GetPlayers() do
+		if p ~= player then
+			local _, _, r = getChar(p)
+			if r and (r.Position - root.Position).Magnitude <= 15 then
+				if mine then
+					return mine
+				end
+				local other = states[p] and states[p].stats and states[p].stats.passives.soulmate
+				if other then
+					return other
+				end
+			end
+		end
+	end
+	return nil
+end
+
 -- 근처(range)에 다른 플레이어가 있나 (정수 패시브 「무리 사냥」)
 local function allyNear(player: Player, range: number): boolean
 	local _, _, root = getChar(player)
@@ -456,6 +510,10 @@ local function attackMult(player: Player, st, opts): number
 	end
 	if os.clock() < (st.devourUntil or 0) then -- [원죄 포식] 겹
 		m *= 1 + 0.04 * (st.devourN or 0)
+	end
+	local bond = soulmateBond(player)
+	if bond then -- [단짝](라망시스)
+		m *= 1 + bond.atk
 	end
 	return m
 end
@@ -562,6 +620,9 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if now < (rec.drUntil or 0) then -- 스톤윈터 「빙벽」 등: 받는 피해 감소(설계)
 		amount *= 1 - (rec.dr or 0)
 	end
+	if opts.element == "frost" and now < (rec.chillUntil or 0) then -- [오한](예티 정수, 원작: 대상 냉기 내성 감소) → 받는 냉기 피해 +15%(설계)
+		amount *= 1.15
+	end
 	local em = rec.def.elemMult -- 속성 약점(폭군 타룬바스: 전격에 약하다, 원작)
 	if em and opts.element and em[opts.element] then
 		amount *= em[opts.element]
@@ -587,7 +648,7 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 			CombatService.resetDodge(player, st)
 		end
 	end
-	-- 정수 패시브 「고블린 독」: 공격 시 확률로 중독 / 「위압」(홉고블린): 확률로 공포
+	-- 정수 패시브: 공격 시 확률로 중독 / 「위압」(홉고블린): 확률로 공포
 	local pz = stats.passives.poisonOnHit
 	if dealt and pz and not rec.dead and not rec.def.dummy and math.random() < pz.chance then
 		api.applyPoison(rec, player, stats.atk * pz.ratio, pz.dur)
@@ -610,7 +671,37 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	-- 정수 패시브 「썩은 손톱」: 공격 시 확률로 출혈
 	local bleed = stats.passives.bleedOnHit
 	if dealt and bleed and not rec.dead and not rec.def.dummy and math.random() < bleed.chance then
-		rec.status.bleed = { untilT = os.clock() + bleed.dur, dps = stats.atk * bleed.ratio, owner = player, stacks = 1 }
+		rec.status.bleed = { untilT = os.clock() + bleed.dur, dps = stats.atk * bleed.ratio * dotMult(player), owner = player, stacks = 1 }
+	end
+	-- [오한](예티 정수, 원작): 모든 공격에 냉기 추가 피해 + 대상 냉기 내성 감소(4초 냉기 취약)
+	local ch = stats.passives.chill
+	if dealt and ch and not rec.dead and not rec.def.dummy then
+		rec.chillUntil = now + ch.dur
+		local em2 = rec.def.elemMult
+		MonsterService.damage(rec, dealt * ch.ratio * (em2 and em2.frost or 1), player, false)
+		if rec.dead then
+			CombatService.onKill(player, st, rec)
+		end
+	end
+	-- [폭발의 상흔](베르타스 정수, 원작: 동일 부위를 두 번 가격하면 폭발) → 같은 적을 2초 안에 두 번 치면 주변에 폭발(설계)
+	local sc = stats.passives.explodeScar
+	if dealt and sc and not rec.def.dummy then
+		local mk = rec.scar
+		if mk and mk.by == player and now - mk.t <= sc.window then
+			rec.scar = nil
+			local at = rec.root.Position
+			toAll({ t = "burst", pos = at, r = sc.r, color = Color3.fromRGB(255, 140, 60), dur = 0.4 })
+			for _, r2 in api.inRadius(at, sc.r) do
+				if not r2.dead and not r2.def.dummy then
+					MonsterService.damage(r2, dealt * sc.ratio, player, false)
+					if r2.dead then
+						CombatService.onKill(player, st, r2)
+					end
+				end
+			end
+		else
+			rec.scar = { by = player, t = now }
+		end
 	end
 	return dealt
 end
@@ -715,6 +806,10 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 		dmg *= (1 - st.rallyDr)
 	end
 	local pz = stats and stats.passives
+	local bond = soulmateBond(player)
+	if bond then -- [단짝](라망시스 정수)
+		dmg *= 1 - bond.dr
+	end
 	if pz then -- 정수 패시브: 받는 피해 감소(두꺼운 가죽 등)·투사체(뼈 몸 등)·정면(방패벽)
 		if pz.dmgTakenRed > 0 then
 			dmg *= 1 - math.min(0.4, pz.dmgTakenRed)
@@ -858,7 +953,7 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	if st.calamity == "DROUGHT" and now < (st.calamityUntil or 0) then -- [재해]·가뭄: 해로운 효과 강화
 		keep *= 1.5
 	end
-	if status.poison then
+	if status.poison and not (stats and stats.passives.poisonImmune) then -- [만독지체](스닉투라 정수, 원작): 모든 독 면역
 		local cur = st.pPoison
 		local inDps = status.poison.dps
 		if stats then
@@ -1057,7 +1152,7 @@ function api.hit(ctx, rec, mult: number, opts)
 end
 
 function api.applyBurn(rec, owner: Player, dps: number, duration: number)
-	rec.status.burn = { untilT = os.clock() + duration, dps = dps, owner = owner, stacks = 1 }
+	rec.status.burn = { untilT = os.clock() + duration, dps = dps * dotMult(owner), owner = owner, stacks = 1 }
 end
 
 function api.applySlow(rec, mult: number, duration: number)
@@ -1065,7 +1160,7 @@ function api.applySlow(rec, mult: number, duration: number)
 end
 
 function api.applyBleed(rec, owner: Player, dps: number, duration: number)
-	rec.status.bleed = { untilT = os.clock() + duration, dps = dps, owner = owner, stacks = 1 }
+	rec.status.bleed = { untilT = os.clock() + duration, dps = dps * dotMult(owner), owner = owner, stacks = 1 }
 end
 
 function api.applyRoot(rec, duration: number)
@@ -1246,6 +1341,15 @@ function CombatService.loseHp(player: Player, hum: Humanoid, amount: number)
 		toPlayer(player, { t = "note", text = "기사도" })
 		return
 	end
+	-- [영혼의 함](리치 정수, 이름 원작): 영혼력이 절반 이상이면 그걸 모두 써서 체력 25%로 버틴다(10분에 한 번, 설계)
+	if after <= 0 and amount > 0 and stc and stc.passives.soulVessel and now >= (st.soulVesselCd or 0) and st.soul >= stc.soulMax * 0.5 then
+		st.soulVesselCd = now + 600
+		st.soul = 0
+		syncResources(player, st)
+		hum.Health = math.max(1, hum.MaxHealth * 0.25)
+		toPlayer(player, { t = "note", text = "영혼의 함" })
+		return
+	end
 	-- [영면을 거부하는 자](발란티스 정수, 원작: 0%가 되면 '별'이 떠올라 부서지기 전까지 모든 피해 면역) → 10분에 한 번 5초 무적 + 체력 20%(설계)
 	if after <= 0 and amount > 0 and stc and stc.passives.refuseRest and now >= (st.refuseRestCd or 0) then
 		st.refuseRestCd = now + 600
@@ -1376,6 +1480,25 @@ function api.knockImmune(player: Player, duration: number)
 	end
 end
 
+-- 소환수가 사라졌다(스킬 한 번에 한 번만): [어미새](인면조 정수, 원작) — 그 스킬의 영혼력 80% 환급, 남은 재사용 대기 80% 감소
+function api.summonGone(ctx)
+	local st = ctx.st
+	if ctx.motherDone or not (st and st.stats and st.stats.passives.motherBird) or not ctx.player.Parent then
+		return
+	end
+	ctx.motherDone = true
+	local now = os.clock()
+	st.soul = math.min(st.stats.soulMax, st.soul + (ctx.paidCost or 0) * 0.8)
+	local id = ctx.skillId
+	if id and (st.cds[id] or 0) > now then
+		local left = (st.cds[id] - now) * 0.2
+		st.cds[id] = now + left
+		toPlayer(ctx.player, { t = "cd", id = id, dur = left })
+	end
+	syncResources(ctx.player, st)
+	toPlayer(ctx.player, { t = "note", text = "어미새" })
+end
+
 -- 이동속도 버프(후방 도약 등)
 function api.speedBuff(player: Player, amount: number, duration: number)
 	local st = states[player]
@@ -1448,7 +1571,7 @@ end
 function api.applyPoison(rec, owner: Player, dps: number, duration: number, maxStacks: number?)
 	local cur = rec.status.poison
 	local stacks = math.min(maxStacks or 3, (cur and cur.stacks or 0) + 1)
-	rec.status.poison = { untilT = os.clock() + duration, dps = dps, owner = owner, stacks = stacks }
+	rec.status.poison = { untilT = os.clock() + duration, dps = dps * dotMult(owner), owner = owner, stacks = stacks }
 end
 
 -- 클라이언트 캐릭터를 잠깐 밀게 시키고(대시), 서버는 그동안 위치를 따라가며 onTick 을 부른다
@@ -1517,6 +1640,11 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 				end
 				if jobId == "Rogue" and st.poisonUntil > now then
 					api.applyPoison(rec, player, st.stats.atk * 0.2, 4, st.poisonMax)
+				end
+				local pp = st.stats.passives.paraPoison -- [마비독 부여](고블린 정수, 원작): 근접 무기로 칠 때마다 마비독
+				if pp and not rec.dead and not rec.def.dummy then
+					api.applyPoison(rec, player, st.stats.atk * pp.ratio, pp.dur)
+					api.applySlow(rec, pp.slow, pp.dur)
 				end
 			end
 		end
@@ -1651,7 +1779,7 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 
 	local ctx = {
 		player = player, st = st, char = ch, root = root, aim = aimDir, point = point,
-		rank = rank, skill = skill, stats = st.stats,
+		rank = rank, skill = skill, stats = st.stats, skillId = id,
 		rankMult = 1 + Combat.RANK_DAMAGE_PER_RANK * (rank - 1),
 	}
 	if string.sub(id, 1, 2) == "E_" and st.stats.passives.unholy then -- [부정한 자](캠보르미어 정수, 원작): 모든 액티브 스킬 성능 1.5배
@@ -1680,7 +1808,12 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		st.freeCast = false
 	end
 	st.soul -= cost
+	ctx.paidCost = cost -- [어미새](인면조): 소환수가 사라지면 80% 환급
 	local cdLeft = skill.cd * (ctx.cdMult or 1) -- 급소 찌르기 각성 등: 쿨 일부 돌려받기
+	local scp = st.stats.passives.shortCircuit
+	if scp and string.sub(id, 1, 2) == "E_" then -- [합선지대](기가제르오스 정수, 원작): 스킬 쿨타임 감소
+		cdLeft *= 1 - scp.cdRed
+	end
 	if maxCh > 1 then
 		local live = st.charges[id]
 		local latest = now

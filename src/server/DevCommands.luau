@@ -10,6 +10,7 @@
 --   /mode soul|soul_stamina   전투 자원 방식 바꾸기
 --   /essence 정수id [색]   정수를 가방에 넣기(흡수할지 물어봄) — 정수 id는 Config/Essences.luau(몬스터 id와 같음, 오크 히어로 OrcHero)
 --   /ecast 액티브id  정수 액티브를 비용·쿨 없이 바로 써 보기(예: E_OrcHero_3)
+--   /setess id[:색],...  흡수한 정수를 바로 바꿔 끼우기(테스트, 칸 제한 없음) — 비우면 지금 목록·패시브만
 --   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
 --   /manastone 개수  마석 주기
 --   /stats           메인 스탯·전투 수치를 출력 창에 찍기
@@ -132,6 +133,32 @@ local function handle(player: Player, message: string)
 		if not id or not EssenceService.give(player, id, tonumber(color) or 1) then
 			say(player, "정수 id: Goblin Ghoul Gnome BladeWolf Tarunbas", "warn")
 		end
+	elseif cmd == "setess" then -- 테스트: 흡수한 정수를 바로 바꿔 끼움(칸 제한 없음, 예: /setess Yeti,Bertas:2) — 비우면 지금 목록만 보여 줌
+		local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+		if rest ~= "" then
+			local list = {}
+			for tok in string.gmatch(rest, "[^,%s]+") do
+				local eid, col = tok:match("^(%w+):?(%d*)$")
+				if eid and Essences.list[eid] then
+					table.insert(list, { id = eid, color = tonumber(col) or 1, at = os.time() })
+				end
+			end
+			PlayerData.update(player, function(d)
+				d.essences = list
+			end)
+			PlayerData.bumpStats(player)
+		end
+		local d2 = PlayerData.get(player)
+		local names = {}
+		for _, e in d2 and d2.essences or {} do
+			table.insert(names, e.id .. ":" .. (e.color or 1))
+		end
+		local tot = d2 and StatCalc.totals(d2) or {}
+		local pz = d2 and StatCalc.passives(d2)
+		local line = table.concat(names, ",") .. " | 패시브 " .. (pz and table.concat(pz.list, "/") or "-")
+			.. " | 냉기 감응도 " .. tostring(tot.sense_frost or 0) .. " · 집착 " .. tostring(tot.obsession or 0) .. " · 신장 " .. tostring(tot.height or 0)
+		print("[setess] " .. line)
+		say(player, line)
 	elseif cmd == "ecast" then -- 정수 액티브 바로 쓰기(비용·쿨 없음)
 		local res = CombatService.testEssence(player, rest)
 		print("[ecast] " .. rest .. " → " .. res) -- 출력 창에서도 확인

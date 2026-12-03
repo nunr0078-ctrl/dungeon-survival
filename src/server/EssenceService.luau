@@ -273,6 +273,11 @@ function EssenceService.remove(player: Player, index: any)
 	PlayerData.update(player, function(data)
 		data.manastone -= cost
 		table.remove(data.essences, index)
+		if e and e.passive and e.passive.fx and e.passive.fx.heredity and data.stats.heredity then -- [유전](만티코어, 원작): 정수를 지우면 쌓은 스탯의 20%만 남는다
+			for sid, v in data.stats.heredity do
+				data.stats.heredity[sid] = math.floor(v * 0.2)
+			end
+		end
 		for i = 1, Progression.SKILL_BAR_SLOTS do
 			if data.skillBar[i] and table.find(actives, data.skillBar[i]) then
 				data.skillBar[i] = nil
@@ -311,6 +316,23 @@ local function onKill(rec, damagers, top: Player?)
 				data.manastone += amount
 			end)
 			notify(top, "마석 +" .. amount, "reward")
+			-- [유전](만티코어 정수, 원작): 마석을 섭취하면 스탯이 영구히 오른다(총합 한도 200) → 마석을 얻을 때 확률로 +1(설계)
+			local her = passives.heredity
+			if her and math.random() < her.chance then
+				local total = 0
+				for _, v in d.stats.heredity or {} do
+					total += v
+				end
+				if total < her.cap then
+					local sid = EssenceService.CYCLE_STATS[math.random(#EssenceService.CYCLE_STATS)]
+					PlayerData.update(top, function(data)
+						data.stats.heredity = data.stats.heredity or {}
+						data.stats.heredity[sid] = (data.stats.heredity[sid] or 0) + 1
+					end)
+					PlayerData.bumpStats(top)
+					notify(top, "[유전] " .. Stats.list[sid].name .. " 수치가 영구적으로 +1 상승", "reward")
+				end
+			end
 		end
 	end
 	-- 벨라리오스 정수 패시브 [순환의 고리](원작): 주변에서 3등급 이상 마물이 쓰러지면 확률로 스탯이 영구히 쌓인다(한계 없음)

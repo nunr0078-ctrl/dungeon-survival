@@ -117,7 +117,7 @@ Rifts.list = {
 		floorColor = Color3.fromRGB(120, 106, 84), wall = Color3.fromRGB(104, 92, 76), accent = Color3.fromRGB(230, 200, 140),
 		chapters = {
 			{ name = "깎아지른 절벽길", w = 64, l = 100, deco = "cliff", packs = { { Wyvern = { 2, 3 } } } },
-			{ name = "둥지 언덕", w = 84, l = 90, deco = "nest", packs = { { Wyvern = { 2, 2 }, Inmyeonjo = { 2, 3 } } } },
+			{ name = "둥지 언덕", w = 84, l = 90, deco = "nest", midboss = "Inmyeonjo", packs = { { Wyvern = { 3, 4 } } } }, -- 인면조: 원작 2등급 필드 보스 → 중간 보스(12-04)
 			{ name = "왕의 둥지", w = 124, l = 124, boss = "WyvernLord", deco = "nest" },
 		},
 	},

@@ -172,13 +172,11 @@ return function(api)
 		end
 	end
 
-	S.E_Tarunbas_2 = function(ctx) -- 빙결 포효: 주변 8m 냉기 100% + 1초 속박
-		local pos = ctx.root.Position
-		api.fx({ t = "disc", pos = pos, r = 8, color = Color3.fromRGB(140, 210, 255), dur = 0.5 })
-		for _, rec in api.inRadius(pos, 8) do
-			api.hit(ctx, rec, 1.0, { element = "frost" })
-			api.applyRoot(rec, 1)
-		end
+	S.E_Tarunbas_2 = function(ctx) -- 불굴(이름 원작 — 겜바바 아카이브: 타룬바스 정수의 핵심 스킬): 8초 받는 피해 −30% + 기절·속박·공포 면역(효과 설계)
+		ctx.st.unyieldUntil = math.max(ctx.st.unyieldUntil, os.clock() + 8)
+		api.addDr(ctx.player, "Indomitable", 0.3, 8)
+		api.knockImmune(ctx.player, 8)
+		api.fx({ t = "disc", pos = ctx.root.Position, r = 6, color = Color3.fromRGB(140, 210, 255), dur = 0.5 })
 	end
 
 	---------------------------------------------------------------- 2층 정수 공용 도구
@@ -433,6 +431,7 @@ return function(api)
 			end
 			burst(pos - Vector3.new(0, 1.5, 0), 2, Color3.fromRGB(80, 70, 60), 0.4)
 			model:Destroy()
+			api.summonGone(ctx) -- [어미새](인면조 정수): 소환수가 사라지면 영혼력·쿨 환급
 		end)
 	end
 
@@ -1774,19 +1773,19 @@ return function(api)
 	S.E_Wyvern_2 = function(ctx) -- 급강하: 22m 250%
 		return leap(ctx, 22, 2.5, Color3.fromRGB(120, 110, 80))
 	end
-	S.E_Inmyeonjo_1 = function(ctx) -- 괴성: 주변 10m 160% + 2초 둔화 50%
+	S.E_Inmyeonjo_1 = function(ctx) -- 괴성: 주변 10m 240% + 2초 둔화 50%
 		local c = ctx.root.Position
 		burst(c - Vector3.new(0, 2, 0), 10, Color3.fromRGB(230, 210, 180), 0.5)
 		for _, rec in api.inRadius(c, 10) do
-			api.hit(ctx, rec, 1.6)
+			api.hit(ctx, rec, 2.4)
 			if not rec.dead then
 				api.applySlow(rec, 0.5, 2)
 			end
 		end
 	end
-	S.E_Inmyeonjo_2 = function(ctx) -- 깃털 날리기: 부채꼴 다섯, 각 100%
+	S.E_Inmyeonjo_2 = function(ctx) -- 깃털 날리기: 부채꼴 다섯, 각 150%
 		for _, deg in { -20, -10, 0, 10, 20 } do
-			shoot(ctx, 1.0, Color3.fromRGB(230, 210, 180), { dir = (CFrame.Angles(0, math.rad(deg), 0) * ctx.aim).Unit, scale = 0.7, speed = 100, range = 30 })
+			shoot(ctx, 1.5, Color3.fromRGB(230, 210, 180), { dir = (CFrame.Angles(0, math.rad(deg), 0) * ctx.aim).Unit, scale = 0.7, speed = 100, range = 30 })
 		end
 	end
 	S.E_FrostKnight_1 = function(ctx) -- 서리 베기: 앞쪽 7m 300% 냉기 + 2초 둔화 40%
@@ -3109,7 +3108,7 @@ return function(api)
 		api.addDr(ctx.player, "IceWall", 0.4, 6)
 		burst(ctx.root.Position, 4, RC.ice, 0.5)
 	end
-	S.E_Yeti_1 = function(ctx) -- 오한
+	S.E_Yeti_1 = function(ctx) -- 서리 할퀴기(설계 — [오한]은 원작대로 패시브로 옮김)
 		eCone(ctx, 6, 50, 2.0, RC.ice, "frost", function(rec)
 			api.applySlow(rec, 0.6, 2)
 		end)
