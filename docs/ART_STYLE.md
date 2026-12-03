@@ -87,7 +87,7 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 | 포탈 | (0,-385) | 포탈 광장/큰길(북) | DS_Portal 배치됨, DungeonGate 앞 |
 | 현상수배소 | (-75,-265) | 큰길(동) | 던전 가기 전 들르는 위치, BountyBoard 앞 |
 | 대장간 | (85,-205) | 큰길(서) | DS_Smithy_V6 배치됨 |
-| 상점 | (-150,-55) | 서쪽 골목(북) | |
+| 상점 | (-150,-55) | 서쪽 골목(북) | **완료 v2** — 사용자 모델(채색 없음) → 블렌더에서 높이로 5색 분리(바닥·돌벽·목재·지붕·굴뚝) → 에셋 77459911856256, 높이 32, 정면 간판 「상 점」(나무판+금테, SurfaceGui), 판매 상호작용용 투명 Body 포함 |
 | 거래소 | (160,-90) | 동쪽 골목(북) | |
 | 신전 | (-165,120) | 광장(남동) | |
 | 명예의 전당 | (150,115) | 광장(남서) | |
@@ -96,3 +96,11 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 | 훈련장 | (-390,110) | — | 서쪽 길 끝 |
 
 스크립트가 이름으로 찾는 Plaza 안 자리표시(대장간·길드·상점·거래소·명예의 전당·신전·DungeonGate·BountyBoard·PlazaSpawn)는 각 자리로 옮겨 둠. 새 건물은 같은 이름 자리에 넣고 자리표시를 교체.
+
+### 사용자 모델 적용 절차 (12-04 상점부터)
+1. 받은 GLB를 `문서\DungeonAssets\buildings_v1\`에 저장 → 블렌더로 열어 4방향 렌더 + 광선 검사(입구 뚫림).
+2. 채색 없는 모델은 높이·위치로 면을 나눠 재질 슬롯(바닥/돌/나무/지붕/굴뚝 등) → 재질별로 분리해 FBX(조각마다 MeshPart).
+3. Open Cloud로 Model 업로드 → 삽입 → 조각마다 Color(어두운 회색 돌·갈색 나무·청회색 슬레이트)·SmoothPlastic, DoubleSided, PreciseConvexDecomposition.
+4. 정면을 피벗 +X로 맞추고 크기 맞춘 뒤, `fromMatrix(자리 위치, 자리 정면, 위)`로 자리에 놓음.
+5. 스크립트가 찾는 이름(Plaza.상점 등)으로 바꿔 Plaza에 넣고 기존 자리표시 삭제. 스크립트가 쓰는 하위 파트(Body·GuildEntrance 등)는 투명하게 새로 넣는다.
+6. 자리 표시(TownLots)는 숨기고 Built=true.
