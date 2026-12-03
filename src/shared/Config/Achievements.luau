@@ -14,7 +14,7 @@ Achievements.list = {
 	grade3 = { text = "첫 3등급 몬스터 처치", reward = { mental = 1 }, src = "원작", ready = true },
 	grade1 = { text = "첫 1등급 몬스터 처치", reward = { soul = 10 }, src = "원작", ready = true },
 	floor5 = { text = "5층 도달", reward = { soul = 20 }, src = "원작", ready = true },
-	floor8 = { text = "8층 도달", reward = { soul = 50 }, src = "원작" },
+	floor8 = { text = "8층 도달", reward = { soul = 50 }, src = "원작", ready = true }, -- 12-04: 8층에 처음 들어서면(예전 「심층 진입」 영혼력과 겹치지 않게)
 	firstLord = { text = "첫 계층군주 처치", reward = { soul = 50 }, src = "원작", ready = true },
 	myth1 = { text = "신화적인 발견 1/5", reward = { soul = 10 }, src = "원작" },
 	myth2 = { text = "신화적인 발견 2/5", reward = { soul = 20 }, src = "원작" },

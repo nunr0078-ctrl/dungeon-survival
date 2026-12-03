@@ -35,6 +35,71 @@ function ScreenFx.fade(dur: number)
 	TweenService:Create(b, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
 end
 
+-- 보스 등장 이름 표(12-04, 녹타르 등장 연출): 화면 가운데에 작은 제목 + 큰 이름, 위아래로 어두운 띠
+local introGui: ScreenGui? = nil
+function ScreenFx.intro(title: string, name: string, color: Color3?)
+	local gui = introGui
+	if not gui then
+		return
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "Intro"
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.BackgroundTransparency = 1
+	holder.ZIndex = 6
+	holder.Parent = gui
+	local bars = {}
+	for _, top in { true, false } do
+		local bar = Instance.new("Frame")
+		bar.AnchorPoint = Vector2.new(0, if top then 0 else 1)
+		bar.Position = UDim2.fromScale(0, if top then 0 else 1)
+		bar.Size = UDim2.new(1, 0, 0, 0)
+		bar.BackgroundColor3 = Color3.new(0, 0, 0)
+		bar.BorderSizePixel = 0
+		bar.ZIndex = 6
+		bar.Parent = holder
+		table.insert(bars, bar)
+	end
+	local function label(text: string, size: number, y: number, c: Color3): TextLabel
+		local l = Instance.new("TextLabel")
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.Position = UDim2.fromScale(0.5, y)
+		l.Size = UDim2.new(0.8, 0, 0, size + 10)
+		l.BackgroundTransparency = 1
+		l.Text = text
+		l.TextColor3 = c
+		l.TextSize = size
+		l.Font = Enum.Font.GothamBlack
+		l.TextStrokeTransparency = 0.5
+		l.TextTransparency = 1
+		l.TextStrokeColor3 = Color3.new(0, 0, 0)
+		l.ZIndex = 7
+		l.Parent = holder
+		return l
+	end
+	local small = label(title, 20, 0.40, Color3.fromRGB(210, 200, 225))
+	local big = label(name, 64, 0.47, color or Color3.fromRGB(190, 140, 255))
+	local inT = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	for _, b in bars do
+		TweenService:Create(b, inT, { Size = UDim2.new(1, 0, 0.11, 0) }):Play()
+	end
+	TweenService:Create(small, inT, { TextTransparency = 0 }):Play()
+	task.delay(0.25, function()
+		TweenService:Create(big, inT, { TextTransparency = 0 }):Play()
+	end)
+	task.delay(3.2, function()
+		local outT = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		for _, b in bars do
+			TweenService:Create(b, outT, { Size = UDim2.new(1, 0, 0, 0) }):Play()
+		end
+		TweenService:Create(small, outT, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		TweenService:Create(big, outT, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		task.delay(0.9, function()
+			holder:Destroy()
+		end)
+	end)
+end
+
 -- 쓰러졌을 때: 가장자리가 붉게 천천히 숨쉰다(일어나면 끔)
 function ScreenFx.setDowned(on: boolean)
 	downed = on
@@ -83,6 +148,8 @@ function ScreenFx.forEvent(e)
 		ScreenFx.rumble(e.power or 0.4, e.dur or 1)
 	elseif t == "fade" then
 		ScreenFx.fade(tonumber(e.dur) or 0.6)
+	elseif t == "intro" and type(e.name) == "string" then
+		ScreenFx.intro(tostring(e.title or ""), e.name, if typeof(e.color) == "Color3" then e.color else nil)
 	elseif t == "dmg" and e.c then -- 내 치명타
 		ScreenFx.shake(0.07)
 	else
@@ -132,6 +199,13 @@ function ScreenFx.start()
 	fadeFrame.ZIndex = 5
 	fadeFrame.Parent = gui
 	black = fadeFrame
+	local ig = Instance.new("ScreenGui") -- 등장 이름 표는 HUD 위에
+	ig.Name = "BossIntro"
+	ig.ResetOnSpawn = false
+	ig.IgnoreGuiInset = true
+	ig.DisplayOrder = 20
+	ig.Parent = player:WaitForChild("PlayerGui")
+	introGui = ig
 
 	RunService:BindToRenderStep("ScreenShake", Enum.RenderPriority.Camera.Value + 3, function(dt)
 		local now = os.clock()

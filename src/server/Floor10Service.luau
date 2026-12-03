@@ -646,19 +646,78 @@ startNoctar = function(land, rec, gen)
 	end
 end
 
-spawnLord = function(land, gen: number)
+-- 녹타르 등장 연출(12-04, 설계): 녹타르는 제단 아래 잠들어 있다가 누군가 함정 다리를 건너 제단에 들어서면 깨어난다
+--   원작 계층군주는 「특정 소환 조건이 충족됐을 때 등장하는 필드 보스」 → 우리 조건 = 제단에 발을 들임
+--   땅울림 → 제단에 보랏빛 원과 하늘에서 내리꽂는 기둥 → 이름 표(「10층 계층군주 · 녹타르」) → 터지며 모습을 드러낸다(1.5초 무적)
+local lordWaiting = nil :: { land: any, gen: number }?
+
+local function atAltar(land, pr: BasePart): boolean
+	return flat(pr.Position, land.plaza) <= Floor10.PLAZA.r + 40
+		and Floor10.fieldAt(pr.Position) == "DOOR"
+		and pr.Position.Z - O.Z < Floor10.BRIDGE.z0 - Floor10.BRIDGE.rows * Floor10.BRIDGE.tile -- 다리 위는 아직
+end
+
+local function wakeLord(land, gen: number)
 	local at = land.plaza + Vector3.new(0, 2, 0)
 	local rec = MonsterService.spawn("Noctar", at, false)
 	if not rec then
-		return
+		return nil
 	end
 	rec.home = at
 	rec.floor10 = "LORD"
 	bosses.LORD = rec
-	land.doorRune.Color = Color3.fromRGB(50, 30, 70)
-	land.doorRune.Material = Enum.Material.Glass
 	task.spawn(startNoctar, land, rec, gen)
 	return rec
+end
+
+local function lordIntro(land, gen: number)
+	local P = land.plaza
+	local near = playersNear(P, Floor10.PLAZA.r + 80)
+	for _, p in near do
+		toP(p, { t = "shake", power = 0.35, dur = 3 })
+		toP(p, { t = "intro", title = "10층 계층군주", name = "녹타르", color = PURPLE })
+	end
+	fxAll({ t = "zone", pos = P + Vector3.new(0, 0.3, 0), r = 14, color = PURPLE, hold = 2.6, dur = 0.3 })
+	fxAll({ t = "beam", a = P + Vector3.new(0, 90, 0), b = P, w = 5, h = 5, color = PURPLE, hold = 2.4, dur = 0.5 })
+	task.wait(2.6)
+	if generation ~= gen then
+		return
+	end
+	fxAll({ t = "burst", pos = P + Vector3.new(0, 3, 0), r = 16, color = PURPLE, dur = 0.9 })
+	for _, p in playersNear(P, Floor10.PLAZA.r + 80) do
+		toP(p, { t = "shake", power = 0.7, dur = 1.2 })
+	end
+	local rec = wakeLord(land, gen)
+	if rec then
+		rec.immune = true
+		task.delay(1.5, function()
+			rec.immune = nil
+		end)
+	end
+end
+
+-- 잠든 녹타르: 제단에 누가 들어서면 깨운다(tick 에서)
+local function lordTick()
+	local w = lordWaiting
+	if not w or w.gen ~= generation then
+		return
+	end
+	for _, p in playersNear(w.land.plaza, Floor10.PLAZA.r + 40) do
+		local pr = rootOf(p)
+		if pr and atAltar(w.land, pr) then
+			lordWaiting = nil
+			task.spawn(lordIntro, w.land, w.gen)
+			return
+		end
+	end
+end
+
+spawnLord = function(land, gen: number)
+	bosses.LORD = nil
+	lordWaiting = { land = land, gen = gen }
+	land.doorRune.Color = Color3.fromRGB(50, 30, 70)
+	land.doorRune.Material = Enum.Material.Glass
+	return true
 end
 
 local function populate(land, gen: number)
@@ -1077,6 +1136,7 @@ local function tick(dt: number)
 	local now = os.clock()
 	specialTick(now)
 	roomTick(now)
+	lordTick()
 	for _, player in Players:GetPlayers() do
 		local st = state[player]
 		if not st then

@@ -1,7 +1,7 @@
 -- 8층 여명의 땅 (원작 근거·설계 구분은 Config/Floor8.luau 머리말) — 12-03 형태만(지형·효과·부품은 나중에 다시)
 --   7층 용의 심처·빙하의 눈 바닥 포탈 → 초원 남쪽 끝 도착 → 초록 동산 → 동산에서 보이는 균열 포탈(늘 하나, 종류 랜덤)
 --   균열 클리어 → 9층 / 8층 포탈 중 고르기, 클리어되면 새 균열이 열린다(땅이 흔들림)
---   몬스터 없는 안전지대. 처음 8층에 들어서면 영혼력 +50(계정에 한 번)
+--   몬스터 없는 안전지대. 처음 8층에 들어서면 업적 「8층 도달」 영혼력 +50(계정에 한 번)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -12,6 +12,7 @@ local MonsterService = require(script.Parent.MonsterService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local RiftService = require(script.Parent.RiftService)
+local AchievementService = require(script.Parent.AchievementService)
 local Gen5 = require(script.Parent.Floor5Generator)
 
 local Floor8Service = {}
@@ -148,18 +149,20 @@ local function toNinth(player: Player)
 end
 
 ---------------------------------------------------------------- 들어오기
--- 처음 8층에 들어서면 영혼력 +50(원작) — 계정에 한 번
+-- 처음 8층에 들어서면 업적 「8층 도달」 · 영혼력 +50(원작) — 계정에 한 번(12-04: 업적으로 기록)
+--   예전(12-03)에 영혼력만 먼저 받은 사람(stats.deep.soul)은 업적 기록만 남기고 보상은 다시 주지 않는다
 local function deepBonus(player: Player)
 	local d = PlayerData.get(player)
-	if not d or (d.stats.deep and d.stats.deep.soul) then
+	if not d or d.ach.floor8 then
 		return
 	end
-	PlayerData.update(player, function(data)
-		data.stats.deep = data.stats.deep or {}
-		data.stats.deep.soul = Floor8.SOUL_BONUS
-	end)
-	PlayerData.bumpStats(player)
-	notify(player, string.format("심층 진입 · 영혼력 +%d", Floor8.SOUL_BONUS), "reward")
+	if d.stats.deep and d.stats.deep.soul then
+		PlayerData.update(player, function(data)
+			data.ach.floor8 = os.time()
+		end)
+		return
+	end
+	AchievementService.unlock(player, "floor8")
 end
 
 function Floor8Service.enter(player: Player): boolean
