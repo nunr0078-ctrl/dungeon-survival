@@ -21,7 +21,7 @@ Stylized low-poly 3D game model for a grim dark fantasy dungeon survival game. C
 ## B. 건물 고정 문구 (The Forge식 스타일라이즈, 더 크고 어둡게 — 12-04 확정 방향)
 컨셉 그림용(트리포 스튜디오 웹 「이미지 생성」 → **Nano Banana Pro**, 무료 1000장):
 ```
-Game concept art: a 3D render of a stylized low-poly building for a grim dark fantasy dungeon survival game on Roblox. Isolated single building on plain dark charcoal background, three-quarter view from the front, no cast shadows on the ground. Art style: chunky simplified faceted shapes like a hand-built Roblox game, clean surfaces, hand-painted flat textures, heavy and imposing, mature dark fantasy mood, NOT cute, NOT toy-like. Muted desaturated palette: soot-darkened grey stone, charred dark timber, cold dark slate roof, rusted iron, faded gold accents. Walk-in design: the ground floor front is open or has a very wide entrance so players can walk inside, sitting on one solid thick flat stone platform base with a wide open entrance. Solid thick shapes only, no thin details, no chains, no weapon racks, no fences. Moody overcast lighting, strong readable silhouette. Subject: …
+Game concept art: a 3D render of a stylized low-poly building for a grim dark fantasy dungeon survival game on Roblox. Isolated single building on plain light grey background, three-quarter view from the front. Flat unlit colors only: no lighting, no shadows, no ambient occlusion, no glow, no light sources, no lit windows or lanterns, every surface shown in its plain base color, like an unlit albedo texture render. Art style: chunky simplified faceted shapes like a hand-built Roblox game, clean surfaces, hand-painted flat textures, heavy and imposing, mature dark fantasy mood, NOT cute, NOT toy-like. Muted desaturated palette: dark grey stone, dark brown timber, slate blue-grey roof, rusted iron, faded gold accents. Walk-in design: one very wide open entrance with no doors, at least half the width of the front wall. The inside floor, side walls and back wall use the same flat colors as the outside and are clearly visible through the entrance, no dark shadow inside. The interior is shallow and empty, nothing standing inside. Sits on one solid thick flat stone platform. Solid thick shapes only, no thin details, no chains, no weapon racks, no fences. Strong readable silhouette. Subject: …
 ```
 - 건물은 「컨셉 그림 → 4방향 그림(multiview) → 3D」가 기본. 한 장→3D는 바닥 빠짐·구멍·뒷면 추측이 생김.
 - 무겁고 어두운 분위기는 모델이 아니라 광장 조명(흐린 하늘·안개·랜턴)으로 낸다.
@@ -30,7 +30,7 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 - 그림 수정은 Nano Banana Pro 「이미지 편집」("Keep everything exactly the same… only …"). 한 장마다 사용자 확인, 오케이 후에만 3D.
 - 사슬·무기 거치대·울타리·허수아비·과녁 같은 얇은 소품은 그림에서 빼고 나중에 따로 만든다.
 - **입구가 막히는 문제(12-04 신전·명예의 전당·현상수배소 실패):** 컨셉에서 입구 안쪽이 깊고 어둡거나 안에 석상·제단이 서 있으면 3D 변환이 그걸 벽으로 메운다. 움푹 들어간 게시판은 판이 사라지고 종이만 뜬다.
-  - 컨셉 규칙: 입구는 정면 폭의 절반 이상, 문 없음. 안쪽은 **따뜻한 빛으로 밝게** 해서 바닥·옆벽·뒷벽이 또렷이 보이게. 안은 **비워 둔다**(석상·제단·가구 금지 — 따로 만든다). 게시판·간판은 두꺼운 판에 **평평하게 그려 붙인** 형태.
+  - 컨셉 규칙: 입구는 정면 폭의 절반 이상, 문 없음. **조명·그림자·불빛 없이 색만**(12-04 사용자 지시 — 불빛·어두운 그림자가 3D 변환에서 벽/구멍으로 착각됨). 안쪽 바닥·옆벽·뒷벽도 바깥과 같은 평면 색으로 또렷이 보이게. 안은 **비워 둔다**(석상·제단·가구 금지 — 따로 만든다). 게시판·간판은 두꺼운 판에 **평평하게 그려 붙인** 형태.
   - 검수 규칙: ① 4방향 그림에서 정면 입구가 열려 보이는지 확인 → ② 3D 나오면 블렌더에서 4방향 렌더로 눈 확인 → ③ **광선 검사**(캐릭터 높이에서 둘레 72방향으로 광선을 쏴서 건물 폭의 40% 이상 들어가는 방향이 있는지) — 그림만 입구처럼 칠해진 가짜 입구를 걸러냄 → 통과한 것만 스튜디오에 올린다. 여러 개를 한꺼번에 해도 건너뛰지 않는다.
   - Smart Mesh P2에서 입구가 계속 메워지면 **HD v3.1(삼각형, face 20000)**로 다시 만든다 — 12-04 신전이 P2에선 막히고 HD에선 뚫림.
 
