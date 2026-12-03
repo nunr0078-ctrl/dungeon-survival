@@ -15,16 +15,32 @@ Stylized low-poly 3D game model for a grim dark fantasy dungeon survival game. C
 - 보스는 Subject 끝에 `boss, massive, layered spiked armor, scars, trophies` 계열을 더하고 빛나는 포인트 1곳을 지정.
 
 ## B. 건물 고정 문구 (The Forge식 스타일라이즈, 더 크고 어둡게 — 12-04 확정 방향)
-컨셉 그림용(트리포 스튜디오 웹 「이미지」 → Nano Banana, 무료):
+컨셉 그림용(트리포 스튜디오 웹 「이미지 생성」 → **Nano Banana Pro**, 무료 1000장):
 ```
-Game concept art: a 3D render of a stylized low-poly building for a grim dark fantasy dungeon survival game on Roblox. Isolated single building on plain dark charcoal background, three-quarter view. Art style: chunky simplified faceted shapes like a hand-built Roblox game, clean surfaces, hand-painted flat textures, heavy and imposing, mature dark fantasy mood, NOT cute, NOT toy-like. Muted desaturated palette: soot-blackened grey stone, charred dark timber, cold dark slate roof, rusted iron. Subject: … Only glowing accent: … Moody overcast lighting, strong readable silhouette.
+Game concept art: a 3D render of a stylized low-poly building for a grim dark fantasy dungeon survival game on Roblox. Isolated single building on plain dark charcoal background, three-quarter view from the front, no cast shadows on the ground. Art style: chunky simplified faceted shapes like a hand-built Roblox game, clean surfaces, hand-painted flat textures, heavy and imposing, mature dark fantasy mood, NOT cute, NOT toy-like. Muted desaturated palette: soot-darkened grey stone, charred dark timber, cold dark slate roof, rusted iron, faded gold accents. Walk-in design: the ground floor front is open or has a very wide entrance so players can walk inside, sitting on one solid thick flat stone platform base with a wide open entrance. Solid thick shapes only, no thin details, no chains, no weapon racks, no fences. Moody overcast lighting, strong readable silhouette. Subject: …
 ```
-- 건물은 「컨셉 그림 → 이미지→3D」가 기본 (글만으로 만들면 표면이 뭉개짐).
+- 건물은 「컨셉 그림 → 4방향 그림(multiview) → 3D」가 기본. 한 장→3D는 바닥 빠짐·구멍·뒷면 추측이 생김.
 - 무겁고 어두운 분위기는 모델이 아니라 광장 조명(흐린 하늘·안개·랜턴)으로 낸다.
-- 기준작: 대장간 v4(확정) — `concepts/smithy_v4_sign.png` → Tripo 01a23d5c-e6a9-7ee0-9e21-3b97bd272dea (Roblox 71172249161414), 스튜디오 높이 45칸(가로 약 60칸), 앞이 트인 작업장 + 마당 입구 간판.
-- 건물은 들어갈 수 있게: 1층 앞을 트고(기둥만), 마당 입구를 둔다. 스튜디오에서 MeshPart CollisionFidelity = PreciseConvexDecomposition.
-- 그림 순서: Nano Banana로 처음 그림 → 부분 수정은 Nano Banana Pro(이미지 편집). 한 장마다 사용자 확인, 오케이 후에만 3D.
-- 그림 속 무기 거치대 같은 소품은 나중에 지우거나 실제 무기 모델로 교체.
+- 기준작: 대장간 v6(확정) — `concepts/smithy_v6_walls.png` + `smithy_v6_views/` → `DS_Smithy_V6`, 높이 45칸. (v4는 바닥 13%·구멍 많아 폐기)
+- 건물은 들어갈 수 있게: 1층 앞을 트고 입구 10칸 이상. 스튜디오에서 MeshPart DoubleSided = true, CollisionFidelity = PreciseConvexDecomposition.
+- 그림 수정은 Nano Banana Pro 「이미지 편집」("Keep everything exactly the same… only …"). 한 장마다 사용자 확인, 오케이 후에만 3D.
+- 사슬·무기 거치대·울타리·허수아비·과녁 같은 얇은 소품은 그림에서 빼고 나중에 따로 만든다.
+
+### 마을 건물 1차 (12-04, 컨셉 9종 승인 → 3D)
+| 건물 | 컨셉 | Roblox 에셋 | 높이 |
+|---|---|---|---|
+| 포탈 | 01_portal.png | 103658492767220 | 35 |
+| 상점 | 02_shop.png | 131554677687205 | 32 |
+| 거래소 | 03_exchange_v2.png (간판 글자 제거) | 122734506038320 | 32 |
+| 신전 | 04_temple.png | 140151540781600 | 45 |
+| 현상수배소 | 05_bounty.png | 117918875087947 | 30 |
+| 명예의 전당 | 06_hall_of_fame.png | 73941711464481 | 38 |
+| 도서관 | 07_library.png | 129537977938933 | 42 |
+| 길드 | 08_guild_v2.png (간판 사슬→굵은 들보) | 112377053619875 | 38 |
+| 훈련장 | 09_training_v2.png (허수아비·과녁 제거) | 99019813668385 | 24 (가로 60) |
+- 파일: `문서\DungeonAssets\concepts\buildings_v1\` (4방향은 `mv\`), FBX는 `문서\DungeonAssets\buildings_v1\`.
+- 스튜디오 배치: 광장 밖 임시 줄(x=±130)에 겹침 검사 후 배치. 최종 마을 배치는 사용자 확인 후.
+- 명예의 전당 내부: 부문별 1등(최다 처치·최다 던전 클리어·종합 최강·로벅스 사용) 캐릭터를 석상처럼 진열 — 시스템은 나중에 구현.
 
 ## 생성 설정
 | 분류 | 방식 | 면 수(face_limit) | 스튜디오 높이 |
