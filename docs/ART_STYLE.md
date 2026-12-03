@@ -104,3 +104,21 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 4. 정면을 피벗 +X로 맞추고 크기 맞춘 뒤, `fromMatrix(자리 위치, 자리 정면, 위)`로 자리에 놓음.
 5. 스크립트가 찾는 이름(Plaza.상점 등)으로 바꿔 Plaza에 넣고 기존 자리표시 삭제. 스크립트가 쓰는 하위 파트(Body·GuildEntrance 등)는 투명하게 새로 넣는다.
 6. 자리 표시(TownLots)는 숨기고 Built=true.
+
+## C. 건물 프롬프트 v3 — 오픈형 (12-04, 대장간·포탈·훈련장 제외 전부 다시)
+이유: 상점 v2(막힌 오두막 + 입구 하나)가 너무 작고 미니멀하고 안이 텅 빈 상자처럼 보임. 잘 나온 대장간·The Forge처럼 **지붕을 굵은 기둥이 받치고 두 면 이상 뚫린 오픈형 + 안을 용도 소품으로 채움**으로 방향 변경. (B의 "안은 비워 둔다" 규칙은 이 v3에서 폐기 — 옆이 뚫려 있으면 소품이 입구를 막지 않음)
+
+공통 문구:
+```
+Game concept art: a 3D render of a large stylized low-poly open-air building for a grim dark fantasy dungeon survival game on Roblox, like a hand-built Roblox RPG town. Isolated single building on plain light grey background, three-quarter view from the front. Flat unlit colors only: no lighting, no shadows, no ambient occlusion, no glow, no light sources, every surface shown in its plain base color like an unlit albedo render. Open pavilion design: a big heavy roof held up by thick stone pillars and chunky timber posts, the front and at least one side completely open with no walls, only a solid back wall and low stone half walls, so the whole inside is clearly visible from outside. The inside is filled with big chunky solid props that show what the building is for, all standing firmly on the floor, simple thick shapes with no thin parts. Rich layered detail: wide stone platform with steps, thick timber beams and braces, layered roof with ridge, overhang and a small tower or chimney, heavy banners as thick solid boards. Large wide footprint, imposing and busy, NOT a small cottage, NOT minimal, NOT empty. Chunky faceted shapes, hand-painted flat textures. Muted desaturated palette: dark grey stone, dark brown timber, slate blue-grey roof, rusted iron, faded gold accents, plus the accent color named below. No text or letters anywhere. Strong readable silhouette. Subject:
+```
+
+| 건물 | Subject |
+|---|---|
+| 상점 | a merchant general store: a long heavy wooden sales counter across the open front, shelves along the back wall packed with crates, barrels, grain sacks and rows of potion jars as solid blocks, a big hanging signboard with a painted coin pouch emblem, accent color: deep green cloth awnings over the roof edge |
+| 거래소 | a currency exchange and trading house: a raised stone trading floor with a big wooden exchange booth, a giant brass balance scale in the middle, stacked iron-bound strongboxes and chests, a large blank price board on the back wall, accent color: deep navy blue banners |
+| 신전 | a temple shrine: a tall open colonnade of thick pale grey marble pillars under a steep roof with a pointed spire, a raised stone altar platform at the back with a large stone offering bowl, prayer benches as solid blocks, accent color: faded gold and white cloth banners |
+| 현상수배소 | a bounty office: a huge thick wooden notice board wall covered with wanted posters painted flat onto it, a clerk's heavy desk with ledgers, a weapon rack made of thick solid blocks, iron lantern posts without light, accent color: dark blood red banners |
+| 명예의 전당 | a hall of fame gallery: a long open colonnade with four large empty stone pedestals in a row for champion statues, laurel and crown emblems carved on the pillars, trophy shields on the back wall, accent color: royal purple banners with gold trim |
+| 도서관 | a small archive library: an open-sided reading hall, tall heavy bookshelves full of book blocks along the back and side wall, two big reading tables with open book blocks, a small pointed spire on the roof, accent color: dark teal banners |
+| 길드 | an explorers' guild hall: a big two-story hall with an open ground floor, a huge round meeting table, a large quest board, a heavy shield emblem crest above the front, stacked supply crates and maps rolled as solid blocks, accent color: burnt orange and bronze banners |
