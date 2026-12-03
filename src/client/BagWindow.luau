@@ -1,6 +1,6 @@
 -- 가방 창 (12-04 컨펌 시안 A-1): 아이콘 칸 8×5(넘치면 아래로 넘김) + 오른쪽 자세히(착용 중인 것과 비교)
 --   탭: 장비 · 소재 · 소모품 · 보물 / 정렬: 단계순 ↔ 부위순. 단축키 없음(메뉴 「가방」 버튼)
---   무게(근력 연동)는 아직 규칙이 없어 표시하지 않는다(정하면 제목 줄에 막대로)
+--   제목 줄: 무게 / 들 수 있는 무게(근력 연동, 넘치면 빨갛게·이동 %). 아래 설명 줄 같은 군더더기는 붙이지 않는다(12-04)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -35,6 +35,10 @@ local function comma(n: number): string
 		s, k = s:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
 	until k == 0
 	return s
+end
+
+local function fmtW(w: number): string
+	return if math.abs(w - math.floor(w + 0.5)) < 0.05 then tostring(math.floor(w + 0.5)) else string.format("%.1f", w)
 end
 
 local function equippedIn(slot: string)
@@ -188,7 +192,6 @@ function BagWindow.open(camera, onClose)
 			line(string.format("가진 수 %d", e.count), 15)
 			local use = if m.kind == "metal" then "무기(장검·철퇴·창·단검)·방패·반지·중갑" elseif m.kind == "leather" then "경갑(두건·갑옷·장갑·바지·장화)" else "장궁·지팡이"
 			line("대장간에서 만들 수 있는 것: " .. use, 14, C.TEXT, 44)
-			line("이번 판에 주운 소재는 쓰러지면 떨굽니다", 13, C.DIM)
 		else
 			local tr = Treasures.list[e.id]
 			line(if tr then "희귀 보물" else "아이템", 13, C.DIM)
@@ -221,7 +224,13 @@ function BagWindow.open(camera, onClose)
 				nItem += 1
 			end
 		end
-		win.setSub(string.format('<font color="#9684BA">◆ 마석 %s</font>', comma(player:GetAttribute("Manastone") or 0)))
+		-- 제목 줄: 가방 무게 / 들 수 있는 무게(근력 연동). 넘치면 빨갛게 + 느려진 정도
+		local w, cap = player:GetAttribute("Weight") or Equipment.carried(d), player:GetAttribute("WeightCap") or 0
+		if cap > 0 and w > cap then
+			win.setSub(string.format('<font color="#E2685C">무게 %s / %d · 이동 %d%%</font>', fmtW(w), cap, math.floor(Equipment.weightSpeed(w, cap) * 100 + 0.5)))
+		else
+			win.setSub(string.format("무게 %s / %d", fmtW(w), cap))
+		end
 		-- 탭 + 정렬
 		for i, t in { { "gear", "장비", nGear }, { "mat", "소재", nMat }, { "item", "소모품", nItem }, { "treasure", "보물", nTr } } do
 			button(body, { pos = UDim2.fromOffset((i - 1) * 104, 0), size = UDim2.fromOffset(96, 34), textSize = 15 }, string.format("%s %d", t[2], t[3]), tab == t[1], function()
@@ -275,7 +284,6 @@ function BagWindow.open(camera, onClose)
 				end)
 			end
 		end
-		txt({ Position = UDim2.fromOffset(0, 46 + 5 * (CELL + GAP) - GAP + 28), Size = UDim2.fromOffset(gridW, 18), Text = if tab == "gear" then "E = 착용 중 · 칸 아래 색 = 소재 단계 (빨강 = 넘버스)" else "칸 아래 색 = 소재 단계", TextSize = 12, TextColor3 = C.DIM, TextXAlignment = L, Parent = body })
 		-- 자세히
 		local panel = UIKit.panel({ small = true, Position = UDim2.fromOffset(gridW + 16, 0), Size = UDim2.new(1, -(gridW + 16), 1, 0), Parent = body })
 		local inner = new("Frame", { Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 1, -28), BackgroundTransparency = 1, Parent = panel })
@@ -283,7 +291,8 @@ function BagWindow.open(camera, onClose)
 	end
 
 	table.insert(win.conns, SmithClient.changed:Connect(render))
-	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
+	table.insert(win.conns, player:GetAttributeChangedSignal("Weight"):Connect(render))
+	table.insert(win.conns, player:GetAttributeChangedSignal("WeightCap"):Connect(render))
 	render()
 	win.show()
 	Remotes.EquipAction:FireServer("sync")

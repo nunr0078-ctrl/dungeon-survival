@@ -11,7 +11,7 @@
 --   /essence 정수id [색]   정수를 가방에 넣기(흡수할지 물어봄) — 정수 id는 Config/Essences.luau(몬스터 id와 같음, 오크 히어로 OrcHero)
 --   /ecast 액티브id  정수 액티브를 비용·쿨 없이 바로 써 보기(예: E_OrcHero_3)
 --   /gear [단계] [부위]  장비 하나 받기(부위 없으면 무작위) · /gearset [단계]  내 직업 무기+방패+방어구 5+반지 한 벌
---   /mats [단계] [개수]  그 단계 소재 전부 받기 · /numbers [번호]  넘버스 받기(번호 없으면 1차 20종 전부)
+--   /mats [단계] [개수]  그 단계 소재 전부 받기(음수면 빼기) · /numbers [번호]  넘버스 받기(번호 없으면 1차 20종 전부)
 --   /setess id[:색],...  흡수한 정수를 바로 바꿔 끼우기(테스트, 칸 제한 없음) — 비우면 지금 목록·패시브만
 --   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
 --   /manastone 개수  마석 주기
@@ -218,12 +218,28 @@ local function handle(player: Player, message: string)
 			say(player, tier .. "단계 장비 한 벌", "reward")
 		elseif cmd == "mats" then
 			local tier, n = tonumber(a), tonumber(b) or 20
-			for id, m in Materials.list do
-				if not tier or m.tier == tier then
-					EquipmentService.giveMaterial(player, id, n, true)
+			if n < 0 then -- 음수 = 빼기(무게 시험 뒤 되돌릴 때)
+				PlayerData.update(player, function(d)
+					for id, m in Materials.list do
+						local key = Materials.itemId(id)
+						if (not tier or m.tier == tier) and d.items[key] then
+							d.items[key] = math.max(0, d.items[key] + n)
+							if d.items[key] == 0 then
+								d.items[key] = nil
+							end
+						end
+					end
+				end)
+				EquipmentService.push(player)
+				say(player, "소재 " .. n, "info")
+			else
+				for id, m in Materials.list do
+					if not tier or m.tier == tier then
+						EquipmentService.giveMaterial(player, id, n, true)
+					end
 				end
+				say(player, "소재 +" .. n, "reward")
 			end
-			say(player, "소재 +" .. n, "reward")
 		else
 			if tonumber(a) then
 				EquipmentService.give(player, Equipment.makeNumbers(tonumber(a)))

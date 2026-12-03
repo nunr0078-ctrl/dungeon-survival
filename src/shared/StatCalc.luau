@@ -266,6 +266,10 @@ function StatCalc.derive(d)
 		end
 	end
 	atk = math.max(1, atk + gear.atk)
+	-- 가방 무게(근력 연동)
+	local carried = Equipment.carried(d)
+	local carryCap = Equipment.capacity(v("str"))
+	local weightMult = Equipment.weightSpeed(carried, carryCap)
 
 	local elemMult = {}
 	for _, e in Stats.ELEMENTS do
@@ -311,7 +315,9 @@ function StatCalc.derive(d)
 		regenIdle = 0.015 * restoreMult, -- 전투 밖 최대 체력 비율(초당)
 		restoreMult = restoreMult,
 
-		moveSpeed = 16 * clamp(1 + (v("agi") - 10) * 0.004, 0.75, 1.5) * (1 + (b.moveSpeed or 0)) * (1 + gear.move),
+		moveSpeed = 16 * clamp(1 + (v("agi") - 10) * 0.004, 0.75, 1.5) * (1 + (b.moveSpeed or 0)) * (1 + gear.move) * weightMult, -- 무게가 넘치면 느려짐
+		weight = carried,
+		weightCap = carryCap,
 		attackSpeed = clamp(1 + (v("agi") - 10) * 0.003, 0.7, 1.6), -- 기본 공격 간격을 이것으로 나눔
 		crit = clamp(job.crit + v("luck") * 0.0015 + v("flex") * 0.0005, 0, 0.75),
 		critDmg = 1.5,

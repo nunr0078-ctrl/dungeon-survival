@@ -160,6 +160,8 @@ local function refreshStats(player: Player, fillUp: boolean?)
 	local staminaMax = if mode.stamina > 0 then st.stats.staminaMax else 0
 	st.staminaMax = staminaMax
 	player:SetAttribute("SoulMax", math.floor(st.stats.soulMax))
+	player:SetAttribute("WeightCap", math.floor(st.stats.weightCap or 0)) -- 가방 무게 한도(근력 연동)
+	player:SetAttribute("Weight", st.stats.weight or 0)
 	player:SetAttribute("StaminaMax", math.floor(staminaMax))
 	if fillUp or not old then
 		st.soul = st.stats.soulMax

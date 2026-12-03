@@ -161,7 +161,7 @@ function EquipWindow.open(camera, onClose)
 		end)
 		local scroll = new("ScrollingFrame", {
 			Name = "Cands",
-			Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 1, -140), BackgroundTransparency = 1, BorderSizePixel = 0,
+			Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 1, -86), BackgroundTransparency = 1, BorderSizePixel = 0,
 			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = parent,
 		})
 		new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
@@ -189,7 +189,6 @@ function EquipWindow.open(camera, onClose)
 				end)
 			end
 		end
-		txt({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -58), Size = UDim2.new(1, 0, 0, 40), Text = "후보를 누르면 바로 바꿔 낍니다 · ▲▼ = 지금 착용 중인 것과 비교", TextSize = 12, TextColor3 = C.DIM, TextWrapped = true, TextXAlignment = L, Parent = parent })
 		local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Parent = parent })
 		button(bar, UDim2.fromOffset(0, 0), UDim2.new(0.5, -4, 1, 0), "← 합계로", false, function()
 			pickSlot = nil
@@ -266,7 +265,6 @@ function EquipWindow.open(camera, onClose)
 		for i, s in RIGHT do
 			slotTile(s, "R", i)
 		end
-		txt({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -10), Size = UDim2.new(1, 0, 0, 18), Text = "칸 테두리 색 = 소재 단계 · 칸을 누르면 그 부위 후보가 열립니다", TextSize = 12, TextColor3 = C.DIM, Parent = doll })
 		-- 오른쪽
 		local panel = UIKit.panel({ small = true, Position = UDim2.fromOffset(596, 0), Size = UDim2.new(1, -596, 1, 0), Parent = body })
 		local inner = new("Frame", { Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 1, -28), BackgroundTransparency = 1, Parent = panel })

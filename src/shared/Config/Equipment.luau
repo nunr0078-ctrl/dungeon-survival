@@ -68,6 +68,58 @@ Equipment.LIGHT_DODGE = 0.006 -- 경갑 한 부위당 회피 확률
 Equipment.LIGHT_MOVE = 0.01 -- 경갑 한 부위당 이동 속도
 Equipment.SHIELD_BLOCK = 0.25 -- 방패를 들면 정면 피해 감소(막기 스킬과 별개)
 
+---------------------------------------------------------------- 무게 (12-04 확정: 넘치면 넘친 만큼 느려지고, 많이 넘치면 거의 못 움직인다)
+-- 가방 무게 = 가진 장비(착용 포함) + 소재·보물·소모품. 들 수 있는 무게 = 기본 + 근력 × 배수
+Equipment.WEIGHT = {
+	weapon = { sword = 6, mace = 9, spear = 7, dagger = 2, bow = 3, staff = 3 },
+	shield = 8, ring = 0.2,
+	heavy = { helm = 4, armor = 10, gloves = 3, legs = 6, boots = 4 }, -- 중갑
+	light = { helm = 2, armor = 5, gloves = 1.5, legs = 3, boots = 2 }, -- 경갑
+}
+Equipment.WEIGHT_MATERIAL = 0.5 -- 소재 1개
+Equipment.WEIGHT_ITEM = 0.2 -- 보물·소모품 1개
+Equipment.CARRY_BASE = 40
+Equipment.CARRY_PER_STR = 1.5
+-- 넘친 비율(넘친 무게 / 들 수 있는 무게)만큼 이동 속도가 줄어든다: 1 − 넘친 비율 × 1.5, 가장 느려도 8%
+-- 예) 10% 넘침 → 85%, 30% → 55%, 50% → 25%, 62% 넘으면 8%(거의 못 움직임)
+Equipment.OVERWEIGHT_SLOPE = 1.5
+Equipment.OVERWEIGHT_MIN = 0.08
+
+function Equipment.weightOf(item): number
+	local W = Equipment.WEIGHT
+	if item.slot == "weapon" then
+		return W.weapon[item.kind or "sword"] or 5
+	elseif item.slot == "shield" then
+		return W.shield
+	elseif item.slot == "ring" then
+		return W.ring
+	end
+	return (if item.heavy then W.heavy else W.light)[item.slot] or 2
+end
+
+-- d(저장 데이터) 전체 무게
+function Equipment.carried(d): number
+	local w = 0
+	for _, it in d.equipment or {} do
+		w += Equipment.weightOf(it)
+	end
+	for id, c in d.items or {} do
+		w += c * (if string.sub(id, 1, 4) == "mat_" then Equipment.WEIGHT_MATERIAL else Equipment.WEIGHT_ITEM)
+	end
+	return w
+end
+
+function Equipment.capacity(str: number): number
+	return Equipment.CARRY_BASE + math.max(0, str) * Equipment.CARRY_PER_STR
+end
+
+function Equipment.weightSpeed(weight: number, cap: number): number
+	if weight <= cap then
+		return 1
+	end
+	return math.max(Equipment.OVERWEIGHT_MIN, 1 - (weight - cap) / cap * Equipment.OVERWEIGHT_SLOPE)
+end
+
 ---------------------------------------------------------------- 세부 스탯 옵션(무작위)
 -- 단계별 옵션 개수(min, max). 반지는 +1
 Equipment.OPTION_COUNT = { { 0, 1 }, { 0, 1 }, { 1, 2 }, { 1, 2 }, { 2, 3 }, { 2, 3 } }
