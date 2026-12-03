@@ -729,6 +729,33 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
 		return
 	end
+	-- [확률적 보복](가챠본 정수, 원작): 약 10% 확률로 피해를 무시하고 10% 반사(대성공 100%) / [위험부담] 중엔 반사 50%
+	local rt = stats and stats.passives.retaliate
+	if rt and not opts.trap and not opts.sure and math.random() < rt.chance then
+		local great = math.random() < rt.great
+		local ratio = if great then 1 elseif now < (st.riskUntil or 0) then 0.5 else rt.reflect
+		local src = opts.source
+		if not (src and not src.dead) and fromPos then -- 때린 몬스터를 모르면 맞은 쪽에서 가장 가까운 몬스터
+			local bestD = 8
+			for _, m in MonsterService.active do
+				if not m.dead then
+					local dd = (m.root.Position - fromPos).Magnitude
+					if dd < bestD then
+						src, bestD = m, dd
+					end
+				end
+			end
+		end
+		if src and not src.dead and not src.def.dummy then
+			MonsterService.damage(src, amount * ratio, player, false)
+			if src.dead then
+				CombatService.onKill(player, st, src)
+			end
+		end
+		toPlayer(player, { t = "dodged", pos = root.Position + Vector3.new(0, 3, 0) })
+		toPlayer(player, { t = "note", text = if great then "확률적 보복 · 대성공" else "확률적 보복" })
+		return
+	end
 	local jp = st.jobPassives
 	local blocked = false
 	-- 방패 막기: 정면에서 온 공격 −70%, 막기 시작 0.3초 안이면 패링(적 1.5초 기절)
@@ -1640,11 +1667,6 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 				end
 				if jobId == "Rogue" and st.poisonUntil > now then
 					api.applyPoison(rec, player, st.stats.atk * 0.2, 4, st.poisonMax)
-				end
-				local pp = st.stats.passives.paraPoison -- [마비독 부여](고블린 정수, 원작): 근접 무기로 칠 때마다 마비독
-				if pp and not rec.dead and not rec.def.dummy then
-					api.applyPoison(rec, player, st.stats.atk * pp.ratio, pp.dur)
-					api.applySlow(rec, pp.slow, pp.dur)
 				end
 			end
 		end

@@ -356,7 +356,7 @@ Essences.actives = {
 	E_Balantis_3 = { name = "쇄국", desc = "10초 오오라 — 주변 12m 적 둔화 50% + 받는 피해 +15%(원작: 오오라형)", cd = 30, cost = 30 },
 	E_Balantis_4 = { name = "미래 확정", desc = "8초 동안 공격력 +40%·받는 피해 −30%(원작 이름)", cd = 40, cost = 34 },
 	E_Gachabon_1 = { name = "뼈 폭풍", desc = "주변 9m 260%(설계)", cd = 12, cost = 22 },
-	E_Gachabon_2 = { name = "위험부담", desc = "10초 동안 공격력 +40%, 받는 피해 +20%(이름 원작, 효과 설계)", cd = 30, cost = 20 },
+	E_Gachabon_2 = { name = "위험부담", desc = "8초 동안 받는 피해 2배, 대신 [확률적 보복]의 반사가 50%로(원작: 받는 피해 2배·반사 피해 증가, 시간·수치 설계)", cd = 30, cost = 20 },
 	E_BoneKnight_1 = { name = "생기 흡수", desc = "앞쪽 6m 200%, 맞힌 적마다 체력 3% 회복(원작: 타격 시 생명력 회복)", cd = 9, cost = 16 },
 	E_CorpseGolem_1 = { name = "살점폭발", desc = "주변 7m 180% + 4초 중독(원작)", cd = 12, cost = 18, element = "poison" },
 	E_IceOrcShaman_1 = { name = "강철빙벽", desc = "6초 동안 받는 피해 −40%(원작)", cd = 22, cost = 18, element = "frost" },
@@ -452,11 +452,11 @@ end
 -- monsters = 같은 정수를 떨구는 몬스터 목록(변이종이 같은 종족 정수를 떨굴 때)
 Essences.list = {
 	-- 1층 · 수정동굴 (9등급)
-	-- 고블린: 액티브는 원작(영문 위키 Bestiary/Rank 9: 덫 만들기). 패시브는 영문 위키 「고블린 독」 → 겜바바 아카이브 「마비독 부여」로 바꿈(12-04 사용자: 애매하면 아카이브)
-	Goblin = { -- 스탯·패시브 원작(겜바바 아카이브 정수 도감, 12-04: ±1은 도감 표기 그대로), 효과 수치·액티브 설계
+	-- 고블린: 패시브·액티브는 원작(영문 위키 Bestiary/Rank 9: 고블린 독 / 덫 만들기), 스탯은 원작에 없어 설계
+	Goblin = {
 		name = "고블린", grade = 9, monster = "Goblin",
-		stats = { ["인내심"] = 1, ["후각"] = 1, ["독 내성"] = 1, ["손재주"] = 1, ["시각"] = 1 },
-		passive = { name = "마비독 부여", desc = "근접 무기로 칠 때마다 마비독: 3초 약한 중독 + 둔화 15%(원작: 근접 무기 사용 시 마비독 상시 부여)", fx = { paraPoison = { ratio = 0.05, dur = 3, slow = 0.85 } } },
+		stats = { ["민첩"] = 8, ["시각"] = 6, ["독 내성"] = 6 },
+		passive = { name = "고블린 독", desc = "공격 시 25% 확률로 3초 중독", fx = { poisonOnHit = { chance = 0.25, ratio = 0.15, dur = 3 } } },
 		colors = { { name = "보라", color = C.purple, active = "E_Goblin_2" } },
 	},
 	Ghoul = {
@@ -478,10 +478,11 @@ Essences.list = {
 		passive = { name = "무리 사냥", desc = "아군 근처(25m)에서 공격력 +5%", fx = { packHunt = { atk = 0.05, range = 25 } } },
 		colors = { { name = "강철", color = C.steel, active = "E_BladeWolf_1" }, { name = "빨강", color = C.red, active = "E_BladeWolf_2" } },
 	},
-	-- 2층 · 고블린 숲 (9등급) — 원작 수치(영문 위키 Bestiary/Rank 9 · 겜바바 아카이브 정수 도감, 12-04: 인식방해 +6·집착 +7까지 원작 표기 스탯으로 넣음)
+	-- 2층 · 고블린 숲 (9등급) — 원작 수치(영문 위키 Bestiary/Rank 9).
+	--   원작 스탯 중 인지 방해 +6, 집착 +7 은 우리 38종에 없는 스탯이라 뺐다.
 	GoblinArcher = {
 		name = "고블린 궁수", grade = 9, monster = "GoblinArcher",
-		stats = { ["민첩"] = 2, ["유연성"] = 4, ["시각"] = 6, ["후각"] = 2, ["인지력"] = 2, ["인식방해"] = 6, ["명중률"] = 8, ["독 내성"] = 4, ["집착"] = 7 },
+		stats = { ["민첩"] = 2, ["유연성"] = 4, ["시각"] = 6, ["후각"] = 2, ["인지력"] = 2, ["명중률"] = 8, ["독 내성"] = 4 },
 		passive = { name = "독화살", desc = "활 공격에 독 피해", fx = { bowPoison = { ratio = 0.2, dur = 4 } } },
 		colors = { { name = "초록", color = C.green, active = "E_GoblinArcher_1" } },
 	},
@@ -740,9 +741,9 @@ Essences.list = {
 		passive = { name = "트롤의 피", desc = "자연 재생 +100%", fx = { regenMult = 1.0 } },
 		colors = { { name = "초록", color = C.green, active = "E_HalfTroll_1" } },
 	},
-	Carnivaro = { -- 스탯·패시브 원작(겜바바 아카이브 정수 도감, 12-04, ±1은 도감 표기 그대로), 효과 수치·액티브 설계
+	Carnivaro = { -- 스탯 종류·패시브 원작(집착은 우리 스탯에 없어 뺌), 스탯 수치·액티브 설계
 		name = "카니바로", grade = 7, monster = "Carnivaro",
-		stats = { ["민첩성"] = 5, ["어둠 내성"] = -1, ["지구력"] = -1, ["명중률"] = 5, ["육감"] = -1, ["청각"] = 5, ["집착"] = 10 },
+		stats = { ["민첩성"] = 16, ["명중률"] = 14, ["청각"] = 14, ["어둠 내성"] = 8, ["지구력"] = 8, ["육감"] = 8 },
 		passive = { name = "추적 감각", desc = "움직이는 동안 공격력 +8%, 자동 회피 +5%(원작: 이동 시 민첩성·감각 상승)", fx = { moving = { atk = 0.08, dodge = 0.05 } } },
 		colors = { { name = "검정", color = C.black, active = "E_Carnivaro_1" }, { name = "보라", color = C.purple, active = "E_Carnivaro_2" } },
 	},
@@ -1517,16 +1518,16 @@ Essences.list = {
 		colors = { { name = "무지개", color = C.black, active = "E_Balantis_1" } },
 		actives = { "E_Balantis_1", "E_Balantis_2", "E_Balantis_3", "E_Balantis_4" },
 	},
-	Gachabon = { -- 원작: 가챠본 6등급 정수(겜바바 아카이브: 육감 +40·물리내성 +15·어둠저항력 +30·명중률 +45·골밀도 +110·행운 −50·통제력 −30, [체형 인간화]·[위험부담], 12-04 확정) — 7층 균열 변종 수호자라 수호자 규칙대로 스탯 1.5배(12-02 결정), 효과 설계
+	Gachabon = { -- 원작: 가챠본 6등급 정수(스탯·[확률적 보복]·[위험부담] — 기획서 「원작 수치가 알려진 정수」 표) — 7층 균열 변종 수호자라 수호자 규칙대로 스탯 1.5배(12-02 결정), 대성공 확률은 설계
 		name = "가챠본", grade = 6, guardian = true, rainbow = true, monster = "Gachabon",
 		stats = { ["육감"] = 60, ["물리 내성"] = 23, ["어둠 내성"] = 45, ["명중률"] = 68, ["골밀도"] = 165, ["행운"] = -75, ["통제력"] = -45 },
-		passive = { name = "체형 인간화", desc = "받는 피해 −6%(이름 원작, 효과 설계)", fx = { dmgTakenRed = 0.06 } },
+		passive = { name = "확률적 보복", desc = "맞을 때 10% 확률로 피해를 무시하고 그 피해의 10%를 때린 적에게 되돌린다 — 그중 10%는 대성공으로 100% 반사(원작)", fx = { retaliate = { chance = 0.1, reflect = 0.1, great = 0.1 } } },
 		colors = { { name = "무지개", color = C.gray, active = "E_Gachabon_1" } },
 		actives = { "E_Gachabon_1", "E_Gachabon_2" },
 	},
-	BoneKnight = { -- 원작: 본 나이트 7등급(갈망 타입) — 스탯·[방부제]·[생기 흡수] 원작(신장 −25도 원작 표기 스탯으로 넣음, 12-04), 수치 설계
+	BoneKnight = { -- 원작: 본 나이트 7등급(갈망 타입) — 스탯·[방부제]·[생기 흡수] 원작(신장 −25는 스탯이 없어 뺌), 수치 설계
 		name = "본 나이트", grade = 7, monster = "BoneKnight",
-		stats = { ["절삭력"] = 12, ["골밀도"] = 55, ["민첩성"] = 15, ["지구력"] = 15, ["유연성"] = -7, ["신장"] = -25 },
+		stats = { ["절삭력"] = 12, ["골밀도"] = 55, ["민첩성"] = 15, ["지구력"] = 15, ["유연성"] = -7 },
 		passive = { name = "방부제", desc = "독·출혈 같은 상처 악화 효과 절반(원작)", fx = { preservative = true } },
 		colors = { { name = "하양", color = C.white, active = "E_BoneKnight_1" } },
 	},
@@ -1711,13 +1712,8 @@ Essences.list = {
 		stats = { ["근력"] = 15, ["지구력"] = 15, ["골강도"] = 10 },
 		colors = { { name = "갈색", color = C.brown, active = "E_GoblinMiner_1" } },
 	},
-	Slime = { -- 원작: 슬라임 9등급(겜바바 아카이브 정수 도감, 12-04: 골강도·물리 내성·근력·민첩 감소, 전투 밸류 낮은 정수, 패시브 없음) — 액티브는 광물 슬라임과 같은 점액(설계)
-		name = "슬라임", grade = 9, monster = "Slime",
-		stats = { ["골강도"] = -1, ["물리 내성"] = -1, ["근력"] = -1, ["민첩성"] = -1 },
-		colors = { { name = "초록", color = C.green, active = "E_MineralSlime_1" } },
-	},
-	MineralSlime = { -- 원작: 광물 슬라임 8등급(녹색 탄광) — 내용 설계
-		name = "광물 슬라임", grade = 8, monster = "MineralSlime",
+	MineralSlime = { -- 원작: 광물 슬라임 8등급(녹색 탄광) — 내용 설계. 슬라임(9등급)도 같은 정수
+		name = "광물 슬라임", grade = 8, monster = "MineralSlime", monsters = { "Slime" },
 		stats = { ["골강도"] = 20, ["체중"] = 10, ["독 내성"] = 10 },
 		colors = { { name = "초록", color = C.green, active = "E_MineralSlime_1" } },
 	},
@@ -1765,9 +1761,9 @@ Essences.list = {
 		passive = { name = "탐욕", desc = "마석 드롭 +30%(원작)", fx = { manastoneDrop = 0.3 } },
 		colors = { { name = "갈색", color = C.brown, active = "E_Mimic_1" } },
 	},
-	Imp = { -- 원작: 임프 7등급 — 스탯은 겜바바 아카이브 정수 도감, 12-04(골밀도 +1, 도감 표기 그대로), 패시브·액티브 설계
+	Imp = { -- 원작: 임프 7등급 「골밀도를 올려주는 정수, 적지만 항마력도 붙어 있다」 — 수치·패시브·액티브 설계(7등급 예산 70)
 		name = "임프", grade = 7, monster = "Imp",
-		stats = { ["골밀도"] = 1 },
+		stats = { ["골밀도"] = 40, ["항마력"] = 6, ["민첩성"] = 16 },
 		passive = { name = "작은 악마", desc = "받는 피해 −4%", fx = { dmgTakenRed = 0.04 } },
 		colors = { { name = "빨강", color = C.red, active = "E_Imp_1" } },
 	},

@@ -105,7 +105,7 @@ function StatCalc.passives(d)
 		essenceDrop = 0, ironHide = false, evolvingHide = false, transcend = false, abyssEye = false, huigwang = false, devour = false,
 		origin = false, primalCell = false,
 		-- 12-04 겜바바 아카이브 정수 도감 반영
-		paraPoison = nil, chill = nil, soulVessel = false, stench = false, soulmate = nil, shortCircuit = nil, explodeScar = nil,
+		retaliate = nil, chill = nil, soulVessel = false, stench = false, soulmate = nil, shortCircuit = nil, explodeScar = nil,
 		motherBird = false, heredity = nil, poisonImmune = false,
 	}
 	for _, ess in d.essences or {} do
@@ -149,7 +149,7 @@ function StatCalc.passives(d)
 			p.refuseRest = p.refuseRest or fx.refuseRest == true -- 영면을 거부하는 자(발란티스, 원작)
 			p.preservative = p.preservative or fx.preservative == true -- 방부제(본 나이트, 원작): 독·출혈·부패 절반
 			p.primalCell = p.primalCell or fx.primalCell == true -- 태초의 세포(심해 거인, 원작): 변신 스킬 소모 절반·효과 1.5배
-			p.paraPoison = fx.paraPoison or p.paraPoison -- 마비독 부여(고블린, 원작): 근접 공격마다 마비독
+			p.retaliate = fx.retaliate or p.retaliate -- 확률적 보복(가챠본, 원작): 피해 무시 + 반사
 			p.chill = fx.chill or p.chill -- 오한(예티, 원작): 모든 공격에 냉기 추가 피해 + 냉기 취약
 			p.soulVessel = p.soulVessel or fx.soulVessel == true -- 영혼의 함(리치, 원작 이름)
 			p.stench = p.stench or fx.stench == true -- 악취(구아노 씨 서펜트, 원작): 지속 피해 2배

@@ -156,7 +156,7 @@ local function handle(player: Player, message: string)
 		local tot = d2 and StatCalc.totals(d2) or {}
 		local pz = d2 and StatCalc.passives(d2)
 		local line = table.concat(names, ",") .. " | 패시브 " .. (pz and table.concat(pz.list, "/") or "-")
-			.. " | 냉기 감응도 " .. tostring(tot.sense_frost or 0) .. " · 집착 " .. tostring(tot.obsession or 0) .. " · 신장 " .. tostring(tot.height or 0)
+			.. " | 냉기 감응도 " .. tostring(tot.sense_frost or 0) .. " · 골밀도 " .. tostring(tot.boneDensity or 0)
 		print("[setess] " .. line)
 		say(player, line)
 	elseif cmd == "ecast" then -- 정수 액티브 바로 쓰기(비용·쿨 없음)

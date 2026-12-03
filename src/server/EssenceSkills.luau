@@ -3086,9 +3086,9 @@ return function(api)
 	S.E_Gachabon_1 = function(ctx) -- 뼈 폭풍
 		eCircle(ctx, ctx.root.Position, 9, 2.6, RC.bone, nil)
 	end
-	S.E_Gachabon_2 = function(ctx) -- 위험부담(원작 이름): 세게 치는 만큼 더 맞는다
-		api.buffAtk(ctx.player, 0.4, 10)
-		api.addDr(ctx.player, "RiskTaking", -0.2, 10)
+	S.E_Gachabon_2 = function(ctx) -- 위험부담(원작): 8초 받는 피해 2배, 그동안 [확률적 보복] 반사 50%
+		api.addDr(ctx.player, "RiskTaking", -1, 8)
+		ctx.st.riskUntil = os.clock() + 8
 		burst(ctx.root.Position, 4, RC.bone, 0.5)
 	end
 
