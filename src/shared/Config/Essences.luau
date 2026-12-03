@@ -267,6 +267,27 @@ Essences.actives = {
 	E_Ramansis_2 = { name = "어둠 기둥", desc = "가까운 적 둘레 네 곳에 1초 뒤 어둠 기둥, 각 260%", cd = 13, cost = 28, element = "dark" },
 	E_Ramansis_3 = { name = "숨은 자의 눈", desc = "8초 동안 공격력 +25%", cd = 30, cost = 24 },
 	E_Abyssfish_1 = { name = "심연 물기", desc = "앞쪽 3m 150%", cd = 6, cost = 6 },
+	-- 9층 히든 필드 이터널 홀 ([토성체] 이름만 원작, 나머지 설계)
+	E_PrimalEarth_1 = { name = "대지 융기", desc = "주변 12m 360% 대지 + 넉백", cd = 11, cost = 30, element = "earth" },
+	E_PrimalEarth_2 = { name = "토성체", desc = "6초 동안 몸이 흙이 된다 — 받는 피해 −40%(원작 이름)", cd = 30, cost = 30 },
+	E_PrimalEarth_3 = { name = "바위 비", desc = "가까운 적 둘레 다섯 곳에 1초 뒤 바위, 각 260% 대지", cd = 13, cost = 30, element = "earth" },
+	E_PrimalWater_1 = { name = "해일", desc = "앞쪽 14m 부채꼴 380% + 3초 둔화", cd = 13, cost = 30 },
+	E_PrimalWater_2 = { name = "물의 감옥", desc = "가까운 적 하나 260% + 2.5초 기절", cd = 16, cost = 28 },
+	E_PrimalWater_3 = { name = "맑은 샘", desc = "6초 동안 최대 체력의 30% 회복", cd = 40, cost = 32 },
+	E_PrimalFire_1 = { name = "불꽃 폭풍", desc = "주변 12m 400% 화염", cd = 12, cost = 32, element = "fire" },
+	E_PrimalFire_2 = { name = "화염 창", desc = "불의 창 420% 화염 + 4초 화상", cd = 9, cost = 26, element = "fire" },
+	E_PrimalFire_3 = { name = "불의 땅", desc = "발밑 반경 10m, 5초 동안 1초마다 100% 화염", cd = 28, cost = 34, element = "fire" },
+	E_PrimalWind_1 = { name = "회오리", desc = "주변 12m 적을 끌어당기며 300%", cd = 13, cost = 28 },
+	E_PrimalWind_2 = { name = "질풍 돌진", desc = "앞으로 24m 돌진 320%", cd = 10, cost = 24 },
+	E_PrimalWind_3 = { name = "바람의 장막", desc = "6초 동안 받는 피해 −30%, 이동 속도 +20%", cd = 30, cost = 28 },
+	E_EarthSpirit_1 = { name = "흙 주먹", desc = "앞쪽 6m 300%", cd = 8, cost = 18 },
+	E_EarthSpirit_2 = { name = "돌 껍질", desc = "5초 동안 받는 피해 −35%", cd = 24, cost = 18 },
+	E_WaterSpirit_1 = { name = "물방울 쏘기", desc = "물방울 260% + 2초 둔화", cd = 7, cost = 16 },
+	E_WaterSpirit_2 = { name = "물보라", desc = "주변 8m 180% + 2초 둔화", cd = 12, cost = 18 },
+	E_FireSpirit_1 = { name = "불덩이", desc = "불덩이 280% 화염", cd = 7, cost = 16, element = "fire" },
+	E_FireSpirit_2 = { name = "불꽃 튀기기", desc = "주변 7m 220% 화염", cd = 10, cost = 18, element = "fire" },
+	E_WindSpirit_1 = { name = "바람 베기", desc = "앞쪽 8m 부채꼴 260%", cd = 8, cost = 16 },
+	E_WindSpirit_2 = { name = "바람 도약", desc = "18m 안 적에게 뛰어들어 220%", cd = 10, cost = 16 },
 }
 for id, a in Essences.actives do
 	a.id = id
@@ -1081,6 +1102,71 @@ Essences.list = {
 		stats = { ["폐활량"] = 8, ["어둠 내성"] = 6, ["적응력"] = 6 },
 		passive = { name = "심연의 비늘", desc = "받는 투사체 피해 −4%", fx = { rangedTakenRed = 0.04 } },
 		colors = { { name = "남색", color = C.blue, active = "E_Abyssfish_1" } },
+	},
+	---------------------------------------------------------------- 9층 히든 필드 이터널 홀 (1등급 650 · 3등급 350, 설계 — 원시 정령 정수 정보 없음)
+	PrimalEarth = {
+		name = "대지의 원시 정령", grade = 1, monster = "PrimalEarth",
+		stats = { ["근력"] = 120, ["골강도"] = 140, ["대지 내성"] = 120, ["대지 감응도"] = 60, ["체중"] = 80, ["지구력"] = 80 },
+		passive = { name = "원시의 대지", desc = "넉백 면역, 받는 피해 −10%", fx = { knockImmune = true, dmgTakenRed = 0.1 } },
+		colors = {
+			{ name = "갈색", color = C.brown, active = "E_PrimalEarth_1" },
+			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_PrimalEarth_2" },
+			{ name = "회색", color = C.gray, active = "E_PrimalEarth_3" },
+		},
+	},
+	PrimalWater = {
+		name = "물의 원시 정령", grade = 1, monster = "PrimalWater",
+		stats = { ["정신력"] = 120, ["물 감응도"] = 70, ["폐활량"] = 120, ["유연성"] = 100, ["적응력"] = 80, ["영혼력"] = 20 },
+		passive = { name = "원시의 물", desc = "받는 투사체 피해 −12%, 자연 재생 +40%", fx = { rangedTakenRed = 0.12, regenMult = 0.4 } },
+		colors = {
+			{ name = "파랑", color = C.blue, active = "E_PrimalWater_1" },
+			{ name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_PrimalWater_2" },
+			{ name = "하양", color = C.white, active = "E_PrimalWater_3" },
+		},
+	},
+	PrimalFire = {
+		name = "화염의 원시 정령", grade = 1, monster = "PrimalFire",
+		stats = { ["화염 감응도"] = 80, ["화염 내성"] = 160, ["근력"] = 100, ["투쟁심"] = 100, ["민첩성"] = 90 },
+		passive = { name = "원시의 불꽃", desc = "체력 50% 이하일 때 공격력 +18%", fx = { lowHpAtk = { below = 0.5, atk = 0.18 } } },
+		colors = {
+			{ name = "빨강", color = C.red, active = "E_PrimalFire_1" },
+			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_PrimalFire_2" },
+			{ name = "검정", color = C.black, active = "E_PrimalFire_3" },
+		},
+	},
+	PrimalWind = {
+		name = "바람의 원시 정령", grade = 1, monster = "PrimalWind",
+		stats = { ["민첩성"] = 150, ["도약력"] = 90, ["바람 감응도"] = 70, ["시야"] = 100, ["인지력"] = 70, ["유연성"] = 70 },
+		passive = { name = "원시의 바람", desc = "받는 투사체 피해 −15%", fx = { rangedTakenRed = 0.15 } },
+		colors = {
+			{ name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_PrimalWind_1" },
+			{ name = "하양", color = C.white, active = "E_PrimalWind_2" },
+			{ name = "초록", color = C.green, active = "E_PrimalWind_3" },
+		},
+	},
+	EarthSpirit = {
+		name = "대지의 정령", grade = 3, monster = "EarthSpirit",
+		stats = { ["골강도"] = 90, ["근력"] = 80, ["대지 내성"] = 100, ["체중"] = 50, ["지구력"] = 30 },
+		passive = { name = "흙의 몸", desc = "받는 피해 −6%", fx = { dmgTakenRed = 0.06 } },
+		colors = { { name = "갈색", color = C.brown, active = "E_EarthSpirit_1" }, { name = "회색", color = C.gray, active = "E_EarthSpirit_2" } },
+	},
+	WaterSpirit = {
+		name = "물의 정령", grade = 3, monster = "WaterSpirit",
+		stats = { ["폐활량"] = 100, ["물 감응도"] = 40, ["정신력"] = 80, ["유연성"] = 70, ["적응력"] = 40 },
+		passive = { name = "물의 몸", desc = "받는 투사체 피해 −10%", fx = { rangedTakenRed = 0.1 } },
+		colors = { { name = "파랑", color = C.blue, active = "E_WaterSpirit_1" }, { name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_WaterSpirit_2" } },
+	},
+	FireSpirit = {
+		name = "화염의 정령", grade = 3, monster = "FireSpirit",
+		stats = { ["화염 감응도"] = 40, ["화염 내성"] = 110, ["투쟁심"] = 80, ["민첩성"] = 70, ["근력"] = 50 },
+		passive = { name = "불씨", desc = "체력 40% 이하일 때 공격력 +12%", fx = { lowHpAtk = { below = 0.4, atk = 0.12 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_FireSpirit_1" }, { name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_FireSpirit_2" } },
+	},
+	WindSpirit = {
+		name = "바람의 정령", grade = 3, monster = "WindSpirit",
+		stats = { ["민첩성"] = 120, ["도약력"] = 80, ["바람 감응도"] = 40, ["시야"] = 70, ["유연성"] = 40 },
+		passive = { name = "바람결", desc = "받는 투사체 피해 −8%", fx = { rangedTakenRed = 0.08 } },
+		colors = { { name = "초록", color = C.green, active = "E_WindSpirit_1" }, { name = "하양", color = C.white, active = "E_WindSpirit_2" } },
 	},
 }
 

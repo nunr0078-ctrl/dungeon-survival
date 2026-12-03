@@ -18,7 +18,17 @@
 --   · 배치·크기, 운석 주기·피해 수치(즉사 = 최대 체력의 10배, 바깥 = 고정 1500), 기가제르오스 동시 최대 수,
 --     포펜시스·좀비 로드·나이트메어 등급과 패턴, 나이트메어를 꿈결 폭포에, 본 드래고니안·용암거인을 용골산·맹독 용암지에
 --   · 맹독 용암지 필드 효과(독 내성 −50), 태고룡 소환 조건(기가제르오스 셋을 잡으면 태고의 제단이 깨어난다), 10층 포탈 자리(태고의 땅 북쪽 끝)
---   · 이터널 홀·지옥성 균열은 Floor9Hidden(따로)
+--
+-- 히든 필드 이터널 홀 (Floor9Hidden) — 원작
+--   · 옛바위 초원의 「정령의 문」을 타면 나오는 히든 필드. 여러 타입의 필드가 있고 타입마다 맞는 1등급 원시 정령들이 있다
+--   · 원시 정령을 목격하면 신화의 일부를 목격하는 업적. 화염 지대가 있다(아르민 탐사단이 떨어져 전멸할 뻔한 곳)
+--   · 정령의 문을 타고 나가면 탐사했던 9층 이하 어디든 갈 수 있다
+--   · 원시 정령의 땅: 원시 정령의 이능 [토성체]를 온전히 받아들이면 닿는 히든 필드. [필드 효과 - 원시 정령의 땅] → 상태 이상 [지양분].
+--     곳곳의 세 가지 파편을 모두 합쳐 10개 부수면 자격을 얻어 탈출구로 나갈 수 있고, 깨고 나면 1분에 한 번꼴로 히든 피스가 나오는 노다지
+--   설계: 대지·물·화염·바람 네 지대(화염만 원작 이름), 원시 정령 각 하나 + 원소 정령(3등급) 무리, 지대 효과(대지·화염 내성 −30,
+--     화염 지대 열기, 물 지대 둔화, 바람 지대 돌풍), 들어가면 네 지대 가운데 아무 데나, 나가는 정령의 문은 5분마다 자리를 옮긴다,
+--     나가면 9층 정령의 문으로(한 판 구조라 「어디든」 대신), [토성체] = 대지의 원시 정령이 4초 동안 발밑을 굳히는 것 — 끝까지 버티고 서 있으면
+--     받아들인 것, [지양분] = 초당 체력 1% 회복 + 이동 속도 −15%, 파편 셋 = 흙·바위·수정, 노다지 = 1분마다 정수 하나
 local Floor9 = {}
 
 Floor9.NAME = "별무덤"
@@ -60,6 +70,34 @@ Floor9.VENOM_RES = -50 -- 맹독 용암지: 독 내성 −50(설계)
 Floor9.DREAM_POND = { r = 34, sleepEvery = 8, sleep = 2 } -- [꿈꾸는 연못]: 범위 안에서 주기적으로 잠(원작), 수치 설계
 Floor9.SUMMON_KILLS = 3 -- 태고룡: 기가제르오스를 이만큼 잡으면 제단이 깨어난다(설계)
 
+-- 히든 필드: 이터널 홀(네 지대) · 원시 정령의 땅
+Floor9.HALL = {
+	ORIGIN = Vector3.new(-9000, 0, 15400), HALF = 250,
+	ZONE_HALF = 118,
+	ZONES = {
+		EARTH = { name = "대지 지대", c = Vector3.new(-125, 0, -125), element = "earth", primal = "PrimalEarth", spirit = "EarthSpirit", color = Color3.fromRGB(150, 120, 80) },
+		WATER = { name = "물 지대", c = Vector3.new(125, 0, -125), element = "water", primal = "PrimalWater", spirit = "WaterSpirit", color = Color3.fromRGB(80, 140, 220) },
+		FIRE = { name = "화염 지대", c = Vector3.new(-125, 0, 125), element = "fire", primal = "PrimalFire", spirit = "FireSpirit", color = Color3.fromRGB(230, 90, 40) },
+		WIND = { name = "바람 지대", c = Vector3.new(125, 0, 125), element = "wind", primal = "PrimalWind", spirit = "WindSpirit", color = Color3.fromRGB(170, 230, 200) },
+	},
+	ORDER = { "EARTH", "WATER", "FIRE", "WIND" },
+	PACKS = 3, PACK = { 2, 3 },
+	RES = -30, -- 대지·화염 지대: 그 속성 내성 −30
+	HEAT = 0.01, -- 화염 지대: 초당 최대 체력의 1%
+	WATER_SLOW = 0.85, -- 물 지대: 이동 속도
+	GUST = { every = 7, knock = 18 }, -- 바람 지대 돌풍
+	SIGHT = 50, -- 원시 정령 목격 거리
+	GATE_MOVE = 300, -- 나가는 정령의 문이 자리를 옮기는 주기(초)
+}
+Floor9.PRIME = {
+	ORIGIN = Vector3.new(-9000, 0, 16150), R = 110,
+	SHARDS = { ShardSoil = 6, ShardStone = 6, ShardCrystal = 6 }, NEED = 10,
+	TOSEONG = { every = 18, r = 7, warn = 4 }, -- [토성체]
+	REGEN = 0.01, SLOW = 0.85, -- [지양분]
+	BONANZA = 60, -- 노다지: 이만큼마다 정수 하나(초)
+	BONANZA_POOL = { "Bayon", "Popensis", "Hopfish", "Nightmare", "ZombieLord", "EarthSpirit", "WaterSpirit", "FireSpirit", "WindSpirit" },
+}
+
 ---------------------------------------------------------------- 조명(내 화면)
 local function L(amb, out, br, fogc, fs, fe, exp)
 	return {
@@ -74,6 +112,11 @@ Floor9.LIGHTING = {
 	VENOM = L(Color3.fromRGB(70, 80, 40), Color3.fromRGB(80, 90, 44), 0.5, Color3.fromRGB(40, 50, 10), 40, 300),
 	DREAM = L(Color3.fromRGB(80, 70, 110), Color3.fromRGB(96, 84, 130), 0.7, Color3.fromRGB(70, 60, 110), 30, 260, 0.1),
 	BONE = L(Color3.fromRGB(60, 58, 56), Color3.fromRGB(70, 66, 62), 0.4, Color3.fromRGB(24, 22, 20), 50, 400),
+	H_EARTH = L(Color3.fromRGB(96, 80, 60), Color3.fromRGB(110, 92, 70), 0.7, Color3.fromRGB(60, 46, 30), 60, 420),
+	H_WATER = L(Color3.fromRGB(60, 84, 120), Color3.fromRGB(70, 96, 140), 0.7, Color3.fromRGB(30, 50, 90), 50, 380),
+	H_FIRE = L(Color3.fromRGB(120, 50, 30), Color3.fromRGB(140, 60, 34), 0.6, Color3.fromRGB(90, 30, 10), 40, 300),
+	H_WIND = L(Color3.fromRGB(100, 120, 110), Color3.fromRGB(120, 140, 130), 1.0, Color3.fromRGB(170, 200, 190), 70, 500),
+	PRIME = L(Color3.fromRGB(110, 96, 70), Color3.fromRGB(130, 112, 80), 0.9, Color3.fromRGB(120, 100, 60), 60, 360, 0.1),
 }
 
 ---------------------------------------------------------------- 판정
@@ -102,8 +145,35 @@ function Floor9.fieldAt(pos: Vector3): string?
 	return "ANCIENT"
 end
 
+-- 히든 필드: "H_EARTH"… 이터널 홀 네 지대, "PRIME" 원시 정령의 땅, 밖이면 nil
+function Floor9.hiddenAt(pos: Vector3): string?
+	local H = Floor9.HALL
+	local d = pos - H.ORIGIN
+	if math.abs(d.X) <= H.HALF and math.abs(d.Z) <= H.HALF and d.Y > -120 and d.Y < 300 then
+		for _, id in H.ORDER do
+			local z = H.ZONES[id]
+			if math.abs(d.X - z.c.X) <= H.HALF / 2 + 6 and math.abs(d.Z - z.c.Z) <= H.HALF / 2 + 6 then
+				return "H_" .. id
+			end
+		end
+		return "H_EARTH"
+	end
+	local P = Floor9.PRIME
+	local e = pos - P.ORIGIN
+	if Vector3.new(e.X, 0, e.Z).Magnitude <= P.R + 20 and e.Y > -120 and e.Y < 300 then
+		return "PRIME"
+	end
+	return nil
+end
+
 function Floor9.runName(field: string?): string
 	local f = field and Floor9.FIELDS[field]
+	if field == "PRIME" then
+		return Floor9.NAME .. " · 원시 정령의 땅"
+	elseif field and string.sub(field, 1, 2) == "H_" then
+		local z = Floor9.HALL.ZONES[string.sub(field, 3)]
+		return Floor9.NAME .. " · 이터널 홀" .. (if z then " · " .. z.name else "")
+	end
 	return if f and field ~= "ANCIENT" then Floor9.NAME .. " · " .. f.name else Floor9.NAME .. " · 태고의 땅"
 end
 

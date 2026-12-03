@@ -33,6 +33,7 @@ local Floor7Service = require(script.Parent.Floor7Service)
 local RiftService = require(script.Parent.RiftService)
 local Floor8Service = require(script.Parent.Floor8Service)
 local Floor9Service = require(script.Parent.Floor9Service)
+local Floor9Hidden = require(script.Parent.Floor9Hidden)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -72,3 +73,4 @@ Floor8Service.start() -- 8층 여명의 땅: 7층 용의 심처·빙하의 눈 �
 Floor7Service.onEighth = Floor8Service.enter
 Floor9Service.start() -- 9층 별무덤: 8층 균열 클리어 포탈(9층으로)과 연결, 운석·기가제르오스·특수 보스(12-03 형태만)
 Floor8Service.onNinth = Floor9Service.enter
+Floor9Hidden.start() -- 9층 히든 필드: 정령의 문 → 이터널 홀(네 지대·원시 정령) → [토성체] → 원시 정령의 땅(12-03 형태만)

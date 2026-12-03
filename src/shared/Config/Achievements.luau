@@ -19,7 +19,8 @@ Achievements.list = {
 	myth1 = { text = "신화적인 발견 1/5", reward = { soul = 10 }, src = "원작" },
 	myth2 = { text = "신화적인 발견 2/5", reward = { soul = 20 }, src = "원작" },
 	myth3 = { text = "신화적인 발견 3/5", reward = { soul = 30 }, src = "원작" },
-	primeLand = { text = "9층 원시 정령의 땅 진입", reward = { res_earth = 10 }, src = "원작" },
+	primeLand = { text = "9층 원시 정령의 땅 진입", reward = { res_earth = 10 }, src = "원작", ready = true },
+	primalSight = { text = "원시 정령 목격 — 신화의 일부", reward = { soul = 20 }, src = "원작", ready = true }, -- 보상은 설계
 	firstGuardian = { text = "처음 균열 수호자 처치", reward = { soul = 10 }, src = "추가", ready = true },
 	firstElite = { text = "첫 정예 몬스터 처치", reward = { mental = 1 }, src = "추가", ready = true },
 	fireOrb = { text = "불의 거울에서 불의 보주를 손에 쥠", reward = { res_fire = 10 }, src = "추가", ready = true }, -- 원작: 불의 거울 지하실의 불의 보주(보상은 설계)
@@ -30,7 +31,7 @@ Achievements.list = {
 
 Achievements.order = {
 	"hp2", "hp01", "revived", "stamina5", "firstPK", "pk10", "partyDeath", "grade3", "grade1",
-	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand",
+	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand", "primalSight",
 	"firstGuardian", "firstElite", "fireOrb", "blueEgg", "floor10Clear", "hardClear",
 }
 for id, a in Achievements.list do

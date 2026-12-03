@@ -2077,5 +2077,116 @@ return function(api)
 		cone(ctx, 3, 50, 1.5, Color3.fromRGB(40, 50, 90), nil)
 	end
 
+	---------------------------------------------------------------- 9층 히든 필드 이터널 홀 (설계)
+	local EARTHC, WATERC, FIREC, WINDC = Color3.fromRGB(170, 130, 80), Color3.fromRGB(120, 170, 255), Color3.fromRGB(255, 110, 40), Color3.fromRGB(190, 240, 220)
+	S.E_PrimalEarth_1 = function(ctx) -- 대지 융기: 주변 12m 360% 대지 + 넉백
+		local c = ctx.root.Position
+		circle(ctx, c, 12, 3.6, EARTHC, function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 10, 0.3)
+		end)
+	end
+	S.E_PrimalEarth_2 = function(ctx) -- 토성체: 6초 받는 피해 −40%
+		api.addDr(ctx.player, "Toseong", 0.4, 6)
+		burst(ctx.root.Position, 4, EARTHC, 0.6)
+	end
+	S.E_PrimalEarth_3 = function(ctx) -- 바위 비: 다섯 곳 각 260% 대지
+		local spots = spotsAround(ctx, 28, 5, 7)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 5, 2.6, EARTHC, 1, "earth")
+	end
+	S.E_PrimalWater_1 = function(ctx) -- 해일: 앞쪽 14m 380% + 3초 둔화
+		cone(ctx, 14, 50, 3.8, WATERC, function(rec)
+			api.applySlow(rec, 0.6, 3)
+		end)
+	end
+	S.E_PrimalWater_2 = function(ctx) -- 물의 감옥: 가까운 적 하나 260% + 2.5초 기절
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 8, 24)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		burst(rec.root.Position, 4, WATERC, 0.8)
+		api.hit(ctx, rec, 2.6)
+		if not rec.dead then
+			api.applyStun(rec, 2.5)
+		end
+	end
+	S.E_PrimalWater_3 = function(ctx) -- 맑은 샘: 6초 최대 체력 30% 회복
+		local _, hum = api.getChar(ctx.player)
+		if hum then
+			api.healOverTime(ctx, hum.MaxHealth * 0.3 / 6, 6)
+		end
+		burst(ctx.root.Position, 4, WATERC, 0.6)
+	end
+	S.E_PrimalFire_1 = function(ctx) -- 불꽃 폭풍: 주변 12m 400% 화염
+		circle(ctx, ctx.root.Position, 12, 4.0, FIREC, nil)
+	end
+	S.E_PrimalFire_2 = function(ctx) -- 화염 창: 420% 화염 + 4초 화상
+		shoot(ctx, 4.2, FIREC, { element = "fire" }, function(rec)
+			api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.25, 4)
+		end)
+	end
+	S.E_PrimalFire_3 = function(ctx) -- 불의 땅: 발밑 10m, 5초 동안 1초마다 100% 화염
+		local pos = ctx.root.Position
+		api.fx({ t = "zone", pos = pos - Vector3.new(0, 2.5, 0), r = 10, color = FIREC, hold = 5, dur = 0.2 })
+		task.spawn(function()
+			for _ = 1, 5 do
+				task.wait(1)
+				burst(pos - Vector3.new(0, 2, 0), 10, FIREC, 0.3)
+				for _, rec in api.inRadius(pos, 10) do
+					api.hit(ctx, rec, 1.0, { element = "fire" })
+				end
+			end
+		end)
+	end
+	S.E_PrimalWind_1 = function(ctx) -- 회오리: 주변 12m 끌어당기며 300%
+		local c = ctx.root.Position
+		api.fx({ t = "disc", pos = c, r = 12, color = WINDC, dur = 0.6 })
+		for _, rec in api.inRadius(c, 12) do
+			local d = api.flat(c - rec.root.Position)
+			api.knockback(rec, d, math.max(0, (rec.root.Position - c).Magnitude - 4), 0.3)
+			api.hit(ctx, rec, 3.0)
+		end
+	end
+	S.E_PrimalWind_2 = function(ctx) -- 질풍 돌진: 24m 320%
+		charge(ctx, 24, 0.3, 3.2, 8, WINDC)
+	end
+	S.E_PrimalWind_3 = function(ctx) -- 바람의 장막: 6초 받는 피해 −30%, 이동 +20%
+		api.addDr(ctx.player, "WindVeil", 0.3, 6)
+		api.speedBuff(ctx.player, 0.2, 6)
+		burst(ctx.root.Position, 4, WINDC, 0.6)
+	end
+	S.E_EarthSpirit_1 = function(ctx) -- 흙 주먹: 앞쪽 6m 300%
+		cone(ctx, 6, 45, 3.0, EARTHC, nil)
+	end
+	S.E_EarthSpirit_2 = function(ctx) -- 돌 껍질: 5초 −35%
+		api.addDr(ctx.player, "StoneShell", 0.35, 5)
+		burst(ctx.root.Position, 3, EARTHC, 0.5)
+	end
+	S.E_WaterSpirit_1 = function(ctx) -- 물방울 쏘기: 260% + 2초 둔화
+		shoot(ctx, 2.6, WATERC, { element = "water" }, function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	S.E_WaterSpirit_2 = function(ctx) -- 물보라: 주변 8m 180% + 2초 둔화
+		circle(ctx, ctx.root.Position, 8, 1.8, WATERC, function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	S.E_FireSpirit_1 = function(ctx) -- 불덩이: 280% 화염
+		shoot(ctx, 2.8, FIREC, { element = "fire" }, nil)
+	end
+	S.E_FireSpirit_2 = function(ctx) -- 불꽃 튀기기: 주변 7m 220% 화염
+		circle(ctx, ctx.root.Position, 7, 2.2, FIREC, nil)
+	end
+	S.E_WindSpirit_1 = function(ctx) -- 바람 베기: 앞쪽 8m 260%
+		cone(ctx, 8, 55, 2.6, WINDC, nil)
+	end
+	S.E_WindSpirit_2 = function(ctx) -- 바람 도약: 18m 220%
+		return leap(ctx, 18, 2.2, WINDC)
+	end
+
 	return S
 end

@@ -1324,6 +1324,105 @@ Monsters.list.FrostLord = { -- 원작 이름: 서리군주(8층 균열 서리군
 	exp = 28000,
 }
 
+---------------------------------------------------------------- 9층 히든 필드 이터널 홀·원시 정령의 땅 (Config/Floor9.luau 머리말)
+Monsters.list.PrimalEarth = { -- 원작: 1등급 원시 정령(이터널 홀, 타입마다), 이능 [토성체] → 대지 타입·모습·패턴 설계
+	name = "대지의 원시 정령", kind = "melee", look = "golem", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 44800, atk = 850, def = 60, speed = 12, knockImmune = true, element = "earth", physRes = 0.2,
+	scale = 3.2, radius = 4.8, color = Color3.fromRGB(150, 120, 80),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 15, windup = 0.9, cooldown = 2.0,
+	slam = { cd = 9, windup = 1.1, reach = 5, radius = 15, mult = 1.1, knock = 16, stagger = 0.7 },
+	pillars = { cd = 13, windup = 1.3, range = 60, extra = 4, radius = 8, mult = 1.0, color = Color3.fromRGB(170, 130, 80), element = "earth" },
+	essenceDrop = 0.2,
+	exp = 56000,
+}
+Monsters.list.PrimalWater = { -- 원작: 1등급 원시 정령 → 물 타입(설계)
+	name = "물의 원시 정령", kind = "melee", look = "imugi", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 44800, atk = 850, def = 54, speed = 16, knockImmune = true, element = "water",
+	scale = 3.0, radius = 4.6, color = Color3.fromRGB(80, 140, 220),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 15, windup = 0.7, cooldown = 1.9,
+	slam = { cd = 9, windup = 1.0, reach = 5, radius = 15, mult = 1.0, knock = 14, stagger = 0.6 },
+	pillars = { cd = 11, windup = 1.3, range = 70, extra = 4, radius = 8, mult = 1.0, color = Color3.fromRGB(120, 170, 255), element = "water" },
+	hitStatus = { slow = { mult = 0.6, dur = 2 } }, hitNote = "물살",
+	essenceDrop = 0.2,
+	exp = 56000,
+}
+Monsters.list.PrimalFire = { -- 원작: 1등급 원시 정령 → 화염 타입(화염 지대는 원작, 모습·패턴 설계)
+	name = "화염의 원시 정령", kind = "melee", look = "ifrit", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 44800, atk = 900, def = 52, speed = 15, knockImmune = true, element = "fire", flame = 1.6,
+	scale = 3.0, radius = 4.4, color = Color3.fromRGB(230, 90, 40),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 14, windup = 0.7, cooldown = 1.8,
+	pillars = { cd = 10, windup = 1.2, range = 70, extra = 5, radius = 8, mult = 1.1, color = Color3.fromRGB(255, 110, 40), element = "fire" },
+	aura = { radius = 6, mult = 0.1, element = "fire" },
+	essenceDrop = 0.2,
+	exp = 56000,
+}
+Monsters.list.PrimalWind = { -- 원작: 1등급 원시 정령 → 바람 타입(설계)
+	name = "바람의 원시 정령", kind = "werewolf", look = "shade", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 44800, atk = 820, def = 50, speed = 20, knockImmune = true, element = "wind", physRes = 0.2,
+	scale = 3.0, radius = 4.0, color = Color3.fromRGB(170, 230, 200),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 12, windup = 0.5, cooldown = 1.5,
+	lungeRange = 40, lungeCd = 7, lungeSpeed = 90, lungeTime = 0.35,
+	stormEye = { cd = 18, radius = 26, dur = 4, pull = 5, mult = 0.25 }, -- 회오리(설계)
+	essenceDrop = 0.2,
+	exp = 56000,
+}
+Monsters.list.EarthSpirit = { -- 설계 3등급: 대지의 정령(이터널 홀 대지 지대·원시 정령의 땅)
+	name = "대지의 정령", kind = "melee", look = "golem", grade = 3, rank = "normal",
+	hp = 7600, atk = 205, def = 42, speed = 13, element = "earth", physRes = 0.2,
+	scale = 1.5, radius = 2.2, color = Color3.fromRGB(150, 120, 80),
+	aggro = 40, leash = 130, attackRange = 9, windup = 0.6, cooldown = 1.8,
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.WaterSpirit = { -- 설계 3등급: 물의 정령
+	name = "물의 정령", kind = "archer", look = "shade", grade = 3, rank = "normal",
+	hp = 6800, atk = 210, def = 34, speed = 16, element = "water",
+	scale = 1.4, radius = 1.8, color = Color3.fromRGB(80, 140, 220),
+	aggro = 44, leash = 140, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 16, shootRange = 38, shootCd = 2.0, projSpeed = 80, bolt = Color3.fromRGB(120, 170, 255),
+	hitStatus = { slow = { mult = 0.7, dur = 1.5 } }, hitNote = "물살",
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.FireSpirit = { -- 설계 3등급: 화염의 정령
+	name = "화염의 정령", kind = "archer", look = "ifrit", grade = 3, rank = "normal",
+	hp = 6800, atk = 220, def = 34, speed = 16, element = "fire", flame = 1.0,
+	scale = 1.3, radius = 1.8, color = Color3.fromRGB(230, 90, 40),
+	aggro = 44, leash = 140, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 14, shootRange = 36, shootCd = 1.8, projSpeed = 85, bolt = Color3.fromRGB(255, 120, 50),
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.WindSpirit = { -- 설계 3등급: 바람의 정령
+	name = "바람의 정령", kind = "werewolf", look = "shade", grade = 3, rank = "normal",
+	hp = 6600, atk = 200, def = 32, speed = 21, element = "wind",
+	scale = 1.3, radius = 1.8, color = Color3.fromRGB(170, 230, 200),
+	aggro = 46, leash = 140, attackRange = 8, windup = 0.4, cooldown = 1.3,
+	lungeRange = 26, lungeCd = 6, lungeSpeed = 80, lungeTime = 0.3,
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.ShardSoil = { -- 원작: 원시 정령의 땅 곳곳의 세 가지 파편(합쳐 10개) → 흙 파편(설계)
+	name = "흙 파편", kind = "melee", look = "shard", grade = 9, rank = "device", static = true, noLoot = true,
+	hp = 2500, atk = 0, def = 20, speed = 0, knockImmune = true,
+	scale = 0.7, radius = 2, color = Color3.fromRGB(120, 90, 60),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 0,
+}
+Monsters.list.ShardStone = { -- 원작 파편 → 바위 파편(설계)
+	name = "바위 파편", kind = "melee", look = "shard", grade = 9, rank = "device", static = true, noLoot = true,
+	hp = 3500, atk = 0, def = 30, speed = 0, knockImmune = true,
+	scale = 0.8, radius = 2, color = Color3.fromRGB(110, 110, 116),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 0,
+}
+Monsters.list.ShardCrystal = { -- 원작 파편 → 수정 파편(설계)
+	name = "수정 파편", kind = "melee", look = "shard", grade = 9, rank = "device", static = true, noLoot = true,
+	hp = 3000, atk = 0, def = 25, speed = 0, knockImmune = true,
+	scale = 0.7, radius = 2, color = Color3.fromRGB(150, 220, 230),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 0,
+}
 ---------------------------------------------------------------- 9층 균열 지옥성 (Config/Rifts.luau 머리말)
 Monsters.list.HellHound = { -- 원작: 6등급 헬 하운드(호랑이만 한 눈 넷 달린 들개, 온몸이 검은 불꽃) → 지옥성에(설계 배치)
 	name = "헬 하운드", kind = "wolf", look = "hound", grade = 6, rank = "normal",

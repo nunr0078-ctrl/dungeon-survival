@@ -806,7 +806,10 @@ local function tick(dt: number)
 		local field = if r then Floor9.fieldAt(r.Position) else nil
 		if field ~= st.field then
 			st.field = field
-			player:SetAttribute("Floor9Field", field)
+			local cur = player:GetAttribute("Floor9Field")
+			if field or not (cur and (cur == "PRIME" or string.sub(cur, 1, 2) == "H_")) then -- 히든 필드 값(Floor9Hidden)은 건드리지 않는다
+				player:SetAttribute("Floor9Field", field)
+			end
 			if field and DungeonRun.inRun(player) then
 				player:SetAttribute("RunFloorName", Floor9.runName(field))
 			end

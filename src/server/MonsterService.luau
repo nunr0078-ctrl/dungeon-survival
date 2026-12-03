@@ -287,6 +287,12 @@ local function buildModel(def, cf: CFrame)
 		end
 		piece("Tail", Vector3.new(1.0, 1.0, 3.6), CFrame.new(0, 0.6, 4.4), c)
 		piece("Tail2", Vector3.new(0.7, 0.7, 3.2), CFrame.new(0, 0.4, 7.4), dark)
+	elseif def.look == "shard" then
+		-- 원시 정령의 땅 파편(설계): 땅에서 솟은 덩어리 셋. 움직이지 않는다
+		local mat = if def.name == "수정 파편" then Enum.Material.Glass else Enum.Material.Slate
+		piece("Body", Vector3.new(1.4, 3.2, 1.4), CFrame.new(0, 0.6, 0) * CFrame.Angles(0.1, 0.4, 0.08), c, { Material = mat })
+		piece("ShardL", Vector3.new(1.0, 2.2, 1.0), CFrame.new(-1.1, 0.1, 0.3) * CFrame.Angles(0, 0.2, 0.4), c, { Material = mat })
+		piece("ShardR", Vector3.new(0.9, 1.8, 0.9), CFrame.new(1.0, -0.1, -0.3) * CFrame.Angles(0.2, 0, -0.45), c, { Material = mat })
 	elseif def.look == "circle" then
 		-- 천공 마법진(원작 이름): 땅에 빛나는 원 + 떠 있는 결정(모습은 설계). 움직이지 않는다
 		piece("Body", Vector3.new(1.0, 2.4, 1.0), CFrame.new(0, 1.0, 0) * CFrame.Angles(0, math.pi / 4, 0), c, { Material = Enum.Material.Neon })

@@ -214,7 +214,7 @@ function DungeonClient.start()
 					nowZone = "F8"
 				elseif Rifts.contains(root.Position) then
 					nowZone = "RIFT"
-				elseif Floor9.contains(root.Position) then
+				elseif Floor9.contains(root.Position) or Floor9.hiddenAt(root.Position) then
 					nowZone = "F9"
 				else
 					local r = Floor2.regionAt(root.Position)
@@ -468,7 +468,7 @@ function DungeonClient.start()
 			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
 			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
 			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
-			local kind = if f == "VENOM" then "ASH" else nil
+			local kind = if f == "VENOM" then "ASH" elseif f == "H_FIRE" then "HEAT" else nil
 			towerParticles(kind)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root and towerFx then
