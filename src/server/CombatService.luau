@@ -1655,10 +1655,27 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	local look = flat(root.CFrame.LookVector)
 	local jobId = data.job
 
-	if job.basic.range <= 10 then -- 근접: 앞쪽 부채꼴
-		toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = job.basic.range })
-		for _, rec in monstersInCone(root.Position, look, job.basic.range, Combat.MELEE_HALF_ANGLE) do
-			local dealt = hitMonster(player, st, rec, mult, nil)
+	if job.basic.range <= 10 then -- 근접: 무기 종류에 따라 모양이 다르다(장검 부채꼴 · 철퇴 넓게 · 창 길게 찌르기 · 단검 뒤치기)
+		local gear = st.stats.gear
+		local wk = gear and gear.kind
+		local wb = Combat.WEAPON_BASIC[wk or ""] or Combat.WEAPON_BASIC.sword
+		local range = job.basic.range * (gear and gear.reach or 1) * (if finisher and wb.finisherReach then wb.finisherReach else 1)
+		if wb.thrust then
+			toAll({ t = "beam", a = root.Position + look * 1.2, b = root.Position + look * range, w = if finisher then 0.7 else 0.45, h = 0.45, color = job.color, dur = 0.18 })
+		else
+			toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = range })
+		end
+		local hitSet = {}
+		for _, rec in monstersInCone(root.Position, look, range, wb.half) do
+			hitSet[rec] = true
+			local m = mult
+			if wb.backstab and rec.root and rec.root.CFrame.LookVector:Dot(look) > 0.3 then -- 단검: 등 뒤에서 찌르면 더 아프다
+				m *= wb.backstab
+			end
+			local dealt = hitMonster(player, st, rec, m, nil)
+			if dealt and wb.push and not rec.dead then
+				MonsterService.knockback(rec, rec.root.Position - root.Position, wb.push, 0.12)
+			end
 			if dealt then
 				local bl = st.jobPassives.W_Bloodlust -- 피의 갈증: 준 피해의 랭크당 1% 회복
 				if bl then
@@ -1669,6 +1686,19 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 				end
 				if jobId == "Rogue" and st.poisonUntil > now then
 					api.applyPoison(rec, player, st.stats.atk * 0.2, 4, st.poisonMax)
+				end
+			end
+		end
+		local shock = finisher and wb.finisherShock
+		if shock then -- 철퇴 마무리: 앞쪽 땅을 내리쳐 둘레까지 충격파(이미 맞은 적은 제외)
+			local center = root.Position + look * (range * 0.6)
+			toAll({ t = "disc", pos = center - Vector3.new(0, 2.5, 0), r = shock.radius, color = job.color, dur = 0.35 })
+			for _, rec in monstersInCone(center, look, shock.radius, 180) do
+				if not hitSet[rec] then
+					local dealt = hitMonster(player, st, rec, mult * shock.mult, nil)
+					if dealt and not rec.dead then
+						MonsterService.knockback(rec, rec.root.Position - center, shock.push, 0.2)
+					end
 				end
 			end
 		end

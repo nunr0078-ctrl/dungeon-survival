@@ -41,6 +41,17 @@ end
 Combat.ATTACK_INTERVAL = { Warrior = 0.55, Mage = 0.5, Archer = 0.5, Rogue = 0.38 } -- 12-04 1층 밸런스: 마법사 0.6 → 0.5(Lv1 기본 공격 DPS가 다른 직업보다 약 30% 낮았음)
 Combat.COMBO_RESET = 1.1
 Combat.MELEE_HALF_ANGLE = 65
+-- 무기 종류별 근접 기본 공격 모양(12-04). 사거리 배수는 Equipment.WEAPONS.reach, 속도는 .speed
+--   장검: 앞쪽 부채꼴(기본)
+--   철퇴: 더 넓게 휩쓸고 맞은 적을 살짝 밀침, 마무리 일격은 앞쪽 땅을 내리쳐 주변까지 충격파
+--   창:   좁고 길게 찌르기(한 줄의 적 전부 관통), 마무리 일격은 더 멀리
+--   단검: 부채꼴은 좁지만 빠름(속도는 무기 수치), 뒤에서 찌르면 피해 +30%
+Combat.WEAPON_BASIC = {
+	sword = { half = 65 },
+	mace = { half = 85, push = 2, finisherShock = { radius = 6, mult = 0.6, push = 6 } },
+	spear = { half = 18, thrust = true, finisherReach = 1.25 },
+	dagger = { half = 55, backstab = 1.3 },
+}
 Combat.BASIC_PROJECTILE_SPEED = 90
 Combat.RANK_DAMAGE_PER_RANK = 0.12 -- 랭크당 스킬 피해 +12%
 

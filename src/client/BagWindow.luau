@@ -144,6 +144,10 @@ function BagWindow.open(camera, onClose)
 			local it = e.it
 			line(GearUI.subline(it), 13, C.DIM)
 			line(GearUI.name(it), 21, GearUI.color(it), 30)
+			local wdef = it.slot == "weapon" and Equipment.WEAPONS[it.kind or ""]
+			if wdef and wdef.style and not (it.kind == "bow" or it.kind == "staff") then
+				line(wdef.style, 13, C.TEXT, 34)
+			end
 			new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.INNER, BorderSizePixel = 0, Parent = parent })
 			y += 8
 			local cur = equippedIn(it.slot)

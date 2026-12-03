@@ -250,7 +250,7 @@ function StatCalc.derive(d)
 		atk += w * (if id == "str" then strEff else v(id))
 	end
 	-- 장비 기본 능력치(공격력·방어력·체력·이동·회피·막기)
-	local gear = { atk = 0, def = 0, hp = 0, move = 0, dodge = 0, block = 0, speed = 1, reach = 1 }
+	local gear = { atk = 0, def = 0, hp = 0, move = 0, dodge = 0, block = 0, speed = 1, reach = 1, kind = nil :: string? }
 	for _, it in StatCalc.equippedItems(d) do
 		local s = Equipment.statsOf(it)
 		gear.atk += s.atk
@@ -263,6 +263,7 @@ function StatCalc.derive(d)
 			local w = Equipment.WEAPONS[it.kind]
 			gear.speed = w and w.speed or 1
 			gear.reach = w and w.reach or 1
+			gear.kind = it.kind -- 기본 공격 모양(창 찌르기·철퇴 휩쓸기 등)
 		end
 	end
 	atk = math.max(1, atk + gear.atk)
