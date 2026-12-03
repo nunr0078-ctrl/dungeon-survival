@@ -1,0 +1,109 @@
+-- 9층 설정: 별무덤 (12-03, 형태만 — 지형·효과·부품은 나중에 다시 만든다)
+--
+-- 원작 근거 (나무위키 설정/미궁·몬스터·정수, 겜바바 아카이브 몬스터·스킬 도감)
+--   · [운석](필드 효과): 운석이 떨어질 때 무대 조명이 켜진 듯 위에서 쏟아진 붉은 빛이 반경 50m 정도를 뒤덮는다.
+--     중심부 5m 안에서 맞으면 즉사, 바깥에서 맞아도 고정 피해(어지간한 탱커도 한 방). 떨어진 뒤 크레이터 한가운데
+--     벼락 줄기가 내리꽂히며 2등급 기가제르오스가 생겨난다
+--   · 기가제르오스: 온몸이 전기가 흐르는 빛으로 이뤄진 거대한 인간형, 강력한 전기 이능, 엄청 민첩. 9층에서만, 2등급 최상위(천둥 거인)
+--   · 태고의 땅(중심부): 특수 조건을 채우면 태고룡을 부를 수 있다
+--   · 옛바위 초원(서): 「정령의 문」(히든 필드 이터널 홀), 3등급 바이욘(소형 인간형 불사종, 되살아난 고대 영웅, 정수를 써서 싸운다)
+--   · 맹독 용암지(북): 포펜시스(평타로도 잡는 하위 잡몹)
+--   · 꿈결 폭포(동): 별무덤에서 가장 어렵다. 필드 효과 [꿈꾸는 연못](범위 안에서 주기적으로 잠에 빠진다),
+--     특수 보스 1등급 드라이즌(환상종, 거대한 뱀, [꿈꾸는 연못] 안에서 모든 피해·해로운 효과 무효), 5등급 홉피시(망둥어 같은 어류)
+--   · 용골산(남): 특수 보스 1등급 본 드래곤(불사종, [본 브레스], 3페이즈 전까지 마법 100% 면역, 부위 파괴 시 생명력 10% 감소),
+--     좀비 로드(물량으로 미는 언데드 잡몹)
+--   · 4등급 나이트메어(이름만)
+--
+-- 설계
+--   · 배치·크기, 운석 주기·피해 수치(즉사 = 최대 체력의 10배, 바깥 = 고정 1500), 기가제르오스 동시 최대 수,
+--     포펜시스·좀비 로드·나이트메어 등급과 패턴, 나이트메어를 꿈결 폭포에, 본 드래고니안·용암거인을 용골산·맹독 용암지에
+--   · 맹독 용암지 필드 효과(독 내성 −50), 태고룡 소환 조건(기가제르오스 셋을 잡으면 태고의 제단이 깨어난다), 10층 포탈 자리(태고의 땅 북쪽 끝)
+--   · 이터널 홀·지옥성 균열은 Floor9Hidden(따로)
+local Floor9 = {}
+
+Floor9.NAME = "별무덤"
+Floor9.ORIGIN = Vector3.new(-9000, 0, 12000) -- 태고의 땅 한가운데
+Floor9.BOX = { hx = 680, hz = 680 }
+
+-- 필드(ORIGIN 기준, 북 = −Z)
+Floor9.FIELDS = {
+	ANCIENT = { name = "태고의 땅", c = Vector3.new(0, 0, 0), r = 170 },
+	OLDROCK = { name = "옛바위 초원", c = Vector3.new(-420, 0, 0), hx = 210, hz = 230 },
+	VENOM = { name = "맹독 용암지", c = Vector3.new(0, 0, -420), hx = 230, hz = 210 },
+	DREAM = { name = "꿈결 폭포", c = Vector3.new(420, 0, 0), hx = 210, hz = 230 },
+	BONE = { name = "용골산", c = Vector3.new(0, 0, 420), hx = 230, hz = 210 },
+}
+Floor9.ORDER = { "ANCIENT", "OLDROCK", "VENOM", "DREAM", "BONE" }
+Floor9.ARRIVE = Vector3.new(0, 0, 130) -- 8층 균열 클리어 포탈로 넘어오는 자리(태고의 땅 남쪽)
+Floor9.TENTH_AT = Vector3.new(0, 0, -150) -- 10층 포탈 비석(설계)
+Floor9.ALTAR_AT = Vector3.new(0, 0, 0) -- 태고의 제단(설계)
+
+-- 몬스터 무리(필드별) — 3등급이 9층의 보통 몬스터(12-03 확정)
+Floor9.PACKS = {
+	OLDROCK = { count = 6, comp = { { Bayon = { 1, 2 } }, { Bayon = { 1, 1 } } } },
+	VENOM = { count = 7, comp = { { Popensis = { 3, 4 } }, { Popensis = { 2, 3 }, LavaGiant = { 1, 1 } } } },
+	DREAM = { count = 6, comp = { { Hopfish = { 3, 4 } }, { Nightmare = { 1, 2 }, Hopfish = { 1, 2 } } } },
+	BONE = { count = 7, comp = { { ZombieLord = { 3, 5 } }, { BoneDragonian = { 1, 1 }, ZombieLord = { 2, 3 } } } },
+}
+
+-- [운석](원작 필드 효과): 수치는 설계
+Floor9.METEOR = {
+	every = 55, jitter = 15, -- 9층에 사람이 있으면 이만큼마다 한 번(초)
+	warn = 5, -- 붉은 빛이 내려온 뒤 떨어지기까지(초)
+	r = 50, core = 5, -- 반경 50m, 중심부 5m 즉사(원작)
+	fixed = 1500, -- 바깥 고정 피해(설계)
+	boltDelay = 2, -- 떨어지고 나서 벼락(초)
+	maxGiga = 2, -- 기가제르오스 동시 최대(설계)
+}
+Floor9.VENOM_RES = -50 -- 맹독 용암지: 독 내성 −50(설계)
+Floor9.DREAM_POND = { r = 34, sleepEvery = 8, sleep = 2 } -- [꿈꾸는 연못]: 범위 안에서 주기적으로 잠(원작), 수치 설계
+Floor9.SUMMON_KILLS = 3 -- 태고룡: 기가제르오스를 이만큼 잡으면 제단이 깨어난다(설계)
+
+---------------------------------------------------------------- 조명(내 화면)
+local function L(amb, out, br, fogc, fs, fe, exp)
+	return {
+		Ambient = amb, OutdoorAmbient = out, Brightness = br, ClockTime = 0,
+		FogColor = fogc, FogStart = fs, FogEnd = fe,
+		EnvironmentDiffuseScale = 0.2, EnvironmentSpecularScale = 0.1, ExposureCompensation = exp or 0,
+	}
+end
+Floor9.LIGHTING = {
+	ANCIENT = L(Color3.fromRGB(60, 56, 80), Color3.fromRGB(70, 66, 96), 0.6, Color3.fromRGB(26, 22, 40), 80, 600), -- 별이 박힌 밤(설계)
+	OLDROCK = L(Color3.fromRGB(70, 74, 70), Color3.fromRGB(80, 86, 80), 0.6, Color3.fromRGB(30, 34, 30), 80, 560),
+	VENOM = L(Color3.fromRGB(70, 80, 40), Color3.fromRGB(80, 90, 44), 0.5, Color3.fromRGB(40, 50, 10), 40, 300),
+	DREAM = L(Color3.fromRGB(80, 70, 110), Color3.fromRGB(96, 84, 130), 0.7, Color3.fromRGB(70, 60, 110), 30, 260, 0.1),
+	BONE = L(Color3.fromRGB(60, 58, 56), Color3.fromRGB(70, 66, 62), 0.4, Color3.fromRGB(24, 22, 20), 50, 400),
+}
+
+---------------------------------------------------------------- 판정
+function Floor9.contains(pos: Vector3): boolean
+	local d = pos - Floor9.ORIGIN
+	return math.abs(d.X) <= Floor9.BOX.hx and math.abs(d.Z) <= Floor9.BOX.hz and d.Y > -120 and d.Y < 300
+end
+
+local function inField(pos: Vector3, f): boolean
+	local d = pos - (Floor9.ORIGIN + f.c)
+	if f.r then
+		return Vector3.new(d.X, 0, d.Z).Magnitude <= f.r
+	end
+	return math.abs(d.X) <= f.hx and math.abs(d.Z) <= f.hz
+end
+
+function Floor9.fieldAt(pos: Vector3): string?
+	if not Floor9.contains(pos) then
+		return nil
+	end
+	for _, id in Floor9.ORDER do
+		if inField(pos, Floor9.FIELDS[id]) then
+			return id
+		end
+	end
+	return "ANCIENT"
+end
+
+function Floor9.runName(field: string?): string
+	local f = field and Floor9.FIELDS[field]
+	return if f and field ~= "ANCIENT" then Floor9.NAME .. " · " .. f.name else Floor9.NAME .. " · 태고의 땅"
+end
+
+return Floor9

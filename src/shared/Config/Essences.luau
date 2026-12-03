@@ -224,6 +224,30 @@ Essences.actives = {
 	E_Inmyeonjo_2 = { name = "깃털 날리기", desc = "부채꼴로 깃털 다섯, 각 100%", cd = 9, cost = 16 },
 	E_FrostKnight_1 = { name = "서리 베기", desc = "앞쪽 7m 300% 냉기 + 2초 둔화 40%", cd = 10, cost = 22, element = "frost" },
 	E_FrostKnight_2 = { name = "얼음 방패", desc = "5초 동안 받는 피해 −50%", cd = 24, cost = 18 },
+	-- 9층 별무덤 (바이욘 스탯·[본 브레스]·[꿈꾸는 연못] 이름은 원작, 나머지 설계)
+	E_Bayon_1 = { name = "영웅의 일격", desc = "앞쪽 6m 부채꼴 320%", cd = 10, cost = 22 },
+	E_Bayon_2 = { name = "망령의 함성", desc = "주변 12m 적 2초 공포", cd = 20, cost = 22 },
+	E_Bayon_3 = { name = "정수 각성", desc = "8초 동안 공격력 +20%, 이동 속도 +15%", cd = 26, cost = 24 },
+	E_GigaZeros_1 = { name = "벼락 줄기", desc = "가까운 적 둘레 네 곳에 1초 뒤 벼락, 각 240% 번개", cd = 12, cost = 28, element = "lightning" },
+	E_GigaZeros_2 = { name = "번개 돌진", desc = "앞으로 20m 번개처럼 돌진, 부딪힌 적 300%", cd = 12, cost = 24 },
+	E_GigaZeros_3 = { name = "방전", desc = "주변 10m 260% 번개 + 1초 기절", cd = 16, cost = 28, element = "lightning" },
+	E_Drizen_1 = { name = "꿈꾸는 연못", desc = "발밑에 연못(반경 8m, 4초) — 안에 있는 아군은 모든 피해 무효(원작 이름)", cd = 60, cost = 40 },
+	E_Drizen_2 = { name = "물기둥", desc = "가까운 적 둘레 세 곳에 1초 뒤 물기둥, 각 300%", cd = 12, cost = 28 },
+	E_Drizen_3 = { name = "꼬리 휩쓸기", desc = "주변 12m 260% + 넉백", cd = 12, cost = 24 },
+	E_BoneDragon_1 = { name = "본 브레스", desc = "앞쪽 14m 부채꼴 450% 어둠 + 3초 둔화(원작 이름)", cd = 16, cost = 34, element = "dark" },
+	E_BoneDragon_2 = { name = "뼈 폭풍", desc = "주변 10m 260% + 넉백", cd = 14, cost = 26 },
+	E_BoneDragon_3 = { name = "죽은 자의 부름", desc = "좀비 로드 둘을 불러낸다(20초)", cd = 40, cost = 32 },
+	E_PrimordialDragon_1 = { name = "태고의 숨결", desc = "앞쪽 16m 부채꼴 520% 대지", cd = 16, cost = 36, element = "earth" },
+	E_PrimordialDragon_2 = { name = "대지 붕괴", desc = "가까운 적 둘레 다섯 곳에 1초 뒤 땅이 무너진다, 각 300%", cd = 14, cost = 32, element = "earth" },
+	E_PrimordialDragon_3 = { name = "별 떨구기", desc = "가까운 적 자리에 3초 뒤 운석, 반경 10m 600%", cd = 30, cost = 40 },
+	E_Popensis_1 = { name = "맹독 뱉기", desc = "맹독 240% + 5초 중독", cd = 8, cost = 16, element = "poison" },
+	E_Popensis_2 = { name = "독 웅덩이", desc = "주변 8m 140% + 모두 5초 중독", cd = 16, cost = 18, element = "poison" },
+	E_Hopfish_1 = { name = "뛰어오르기", desc = "16m 안 적에게 뛰어들어 220%", cd = 10, cost = 14 },
+	E_Hopfish_2 = { name = "물 뿜기", desc = "물줄기 200% + 2초 둔화", cd = 8, cost = 12 },
+	E_Nightmare_1 = { name = "악몽 질주", desc = "앞으로 18m 돌진 260% + 부딪힌 적 1.5초 공포", cd = 14, cost = 20 },
+	E_Nightmare_2 = { name = "잠의 안개", desc = "주변 10m 140% + 1.5초 잠(기절)", cd = 18, cost = 22 },
+	E_ZombieLord_1 = { name = "썩은 손", desc = "앞쪽 6m 280% + 2초 둔화", cd = 10, cost = 18 },
+	E_ZombieLord_2 = { name = "시체 부르기", desc = "좀비 하나를 불러낸다(18초)", cd = 28, cost = 22 },
 }
 for id, a in Essences.actives do
 	a.id = id
@@ -918,6 +942,81 @@ Essences.list = {
 		stats = { ["골강도"] = 80, ["냉기 내성"] = 90, ["근력"] = 70, ["통제력"] = 50, ["물리 내성"] = 24 },
 		passive = { name = "서리 갑주", desc = "정면에서 받는 피해 −15%", fx = { frontGuard = 0.15 } },
 		colors = { { name = "파랑", color = C.blue, active = "E_FrostKnight_1" }, { name = "하양", color = C.white, active = "E_FrostKnight_2" } },
+	},
+	---------------------------------------------------------------- 9층 별무덤 (1등급 650 · 2등급 480 · 3등급 350 · 4등급 250 · 5등급 170, 설계)
+	Bayon = { -- 원작 정수 스탯(비요른 클랜원 흡수 기록): 영혼력 +100, 영혼 재생력 +30, 근력 +25, 고통내성 +30, 골강도 +30, 항마력 +20, 시야 +25. 패시브·액티브는 설계
+		name = "바이욘", grade = 3, monster = "Bayon",
+		stats = { ["영혼력"] = 100, ["영혼 재생력"] = 30, ["근력"] = 25, ["고통내성"] = 30, ["골강도"] = 30, ["항마력"] = 20, ["시야"] = 25 },
+		passive = { name = "되살아난 영웅", desc = "체력 30% 이하일 때 공격력 +20%", fx = { lowHpAtk = { below = 0.3, atk = 0.2 } } },
+		colors = {
+			{ name = "회색", color = C.gray, active = "E_Bayon_1" },
+			{ name = "보라", color = C.purple, active = "E_Bayon_2" },
+			{ name = "빨강", color = C.red, active = "E_Bayon_3" },
+		},
+	},
+	GigaZeros = { -- 원작 몬스터(2등급 천둥 거인), 정수 정보 없음 → 설계
+		name = "기가제르오스", grade = 2, monster = "GigaZeros",
+		stats = { ["민첩성"] = 110, ["번개 감응도"] = 60, ["근력"] = 90, ["번개 내성"] = 80, ["도약력"] = 50 },
+		passive = { name = "천둥 거인", desc = "공격 시 12% 확률로 1초 기절(감전)", fx = { stunOnHit = { chance = 0.12, dur = 1 } } },
+		colors = {
+			{ name = "파랑", color = C.blue, active = "E_GigaZeros_1" },
+			{ name = "하양", color = C.white, active = "E_GigaZeros_2" },
+			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_GigaZeros_3" },
+		},
+	},
+	Drizen = { -- 원작 몬스터(1등급 환상종, [꿈꾸는 연못]), 정수 정보 없음 → 설계
+		name = "드라이즌", grade = 1, monster = "Drizen",
+		stats = { ["정신력"] = 150, ["통제력"] = 120, ["물 감응도"] = 60, ["영혼력"] = 50, ["시야"] = 105 },
+		passive = { name = "꿈꾸는 비늘", desc = "받는 피해 −10%", fx = { dmgTakenRed = 0.1 } },
+		colors = {
+			{ name = "보라", color = C.purple, active = "E_Drizen_1" },
+			{ name = "파랑", color = C.blue, active = "E_Drizen_2" },
+			{ name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_Drizen_3" },
+		},
+	},
+	BoneDragon = { -- 원작 몬스터(1등급 불사종 용족, [본 브레스]), 정수 정보 없음 → 설계
+		name = "본 드래곤", grade = 1, monster = "BoneDragon",
+		stats = { ["골강도"] = 160, ["어둠 내성"] = 150, ["근력"] = 120, ["물리 내성"] = 40, ["항마력"] = 48 },
+		passive = { name = "용골", desc = "넉백 면역, 받는 투사체 피해 −15%", fx = { knockImmune = true, rangedTakenRed = 0.15 } },
+		colors = {
+			{ name = "하양", color = C.white, active = "E_BoneDragon_1" },
+			{ name = "회색", color = C.gray, active = "E_BoneDragon_2" },
+			{ name = "검정", color = C.black, active = "E_BoneDragon_3" },
+		},
+	},
+	PrimordialDragon = { -- 원작 몬스터(태고룡), 정수 정보 없음 → 설계
+		name = "태고룡", grade = 1, monster = "PrimordialDragon",
+		stats = { ["근력"] = 150, ["골강도"] = 150, ["대지 감응도"] = 60, ["체중"] = 100, ["지구력"] = 100, ["물리 내성"] = 20 },
+		passive = { name = "태고의 비늘", desc = "넉백 면역, 받는 피해 −15%", fx = { knockImmune = true, dmgTakenRed = 0.15 } },
+		colors = {
+			{ name = "갈색", color = C.brown, active = "E_PrimordialDragon_1" },
+			{ name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_PrimordialDragon_2" },
+			{ name = "빨강", color = C.red, active = "E_PrimordialDragon_3" },
+		},
+	},
+	Popensis = {
+		name = "포펜시스", grade = 4, monster = "Popensis",
+		stats = { ["독 내성"] = 90, ["고통내성"] = 60, ["체중"] = 50, ["식욕"] = 50 },
+		passive = { name = "맹독 피부", desc = "공격 시 20% 확률로 4초 중독", fx = { poisonOnHit = { chance = 0.2, ratio = 0.2, dur = 4 } } },
+		colors = { { name = "초록", color = C.green, active = "E_Popensis_1" }, { name = "노랑", color = Color3.fromRGB(240, 210, 90), active = "E_Popensis_2" } },
+	},
+	Hopfish = { -- 원작 몬스터(5등급 어류종), 정수는 설계
+		name = "홉피시", grade = 5, monster = "Hopfish",
+		stats = { ["폐활량"] = 50, ["민첩성"] = 40, ["도약력"] = 40, ["적응력"] = 40 },
+		passive = { name = "미끄러운 비늘", desc = "받는 투사체 피해 −8%", fx = { rangedTakenRed = 0.08 } },
+		colors = { { name = "청록", color = Color3.fromRGB(80, 210, 200), active = "E_Hopfish_1" }, { name = "파랑", color = C.blue, active = "E_Hopfish_2" } },
+	},
+	Nightmare = {
+		name = "나이트메어", grade = 4, monster = "Nightmare",
+		stats = { ["민첩성"] = 60, ["정신력"] = 50, ["어둠 내성"] = 60, ["도약력"] = 40, ["육감"] = 40 },
+		passive = { name = "악몽", desc = "공격 시 10% 확률로 1초 공포", fx = { fearOnHit = { chance = 0.1, dur = 1 } } },
+		colors = { { name = "검정", color = C.black, active = "E_Nightmare_1" }, { name = "보라", color = C.purple, active = "E_Nightmare_2" } },
+	},
+	ZombieLord = {
+		name = "좀비 로드", grade = 4, monster = "ZombieLord",
+		stats = { ["고통내성"] = 70, ["골강도"] = 60, ["지구력"] = 60, ["어둠 내성"] = 60 },
+		passive = { name = "썩지 않는 몸", desc = "자연 재생 +60%", fx = { regenMult = 0.6 } },
+		colors = { { name = "초록", color = C.green, active = "E_ZombieLord_1" }, { name = "갈색", color = C.brown, active = "E_ZombieLord_2" } },
 	},
 }
 

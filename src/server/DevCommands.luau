@@ -26,6 +26,7 @@
 --   /f5 [START|HELLFIRE|WRAITH|FROST|LAVA|ASH|IFRIT|SOUL|ROPE|MIRROR|MILA|QUAKE|REGEN]  5층 대마경으로(필드·보스·로프·불의 거울·밀라로든 소환·땅울림·새로 만들기)
 --   /f6 [RAIMIA|PARUNE|GATE|GRANDROCK|DEEP|ATLANTE|WAVE]  6층 대해 섬으로(DEEP: 붉은 바위섬 해금 건너뛰고 유적지로, ATLANTE: 아틀란테로)
 --   /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|ICE|CAVE|EYE|BOTTOM]  7층 암흑대륙·아이스록 필드로
+--   /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤 · /meteor  내 자리에 운석 · /altar n  태고의 제단 충전
 --   /f8  8층 여명의 땅 · /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD]  새 균열 열고 들어가기 · /riftboss  수호자 방 앞으로
 --   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
@@ -54,6 +55,7 @@ local Floor5Service = require(script.Parent.Floor5Service)
 local Floor6Service = require(script.Parent.Floor6Service)
 local Floor7Service = require(script.Parent.Floor7Service)
 local Floor8Service = require(script.Parent.Floor8Service)
+local Floor9Service = require(script.Parent.Floor9Service)
 local RiftService = require(script.Parent.RiftService)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
@@ -282,6 +284,24 @@ local function handle(player: Player, message: string)
 		Floor8Service.enter(player)
 		Floor8Service.openRift(key)
 		Floor8Service.enterRift(player)
+	elseif cmd == "f9" then -- /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤
+		if not Floor9Service.enter(player) then
+			say(player, "9층 없음", "warn")
+		elseif rest ~= "" then
+			local cf = Floor9Service.fieldSpot(string.upper(rest))
+			if cf then
+				Floor9Service.teleport(player, cf)
+			end
+		end
+	elseif cmd == "meteor" then -- 내 자리에 운석(9층 필드 효과 확인)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			Floor9Service.dropMeteor(root.Position)
+		end
+	elseif cmd == "f9boss" then -- /f9boss DRIZEN|BONE  죽은 특수 보스 바로 다시
+		say(player, if Floor9Service.respawnBoss(string.upper(rest)) then "다시 나타났다" else "살아 있거나 없음")
+	elseif cmd == "altar" then -- /altar 숫자  태고의 제단 충전(태고룡 확인)
+		Floor9Service.chargeAltar(tonumber(rest) or 3)
 	elseif cmd == "riftboss" then -- 지금 균열의 수호자 방 앞으로(앞 방은 연 셈)
 		if not RiftService.toBoss(player) then
 			say(player, "균열 안이 아님", "warn")

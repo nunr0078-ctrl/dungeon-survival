@@ -1324,6 +1324,102 @@ Monsters.list.FrostLord = { -- 원작 이름: 서리군주(8층 균열 서리군
 	exp = 28000,
 }
 
+---------------------------------------------------------------- 9층 별무덤 (3등급이 보통 몬스터, 2등급 기가제르오스는 운석에서, 1등급 특수 보스 — Config/Floor9.luau)
+Monsters.list.Bayon = { -- 원작: 3등급 바이욘(옛바위 초원). 3등급 중 유일한 소형, 인간형 불사종, 되살아난 고대 영웅 — 정수를 써서 싸운다 → 패턴 설계
+	name = "바이욘", kind = "werewolf", look = "skeleton", grade = 3, rank = "normal",
+	hp = 6800, atk = 215, def = 38, speed = 19, element = "dark",
+	scale = 1.25, radius = 1.6, color = Color3.fromRGB(190, 176, 140),
+	aggro = 46, leash = 150, attackRange = 8, windup = 0.45, cooldown = 1.4,
+	lungeRange = 22, lungeCd = 8, lungeSpeed = 64, lungeTime = 0.3,
+	pillars = { cd = 14, windup = 1.3, range = 40, extra = 1, radius = 6, mult = 1.0, color = Color3.fromRGB(150, 120, 220), element = "dark" }, -- 정수 이능(설계)
+	essenceDrop = 0.05,
+	exp = 2800,
+}
+Monsters.list.Popensis = { -- 원작 이름: 포펜시스(맹독 용암지, 평타로도 잡는 하위 잡몹, 3등급 미만) → 4등급·모습 설계
+	name = "포펜시스", kind = "melee", look = "frog", grade = 4, rank = "normal",
+	hp = 3400, atk = 108, def = 24, speed = 15, element = "poison",
+	scale = 1.3, radius = 1.8, color = Color3.fromRGB(150, 180, 60),
+	aggro = 36, leash = 120, attackRange = 7, windup = 0.45, cooldown = 1.5,
+	hitStatus = { poison = { dps = 18, dur = 4 } }, hitNote = "맹독",
+	essenceDrop = 0.06,
+	exp = 1200,
+}
+Monsters.list.Hopfish = { -- 원작: 5등급 홉피시(어류종, 망둥어처럼 생김, 6층 대해 혹은 9층 꿈결 폭포에만) → 패턴 설계
+	name = "홉피시", kind = "wolf", look = "frog", grade = 5, rank = "normal",
+	hp = 2700, atk = 74, def = 22, speed = 17, element = "water",
+	scale = 1.2, radius = 1.6, color = Color3.fromRGB(110, 140, 150),
+	aggro = 36, smell = 16, leash = 120, attackRange = 9, windup = 0.4, cooldown = 1.6,
+	lungeSpeed = 55, lungeTime = 0.25,
+	essenceDrop = 0.06,
+	exp = 700,
+}
+Monsters.list.Nightmare = { -- 원작 이름: 4등급 나이트메어 → 꿈결 폭포에(설계 배치), 악몽의 말(모습·패턴 설계)
+	name = "나이트메어", kind = "werewolf", look = "hound", grade = 4, rank = "normal",
+	hp = 4600, atk = 124, def = 28, speed = 21, element = "dark",
+	scale = 1.6, radius = 2.2, color = Color3.fromRGB(60, 40, 90),
+	aggro = 44, leash = 140, attackRange = 8, windup = 0.45, cooldown = 1.6,
+	lungeRange = 26, lungeCd = 8, lungeSpeed = 66, lungeTime = 0.3,
+	hitStatus = { slow = { mult = 0.6, dur = 2 } }, hitNote = "악몽",
+	essenceDrop = 0.06,
+	exp = 1400,
+}
+Monsters.list.ZombieLord = { -- 원작 이름: 좀비 로드(용골산, 고점은 낮으나 물량으로 미는 언데드 잡몹) → 4등급 설계
+	name = "좀비 로드", kind = "ghoul", look = "ghoul", grade = 4, rank = "normal",
+	hp = 4000, atk = 112, def = 26, speed = 13, element = "dark",
+	scale = 1.5, radius = 2.0, color = Color3.fromRGB(90, 104, 80),
+	aggro = 36, leash = 120, attackRange = 7, windup = 0.55, cooldown = 1.7,
+	hitStatus = { slow = { mult = 0.75, dur = 1.5 } }, hitNote = "썩은 손",
+	essenceDrop = 0.06,
+	exp = 1200,
+}
+Monsters.list.GigaZeros = { -- 원작: 2등급 기가제르오스(9층에서만, 운석 크레이터에 벼락이 내리꽂히며 생겨난다). 빛으로 된 거대한 인간형, 강력한 전기 이능, 엄청 민첩
+	name = "기가제르오스", kind = "werewolf", look = "thunder", grade = 2, rank = "normal", boss = true, raid = true,
+	hp = 32300, atk = 470, def = 45, speed = 22, knockImmune = true, element = "lightning",
+	scale = 2.8, radius = 3.2, color = Color3.fromRGB(150, 210, 255),
+	aggro = 70, leash = 220, attackRange = 11, windup = 0.4, cooldown = 1.3,
+	lungeRange = 40, lungeCd = 6, lungeSpeed = 90, lungeTime = 0.35,
+	pillars = { cd = 9, windup = 1.1, range = 60, extra = 4, radius = 7, mult = 1.2, color = Color3.fromRGB(170, 220, 255), element = "lightning" }, -- 벼락 줄기(설계)
+	essenceDrop = 0.05,
+	exp = 14000,
+}
+Monsters.list.Drizen = { -- 원작: 1등급 드라이즌(환상종, 꿈결 폭포 특수 보스, 거대한 뱀). 오오라형 [꿈꾸는 연못]: 범위 안에서 모든 피해·해로운 효과 무효
+	name = "드라이즌", kind = "melee", look = "imugi", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 44800, atk = 850, def = 54, speed = 16, knockImmune = true, element = "water",
+	scale = 3.0, radius = 4.6, color = Color3.fromRGB(120, 100, 180),
+	aggro = 70, leash = 160, homeLeash = true, attackRange = 15, windup = 0.7, cooldown = 1.9,
+	slam = { cd = 9, windup = 1.0, reach = 5, radius = 15, mult = 1.1, knock = 14, stagger = 0.6 }, -- 꼬리 휩쓸기(설계)
+	pillars = { cd = 12, windup = 1.4, range = 70, extra = 3, radius = 8, mult = 1.0, color = Color3.fromRGB(140, 180, 255), element = "water" }, -- 물기둥(설계)
+	essenceDrop = 0.2,
+	exp = 56000,
+}
+Monsters.list.BonePart = { -- 원작: 본 드래곤 부위 파괴 시 생명력 10% 감소 → 설계: 드러난 뼈 부위(따라다니는 표적)
+	name = "용골 부위", kind = "melee", look = "circle", grade = 9, rank = "device", static = true, noLoot = true,
+	hp = 7000, atk = 0, def = 54, speed = 0, knockImmune = true,
+	scale = 0.8, radius = 2.4, color = Color3.fromRGB(230, 220, 196),
+	aggro = 0, leash = 0, attackRange = 0, windup = 1, cooldown = 1,
+	exp = 0,
+}
+Monsters.list.BoneDragon = { -- 원작: 1등급 본 드래곤(용골산 특수 보스, 불사종 용족). [본 브레스], 3페이즈 전까지 마법 100% 면역, 부위 파괴 시 생명력 10% 감소
+	name = "본 드래곤", kind = "melee", look = "dragon", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 44800, atk = 850, def = 54, speed = 13, knockImmune = true, element = "dark", physRes = 0.2,
+	scale = 3.0, radius = 5.0, color = Color3.fromRGB(214, 206, 186),
+	aggro = 80, leash = 200, homeLeash = true, attackRange = 15, windup = 0.8, cooldown = 2.0,
+	slam = { cd = 9, windup = 1.1, reach = 4, radius = 15, mult = 1.1, knock = 16, stagger = 0.7 },
+	essenceDrop = 0.2,
+	exp = 56000,
+}
+Monsters.list.PrimordialDragon = { -- 원작: 태고룡(태고의 땅에서 특수 조건으로 부른다, 주인공이 수백 번 트라이 끝에 잡은 존재) → 등급(1)·패턴·조건 설계
+	name = "태고룡", kind = "melee", look = "dragon", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 67200, atk = 950, def = 60, speed = 15, knockImmune = true, element = "earth",
+	scale = 3.6, radius = 6.0, color = Color3.fromRGB(176, 140, 70),
+	aggro = 90, leash = 240, homeLeash = true, attackRange = 17, windup = 0.8, cooldown = 1.9,
+	slam = { cd = 8, windup = 1.1, reach = 5, radius = 17, mult = 1.2, knock = 18, stagger = 0.7 },
+	pillars = { cd = 11, windup = 1.3, range = 80, extra = 5, radius = 9, mult = 1.2, color = Color3.fromRGB(200, 160, 90), element = "earth" }, -- 대지 붕괴(설계)
+	stormEye = { cd = 22, radius = 28, dur = 4, pull = 5, mult = 0.25 }, -- 태고의 회오리(설계)
+	essenceDrop = 0.25,
+	exp = 90000,
+}
+
 -- 훈련장 허수아비(광장): 죽지 않고, 보상 없음. 치면 훈련 횟수가 쌓인다(TrainingService)
 Monsters.list.Dummy = {
 	name = "허수아비", kind = "dummy", grade = 9, rank = "dummy", dummy = true,

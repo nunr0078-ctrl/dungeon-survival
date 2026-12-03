@@ -37,6 +37,7 @@ local FLOOR_COLORS = {
 	["암흑대륙"] = { Color3.fromRGB(176, 168, 190), Color3.fromRGB(70, 60, 86) },
 	["아이스록"] = { Color3.fromRGB(200, 228, 246), Color3.fromRGB(90, 130, 170) },
 	["여명의 땅"] = { Color3.fromRGB(246, 214, 160), Color3.fromRGB(150, 110, 70) },
+	["별무덤"] = { Color3.fromRGB(196, 190, 255), Color3.fromRGB(90, 70, 150) },
 }
 
 local function clock(sec: number): string

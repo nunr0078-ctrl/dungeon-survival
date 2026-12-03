@@ -18,6 +18,7 @@ local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
 local Floor7 = require(ReplicatedStorage.Shared.Config.Floor7)
 local Floor8 = require(ReplicatedStorage.Shared.Config.Floor8)
 local Rifts = require(ReplicatedStorage.Shared.Config.Rifts)
+local Floor9 = require(ReplicatedStorage.Shared.Config.Floor9)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
@@ -68,6 +69,7 @@ local function enterDungeon(z: string)
 		elseif z == "F6" then Floor6.LIGHTING
 		elseif z == "F7" then Floor7.LIGHTING.DEFAULT
 		elseif z == "F8" then Floor8.LIGHTING
+		elseif z == "F9" then Floor9.LIGHTING[player:GetAttribute("Floor9Field") or "ANCIENT"] or Floor9.LIGHTING.ANCIENT
 		elseif z == "RIFT" then Rifts.LIGHTING[player:GetAttribute("RiftType") or "KALHEUM"] or Rifts.LIGHTING.KALHEUM
 		else Floor2.LIGHTING[string.sub(z, 3)] or DUNGEON_LIGHTING
 	for k, v in lighting do
@@ -212,6 +214,8 @@ function DungeonClient.start()
 					nowZone = "F8"
 				elseif Rifts.contains(root.Position) then
 					nowZone = "RIFT"
+				elseif Floor9.contains(root.Position) then
+					nowZone = "F9"
 				else
 					local r = Floor2.regionAt(root.Position)
 					nowZone = if r then "F2" .. r else nil
@@ -451,6 +455,26 @@ function DungeonClient.start()
 		end
 		if challengerAura then
 			challengerAura.Transparency = 1
+		end
+		if zone == "F9" then
+			-- 9층 별무덤: 필드마다 조명(맹독 용암지는 재, 꿈결 폭포는 몽환빛)
+			local f = player:GetAttribute("Floor9Field")
+			local L = Floor9.LIGHTING[f or "ANCIENT"] or Floor9.LIGHTING.ANCIENT
+			local k = math.min(1, dt * 1.2)
+			for _, key in LERP_KEYS do
+				(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
+			end
+			Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
+			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
+			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
+			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+			local kind = if f == "VENOM" then "ASH" else nil
+			towerParticles(kind)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and towerFx then
+				towerFx.CFrame = CFrame.new(root.Position + Vector3.new(0, 18, 0))
+			end
+			return
 		end
 		if zone == "RIFT" then
 			-- 균열: 종류마다 조명(적룡의 심처는 불티, 서리군주의 궁전은 눈)

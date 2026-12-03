@@ -1796,5 +1796,178 @@ return function(api)
 		burst(ctx.root.Position, 3.5, Color3.fromRGB(170, 230, 255), 0.6)
 	end
 
+	---------------------------------------------------------------- 9층 별무덤 (설계, [본 브레스]·[꿈꾸는 연못] 이름은 원작)
+	local function spotsAround(ctx, range: number, n: number, ring: number): { Vector3 }?
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * (range * 0.4), range)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return nil
+		end
+		local g = rec.root.Position
+		local spots = { g }
+		for k = 1, n - 1 do
+			local a = k / (n - 1) * math.pi * 2
+			table.insert(spots, g + Vector3.new(math.cos(a) * ring, 0, math.sin(a) * ring))
+		end
+		return spots
+	end
+	local function delayedSpots(ctx, spots: { Vector3 }, r: number, mult: number, color: Color3, delay: number, element: string?, onHit: ((any) -> ())?)
+		for _, sp in spots do
+			api.fx({ t = "zone", pos = sp - Vector3.new(0, 2.5, 0), r = r, color = color, hold = delay, dur = 0.2 })
+		end
+		task.delay(delay, function()
+			local hitSet = {}
+			for _, sp in spots do
+				burst(sp, r, color, 0.5)
+				for _, m in api.inRadius(sp, r) do
+					if not hitSet[m] then
+						hitSet[m] = true
+						api.hit(ctx, m, mult, { element = element })
+						if onHit and not m.dead then
+							onHit(m)
+						end
+					end
+				end
+			end
+		end)
+	end
+	S.E_Bayon_1 = function(ctx) -- 영웅의 일격: 앞쪽 6m 320%
+		cone(ctx, 6, 50, 3.2, Color3.fromRGB(190, 176, 140), nil)
+	end
+	S.E_Bayon_2 = function(ctx) -- 망령의 함성: 주변 12m 2초 공포
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 12, color = Color3.fromRGB(150, 120, 220), dur = 0.6 })
+		for _, rec in api.inRadius(pos, 12) do
+			api.applyFear(rec, 2, pos)
+		end
+	end
+	S.E_Bayon_3 = function(ctx) -- 정수 각성: 8초 공격 +20%, 이동 +15%
+		api.buffAtk(ctx.player, 0.2, 8)
+		api.speedBuff(ctx.player, 0.15, 8)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(230, 80, 70), 0.6)
+	end
+	S.E_GigaZeros_1 = function(ctx) -- 벼락 줄기: 네 곳 각 240% 번개
+		local spots = spotsAround(ctx, 26, 4, 6)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 4, 2.4, Color3.fromRGB(170, 220, 255), 1, "lightning")
+	end
+	S.E_GigaZeros_2 = function(ctx) -- 번개 돌진: 20m 300%
+		charge(ctx, 20, 0.3, 3.0, 8, Color3.fromRGB(170, 220, 255))
+	end
+	S.E_GigaZeros_3 = function(ctx) -- 방전: 주변 10m 260% 번개 + 1초 기절
+		local c = ctx.root.Position
+		burst(c - Vector3.new(0, 2, 0), 10, Color3.fromRGB(190, 230, 255), 0.5)
+		for _, rec in api.inRadius(c, 10) do
+			api.hit(ctx, rec, 2.6, { element = "lightning" })
+			if not rec.dead then
+				api.applyStun(rec, 1)
+			end
+		end
+	end
+	S.E_Drizen_1 = function(ctx) -- [꿈꾸는 연못]: 반경 8m 4초, 안에 있는 아군 모든 피해 무효
+		local pos = ctx.root.Position
+		api.fx({ t = "zone", pos = pos - Vector3.new(0, 2.5, 0), r = 8, color = Color3.fromRGB(150, 130, 230), hold = 4, dur = 0.2 })
+		task.spawn(function()
+			for _ = 1, 16 do
+				for _, p in api.playersNear(pos, 8) do
+					api.addDr(p, "DreamPond", 1.0, 0.35)
+				end
+				task.wait(0.25)
+			end
+		end)
+	end
+	S.E_Drizen_2 = function(ctx) -- 물기둥: 세 곳 각 300%
+		local spots = spotsAround(ctx, 26, 3, 6)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 5, 3.0, Color3.fromRGB(140, 180, 255), 1, "water")
+	end
+	S.E_Drizen_3 = function(ctx) -- 꼬리 휩쓸기: 주변 12m 260% + 넉백
+		local c = ctx.root.Position
+		circle(ctx, c, 12, 2.6, Color3.fromRGB(150, 130, 230), function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 10, 0.3)
+		end)
+	end
+	S.E_BoneDragon_1 = function(ctx) -- [본 브레스]: 앞쪽 14m 450% 어둠 + 3초 둔화
+		cone(ctx, 14, 50, 4.5, Color3.fromRGB(230, 220, 196), function(rec)
+			api.applySlow(rec, 0.6, 3)
+		end)
+	end
+	S.E_BoneDragon_2 = function(ctx) -- 뼈 폭풍: 주변 10m 260% + 넉백
+		local c = ctx.root.Position
+		circle(ctx, c, 10, 2.6, Color3.fromRGB(214, 206, 186), function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 10, 0.3)
+		end)
+	end
+	S.E_BoneDragon_3 = function(ctx) -- 죽은 자의 부름: 좀비 로드 둘(20초)
+		local side = Vector3.new(-ctx.aim.Z, 0, ctx.aim.X)
+		spawnGhoul(ctx, ctx.root.Position + side * 3, 20, Color3.fromRGB(90, 104, 80))
+		spawnGhoul(ctx, ctx.root.Position - side * 3, 20, Color3.fromRGB(90, 104, 80))
+	end
+	S.E_PrimordialDragon_1 = function(ctx) -- 태고의 숨결: 앞쪽 16m 520% 대지
+		cone(ctx, 16, 50, 5.2, Color3.fromRGB(230, 190, 110), nil)
+	end
+	S.E_PrimordialDragon_2 = function(ctx) -- 대지 붕괴: 다섯 곳 각 300%
+		local spots = spotsAround(ctx, 30, 5, 7)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 5, 3.0, Color3.fromRGB(200, 160, 90), 1, "earth")
+	end
+	S.E_PrimordialDragon_3 = function(ctx) -- 별 떨구기: 3초 뒤 운석, 반경 10m 600%
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 12, 36)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		delayedSpots(ctx, { rec.root.Position }, 10, 6.0, Color3.fromRGB(255, 90, 40), 3, "fire")
+	end
+	S.E_Popensis_1 = function(ctx) -- 맹독 뱉기: 240% + 5초 중독
+		shoot(ctx, 2.4, Color3.fromRGB(150, 220, 40), { element = "poison" }, function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.25, 5)
+		end)
+	end
+	S.E_Popensis_2 = function(ctx) -- 독 웅덩이: 주변 8m 140% + 5초 중독
+		circle(ctx, ctx.root.Position, 8, 1.4, Color3.fromRGB(150, 220, 40), function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.25, 5)
+		end)
+	end
+	S.E_Hopfish_1 = function(ctx) -- 뛰어오르기: 16m 220%
+		return leap(ctx, 16, 2.2, Color3.fromRGB(110, 140, 150))
+	end
+	S.E_Hopfish_2 = function(ctx) -- 물 뿜기: 200% + 2초 둔화
+		shoot(ctx, 2.0, Color3.fromRGB(140, 180, 255), { element = "water" }, function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	S.E_Nightmare_1 = function(ctx) -- 악몽 질주: 18m 260% + 1.5초 공포
+		local from = ctx.root.Position
+		charge(ctx, 18, 0.35, 2.6, 6, Color3.fromRGB(90, 60, 140))
+		task.delay(0.4, function()
+			local _, _, root = api.getChar(ctx.player)
+			if root then
+				for _, rec in api.inRadius(root.Position, 5) do
+					api.applyFear(rec, 1.5, from)
+				end
+			end
+		end)
+	end
+	S.E_Nightmare_2 = function(ctx) -- 잠의 안개: 주변 10m 140% + 1.5초 잠(기절)
+		circle(ctx, ctx.root.Position, 10, 1.4, Color3.fromRGB(150, 130, 230), function(rec)
+			api.applyStun(rec, 1.5)
+		end)
+	end
+	S.E_ZombieLord_1 = function(ctx) -- 썩은 손: 앞쪽 6m 280% + 2초 둔화
+		cone(ctx, 6, 50, 2.8, Color3.fromRGB(110, 130, 90), function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	S.E_ZombieLord_2 = function(ctx) -- 시체 부르기: 좀비(18초)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 18, Color3.fromRGB(90, 104, 80))
+	end
+
 	return S
 end

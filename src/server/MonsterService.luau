@@ -337,6 +337,22 @@ local function buildModel(def, cf: CFrame)
 		end
 		piece("Staff", Vector3.new(0.22, 6.2, 0.22), CFrame.new(1.6, 0.4, -0.6), ice, { Material = Enum.Material.Glass })
 		piece("Shard", Vector3.new(0.6, 1.4, 0.6), CFrame.new(1.6, 3.9, -0.6) * CFrame.Angles(0, math.pi / 4, 0), ice, { Material = Enum.Material.Neon })
+	elseif def.look == "thunder" then
+		-- 기가제르오스(원작: 온몸에 전기가 흐르는 것처럼 빛으로 이뤄진 거대한 인간형 — 천둥 거인). 형태만
+		local glowy = { Material = Enum.Material.Neon, Transparency = 0.15 }
+		local core = Color3.fromRGB(230, 245, 255)
+		piece("Body", Vector3.new(2.4, 2.8, 1.4), CFrame.new(0, 0.6, 0), c, glowy)
+		piece("Core", Vector3.new(1.0, 1.0, 0.4), CFrame.new(0, 1.0, -0.75), core, { Material = Enum.Material.Neon })
+		piece("Hip", Vector3.new(2.0, 1.0, 1.2), CFrame.new(0, -1.2, 0), c, glowy)
+		piece("Head", Vector3.new(1.2, 1.4, 1.2), CFrame.new(0, 2.7, 0), c, glowy)
+		piece("EyeL", Vector3.new(0.3, 0.12, 0.08), CFrame.new(-0.26, 2.8, -0.62), core, neonEye)
+		piece("EyeR", Vector3.new(0.3, 0.12, 0.08), CFrame.new(0.26, 2.8, -0.62), core, neonEye)
+		for _, side in { -1, 1 } do
+			piece("Arm", Vector3.new(0.7, 2.6, 0.7), CFrame.new(1.6 * side, 0.4, 0) * CFrame.Angles(0, 0, -0.15 * side), c, glowy)
+			piece("Fist", Vector3.new(0.9, 0.9, 0.9), CFrame.new(1.8 * side, -1.1, 0), core, { Material = Enum.Material.Neon })
+			piece("Leg", Vector3.new(0.8, 2.0, 0.8), CFrame.new(0.6 * side, -2.6, 0), c, glowy)
+			piece("Bolt", Vector3.new(0.12, 1.6, 0.12), CFrame.new(1.2 * side, 2.2, 0.3) * CFrame.Angles(0, 0, 0.6 * side), core, { Material = Enum.Material.Neon })
+		end
 	elseif def.look == "rat" then
 		-- 해골쥐: 뼈만 남은 쥐
 		piece("Body", Vector3.new(1.0, 0.8, 1.8), CFrame.new(0, -0.4, 0), c, ball)
@@ -1358,6 +1374,10 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	end
 	if def0.heroPath and rec.hp < def0.hp * 0.5 then -- 오크 히어로 「영웅의 길」(원작): 체력 50% 아래면 모든 저항·방어 상승
 		amount *= 1 - def0.heroPath
+	end
+	if rec.immune then -- 9층 드라이즌 [꿈꾸는 연못](원작): 범위 안에서 모든 피해 무효
+		Remotes.CombatEvent:FireAllClients({ t = "miss", pos = rec.root.Position + Vector3.new(0, 3 * def0.scale, 0) })
+		return nil
 	end
 	if rec.takenMult then -- 8층 균열: 천공 마법진(받는 피해 감소)·[빛의 가호] 등 수호자 패턴이 건다
 		amount *= rec.takenMult

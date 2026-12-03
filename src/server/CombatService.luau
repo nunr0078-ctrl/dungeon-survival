@@ -442,6 +442,10 @@ end
 
 local function hitMonster(player: Player, st, rec, mult: number, opts)
 	opts = opts or {}
+	if rec.magicImmune and (opts.magic or opts.element) then -- 9층 본 드래곤(원작): 3페이즈 전까지 마법 100% 면역
+		toAll({ t = "miss", pos = rec.root.Position + Vector3.new(0, 3 * rec.def.scale, 0) })
+		return
+	end
 	local stats = st.stats
 	local now = os.clock()
 	local jp = st.jobPassives
