@@ -58,7 +58,7 @@ local function torch(parent: Instance, cf: CFrame, range: number?)
 	l.Color = Color3.fromRGB(255, 170, 100)
 	l.Range = range or 26
 	l.Brightness = 1.4
-	l.Shadows = true
+	l.Shadows = false -- 그림자 지는 빛은 비싸다(라르카즈의 미로만 횃불 20개 넘음)
 	l.Parent = flame
 	return flame
 end
