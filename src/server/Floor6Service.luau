@@ -172,6 +172,9 @@ local function sail(player: Player, from: string, to: string, fast: boolean)
 			secs *= Floor6.CALM_SLOW
 		end
 	end
+	if (player:GetAttribute("Tailwind") or 0) > os.clock() then
+		secs /= 1.5 -- 벨라리오스 정수 [순풍](원작): 타고 있는 배의 이동 속도 +50%
+	end
 	sailing[player] = true
 	local a = land.docks[from].stand.Position
 	local b = land.docks[to].stand.Position

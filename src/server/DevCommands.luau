@@ -121,7 +121,9 @@ local function handle(player: Player, message: string)
 			say(player, "정수 id: Goblin Ghoul Gnome BladeWolf Tarunbas", "warn")
 		end
 	elseif cmd == "ecast" then -- 정수 액티브 바로 쓰기(비용·쿨 없음)
-		say(player, rest .. " → " .. CombatService.testEssence(player, rest))
+		local res = CombatService.testEssence(player, rest)
+		print("[ecast] " .. rest .. " → " .. res) -- 출력 창에서도 확인
+		say(player, rest .. " → " .. res)
 	elseif cmd == "droprate" then
 		Workspace:SetAttribute("EssenceDropMult", tonumber(rest) or 1)
 		say(player, "정수 드롭률 ×" .. (tonumber(rest) or 1))

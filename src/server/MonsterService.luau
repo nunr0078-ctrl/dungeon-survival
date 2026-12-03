@@ -1373,7 +1373,7 @@ local function canNotice(rec, root: BasePart): boolean
 	elseif kind == "worm" or kind == "deathworm" then -- 땅울림으로 안다(보지 않아도)
 		return d <= def.aggro
 	elseif kind == "wolf" then
-		return d <= def.smell or (d <= def.aggro and hasLOS(eye(rec), root.Position))
+		return d <= (def.smell or 0) or (d <= def.aggro and hasLOS(eye(rec), root.Position))
 	end
 	return d <= def.aggro and hasLOS(eye(rec), root.Position)
 end

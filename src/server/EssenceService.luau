@@ -2,6 +2,7 @@
 -- 기획서 「정수 목록」 탭 규칙. 정수는 드롭으로만 얻고 돈으로 팔지 않는다(흡수 전에는 거래 가능 — 7단계).
 -- 마석 드롭(정수 지우기·강화 재료)도 여기서 처리한다. 레벨업 로그(영혼력·정수 칸)도 여기서 띄운다.
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -291,7 +292,27 @@ local function onKill(rec, damagers, top: Player?)
 			notify(top, "마석 +" .. amount, "reward")
 		end
 	end
+	-- 벨라리오스 정수 패시브 [순환의 고리](원작): 주변에서 3등급 이상 마물이 쓰러지면 확률로 스탯이 영구히 쌓인다(한계 없음)
+	if (def.grade or 9) <= 3 then
+		local at = rec.root.Position
+		for _, p in Players:GetPlayers() do
+			local pd = PlayerData.get(p)
+			local ch = p.Character
+			local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local ring = pd and StatCalc.passives(pd).cycleRing
+			if ring and r and (r.Position - at).Magnitude <= ring.range and math.random() < ring.chance then
+				local sid = EssenceService.CYCLE_STATS[math.random(#EssenceService.CYCLE_STATS)]
+				PlayerData.update(p, function(data)
+					data.stats.growth = data.stats.growth or {}
+					data.stats.growth[sid] = (data.stats.growth[sid] or 0) + 1
+				end)
+				PlayerData.bumpStats(p)
+				notify(p, "[순환의 고리] " .. Stats.list[sid].name .. " 수치가 영구적으로 +1 상승", "reward")
+			end
+		end
+	end
 end
+EssenceService.CYCLE_STATS = { "str", "agi", "flex", "bone", "endurance", "vigor", "fight", "mental", "control", "sixth", "luck", "sight" } -- 순환의 고리가 올리는 스탯(설계)
 
 ---------------------------------------------------------------- 레벨업 로그
 local function onLevelUp(player: Player, before: number, after: number)

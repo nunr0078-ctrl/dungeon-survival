@@ -136,6 +136,7 @@ Stats.SOURCE_NAMES = {
 	ach = "업적",
 	train = "훈련",
 	raceEnh = "종족 강화",
+	growth = "순환의 고리",
 }
 
 return Stats

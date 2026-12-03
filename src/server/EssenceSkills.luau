@@ -1192,5 +1192,311 @@ return function(api)
 		end
 	end
 
+	---------------------------------------------------------------- 7층 암흑대륙·아이스록 (설계, 벨라리오스·바이테리온 이름은 원작)
+	local function shoot(ctx, mult: number, color: Color3, opts, onHit: ((any) -> ())?)
+		opts = opts or {}
+		api.launch(ctx.root.Position + Vector3.new(0, 1.3, 0), opts.dir or ctx.aim, {
+			speed = opts.speed or 85, range = opts.range or 36, radius = opts.radius or 1.4, pierce = opts.pierce,
+			size = Vector3.new(1.4, 1.4, 1.4) * (opts.scale or 1), color = color,
+			onHit = function(rec)
+				api.hit(ctx, rec, mult, { element = opts.element })
+				if onHit and not rec.dead then
+					onHit(rec)
+				end
+			end,
+		})
+	end
+
+	S.E_MalderElephant_1 = function(ctx) -- 코끼리 돌진: 16m 220% + 큰 넉백
+		charge(ctx, 16, 0.4, 2.2, 12, Color3.fromRGB(150, 146, 150))
+	end
+	S.E_MalderElephant_2 = function(ctx) -- 짓밟기: 주변 8m 200% + 1초 기절
+		circle(ctx, ctx.root.Position, 8, 2.0, Color3.fromRGB(170, 120, 70), function(rec)
+			api.applyStun(rec, 1)
+		end)
+	end
+	S.E_MermaidQueen_1 = function(ctx) -- 해골 부르기: 티쓰 스켈레톤(18초)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 18, Color3.fromRGB(214, 206, 190))
+	end
+	S.E_MermaidQueen_2 = function(ctx) -- 검은 물살: 꿰뚫는 230% 어둠
+		shoot(ctx, 2.3, Color3.fromRGB(40, 60, 70), { pierce = true, element = "dark", scale = 1.6, speed = 75 })
+	end
+	S.E_IronWing_1 = function(ctx) -- 연속 사격: 세 발 각 120%
+		for k = 0, 2 do
+			task.delay(k * 0.15, function()
+				local _, _, root = api.getChar(ctx.player)
+				if root then
+					api.launch(root.Position + Vector3.new(0, 1.3, 0), ctx.aim, {
+						speed = 110, range = 40, radius = 1, size = Vector3.new(0.4, 0.4, 1.6), shape = Enum.PartType.Block,
+						color = Color3.fromRGB(255, 170, 80),
+						onHit = function(rec)
+							api.hit(ctx, rec, 1.2)
+						end,
+					})
+				end
+			end)
+		end
+	end
+	S.E_IronWing_2 = function(ctx) -- 급강하: 18m 안 적에게 220%
+		return leap(ctx, 18, 2.2, Color3.fromRGB(160, 160, 170))
+	end
+	S.E_Doppelr_1 = function(ctx) -- 흉내: 6초 은신
+		api.stealth(ctx.player, 6, true)
+		burst(ctx.root.Position, 3, Color3.fromRGB(150, 160, 176), 0.5)
+	end
+	S.E_Doppelr_2 = function(ctx) -- 겹친 그림자: 나를 닮은 그림자(15초)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 15, Color3.fromRGB(150, 160, 176))
+	end
+	S.E_Mainum_1 = function(ctx) -- 내려찍기: 앞쪽 6m 지점 반경 6m 240% + 넉백
+		local c = ctx.root.Position + ctx.aim * 6
+		circle(ctx, c, 6, 2.4, Color3.fromRGB(120, 124, 128), function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 8, 0.25)
+		end)
+	end
+	S.E_Mainum_2 = function(ctx) -- 분노: 8초 공격력 +18%
+		api.buffAtk(ctx.player, 0.18, 8)
+		burst(ctx.root.Position, 3, Color3.fromRGB(230, 80, 70), 0.5)
+	end
+	S.E_Zambet_1 = function(ctx) -- 산성 침 뱉기: 200% + 5초 중독
+		shoot(ctx, 2.0, Color3.fromRGB(150, 220, 80), { element = "poison" }, function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.25, 5)
+		end)
+	end
+	S.E_Zambet_2 = function(ctx) -- 독안개: 주변 8m 120% + 5초 중독
+		circle(ctx, ctx.root.Position, 8, 1.2, Color3.fromRGB(120, 180, 60), function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.25, 5)
+		end)
+	end
+	S.E_FrostfireTurtle_1 = function(ctx) -- 등딱지 숨기: 5초 받는 피해 −50%, 이동 −70%
+		api.addDr(ctx.player, "TurtleShell", 0.5, 5)
+		api.speedBuff(ctx.player, -0.7, 5)
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(80, 110, 130), 0.6)
+	end
+	S.E_FrostfireTurtle_2 = function(ctx) -- 서리불꽃: 주변 7m 180% 냉기 + 3초 둔화 40%
+		local c = ctx.root.Position
+		burst(c - Vector3.new(0, 2, 0), 7, Color3.fromRGB(150, 210, 255), 0.5)
+		for _, rec in api.inRadius(c, 7) do
+			api.hit(ctx, rec, 1.8, { element = "frost" })
+			if not rec.dead then
+				api.applySlow(rec, 0.6, 3)
+			end
+		end
+	end
+	S.E_FrozenWebter_1 = function(ctx) -- 거미줄 쏘기: 150% + 3초 속박
+		shoot(ctx, 1.5, Color3.fromRGB(230, 240, 255), { element = "frost" }, function(rec)
+			api.applyRoot(rec, 3)
+		end)
+	end
+	S.E_FrozenWebter_2 = function(ctx) -- 얼음 그물: 앞쪽 10m 지점 반경 6m 100% + 4초 둔화 50%
+		local c = ctx.root.Position + ctx.aim * 10
+		burst(c - Vector3.new(0, 2, 0), 6, Color3.fromRGB(220, 236, 250), 0.5)
+		for _, rec in api.inRadius(c, 6) do
+			api.hit(ctx, rec, 1.0, { element = "frost" })
+			if not rec.dead then
+				api.applySlow(rec, 0.5, 4)
+			end
+		end
+	end
+	S.E_FrostfireGoblin_1 = function(ctx) -- 서리불꽃 던지기: 220% 냉기 + 2초 둔화
+		shoot(ctx, 2.2, Color3.fromRGB(110, 180, 255), { element = "frost" }, function(rec)
+			api.applySlow(rec, 0.6, 2)
+		end)
+	end
+	S.E_FrostfireGoblin_2 = function(ctx) -- 눈보라 걸음: 6초 이동 +25% + 구르기 쿨 초기화
+		api.speedBuff(ctx.player, 0.25, 6)
+		api.resetDodge(ctx.player)
+		burst(ctx.root.Position, 3, Color3.fromRGB(220, 236, 250), 0.5)
+	end
+	S.E_BlueFlameBird_1 = function(ctx) -- 청염 강하: 16m 안 적 240% 화염 + 4초 화상
+		return leap(ctx, 16, 2.4, Color3.fromRGB(90, 150, 255), function(rec)
+			api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.2, 4)
+		end)
+	end
+	S.E_BlueFlameBird_2 = function(ctx) -- 불꽃 날개: 8초 이동 +25%
+		api.speedBuff(ctx.player, 0.25, 8)
+		burst(ctx.root.Position, 3, Color3.fromRGB(90, 150, 255), 0.5)
+	end
+	S.E_ArcaneGolem_1 = function(ctx) -- 진압: 가까운 적 하나 3초 기절
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 6, 18)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		api.fx({ t = "beam", a = ctx.root.Position + Vector3.new(0, 1, 0), b = rec.root.Position, w = 0.4, h = 0.4, color = Color3.fromRGB(255, 160, 70), hold = 0.15, dur = 0.3 })
+		api.applyStun(rec, 3)
+	end
+	S.E_ArcaneGolem_2 = function(ctx) -- 마력 포격: 300%
+		shoot(ctx, 3.0, Color3.fromRGB(120, 220, 255), { scale = 1.4, speed = 90 })
+	end
+	S.E_ArcaneGolem_3 = function(ctx) -- 지면 강타: 주변 9m 220% + 큰 넉백
+		local c = ctx.root.Position
+		circle(ctx, c, 9, 2.2, Color3.fromRGB(170, 120, 70), function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 12, 0.3)
+		end)
+	end
+	S.E_BrassExecutioner_1 = function(ctx) -- 처형: 앞쪽 6m 300%, 체력 30% 이하 ×1.5
+		local dir = ctx.aim
+		api.fx({ t = "slash", pos = ctx.root.Position, dir = dir, big = true, color = Color3.fromRGB(240, 210, 90), range = 6 })
+		for _, rec in api.inCone(ctx.root.Position, dir, 6, 50) do
+			local low = rec.hp / rec.def.hp <= 0.3
+			api.hit(ctx, rec, if low then 4.5 else 3.0)
+		end
+	end
+	S.E_BrassExecutioner_2 = function(ctx) -- 잔상: 12m 이동 + 2초 받는 피해 −60%
+		api.addDr(ctx.player, "Afterimage", 0.6, 2)
+		api.dash(ctx, api.flat(ctx.root.CFrame.LookVector), 12, 0.25, nil)
+		burst(ctx.root.Position, 2.5, Color3.fromRGB(176, 140, 70), 0.4)
+	end
+	S.E_DarkCrystal_1 = function(ctx) -- 결정 파편: 부채꼴 다섯 조각 각 110%
+		for _, deg in { -24, -12, 0, 12, 24 } do
+			shoot(ctx, 1.1, Color3.fromRGB(170, 90, 255), { dir = (CFrame.Angles(0, math.rad(deg), 0) * ctx.aim).Unit, element = "dark", scale = 0.8, speed = 95, range = 32 })
+		end
+	end
+	S.E_DarkCrystal_2 = function(ctx) -- 암흑 결정: 앞쪽 12m 지점 반경 6m 260% + 1초 기절
+		local c = ctx.root.Position + ctx.aim * 12
+		burst(c - Vector3.new(0, 2, 0), 6, Color3.fromRGB(70, 40, 110), 0.5)
+		for _, rec in api.inRadius(c, 6) do
+			api.hit(ctx, rec, 2.6, { element = "dark" })
+			if not rec.dead then
+				api.applyStun(rec, 1)
+			end
+		end
+	end
+	S.E_Karpa_1 = function(ctx) -- 덮치기: 20m 안 적 260% + 5초 출혈
+		return leap(ctx, 20, 2.6, Color3.fromRGB(110, 220, 90), function(rec)
+			api.applyBleed(rec, ctx.player, ctx.stats.atk * 0.25, 5)
+		end)
+	end
+	S.E_Karpa_2 = function(ctx) -- 광포: 10초 공격 +20%, 이동 +15%
+		api.buffAtk(ctx.player, 0.2, 10)
+		api.speedBuff(ctx.player, 0.15, 10)
+		burst(ctx.root.Position, 3, Color3.fromRGB(230, 80, 70), 0.5)
+	end
+	S.E_TaintedSnowSpirit_1 = function(ctx) -- 눈보라: 주변 10m 200% 냉기 + 3초 둔화 50%
+		local c = ctx.root.Position
+		burst(c - Vector3.new(0, 2, 0), 10, Color3.fromRGB(220, 230, 250), 0.6)
+		for _, rec in api.inRadius(c, 10) do
+			api.hit(ctx, rec, 2.0, { element = "frost" })
+			if not rec.dead then
+				api.applySlow(rec, 0.5, 3)
+			end
+		end
+	end
+	S.E_TaintedSnowSpirit_2 = function(ctx) -- 오염: 260% + 5초 중독
+		shoot(ctx, 2.6, Color3.fromRGB(190, 170, 210), { element = "frost" }, function(rec)
+			api.applyPoison(rec, ctx.player, ctx.stats.atk * 0.25, 5)
+		end)
+	end
+	S.E_Lich_1 = function(ctx) -- 망령 부르기: 얼어붙은 영혼 둘(20초)
+		local side = Vector3.new(-ctx.aim.Z, 0, ctx.aim.X)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 2 + side * 3, 20, Color3.fromRGB(170, 210, 240))
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 2 - side * 3, 20, Color3.fromRGB(170, 210, 240))
+	end
+	S.E_Lich_2 = function(ctx) -- 서리 화살: 280% 냉기 + 1초 빙결
+		shoot(ctx, 2.8, Color3.fromRGB(140, 220, 255), { element = "frost", speed = 100 }, function(rec)
+			api.applyFreeze(rec, 1)
+		end)
+	end
+	S.E_UnmeltingCocoon_1 = function(ctx) -- 고치 감싸기: 4초 받는 피해 −70%, 움직이지 못함 + 최대 체력 15% 회복
+		api.addDr(ctx.player, "Cocoon", 0.7, 4)
+		api.speedBuff(ctx.player, -0.95, 4)
+		local _, hum = api.getChar(ctx.player)
+		if hum then
+			api.heal(ctx.player, hum.MaxHealth * 0.15)
+		end
+		burst(ctx.root.Position, 3.5, Color3.fromRGB(220, 236, 246), 0.8)
+	end
+	S.E_UnmeltingCocoon_2 = function(ctx) -- 부화: 프로즌 웹터(18초)
+		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 18, Color3.fromRGB(200, 226, 240))
+	end
+	-- 벨라리오스(원작 정수 액티브)
+	S.E_Belarios_1 = function(ctx) -- 용맥: 대상 아래 표식 → 1.2초 뒤 공기 기둥 300% → 그 자리 4초 소용돌이(초당 40%, 둔화)
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 8, 26)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		local g = rec.root.Position
+		api.fx({ t = "zone", pos = g - Vector3.new(0, 2.5, 0), r = 6, color = Color3.fromRGB(200, 40, 30), hold = 1.2, dur = 0.2 })
+		task.delay(1.2, function()
+			burst(g, 6, Color3.fromRGB(220, 230, 240), 0.6)
+			for _, m in api.inRadius(g, 6) do
+				api.hit(ctx, m, 3.0, { element = "wind" })
+			end
+			api.fx({ t = "zone", pos = g - Vector3.new(0, 2.5, 0), r = 6, color = Color3.fromRGB(170, 230, 240), hold = 4, dur = 0.2 })
+			for _ = 1, 4 do
+				task.wait(1)
+				for _, m in api.inRadius(g, 6) do
+					api.hit(ctx, m, 0.4, { element = "wind" })
+					if not m.dead then
+						api.applySlow(m, 0.5, 1.2)
+					end
+				end
+			end
+		end)
+	end
+	S.E_Belarios_2 = function(ctx) -- 용의 보주: 6초 주변 10m 다른 사람 소모 12배, 내 소모는 영혼력으로 돌려받음(= 비용 0)
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 10, color = Color3.fromRGB(90, 150, 255), dur = 0.8 })
+		for _, p in api.playersNear(pos, 10) do
+			if p ~= ctx.player then
+				api.costCurse(p, 12, 6)
+				api.notify(p, "용의 보주")
+			end
+		end
+		api.freeCast(ctx.player, 6)
+	end
+	S.E_Belarios_3 = function(ctx) -- 파쇄: 앞쪽 7m 부채꼴 300% + 6초 받는 피해 +15%(표식)
+		cone(ctx, 7, 55, 3.0, Color3.fromRGB(190, 180, 170), function(rec)
+			rec.status.mark = { untilT = os.clock() + 6, owner = ctx.player }
+		end)
+	end
+	S.E_Belarios_4 = function(ctx) -- 가뭄: 주변 12m 적 상태 이상 50% 연장 + 8초 받는 피해 +15%
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 12, color = Color3.fromRGB(170, 120, 70), dur = 0.8 })
+		local now = os.clock()
+		for _, rec in api.inRadius(pos, 12) do
+			for _, st in rec.status do
+				if type(st) == "table" and st.untilT and st.untilT > now then
+					st.untilT = now + (st.untilT - now) * 1.5
+				end
+			end
+			rec.status.mark = { untilT = now + 8, owner = ctx.player }
+		end
+	end
+	S.E_Belarios_5 = function(ctx) -- 순풍: 30초 항해 50% 빠르게(배 위) + 주변 15m 아군 영혼력 10초 동안 초당 3%
+		ctx.player:SetAttribute("Tailwind", os.clock() + 30)
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 15, color = Color3.fromRGB(240, 210, 90), dur = 0.8 })
+		local targets = api.playersNear(pos, 15)
+		task.spawn(function()
+			for _ = 1, 10 do
+				for _, p in targets do
+					local st = api.state(p)
+					if st and st.stats then
+						st.soul = math.min(st.stats.soulMax, st.soul + st.stats.soulMax * 0.03)
+					end
+				end
+				task.wait(1)
+			end
+		end)
+	end
+	-- 바이테리온([물어뜯기] 원작)
+	S.E_Byterion_1 = function(ctx) -- 물어뜯기: 앞쪽 6m 320% + 6초 출혈
+		cone(ctx, 6, 45, 3.2, Color3.fromRGB(190, 180, 170), function(rec)
+			api.applyBleed(rec, ctx.player, ctx.stats.atk * 0.3, 6)
+		end)
+	end
+	S.E_Byterion_2 = function(ctx) -- 야수의 포효: 주변 12m 2.5초 공포
+		local pos = ctx.root.Position
+		api.fx({ t = "disc", pos = pos, r = 12, color = Color3.fromRGB(230, 80, 70), dur = 0.6 })
+		for _, rec in api.inRadius(pos, 12) do
+			api.applyFear(rec, 2.5, pos)
+		end
+	end
+	S.E_Byterion_3 = function(ctx) -- 들이받기: 16m 260% + 넉백
+		charge(ctx, 16, 0.4, 2.6, 10, Color3.fromRGB(170, 120, 70))
+	end
+
 	return S
 end

@@ -109,6 +109,11 @@ local function syncResources(player: Player, st)
 	player:SetAttribute("Stamina", math.floor(st.stamina))
 end
 
+-- 벨라리오스 [용의 보주](원작): 반경 안 다른 사람의 자원 소모량 배수
+local function curseOf(st, now: number): number
+	return if st.costCurseUntil and now < st.costCurseUntil then st.costCurse or 1 else 1
+end
+
 local function refreshStats(player: Player, fillUp: boolean?)
 	local d = PlayerData.get(player)
 	if not d or d.job == "" or d.race == "" then
@@ -1123,6 +1128,21 @@ function api.addDr(player: Player, key: string, amount: number, duration: number
 	end
 end
 
+-- 자원 소모량 배수(벨라리오스 [용의 보주]) · 비용 0 시간
+function api.costCurse(player: Player, mult: number, duration: number)
+	local st = states[player]
+	if st then
+		st.costCurse = mult
+		st.costCurseUntil = os.clock() + duration
+	end
+end
+function api.freeCast(player: Player, duration: number)
+	local st = states[player]
+	if st then
+		st.freeUntil = math.max(st.freeUntil or 0, os.clock() + duration)
+	end
+end
+
 -- 잠깐 넉백 면역(균형추·거대화)
 function api.knockImmune(player: Player, duration: number)
 	local st = states[player]
@@ -1204,7 +1224,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	end
 	local mode = modeCfg()
 	if mode.basicStamina > 0 then
-		local use = mode.basicStamina * (st.stats and st.stats.costMult or 1)
+		local use = mode.basicStamina * (st.stats and st.stats.costMult or 1) * curseOf(st, now)
 		if st.stamina < use or now < st.exhaustedUntil then
 			return
 		end
@@ -1272,7 +1292,7 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	end
 	local mode = modeCfg()
 	if mode.dodgeStamina > 0 then
-		local use = mode.dodgeStamina * (st.stats and st.stats.costMult or 1)
+		local use = mode.dodgeStamina * (st.stats and st.stats.costMult or 1) * curseOf(st, now)
 		if st.stamina < use or now < st.exhaustedUntil then
 			return
 		end
@@ -1340,7 +1360,7 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 	elseif (st.cds[id] or 0) > now then
 		return
 	end
-	local cost = math.ceil(skill.cost * (st.stats.costMult or 1)) -- 「잿불낙인」: 모든 소모 값 1.5배(원작)
+	local cost = math.ceil(skill.cost * (st.stats.costMult or 1) * curseOf(st, now)) -- 「잿불낙인」: 모든 소모 값 1.5배(원작) / 「용의 보주」: 12배
 	if st.freeCast or now < st.freeUntil then -- 마력 과부하·영혼 순환 각성: 비용 0
 		cost = 0
 	end
