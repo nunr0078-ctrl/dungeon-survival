@@ -135,7 +135,12 @@ local function handle(player: Player, message: string)
 		end
 	elseif cmd == "setess" then -- 테스트: 흡수한 정수를 바로 바꿔 끼움(칸 제한 없음, 예: /setess Yeti,Bertas:2) — 비우면 지금 목록만 보여 줌
 		local Essences = require(ReplicatedStorage.Shared.Config.Essences)
-		if rest ~= "" then
+		if rest == "none" then -- 모두 빼기
+			PlayerData.update(player, function(d)
+				d.essences = {}
+			end)
+			PlayerData.bumpStats(player)
+		elseif rest ~= "" then
 			local list = {}
 			for tok in string.gmatch(rest, "[^,%s]+") do
 				local eid, col = tok:match("^(%w+):?(%d*)$")
@@ -159,6 +164,26 @@ local function handle(player: Player, message: string)
 			.. " | 냉기 감응도 " .. tostring(tot.sense_frost or 0) .. " · 골밀도 " .. tostring(tot.boneDensity or 0)
 		print("[setess] " .. line)
 		say(player, line)
+	elseif cmd == "essadd" or cmd == "essdel" then -- 개발자 칸: 흡수한 정수 하나 끼우기(/essadd id[:색], 칸 제한 없음) · 빼기(/essdel 번호)
+		local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+		if cmd == "essadd" then
+			local eid, col = rest:match("^(%w+):?(%d*)$")
+			if not eid or not Essences.list[eid] then
+				return say(player, "없는 정수: " .. rest, "warn")
+			end
+			PlayerData.update(player, function(d)
+				table.insert(d.essences, { id = eid, color = tonumber(col) or 1, at = os.time() })
+			end)
+			say(player, "정수 끼움 · " .. Essences.list[eid].name)
+		else
+			local n = tonumber(rest)
+			PlayerData.update(player, function(d)
+				if n and d.essences[n] then
+					table.remove(d.essences, n)
+				end
+			end)
+		end
+		PlayerData.bumpStats(player)
 	elseif cmd == "ecast" then -- 정수 액티브 바로 쓰기(비용·쿨 없음)
 		local res = CombatService.testEssence(player, rest)
 		print("[ecast] " .. rest .. " → " .. res) -- 출력 창에서도 확인
@@ -587,6 +612,15 @@ function DevCommands.start()
 	bindable.Name = "DevCommand"
 	bindable.Event:Connect(handle)
 	bindable.Parent = game:GetService("ServerStorage")
+	-- 개발자 칸(클라이언트 DevPanel)에서 오는 명령 — 스튜디오에서만 만들어진다
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "DevRemote"
+	remote.OnServerEvent:Connect(function(player, msg)
+		if type(msg) == "string" and #msg < 200 then
+			handle(player, msg)
+		end
+	end)
+	remote.Parent = ReplicatedStorage
 end
 
 return DevCommands
