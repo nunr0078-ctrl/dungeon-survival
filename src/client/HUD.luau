@@ -15,6 +15,8 @@ local Guide = require(script.Parent.Guide)
 local StatWindow = require(script.Parent.StatWindow)
 local EssenceWindow = require(script.Parent.EssenceWindow)
 local SkillWindow = require(script.Parent.SkillWindow)
+local BagWindow = require(script.Parent.BagWindow)
+local EquipWindow = require(script.Parent.EquipWindow)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 
 local player = Players.LocalPlayer
@@ -550,8 +552,8 @@ function HUD.start(camera)
 		end
 	end
 	local menuItems = {
-		{ name = "가방", icon = "bag" },
-		{ name = "장비", icon = "equip" },
+		{ name = "가방", icon = "bag", open = menuWindow(BagWindow) }, -- 12-04 컨펌 시안 A-1
+		{ name = "장비", icon = "equip", open = menuWindow(EquipWindow) }, -- 12-04 컨펌 시안 A-1
 		{ name = "스탯", icon = "stats", open = menuWindow(StatWindow) },
 		{ name = "스킬", icon = "skill", open = menuWindow(SkillWindow) },
 		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow) },

@@ -32,14 +32,16 @@ function EquipmentService.push(player: Player)
 	if not d then
 		return
 	end
-	local mats = {}
+	local mats, items = {}, {}
 	for itemId, c in d.items or {} do
 		local id = Materials.fromItemId(itemId)
 		if id and c > 0 then
 			mats[id] = c
+		elseif c > 0 then
+			items[itemId] = c -- 희귀 보물·물약·초기화권 등(가방 「보물」·「소모품」 탭)
 		end
 	end
-	Remotes.EquipSync:FireClient(player, { equipment = d.equipment or {}, equipped = d.equipped or {}, mats = mats })
+	Remotes.EquipSync:FireClient(player, { equipment = d.equipment or {}, equipped = d.equipped or {}, mats = mats, items = items })
 end
 
 local function statsChanged(player: Player)

@@ -19,7 +19,7 @@ local L, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local player = Players.LocalPlayer
 
 local SmithClient = {}
-SmithClient.data = { equipment = {}, equipped = {}, mats = {} }
+SmithClient.data = { equipment = {}, equipped = {}, mats = {}, items = {} }
 local changed = Instance.new("BindableEvent")
 SmithClient.changed = changed.Event
 
@@ -383,7 +383,7 @@ function SmithClient.start()
 			return
 		end
 		if e.equipment then
-			SmithClient.data = { equipment = e.equipment, equipped = e.equipped or {}, mats = e.mats or {} }
+			SmithClient.data = { equipment = e.equipment, equipped = e.equipped or {}, mats = e.mats or {}, items = e.items or {} }
 			changed:Fire()
 			render()
 		end
