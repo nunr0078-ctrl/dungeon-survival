@@ -45,7 +45,8 @@ local function offer(item)
 	local c = e.colors[item.color] or e.colors[1]
 	local slots = player:GetAttribute("EssenceSlots") or 1
 	local count = player:GetAttribute("EssenceCount") or 0
-	local text = statText(e) .. "\n패시브 「" .. e.passive.name .. "」 " .. e.passive.desc .. "\n액티브 " .. activesText(item.id, item.color)
+	local passiveText = if e.passive then "패시브 「" .. e.passive.name .. "」 " .. e.passive.desc else "패시브 없음"
+	local text = statText(e) .. "\n" .. passiveText .. "\n액티브 " .. activesText(item.id, item.color)
 	local pick = Dialogue.ask({
 		name = e.name .. "의 정수", title = e.grade .. "등급 · " .. c.name, color = c.color, text = text,
 		choices = {

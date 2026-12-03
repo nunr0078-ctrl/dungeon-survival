@@ -1969,5 +1969,113 @@ return function(api)
 		spawnGhoul(ctx, ctx.root.Position + ctx.aim * 3, 18, Color3.fromRGB(90, 104, 80))
 	end
 
+	---------------------------------------------------------------- 9층 균열 지옥성 (설계)
+	local HELLFIRE = Color3.fromRGB(255, 80, 40)
+	S.E_Taurburd_1 = function(ctx) -- 지옥불 내려찍기: 주변 10m 380% 화염 + 넉백
+		local c = ctx.root.Position
+		circle(ctx, c, 10, 3.8, HELLFIRE, function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 10, 0.3)
+		end)
+	end
+	S.E_Taurburd_2 = function(ctx) -- 화염 기둥: 다섯 곳 각 280% 화염
+		local spots = spotsAround(ctx, 28, 5, 7)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 5, 2.8, HELLFIRE, 1, "fire")
+	end
+	S.E_Taurburd_3 = function(ctx) -- 사슬 포박: 24m 안 가장 먼 적을 끌어와 200% + 2초 기절
+		local far, fd = nil, 0
+		for _, rec in api.inRadius(ctx.root.Position, 24) do
+			local d = (rec.root.Position - ctx.root.Position).Magnitude
+			if d > fd then
+				far, fd = rec, d
+			end
+		end
+		if not far then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		api.fx({ t = "beam", a = ctx.root.Position, b = far.root.Position, w = 0.6, h = 0.6, color = Color3.fromRGB(110, 100, 100), hold = 0.4, dur = 0.3 })
+		api.knockback(far, api.flat(ctx.root.Position - far.root.Position), math.max(0, fd - 4), 0.3)
+		task.delay(0.3, function()
+			if not far.dead then
+				api.hit(ctx, far, 2.0)
+				if not far.dead then
+					api.applyStun(far, 2)
+				end
+			end
+		end)
+	end
+	S.E_Taurburd_4 = function(ctx) -- 검은 불꽃: 앞쪽 14m 480% 화염
+		cone(ctx, 14, 50, 4.8, Color3.fromRGB(60, 20, 30), nil)
+	end
+	S.E_Taurburd_5 = function(ctx) -- 지옥견 부르기: 둘(25초)
+		local side = Vector3.new(-ctx.aim.Z, 0, ctx.aim.X)
+		spawnGhoul(ctx, ctx.root.Position + side * 3, 25, Color3.fromRGB(30, 22, 22))
+		spawnGhoul(ctx, ctx.root.Position - side * 3, 25, Color3.fromRGB(30, 22, 22))
+	end
+	S.E_Taurburd_6 = function(ctx) -- 지옥문: 발밑 반경 12m, 6초 동안 1초마다 90% 화염
+		local pos = ctx.root.Position
+		api.fx({ t = "zone", pos = pos - Vector3.new(0, 2.5, 0), r = 12, color = HELLFIRE, hold = 6, dur = 0.2 })
+		task.spawn(function()
+			for _ = 1, 6 do
+				task.wait(1)
+				burst(pos - Vector3.new(0, 2, 0), 12, HELLFIRE, 0.3)
+				for _, rec in api.inRadius(pos, 12) do
+					api.hit(ctx, rec, 0.9, { element = "fire" })
+				end
+			end
+		end)
+	end
+	S.E_Taurburd_7 = function(ctx) -- 광폭: 10초 공격 +30%, 이동 +20%
+		api.buffAtk(ctx.player, 0.3, 10)
+		api.speedBuff(ctx.player, 0.2, 10)
+		burst(ctx.root.Position, 4, HELLFIRE, 0.6)
+	end
+	S.E_HellHound_1 = function(ctx) -- 검은 불꽃 물기: 앞쪽 4m 180% 화염
+		cone(ctx, 4, 50, 1.8, Color3.fromRGB(60, 20, 30), nil)
+	end
+	S.E_HellHound_2 = function(ctx) -- 사냥개 돌진: 14m 160%
+		charge(ctx, 14, 0.3, 1.6, 5, Color3.fromRGB(60, 20, 30))
+	end
+	S.E_HellGuard_1 = function(ctx) -- 창 찌르기: 앞쪽 7m 좁은 부채꼴 200%
+		cone(ctx, 7, 20, 2.0, Color3.fromRGB(150, 70, 60), nil)
+	end
+	S.E_HellGuard_2 = function(ctx) -- 수호 자세: 4초 받는 피해 −30%
+		api.addDr(ctx.player, "HellGuard", 0.3, 4)
+		burst(ctx.root.Position, 3, Color3.fromRGB(150, 70, 60), 0.5)
+	end
+	S.E_HellKnight_1 = function(ctx) -- 지옥검 내려찍기: 주변 9m 340% 화염 + 넉백
+		local c = ctx.root.Position
+		circle(ctx, c, 9, 3.4, HELLFIRE, function(rec)
+			api.knockback(rec, api.flat(rec.root.Position - c), 8, 0.3)
+		end)
+	end
+	S.E_HellKnight_2 = function(ctx) -- 불꽃 베기: 앞쪽 8m 300% 화염
+		cone(ctx, 8, 60, 3.0, HELLFIRE, nil)
+	end
+	S.E_HellKnight_3 = function(ctx) -- 기사의 맹세: 6초 받는 피해 −35%
+		api.addDr(ctx.player, "HellKnight", 0.35, 6)
+		burst(ctx.root.Position, 3.5, HELLFIRE, 0.6)
+	end
+	S.E_Ramansis_1 = function(ctx) -- 그림자 덮치기: 20m 340%
+		return leap(ctx, 20, 3.4, Color3.fromRGB(110, 60, 140))
+	end
+	S.E_Ramansis_2 = function(ctx) -- 어둠 기둥: 네 곳 각 260%
+		local spots = spotsAround(ctx, 26, 4, 6)
+		if not spots then
+			return false
+		end
+		delayedSpots(ctx, spots, 5, 2.6, Color3.fromRGB(170, 90, 230), 1, "dark")
+	end
+	S.E_Ramansis_3 = function(ctx) -- 숨은 자의 눈: 8초 공격 +25%
+		api.buffAtk(ctx.player, 0.25, 8)
+		burst(ctx.root.Position, 3, Color3.fromRGB(170, 90, 230), 0.5)
+	end
+	S.E_Abyssfish_1 = function(ctx) -- 심연 물기: 앞쪽 3m 150%
+		cone(ctx, 3, 50, 1.5, Color3.fromRGB(40, 50, 90), nil)
+	end
+
 	return S
 end

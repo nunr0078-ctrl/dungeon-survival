@@ -248,6 +248,25 @@ Essences.actives = {
 	E_Nightmare_2 = { name = "잠의 안개", desc = "주변 10m 140% + 1.5초 잠(기절)", cd = 18, cost = 22 },
 	E_ZombieLord_1 = { name = "썩은 손", desc = "앞쪽 6m 280% + 2초 둔화", cd = 10, cost = 18 },
 	E_ZombieLord_2 = { name = "시체 부르기", desc = "좀비 하나를 불러낸다(18초)", cd = 28, cost = 22 },
+	-- 9층 균열 지옥성 (타우르부르드 「액티브 일곱·패시브 없음」은 원작, 이름·효과는 설계)
+	E_Taurburd_1 = { name = "지옥불 내려찍기", desc = "주변 10m 380% 화염 + 넉백", cd = 10, cost = 30, element = "fire" },
+	E_Taurburd_2 = { name = "화염 기둥", desc = "가까운 적 둘레 다섯 곳에 1초 뒤 불기둥, 각 280% 화염", cd = 13, cost = 30, element = "fire" },
+	E_Taurburd_3 = { name = "사슬 포박", desc = "24m 안 가장 먼 적을 끌어와 200% + 2초 기절", cd = 16, cost = 26 },
+	E_Taurburd_4 = { name = "검은 불꽃", desc = "앞쪽 14m 부채꼴 480% 화염", cd = 15, cost = 34, element = "fire" },
+	E_Taurburd_5 = { name = "지옥견 부르기", desc = "헬 하운드 둘을 불러낸다(25초)", cd = 40, cost = 32 },
+	E_Taurburd_6 = { name = "지옥문", desc = "발밑 반경 12m, 6초 동안 1초마다 90% 화염", cd = 30, cost = 36, element = "fire" },
+	E_Taurburd_7 = { name = "광폭", desc = "10초 동안 공격력 +30%, 이동 속도 +20%", cd = 45, cost = 30 },
+	E_HellHound_1 = { name = "검은 불꽃 물기", desc = "앞쪽 4m 180% 화염", cd = 6, cost = 10, element = "fire" },
+	E_HellHound_2 = { name = "사냥개 돌진", desc = "앞으로 14m 돌진 160%", cd = 10, cost = 12 },
+	E_HellGuard_1 = { name = "창 찌르기", desc = "앞쪽 7m 좁은 부채꼴 200%", cd = 7, cost = 10 },
+	E_HellGuard_2 = { name = "수호 자세", desc = "4초 동안 받는 피해 −30%", cd = 20, cost = 12 },
+	E_HellKnight_1 = { name = "지옥검 내려찍기", desc = "주변 9m 340% 화염 + 넉백", cd = 10, cost = 26, element = "fire" },
+	E_HellKnight_2 = { name = "불꽃 베기", desc = "앞쪽 8m 부채꼴 300% 화염", cd = 8, cost = 22, element = "fire" },
+	E_HellKnight_3 = { name = "기사의 맹세", desc = "6초 동안 받는 피해 −35%", cd = 26, cost = 22 },
+	E_Ramansis_1 = { name = "그림자 덮치기", desc = "20m 안 적에게 뛰어들어 340%", cd = 12, cost = 26 },
+	E_Ramansis_2 = { name = "어둠 기둥", desc = "가까운 적 둘레 네 곳에 1초 뒤 어둠 기둥, 각 260%", cd = 13, cost = 28, element = "dark" },
+	E_Ramansis_3 = { name = "숨은 자의 눈", desc = "8초 동안 공격력 +25%", cd = 30, cost = 24 },
+	E_Abyssfish_1 = { name = "심연 물기", desc = "앞쪽 3m 150%", cd = 6, cost = 6 },
 }
 for id, a in Essences.actives do
 	a.id = id
@@ -1017,6 +1036,51 @@ Essences.list = {
 		stats = { ["고통내성"] = 70, ["골강도"] = 60, ["지구력"] = 60, ["어둠 내성"] = 60 },
 		passive = { name = "썩지 않는 몸", desc = "자연 재생 +60%", fx = { regenMult = 0.6 } },
 		colors = { { name = "초록", color = C.green, active = "E_ZombieLord_1" }, { name = "갈색", color = C.brown, active = "E_ZombieLord_2" } },
+	},
+	---------------------------------------------------------------- 9층 균열 지옥성 (수호자 975 · 2등급 480 · 6등급 100 · 9등급 20, 설계)
+	Taurburd = { -- 원작: 지옥성 수호자 정수 — 패시브가 없는 대신 액티브가 일곱 개(사기적). 스탯·액티브 이름은 설계
+		name = "타우르부르드", grade = 1, guardian = true, rainbow = true, monster = "Taurburd",
+		stats = { ["근력"] = 180, ["골강도"] = 150, ["화염 내성"] = 160, ["투쟁심"] = 100, ["지구력"] = 120, ["체중"] = 100, ["화염 감응도"] = 60, ["물리 내성"] = 20 },
+		colors = { { name = "무지개", color = C.red, active = "E_Taurburd_1" } },
+		actives = { "E_Taurburd_1", "E_Taurburd_2", "E_Taurburd_3", "E_Taurburd_4", "E_Taurburd_5", "E_Taurburd_6", "E_Taurburd_7" },
+	},
+	HellHound = { -- 원작 몬스터(6등급, 눈 넷 달린 들개·검은 불꽃), 정수는 설계
+		name = "헬 하운드", grade = 6, monster = "HellHound",
+		stats = { ["근력"] = 25, ["민첩성"] = 25, ["후각"] = 20, ["화염 내성"] = 30 },
+		passive = { name = "지옥견", desc = "아군 근처(25m)에서 공격력 +6%", fx = { packHunt = { atk = 0.06, range = 25 } } },
+		colors = { { name = "검정", color = C.black, active = "E_HellHound_1" }, { name = "빨강", color = C.red, active = "E_HellHound_2" } },
+	},
+	HellGuard = { -- 원작 이름(6등급), 정수는 설계
+		name = "지옥 수호병", grade = 6, monster = "HellGuard",
+		stats = { ["근력"] = 30, ["골강도"] = 30, ["화염 내성"] = 25, ["지구력"] = 15 },
+		passive = { name = "성문지기", desc = "앞에서 오는 피해 −8%", fx = { frontGuard = 0.08 } },
+		colors = { { name = "회색", color = C.gray, active = "E_HellGuard_1" }, { name = "빨강", color = C.red, active = "E_HellGuard_2" } },
+	},
+	HellKnight = {
+		name = "지옥 기사", grade = 2, monster = "HellKnight",
+		stats = { ["근력"] = 120, ["골강도"] = 100, ["화염 내성"] = 110, ["투쟁심"] = 70, ["지구력"] = 80 },
+		passive = { name = "지옥의 기사단", desc = "체력 40% 이하일 때 공격력 +15%", fx = { lowHpAtk = { below = 0.4, atk = 0.15 } } },
+		colors = {
+			{ name = "빨강", color = C.red, active = "E_HellKnight_1" },
+			{ name = "검정", color = C.black, active = "E_HellKnight_2" },
+			{ name = "회색", color = C.gray, active = "E_HellKnight_3" },
+		},
+	},
+	Ramansis = { -- 원작 몬스터(9층 균열 히든 피스로만), 정수는 설계
+		name = "라망시스", grade = 2, monster = "Ramansis",
+		stats = { ["민첩성"] = 120, ["육감"] = 90, ["어둠 내성"] = 100, ["도약력"] = 70, ["인지력"] = 60, ["영혼력"] = 16 },
+		passive = { name = "숨은 자", desc = "뒤에서 공격하면 피해 +15%", fx = { backstab = 0.15 } },
+		colors = {
+			{ name = "보라", color = C.purple, active = "E_Ramansis_1" },
+			{ name = "검정", color = C.black, active = "E_Ramansis_2" },
+			{ name = "하양", color = C.white, active = "E_Ramansis_3" },
+		},
+	},
+	Abyssfish = { -- 원작: 9등급 심연어(9층 균열에서 처음 발견, 다른 9등급보다 크게 좋을 것도 없는데 32억 스톤에 팔렸다) → 스탯·스킬 설계
+		name = "심연어", grade = 9, monster = "Abyssfish",
+		stats = { ["폐활량"] = 8, ["어둠 내성"] = 6, ["적응력"] = 6 },
+		passive = { name = "심연의 비늘", desc = "받는 투사체 피해 −4%", fx = { rangedTakenRed = 0.04 } },
+		colors = { { name = "남색", color = C.blue, active = "E_Abyssfish_1" } },
 	},
 }
 

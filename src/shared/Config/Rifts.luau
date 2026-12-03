@@ -16,6 +16,11 @@
 --   · 왕의 둥지 — 와이번이나 새대가리 등 비행하는 몬스터가 많다
 --   · 서리군주의 궁전 — 바바리안 족장도 젊을 때 들어갔다가 죽을 뻔한 곳. 서리군주의 정수
 --   · 이블루스 — 8층 균열 수호자 중 하나(2등급). 정수 액티브 [이교 제단]: 단 한 번 제단을 만들고, 죽으면 그 위에서 최대 3번 부활
+--   9층 균열
+--   · 지옥성 — 수호자 「타우르부르드」(1등급, 지옥성 안에서만 나온다). 정수는 패시브가 없는 대신 액티브가 일곱 개
+--   · 라망시스 — 9층 균열에서도 보통 방법으론 못 찾는 몬스터, 균열 안에 숨겨진 히든 피스로만 마주친다
+--   · 심연어 — 9층 균열에서 처음 발견된 9등급(정수가 역사상 가장 비싸게, 32억 스톤에 팔렸다)
+--   · 헬 하운드(6등급, 호랑이만 한 눈 넷 달린 들개, 온몸이 검은 불꽃) · 지옥 수호병(6등급, 이름만)
 --
 -- 설계
 --   · 챕터 수·방 크기·몬스터 구성(원작에 없는 칸), 챕터를 다 잡아야 다음 문이 열린다
@@ -25,9 +30,12 @@
 --   · 수호자 체력은 레이드(근처 인원수만큼, 7층과 같은 규칙)
 --   · 수호자 보너스 경험치: 1점 = 다음 레벨까지 필요한 경험치의 5%(8층 이상 +5 → 25%)
 --   · 균열 몬스터 정수 드롭 ×3(「기하급수적으로」), 마석 ×1.5
+--   · 지옥성: 챕터 구성, 헬 하운드·지옥 수호병·심연어를 지옥성에(원작은 어느 균열인지 미상), 지옥 기사(2등급) 새로,
+--     라망시스 히든 피스 = 고문의 회랑 기둥 가운데 하나(「부수기」로 찾는다), 필드 효과 화염 내성 −30,
+--     타우르부르드 = 지옥의 황소(모습·패턴·일곱 액티브 이름 전부 설계)
 local Rifts = {}
 
-Rifts.SLOTS = { Vector3.new(12500, 0, 6000), Vector3.new(12500, 0, 9000) } -- 균열 인스턴스 자리(번갈아 쓴다)
+Rifts.SLOTS = { Vector3.new(12500, 0, 6000), Vector3.new(12500, 0, 9000), Vector3.new(12500, 0, 12000) } -- 균열 인스턴스 자리(빈 곳 → 끝난 곳 순)
 Rifts.SLOT_BOX = { hx = 220, z0 = -60, z1 = 900 } -- 슬롯 하나가 차지하는 칸(입구 = 슬롯 원점, 안쪽 = +Z)
 Rifts.CORRIDOR = { w = 18, l = 26 }
 Rifts.LOOT = { essence = 3, manastone = 1.5 }
@@ -85,8 +93,18 @@ Rifts.list = {
 			{ name = "얼음 왕좌", w = 120, l = 120, boss = "FrostLord", deco = "throne" },
 		},
 	},
+	HELLCASTLE = {
+		name = "지옥성", floor = 9, res = { fire = -30 }, -- 설계 필드 효과: 화염 내성 −30
+		floorColor = Color3.fromRGB(46, 26, 26), wall = Color3.fromRGB(56, 30, 30), accent = Color3.fromRGB(255, 70, 40), lava = true,
+		chapters = {
+			{ name = "불타는 성문", w = 80, l = 90, deco = "cave", packs = { { HellHound = { 4, 5 }, HellGuard = { 2, 3 } } } },
+			{ name = "고문의 회랑", w = 50, l = 120, deco = "hellhall", hidden = "Ramansis", packs = { { HellGuard = { 2, 3 }, HellKnight = { 1, 1 } } } },
+			{ name = "검은 해자", w = 84, l = 96, deco = "moat", packs = { { HellKnight = { 2, 2 }, HellHound = { 2, 3 }, Abyssfish = { 3, 4 } } } },
+			{ name = "지옥성 왕좌", w = 130, l = 130, boss = "Taurburd", deco = "hellthrone" },
+		},
+	},
 }
-Rifts.BY_FLOOR = { [8] = { "KALHEUM", "REDDRAGON", "NECROPOLIS", "KINGSNEST", "FROSTLORD" } }
+Rifts.BY_FLOOR = { [8] = { "KALHEUM", "REDDRAGON", "NECROPOLIS", "KINGSNEST", "FROSTLORD" }, [9] = { "HELLCASTLE" } }
 
 ---------------------------------------------------------------- 조명(내 화면)
 local function L(amb, out, br, fogc, fs, fe, clock, exp)
@@ -102,6 +120,7 @@ Rifts.LIGHTING = {
 	NECROPOLIS = L(Color3.fromRGB(40, 50, 46), Color3.fromRGB(46, 58, 54), 0.2, Color3.fromRGB(10, 18, 14), 20, 220),
 	KINGSNEST = L(Color3.fromRGB(130, 118, 100), Color3.fromRGB(150, 136, 116), 1.4, Color3.fromRGB(200, 184, 150), 90, 600, 15),
 	FROSTLORD = L(Color3.fromRGB(110, 140, 170), Color3.fromRGB(120, 150, 180), 0.8, Color3.fromRGB(190, 214, 236), 40, 320),
+	HELLCASTLE = L(Color3.fromRGB(80, 30, 24), Color3.fromRGB(90, 34, 28), 0.3, Color3.fromRGB(40, 8, 6), 24, 240),
 }
 
 ---------------------------------------------------------------- 판정

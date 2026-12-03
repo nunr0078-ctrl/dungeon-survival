@@ -37,6 +37,7 @@ Floor9.ORDER = { "ANCIENT", "OLDROCK", "VENOM", "DREAM", "BONE" }
 Floor9.ARRIVE = Vector3.new(0, 0, 130) -- 8층 균열 클리어 포탈로 넘어오는 자리(태고의 땅 남쪽)
 Floor9.TENTH_AT = Vector3.new(0, 0, -150) -- 10층 포탈 비석(설계)
 Floor9.ALTAR_AT = Vector3.new(0, 0, 0) -- 태고의 제단(설계)
+Floor9.RIFT_AT = Vector3.new(-120, 0, 40) -- 9층 균열(지옥성) 틈(설계 자리)
 
 -- 몬스터 무리(필드별) — 3등급이 9층의 보통 몬스터(12-03 확정)
 Floor9.PACKS = {

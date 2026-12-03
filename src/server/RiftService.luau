@@ -224,6 +224,39 @@ function DECO.throne(f, room, def, rng)
 	part(f, { Name = "Seat", Size = Vector3.new(10, 4, 8), CFrame = CFrame.new(back + Vector3.new(0, 2, -2)), Color = def.wall, Material = Enum.Material.Ice })
 end
 
+-- 지옥성(9층): 고문의 회랑 — 양옆 기둥 가운데 하나가 히든 피스(부수면 라망시스, 설계)
+function DECO.hellhall(f, room, def, rng, inst)
+	local cols = {}
+	for k = 0, 5 do
+		for _, side in { -1, 1 } do
+			local z = room.c.Z - room.l / 2 + 12 + k * (room.l - 24) / 5
+			local c = part(f, { Name = "Column", Size = Vector3.new(4, 22, 4), CFrame = CFrame.new(room.c.X + side * (room.w / 2 - 5), 11, z), Color = Color3.fromRGB(34, 22, 22), Material = Enum.Material.Basalt })
+			part(f, { Name = "Chain", Size = Vector3.new(0.4, 8, 0.4), CFrame = c.CFrame * CFrame.new(-side * 2.3, -2, 0), Color = Color3.fromRGB(60, 56, 56), Material = Enum.Material.Metal, CanCollide = false })
+			table.insert(cols, c)
+		end
+	end
+	inst.hiddenCols = { list = cols, hidden = cols[rng:NextInteger(1, #cols)], room = room }
+end
+-- 지옥성: 검은 해자 — 가운데를 가로지르는 검은 물(형태만, 해는 없음)
+function DECO.moat(f, room, def, rng)
+	for _, dz in { -room.l / 4, room.l / 4 } do
+		part(f, { Name = "Moat", Size = Vector3.new(room.w - 4, 0.3, 14), CFrame = CFrame.new(room.c + Vector3.new(0, 0.15, dz)), Color = Color3.fromRGB(14, 14, 30), Material = Enum.Material.Glass, Transparency = 0.1, CanCollide = false })
+	end
+	for _ = 1, 6 do
+		local x, z = rng:NextNumber(-room.w / 2 + 6, room.w / 2 - 6), rng:NextNumber(-room.l / 2 + 8, room.l / 2 - 8)
+		part(f, { Name = "Rock", Size = Vector3.new(rng:NextNumber(3, 6), rng:NextNumber(2, 5), rng:NextNumber(3, 6)), CFrame = CFrame.new(room.c + Vector3.new(x, 1.5, z)), Color = def.wall, Material = Enum.Material.Basalt })
+	end
+end
+-- 지옥성 왕좌: 용암 웅덩이 + 뒤쪽 뿔 달린 왕좌
+function DECO.hellthrone(f, room, def, rng, inst)
+	DECO.cave(f, room, def, rng, inst)
+	local back = room.c + Vector3.new(0, 0, room.l / 2 - 10)
+	part(f, { Name = "Throne", Size = Vector3.new(14, 18, 5), CFrame = CFrame.new(back + Vector3.new(0, 9, 3)), Color = Color3.fromRGB(30, 16, 16), Material = Enum.Material.Basalt })
+	for _, sx in { -1, 1 } do
+		part(f, { Name = "Horn", Size = Vector3.new(2, 10, 2), CFrame = CFrame.new(back + Vector3.new(sx * 7, 20, 3)) * CFrame.Angles(0, 0, sx * -0.5), Color = Color3.fromRGB(210, 196, 170), Material = Enum.Material.SmoothPlastic })
+	end
+end
+
 ---------------------------------------------------------------- 짓기
 -- 벽 한 면(가운데 문이 뚫릴 수 있음)
 local function wallZ(f, x: number, z: number, w: number, h: number, door: number?, color: Color3)
@@ -313,6 +346,43 @@ local function tagRift(inst, rec)
 		rec.rift = inst
 	end
 	return rec
+end
+
+-- 히든 피스(지옥성 고문의 회랑): 기둥을 「부수기」 → 숨은 하나면 라망시스(원작: 균열 안 히든 피스로만 마주친다)
+local function wireHidden(inst)
+	local hc = inst.hiddenCols
+	if not hc then
+		return
+	end
+	local id = hc.room.chapter.hidden
+	for _, c in hc.list do
+		local anchor = Instance.new("Attachment") -- 기둥이 높아서 가운데에 달면 바닥에서 닿지 않는다 → 밑동에
+		anchor.Position = Vector3.new(0, -c.Size.Y / 2 + 3, 0)
+		anchor.Parent = c
+		local pr = prompt(anchor, "부수기", "기둥", 1.2)
+		pr.Triggered:Connect(function(p)
+			if not c.Parent or not inst.alive then
+				return
+			end
+			local at = c.Position
+			fxAll({ t = "burst", pos = at, r = 5, color = Color3.fromRGB(120, 100, 100), dur = 0.5 })
+			c:Destroy()
+			if c == hc.hidden and not hc.found then
+				hc.found = true
+				local inward = if hc.room.c.X > at.X then 8 else -8
+				local rec = tagRift(inst, MonsterService.spawn(id, Vector3.new(at.X + inward, hc.room.c.Y + 2, at.Z), false))
+				if rec then
+					rec.lootMult = nil
+					rec.target = p
+				end
+				local who = playersIn(inst)
+				noteTo(who, "히든 피스")
+				for _, q in who do
+					Remotes.CombatEvent:FireClient(q, { t = "shake", power = 0.5, dur = 1.5 })
+				end
+			end
+		end)
+	end
 end
 
 local function openGate(inst, room)
@@ -727,6 +797,145 @@ GUARD.FrostLord = function(inst, room, rec)
 	end
 end
 
+-- 지옥성 타우르부르드(설계 패턴, 정수 액티브 일곱과 짝): [지옥불 내려찍기]·[화염 기둥](def) + [사슬 포박]·[검은 불꽃]·[지옥견 부르기]
+--   2페이즈(60%) [지옥문]: 방 네 귀퉁이에서 불길이 주기적으로 솟는다 / 3페이즈(25%) [광폭]: 빨라지고 세진다
+GUARD.Taurburd = function(inst, room, rec)
+	local FIRE = Color3.fromRGB(255, 80, 40)
+	local BLACK = Color3.fromRGB(60, 20, 30)
+	local now0 = os.clock()
+	local phase = 1
+	local nextChain, nextBreath, nextHounds, nextGate = now0 + 10, now0 + 16, now0 + 6, math.huge
+	local gates = {}
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			table.insert(gates, room.c + Vector3.new(sx * room.w / 3, 0, sz * room.l / 3))
+		end
+	end
+	while not rec.dead and inst.alive do
+		task.wait(0.25)
+		local now = os.clock()
+		local who = playersIn(inst, room)
+		if #who == 0 then
+			continue
+		end
+		local frac = rec.hp / rec.def.hp
+		if phase == 1 and frac <= 0.6 then
+			phase = 2
+			nextGate = now + 1
+			noteTo(who, "지옥문")
+			for _, g in gates do
+				fxAll({ t = "burst", pos = g + Vector3.new(0, 3, 0), r = 8, color = FIRE, dur = 0.8 })
+			end
+		elseif phase == 2 and frac <= 0.25 then
+			phase = 3
+			rec.def.speed *= 1.3
+			rec.hum.WalkSpeed = rec.def.speed
+			rec.def.atk *= 1.2
+			noteTo(who, "광폭")
+			for _, p in who do
+				Remotes.CombatEvent:FireClient(p, { t = "shake", power = 0.6, dur = 1.5 })
+			end
+		end
+		if now >= nextGate then -- [지옥문]: 네 귀퉁이 불길
+			nextGate = now + (if phase == 3 then 4 else 5)
+			for _, g in gates do
+				fxAll({ t = "zone", pos = g + Vector3.new(0, 0.3, 0), r = 11, color = FIRE, hold = 1.2, dur = 0.2 })
+			end
+			task.delay(1.2, function()
+				if rec.dead then
+					return
+				end
+				for _, g in gates do
+					fxAll({ t = "burst", pos = g + Vector3.new(0, 2, 0), r = 11, color = FIRE, dur = 0.5 })
+					hitCircle(rec, g, 11, 0.6, { source = rec, magic = true, element = "fire" })
+				end
+			end)
+		end
+		if now >= nextHounds then -- [지옥견 부르기]
+			nextHounds = now + 30
+			inst.adds = inst.adds or {}
+			local alive = 0
+			for _, a in inst.adds do
+				if not a.dead then
+					alive += 1
+				end
+			end
+			for k = 1, math.min(3, 6 - alive) do
+				local a = tagRift(inst, MonsterService.spawn("HellHound", rec.root.Position + Vector3.new((k - 2) * 8, 0, -10), false))
+				if a then
+					a.target = who[math.random(#who)]
+					table.insert(inst.adds, a)
+				end
+			end
+			noteTo(who, "지옥견 부르기")
+		end
+		if rec.attacking then
+			continue
+		end
+		if now >= nextChain then -- [사슬 포박]: 가장 멀리 있는 사람을 끌어와 묶는다
+			nextChain = now + (if phase == 3 then 13 else 18)
+			local far, fd = nil, 0
+			for _, p in who do
+				local pr = rootOf(p)
+				local d = pr and flat(pr.Position, rec.root.Position) or 0
+				if d > fd then
+					far, fd = p, d
+				end
+			end
+			local fr = far and rootOf(far)
+			if fr and fd > 14 then
+				fxAll({ t = "beam", a = rec.root.Position, b = fr.Position, w = 0.6, h = 0.6, color = Color3.fromRGB(110, 100, 100), hold = 0.6, dur = 0.3 })
+				local look = Vector3.new(fr.Position.X - rec.root.Position.X, 0, fr.Position.Z - rec.root.Position.Z).Unit
+				local to = rec.root.Position + look * 9
+				far.Character:PivotTo(CFrame.lookAt(Vector3.new(to.X, fr.Position.Y, to.Z), Vector3.new(rec.root.Position.X, fr.Position.Y, rec.root.Position.Z)))
+				CombatService.damagePlayer(far, rec.def.atk * 0.6, rec.root.Position, { source = rec })
+				if MonsterService.statusPlayer then
+					MonsterService.statusPlayer(far, { root = 1.5 })
+				end
+				Remotes.CombatEvent:FireClient(far, { t = "note", text = "사슬 포박" })
+			end
+		elseif now >= nextBreath then -- [검은 불꽃]: 부채꼴
+			nextBreath = now + (if phase == 3 then 11 else 16)
+			local tr = rootOf(who[math.random(#who)])
+			if tr then
+				rec.attacking = true
+				rec.hum:MoveTo(rec.root.Position)
+				local c = rec.root.Position
+				local look = Vector3.new(tr.Position.X - c.X, 0, tr.Position.Z - c.Z)
+				look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
+				rec.root.CFrame = CFrame.lookAt(c, c + look)
+				noteTo(who, "검은 불꽃")
+				local RANGE, HALF = 56, math.rad(35)
+				for d = 12, RANGE, 11 do
+					for k = -2, 2 do
+						local g = c + (CFrame.Angles(0, k / 2 * HALF, 0) * look) * d
+						fxAll({ t = "zone", pos = Vector3.new(g.X, room.c.Y + 0.3, g.Z), r = 3 + d * 0.12, color = BLACK, hold = 1.8, dur = 0.2 })
+					end
+				end
+				task.delay(1.8, function()
+					if rec.dead then
+						return
+					end
+					rec.attacking = false
+					for d = 10, RANGE, 10 do
+						local g = c + look * d
+						fxAll({ t = "burst", pos = Vector3.new(g.X, room.c.Y + 2, g.Z), r = 4 + d * 0.1, color = BLACK, dur = 0.6 })
+					end
+					for _, p in Players:GetPlayers() do
+						local pr = rootOf(p)
+						if pr then
+							local to = Vector3.new(pr.Position.X - c.X, 0, pr.Position.Z - c.Z)
+							if to.Magnitude <= RANGE and to.Magnitude > 0.1 and math.acos(math.clamp(to.Unit:Dot(look), -1, 1)) <= HALF then
+								CombatService.damagePlayer(p, rec.def.atk * 2.4, c, { source = rec, magic = true, element = "fire", knock = 10 })
+							end
+						end
+					end
+				end)
+			end
+		end
+	end
+end
+
 local function clearBoss(inst)
 	for _, r in { inst.guardian, table.unpack(inst.devices or {}) } do
 		if r and not r.dead then
@@ -890,7 +1099,31 @@ function RiftService.open(floor: number, typeId: string?)
 	if not typeId then
 		typeId = pool[math.random(#pool)]
 	end
-	local slot = (lastSlot % #Rifts.SLOTS) + 1
+	-- 한 층에 균열은 하나: 같은 층의 아직 안 깬 균열에 아무도 없으면 치운다(개발 명령으로 새로 열 때 남는 것)
+	for _, it in instances do
+		if it.floor == floor and not it.cleared and #playersIn(it) == 0 then
+			destroy(it)
+		end
+	end
+	-- 자리: 빈 곳 → 끝난(클리어) 것 중 오래된 곳 → 차례(다른 층 균열에 사람이 있는 자리를 되도록 건드리지 않게)
+	local slot = nil
+	for i = 1, #Rifts.SLOTS do
+		if not instances[i] then
+			slot = i
+			break
+		end
+	end
+	if not slot then
+		local best = math.huge
+		for i, it in instances do
+			if it.cleared and it.clearedAt < best then
+				slot, best = i, it.clearedAt
+			end
+		end
+	end
+	if not slot then
+		slot = (lastSlot % #Rifts.SLOTS) + 1
+	end
 	lastSlot = slot
 	local old = instances[slot]
 	if old then
@@ -908,6 +1141,7 @@ function RiftService.open(floor: number, typeId: string?)
 	local inst = build(slot, typeId, Random.new())
 	inst.alive = true
 	inst.floor = floor
+	wireHidden(inst)
 	instances[slot] = inst
 	return inst
 end
@@ -955,10 +1189,13 @@ end
 table.insert(CombatService.statOverrides, function(player: Player, s)
 	local t = player:GetAttribute("RiftType")
 	local def = t and Rifts.list[t]
-	if def and def.frostRes then
+	if def and (def.frostRes or def.res) then
 		local totals = s.totals or {}
-		local r = (totals.res_frost or 0) + (totals.resAll or 0) + def.frostRes
-		s.elemRes.frost = if r >= 0 then math.min(0.8, r / (r + 100)) else math.max(-0.5, r / 100)
+		local res = def.res or { frost = def.frostRes }
+		for el, add in res do
+			local r = (totals["res_" .. el] or 0) + (totals.resAll or 0) + add
+			s.elemRes[el] = if r >= 0 then math.min(0.8, r / (r + 100)) else math.max(-0.5, r / 100)
+		end
 	end
 end)
 

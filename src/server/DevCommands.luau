@@ -27,7 +27,7 @@
 --   /f6 [RAIMIA|PARUNE|GATE|GRANDROCK|DEEP|ATLANTE|WAVE]  6층 대해 섬으로(DEEP: 붉은 바위섬 해금 건너뛰고 유적지로, ATLANTE: 아틀란테로)
 --   /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|ICE|CAVE|EYE|BOTTOM]  7층 암흑대륙·아이스록 필드로
 --   /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤 · /meteor  내 자리에 운석 · /altar n  태고의 제단 충전
---   /f8  8층 여명의 땅 · /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD]  새 균열 열고 들어가기 · /riftboss  수호자 방 앞으로
+--   /f8  8층 여명의 땅 · /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD|HELLCASTLE]  새 균열 열고 들어가기(HELLCASTLE = 9층) · /riftboss  수호자 방 앞으로
 --   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 local Players = game:GetService("Players")
@@ -60,6 +60,7 @@ local RiftService = require(script.Parent.RiftService)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
+local Rifts = require(ReplicatedStorage.Shared.Config.Rifts)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 
@@ -281,9 +282,16 @@ local function handle(player: Player, message: string)
 		end
 	elseif cmd == "rift" then -- /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD]  새 균열을 열고 들어가기
 		local key = if rest ~= "" then string.upper(rest) else nil
-		Floor8Service.enter(player)
-		Floor8Service.openRift(key)
-		Floor8Service.enterRift(player)
+		local def = key and Rifts.list[key]
+		if def and def.floor == 9 then
+			Floor9Service.enter(player)
+			Floor9Service.openRift(key)
+			Floor9Service.enterRift(player)
+		else
+			Floor8Service.enter(player)
+			Floor8Service.openRift(key)
+			Floor8Service.enterRift(player)
+		end
 	elseif cmd == "f9" then -- /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤
 		if not Floor9Service.enter(player) then
 			say(player, "9층 없음", "warn")

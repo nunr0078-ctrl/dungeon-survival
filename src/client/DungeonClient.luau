@@ -489,7 +489,7 @@ function DungeonClient.start()
 			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
 			Lighting.ClockTime += (L.ClockTime - Lighting.ClockTime) * k
 			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
-			local kind = if kind0 == "REDDRAGON" then "HEAT" elseif kind0 == "FROSTLORD" then "COLD" elseif kind0 == "NECROPOLIS" then "ASH" else nil
+			local kind = if kind0 == "REDDRAGON" or kind0 == "HELLCASTLE" then "HEAT" elseif kind0 == "FROSTLORD" then "COLD" elseif kind0 == "NECROPOLIS" then "ASH" else nil
 			towerParticles(kind)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root and towerFx then

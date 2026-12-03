@@ -1324,6 +1324,62 @@ Monsters.list.FrostLord = { -- 원작 이름: 서리군주(8층 균열 서리군
 	exp = 28000,
 }
 
+---------------------------------------------------------------- 9층 균열 지옥성 (Config/Rifts.luau 머리말)
+Monsters.list.HellHound = { -- 원작: 6등급 헬 하운드(호랑이만 한 눈 넷 달린 들개, 온몸이 검은 불꽃) → 지옥성에(설계 배치)
+	name = "헬 하운드", kind = "wolf", look = "hound", grade = 6, rank = "normal",
+	hp = 1500, atk = 40, def = 20, speed = 20, element = "fire", flame = 1.2,
+	scale = 1.4, radius = 1.8, color = Color3.fromRGB(30, 22, 22),
+	aggro = 40, smell = 24, leash = 130, attackRange = 8, windup = 0.35, cooldown = 1.2,
+	lungeSpeed = 60, lungeTime = 0.25,
+	essenceDrop = 0.06,
+	exp = 160,
+}
+Monsters.list.HellGuard = { -- 원작 이름: 6등급 지옥 수호병 → 지옥성 성문 경비(모습·패턴 설계)
+	name = "지옥 수호병", kind = "melee", look = "steelguard", grade = 6, rank = "normal",
+	hp = 1500, atk = 37, def = 26, speed = 14, element = "fire",
+	scale = 1.3, radius = 1.8, color = Color3.fromRGB(80, 30, 26),
+	aggro = 34, leash = 120, attackRange = 8, windup = 0.5, cooldown = 1.5,
+	essenceDrop = 0.06,
+	exp = 160,
+}
+Monsters.list.HellKnight = { -- 설계 2등급: 지옥 기사(지옥성의 기사단)
+	name = "지옥 기사", kind = "melee", look = "dullahan", grade = 2, rank = "normal",
+	hp = 10100, atk = 350, def = 47, speed = 17, element = "fire", flame = 1.3,
+	scale = 1.7, radius = 2.2, color = Color3.fromRGB(110, 30, 24),
+	aggro = 46, leash = 140, attackRange = 10, windup = 0.55, cooldown = 1.6,
+	slam = { cd = 10, windup = 0.9, reach = 6, radius = 9, mult = 1.0, knock = 10, stagger = 0.4 }, -- 지옥검 내려찍기(설계)
+	essenceDrop = 0.05,
+	exp = 7000,
+}
+Monsters.list.Abyssfish = { -- 원작: 9등급 심연어(9층 균열에서 처음 발견) → 검은 해자에(설계 배치), 모습 설계
+	name = "심연어", kind = "wolf", look = "imugi", grade = 9, rank = "normal",
+	hp = 110, atk = 11, def = 3, speed = 16, element = "dark",
+	scale = 0.5, radius = 1.0, color = Color3.fromRGB(30, 34, 60),
+	aggro = 26, smell = 12, leash = 80, attackRange = 5, windup = 0.4, cooldown = 1.4,
+	lungeSpeed = 50, lungeTime = 0.2,
+	essenceDrop = 0.1,
+	exp = 30,
+}
+Monsters.list.Ramansis = { -- 원작: 라망시스(9층 균열 히든 피스로만 마주친다) → 등급(2)·모습·패턴 설계
+	name = "라망시스", kind = "werewolf", look = "chimera", grade = 2, rank = "normal", boss = true,
+	hp = 32300, atk = 470, def = 45, speed = 19, element = "dark",
+	scale = 2.2, radius = 3.0, color = Color3.fromRGB(90, 40, 110),
+	aggro = 60, leash = 160, attackRange = 10, windup = 0.45, cooldown = 1.4,
+	lungeRange = 34, lungeCd = 7, lungeSpeed = 80, lungeTime = 0.35,
+	pillars = { cd = 11, windup = 1.2, range = 50, extra = 3, radius = 7, mult = 1.1, color = Color3.fromRGB(170, 90, 230), element = "dark" },
+	essenceDrop = 0.5,
+	exp = 14000,
+}
+Monsters.list.Taurburd = { -- 원작: 1등급 타우르부르드(9층 균열 지옥성 안에서만 나오는 수호자) → 지옥의 황소(모습·패턴 설계)
+	name = "타우르부르드", kind = "melee", look = "minotaur", grade = 1, rank = "guardian", boss = true, raid = true,
+	hp = 44800, atk = 850, def = 54, speed = 15, knockImmune = true, element = "fire", flame = 1.5,
+	scale = 3.0, radius = 4.6, color = Color3.fromRGB(70, 24, 20),
+	aggro = 80, leash = 220, homeLeash = true, attackRange = 14, windup = 0.75, cooldown = 1.8,
+	slam = { cd = 8, windup = 1.0, reach = 5, radius = 14, mult = 1.1, knock = 16, stagger = 0.6 }, -- [지옥불 내려찍기](설계)
+	pillars = { cd = 12, windup = 1.3, range = 70, extra = 4, radius = 8, mult = 1.0, color = Color3.fromRGB(255, 80, 40), element = "fire" }, -- [화염 기둥](설계)
+	aura = { radius = 4, mult = 0.08, element = "fire" },
+	exp = 56000,
+}
 ---------------------------------------------------------------- 9층 별무덤 (3등급이 보통 몬스터, 2등급 기가제르오스는 운석에서, 1등급 특수 보스 — Config/Floor9.luau)
 Monsters.list.Bayon = { -- 원작: 3등급 바이욘(옛바위 초원). 3등급 중 유일한 소형, 인간형 불사종, 되살아난 고대 영웅 — 정수를 써서 싸운다 → 패턴 설계
 	name = "바이욘", kind = "werewolf", look = "skeleton", grade = 3, rank = "normal",

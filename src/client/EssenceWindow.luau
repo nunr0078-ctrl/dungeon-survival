@@ -110,8 +110,8 @@ function EssenceWindow.open(camera, onClose)
 		-- 패시브
 		local pas = UIKit.panel({ small = true, Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 50), Parent = right })
 		UIKit.wash(pas, C.GOLD, 0.82, 1).ZIndex = 0
-		local pName = txt({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0, 10, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = e.passive.name, TextSize = 20, TextColor3 = C.GOLD, TextXAlignment = L, Parent = pas })
-		local pDesc = txt({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), Text = e.passive.desc, TextSize = 18, TextColor3 = C.DIM, TextXAlignment = L, Parent = pas })
+		local pName = txt({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0, 10, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Text = if e.passive then e.passive.name else "패시브 없음", TextSize = 20, TextColor3 = C.GOLD, TextXAlignment = L, Parent = pas })
+		local pDesc = txt({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), Text = if e.passive then e.passive.desc else "", TextSize = 18, TextColor3 = C.DIM, TextXAlignment = L, Parent = pas })
 		task.defer(function()
 			pDesc.Position = UDim2.fromOffset(14 + pName.TextBounds.X + 14, 0)
 		end)

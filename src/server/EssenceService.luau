@@ -207,7 +207,7 @@ function EssenceService.absorb(player: Player, uid: any)
 	for _, aid in actives do
 		table.insert(names, "「" .. Essences.actives[aid].name .. "」")
 	end
-	notify(player, "패시브 「" .. e.passive.name .. "」 · 액티브 " .. table.concat(names, " "), "reward")
+	notify(player, (if e.passive then "패시브 「" .. e.passive.name .. "」 · " else "패시브 없음 · ") .. "액티브 " .. table.concat(names, " "), "reward")
 	task.spawn(PlayerData.save, player)
 end
 

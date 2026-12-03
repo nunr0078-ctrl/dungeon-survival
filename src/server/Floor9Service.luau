@@ -13,6 +13,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
 local CombatService = require(script.Parent.CombatService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local RiftService = require(script.Parent.RiftService)
 local Gen5 = require(script.Parent.Floor5Generator)
 
 local Floor9Service = {}
@@ -177,6 +178,12 @@ local function build(rng: Random)
 	local s2 = part(f, { Name = "ArriveStele", Size = Vector3.new(7, 12, 1.6), CFrame = CFrame.new(arr + Vector3.new(0, 6, 8)), Color = Color3.fromRGB(60, 56, 70), Material = Enum.Material.Slate })
 	DungeonRun.addWaitPrompt(s2)
 	land.start = CFrame.lookAt(arr + Vector3.new(0, 4, 0), O + Vector3.new(0, 4, 0))
+	-- 9층 균열(지옥성) 틈: 태고의 땅 서쪽(설계 자리)
+	local rAt = O + Floor9.RIFT_AT
+	land.crack = part(f, { Name = "RiftCrack", Size = Vector3.new(1.2, 16, 7), CFrame = CFrame.new(rAt + Vector3.new(0, 9, 0)) * CFrame.Angles(0, math.rad(-20), 0), Color = Color3.fromRGB(255, 70, 40), Material = Enum.Material.Neon, Transparency = 0.15 })
+	glow(land.crack, Color3.fromRGB(255, 90, 60), 26, 1.4)
+	land.riftPrompt = prompt(land.crack, "들어가기", "균열", 0.6)
+	land.riftPrompt.Enabled = false
 
 	-- 옛바위 초원: 선돌 + 정령의 문(히든 필드 이터널 홀, Floor9Hidden)
 	local W = Floor9.FIELDS.OLDROCK
@@ -644,6 +651,45 @@ table.insert(MonsterService.killListeners, function(rec)
 	end
 end)
 
+---------------------------------------------------------------- 9층 균열(지옥성)
+local rift = nil
+local function openRift(typeId: string?)
+	rift = RiftService.open(9, typeId)
+	local land = Floor9Service.land
+	if land then
+		land.riftPrompt.ObjectText = "균열 · " .. rift.def.name
+		land.riftPrompt.Enabled = true
+		land.crack.Color = rift.def.accent
+	end
+	-- 균열이 열리면 지진이라도 난 듯 땅이 흔들린다(원작)
+	for _, p in playersIn(nil) do
+		Remotes.CombatEvent:FireClient(p, { t = "shake", power = 0.5, dur = 2.5 })
+		Remotes.CombatEvent:FireClient(p, { t = "note", text = "균열이 열렸다" })
+	end
+	return rift
+end
+Floor9Service.openRift = openRift
+
+function Floor9Service.enterRift(player: Player): boolean
+	if not rift or not rift.alive or rift.cleared then
+		notify(player, "균열이 아직 열리지 않았다", "warn")
+		return false
+	end
+	return RiftService.enter(player, rift)
+end
+
+local function toTenth(p: Player)
+	if Floor9Service.onTenth and Floor9Service.onTenth(p) then
+		return
+	end
+	DungeonRun.finish(p, "leave")
+	local ch = p.Character
+	if ch then
+		ch:PivotTo(plazaCFrame())
+	end
+	notify(p, "10층 「심연」 준비 중")
+end
+
 ---------------------------------------------------------------- 만들기·들어오기
 function Floor9Service.generate()
 	generation += 1
@@ -665,16 +711,9 @@ function Floor9Service.generate()
 			Remotes.CombatEvent:FireClient(q, { t = "note", text = "태고룡" })
 		end
 	end)
-	land.tenthPrompt.Triggered:Connect(function(p)
-		if Floor9Service.onTenth and Floor9Service.onTenth(p) then
-			return
-		end
-		DungeonRun.finish(p, "leave")
-		local ch = p.Character
-		if ch then
-			ch:PivotTo(plazaCFrame())
-		end
-		notify(p, "10층 「심연」 준비 중")
+	land.tenthPrompt.Triggered:Connect(toTenth)
+	land.riftPrompt.Triggered:Connect(function(p)
+		Floor9Service.enterRift(p)
 	end)
 	populate(land, gen)
 	task.spawn(meteorLoop, land, gen)
@@ -811,6 +850,31 @@ end
 
 function Floor9Service.start()
 	Floor9Service.generate()
+	-- 균열 훅: 8층이 먼저 단 것에 이어 붙인다
+	local prevCleared, prevExit = RiftService.onCleared, RiftService.onExit
+	RiftService.onCleared = function(inst)
+		if prevCleared then
+			prevCleared(inst)
+		end
+		if inst.floor == 9 then
+			task.wait(3)
+			openRift(nil)
+		end
+	end
+	RiftService.onExit = function(player: Player, choice: string, inst)
+		if inst.floor ~= 9 then
+			if prevExit then
+				prevExit(player, choice, inst)
+			end
+			return
+		end
+		if choice == "NEXT" then
+			toTenth(player)
+		else
+			Floor9Service.enter(player)
+		end
+	end
+	openRift(nil)
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
