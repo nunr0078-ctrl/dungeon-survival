@@ -14,6 +14,10 @@ Stylized low-poly 3D game model for a grim dark fantasy dungeon survival game. C
 ```
 - 보스는 Subject 끝에 `boss, massive, layered spiked armor, scars, trophies` 계열을 더하고 빛나는 포인트 1곳을 지정.
 
+## 작업 분담 (12-04~)
+- **사용자:** 트리포 스튜디오에서 컨셉 그림 생성 → 수정 → 3D 생성까지 직접.
+- **Claude:** 프롬프트 제공 → 사용자가 만든 결과(모델 ID 또는 트리포 작업 목록)를 받아 검수(4방향 렌더·광선 검사·면 수) → 다운로드 → 블렌더 정리 → FBX → Roblox 업로드·배치·저장.
+
 ## B. 건물 고정 문구 (The Forge식 스타일라이즈, 더 크고 어둡게 — 12-04 확정 방향)
 컨셉 그림용(트리포 스튜디오 웹 「이미지 생성」 → **Nano Banana Pro**, 무료 1000장):
 ```
