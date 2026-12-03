@@ -63,7 +63,7 @@ Monsters.list.GoblinArcher = {
 }
 Monsters.list.Hobgoblin = {
 	name = "홉고블린", kind = "hobgoblin", grade = 7, rank = "normal",
-	hp = 420, atk = 22, def = 9, speed = 15,
+	hp = 700, atk = 26, def = 10, speed = 15,
 	scale = 1.5, radius = 2.2, color = Color3.fromRGB(88, 112, 60),
 	aggro = 28, leash = 64, attackRange = 7, windup = 0.5, cooldown = 1.6,
 	slam = { cd = 8, windup = 0.9, reach = 4, radius = 7, mult = 1.8, knock = 7, stagger = 0.5 },
@@ -296,7 +296,7 @@ Monsters.list.Sandworm = {
 }
 Monsters.list.Deathworm = {
 	name = "데쓰웜", kind = "deathworm", look = "deathworm", grade = 5, rank = "normal",
-	hp = 6000, atk = 60, def = 24, speed = 0,
+	hp = 6000, atk = 97, def = 24, speed = 0,
 	scale = 3, radius = 6, color = Color3.fromRGB(118, 92, 66),
 	aggro = 80, leash = 120, attackRange = 16, windup = 0.8, cooldown = 2.2,
 	slam = { cd = 8, windup = 1.4, reach = 5, radius = 14, mult = 1.5, knock = 14, stagger = 0.8 }, -- 몸통 내려찍기(설계)
@@ -414,7 +414,7 @@ Monsters.list.OrcGreatWarrior = {
 local function orcHero(name: string, gear: string, color: Color3)
 	return {
 		name = name, kind = "melee", look = "orc", gear = gear, hero = true, grade = 5, rank = "normal",
-		hp = 2800, atk = 46, def = 22, speed = 16,
+		hp = 2800, atk = 74, def = 22, speed = 16,
 		scale = 2.1, radius = 2.9, color = color,
 		aggro = 60, leash = 140, homeLeash = true, attackRange = 9, windup = 0.55, cooldown = 1.5,
 		slam = { cd = 9, windup = 1.1, reach = 4, radius = 9, mult = 1.6, knock = 12, stagger = 0.6 },
@@ -482,7 +482,7 @@ Monsters.list.BlueGiant = {
 --   탑에선 극악 확률, 5층 포탈 단계의 문지기(12-03 확정). 수치·재생 방식은 설계
 Monsters.list.Troll = {
 	name = "트롤", kind = "melee", look = "troll", grade = 5, rank = "normal",
-	hp = 3600, atk = 50, def = 24, speed = 16,
+	hp = 3600, atk = 80, def = 24, speed = 16,
 	scale = 2.6, radius = 3.2, color = Color3.fromRGB(176, 172, 162),
 	aggro = 70, leash = 160, attackRange = 9.5, windup = 0.6, cooldown = 1.5,
 	knockImmune = true,
@@ -518,7 +518,7 @@ Monsters.list.Baikundus = {
 --   검은 털·불붙은 눈·마법진 패턴(바이쿤두스를 부름)은 설계
 Monsters.list.Baphomet = {
 	name = "바포메트", kind = "melee", look = "goat", goatLord = true, grade = 5, rank = "normal",
-	hp = 3000, atk = 46, def = 22, speed = 16,
+	hp = 3000, atk = 74, def = 22, speed = 16,
 	scale = 2.2, radius = 2.7, color = Color3.fromRGB(60, 52, 58),
 	aggro = 70, leash = 160, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.5,
 	knockImmune = true,
@@ -531,7 +531,7 @@ Monsters.list.Baphomet = {
 --   눈이 몸 곳곳에 달린 악마 모습·눈빛 광선·은신 간파는 설계(이름의 백 개의 눈에서 따옴)
 Monsters.list.Argos = {
 	name = "미궁의 악마 아르고스", kind = "archer", look = "argos", grade = 5, rank = "normal",
-	hp = 2700, atk = 44, def = 20, speed = 15,
+	hp = 2700, atk = 71, def = 20, speed = 15,
 	scale = 2.0, radius = 2.5, color = Color3.fromRGB(110, 58, 54),
 	aggro = 70, leash = 160, homeLeash = true, attackRange = 8, windup = 0.5, cooldown = 1.5,
 	keepAway = 12, shootRange = 40, shootCd = 1.6, projSpeed = 110, bolt = Color3.fromRGB(255, 70, 60),
@@ -544,7 +544,7 @@ Monsters.list.Argos = {
 --   미노타우로스에게 없는 [불타는 가죽]: 거대한 불길이 피부 위를 덮는다. 큰 도끼·돌진 패턴·수치는 설계
 Monsters.list.Larkaz = {
 	name = "라르카즈", kind = "melee", look = "minotaur", grade = 5, rank = "normal",
-	hp = 5200, atk = 58, def = 26, speed = 17,
+	hp = 5200, atk = 93, def = 26, speed = 17,
 	scale = 2.5, radius = 3.0, color = Color3.fromRGB(92, 56, 40),
 	aggro = 70, leash = 180, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.4,
 	knockImmune = true,
@@ -556,7 +556,7 @@ Monsters.list.Larkaz = {
 -- 뒤집힌 정원(설계 필드)의 주인 정원지기(설계): 탑을 점령했던 마녀 세력(땅을 하늘로 여긴 자들 — 원작)의 정원을 지키는 나무 거인
 Monsters.list.Gardener = {
 	name = "정원지기", kind = "melee", look = "gardener", grade = 5, rank = "normal",
-	hp = 4200, atk = 48, def = 24, speed = 13,
+	hp = 4200, atk = 77, def = 24, speed = 13,
 	scale = 2.6, radius = 3.0, color = Color3.fromRGB(96, 80, 60),
 	aggro = 70, leash = 160, homeLeash = true, attackRange = 10, windup = 0.65, cooldown = 1.7,
 	knockImmune = true,
@@ -598,7 +598,7 @@ Monsters.list.StoneBurn = {
 }
 Monsters.list.HellFlame = {
 	name = "헬 프레임", kind = "archer", look = "shade", grade = 5, rank = "normal",
-	hp = 2300, atk = 44, def = 18, speed = 15, element = "fire", flame = 1.5,
+	hp = 2300, atk = 71, def = 18, speed = 15, element = "fire", flame = 1.5,
 	scale = 1.6, radius = 2.0, color = Color3.fromRGB(120, 40, 20),
 	aggro = 36, leash = 110, attackRange = 6, windup = 0.5, cooldown = 1.5,
 	keepAway = 16, shootRange = 36, shootCd = 1.8, projSpeed = 80, bolt = Color3.fromRGB(255, 120, 40),
@@ -616,7 +616,7 @@ Monsters.list.Milarodon = {
 -- 이프리트(원작: 온몸이 불로 덮인 짐승, [불타는 가죽]). 지옥불 협곡 가장 깊은 원반의 필드 보스(12-03 확정)
 Monsters.list.Ifrit = {
 	name = "이프리트", kind = "melee", look = "ifrit", grade = 5, rank = "normal", boss = true,
-	hp = 9000, atk = 62, def = 26, speed = 18, element = "fire", flame = 2,
+	hp = 9000, atk = 100, def = 26, speed = 18, element = "fire", flame = 2,
 	scale = 2.4, radius = 3.4, color = Color3.fromRGB(110, 40, 24),
 	aggro = 60, leash = 150, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.4,
 	knockImmune = true,
@@ -644,16 +644,16 @@ Monsters.list.CurseStone = {
 }
 Monsters.list.BloodWraith = {
 	name = "혈원귀", kind = "melee", look = "banshee", grade = 5, rank = "normal",
-	hp = 2100, atk = 42, def = 14, speed = 17, physRes = 0.45, element = "dark",
+	hp = 2100, atk = 68, def = 14, speed = 17, physRes = 0.45, element = "dark",
 	scale = 1.5, radius = 2.0, color = Color3.fromRGB(150, 40, 46),
 	aggro = 34, leash = 110, attackRange = 8, windup = 0.5, cooldown = 1.5,
-	hitStatus = { bleed = { dps = 9, dur = 4 } }, hitNote = "출혈", -- 피를 빠는 원귀(설계)
+	hitStatus = { bleed = { dps = 14, dur = 4 } }, hitNote = "출혈", -- 피를 빠는 원귀(설계)
 	essenceDrop = 0.06,
 	exp = 620,
 }
 Monsters.list.Darkirion = {
 	name = "다키리온", kind = "melee", look = "steelguard", grade = 5, rank = "normal",
-	hp = 2600, atk = 46, def = 26, speed = 15, element = "dark",
+	hp = 2600, atk = 74, def = 26, speed = 15, element = "dark",
 	scale = 1.8, radius = 2.4, color = Color3.fromRGB(34, 30, 44),
 	aggro = 32, leash = 110, attackRange = 8.5, windup = 0.55, cooldown = 1.5,
 	knockImmune = true,
@@ -674,7 +674,7 @@ Monsters.list.SoulRider = {
 -- 소울이터(원작 희귀종): 6층으로 가려면 꼭 잡아야 한다. 영혼기병을 소환한다. 미궁이 열렸을 때 한 마리만
 Monsters.list.SoulEater = {
 	name = "소울이터", kind = "melee", look = "deathfiend", grade = 5, rank = "normal", boss = true,
-	hp = 8200, atk = 58, def = 26, speed = 13, element = "dark",
+	hp = 8200, atk = 93, def = 26, speed = 13, element = "dark",
 	scale = 2.4, radius = 3.2, color = Color3.fromRGB(46, 40, 58),
 	aggro = 60, leash = 150, homeLeash = true, attackRange = 10, windup = 0.6, cooldown = 1.6,
 	knockImmune = true,
@@ -735,7 +735,7 @@ Monsters.list.Salamander = {
 }
 Monsters.list.Redwood = {
 	name = "레드우드", kind = "melee", look = "gardener", grade = 5, rank = "normal",
-	hp = 3200, atk = 46, def = 24, speed = 12, element = "fire",
+	hp = 3200, atk = 74, def = 24, speed = 12, element = "fire",
 	scale = 2.2, radius = 2.8, color = Color3.fromRGB(120, 50, 36),
 	aggro = 36, leash = 110, homeLeash = true, attackRange = 10, windup = 0.65, cooldown = 1.7,
 	knockImmune = true,
@@ -745,7 +745,7 @@ Monsters.list.Redwood = {
 }
 Monsters.list.Bertas = {
 	name = "베르타스", kind = "melee", look = "ifrit", grade = 5, rank = "normal", boss = true,
-	hp = 11000, atk = 66, def = 28, speed = 17, element = "fire", flame = 1.6,
+	hp = 11000, atk = 106, def = 28, speed = 17, element = "fire", flame = 1.6,
 	scale = 2.6, radius = 3.6, color = Color3.fromRGB(60, 30, 30),
 	aggro = 60, leash = 150, homeLeash = true, attackRange = 10, windup = 0.55, cooldown = 1.4,
 	knockImmune = true,
@@ -807,7 +807,7 @@ Monsters.list.Garbel = { -- 처치 시 세 번까지 증식한다(원작) → Fl
 }
 Monsters.list.Siren = {
 	name = "세이렌", kind = "archer", look = "banshee", grade = 5, rank = "normal",
-	hp = 2100, atk = 42, def = 14, speed = 15, element = "water",
+	hp = 2100, atk = 68, def = 14, speed = 15, element = "water",
 	scale = 1.4, radius = 1.8, color = Color3.fromRGB(120, 200, 210),
 	aggro = 40, leash = 120, attackRange = 6, windup = 0.5, cooldown = 1.6,
 	keepAway = 16, shootRange = 34, shootCd = 2.2, projSpeed = 70, bolt = Color3.fromRGB(150, 230, 255),
@@ -819,7 +819,7 @@ Monsters.list.Siren = {
 --   [바다의 노래](오오라형, 노출 시간에 비례해 능력치 감소) · [소용돌이](맞으면 영혼력을 빼앗긴다) · [충성의 증거](세이렌 소환) — 원작 정수 액티브
 Monsters.list.SirenQueen = {
 	name = "세이렌 여왕", kind = "archer", look = "banshee", trident = true, grade = 4, rank = "normal", boss = true,
-	hp = 14000, atk = 74, def = 28, speed = 15, element = "water",
+	hp = 14000, atk = 158, def = 28, speed = 15, element = "water",
 	scale = 2.4, radius = 3.0, color = Color3.fromRGB(80, 170, 200),
 	aggro = 70, leash = 200, attackRange = 8, windup = 0.5, cooldown = 1.4,
 	keepAway = 14, shootRange = 40, shootCd = 1.6, projSpeed = 80, bolt = Color3.fromRGB(170, 240, 255),
@@ -832,7 +832,7 @@ Monsters.list.SirenQueen = {
 }
 Monsters.list.GuanoSerpent = { -- 두 번째 웨이브 중간보스(원작, 4등급)
 	name = "구아노 씨 서펜트", kind = "melee", look = "deathworm", grade = 4, rank = "normal", boss = true,
-	hp = 16000, atk = 80, def = 30, speed = 14, element = "water",
+	hp = 16000, atk = 171, def = 30, speed = 14, element = "water",
 	scale = 1.6, radius = 3.6, color = Color3.fromRGB(70, 110, 100),
 	aggro = 70, leash = 200, attackRange = 11, windup = 0.6, cooldown = 1.5,
 	slam = { cd = 8, windup = 1.1, reach = 4, radius = 12, mult = 1.6, knock = 16, stagger = 0.7 },
@@ -842,7 +842,7 @@ Monsters.list.GuanoSerpent = { -- 두 번째 웨이브 중간보스(원작, 4등
 }
 Monsters.list.Elfrot = { -- 4등급(원작 이름·등급만). 세 번째 웨이브 중간보스는 설계
 	name = "엘프로트", kind = "melee", look = "bluegiant", grade = 4, rank = "normal", boss = true,
-	hp = 15000, atk = 78, def = 32, speed = 13,
+	hp = 15000, atk = 166, def = 32, speed = 13,
 	scale = 2.6, radius = 3.4, color = Color3.fromRGB(80, 120, 90),
 	aggro = 70, leash = 200, attackRange = 11, windup = 0.6, cooldown = 1.6,
 	slam = { cd = 9, windup = 1.0, reach = 4, radius = 11, mult = 1.7, knock = 14, stagger = 0.7 },
@@ -864,7 +864,7 @@ Monsters.list.SeabedGuard = {
 }
 Monsters.list.SeaGodStone = { -- 해신석(원작): 높은 수준의 물리 내성, 느리지만 강력한 원거리 한 방, 움직이지 못하는 타워형
 	name = "해신석", kind = "deathworm", look = "megalith", grade = 5, rank = "normal",
-	hp = 2600, atk = 58, def = 30, speed = 0, physRes = 0.6, element = "water",
+	hp = 2600, atk = 93, def = 30, speed = 0, physRes = 0.6, element = "water",
 	scale = 2.0, radius = 2.6, color = Color3.fromRGB(70, 110, 140),
 	aggro = 60, leash = 80, attackRange = 8, windup = 0.8, cooldown = 2.2,
 	shootRange = 60, shootCd = 4.5, projSpeed = 60, bolt = Color3.fromRGB(120, 220, 255),
@@ -873,7 +873,7 @@ Monsters.list.SeaGodStone = { -- 해신석(원작): 높은 수준의 물리 내�
 }
 Monsters.list.Rabitor = { -- 5등급(원작 이름·등급만)
 	name = "라비토르", kind = "wolf", look = "chimera", grade = 5, rank = "normal",
-	hp = 2300, atk = 44, def = 18, speed = 21, element = "water",
+	hp = 2300, atk = 71, def = 18, speed = 21, element = "water",
 	scale = 1.7, radius = 2.4, color = Color3.fromRGB(70, 130, 130),
 	aggro = 38, smell = 16, leash = 110, attackRange = 12, windup = 0.5, cooldown = 1.9,
 	lungeSpeed = 60, lungeTime = 0.28, lungeStun = 0.8,
@@ -882,7 +882,7 @@ Monsters.list.Rabitor = { -- 5등급(원작 이름·등급만)
 }
 Monsters.list.MermalPriest = { -- 4등급(원작 이름·등급만). 아틀란테 사원 앞을 지키는 주술사(설계)
 	name = "머멀 제사장", kind = "archer", look = "frog", gear = "staff", grade = 4, rank = "normal", boss = true,
-	hp = 13000, atk = 72, def = 26, speed = 14, element = "water",
+	hp = 13000, atk = 153, def = 26, speed = 14, element = "water",
 	scale = 2.2, radius = 2.8, color = Color3.fromRGB(50, 110, 130),
 	aggro = 60, leash = 160, homeLeash = true, attackRange = 7, windup = 0.5, cooldown = 1.5,
 	keepAway = 14, shootRange = 40, shootCd = 1.8, projSpeed = 75, bolt = Color3.fromRGB(90, 200, 255),
@@ -900,6 +900,26 @@ Monsters.list.Dummy = {
 	leash = 0, attackRange = 0, windup = 1, cooldown = 1,
 	exp = 0,
 }
+
+-- 등급 기준표(12-03 밸런스 재조정, 설계). 원작처럼 등급 = 절대 강함: 같은 등급이면 어느 층에 나와도 같은 급.
+--   일반 몬스터 "중간값"이다. 몬스터마다 성격(탱커·원거리·떼거리)에 따라 이 값의 약 0.4~2배 안에서 정한다.
+--   기준: 그 등급을 주로 사냥하는 플레이어(한 등급 아래 정수를 칸 수만큼 — 9:없음 / 8:9 / 7:8·8 / 6:7·7 / 5:6·6·6 / 4:5·5·5 …)가
+--     기본 공격 약 15~28타에 잡고(깊을수록 조금씩 질겨짐), 약 10대(깊을수록 7~8대) 맞으면 쓰러지는 선.
+--     9~6등급은 이미 만든 1~5층 수치가 기준점, 5등급부터 공격력이 플레이어 성장(실질 체력 ×1.6~1.8/등급)을 따라감
+--   보스(필드 보스·웨이브 보스) = 기준 × BOSS. 정예 = 일반 × ELITE. 장비가 들어오면 다시 맞춘다
+--   3등급 이상이 7층처럼 「층 기준보다 높게」 나오면 인원수에 비례해 체력이 느는 레이드 보스로(7층 만들 때)
+Monsters.GRADE = {
+	[9] = { hp = 110, atk = 11, def = 3 },
+	[8] = { hp = 440, atk = 22, def = 8 },
+	[7] = { hp = 840, atk = 30, def = 12 },
+	[6] = { hp = 1500, atk = 37, def = 20 },
+	[5] = { hp = 2800, atk = 74, def = 24 },
+	[4] = { hp = 4700, atk = 120, def = 30 },
+	[3] = { hp = 7100, atk = 210, def = 37 },
+	[2] = { hp = 10100, atk = 350, def = 45 },
+	[1] = { hp = 14000, atk = 630, def = 54 },
+}
+Monsters.BOSS = { hp = 3.2, atk = 1.35 }
 
 -- 정예: 일반 몬스터의 강화판(이름 앞 ◆, 금빛 윤곽). 무리마다 groupChance 확률로 하나가 정예로 나온다(설계)
 -- 정수 드롭률·경험치는 rank = "elite" 기준(Essences.DROP·exp 배수)
