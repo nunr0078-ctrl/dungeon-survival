@@ -1597,9 +1597,9 @@ Essences.list = {
 		passive = { name = "심판의 눈", desc = "공격 시 5% 확률로 0.5초 기절", fx = { stunOnHit = { chance = 0.05, dur = 0.5 } } },
 		colors = { { name = "파랑", color = C.blue, active = "E_BlueWhiteJudge_1" } },
 	},
-	Manticore = { -- 원작: 만티코어 5등급(도플갱어 숲 중간 보스, 고유 능력 [무작위 스킬 난사]는 정수로 얻을 수 없음) — 스탯·패시브 [유전]·액티브 [도약]은 겜바바 아카이브(비요른의 만티코어 정수, 12-04 확정), 효과 수치·둘째 색은 설계
+	Manticore = { -- 원작: 만티코어 5등급(도플갱어 숲 중간 보스, 고유 능력 [무작위 스킬 난사]는 정수로 얻을 수 없음) — 스탯·패시브 [유전]·액티브 [도약] 원작, 확률·효과 수치·둘째 색은 설계
 		name = "만티코어", grade = 5, monster = "Manticore",
-		stats = { ["분별력"] = 40, ["식욕"] = 30, ["도약력"] = 30, ["항마력"] = 200 },
+		stats = { ["분별력"] = 40, ["식욕"] = 30, ["도약력"] = 30 }, -- 원작(비요른의 항마력 +200은 [유전]으로 쌓은 것이라 기본 스탯이 아님)
 		passive = { name = "유전", desc = "마석을 얻을 때 20% 확률로 스탯 하나가 영구히 +1(총합 200까지), 정수를 지우면 쌓은 것의 20%만 남는다(원작 — 확률·오르는 스탯은 설계)", fx = { heredity = { chance = 0.2, cap = 200 } } },
 		colors = { { name = "빨강", color = C.red, active = "E_Manticore_2" }, { name = "갈색", color = C.brown, active = "E_Manticore_1" } },
 	},
