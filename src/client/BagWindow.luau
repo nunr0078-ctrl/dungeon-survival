@@ -144,7 +144,7 @@ function BagWindow.open(camera, onClose)
 		end
 		if e.kind == "gear" then
 			local it = e.it
-			line(GearUI.subline(it), 13, C.DIM)
+			line(GearUI.subline(it) .. " · 아이템 레벨 " .. Equipment.itemLevel(it), 13, C.DIM)
 			line(GearUI.name(it), 21, GearUI.color(it), 30)
 			local wdef = it.slot == "weapon" and Equipment.WEAPONS[it.kind or ""]
 			if wdef and wdef.style and not (it.kind == "bow" or it.kind == "staff") then

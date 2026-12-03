@@ -100,7 +100,12 @@ function EquipWindow.open(camera, onClose)
 			row(4, "이동 속도", (if s.move >= 0 then "+" else "−") .. fmt(math.abs(s.move) * 100) .. "%", if s.move < 0 then GearUI.BAD elseif s.move > 0 then GearUI.GOOD else nil)
 			row(5, "회피", "+" .. fmt(s.dodge * 100) .. "%")
 			row(6, "막기", fmt(s.block * 100) .. "%")
-			row(7, "종합 전투 지수", tostring(player:GetAttribute("Power") or 0), C.GOLD)
+			local il = 0
+			for _, it in items do
+				il += Equipment.itemLevel(it)
+			end
+			row(7, "아이템 레벨 합", tostring(il))
+			row(8, "종합 전투 지수", tostring(player:GetAttribute("Power") or 0), C.GOLD)
 		elseif tab == "opt" then
 			local sum = {}
 			for _, it in items do

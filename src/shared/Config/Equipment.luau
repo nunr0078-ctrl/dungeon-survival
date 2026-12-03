@@ -366,6 +366,18 @@ end
 
 -- 장비 한 개가 주는 기본 능력치(강화 반영) + 옵션
 -- 반환: { atk, def, hp, move, dodge, block, opts }
+-- 아이템 레벨(12-04): 단계 기본 × 강화 배율. 넘버스는 번호대 단계(세·네 자리 4·5, 두 자리 6, 한 자리 6 × 1.25) × 넘버스 강화 배율
+--   종합 전투 지수 = 육체 + 정신 + 이능 + 착용 장비 아이템 레벨 합 × POWER_ITEM_WEIGHT
+Equipment.ITEM_LEVEL = { 10, 25, 45, 70, 100, 140 }
+Equipment.POWER_ITEM_WEIGHT = 0.5 -- 12-04 컨펌(중간): 6단계 +15 한 벌 ≈ +1,060
+function Equipment.itemLevel(item): number
+	local tier, extra = item.tier or 1, 1
+	if item.numbers then
+		tier, extra = numbersTier(item.numbers)
+	end
+	return math.floor(Equipment.ITEM_LEVEL[tier] * extra * Equipment.enhanceMult(item.level or 0, item.numbers ~= nil) + 0.5)
+end
+
 function Equipment.statsOf(item)
 	local tier, extra = item.tier or 1, 1
 	if item.numbers then

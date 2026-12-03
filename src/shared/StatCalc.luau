@@ -121,9 +121,18 @@ function StatCalc.mains(totals)
 	return m
 end
 
--- 종합 전투 지수: 육체 + 정신 + 이능 + 아이템 레벨 × 0.25
+-- 종합 전투 지수: 육체 + 정신 + 이능 + 착용 장비 아이템 레벨 합 × 0.5(12-04)
 function StatCalc.power(mains, itemLevel: number?): number
-	return math.floor(mains.body + mains.mind + mains.arcane + (itemLevel or 0) * 0.25 + 0.5)
+	return math.floor(mains.body + mains.mind + mains.arcane + (itemLevel or 0) * Equipment.POWER_ITEM_WEIGHT + 0.5)
+end
+
+-- 착용 중인 장비 아이템 레벨 합(직업이 못 쓰는 무기·방패는 빠짐)
+function StatCalc.itemLevel(d): number
+	local sum = 0
+	for _, it in StatCalc.equippedItems(d) do
+		sum += Equipment.itemLevel(it)
+	end
+	return sum
 end
 
 -- 흡수한 정수들의 패시브 효과 모음
@@ -289,7 +298,8 @@ function StatCalc.derive(d)
 
 	return {
 		totals = totals, sources = sources, mains = mains,
-		power = StatCalc.power(mains, 0),
+		power = StatCalc.power(mains, StatCalc.itemLevel(d)),
+		itemLevel = StatCalc.itemLevel(d),
 		passives = passives,
 
 		maxHp = maxHp,
