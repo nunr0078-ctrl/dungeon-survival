@@ -27,6 +27,7 @@
 --   /f6 [RAIMIA|PARUNE|GATE|GRANDROCK|DEEP|ATLANTE|WAVE]  6층 대해 섬으로(DEEP: 붉은 바위섬 해금 건너뛰고 유적지로, ATLANTE: 아틀란테로)
 --   /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|IMMORTAL|ICE|CAVE|EYE|BOTTOM]  7층 암흑대륙·아이스록 필드로 · /f7raid  쓰러진 레이드 다시
 --   /storm  6층 네 번째 웨이브(스톰거쉬) · /giant  아틀란테 심해 거인
+--   /skull [curse]  해골섬 카타코마(저주 넷) · /doom [arta|beast]  종말의 기억
 --   /hall [EARTH|WATER|FIRE|WIND|GATE]  이터널 홀 · /prime  원시 정령의 땅
 --   /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤 · /meteor  내 자리에 운석 · /altar n  태고의 제단 충전
 --   /f10 [NEST|SWAMP|SPIRE|BRIDGE|PLAZA|DOOR]  10층 심연 · /noctar  녹타르 다시 · /abysskey  문 열쇠 받기 · /abyssroom  심연의 방으로
@@ -290,6 +291,30 @@ local function handle(player: Player, message: string)
 			Floor6Service.teleport(player, CFrame.new(Floor6.DEEP.ATLANTE + Vector3.new(0, 5, 70)))
 			if not (d.giant and not d.giant.dead) then
 				Floor6Service.hidden.spawnGiant()
+			end
+		end
+	elseif cmd == "skull" then -- 6층 해골섬 카타코마 보스방 앞(/skull curse: 저주 넷도)
+		if Floor6Service.enter(player) and Floor6Service.doom then
+			local d = Floor6Service.doom.places()
+			Floor6Service.teleport(player, CFrame.lookAt(Floor6.DOOM.CATA + Vector3.new(0, 4, 30), Floor6.DOOM.CATA + Vector3.new(0, 4, 0)))
+			if rest == "curse" then
+				Floor6Service.doom.debugCurses(player)
+			end
+			say(player, "해골왕 " .. (if d.king and not d.king.dead then "있음" else "없음") .. " · 포탈 회랑 " .. tostring(d.portalArm))
+		end
+	elseif cmd == "doom" then -- 6층 종말의 기억 바로(/doom arta: 비밀기지, /doom beast: 짐승 퀘스트 완료로)
+		if Floor6Service.enter(player) and Floor6Service.doom then
+			local run = DungeonRun.get(player)
+			if run then
+				run.doomUsed = nil
+			end
+			Floor6Service.doom.enter(player)
+			local d = Floor6Service.doom.places()
+			if rest == "arta" then
+				Floor6Service.teleport(player, d.baseEntry)
+			elseif rest == "beast" then
+				Floor6Service.doom.debugQuest()
+				Floor6Service.teleport(player, CFrame.new(Floor6.DOOM.SEA + Floor6.DOOM.ISLES.CENTER.pos + Vector3.new(0, 5, 70)))
 			end
 		end
 	elseif cmd == "f7" then -- /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|IMMORTAL|ICE|CAVE|EYE|BOTTOM]

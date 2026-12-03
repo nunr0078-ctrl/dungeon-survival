@@ -285,7 +285,7 @@ local function onKill(rec, damagers, top: Player?)
 	-- 마석: 가장 많이 때린 사람에게 바로(노움 정수 패시브 +확률, 드워프 +획득량)
 	local ms = Monsters.MANASTONE[def.grade or 9]
 	local d = top and PlayerData.get(top)
-	if ms and top and d then
+	if ms and top and d and not def.noManastone then -- noManastone: 6층 종말의 기억 「짐승」(원작: 경험치·마석 없음)
 		local passives = StatCalc.passives(d)
 		if math.random() < (ms.chance + passives.manastoneDrop) * (lm and lm.manastone or 1) then
 			local race = Races.list[d.race]

@@ -2678,5 +2678,103 @@ return function(api)
 		api.addDr(ctx.player, "Veil", 0.3, 6)
 		burst(ctx.root.Position, 4, Color3.fromRGB(40, 30, 60), 0.6)
 	end
+
+	---------------------------------------------------------------- 6층 해골섬·종말의 기억 (해골왕 패턴 이름은 원작, 효과·수치 설계)
+	local BONE, EMBER, FROSTB = Color3.fromRGB(200, 190, 160), Color3.fromRGB(255, 120, 50), Color3.fromRGB(160, 220, 255)
+	S.E_SkullKing_1 = function(ctx) -- 광역 저주: 주변 12m 8초 받는 피해 +20%
+		local c = ctx.root.Position
+		burst(c, 12, Color3.fromRGB(90, 60, 110), 0.6)
+		local any = false
+		for _, rec in api.inRadius(c, 12) do
+			any = true
+			rec.vuln = { untilT = os.clock() + 8, v = 0.2 }
+			api.fx({ t = "burst", pos = rec.root.Position, r = 2, color = Color3.fromRGB(120, 70, 150), dur = 0.4 })
+		end
+		if not any then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+	end
+	S.E_SkullKing_2 = function(ctx) -- 영혼 흡수: 5초 받는 피해 −60% + 초당 체력 3%
+		api.addDr(ctx.player, "SoulDrain", 0.6, 5)
+		api.healOverTime(ctx, ctx.stats.maxHp * 0.03, 5)
+		burst(ctx.root.Position, 5, Color3.fromRGB(150, 120, 220), 0.6)
+	end
+	S.E_SkullKing_3 = function(ctx) -- 영원한 해방: 10초 공격력 +30%·이동 +20%
+		api.buffAtk(ctx.player, 0.3, 10)
+		api.speedBuff(ctx.player, 0.2, 10)
+		burst(ctx.root.Position, 5, BONE, 0.6)
+	end
+	S.E_DoomZealot_1 = function(ctx) -- 불꽃 철퇴: 앞 7m 300% 화염 + 3초 화상
+		cone(ctx, 7, 40, 3.0, EMBER, function(rec)
+			api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.2, 3)
+		end)
+	end
+	S.E_DoomZealot_2 = function(ctx) -- 수문장의 맹세: 6초 받는 피해 −35%
+		api.addDr(ctx.player, "ZealotOath", 0.35, 6)
+		burst(ctx.root.Position, 4, EMBER, 0.6)
+	end
+	S.E_DoomMemory_1 = function(ctx) -- 되살아난 기억: 주변 10m 220% 어둠 + 1.5초 공포
+		local c = ctx.root.Position
+		circle(ctx, c, 10, 2.2, Color3.fromRGB(200, 120, 90), function(rec)
+			api.applyFear(rec, 1.5, c)
+		end)
+	end
+	S.E_DoomMemory_2 = function(ctx) -- 잔상: 14m 스쳐 지나가며 200%
+		charge(ctx, 14, 0.22, 2.0, 0, Color3.fromRGB(200, 120, 90))
+	end
+	S.E_CharmFlower_1 = function(ctx) -- 매료: 가까운 적 하나를 끌어당겨 2초 기절
+		local rec = api.nearestMonster(ctx.root.Position + ctx.aim * 8, 22)
+		if not rec then
+			api.notify(ctx.player, "대상 없음")
+			return false
+		end
+		local to = ctx.root.Position - rec.root.Position
+		local d = Vector3.new(to.X, 0, to.Z).Magnitude
+		api.fx({ t = "burst", pos = rec.root.Position, r = 3, color = Color3.fromRGB(255, 150, 200), dur = 0.5 })
+		if d > 5 and not rec.def.knockImmune then
+			api.knockback(rec, api.flat(to), math.min(14, d - 4), 0.35)
+		end
+		api.applyStun(rec, 2)
+	end
+	S.E_CharmFlower_2 = function(ctx) -- 가시 덩굴: 주변 9m 200% + 3초 묶음
+		circle(ctx, ctx.root.Position, 9, 2.0, Color3.fromRGB(110, 180, 90), function(rec)
+			api.applyRoot(rec, 3)
+		end)
+	end
+	S.E_MirrorHound_1 = function(ctx) -- 거울 돌진: 18m 240% + 넉백
+		charge(ctx, 18, 0.28, 2.4, 10, Color3.fromRGB(200, 210, 220))
+	end
+	S.E_MirrorHound_2 = function(ctx) -- 비친 그림자: 8초 그림자 둘(각 70%)
+		shadowAllies(ctx, 2, 8, 0.7, Color3.fromRGB(200, 214, 230))
+	end
+	S.E_DoomBeast_1 = function(ctx) -- 빙결검: 앞 8m 380% 냉기 + 1.5초 빙결
+		cone(ctx, 8, 45, 3.8, FROSTB, function(rec)
+			api.applyFreeze(rec, 1.5)
+		end)
+	end
+	S.E_DoomBeast_2 = function(ctx) -- 서리 칼바람: 300% 냉기 관통
+		api.launch(ctx.root.Position + Vector3.new(0, 1, 0), ctx.aim, {
+			speed = 100, range = 42, radius = 1.6, size = Vector3.new(3, 0.4, 1.2), shape = Enum.PartType.Block, color = FROSTB, pierce = true,
+			onHit = function(rec)
+				api.hit(ctx, rec, 3.0, { element = "frost" })
+			end,
+		})
+	end
+	S.E_DoomBeast_3 = function(ctx) -- 혹한: 주변 14m 4초, 0.5초마다 60% 냉기 + 둔화 50%
+		local c = ctx.root.Position
+		api.fx({ t = "zone", pos = c - Vector3.new(0, 2.5, 0), r = 14, color = FROSTB, hold = 4, dur = 0.3 })
+		task.spawn(function()
+			for _ = 1, 8 do
+				for _, rec in api.inRadius(c, 14) do
+					api.hit(ctx, rec, 0.6, { element = "frost" })
+					if not rec.dead then
+						api.applySlow(rec, 0.5, 1)
+					end
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
 	return S
 end

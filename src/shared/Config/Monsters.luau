@@ -915,6 +915,73 @@ Monsters.list.RiuMobydick = { -- 원작: 4등급(이름만) → 설계: 아틀�
 	essenceDrop = 0.33,
 	exp = 2600,
 }
+---------------------------------------------------------------- 6층 해골섬 카타코마 · 히든 필드 「종말의 기억」 (원작 근거·설계는 Config/Floor6.luau DOOM 머리말)
+Monsters.list.SkullKing = { -- 원작: 해골섬 카타코마 보스방의 우두머리 해골왕, 3등급 불사종·상위 변이종, 생명력 = 영혼 구슬
+	-- 80·60·40·20%마다 [광역 저주]·[잡몹 소환]·[즉사기]·[영혼 흡수](무적 회복기) → 마지막 광폭기 [영원한 해방] — 이름·순서 원작, 수치·타이밍 설계(Floor6Doom)
+	name = "해골왕", kind = "melee", look = "skeleton", grade = 3, rank = "normal", boss = true, raid = true,
+	hp = 22700, atk = 284, def = 40, speed = 15, knockImmune = true, element = "dark", magicRes = 0.2,
+	scale = 3.0, radius = 3.6, color = Color3.fromRGB(214, 206, 180),
+	aggro = 60, leash = 120, homeLeash = true, attackRange = 12, windup = 0.6, cooldown = 1.6,
+	slam = { cd = 9, windup = 1.0, reach = 5, radius = 12, mult = 1.2, knock = 10, stagger = 0.5 },
+	essenceDrop = 0.05,
+	exp = 6000,
+}
+Monsters.list.DoomZealot = { -- 원작: 종말섬 잡몹 「광신도 수문장」(이름만) → 불붙은 철퇴를 든 광신도(설계)
+	name = "광신도 수문장", kind = "melee", look = "cultist", grade = 4, rank = "normal",
+	hp = 4900, atk = 124, def = 32, speed = 14, element = "fire",
+	scale = 1.8, radius = 2.2, color = Color3.fromRGB(120, 40, 30),
+	aggro = 34, leash = 110, attackRange = 8, windup = 0.55, cooldown = 1.5,
+	slam = { cd = 10, windup = 1.0, reach = 3, radius = 8, mult = 1.4, knock = 8, stagger = 0.4 },
+	hitStatus = { bleed = { dps = 20, dur = 3 } }, hitNote = "불탄 상처",
+	exp = 1400,
+}
+Monsters.list.DoomMemory = { -- 원작: 종말섬 잡몹 「섬뜩한 기억」(이름만) → 불타 죽은 자들의 기억이 뭉친 영체(설계)
+	name = "섬뜩한 기억", kind = "wolf", look = "shade", grade = 4, rank = "normal",
+	hp = 4000, atk = 118, def = 18, speed = 20, physRes = 0.4, element = "dark",
+	scale = 1.4, radius = 1.8, color = Color3.fromRGB(200, 120, 90),
+	aggro = 36, smell = 16, leash = 120, attackRange = 9, windup = 0.4, cooldown = 1.6,
+	lungeSpeed = 60, lungeTime = 0.24,
+	hitStatus = { fear = 0.8 }, hitNote = "공포",
+	exp = 1400,
+}
+Monsters.list.CharmFlower = { -- 원작: 종말섬 잡몹 「매료꽃」(이름만) → 꽃가루로 홀려 끌어들이는 거대한 꽃(설계, 드라이어드 「매혹」 규칙)
+	name = "매료꽃", kind = "archer", look = "dryad", grade = 4, rank = "normal",
+	hp = 4200, atk = 112, def = 24, speed = 8, element = "earth",
+	scale = 1.9, radius = 2.2, color = Color3.fromRGB(230, 110, 160),
+	aggro = 34, leash = 80, attackRange = 6, windup = 0.5, cooldown = 1.6,
+	keepAway = 14, shootRange = 32, shootCd = 2.6, projSpeed = 60, bolt = Color3.fromRGB(255, 160, 200),
+	charm = { cd = 12, windup = 0.8, range = 26, dur = 2.5 },
+	exp = 1400,
+}
+Monsters.list.MirrorHound = { -- 원작: 종말섬 잡몹 「거울 사냥개」(이름만) → 몸이 거울 비늘로 덮인 사냥개, 떼로 덮친다(설계)
+	name = "거울 사냥개", kind = "wolf", look = "hound", grade = 4, rank = "normal",
+	hp = 4300, atk = 120, def = 26, speed = 22, element = "frost",
+	scale = 1.5, radius = 1.9, color = Color3.fromRGB(196, 214, 226),
+	aggro = 38, smell = 20, leash = 130, attackRange = 9, windup = 0.35, cooldown = 1.4,
+	lungeSpeed = 70, lungeTime = 0.26,
+	exp = 1400,
+}
+Monsters.list.SnigturaArta = { -- 원작: 아르타 비밀기지의 1등급 스닉투라 레이드 — 영혼력이 거의 봉인되는 필드 효과로 2등급 최상위권 난이도
+	-- → 수치는 2등급 보스 기준(10100×3.2 · 350×1.35), 패턴은 10층 스닉투라와 같은 스크립트(Floor6Doom)
+	name = "스닉투라", kind = "melee", look = "imugi", grade = 1, rank = "normal", boss = true, raid = true,
+	hp = 32300, atk = 472, def = 45, speed = 15, knockImmune = true, element = "poison", poisonImmune = true,
+	scale = 3.4, radius = 5.0, color = Color3.fromRGB(40, 70, 40),
+	aggro = 80, leash = 120, homeLeash = true, attackRange = 15, windup = 0.7, cooldown = 1.8,
+	slam = { cd = 9, windup = 1.0, reach = 5, radius = 15, mult = 1.0, knock = 14, stagger = 0.6 },
+	hitStatus = { poison = { dps = 70, dur = 5 } }, hitNote = "만독지체",
+	essenceDrop = 0.1,
+	exp = 28000,
+}
+Monsters.list.DoomBeast = { -- 원작: 무등급 특수 보스 「짐승」 — 종말섬 중심부, 섬의 마물을 처리할수록 권능이 약해진다, 경험치·마석 없음
+	-- 마녀가 근원의 힘을 지키려 순례자를 개조해 만든 마물(아르타의 말). 정수 = 빙결검사의 핵심 정수 → 모습·수치·패턴 설계(Floor6Doom)
+	name = "짐승", kind = "melee", look = "chimera", grade = 2, rank = "normal", boss = true, raid = true, noManastone = true,
+	hp = 32300, atk = 420, def = 48, speed = 17, knockImmune = true, element = "frost",
+	scale = 3.6, radius = 5.0, color = Color3.fromRGB(70, 90, 120),
+	aggro = 80, leash = 160, homeLeash = true, attackRange = 15, windup = 0.6, cooldown = 1.6,
+	slam = { cd = 8, windup = 0.9, reach = 6, radius = 14, mult = 1.3, knock = 14, stagger = 0.6 },
+	essenceDrop = 0.25,
+	exp = 0,
+}
 Monsters.list.SeabedGuard = {
 	name = "해저 수호병", kind = "melee", look = "steelguard", grade = 6, rank = "normal",
 	hp = 1500, atk = 37, def = 22, speed = 14, element = "water",

@@ -25,6 +25,8 @@ Achievements.list = {
 	firstElite = { text = "첫 정예 몬스터 처치", reward = { mental = 1 }, src = "추가", ready = true },
 	fireOrb = { text = "불의 거울에서 불의 보주를 손에 쥠", reward = { res_fire = 10 }, src = "추가", ready = true }, -- 원작: 불의 거울 지하실의 불의 보주(보상은 설계)
 	blueEgg = { text = "아틀란테에서 거대한 푸른 알을 목격", reward = { soul = 10 }, src = "원작", ready = true },
+	doomEnter = { text = "히든 필드 종말의 기억에 들어섬", reward = { soul = 15 }, src = "추가", ready = true }, -- 설계
+	doomBeast = { text = "종말의 기억에서 짐승을 쓰러뜨림", reward = { mental = 5 }, src = "추가", ready = true }, -- 설계
 	floor10Clear = { text = "처음 10층 클리어", reward = { soul = 50 }, src = "추가", ready = true },
 	hardClear = { text = "하드 던전 첫 클리어", reward = { mental = 10 }, src = "추가" },
 }

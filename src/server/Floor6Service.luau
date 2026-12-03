@@ -688,6 +688,9 @@ function Floor6Service.generate(seed: number?)
 	if Floor6Service.hidden then
 		Floor6Service.hidden.build(land, s)
 	end
+	if Floor6Service.doom then
+		Floor6Service.doom.build(land, s)
+	end
 	return land
 end
 
@@ -706,6 +709,7 @@ function Floor6Service.enter(player: Player): boolean
 end
 
 -- 바다에 빠지면 가까운 섬 해안으로(형태만: 수영 없음)
+local STAT_FIELDS = { ATLANTE = true, ARTA_BASE = true }
 local function tick()
 	local land = Floor6Service.land
 	if not land then
@@ -714,13 +718,17 @@ local function tick()
 	for _, player in Players:GetPlayers() do
 		local r = rootOf(player)
 		local where = r and (Floor6.islandAt(r.Position) or Floor6.deepAt(r.Position))
-		if player:GetAttribute("Floor6Island") ~= where then
+		local was = player:GetAttribute("Floor6Island")
+		if was ~= where then
 			player:SetAttribute("Floor6Island", where)
 			if where and DungeonRun.inRun(player) then
 				player:SetAttribute("RunFloorName", Floor6.NAME .. " · " .. Floor6.name(where))
 			end
+			if STAT_FIELDS[where :: any] or STAT_FIELDS[was] then -- 필드 효과가 전투 수치를 바꾸는 곳([과호흡]·[영혼 봉인])
+				pcall(CombatService.refreshStats, player, false)
+			end
 		end
-		if where == "ATLANTE" or where == "RUINS" then
+		if where == "ATLANTE" or where == "RUINS" or where == "CATACOMB" or where == "DOOM" or where == "ARTA_BASE" then
 			continue
 		end
 		if r and where and not sailing[player] and r.Position.Y < Floor6.ORIGIN.Y + Floor6.SEA_Y - 3 then
@@ -752,6 +760,12 @@ function Floor6Service.start()
 				local ok2, err2 = pcall(Floor6Service.hidden.tick, os.clock())
 				if not ok2 then
 					warn("[Floor6Deep] 오류:", err2)
+				end
+			end
+			if Floor6Service.doom then
+				local ok3, err3 = pcall(Floor6Service.doom.tick, os.clock(), 0.5)
+				if not ok3 then
+					warn("[Floor6Doom] 오류:", err3)
 				end
 			end
 		end

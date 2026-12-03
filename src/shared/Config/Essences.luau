@@ -310,6 +310,21 @@ Essences.actives = {
 	E_Meran_1 = { name = "서리 숨결", desc = "앞쪽 12m 부채꼴 300% 냉기 + 둔화", cd = 12, cost = 24, element = "frost" },
 	E_Meran_2 = { name = "고드름 비", desc = "가까운 적 둘레 네 곳 각 240% 냉기", cd = 14, cost = 24, element = "frost" },
 	E_Meran_3 = { name = "활강", desc = "가까운 적에게 날아들어 280%", cd = 10, cost = 20 },
+	-- 6층 해골섬·종말의 기억 (해골왕 [광역 저주]·[영혼 흡수]·[영원한 해방] 이름은 원작 패턴, 짐승 = 빙결검사 핵심 정수(원작) → 효과·수치 설계)
+	E_SkullKing_1 = { name = "광역 저주", desc = "주변 12m 적에게 8초 동안 받는 피해 +20% 저주(설계)", cd = 20, cost = 24, element = "dark" },
+	E_SkullKing_2 = { name = "영혼 흡수", desc = "5초 동안 받는 피해 −60% + 초당 체력 3% 회복(원작 이름, 효과 설계)", cd = 40, cost = 30 },
+	E_SkullKing_3 = { name = "영원한 해방", desc = "10초 동안 공격력 +30%·이동 속도 +20%(원작 이름, 효과 설계)", cd = 45, cost = 28 },
+	E_DoomZealot_1 = { name = "불꽃 철퇴", desc = "앞쪽 7m 부채꼴 300% 화염 + 3초 화상(설계)", cd = 10, cost = 20, element = "fire" },
+	E_DoomZealot_2 = { name = "수문장의 맹세", desc = "6초 동안 받는 피해 −35%(설계)", cd = 28, cost = 20 },
+	E_DoomMemory_1 = { name = "되살아난 기억", desc = "주변 10m 220% 어둠 + 1.5초 공포(설계)", cd = 14, cost = 22, element = "dark" },
+	E_DoomMemory_2 = { name = "잔상", desc = "앞으로 14m 스쳐 지나가며 200%(설계)", cd = 10, cost = 16 },
+	E_CharmFlower_1 = { name = "매료", desc = "가까운 적 하나를 끌어당겨 2초 기절(설계)", cd = 16, cost = 20 },
+	E_CharmFlower_2 = { name = "가시 덩굴", desc = "주변 9m 200% + 3초 묶음(설계)", cd = 14, cost = 22, element = "earth" },
+	E_MirrorHound_1 = { name = "거울 돌진", desc = "앞으로 18m 돌진 240% + 넉백(설계)", cd = 10, cost = 18 },
+	E_MirrorHound_2 = { name = "비친 그림자", desc = "8초 동안 내 그림자 둘이 함께 싸운다(각 70%, 설계)", cd = 40, cost = 30 },
+	E_DoomBeast_1 = { name = "빙결검", desc = "앞쪽 8m 부채꼴 380% 냉기 + 1.5초 빙결(설계)", cd = 12, cost = 26, element = "frost" },
+	E_DoomBeast_2 = { name = "서리 칼바람", desc = "얼음 칼날을 날려 300% 냉기 관통(설계)", cd = 9, cost = 22, element = "frost" },
+	E_DoomBeast_3 = { name = "혹한", desc = "주변 14m에 4초 동안 혹한 — 0.5초마다 60% 냉기 + 둔화 50%(설계)", cd = 30, cost = 32, element = "frost" },
 	-- 10층 심연 (녹타르 액티브 셋은 기획서 설계, 스닉투라 [자가 복제]·[멸망의 씨앗]·[독액분출]·크립티드 [타락의 전조] 이름은 원작)
 	E_Noctar_1 = { name = "공허 붕괴", desc = "가까운 적 자리 반경 8m를 끌어당긴 뒤 3초 후 폭발 600% 어둠", cd = 20, cost = 40, element = "dark" },
 	E_Noctar_2 = { name = "그림자 분신", desc = "그림자 분신 둘을 불러낸다(20초)", cd = 40, cost = 34 },
@@ -1281,6 +1296,51 @@ Essences.list = {
 			{ name = "파랑", color = C.blue, active = "E_Meran_3" },
 		},
 	},
+	---------------------------------------------------------------- 6층 해골섬·종말의 기억 (원작에 정수 수치 없음 → 설계. 짐승은 원작 「빙결검사 핵심 정수」)
+	SkullKing = { -- 설계(원작: 해골섬 카타코마 보스 해골왕, 3등급 불사종, 생명력 = 영혼 구슬). 3등급 350
+		name = "해골왕", grade = 3, monster = "SkullKing",
+		stats = { ["영혼력"] = 40, ["어둠 내성"] = 70, ["골강도"] = 70, ["통제력"] = 50, ["정신력"] = 70 },
+		passive = { name = "영혼 구슬", desc = "받는 피해 −8%", fx = { dmgTakenRed = 0.08 } },
+		colors = {
+			{ name = "검정", color = C.black, active = "E_SkullKing_1" },
+			{ name = "보라", color = C.purple, active = "E_SkullKing_2" },
+			{ name = "빨강", color = C.red, active = "E_SkullKing_3" },
+		},
+	},
+	DoomZealot = { -- 설계(원작: 종말섬 잡몹, 이름만). 4등급 250
+		name = "광신도 수문장", grade = 4, monster = "DoomZealot",
+		stats = { ["근력"] = 50, ["골강도"] = 50, ["고통내성"] = 50, ["정신력"] = 45, ["투쟁심"] = 45 },
+		passive = { name = "광신", desc = "체력 40% 이하일 때 공격력 +15%", fx = { lowHpAtk = { below = 0.4, atk = 0.15 } } },
+		colors = { { name = "빨강", color = C.red, active = "E_DoomZealot_1" }, { name = "회색", color = C.gray, active = "E_DoomZealot_2" } },
+	},
+	DoomMemory = { -- 설계(원작: 종말섬 잡몹, 이름만). 4등급 250
+		name = "섬뜩한 기억", grade = 4, monster = "DoomMemory",
+		stats = { ["정신력"] = 60, ["어둠 내성"] = 60, ["육감"] = 50, ["통제력"] = 45, ["민첩성"] = 35 },
+		passive = { name = "섬뜩함", desc = "공격 시 10% 확률로 1초 공포", fx = { fearOnHit = { chance = 0.1, dur = 1 } } },
+		colors = { { name = "보라", color = C.purple, active = "E_DoomMemory_1" }, { name = "검정", color = C.black, active = "E_DoomMemory_2" } },
+	},
+	CharmFlower = { -- 설계(원작: 종말섬 잡몹, 이름만). 4등급 250
+		name = "매료꽃", grade = 4, monster = "CharmFlower",
+		stats = { ["정신력"] = 55, ["통제력"] = 55, ["유연성"] = 50, ["청각"] = 40, ["자연 재생력"] = 15 },
+		passive = { name = "꽃가루", desc = "자연 재생 +60%", fx = { regenMult = 0.6 } },
+		colors = { { name = "분홍", color = Color3.fromRGB(255, 150, 200), active = "E_CharmFlower_1" }, { name = "초록", color = C.green, active = "E_CharmFlower_2" } },
+	},
+	MirrorHound = { -- 설계(원작: 종말섬 잡몹, 이름만). 4등급 250
+		name = "거울 사냥개", grade = 4, monster = "MirrorHound",
+		stats = { ["민첩성"] = 60, ["후각"] = 50, ["절삭력"] = 50, ["근력"] = 45, ["도약력"] = 40 },
+		passive = { name = "거울 비늘", desc = "받는 투사체 피해 −12%", fx = { rangedTakenRed = 0.12 } },
+		colors = { { name = "은색", color = Color3.fromRGB(200, 210, 220), active = "E_MirrorHound_1" }, { name = "하양", color = C.white, active = "E_MirrorHound_2" } },
+	},
+	DoomBeast = { -- 원작: 무등급 「짐승」의 정수는 빙결검사 육성법의 핵심 정수 → 스탯·스킬은 빙결검사에 맞춰 설계(2등급 예산 480으로 봄)
+		name = "짐승", grade = 2, monster = "DoomBeast",
+		stats = { ["근력"] = 100, ["냉기 감응도"] = 50, ["절삭력"] = 80, ["냉기 내성"] = 80, ["민첩성"] = 60 },
+		passive = { name = "빙결의 칼날", desc = "공격 시 20% 확률로 2초 둔화 40%", fx = { slowOnHit = { chance = 0.2, mult = 0.6, dur = 2 } } },
+		colors = {
+			{ name = "하늘", color = Color3.fromRGB(160, 220, 255), active = "E_DoomBeast_1" },
+			{ name = "파랑", color = C.blue, active = "E_DoomBeast_2" },
+			{ name = "하양", color = C.white, active = "E_DoomBeast_3" },
+		},
+	},
 	---------------------------------------------------------------- 10층 심연 (1등급 650)
 	Noctar = { -- 기획서 「정수 목록」 탭(10층 계층군주, 설계): 스탯·[심연의 눈]·액티브 셋(3색 중 하나)
 		name = "녹타르", grade = 1, monster = "Noctar",
@@ -1293,7 +1353,7 @@ Essences.list = {
 		},
 	},
 	Snigtura = { -- 원작 정수: (P)[회광반조]·[자가 복제] — 스탯·나머지 두 색은 설계, [회광반조] 수치는 우리 판에 맞춰 줄임
-		name = "스닉투라", grade = 1, monster = "Snigtura",
+		name = "스닉투라", grade = 1, monster = "Snigtura", monsters = { "SnigturaArta" }, -- 6층 종말의 기억 아르타 비밀기지 레이드도(원작)
 		stats = { ["독 내성"] = 200, ["근력"] = 100, ["민첩성"] = 100, ["자연 재생력"] = 60, ["고통내성"] = 100 },
 		passive = { name = "회광반조", desc = "체력 10% 미만이 되면 15초 동안 공격력 2배·상태 이상 면역, 그동안 움직일 수 없고 근처에 적이 있으면 체력이 초당 0.5%씩 준다(2분에 한 번, 원작 효과 → 수치 설계)", fx = { huigwang = true } },
 		colors = {

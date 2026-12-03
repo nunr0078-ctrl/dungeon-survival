@@ -242,7 +242,7 @@ function DungeonClient.start()
 			end
 			if handLight then
 				local f6 = player:GetAttribute("Floor6Island")
-				handLight.Enabled = inside and zone ~= "F8" and (zone ~= "F6" or f6 == "RUINS" or f6 == "ATLANTE") -- 6층 바다 위·8층 여명의 땅은 낮
+				handLight.Enabled = inside and zone ~= "F8" and (zone ~= "F6" or f6 == "RUINS" or f6 == "ATLANTE" or f6 == "CATACOMB" or f6 == "ARTA_BASE") -- 6층 바다 위·8층 여명의 땅은 낮
 			end
 
 			-- 감지 종족: 덫과 숨은 노움이 반쯤 보인다
@@ -425,7 +425,10 @@ function DungeonClient.start()
 		if zone == "F6" then
 			-- 6층 대해: 바다 위는 낮(진짜 하늘), 물에 잠긴 유적지·아틀란테는 깊은 바다빛. [도전자](원작)는 발밑에 붉은 오오라
 			local where = player:GetAttribute("Floor6Island")
-			local L = if where == "RUINS" or where == "ATLANTE" then Floor6.DEEP.LIGHTING else Floor6.LIGHTING
+			local L = if where == "RUINS" or where == "ATLANTE" then Floor6.DEEP.LIGHTING
+				elseif where == "DOOM" then Floor6.DOOM.LIGHTING -- 종말의 기억: 온 섬이 불탄다(원작)
+				elseif where == "CATACOMB" or where == "ARTA_BASE" then Floor6.DOOM.CATA_LIGHTING
+				else Floor6.LIGHTING
 			local k = math.min(1, dt * 1.5)
 			for _, key in LERP_KEYS do
 				(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
@@ -436,6 +439,10 @@ function DungeonClient.start()
 			Lighting.ClockTime += (L.ClockTime - Lighting.ClockTime) * k
 			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			towerParticles(if where == "DOOM" then "HEAT" else nil) -- 종말의 기억: 불씨가 날린다
+			if root and towerFx then
+				towerFx.CFrame = CFrame.new(root.Position + Vector3.new(0, 18, 0))
+			end
 			local on = player:GetAttribute("Challenger") == true
 			if on and not challengerAura then
 				local a = Instance.new("Part")

@@ -28,13 +28,15 @@ Floor6.ISLANDS = {
 	PARUNE = { name = "파루네 섬", pos = Vector3.new(-380, 0, -150), r = 240 },
 	GATE = { name = "항로의 끝", pos = Vector3.new(700, 0, -900), r = 90 }, -- 7층으로 가는 항로 끝(설계)
 	GRANDROCK = { name = "그랜드록", pos = Vector3.new(980, 0, 320), r = 150, rocky = true }, -- 극동부 해역, 바위섬·화산섬·암초(원작)
+	SKULL = { name = "해골섬", pos = Vector3.new(1120, 0, 780), r = 90, rocky = true, skull = true }, -- 그랜드록 지역 섬 중 하나(원작), 자리는 설계
 }
 -- 항해(부두에서 출항 → 섬 고르기): 걸리는 시간(초)
 Floor6.SAIL = {
-	RAIMIA = { PARUNE = 8, GATE = 20, GRANDROCK = 14 },
-	PARUNE = { RAIMIA = 8, GATE = 18, GRANDROCK = 20 },
-	GATE = { RAIMIA = 20, PARUNE = 18, GRANDROCK = 16 },
-	GRANDROCK = { RAIMIA = 14, PARUNE = 20, GATE = 16 },
+	RAIMIA = { PARUNE = 8, GATE = 20, GRANDROCK = 14, SKULL = 18 },
+	PARUNE = { RAIMIA = 8, GATE = 18, GRANDROCK = 20, SKULL = 24 },
+	GATE = { RAIMIA = 20, PARUNE = 18, GRANDROCK = 16, SKULL = 18 },
+	GRANDROCK = { RAIMIA = 14, PARUNE = 20, GATE = 16, SKULL = 8 },
+	SKULL = { RAIMIA = 18, PARUNE = 24, GATE = 18, GRANDROCK = 8 },
 }
 Floor6.CALM_STONES = 5 -- 무풍지대(원작): 마석 추진 장치. 7층 항로는 무풍지대 — 마석을 내면 빨리, 없으면 노를 저어 3배
 Floor6.CALM_SLOW = 3
@@ -103,6 +105,75 @@ Floor6.DEEP = {
 	},
 }
 
+-- 해골섬 카타코마 → 히든 필드 「종말의 기억」 (12-03 밤, 형태만)
+-- 원작 근거 (나무위키 설정/미궁·몬스터·정수, 겜바바 아카이브 몬스터 도감)
+--   · 해골섬: 극동부 그랜드록 지역 섬 중 하나, 6층의 히든 피스. 해골섬의 보스를 잡고 10층에 닿으면 특수한 이벤트가 있다
+--   · 해골왕: 해골섬(카타코마) 동굴 보스방의 우두머리, 3등급 불사종·상위 변이종. 생명력 = 영혼 구슬(영혼 축적량),
+--     80·60·40·20%마다 페이즈 — 광역 저주·잡몹 소환·즉사기·[영혼 흡수](무적 회복기), 마지막에 광폭기 [영원한 해방]
+--   · 종말의 기억: 카타코마에서 히든 보스를 「모든 저주를 뒤집어쓴 자」가 처치하고 한 통로의 끝에 가면 열리는 포탈로 들어간다
+--     [필드 효과] 화염 지속 데미지 + [시한부](24시간이 지나면 사망). 나가면 초기화되지만 다시 들어갈 수 없다.
+--     몬스터를 (왜곡 마법을 걸고) 잡으면 시한부 시간을 되돌리는 아이템. 온 섬이 불타고 대지에 용암이 흐른다. 배를 타고 나갈 수 있다
+--   · 아르타 섬: 카타코마에서 가장 가까운 섬, 제단에 피를 바치면 포탈 → 아르타 비밀기지. 고대어로 아르타와 대화해 퀘스트 →
+--     1등급 스닉투라 레이드(영혼력이 거의 봉인되는 필드 효과 — 스닉투라는 2등급 최상위권 난이도, 탐험가도 영혼력 봉인, 야차룰)
+--   · 스닉투라를 잡으면 아르타가 「짐승」 사냥을 청한다 → 섬으로 돌아가 몬스터를 잡을수록 섬 중앙 짐승의 권능이 약해진다.
+--     짐승: 무등급 특수 보스(경험치·마석 없음), 섬 중심부로 가면 나타난다, 정수는 빙결검사 육성법의 핵심 정수.
+--     아르타 가문이 신기와 대지의 핵으로 봉인해 온 존재, [최후의 날]을 일으킨다. 종말섬 잡몹: 광신도 수문장·섬뜩한 기억·매료꽃·거울 사냥개
+-- 설계(12-03 밤 확정 범위)
+--   · 해골섬 자리·카타코마 모양(십자 회랑 넷 + 보스방), 해골왕 수치·패턴 타이밍, 재출현 30분(원작: 미궁 7회마다)
+--   · 저주 넷(쇠약 공격 −15% · 둔화 이동 −15% · 취약 받는 피해 +15% · 고갈 소모 1.5배, 10분) — 해골왕 [광역 저주]가 무작위로 걸고,
+--     회랑 끝 「저주받은 관」에서 스스로 뒤집어쓸 수 있다. 해골왕이 쓰러질 때 근처에 넷을 다 지닌 사람이 있으면 정해진 한 회랑 끝에 포탈(90초)
+--   · [시한부] 24시간 → 12분(한 판 1시간에 맞춤), 화염 지속 피해 초당 최대 체력 0.3%, 잡몹이 15%로 「되돌린 시간」(시한부 초기화)을 떨군다,
+--     한 판에 한 번만 들어갈 수 있다. 섬 넷(도착한 불타는 카타코마 섬·아르타 섬·중앙 섬·잿불 섬)과 배, 용암 바다
+--   · [영혼 봉인] = 영혼력 최대치·재생 5%, 아르타 대화는 짧은 글, 스닉투라 수치는 2등급 보스 기준표, 짐승 권능 = 잡몹 처치 비율
+--     (남은 권능만큼 받는 피해 −60%·공격력 +150%), 짐승의 [최후의 날] = 운석·벼락이 섬에 쏟아지며 잡몹도 쓸어버린다
+--   · 잡몹 등급·모습·패턴, 짐승·해골왕·잡몹 정수(원작에 수치 없음). 기계 괴수 아르타(9층 계층군주급, 원작 주인공도 건너뜀)는 뺌
+Floor6.DOOM = {
+	CATA = Vector3.new(9500, 0, -9300), -- 카타코마(지하 묘지) 보스방 중심
+	HALL = 40, -- 보스방 반 너비
+	ARM = 80, -- 회랑 길이(보스방 가장자리에서)
+	ARM_W = 16,
+	CURSE_TIME = 600,
+	CURSES = {
+		WEAK = { name = "쇠약의 저주", note = "쇠약 · 공격력 −15%" },
+		SLOW = { name = "둔화의 저주", note = "둔화 · 이동 속도 −15%" },
+		FRAIL = { name = "취약의 저주", note = "취약 · 받는 피해 +15%" },
+		DRAIN = { name = "고갈의 저주", note = "고갈 · 소모 1.5배" },
+	},
+	CURSE_ORDER = { "WEAK", "SLOW", "FRAIL", "DRAIN" },
+	KING_RESPAWN = 1800,
+	PORTAL_TIME = 90,
+	CATA_PACKS = { { ToothSkeleton = { 2, 3 } }, { DeadEye = { 1, 2 }, ToothSkeleton = { 1, 1 } }, { Ghosties = { 2, 3 } } },
+	-- 종말의 기억(섬은 CENTER 기준)
+	SEA = Vector3.new(12000, 0, -7000), SEA_HALF = 520,
+	ISLES = {
+		ARRIVE = { name = "불타는 카타코마 섬", pos = Vector3.new(-330, 0, 300), r = 70 },
+		ARTA = { name = "아르타 섬", pos = Vector3.new(-150, 0, -40), r = 50 },
+		CENTER = { name = "중앙 섬", pos = Vector3.new(180, 0, -120), r = 120 },
+		ASH = { name = "잿불 섬", pos = Vector3.new(260, 0, 280), r = 80 },
+	},
+	BASE = Vector3.new(13000, 0, -7000), BASE_R = 60, -- 아르타 비밀기지
+	DOOM_TIME = 720, -- [시한부](설계: 원작 24시간)
+	BURN = 0.003, -- 화염 지속 피해(초당 최대 체력 비율)
+	REWIND_CHANCE = 0.15,
+	SOUL_SEAL = 0.05, -- [영혼 봉인]: 영혼력 최대치·재생 5%
+	BLOOD = 0.3, -- 제단에 바치는 피(최대 체력 비율)
+	PACKS = { { DoomZealot = { 1, 2 } }, { DoomMemory = { 2, 2 } }, { CharmFlower = { 1, 1 }, MirrorHound = { 1, 2 } }, { MirrorHound = { 2, 3 } } },
+	PACK_SPOTS = { ARRIVE = 2, ARTA = 1, CENTER = 4, ASH = 4 },
+	PACK_RESPAWN = 180,
+	BOSS_RESPAWN = 900,
+	BEAST_CALL = 45, -- 중앙 섬 한가운데에서 이만큼 안이면 짐승이 나타난다
+	LIGHTING = {
+		Ambient = Color3.fromRGB(120, 60, 40), OutdoorAmbient = Color3.fromRGB(120, 60, 40), Brightness = 0.8, ClockTime = 18.2,
+		FogColor = Color3.fromRGB(90, 40, 24), FogStart = 40, FogEnd = 520,
+		EnvironmentDiffuseScale = 0.2, EnvironmentSpecularScale = 0.1, ExposureCompensation = 0.1,
+	},
+	CATA_LIGHTING = {
+		Ambient = Color3.fromRGB(40, 44, 50), OutdoorAmbient = Color3.fromRGB(40, 44, 50), Brightness = 0.1, ClockTime = 0,
+		FogColor = Color3.fromRGB(14, 14, 18), FogStart = 20, FogEnd = 200,
+		EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0, ExposureCompensation = 0.2,
+	},
+}
+
 -- 진짜 하늘이 있는 층(원작): 낮 조명
 Floor6.LIGHTING = {
 	Ambient = Color3.fromRGB(150, 150, 150), OutdoorAmbient = Color3.fromRGB(160, 160, 160), Brightness = 2.4, ClockTime = 13.5,
@@ -129,7 +200,19 @@ function Floor6.deepAt(pos: Vector3): string?
 	elseif near(D.RUINS, 260) then
 		return "RUINS"
 	end
+	local M = Floor6.DOOM
+	if near(M.CATA, M.HALL + M.ARM + 40) then
+		return "CATACOMB"
+	elseif near(M.BASE, M.BASE_R + 30) then
+		return "ARTA_BASE"
+	elseif math.abs(pos.X - M.SEA.X) < M.SEA_HALF and math.abs(pos.Z - M.SEA.Z) < M.SEA_HALF then
+		return "DOOM"
+	end
 	return nil
+end
+
+function Floor6.isDoom(where: string?): boolean
+	return where == "DOOM" or where == "ARTA_BASE"
 end
 
 -- 이 자리가 어느 섬인가(바다 위면 "SEA")
@@ -148,7 +231,8 @@ end
 
 function Floor6.name(id: string?): string
 	local isl = id and Floor6.ISLANDS[id]
-	return if isl then isl.name elseif id == "SEA" then "바다" elseif id == "RUINS" then "물에 잠긴 유적지" elseif id == "ATLANTE" then "아틀란테" else Floor6.NAME
+	return if isl then isl.name elseif id == "SEA" then "바다" elseif id == "RUINS" then "물에 잠긴 유적지" elseif id == "ATLANTE" then "아틀란테"
+		elseif id == "CATACOMB" then "카타코마" elseif id == "DOOM" then "종말의 기억" elseif id == "ARTA_BASE" then "아르타 비밀기지" else Floor6.NAME
 end
 
 return Floor6

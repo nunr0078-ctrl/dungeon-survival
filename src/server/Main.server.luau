@@ -29,6 +29,7 @@ local Floor5Service = require(script.Parent.Floor5Service)
 local Floor5Mirror = require(script.Parent.Floor5Mirror)
 local Floor6Service = require(script.Parent.Floor6Service)
 local Floor6Hidden = require(script.Parent.Floor6Hidden)
+local Floor6Doom = require(script.Parent.Floor6Doom)
 local Floor7Service = require(script.Parent.Floor7Service)
 local RiftService = require(script.Parent.RiftService)
 local Floor8Service = require(script.Parent.Floor8Service)
@@ -65,6 +66,7 @@ Floor5Mirror.init(Floor5Service) -- 5층 히든 필드 불의 거울(밀라로�
 Floor5Service.start() -- 5층 대마경: 4층 10단계 5층 포탈과 연결
 Floor4Service.onFifthFloor = Floor5Service.enter
 Floor6Hidden.init(Floor6Service) -- 6층 히든 필드 아틀란테(그랜드록 → 지저섬)
+Floor6Doom.init(Floor6Service) -- 6층 해골섬 카타코마 → 히든 필드 종말의 기억
 Floor6Service.start() -- 6층 대해: 5층 망령의 협곡 6층 포탈과 연결(12-03 형태만)
 Floor5Service.onSixthFloor = Floor6Service.enter
 Floor7Service.start() -- 7층 암흑대륙·아이스록: 6층 항로의 끝 포탈 / 그랜드록 동쪽 빙해와 연결(12-03 형태만)
