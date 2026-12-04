@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local NpcLook = require(script.Parent.NpcLook)
+local NpcIdle = require(script.Parent.NpcIdle)
 
 local TownNpcService = {}
 
@@ -53,6 +54,20 @@ local function spawnNpc(info, cf: CFrame, parent: Instance): Model
 	rig:PivotTo(cf + Vector3.new(0, hum.HipHeight + root.Size.Y / 2, 0))
 	nameplate(rig:FindFirstChild("Head") :: BasePart, info)
 	rig.Parent = parent
+	-- 12-05: 가만히 있을 때 동작(숨쉬기·두리번·손 흔들기). 대장장이는 망치질 + 쇳소리
+	if info.id == "Smith" then
+		local clang = Instance.new("Sound")
+		clang.Name = "Clang"
+		clang.SoundId = "rbxassetid://9113445305" -- Blacksmith Anvil Hammer Hits 1 (Pro Sound Effects)
+		clang.Volume = 0.45
+		clang.RollOffMode = Enum.RollOffMode.InverseTapered
+		clang.RollOffMinDistance = 8
+		clang.RollOffMaxDistance = 70
+		clang.Parent = root
+		NpcIdle.attach(rig, { hammer = true, hammerSound = clang })
+	else
+		NpcIdle.attach(rig)
+	end
 	return rig
 end
 

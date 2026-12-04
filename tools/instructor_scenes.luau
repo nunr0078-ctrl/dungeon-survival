@@ -26,7 +26,7 @@ root = Instance.new("Folder")
 root.Name = "InstructorScenes"
 rp.FilterDescendantsInstances = { root, workspace:FindFirstChild("NpcStage"), guild:FindFirstChild("Instructors") }
 local function groundY(x: number, z: number): number
-	local hit = workspace:Raycast(Vector3.new(x, 40, z), Vector3.new(0, -80, 0), rp)
+	local hit = workspace:Raycast(Vector3.new(x, 9, z), Vector3.new(0, -20, 0), rp) -- 지붕 아래에서 쏴서 지붕 위에 올라가지 않게
 	return hit and hit.Position.Y or 0.55
 end
 

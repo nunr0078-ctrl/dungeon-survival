@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 local NpcLook = require(script.Parent.NpcLook)
+local NpcIdle = require(script.Parent.NpcIdle)
 
 local GuildService = {}
 
@@ -67,6 +68,7 @@ local function spawnInstructor(jobId: string, cf: CFrame, parent: Instance)
 	prompt.Parent = root
 
 	rig.Parent = parent
+	NpcIdle.attach(rig) -- 12-05: 숨쉬기·두리번·손 흔들기
 	return rig
 end
 

@@ -18,6 +18,7 @@ local RunSummary = require(script.Parent.RunSummary)
 local SmithClient = require(script.Parent.SmithClient)
 local TownNpcClient = require(script.Parent.TownNpcClient)
 local TownAmbience = require(script.Parent.TownAmbience)
+local TownSound = require(script.Parent.TownSound)
 
 ShoulderCamera.start()
 ScreenFx.start()
@@ -38,3 +39,4 @@ RunSummary.start() -- 던전 결산창
 SmithClient.start() -- 대장간(제작·강화·승계·착용)
 TownNpcClient.start() -- 마을 건물 앞 NPC 말 걸기
 TownAmbience.start() -- 불빛 일렁임·나무 흔들림·깃발·빛 먼지(내 화면만)
+TownSound.start() -- 마을 배경음악·웅성임·분수·화로 소리
