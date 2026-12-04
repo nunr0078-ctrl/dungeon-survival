@@ -75,6 +75,35 @@ for i = 1, NV do
 	end
 end
 
+-- 성문 손질(12-05): 성문 폭이 성문 칸보다 넓어 옆 탑이 성문에 박히고 벽 끝이 튀어나옴
+-- → 성문 근처 탑 삭제, 양옆 벽은 성문 가장자리에서 끝나게 다시 맞춤
+do
+	local gate
+	for _, p in walls:GetChildren() do if p.Name == "bggate" then gate = p end end
+	local gp = gate.Position
+	for _, p in walls:GetChildren() do
+		if p.Name == "bgtower" and (Vector2.new(p.Position.X, p.Position.Z) - Vector2.new(gp.X, gp.Z)).Magnitude < 70 then
+			p:Destroy()
+		end
+	end
+	local half = gate.Size.X / 2 - 4
+	for _, p in walls:GetChildren() do
+		if p.Name == "bgwall" and math.abs(p.Position.X - gp.X) < 120 and p.Position.Z > gp.Z - 80 then
+			local side = (p.Position.X > gp.X) and 1 or -1
+			local dir = p.CFrame.RightVector
+			local a, b = p.Position + dir * p.Size.X / 2, p.Position - dir * p.Size.X / 2
+			local far = ((a - gp).Magnitude > (b - gp).Magnitude) and a or b
+			local near = Vector3.new(gp.X + side * half, far.Y, gp.Z - 2)
+			local mid = (far + near) / 2
+			local d = Vector3.new(near.X - far.X, 0, near.Z - far.Z)
+			local cf = CFrame.new(mid.X, p.Position.Y, mid.Z) * CFrame.Angles(0, math.atan2(-d.Unit.Z, d.Unit.X), 0)
+			if cf.LookVector.Z > 0 then cf = cf * CFrame.Angles(0, math.pi, 0) end -- 앞면이 도시 쪽(북)
+			p.Size = Vector3.new(d.Magnitude + 4, p.Size.Y, p.Size.Z)
+			p.CFrame = cf
+		end
+	end
+end
+
 ---------------------------------------------------------------- 안쪽 도시
 local inner = Instance.new("Folder"); inner.Name = "InnerCity"; inner.Parent = root
 

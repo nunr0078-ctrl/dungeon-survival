@@ -344,3 +344,4 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - 구역 안 9×21 지점(눈높이 6)에서 광선을 쏴 한 번도 안 맞는 집 블록 삭제 → 56→26채. 배경 MeshPart: CastShadow·CanCollide·CanQuery·CanTouch 끔, RenderFidelity Performance.
 - (00시 15분) 피드백 「안개가 너무 가까워 안개 마을 같음」 → 안개 띠를 경계 바깥 약 50(x ±140, z +125/−490)으로 물리고 옅게(투명 0.72~0.76), 대기 Density 0.3·Offset 0·Haze 1.4. 가까운 곳 맑고 먼 성벽·첨탑만 흐림.
 - (00시 20분) 사용자가 직접 걸어 보고 「수정 전이 낫다 — 밝은 게임이 아니고 후보정 들어가면 더 어두워질 것」 → 첫 안개에서 반의반발만 뒤로: 띠 x ±112·z +96/−460(경계 바깥 약 26), 투명 0.58~0.63, 대기 Density 0.4·Offset 0.2·Haze 1.7. **방향: 안개는 가깝고 진한 쪽, 어두운 톤.**
+- (00시 20분) 성문 왼쪽에 박혀 있던 탑 삭제, 성문 양옆 벽을 성문 가장자리에서 끝나게 다시 맞춤(튀어나온 벽 끝 제거). VFX 시험 두 개(StylizedSlam·SlamDust) 머리 위 글씨 삭제.
