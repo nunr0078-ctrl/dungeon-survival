@@ -315,3 +315,11 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
   - 묶음 에셋: pack0 132784614852978 · pack1 137837857711943 · pack2 74674146041521 · pack3 82901012453318 · pack4 117312622646604 · pack5 96193409255841 · pack6 73736789319656 · 나무 v3 110573248654973(잎 색을 텍스처에서 진하게 — 텍스처 있는 MeshPart는 Color로 색이 안 바뀜)
 - 조명(마을): Ambient 80,80,88 · OutdoorAmbient 126,130,146 · Brightness 2.6 · ClockTime 13.3 · Atmosphere Density 0.34 / Haze 1.4. 원래 값은 Lighting 속성 `Orig_*`·`Orig2_Ambient`에 보관. 건물 안 은은한 보조등 `Plaza.PropLights`(건물당 2개 + 대장간 화덕 불). 가로등·화로·촛대에 불빛(FX).
 - 기타: 옛 분수·현상금 판자는 `ServerStorage.PlazaOld_Backup`, 던전 문 기둥·상인방은 투명 처리(속성 `OrigT`)하고 아치 소품으로 감쌈. 광장 바깥 잔디 `Plaza.GrassFrame`.
+
+### 배치 v2 수정 (12-04 밤, 사용자 피드백)
+- 명예의 전당: 단상(받침대) 위 트로피·몬스터 머리, 가운데 영웅상 치움 → 나중에 **플레이어 캐릭터 석상** 자리. 계단 양옆 사자상은 유지.
+- 갑옷 거치대(armorstand) 전부 뺌 — 「너무 크고 별로」. 앞으로 쓰지 않음.
+- 대장간 건물 0.72배로 줄임(모루가 사람 키에 맞게). 기준점 = 건물 앞 땅(x −31, z −294). 원래 위치·크기는 각 부품 속성 `OrigCF`·`OrigSize`.
+- 던전 입구: 옛 보라 판자 문 + 아치 소품 → **새 원형 포탈 DS_Portal**(90° 돌려 고리가 큰길 쪽을 봄, 원래 값 속성 `OrigPivot`). `DungeonGate.Portal`을 고리 안 보라 원판(지름 22.5, Neon, 반짝이 입자)으로 바꾸고 `WorldPivot`을 (0,13,−372)로. 입장 손잡이는 원판 아래 `PromptAnchor`(단상 높이)에 달림 — `Floor1Service`.
+- 가로등 → **lamptall**(블렌더에서 기둥만 0.75 늘림, 높이 26.25). 큰길은 건물 사이마다 양쪽 대칭(z −63·−129·−195·−261·−327, x ±18.5). 에셋 118519565635867.
+- 도서관: 블렌더에서 건물 메시의 뭉개진 뒤 책장·옆 책장·책상(책 포함) 면을 지움(`buildings_v2/library/library_v5.blend`, `ds_library_v5b.fbx`, 에셋 105145540504281). 빈 자리에 새 bookshelf(높이만 14.5로 늘림) 뒤벽 3·옆벽 2, 새 readingtable(책 포함, 15×4.8×8.6) 2, 의자·지구본·독서대. 옛 메시 `ServerStorage.Library_v4_Backup`.

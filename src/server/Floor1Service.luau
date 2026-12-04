@@ -309,7 +309,12 @@ function Floor1Service.start()
 		prompt.HoldDuration = 0.5
 		prompt.MaxActivationDistance = 12
 		prompt.RequiresLineOfSight = false
-		prompt.Parent = portalPart
+		-- 원형 포탈(DS_Portal) 고리 안 원판이라 중심이 높음 → 손잡이는 원판 아래쪽(단상 높이)에 단다
+		local anchor = Instance.new("Attachment")
+		anchor.Name = "PromptAnchor"
+		anchor.Position = Vector3.new(0, -(portalPart :: BasePart).Size.Y / 2 + 2, 0)
+		anchor.Parent = portalPart
+		prompt.Parent = anchor
 		prompt.Triggered:Connect(function(player)
 			if (player:GetAttribute("Job") or "") == "" then
 				notify(player, "먼저 길드에서 전직하세요", "warn")
