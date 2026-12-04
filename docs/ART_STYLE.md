@@ -148,3 +148,24 @@ Game concept art: a 3D render of a large stylized low-poly open-air building for
 | 바깥 배경 | **성벽 + 먼 도시 실루엣** — 마을 둘레 성벽, 그 너머에 들어갈 수 없는 낮은 디테일 석조 건물·첨탑 덩어리 + 안개로 큰 도시 속 느낌(원작 라비기온: 높은 회색 석조 건물·첨탑이 빽빽한 도시) |
 | 재질 그림 출처 | **로블록스 재질 생성기(스튜디오 내장 AI, 무료) 먼저** → 별로면 트리포 이미지 생성(사용자가 뽑고 Claude는 프롬프트 제공) |
 | 안 하는 것 | 건물 안 소품 교체(통짜 모델 그대로), 사실풍 텍스처 |
+
+### 바닥 재질 1차 시험 결과 (12-04) — 로블록스 재질 생성기: 탈락
+- 돌길: 손그림풍이긴 한데 파란 사각 무늬가 박혀 나와 어색. 2차 돌길·흙길은 텍스처가 아예 안 불러와짐(밋밋한 판).
+- 풀밭 2종: 둘 다 사실적인 풀잎 사진 느낌 → 그림체 안 맞음.
+- → 결정대로 **2번: 트리포 이미지 생성**으로 넘어감. 시험 판·재질은 삭제.
+
+## D. 바닥 텍스처 프롬프트 (트리포 이미지 생성 → Nano Banana Pro, 정사각 1:1)
+
+뽑은 그림은 Claude가 받아서 **이음매 없게(타일링) 가공** → 블렌더 바닥 타일·지형 재질에 씀.
+
+공통 문구:
+```
+Seamless tileable game texture, perfectly flat top-down orthographic view looking straight down, the pattern fills the entire square edge to edge with no border and no perspective. Hand-painted stylized texture for a grim dark fantasy dungeon survival game on Roblox, same style as chunky low-poly hand-built Roblox RPG buildings. Flat even lighting only: no cast shadows, no highlights from a light source, no vignette, no glow. Simple painterly brush strokes, clean readable shapes, matte, low noise, NOT photorealistic, NOT cute. Muted desaturated colors. No text, no objects, no plants sticking up. Subject:
+```
+
+| 텍스처 | Subject |
+|---|---|
+| 광장 돌판 | large irregular flat paving slabs of dark grey and blue-grey stone, chunky shapes of different sizes, thick dark grey-brown gaps between slabs, a few small chips on the edges |
+| 큰길 자갈 | rounded cobblestones of medium size in warm grey and dull brown-grey, packed tightly, dark mortar lines |
+| 흙길 | packed dry dirt in muted grey-brown, soft painted patches of lighter and darker earth, a few tiny flat pebbles, faint cart wheel ruts |
+| 풀밭 | dark muted olive-green ground with soft painted blotches of yellow-green and darker green, no individual grass blades, like a hand-painted lawn seen from above |
