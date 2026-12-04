@@ -275,3 +275,4 @@ Game asset concept art: a 3D render of ONE single square floor tile module for a
 | −268 | 거래소 | 현상수배소 |
 | −352 | 대장간 | 명예의 전당(포탈 바로 앞) |
 - 포탈 광장·DungeonGate·DS_Portal·바닥 타일 −160 이동(포탈 z −450). 큰길 타일 40장 복제해 연장. 이전 배치 백업 ServerStorage.TownLayoutV3_Backup.
+- **(12-04 밤) 크기 재조정:** v4 배치가 캐릭터에 비해 너무 커서 높이 기준으로 줄임 — 기본 46칸(신전 54·현상수배소 44·명예의 전당 42), 건물 중심 x=±47, 간격 66, 큰길 z −50~−330, 포탈 z −372. 대장간은 폭이 넓어 3칸 바깥으로.
