@@ -298,9 +298,9 @@ NPCS = {
         shirt=dict(body=(64, 92, 48), sleeve=(64, 92, 48), vest=(84, 62, 40), coat_edge=(44, 64, 32), strap=(96, 66, 40), belt=(56, 40, 28), hand=(222, 184, 150)),
         pants=dict(leg=(82, 64, 44), boots=(60, 44, 32), belt=(56, 40, 28)),
         face=dict(mouth="flat")),
-    "Instructor_Rogue": dict(  # 도적 교관 쉐이(여): 보라·검정 가죽옷 + 징
-        shirt=dict(body=(48, 34, 62), sleeve=(48, 34, 62), vest=(28, 22, 34), studs=(160, 150, 175), coat_edge=(80, 50, 110), strap=(70, 44, 90), belt=(30, 22, 34), buckle=(170, 160, 190), hand=(238, 210, 190)),
-        pants=dict(leg=(36, 28, 44), boots=(44, 32, 48), coat_leg=(48, 34, 62)),
+    "Instructor_Rogue": dict(  # 도적 교관 쉐이(여): 검정 가죽옷 + 은색 징 (12-05 사용자: 보라는 일레나와 겹쳐 검게)
+        shirt=dict(body=(34, 34, 38), sleeve=(34, 34, 38), vest=(18, 18, 21), studs=(170, 170, 178), coat_edge=(64, 64, 70), strap=(56, 42, 34), belt=(22, 20, 20), buckle=(170, 170, 178), hand=(238, 210, 190)),
+        pants=dict(leg=(26, 26, 30), boots=(36, 30, 28), coat_leg=(34, 34, 38)),
         face=dict(female=True, mouth="smirk")),
 }
 
