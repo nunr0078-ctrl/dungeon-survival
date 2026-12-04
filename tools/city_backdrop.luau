@@ -186,8 +186,77 @@ if props then
 	end
 end
 
+---------------------------------------------------------------- 플레이 구역: 흙바닥(x ±86, z +70 ~ −434)만 걸을 수 있게 투명 벽
+local bounds = Instance.new("Folder"); bounds.Name = "PlayBounds"; bounds.Parent = root
+local function wall(n, cx, cz, sx, sz)
+	local p = Instance.new("Part")
+	p.Name = n; p.Anchored = true; p.Transparency = 1; p.CanCollide = true
+	p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
+	p.Size = Vector3.new(sx, 120, sz); p.Position = Vector3.new(cx, 60, cz); p.Parent = bounds
+end
+local X0, X1, Z0, Z1 = -86, 86, -434, 70
+wall("East", X1 + 1, (Z0 + Z1) / 2, 2, Z1 - Z0 + 4)
+wall("West", X0 - 1, (Z0 + Z1) / 2, 2, Z1 - Z0 + 4)
+wall("North", 0, Z0 - 1, X1 - X0 + 4, 2)
+wall("South", 0, Z1 + 1, X1 - X0 + 4, 2)
+
+---------------------------------------------------------------- 안에서 안 보이는 집은 지움(렉 줄이기)
+do
+	local samples = {}
+	for x = -80, 80, 20 do for z = 64, -428, -24 do table.insert(samples, Vector3.new(x, 6, z)) end end
+	local vrp = RaycastParams.new()
+	vrp.FilterType = Enum.RaycastFilterType.Exclude
+	vrp.FilterDescendantsInstances = { bounds, workspace.Plaza.Props }
+	for _, h in inner:GetChildren() do
+		if h.Name == "bgcityA" then
+			local vis = false
+			local top = (h.CFrame * CFrame.new(0, h.Size.Y * 0.25, 0)).Position
+			for _, s in samples do
+				for _, off in { 0, h.Size.Y * 0.2 } do
+					local tgt = top + Vector3.new(0, off, 0)
+					local r = workspace:Raycast(s, (tgt - s) * 1.02, vrp)
+					if r and r.Instance == h then vis = true; break end
+				end
+				if vis then break end
+			end
+			if not vis then h:Destroy() end
+		end
+	end
+end
+
+---------------------------------------------------------------- 배경은 보기만: 그림자·충돌·판정 끔, 렌더 성능 우선
+for _, p in root:GetDescendants() do
+	if p:IsA("BasePart") and p.Parent ~= bounds then
+		p.CastShadow = false; p.CanTouch = false; p.CanQuery = false
+		if p.Parent.Name ~= "GroundExt" then p.CanCollide = false end
+		if p:IsA("MeshPart") then p.RenderFidelity = Enum.RenderFidelity.Performance end
+	end
+end
+
+---------------------------------------------------------------- 구역 바로 바깥 낮은 안개 띠 + 먼 곳 대기 안개
+local fog = Instance.new("Folder"); fog.Name = "EdgeFog"; fog.Parent = root
+local function emitter(x, z, sx, sz)
+	local p = Instance.new("Part")
+	p.Name = "FogBand"; p.Anchored = true; p.Transparency = 1; p.CanCollide = false
+	p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
+	p.Size = Vector3.new(sx, 2, sz); p.Position = Vector3.new(x, 4, z); p.Parent = fog
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(205, 214, 226))
+	e.LightInfluence = 1; e.LightEmission = 0
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 26), NumberSequenceKeypoint.new(1, 40) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(0.7, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(14, 20); e.Rate = math.max(sx, sz) / 40
+	e.Speed = NumberRange.new(0.5, 1.5); e.SpreadAngle = Vector2.new(180, 10)
+	e.Rotation = NumberRange.new(0, 360); e.RotSpeed = NumberRange.new(-4, 4)
+	e.Acceleration = Vector3.new(0, 0.15, 0)
+	e.Parent = p
+end
+emitter(104, -182, 16, 520); emitter(-104, -182, 16, 520)
+emitter(0, -452, 220, 16); emitter(0, 88, 220, 16)
+
 local atm = game.Lighting:FindFirstChildOfClass("Atmosphere")
-if atm then atm.Density = math.max(atm.Density, 0.33); atm.Haze = math.max(atm.Haze, 1.6) end
+if atm then atm.Density = 0.42; atm.Offset = 0.25; atm.Haze = 1.8 end
 
 if rec then CHS:FinishRecording(rec, Enum.FinishRecordingOperation.Commit) end
 return string.format("houses=%d tries=%d parts=%d removedProps=%d", houses, tries, #root:GetDescendants(), removed)

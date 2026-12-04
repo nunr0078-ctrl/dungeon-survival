@@ -337,3 +337,8 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - 피드백: 「나무·건물 겹침, 포탈이 원래 도시 중앙 느낌, 나열 말고 자연스럽게」 → 직사각 벽·줄 세운 집을 버리고 타원 성벽 + 골목을 남긴 흩뿌림 배치로 다시 만듦. 포탈 (0,−372)이 성벽 타원 중심 (0,−360) 근처.
 - 규칙: 집은 다트 던지기(최소 간격 0.8×반지름 합), 마을 본체·스폰~성문 길·골목은 비움, 첨탑은 도시 안 4·밖 8. 나무는 블록 회전 상자와 겹치면 삭제.
 - 북쪽 도시가 Plaza.Ground(±550) 밖이라 같은 재질로 바닥·잔디 연장(CityBackdrop.GroundExt).
+
+### 플레이 구역·안개 (12-05 00시 40분)
+- 사용자 결정: 플레이어는 마을(광장·큰길·포탈 광장) 흙바닥 안에서만 움직이고, 밖은 안개로 막고 그 뒤로 큰 도시처럼 보이게. 배경은 「행색만」.
+- `CityBackdrop.PlayBounds` 투명 벽 4장(x ±87, z +71/−435, 높이 120). `EdgeFog` 연기 입자 띠 4개(경계 바깥 12~20). 대기 Density 0.42·Offset 0.25·Haze 1.8.
+- 구역 안 9×21 지점(눈높이 6)에서 광선을 쏴 한 번도 안 맞는 집 블록 삭제 → 56→26채. 배경 MeshPart: CastShadow·CanCollide·CanQuery·CanTouch 끔, RenderFidelity Performance.
