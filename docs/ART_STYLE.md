@@ -203,3 +203,25 @@ Seamless tileable game texture, perfectly flat top-down orthographic view lookin
 
 - 길: TownRoads = Avenue(자갈)·TrainingPath·PortalSquare(지름 100, 돌판). 이전 길은 ServerStorage.TownLayoutV2_Backup, 이전 위치는 각 모델 속성 LayoutV2Pivot.
 - TownLots 자리판은 전부 숨김(Built). VFX 시험대는 (+260, +200) 밖으로 뺌.
+
+## E. 3D 바닥 타일 v1 (12-04, 트리포로 Claude가 생성)
+
+흐름: 무료 이미지(Nano Banana Pro)로 타일 컨셉 → **HD 모델 · 텍스처 끔 · 8K 끔 · 부분별 끔 = 30크레딧**(스마트 메시 100은 비쌈, 커브만 시험으로 씀) → 2K 텍스처 10크레딧 → 웹 「내보내기」 GLB → 블렌더: 바닥면 삭제·3,200면으로 줄임·새 UV에 원본 색 굽기(1024) → FBX 업로드.
+- 이번 사용: 커브 100 + 타일 5×30 + 텍스처 6×10 = **310 크레딧**.
+- 주의: 줄이기(데시메이트)만 하면 UV가 섞여 색이 깨짐 → 반드시 원본→저폴리 굽기.
+
+컨셉 공통 문구(정사각 타일):
+```
+Game asset concept art: a 3D render of ONE single square floor tile module for a stylized low-poly Roblox RPG town, seen from a three-quarter top-down angle, isolated on a plain light grey background. The tile is a perfectly square flat block with straight vertical cut sides and a flat bottom, thickness about one tenth of its width, so many copies can be placed side by side in a grid. Flat unlit colors only: no lighting, no shadows, no ambient occlusion, no glow. Chunky simplified faceted shapes, hand-painted flat textures, matte, grim dark fantasy mood, NOT cute, NOT toy-like. Muted desaturated palette. Nothing standing on top, no plants, no props, no text. Subject: …
+```
+
+| 타일 | 에셋 ID | 면 수 |
+|---|---|---|
+| 광장 돌판 A (어두운 청회색) | 115078928857461 | 3,200 |
+| 광장 돌판 B (금 간 돌판) | 116641714454116 | 3,200 |
+| 자갈 A | 100639933300764 | 3,200 |
+| 자갈 B (빠진 돌·흙) | 136636180315379 | 3,200 |
+| 흙 + 디딤돌 | 107702404550610 | 3,200 |
+| 연석 (길 가장자리) | 133796881082032 | 1,600 |
+
+배치(Workspace.GroundTiles3D, 134개, 15칸 타일): 큰길 2줄×13 자갈(A 60%·B 40%) + 양쪽 연석, 분수 광장 반지름 62·포탈 광장 반지름 50 돌판(A 60%·B 40%), 건물 앞·광장 가장자리 12곳 흙+디딤돌. 타일마다 90° 단위 무작위 회전 + 높이 ±0.08 + 밝기 0.9~1.04 → 같은 모양 반복이 덜 보이게. 원본은 ServerStorage.GroundTiles.
