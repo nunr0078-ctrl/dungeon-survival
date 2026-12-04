@@ -44,7 +44,7 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 | 현상수배소 | 사용자 생성 모델(medieval_notice_board) + 블렌더에서 양쪽 박공벽·뒷방 바닥 메움 | 100800963593460 | 32 |
 | 명예의 전당 | 06_hall_v2.png (석상 제거·앞면 전체 트임) | 97660015102924 | 28 (가로 52) |
 | 도서관 | 07_library.png | 129537977938933 | 42 |
-| 길드 | **부품 조립 v2**(아래 참고) | 105794723146715 | 42 |
+| 길드 | 사용자 모델(medieval_tavern, 스마트 메시) + 교차지붕 틈 덧댐 | 108598727459213 | 40 |
 | 훈련장 | 09_training_v2.png (허수아비·과녁 제거) | 99019813668385 | 24 (가로 60) |
 - 파일: `문서\DungeonAssets\concepts\buildings_v1\` (4방향은 `mv\`), FBX는 `문서\DungeonAssets\buildings_v1\`.
 - 스튜디오 배치: 광장 밖 임시 줄(x=±130)에 겹침 검사 후 배치. 최종 마을 배치는 사용자 확인 후.
