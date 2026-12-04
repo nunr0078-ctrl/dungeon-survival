@@ -277,7 +277,7 @@ Game asset concept art: a 3D render of ONE single square floor tile module for a
 - 포탈 광장·DungeonGate·DS_Portal·바닥 타일 −160 이동(포탈 z −450). 큰길 타일 40장 복제해 연장. 이전 배치 백업 ServerStorage.TownLayoutV3_Backup.
 - **(12-04 밤) 크기 재조정:** v4 배치가 캐릭터에 비해 너무 커서 높이 기준으로 줄임 — 기본 46칸(신전 54·현상수배소 44·명예의 전당 42), 건물 중심 x=±47, 간격 66, 큰길 z −50~−330, 포탈 z −372. 대장간은 폭이 넓어 3칸 바깥으로.
 
-## 마을 소품 v1 (12-04) — 62종 3D 생성 완료(아직 Roblox 미배치)
+## 마을 소품 v1 (12-04) — 62종 3D 생성 완료
 - 컨셉: 트리포 웹 Nano Banana Pro(무료) 1:1, 소품 공통 문구(아래) + Subject. 얇은 부분(무기 거치대·저울·원탁)은 「extra thick, nothing thin」으로 다시 뽑음(…2).
 - 3D: Tripo MCP `image_to_model` HD v3.5 · standard · face 40000 · 텍스처 2K · delight · PBR 끔 → 개당 약 40크레딧. 분수 v2만 멀티뷰 4장 → HD detailed 50만·4K.
 - 사용 크레딧: 약 2,500 (잔액 19,020 → 16,515).
@@ -302,3 +302,16 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 | 명예의 전당 | pedestal, trophies |
 | 길드 | guildtable2, monsterhead |
 | 공용 실내 | chair, table, chest |
+
+## 마을 소품 배치 v2 (12-04 밤) — 다시 배치
+- v1 배치(소품을 구역마다 대칭으로 채움)는 사용자 판정 「연관 없는 곳에 물건만 때려박음」 → 전부 걷고 다시 배치.
+- 원칙과 좌표 전부: `tools/town_props_layout.luau` (Studio 명령창에서 실행하면 그대로 재현).
+  - 소품은 「장면」 단위(아침 장 노점+짐 내린 수레, 파티 모집 게시판, 우물, 노천 먹거리, 대장간 길가 진열…)로만, 장면 없는 자리는 비움.
+  - 건물 하나 = 장면 하나. 대칭은 기념물(명예의 전당 사자, 포탈 문 화로·깃발)만.
+  - 건물 안은 원래 모델 가구와 겹치는 건 뺌(빈 바닥·받침대 위만).
+  - 배경 나무는 숲 덩어리 15개 + 빈터, 덩어리 가장자리에 덤불·바위.
+  - 참고: 위쳐3 노비그라드(구역마다 성격, 일부러 비뚤게, 장면 단위 「beautiful corner」), 레데리2 마을(사는 사람이 남긴 흔적), 원작 라프도니아(차원광장 앞 대로변 = 치안 좋은 중심가).
+- 소품 파이프라인(블렌더): glb 정렬(앞면 −Y) → 저폴리(작은 것 2200·보통 3200·큰 것 5000·분수 14000 삼각형) → 512 텍스처(분수·노점·텐트·아치·나무 1024) 굽기 → FBX 묶음 → Open Cloud 업로드 → `ServerStorage.DS_Props`(62종, 피벗 = 바닥 중앙).
+  - 묶음 에셋: pack0 132784614852978 · pack1 137837857711943 · pack2 74674146041521 · pack3 82901012453318 · pack4 117312622646604 · pack5 96193409255841 · pack6 73736789319656 · 나무 v3 110573248654973(잎 색을 텍스처에서 진하게 — 텍스처 있는 MeshPart는 Color로 색이 안 바뀜)
+- 조명(마을): Ambient 80,80,88 · OutdoorAmbient 126,130,146 · Brightness 2.6 · ClockTime 13.3 · Atmosphere Density 0.34 / Haze 1.4. 원래 값은 Lighting 속성 `Orig_*`·`Orig2_Ambient`에 보관. 건물 안 은은한 보조등 `Plaza.PropLights`(건물당 2개 + 대장간 화덕 불). 가로등·화로·촛대에 불빛(FX).
+- 기타: 옛 분수·현상금 판자는 `ServerStorage.PlazaOld_Backup`, 던전 문 기둥·상인방은 투명 처리(속성 `OrigT`)하고 아치 소품으로 감쌈. 광장 바깥 잔디 `Plaza.GrassFrame`.
