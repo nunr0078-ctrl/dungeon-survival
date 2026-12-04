@@ -73,3 +73,46 @@ for _, m in workspace.Plaza:GetChildren() do
 end
 if workspace:FindFirstChild("TownRoads") then refl(workspace.TownRoads, 0.1) end
 if workspace:FindFirstChild("DS_Portal") then refl(workspace.DS_Portal, 0.08) end
+
+-- 가로등 은은하게(12-05 「삭막한 도시 같다」 피드백): 바닥에 빛 웅덩이 + 등 둘레 부드러운 후광 + 건물 안 따뜻한 등
+local function halo(att, studs, col, a0, bright)
+	local old = att:FindFirstChild("Halo")
+	if old then old:Destroy() end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Halo"; bb.Size = UDim2.fromScale(studs, studs)
+	bb.LightInfluence = 0; bb.Brightness = bright; bb.MaxDistance = 400; bb.AlwaysOnTop = false
+	local N = 9 -- 겹친 원 9장 → 가장자리 없는 부드러운 빛
+	for i = 1, N do
+		local s = 1 - (i - 1) / N * 0.85
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5); f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromScale(s, s); f.BackgroundColor3 = col; f.BackgroundTransparency = a0
+		f.BorderSizePixel = 0; f.ZIndex = i
+		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.5, 0); c.Parent = f
+		f.Parent = bb
+	end
+	bb.Parent = att
+end
+for _, l in workspace:GetDescendants() do
+	if l:IsA("PointLight") and l.Parent and l.Parent.Name == "FX" and l.Parent:IsA("Attachment") then
+		local att = l.Parent
+		local prop = att.Parent and att.Parent.Name
+		if prop == "lamptall" then
+			l.Brightness = 0.9; l.Range = 26; l.Color = Color3.fromRGB(255, 168, 92)
+			local sp = att:FindFirstChild("Pool") or Instance.new("SpotLight")
+			sp.Name = "Pool"; sp.Face = Enum.NormalId.Bottom; sp.Angle = 120; sp.Brightness = 1.6; sp.Range = 26
+			sp.Color = Color3.fromRGB(255, 176, 100); sp.Shadows = false; sp.Parent = att
+			halo(att, 8, Color3.fromRGB(255, 150, 62), 0.955, 2.5)
+		elseif prop == "brazier" then
+			halo(att, 6, Color3.fromRGB(255, 120, 40), 0.96, 2.5)
+		end
+	end
+end
+for _, l in workspace:GetDescendants() do
+	if l:IsA("PointLight") and l.Parent and l.Parent.Name == "L" then
+		if l:GetAttribute("DayBrightness") == nil then l:SetAttribute("DayBrightness", l.Brightness) end
+		l.Brightness = 0.75; l.Color = Color3.fromRGB(255, 188, 125)
+	end
+end
+local bl = L:FindFirstChildOfClass("BloomEffect")
+bl.Threshold = 1.2; bl.Intensity = 0.7

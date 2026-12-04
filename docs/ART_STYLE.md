@@ -352,3 +352,4 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - 대기 Color (196,163,148)·Decay (104,82,94)·Glare 0.45. ColorCorrection `DuskGrade` 대비 0.12·채도 −0.12·색조 (255,238,222). Bloom 0.6/28/1.4, SunRays 0.08/0.7, DepthOfField 먼 곳 0.2(초점 40, 반경 120).
 - FX 불빛(가로등·화로·촛대 22개) 1.9배·(255,176,104)·그림자 끔. 이전 값은 `DayBrightness` 속성. 전체 재현 `tools/lighting_dusk.luau`.
 - (01시 30분) v2 피드백 「반사 효과, 광원 더 어둑, 더 검은 하늘에 해가 지는 느낌」 → ClockTime 17.75(해 고도 약 4°, 별 보이는 짙은 남색 하늘), Brightness 2.2, 노출 −0.3, Ambient (58,48,56)·Outdoor (98,78,82), 환경 반사 1, 대기 Glare 0.6. 건물 Reflectance 0.06·길 0.1·포탈 0.08(원래 값 `DayReflectance`).
+- (01시 35분) 「가로등 은은하게, 너무 삭막」 → 큰가로등 14개: 아래로 비추는 SpotLight(120°, 밝기 1.6, 범위 26)로 바닥에 빛 웅덩이 + 등 둘레 후광(겹친 원 9장 BillboardGui, 8스터드, (255,150,62)) + PointLight 0.9/26. 화로 4개 후광. 건물 안 보조등 16개 0.75·따뜻한 색. Bloom 문턱 1.2·세기 0.7.
