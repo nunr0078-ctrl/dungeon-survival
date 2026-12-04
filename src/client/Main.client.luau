@@ -17,6 +17,7 @@ local DevPanel = require(script.Parent.DevPanel)
 local RunSummary = require(script.Parent.RunSummary)
 local SmithClient = require(script.Parent.SmithClient)
 local TownNpcClient = require(script.Parent.TownNpcClient)
+local TownAmbience = require(script.Parent.TownAmbience)
 
 ShoulderCamera.start()
 ScreenFx.start()
@@ -36,3 +37,4 @@ DevPanel.start() -- 개발자 칸(스튜디오에서만)
 RunSummary.start() -- 던전 결산창
 SmithClient.start() -- 대장간(제작·강화·승계·착용)
 TownNpcClient.start() -- 마을 건물 앞 NPC 말 걸기
+TownAmbience.start() -- 불빛 일렁임·나무 흔들림·깃발·빛 먼지(내 화면만)
