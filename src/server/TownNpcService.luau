@@ -71,7 +71,16 @@ function TownNpcService.start()
 		local c = b:GetPivot().Position
 		local side = if c.X < 0 then -1 else 1
 		local p = Vector3.new(side * TownNpcs.EDGE_X, 0.55, c.Z)
-		local rig = spawnNpc(info, CFrame.lookAt(p, p + Vector3.new(-side, 0, 0)), b)
+		local cf = CFrame.lookAt(p, p + Vector3.new(-side, 0, 0))
+		-- 12-05: 일하는 장면(Plaza.NpcScenes.<id>.Spot, tools/npc_scenes.luau)이 있으면 그 자리에 선다
+		local scenes = plaza:FindFirstChild("NpcScenes")
+		local scene = scenes and scenes:FindFirstChild(info.id)
+		local spot = scene and scene:FindFirstChild("Spot") :: BasePart?
+		if spot then
+			cf = spot.CFrame
+			p = spot.Position
+		end
+		local rig = spawnNpc(info, cf, b)
 		workspace:SetAttribute("TownNpc_" .. info.id, rig:GetPivot().Position)
 		if info.uses then
 			-- 기존 말 걸기·거리 검사 기준 파트를 NPC 자리로
