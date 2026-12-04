@@ -276,3 +276,29 @@ Game asset concept art: a 3D render of ONE single square floor tile module for a
 | −352 | 대장간 | 명예의 전당(포탈 바로 앞) |
 - 포탈 광장·DungeonGate·DS_Portal·바닥 타일 −160 이동(포탈 z −450). 큰길 타일 40장 복제해 연장. 이전 배치 백업 ServerStorage.TownLayoutV3_Backup.
 - **(12-04 밤) 크기 재조정:** v4 배치가 캐릭터에 비해 너무 커서 높이 기준으로 줄임 — 기본 46칸(신전 54·현상수배소 44·명예의 전당 42), 건물 중심 x=±47, 간격 66, 큰길 z −50~−330, 포탈 z −372. 대장간은 폭이 넓어 3칸 바깥으로.
+
+## 마을 소품 v1 (12-04) — 62종 3D 생성 완료(아직 Roblox 미배치)
+- 컨셉: 트리포 웹 Nano Banana Pro(무료) 1:1, 소품 공통 문구(아래) + Subject. 얇은 부분(무기 거치대·저울·원탁)은 「extra thick, nothing thin」으로 다시 뽑음(…2).
+- 3D: Tripo MCP `image_to_model` HD v3.5 · standard · face 40000 · 텍스처 2K · delight · PBR 끔 → 개당 약 40크레딧. 분수 v2만 멀티뷰 4장 → HD detailed 50만·4K.
+- 사용 크레딧: 약 2,500 (잔액 19,020 → 16,515).
+- 파일(기기): `문서\DungeonAssets\tripo_raw\prop_*.png`(컨셉) · `문서\DungeonAssets\props_raw\*.glb`(모델) · `props_raw\preview\*.png`(확인용 렌더)
+- 다운로드 자동화: MCP로 받은 서명 URL 목록을 `device_commit_files`로 기기에 JSON으로 보내고 블렌더가 읽어서 병렬 다운로드(붙여넣기 없음).
+
+공통 문구:
+```
+Game asset concept art: a 3D render of ONE single stylized low-poly prop for a grim dark fantasy dungeon survival game on Roblox, like a hand-built Roblox RPG town. Isolated on a plain light grey background, three-quarter view from the front. Flat unlit colors only: no lighting, no shadows, no ambient occlusion, no glow, no light sources, every surface shown in its plain base color like an unlit albedo render. Chunky faceted shapes, hand-painted flat textures, solid thick shapes only, no thin parts, heavy and imposing, mature dark fantasy mood, NOT cute, NOT toy-like. Muted desaturated palette: dark grey stone, dark brown timber, slate blue-grey, rusted iron, faded gold accents. No text or letters anywhere. Strong readable silhouette. Subject: …
+```
+
+| 구역 | 소품 |
+|---|---|
+| 스폰 광장 | fountain2(분수 v2), bench, lamp, planter, banner, waystone |
+| 마을 거리 | barrel, barrelstack, crates, cart, well, brazier, firewood, hay, stall, signpost, trough, noticeboard, tavernset, claypot, lionstatue, herostatue, tent, campfire, rubble, archway, tree, bush, rocks, fishcrate, shopsign, lumber |
+| 상점 | counter, shelf, sacks, potioncabinet |
+| 대장간 | anvil, forge, grindstone, quenchtub, armorstand, weaponrack2 |
+| 거래소 | scale2, strongboxes, goldbags |
+| 신전 | altar, pew, candles, goddess |
+| 도서관 | bookshelf, readingtable, lectern, scrollrack, globe |
+| 현상수배소 | clerkdesk |
+| 명예의 전당 | pedestal, trophies |
+| 길드 | guildtable2, monsterhead |
+| 공용 실내 | chair, table, chest |
