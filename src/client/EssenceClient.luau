@@ -9,6 +9,7 @@ local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
+local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 
 local player = Players.LocalPlayer
 
@@ -97,7 +98,8 @@ end
 local function temple()
 	local list = absorbedList()
 	local stone = player:GetAttribute("Manastone") or 0
-	local who = { name = "신전", title = "정수 지우기", color = Color3.fromRGB(214, 180, 108) }
+	local npc = TownNpcs.byId.Priest
+	local who = { name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR }
 	if #list == 0 then
 		Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = "지울 정수가 없다.", choices = { { text = "돌아간다", primary = true } } })
 		return
@@ -125,6 +127,14 @@ local function temple()
 	})
 	if ok == 1 then
 		Remotes.EssenceAction:FireServer("remove", pick)
+	end
+end
+
+-- 사제 대화창에서 「정수를 지운다」를 고르면 부른다(TownNpcClient)
+function EssenceClient.openTemple()
+	local ok, err = pcall(temple)
+	if not ok then
+		warn("[EssenceClient] " .. tostring(err))
 	end
 end
 

@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
+local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
+local NPC = TownNpcs.byId.Merchant
 
 local player = Players.LocalPlayer
 
@@ -24,7 +26,7 @@ local function sellTreasures()
 	local n = player:GetAttribute("TreasureCount") or 0
 	local value = player:GetAttribute("TreasureValue") or 0
 	local pick = Dialogue.ask({
-		name = "상점 주인", title = "희귀 보물 매입", color = Color3.fromRGB(214, 180, 108),
+		name = NPC.name, title = NPC.title, color = TownNpcs.NAME_COLOR,
 		text = string.format("희귀 보물 %d개, 다 합쳐 %s G 쳐 주지. 대장간이 생기면 강화 재료로도 쓰이니 남겨 둘지 잘 생각해.", n, comma(value)),
 		choices = { { text = string.format("전부 판다 (%s G)", comma(value)), primary = true }, { text = "그만둔다" } },
 	})
@@ -36,7 +38,7 @@ end
 local function sell()
 	local stone = player:GetAttribute("Manastone") or 0
 	local price = Monsters.MANASTONE_PRICE
-	local who = { name = "상점 주인", title = "마석 매입", color = Color3.fromRGB(214, 180, 108) }
+	local who = { name = NPC.name, title = NPC.title, color = TownNpcs.NAME_COLOR }
 	if (player:GetAttribute("TreasureCount") or 0) > 0 then -- 희귀 보물이 있으면 무엇을 팔지 먼저 묻는다
 		local what = Dialogue.ask({
 			name = who.name, title = "매입", color = who.color,
@@ -73,6 +75,14 @@ local function sell()
 	})
 	if pick and options[pick] then
 		Remotes.SellManastone:FireServer(options[pick])
+	end
+end
+
+-- 상인 대화창에서 「물건을 판다」를 고르면 부른다(TownNpcClient)
+function ShopClient.open()
+	local ok, err = pcall(sell)
+	if not ok then
+		warn("[ShopClient] " .. tostring(err))
 	end
 end
 

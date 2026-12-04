@@ -1,6 +1,6 @@
 -- 마을 건물 앞 NPC (12-04): Config.TownNpcs 대로 블록 몸 NPC를 큰길 가장자리에 세운다.
--- 상점·대장간·신전은 건물의 보이지 않는 Body(말 걸기·거리 검사 기준)를 NPC 발밑으로 옮겨서
--- 「NPC에게 말을 건다」가 되게 한다. 나머지는 말 걸기 → 클라이언트(TownNpcClient)가 대사만 띄운다.
+-- 모든 NPC에 말 걸기(Talk)를 달고, 클라이언트(TownNpcClient)가 교관처럼 대화창을 띄운다.
+-- 상점·대장간·신전은 건물의 보이지 않는 Body(거리 검사 기준)를 NPC 발밑으로 옮기고 Body의 옛 말 걸기는 끈다.
 -- 외형은 임시(교관과 같은 기본 몸 + 직책 색 상의). 그래픽 작업 때 갈아엎는다.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -73,8 +73,14 @@ function TownNpcService.start()
 			if anchor and anchor:IsA("BasePart") then
 				anchor.Size = Vector3.new(4.5, 6.8, 4.5)
 				anchor.CFrame = CFrame.new(p.X, 3, p.Z)
+				for _, old in anchor:GetChildren() do
+					if old:IsA("ProximityPrompt") then
+						old.Enabled = false
+					end
+				end
 			end
-		else
+		end
+		do
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.Name = "Talk"
 			prompt.ActionText = "말 걸기"

@@ -1,27 +1,69 @@
--- 마을 건물 앞 NPC 말 걸기(12-04): 기능이 아직 없는 곳은 대사 한 줄만 띄운다.
+-- 마을 건물 앞 NPC 말 걸기(12-04): 교관처럼 대화창 → 건물 기능 / 「여긴 뭐 하는 곳이지?」 / 다음에.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local Dialogue = require(script.Parent.Dialogue)
+local ShopClient = require(script.Parent.ShopClient)
+local SmithClient = require(script.Parent.SmithClient)
+local EssenceClient = require(script.Parent.EssenceClient)
 
 local player = Players.LocalPlayer
-local byId = {}
-for _, info in TownNpcs.list do
-	byId[info.id] = info
-end
+
+-- 건물 기능 열기
+local ACTIONS = {
+	Merchant = function()
+		ShopClient.open()
+	end,
+	Smith = function()
+		SmithClient.open()
+	end,
+	Priest = function()
+		EssenceClient.openTemple()
+	end,
+}
 
 local TownNpcClient = {}
 
+local function talk(info)
+	local who = { name = info.name, title = info.title, color = TownNpcs.NAME_COLOR }
+	local action = ACTIONS[info.id]
+	local choices = {}
+	if action and info.action then
+		table.insert(choices, { text = info.action, primary = true })
+	end
+	table.insert(choices, { text = "여긴 뭐 하는 곳이지?", primary = action == nil })
+	table.insert(choices, { text = "다음에" })
+	local pick = Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = info.greet, choices = choices })
+	if not pick then
+		return
+	end
+	local chosen = choices[pick].text
+	if action and chosen == info.action then
+		action()
+	elseif chosen == "여긴 뭐 하는 곳이지?" then
+		local again = Dialogue.ask({
+			name = who.name, title = who.title, color = who.color, text = info.info,
+			choices = if action and info.action then { { text = info.action, primary = true }, { text = "알겠다" } } else { { text = "알겠다", primary = true } },
+		})
+		if action and again == 1 then
+			action()
+		end
+	end
+end
+
 function TownNpcClient.start()
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
-		local info = who == player and byId[prompt:GetAttribute("TownNpc")]
-		if not info or not info.lines or Dialogue.isOpen() then
+		local info = who == player and TownNpcs.byId[prompt:GetAttribute("TownNpc")]
+		if not info or Dialogue.isOpen() then
 			return
 		end
 		task.spawn(function()
-			Dialogue.say({ name = info.name, title = info.title, color = Color3.fromRGB(240, 214, 150), text = info.lines[math.random(#info.lines)] })
+			local ok, err = pcall(talk, info)
+			if not ok then
+				warn("[TownNpcClient] " .. tostring(err))
+			end
 		end)
 	end)
 end

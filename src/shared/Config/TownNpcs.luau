@@ -1,30 +1,55 @@
 -- 마을 건물 앞 NPC (12-04, 임시 블록 몸). 건물 앞 큰길 가장자리에 서서 길 쪽을 본다.
--- 원작에서 각 가게 주인 이름을 못 찾아 직책 이름만 쓴다. 기능이 있는 곳(상점·대장간·신전)은
--- 그 건물의 기존 말 걸기(Body의 프롬프트)를 NPC 자리로 옮긴 것이고, 나머지는 「준비 중」 대사만 한다.
+-- 원작에서 가게 주인 이름을 찾지 못해 이름·말투는 창작(12-04 사용자 지시). 말을 걸면 교관처럼 대화창이 뜬다.
+--   action: 그 건물 기능(상점 팔기·대장간·신전 정수 지우기)을 여는 선택지. 없는 곳은 아직 「준비 중」.
 local TownNpcs = {}
 
 TownNpcs.EDGE_X = 13 -- 큰길(폭 30) 한가운데에서 떨어진 거리
+TownNpcs.NAME_COLOR = Color3.fromRGB(240, 214, 150)
 
 TownNpcs.list = {
-	{ building = "상점", id = "Merchant", title = "상점", name = "상인", torso = Color3.fromRGB(176, 128, 58), uses = "Body" },
-	{ building = "대장간", id = "Smith", title = "대장간", name = "대장장이", torso = Color3.fromRGB(92, 70, 58), uses = "Body" },
-	{ building = "신전", id = "Priest", title = "신전", name = "사제", torso = Color3.fromRGB(226, 220, 200), uses = "Body" },
 	{
-		building = "거래소", id = "Broker", title = "거래소", name = "거래 중개인", torso = Color3.fromRGB(70, 96, 150),
-		lines = { "물건을 사고팔 사람을 이어 주는 곳이지. 아직 장부를 정리하는 중이니 나중에 오게." },
+		building = "상점", id = "Merchant", title = "잡화상", name = "하르만", torso = Color3.fromRGB(176, 128, 58), uses = "Body",
+		action = "물건을 판다",
+		greet = "어서 오게. 던전에서 주워 온 게 있으면 보여 줘 봐. 값은 후하게 쳐 주지.",
+		info = "마석이든 희귀 보물이든 내가 사 준다. 돈이 급하면 여기부터 들르게.",
 	},
 	{
-		building = "현상수배소", id = "BountyClerk", title = "현상수배소", name = "현상금 관리인", torso = Color3.fromRGB(128, 44, 40),
-		lines = { "게시판에 붙은 놈들 얼굴 잘 봐 둬. 현상금 의뢰는 곧 받기 시작한다." },
+		building = "대장간", id = "Smith", title = "대장장이", name = "볼그림", torso = Color3.fromRGB(92, 70, 58), uses = "Body",
+		action = "제작 · 강화",
+		greet = "흠, 무기 꼴을 보니 꽤 굴렀군. 소재 가져왔으면 내려놔.",
+		info = "소재로 장비를 만들고, 마석으로 강화하고, 좋은 장비의 힘을 다른 장비로 옮겨 주지.",
 	},
 	{
-		building = "도서관", id = "Librarian", title = "도서관", name = "사서", torso = Color3.fromRGB(60, 92, 70),
-		lines = { "던전에서 본 것들은 언젠가 여기 기록으로 남게 될 겁니다. 아직 책장을 채우는 중이에요." },
+		building = "신전", id = "Priest", title = "사제", name = "아델린", torso = Color3.fromRGB(226, 220, 200), uses = "Body",
+		action = "정수를 지운다",
+		greet = "빛이 그대를 지켜 주기를. 몸에 깃든 정수가 무겁게 느껴지나요?",
+		info = "흡수한 정수가 마음에 들지 않으면 마석을 바쳐 지울 수 있어요. 다만 한 번 지운 정수는 돌아오지 않아요.",
 	},
 	{
-		building = "명예의 전당", id = "HallKeeper", title = "명예의 전당", name = "전당 관리인", torso = Color3.fromRGB(196, 160, 72),
-		lines = { "이곳엔 이름을 남긴 탐험가들이 걸린다. 너도 언젠가 저 벽에 걸릴지 모르지." },
+		building = "거래소", id = "Broker", title = "거래 중개인", name = "페릭스 로웰", torso = Color3.fromRGB(70, 96, 150),
+		greet = "거래소에 온 걸 환영하네. 아쉽게도 장부 정리가 아직 안 끝났어.",
+		info = "탐험가끼리 물건을 사고팔 수 있게 이어 주는 곳이지. 문을 열면 제일 먼저 알려 주겠네.",
+	},
+	{
+		building = "현상수배소", id = "BountyClerk", title = "현상금 관리인", name = "카일 블랙번", torso = Color3.fromRGB(128, 44, 40),
+		greet = "게시판에 붙은 얼굴들 잘 봐 둬. 언젠가 네 앞에 나타날 놈들이니까.",
+		info = "위험한 몬스터나 범죄자 목에 현상금을 건다. 의뢰는 곧 받기 시작한다.",
+	},
+	{
+		building = "도서관", id = "Librarian", title = "사서", name = "오르벨", torso = Color3.fromRGB(60, 92, 70),
+		greet = "쉿, 여긴 조용히 하는 곳입니다. 무슨 책을 찾으시나요?",
+		info = "던전에서 만난 몬스터와 정수에 관한 기록을 모으고 있어요. 아직 책장을 채우는 중입니다.",
+	},
+	{
+		building = "명예의 전당", id = "HallKeeper", title = "전당지기", name = "늙은 가렛", torso = Color3.fromRGB(196, 160, 72),
+		greet = "여기 걸린 이름들은 전부 미궁에서 살아 돌아온 자들이지.",
+		info = "깊이 내려가 큰 공을 세운 탐험가는 이 전당에 이름이 남는다. 너도 언젠가 저 벽에 걸릴지 모르지.",
 	},
 }
+
+TownNpcs.byId = {}
+for _, info in TownNpcs.list do
+	TownNpcs.byId[info.id] = info
+end
 
 return TownNpcs
