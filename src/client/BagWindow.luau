@@ -98,6 +98,11 @@ local function entries(tab: string, sortBy: string)
 		table.sort(list, function(a, b)
 			return if a.tier ~= b.tier then a.tier > b.tier else a.id < b.id
 		end)
+		-- 마석(12-04): 던전에서 주운 마석은 가방 「소재」 맨 앞 칸 — 강화·제작·정수 지우기 재료, 상점에 팔면 골드
+		local ms = player:GetAttribute("Manastone") or 0
+		if ms > 0 then
+			table.insert(list, 1, { key = "manastone", kind = "stone", id = "manastone", icon = "treasure", color = UIKit.C.GEM, lv = "×" .. comma(ms), eq = "", count = ms })
+		end
 	else
 		for id, c in SmithClient.data.items or {} do
 			local tr = Treasures.list[id]
@@ -193,6 +198,11 @@ function BagWindow.open(camera, onClose)
 					selected = nil
 				end)
 			end
+		elseif e.kind == "stone" then
+			line("던전 전리품 · 재료", 13, C.DIM)
+			line("마석", 21, e.color, 30)
+			line(string.format("가진 수 %s", comma(e.count)), 15)
+			line("대장간 강화·제작·승계, 신전 정수 지우기에 쓴다. 상점에 팔면 골드.", 14, C.TEXT, 44)
 		elseif e.kind == "mat" then
 			local m = Materials.list[e.id]
 			line(string.format("장비 소재 · %d단계 · %s", m.tier, ({ metal = "금속", leather = "가죽", wood = "나무" })[m.kind]), 13, C.DIM)
@@ -307,6 +317,9 @@ function BagWindow.open(camera, onClose)
 		for _ in d.mats do
 			nMat += 1
 		end
+		if (player:GetAttribute("Manastone") or 0) > 0 then
+			nMat += 1
+		end
 		for id in d.items or {} do
 			if Treasures.list[id] then
 				nTr += 1
@@ -409,6 +422,7 @@ function BagWindow.open(camera, onClose)
 
 	table.insert(win.conns, SmithClient.changed:Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Weight"):Connect(render))
+	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick1"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick2"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("WeightCap"):Connect(render))

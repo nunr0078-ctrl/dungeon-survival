@@ -16,9 +16,9 @@
 --   /setess id[:색],...  흡수한 정수를 바로 바꿔 끼우기(테스트, 칸 제한 없음) — 비우면 지금 목록·패시브만
 --   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
 --   /manastone 개수  마석 주기
+--   /soulstone 개수  영혼석(유료 재화) 주기
 --   /stats           메인 스탯·전투 수치를 출력 창에 찍기
 --   /ach 업적id      업적 강제 달성
---   /train 횟수      훈련 횟수 더하기(300마다 +1)
 --   /exp 양          경험치 주기(레벨 업 로그·정수 칸 확인)
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
 --   /elite [몬스터id]  앞에 정예 하나 소환(기본 Ghoul) · /elitechance 0~1  무리 정예 확률 바꾸기
@@ -54,7 +54,6 @@ local MonsterService = require(script.Parent.MonsterService)
 local Floor1Service = require(script.Parent.Floor1Service)
 local EssenceService = require(script.Parent.EssenceService)
 local AchievementService = require(script.Parent.AchievementService)
-local TrainingService = require(script.Parent.TrainingService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Floor2Service = require(script.Parent.Floor2Service)
 local Floor3Service = require(script.Parent.Floor3Service)
@@ -259,6 +258,10 @@ local function handle(player: Player, message: string)
 			ConsumableService.give(player, id, n)
 		end
 		say(player, "소모품 13종 +" .. n, "reward")
+	elseif cmd == "soulstone" then
+		PlayerData.update(player, function(d)
+			d.soulstone = (d.soulstone or 0) + (tonumber(rest) or 100)
+		end)
 	elseif cmd == "manastone" then
 		PlayerData.update(player, function(d)
 			d.manastone += tonumber(rest) or 10
@@ -284,11 +287,6 @@ local function handle(player: Player, message: string)
 		say(player, lines[1])
 	elseif cmd == "ach" then
 		AchievementService.unlock(player, rest)
-	elseif cmd == "train" then
-		local n = tonumber(rest) or 300
-		for _ = 1, n do
-			TrainingService.rep(player, "str", true)
-		end
 	elseif cmd == "exp" then
 		PlayerData.addExp(player, tonumber(rest) or 100)
 	elseif cmd == "killnear" then

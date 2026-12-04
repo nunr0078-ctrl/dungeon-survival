@@ -18,7 +18,6 @@ local EssenceService = require(script.Parent.EssenceService)
 local ShopService = require(script.Parent.ShopService)
 local StatService = require(script.Parent.StatService)
 local SkillService = require(script.Parent.SkillService)
-local TrainingService = require(script.Parent.TrainingService)
 local QuestService = require(script.Parent.QuestService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Floor2Service = require(script.Parent.Floor2Service)
@@ -50,7 +49,6 @@ EssenceService.start(MonsterService) -- 정수·마석 드롭, 신전
 ShopService.start() -- 상점: 마석 팔기
 StatService.start() -- 스탯창 계산 결과
 SkillService.start() -- 스킬 배우기·랭크 올리기
-TrainingService.start(MonsterService) -- 광장 훈련장 허수아비
 CombatService.start()
 DungeonRun.init() -- 던전 한 판: 최대 1시간·층·쓰러짐·파밍물
 EquipmentService.start(MonsterService) -- 장비·소재 드롭, 착용, 대장간(제작·강화·승계)

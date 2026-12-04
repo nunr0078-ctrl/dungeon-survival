@@ -1,6 +1,6 @@
 -- 스탯 계산: 출처별 세부 스탯 합산 → 메인(육체·정신·이능) → 전투 수치
 -- 서버(전투 판정)와 클라이언트(상태창)가 같은 식을 쓴다. 저장 데이터(d)만 넣으면 된다.
---   출처: 종족 기본값(d.stats.race) · 레벨(영혼력) · 정수별(d.essences) · 업적(d.stats.ach) · 훈련(d.stats.train) · 종족 강화(d.stats.raceEnh)
+--   출처: 종족 기본값(d.stats.race) · 레벨(영혼력) · 정수별(d.essences) · 업적(d.stats.ach) · 종족 강화(d.stats.raceEnh)
 -- 계산식의 숫자는 1층에서 쳐 보며 맞추는 초안이다(기획서 「스탯·성장」 탭 「계산식」).
 local Shared = script.Parent
 local Stats = require(Shared.Config.Stats)
@@ -95,7 +95,7 @@ function StatCalc.totals(d, extra)
 			put(id, v, "equip", "장비: " .. Equipment.displayName(it) .. (if (it.level or 0) > 0 then " +" .. it.level else ""))
 		end
 	end
-	for _, key in { "ach", "train", "raceEnh", "growth", "deep", "heredity" } do -- growth: 벨라리오스 [순환의 고리]로 쌓인 스탯 · deep: 처음 8층(심층) 영혼력 +50 · heredity: 만티코어 [유전]
+	for _, key in { "ach", "raceEnh", "growth", "deep", "heredity" } do -- growth: 벨라리오스 [순환의 고리]로 쌓인 스탯 · deep: 처음 8층(심층) 영혼력 +50 · heredity: 만티코어 [유전]
 		for id, v in st[key] or {} do
 			put(id, v, key, Stats.SOURCE_NAMES[key])
 		end

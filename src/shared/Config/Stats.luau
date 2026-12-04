@@ -134,7 +134,6 @@ Stats.SOURCE_NAMES = {
 	race = "종족 기본값",
 	level = "레벨",
 	ach = "업적",
-	train = "훈련",
 	raceEnh = "종족 강화",
 	growth = "순환의 고리",
 	deep = "심층 진입",

@@ -16,7 +16,6 @@ local PlayerData = require(script.Parent.PlayerData)
 local AchievementService = require(script.Parent.AchievementService)
 local QuestService = require(script.Parent.QuestService)
 local MonsterService = require(script.Parent.MonsterService)
-local TrainingService = require(script.Parent.TrainingService)
 local SkillsFactory = require(script.Parent.Skills)
 local EssenceSkillsFactory = require(script.Parent.EssenceSkills)
 
@@ -134,7 +133,7 @@ local function refreshStats(player: Player, fillUp: boolean?)
 			extra[b.stat] = (extra[b.stat] or 0) + b.value
 		end
 	end
-	st.stats = StatCalc.derive(d, extra) -- 세부 스탯(종족·레벨·정수·업적·훈련·종족 강화) → 전투 수치
+	st.stats = StatCalc.derive(d, extra) -- 세부 스탯(종족·레벨·정수·업적·종족 강화) → 전투 수치
 	-- 배운 직업 패시브 랭크(강철 피부·최후의 저항 등) — 전투 계산에서 바로 읽는다
 	local jp = {}
 	local job = Jobs.list[d.job]
@@ -1856,7 +1855,6 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.25 }) -- 유연성: 구르기 거리
 	toPlayer(player, { t = "cd", id = "DODGE", dur = dodgeCd })
 	QuestService.progress(player, "dodge")
-	TrainingService.onDodge(player, root.Position)
 end
 
 -- 넘버스 사용 효과(12-04): 착용 중인 넘버스만, 스킬 바에서 발동

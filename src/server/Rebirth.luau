@@ -1,6 +1,6 @@
 -- 회귀 규칙(기획서 「스탯·성장」 탭, 12-02 확정). 회귀 기능 자체는 9단계에서 붙이고, 지킬 규칙만 먼저 코드로 둔다.
 --   초기화: 레벨(→1)·경험치·레벨 몫 영혼력(레벨에서 계산되므로 자동)·배운 직업 스킬(포인트가 레벨에서 나오므로 처음 스킬만 남김)
---   유지:   종족·종족 기본값, 정수(흡수한 것 전부)·열린 정수 칸, 업적·훈련·종족 강화 스탯, 장비·골드·마석, 직업
+--   유지:   종족·종족 기본값, 정수(흡수한 것 전부)·열린 정수 칸, 업적·종족 강화 스탯, 장비·골드·마석, 직업
 --   회귀 보너스(누적): 1 경험치 +5% / 2 행운 +5% / 3 정수 드롭률 +5% / 4 전 스탯 +5% / 5 정수 공명(정수 스탯 +10%)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -35,7 +35,7 @@ function Rebirth.apply(d)
 		end
 	end
 	d.skillBar = bar
-	-- 유지: d.race, d.stats.race/ach/train/raceEnh, d.essences, d.essenceInv, d.gold, d.manastone, d.items, d.job
+	-- 유지: d.race, d.stats.race/ach/raceEnh, d.essences, d.essenceInv, d.gold, d.manastone, d.items, d.job
 	return d
 end
 

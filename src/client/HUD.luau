@@ -102,7 +102,7 @@ function HUD.start(camera)
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = K.BAD, Visible = false, ZIndex = 10, Parent = panel,
 	}, { corner(4) })
 
-	-- 재화(오른쪽 위): 금화·마석 칸
+	-- 재화(오른쪽 위): 금화·영혼석(유료 재화) 칸 — 마석은 가방 「소재」에
 	local function wallet(y: number, icon, color: Color3)
 		local f = UIKit.panel({ small = true, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, y), Size = UDim2.fromOffset(170, 40), Parent = gui })
 		icon(f, UDim2.fromOffset(10, 9), 22)
@@ -127,7 +127,7 @@ function HUD.start(camera)
 		levelText.Text = tostring(player:GetAttribute("Level") or 1)
 		expFill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("Exp") or 0) / (player:GetAttribute("ExpNext") or 1), 0, 1), 1)
 		goldText.Text = comma(player:GetAttribute("Gold") or 0)
-		stoneText.Text = comma(player:GetAttribute("Manastone") or 0)
+		stoneText.Text = comma(player:GetAttribute("Soulstone") or 0)
 		noSave.Visible = player:GetAttribute("DataSaving") == false
 	end
 	player.AttributeChanged:Connect(refresh)

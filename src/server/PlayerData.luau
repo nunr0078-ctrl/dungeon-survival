@@ -21,7 +21,8 @@ local DEFAULT = {
 	level = 1,
 	exp = 0,
 	gold = 0,
-	manastone = 0, -- 마석
+	manastone = 0, -- 마석(던전 전리품 · 가방 「소재」 칸에 보임)
+	soulstone = 0, -- 영혼석(12-04): 로벅스로 사는 유료 재화 · 오른쪽 위 보석 칸
 	rebirth = 0,
 	skills = {}, -- [skillId] = rank
 	skillBar = {}, -- [1..6] = skillId 또는 정수 액티브 id
@@ -29,9 +30,8 @@ local DEFAULT = {
 	essenceInv = {}, -- 주웠지만 아직 흡수 안 한 정수: { {uid, id, color} } — 거래·드롭 대상
 	essenceSlotMax = 1, -- 한 번 열린 정수 칸 수(회귀해도 유지)
 	-- 세부 스탯 출처별(정수 몫은 essences 에서 계산): [statId] = 값
-	stats = { race = {}, ach = {}, train = {}, raceEnh = {} },
+	stats = { race = {}, ach = {}, raceEnh = {} },
 	ach = {}, -- [업적 id] = 달성 시각
-	training = { day = "", today = 0, total = 0, reps = 0, counts = {} }, -- 훈련장(하루·평생 한도)
 	raceRerolls = Races.FREE_REROLLS, -- 남은 종족 다시 뽑기 (처음 2회 무료, 이후 코드·종족 변경권으로 충전)
 	codes = {}, -- [코드] = 사용한 시각
 	purchases = {}, -- [PurchaseId] = 지급한 시각 (중복 지급 방지)
@@ -118,6 +118,7 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("MaxLevel", Progression.maxLevel(d.rebirth))
 	player:SetAttribute("Gold", d.gold)
 	player:SetAttribute("Manastone", d.manastone)
+	player:SetAttribute("Soulstone", d.soulstone or 0)
 	player:SetAttribute("Rebirth", d.rebirth)
 	player:SetAttribute("SkillPoints", PlayerData.skillPointsLeft(d))
 	-- 스킬: 배운 것(id:랭크), 남은 배울 칸, 다음 칸이 열리는 레벨 — 스킬 창이 읽는다
@@ -184,7 +185,6 @@ local function load(player: Player)
 	local isNew = data == nil
 	data = reconcile(data or deepCopy(DEFAULT), DEFAULT)
 	reconcile(data.stats, DEFAULT.stats)
-	reconcile(data.training, DEFAULT.training)
 	if isNew then
 		data.firstJoin = os.time()
 	end
