@@ -87,8 +87,8 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 | 포탈 | (0,-385) | 포탈 광장/큰길(북) | DS_Portal 배치됨, DungeonGate 앞 |
 | 현상수배소 | (-75,-265) | 큰길(동) | 던전 가기 전 들르는 위치, BountyBoard 앞 |
 | 대장간 | (85,-205) | 큰길(서) | DS_Smithy_V6 배치됨 |
-| 상점 | (-150,-55) | 서쪽 골목(북) | **완료 v3** — 사용자 오픈형 모델(텍스처 포함, 19,681면) + 블렌더에서 뒷면 왼쪽 구멍 메움(벽판·나무 띠 2줄·창문 복제) + 내부 천장 쪽 떠 있던 조각(큰 삼각 파편 3장, 뒷벽 대각선 판, 공중에 뜬 작은 상자 3개) 삭제 → 에셋 81886207459395(v3b), 높이 40, 모델 자체 간판(돈주머니) 사용, 판매용 투명 Body 포함. v2(77459911856256) 대체 |
-| 거래소 | (160,-90) | 동쪽 골목(북) | |
+| 상점 | (-150,-55) | 서쪽 골목(북) | **완료 v3** — 사용자 오픈형 모델(텍스처 포함, 19,681면) + 블렌더에서 뒷면 왼쪽 구멍 메움(벽판·나무 띠 2줄·창문 복제) + 내부 천장 쪽 떠 있던 조각(큰 삼각 파편 3장, 뒷벽 대각선 판, 공중에 뜬 작은 상자 3개) 삭제 → 에셋 135563869654571(v3c: 뒷면 덧댄 벽 색을 기존 회벽·나무 텍스처로 통일, 틈 메움, 튀어나온 벽돌 조각 제거), 높이 40, 모델 자체 간판(돈주머니) 사용, 판매용 투명 Body 포함. v2(77459911856256) 대체 |
+| 거래소 | (160,-90) | 동쪽 골목(북) | **완료 v1** — 사용자 오픈형 모델 그대로(31,007면 → 로블록스 한도 때문에 3조각으로만 나눔) → 에셋 77791519878852, 높이 40, 정면(저울·남색 깃발)이 길 쪽 |
 | 신전 | (-165,120) | 광장(남동) | |
 | 명예의 전당 | (150,115) | 광장(남서) | |
 | 길드 | (-60,215) | 북쪽 골목(동) | |
@@ -123,3 +123,4 @@ Game concept art: a 3D render of a large stylized low-poly open-air building for
 | 도서관 | a small archive library: an open-sided reading hall, tall heavy bookshelves full of book blocks along the back and side wall, two big reading tables with open book blocks, a small pointed spire on the roof, accent color: dark teal banners |
 | 길드 | an explorers' guild hall: a big two-story hall with an open ground floor, a huge round meeting table, a large quest board, a heavy shield emblem crest above the front, stacked supply crates and maps rolled as solid blocks, accent color: burnt orange and bronze banners |
 - 사용자 모델 검수 추가 항목(12-04 상점): 건물 **안에서** 카메라를 두고 렌더해 공중에 뜬 파편·삼각형 조각을 찾는다. 카메라 화면 픽셀로 광선을 쏴서 면 번호를 집고, 이웃 면이 없는 외톨이 큰 삼각형·공중에 뜬 작은 상자는 지운다(박공벽 같은 진짜 외톨이 면도 있으니 위치 보고 판단).
+- 로블록스 메시는 RenderFidelity=Precise로 둔다(Automatic이면 멀리서 지붕이 가시처럼 깨져 보임). 한 메시 2만 면 넘으면 블렌더에서 조각으로 나눠 FBX.
