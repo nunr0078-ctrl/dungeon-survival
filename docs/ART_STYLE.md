@@ -323,3 +323,4 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - 던전 입구: 옛 보라 판자 문 + 아치 소품 → **새 원형 포탈 DS_Portal**(90° 돌려 고리가 큰길 쪽을 봄, 원래 값 속성 `OrigPivot`). `DungeonGate.Portal`을 고리 안 보라 원판(지름 22.5, Neon, 반짝이 입자)으로 바꾸고 `WorldPivot`을 (0,13,−372)로. 입장 손잡이는 원판 아래 `PromptAnchor`(단상 높이)에 달림 — `Floor1Service`.
 - 가로등 → **lamptall**(블렌더에서 기둥만 0.75 늘림, 높이 26.25). 큰길은 건물 사이마다 양쪽 대칭(z −63·−129·−195·−261·−327, x ±18.5). 에셋 118519565635867.
 - 도서관: 블렌더에서 건물 메시의 뭉개진 뒤 책장·옆 책장·책상(책 포함) 면을 지움(`buildings_v2/library/library_v5.blend`, `ds_library_v5b.fbx`, 에셋 105145540504281). 빈 자리에 새 bookshelf(높이만 14.5로 늘림) 뒤벽 3·옆벽 2, 새 readingtable(책 포함, 15×4.8×8.6) 2, 의자·지구본·독서대. 옛 메시 `ServerStorage.Library_v4_Backup`.
+- (23시) 2차 피드백: 포탈 광장 서쪽 상자·가로등 삭제 / 큰길 가로등 x ±16.5로 안쪽 당김 / 광장 가로등은 대칭 4개만((±52,−27)·(±57,29)) / 도서관 의자 4개 책상 쪽으로, 검게 보이던 독서대 삭제, 책상 자리 남은 조각(세로 면)까지 지운 메시 v5d(에셋 116809099325183).
