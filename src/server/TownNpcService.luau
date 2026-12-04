@@ -1,0 +1,91 @@
+-- 마을 건물 앞 NPC (12-04): Config.TownNpcs 대로 블록 몸 NPC를 큰길 가장자리에 세운다.
+-- 상점·대장간·신전은 건물의 보이지 않는 Body(말 걸기·거리 검사 기준)를 NPC 발밑으로 옮겨서
+-- 「NPC에게 말을 건다」가 되게 한다. 나머지는 말 걸기 → 클라이언트(TownNpcClient)가 대사만 띄운다.
+-- 외형은 임시(교관과 같은 기본 몸 + 직책 색 상의). 그래픽 작업 때 갈아엎는다.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
+
+local TownNpcService = {}
+
+local SKIN = Color3.fromRGB(234, 200, 170)
+local PANTS = Color3.fromRGB(60, 56, 52)
+
+local function nameplate(head: BasePart, info)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Nameplate"
+	bb.Size = UDim2.fromOffset(200, 50)
+	bb.StudsOffset = Vector3.new(0, 1.7, 0)
+	bb.MaxDistance = 60
+	for i, line in { { info.title, 15, Color3.fromRGB(200, 194, 180) }, { info.name, 20, Color3.fromRGB(240, 214, 150) } } do
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromOffset(0, (i - 1) * 20)
+		t.Size = UDim2.new(1, 0, 0, if i == 1 then 18 else 26)
+		t.Text = line[1]
+		t.TextSize = line[2]
+		t.TextColor3 = line[3]
+		t.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold)
+		t.TextStrokeTransparency = 0.4
+		t.Parent = bb
+	end
+	bb.Parent = head
+end
+
+local function spawnNpc(info, cf: CFrame, parent: Instance): Model
+	local desc = Instance.new("HumanoidDescription")
+	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = SKIN, SKIN, SKIN
+	desc.TorsoColor = info.torso
+	desc.LeftLegColor, desc.RightLegColor = PANTS, PANTS
+	local rig = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	rig.Name = "Npc_" .. info.id
+	local hum = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
+	root.Anchored = true
+	rig:PivotTo(cf + Vector3.new(0, hum.HipHeight + root.Size.Y / 2, 0))
+	nameplate(rig:FindFirstChild("Head") :: BasePart, info)
+	rig.Parent = parent
+	return rig
+end
+
+function TownNpcService.start()
+	local plaza = workspace:WaitForChild("Plaza", 10)
+	if not plaza then
+		return
+	end
+	for _, info in TownNpcs.list do
+		local b = plaza:FindFirstChild(info.building)
+		if not b or not b:IsA("Model") then
+			warn("[TownNpc] 건물 없음: " .. info.building)
+			continue
+		end
+		-- 서쪽 건물은 -x, 동쪽은 +x 쪽 길가에 서서 길 가운데를 본다
+		local c = b:GetPivot().Position
+		local side = if c.X < 0 then -1 else 1
+		local p = Vector3.new(side * TownNpcs.EDGE_X, 0.55, c.Z)
+		local rig = spawnNpc(info, CFrame.lookAt(p, p + Vector3.new(-side, 0, 0)), b)
+		workspace:SetAttribute("TownNpc_" .. info.id, rig:GetPivot().Position)
+		if info.uses then
+			-- 기존 말 걸기·거리 검사 기준 파트를 NPC 자리로
+			local anchor = b:FindFirstChild(info.uses)
+			if anchor and anchor:IsA("BasePart") then
+				anchor.Size = Vector3.new(4.5, 6.8, 4.5)
+				anchor.CFrame = CFrame.new(p.X, 3, p.Z)
+			end
+		else
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.Name = "Talk"
+			prompt.ActionText = "말 걸기"
+			prompt.ObjectText = info.name
+			prompt.HoldDuration = 0
+			prompt.MaxActivationDistance = 8
+			prompt.RequiresLineOfSight = false
+			prompt:SetAttribute("TownNpc", info.id)
+			prompt.Parent = rig:FindFirstChild("HumanoidRootPart")
+		end
+	end
+end
+
+return TownNpcService

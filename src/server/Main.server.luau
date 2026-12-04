@@ -13,6 +13,7 @@ local CombatService = require(script.Parent.CombatService)
 local Floor1Service = require(script.Parent.Floor1Service)
 local DevCommands = require(script.Parent.DevCommands)
 local GuildService = require(script.Parent.GuildService)
+local TownNpcService = require(script.Parent.TownNpcService)
 local AchievementService = require(script.Parent.AchievementService)
 local EssenceService = require(script.Parent.EssenceService)
 local ShopService = require(script.Parent.ShopService)
@@ -58,6 +59,7 @@ Floor1Service.damagePlayer = CombatService.damagePlayer
 Floor1Service.statusPlayer = CombatService.applyPlayerStatus
 DevCommands.start()
 GuildService.start() -- 길드 앞 교관 4명
+TownNpcService.start() -- 다른 건물 앞 NPC(상점·대장간·신전·거래소·현상수배소·도서관·명예의 전당)
 QuestService.start()
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
 Floor1Service.start() -- 1층 수정동굴: 서버마다 새 지형 (몇 초 걸림)

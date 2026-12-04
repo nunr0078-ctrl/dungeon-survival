@@ -75,3 +75,4 @@
 ## 12-04 정리
 - 훈련 시스템 통째로 삭제(TrainingService·/train·stats.train·training 저장칸, 광장 DS_Training·TrainingPath).
 - 화폐 분리: **영혼석** = 로벅스로 사는 유료 재화(오른쪽 위 보석 칸, `soulstone`, /soulstone) · **마석** = 던전 몬스터 전리품, 가방 「소재」 맨 앞 칸에 들어감(강화·제작·정수 지우기 재료, 상점에 팔면 골드).
+- 마을 NPC(임시 블록 몸) 7명: 상점 상인·대장간 대장장이·신전 사제(기존 말 걸기 기능을 NPC 자리로 옮김), 거래소 중개인·현상금 관리인·사서·전당 관리인(아직 「준비 중」 대사만). 큰길 가장자리 x=±13, 건물 정면 앞. `Config/TownNpcs` · `TownNpcService` · `TownNpcClient`.
