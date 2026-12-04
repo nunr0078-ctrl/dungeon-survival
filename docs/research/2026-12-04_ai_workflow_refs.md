@@ -71,3 +71,9 @@
 
 ## F. 국내 자료
 - gamefx.co.kr "로블록스를 사용한 이펙트 제작 예제들", 네이버 카페 unrealfx(메쉬 활용 이펙트 강좌), 위키독스 타격감 연출서(히트스톱 = 멈춤+떨림+배율).
+
+# EmberGen 첫 시안 (12-04, 체험 30일 시작)
+- 프리셋 Artillery Explosion 1 → Render 노드 Export: Flipbook 1024×1024, 8×8(64프레임), PNG(RGBA, 투명 배경) → `문서\DungeonAssets\vfx\`.
+- 로블록스 이미지 139250130802460. 시험대: workspace.VFX_Tests.SlamDust (0,0.5,70), ParticleEmitter Grid8x8 OneShot, 수명 2.1초, 크기 22, 끝 25% 페이드.
+- 조작 요령: EmberGen 노드 그래프는 일반 클릭이 안 먹고 mouse_down/up 분리 + 마우스 이동을 넣어야 반응. 휠 줌 안 됨 → Ctrl+A 후 노드 끌어서 화면 이동.
+- 개선점: 첫 프레임들 물체가 작음(카메라 더 당기기), 끝이 안 사라짐(시뮬 길이 늘려 흩어지게 or 로블록스에서 페이드), 불꽃 비중이 커서 "흙먼지"보다 "폭발" — 흙먼지용은 불(온도) 끄고 연기만.
