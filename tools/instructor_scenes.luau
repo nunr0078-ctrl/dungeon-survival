@@ -10,7 +10,7 @@ local SPACING = 9
 
 -- a = 큰길 쪽(+)/길드 쪽(-), b = 옆(교관 줄 방향), s = 크기 배율, yaw = 추가 회전(도)
 local SCENES = {
-	Warrior = { { "weaponrack2", -2.6, 0, 0.5 }, { "armorstand", -2.2, 3.2, 0.5, 20 }, { "barrel", 0.2, -3.2, 0.5 } },
+	Warrior = { { "weaponrack2", -2.6, 0, 0.5 }, { "barrel", 0.2, -3.2, 0.5 } },
 	Mage = { { "candles", 0.4, -3, 0.45 }, { "globe", -2.4, -2.4, 0.5 }, { "potioncabinet", -2.8, 2, 0.45 } },
 	Archer = { { "hay", -2.2, 2.8, 0.5 }, { "weaponrack2", -2.6, -1.2, 0.45, 10 }, { "barrel", 0.6, 3.2, 0.45 } },
 	Rogue = { { "crates", -2.6, 2.4, 0.45 }, { "chest", 0.4, -3, 0.5, 25 }, { "table", -2, -2.4, 0.5 } },
