@@ -183,3 +183,23 @@ Seamless tileable game texture, perfectly flat top-down orthographic view lookin
 
 - 원래 값은 각 파트 속성 OrigMaterial/OrigColor에 남겨 둠(되돌리기용).
 - 다음: 블렌더 돌판 타일(각진 두께 있는 판)로 광장 가장자리·길 경계 입체감, 풀밭 구역, 조명·안개.
+
+## 마을 배치 v3 — 큰길 양옆 (12-04 사용자 선택)
+
+포탈 광장(남) → 자갈 큰길(폭 30, z −250~−50) → 분수 광장(지름 124, 스폰) → 북쪽에 신전·명예의 전당. 건물 사이 약 12칸.
+
+| 건물 | 위치 (X, Z) | 정면 |
+|---|---|---|
+| 포탈 (+DungeonGate) | (0, −290) | 북(+Z) |
+| 대장간 (DS_Smithy_V6 + 자리표시 투명) | (−47.5, −199.5) | 동(+X, 큰길) |
+| 거래소 | (−38, −139.5) | 동 |
+| 도서관 | (−42, −83) | 동 |
+| 현상수배소 (+BountyBoard) | (38.5, −193.5) | 서(−X, 큰길) |
+| 상점 | (39.5, −139.5) | 서 |
+| 길드 (+GuildEntrance) | (41, −83) | 서 |
+| 신전 | (−38, 83) | 남(광장) |
+| 명예의 전당 | (40, 78) | 남 |
+| 훈련장 | (−102, 0) | 광장 서쪽 골목 |
+
+- 길: TownRoads = Avenue(자갈)·TrainingPath·PortalSquare(지름 100, 돌판). 이전 길은 ServerStorage.TownLayoutV2_Backup, 이전 위치는 각 모델 속성 LayoutV2Pivot.
+- TownLots 자리판은 전부 숨김(Built). VFX 시험대는 (+260, +200) 밖으로 뺌.
