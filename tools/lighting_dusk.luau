@@ -6,23 +6,24 @@ for _, k in { "ClockTime", "GeographicLatitude", "Brightness", "Ambient", "Outdo
 	if L:GetAttribute("Day_" .. k) == nil then L:SetAttribute("Day_" .. k, L[k]) end
 end
 
--- 해: 서쪽(−X) 낮은 고도(약 13°) → 큰길(남북)에 긴 그림자가 옆으로 눕는다
-L.ClockTime = 17.15
+-- 해: 서쪽(−X) 지평선 바로 위(약 4°) — 「더 검은 하늘에 해가 지는 느낌」(12-05 v2)
+L.ClockTime = 17.75
 L.GeographicLatitude = 20
-L.Brightness = 2.8
-L.Ambient = Color3.fromRGB(78, 64, 68)
-L.OutdoorAmbient = Color3.fromRGB(128, 100, 96)
+L.Brightness = 2.2
+L.Ambient = Color3.fromRGB(58, 48, 56)
+L.OutdoorAmbient = Color3.fromRGB(98, 78, 82)
 L.ColorShift_Top = Color3.fromRGB(255, 168, 108)
 L.ColorShift_Bottom = Color3.fromRGB(40, 30, 45)
-L.EnvironmentSpecularScale = 0.5
+L.EnvironmentSpecularScale = 1 -- 반사 강하게
+L.EnvironmentDiffuseScale = 1
 L.ShadowSoftness = 0.25
-L.ExposureCompensation = 0
+L.ExposureCompensation = -0.3 -- 전체 한 단계 어둑하게
 
 -- 대기: 노을 쪽은 분홍·주황, 먼 곳은 보랏빛 회색으로 흐림 (안개 진하기는 city_backdrop.luau 값 유지)
 local atm = L:FindFirstChildOfClass("Atmosphere")
 atm.Color = Color3.fromRGB(196, 163, 148)
 atm.Decay = Color3.fromRGB(104, 82, 94)
-atm.Glare = 0.45
+atm.Glare = 0.6
 
 -- 후보정: 채도 살짝↓, 대비↑, 따뜻한 색조
 local cc = L:FindFirstChild("DuskGrade") or Instance.new("ColorCorrectionEffect")
@@ -57,3 +58,18 @@ if fog then
 		p:FindFirstChildOfClass("ParticleEmitter").Color = ColorSequence.new(Color3.fromRGB(196, 180, 178))
 	end
 end
+
+-- 건물·길·포탈에 은은한 반사(원래 값은 DayReflectance 속성)
+local function refl(root, v)
+	for _, p in root:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.5 then
+			if p:GetAttribute("DayReflectance") == nil then p:SetAttribute("DayReflectance", p.Reflectance) end
+			p.Reflectance = v
+		end
+	end
+end
+for _, m in workspace.Plaza:GetChildren() do
+	if m.Name ~= "Props" and m.Name ~= "GrassFrame" and m.Name ~= "Ground" then refl(m, 0.06) end
+end
+if workspace:FindFirstChild("TownRoads") then refl(workspace.TownRoads, 0.1) end
+if workspace:FindFirstChild("DS_Portal") then refl(workspace.DS_Portal, 0.08) end
