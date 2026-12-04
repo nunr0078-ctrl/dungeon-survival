@@ -343,3 +343,4 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - `CityBackdrop.PlayBounds` 투명 벽 4장(x ±87, z +71/−435, 높이 120). `EdgeFog` 연기 입자 띠 4개(경계 바깥 12~20). 대기 Density 0.42·Offset 0.25·Haze 1.8.
 - 구역 안 9×21 지점(눈높이 6)에서 광선을 쏴 한 번도 안 맞는 집 블록 삭제 → 56→26채. 배경 MeshPart: CastShadow·CanCollide·CanQuery·CanTouch 끔, RenderFidelity Performance.
 - (00시 15분) 피드백 「안개가 너무 가까워 안개 마을 같음」 → 안개 띠를 경계 바깥 약 50(x ±140, z +125/−490)으로 물리고 옅게(투명 0.72~0.76), 대기 Density 0.3·Offset 0·Haze 1.4. 가까운 곳 맑고 먼 성벽·첨탑만 흐림.
+- (00시 20분) 사용자가 직접 걸어 보고 「수정 전이 낫다 — 밝은 게임이 아니고 후보정 들어가면 더 어두워질 것」 → 첫 안개에서 반의반발만 뒤로: 띠 x ±112·z +96/−460(경계 바깥 약 26), 투명 0.58~0.63, 대기 Density 0.4·Offset 0.2·Haze 1.7. **방향: 안개는 가깝고 진한 쪽, 어두운 톤.**

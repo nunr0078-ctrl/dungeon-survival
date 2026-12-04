@@ -245,19 +245,19 @@ local function emitter(x, z, sx, sz)
 	e.Color = ColorSequence.new(Color3.fromRGB(205, 214, 226))
 	e.LightInfluence = 1; e.LightEmission = 0
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 26), NumberSequenceKeypoint.new(1, 40) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.72), NumberSequenceKeypoint.new(0.7, 0.76), NumberSequenceKeypoint.new(1, 1) })
-	e.Lifetime = NumberRange.new(14, 20); e.Rate = math.max(sx, sz) / 55
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.58), NumberSequenceKeypoint.new(0.7, 0.63), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(14, 20); e.Rate = math.max(sx, sz) / 42
 	e.Speed = NumberRange.new(0.5, 1.5); e.SpreadAngle = Vector2.new(180, 10)
 	e.Rotation = NumberRange.new(0, 360); e.RotSpeed = NumberRange.new(-4, 4)
 	e.Acceleration = Vector3.new(0, 0.15, 0)
 	e.Parent = p
 end
--- 경계에서 한발 뒤(약 50)에 옅게 — 가까이 두면 「안개 마을」처럼 답답해짐(12-05 피드백)
-emitter(140, -182, 16, 600); emitter(-140, -182, 16, 600)
-emitter(0, -490, 300, 16); emitter(0, 125, 300, 16)
+-- 경계 바깥 약 26 — 첫 위치(18)에서 「반의반발」 뒤. 어두운 게임 톤엔 가까운 안개가 어울림(12-05 사용자 결정)
+emitter(112, -182, 16, 540); emitter(-112, -182, 16, 540)
+emitter(0, -460, 236, 16); emitter(0, 96, 236, 16)
 
 local atm = game.Lighting:FindFirstChildOfClass("Atmosphere")
-if atm then atm.Density = 0.3; atm.Offset = 0; atm.Haze = 1.4 end -- 가까운 곳은 맑게, 먼 곳만 흐리게
+if atm then atm.Density = 0.4; atm.Offset = 0.2; atm.Haze = 1.7 end
 
 if rec then CHS:FinishRecording(rec, Enum.FinishRecordingOperation.Commit) end
 return string.format("houses=%d tries=%d parts=%d removedProps=%d", houses, tries, #root:GetDescendants(), removed)
