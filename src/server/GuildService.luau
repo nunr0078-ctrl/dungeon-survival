@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
+local NpcLook = require(script.Parent.NpcLook)
 
 local GuildService = {}
 
@@ -38,12 +39,16 @@ end
 local function spawnInstructor(jobId: string, cf: CFrame, parent: Instance)
 	local info = Instructors.list[jobId]
 	local job = Jobs.list[jobId]
-	local desc = Instance.new("HumanoidDescription")
-	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = SKIN, SKIN, SKIN
-	desc.TorsoColor = job.color
-	desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(60, 56, 52), Color3.fromRGB(60, 56, 52)
+	local desc = NpcLook.description("Instructor_" .. jobId)
+	if not desc then
+		desc = Instance.new("HumanoidDescription")
+		desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = SKIN, SKIN, SKIN
+		desc.TorsoColor = job.color
+		desc.LeftLegColor, desc.RightLegColor = Color3.fromRGB(60, 56, 52), Color3.fromRGB(60, 56, 52)
+	end
 	local rig = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	rig.Name = "Instructor_" .. jobId
+	NpcLook.dress(rig, "Instructor_" .. jobId)
 	local hum = rig:FindFirstChildOfClass("Humanoid")
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart

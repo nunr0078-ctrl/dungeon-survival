@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
+local NpcLook = require(script.Parent.NpcLook)
 
 local TownNpcService = {}
 
@@ -34,12 +35,17 @@ local function nameplate(head: BasePart, info)
 end
 
 local function spawnNpc(info, cf: CFrame, parent: Instance): Model
-	local desc = Instance.new("HumanoidDescription")
-	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = SKIN, SKIN, SKIN
-	desc.TorsoColor = info.torso
-	desc.LeftLegColor, desc.RightLegColor = PANTS, PANTS
+	-- 12-05: NpcLooks 에 외형이 있으면 아바타 몸+옷, 없으면 옛 블록 몸
+	local desc = NpcLook.description(info.id)
+	if not desc then
+		desc = Instance.new("HumanoidDescription")
+		desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = SKIN, SKIN, SKIN
+		desc.TorsoColor = info.torso
+		desc.LeftLegColor, desc.RightLegColor = PANTS, PANTS
+	end
 	local rig = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	rig.Name = "Npc_" .. info.id
+	NpcLook.dress(rig, info.id)
 	local hum = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
