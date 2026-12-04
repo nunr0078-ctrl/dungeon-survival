@@ -169,3 +169,17 @@ Seamless tileable game texture, perfectly flat top-down orthographic view lookin
 | 큰길 자갈 | rounded cobblestones of medium size in warm grey and dull brown-grey, packed tightly, dark mortar lines |
 | 흙길 | packed dry dirt in muted grey-brown, soft painted patches of lighter and darker earth, a few tiny flat pebbles, faint cart wheel ruts |
 | 풀밭 | dark muted olive-green ground with soft painted blotches of yellow-green and darker green, no individual grass blades, like a hand-painted lawn seen from above |
+
+### 바닥 텍스처 v1 (12-04, 트리포 Nano Banana Pro로 Claude가 생성 → 적용)
+- 4장 모두 거의 이음매 없이 나옴(가장자리 차이 ≈ 안쪽 차이). 흙·풀은 큰 얼룩 반복이 보여 저주파 평탄화만 함. 흙 1차는 나무판 짜임처럼 나와 프롬프트 수정 후 재생성(「no wood, no planks, no repeating geometric pattern」 추가).
+- 파일: `assets/textures/ground/ds_ground_*.png` (기기: 문서\DungeonAssets\textures\ground)
+
+| MaterialVariant | 기본 재질 | 이미지 에셋 | 칸/타일 | 쓰는 곳 |
+|---|---|---|---|---|
+| DS_Plaza | Slate | 133793309813775 | 28 | 광장 원판(PlazaFloor)·포탈 광장(PortalSquare) |
+| DS_Cobble | Cobblestone | 111114653146920 | 14 | 큰길·골목(TownRoads) |
+| DS_Dirt | Ground | 102496357065640 | 36 | 마을 바닥 전체(Plaza.Ground) |
+| DS_Grass | Grass | 139296181801902 | 30 | (아직 안 씀 — 풀밭 구역용) |
+
+- 원래 값은 각 파트 속성 OrigMaterial/OrigColor에 남겨 둠(되돌리기용).
+- 다음: 블렌더 돌판 타일(각진 두께 있는 판)로 광장 가장자리·길 경계 입체감, 풀밭 구역, 조명·안개.
