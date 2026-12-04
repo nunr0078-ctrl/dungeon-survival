@@ -29,9 +29,9 @@ atm.Glare = 0.6
 local cc = L:FindFirstChild("DuskGrade") or Instance.new("ColorCorrectionEffect")
 cc.Name = "DuskGrade"
 cc.Brightness = -0.02
-cc.Contrast = 0.12
-cc.Saturation = -0.12
-cc.TintColor = Color3.fromRGB(255, 238, 222)
+cc.Contrast = 0.16
+cc.Saturation = 0.08 -- 「색감 좀 나오게」(12-05)
+cc.TintColor = Color3.fromRGB(255, 232, 212)
 cc.Parent = L
 
 local bloom = L:FindFirstChildOfClass("BloomEffect")
@@ -74,25 +74,28 @@ end
 if workspace:FindFirstChild("TownRoads") then refl(workspace.TownRoads, 0.1) end
 if workspace:FindFirstChild("DS_Portal") then refl(workspace.DS_Portal, 0.08) end
 
--- 가로등 은은하게(12-05 「삭막한 도시 같다」 피드백): 바닥에 빛 웅덩이 + 등 둘레 부드러운 후광 + 건물 안 따뜻한 등
-local function halo(att, studs, col, a0, bright)
+-- 가로등 은은하게 v3(12-05): 코드로 그린 빛 텍스처(블렌더 numpy → PNG → Open Cloud 업로드)
+--   원본 문서\DungeonAssets\vfx_tex\ds_glow.png · ds_flare.png · ds_pool.png
+local GLOW = "rbxassetid://138515634010311"  -- 부드러운 빛무리(데칼 77607895201826)
+local FLARE = "rbxassetid://117668346286721" -- 빛무리 + 옅은 빛줄기(데칼 92763733533846)
+local POOL = "rbxassetid://112149066470948"  -- 바닥 빛 웅덩이, 가장자리 불규칙(데칼 114375150850997)
+local function halo(att, studs, tex, col, bright)
 	local old = att:FindFirstChild("Halo")
 	if old then old:Destroy() end
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Halo"; bb.Size = UDim2.fromScale(studs, studs)
-	bb.LightInfluence = 0; bb.Brightness = bright; bb.MaxDistance = 400; bb.AlwaysOnTop = false
-	local N = 9 -- 겹친 원 9장 → 가장자리 없는 부드러운 빛
-	for i = 1, N do
-		local s = 1 - (i - 1) / N * 0.85
-		local f = Instance.new("Frame")
-		f.AnchorPoint = Vector2.new(0.5, 0.5); f.Position = UDim2.fromScale(0.5, 0.5)
-		f.Size = UDim2.fromScale(s, s); f.BackgroundColor3 = col; f.BackgroundTransparency = a0
-		f.BorderSizePixel = 0; f.ZIndex = i
-		local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0.5, 0); c.Parent = f
-		f.Parent = bb
-	end
+	bb.LightInfluence = 0; bb.Brightness = bright; bb.MaxDistance = 500; bb.AlwaysOnTop = false
+	local im = Instance.new("ImageLabel")
+	im.Size = UDim2.fromScale(1, 1); im.BackgroundTransparency = 1
+	im.Image = tex; im.ImageColor3 = col; im.ImageTransparency = 0; im.Parent = bb
 	bb.Parent = att
 end
+local pools = workspace:FindFirstChild("LampPools") or Instance.new("Folder")
+pools.Name = "LampPools"; pools:ClearAllChildren(); pools.Parent = workspace
+local prp = RaycastParams.new()
+prp.FilterType = Enum.RaycastFilterType.Exclude
+prp.FilterDescendantsInstances = { workspace.Plaza.Props, pools }
+local k = 0
 for _, l in workspace:GetDescendants() do
 	if l:IsA("PointLight") and l.Parent and l.Parent.Name == "FX" and l.Parent:IsA("Attachment") then
 		local att = l.Parent
@@ -102,9 +105,26 @@ for _, l in workspace:GetDescendants() do
 			local sp = att:FindFirstChild("Pool") or Instance.new("SpotLight")
 			sp.Name = "Pool"; sp.Face = Enum.NormalId.Bottom; sp.Angle = 120; sp.Brightness = 1.6; sp.Range = 26
 			sp.Color = Color3.fromRGB(255, 176, 100); sp.Shadows = false; sp.Parent = att
-			halo(att, 8, Color3.fromRGB(255, 150, 62), 0.955, 2.5)
+			halo(att, 14, FLARE, Color3.fromRGB(255, 166, 80), 4)
+			-- 바닥에 비치는 빛 웅덩이(빛 영향 안 받는 SurfaceGui, 등마다 회전 달리)
+			local p = att.WorldPosition
+			local hit = workspace:Raycast(p, Vector3.new(0, -60, 0), prp)
+			local gy = hit and hit.Position.Y or 0.5
+			local pool = Instance.new("Part")
+			pool.Name = "Pool"; pool.Anchored = true; pool.CanCollide = false; pool.CanQuery = false
+			pool.CanTouch = false; pool.CastShadow = false; pool.Transparency = 1
+			pool.Size = Vector3.new(28, 0.05, 28)
+			pool.CFrame = CFrame.new(p.X, gy + 0.08, p.Z) * CFrame.Angles(0, math.rad(k * 37), 0)
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = Enum.NormalId.Top; sg.LightInfluence = 0; sg.Brightness = 1.8
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; sg.PixelsPerStud = 10
+			local im = Instance.new("ImageLabel")
+			im.Size = UDim2.fromScale(1, 1); im.BackgroundTransparency = 1; im.Image = POOL
+			im.ImageColor3 = Color3.fromRGB(255, 150, 70); im.ImageTransparency = 0.3; im.Parent = sg
+			sg.Parent = pool; pool.Parent = pools
+			k += 1
 		elseif prop == "brazier" then
-			halo(att, 6, Color3.fromRGB(255, 120, 40), 0.96, 2.5)
+			halo(att, 10, GLOW, Color3.fromRGB(255, 120, 40), 4)
 		end
 	end
 end
