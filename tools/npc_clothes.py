@@ -290,6 +290,18 @@ NPCS = {
         shirt=dict(body=(52, 34, 82), sleeve=(52, 34, 82), trim=(200, 200, 220), belt=(30, 22, 40), buckle=(200, 200, 220), robe_front=True, hand=(244, 218, 200)),
         pants=dict(leg=(48, 30, 76), hem=(200, 200, 220)),
         face=dict(female=True, mouth="soft", eye=(140, 90, 200), brow=(200, 200, 210))),
+    "Instructor_Warrior": dict(  # 전사 교관 브론 하겐: 사슬갑옷 + 붉은 겉옷
+        shirt=dict(body=(150, 150, 155), sleeve=(150, 150, 155), chain_body=True, chain_sleeve=True, tabard=(150, 40, 36), trim=(200, 164, 70), belt=(60, 40, 28), hand=(214, 170, 140)),
+        pants=dict(leg=(60, 46, 36), boots=(128, 128, 134), belt=(60, 40, 28)),
+        face=dict(mouth="flat", tilt=4)),
+    "Instructor_Archer": dict(  # 궁수 교관 카엘 토렌: 초록 가죽옷 + 화살통 끈
+        shirt=dict(body=(64, 92, 48), sleeve=(64, 92, 48), vest=(84, 62, 40), coat_edge=(44, 64, 32), strap=(96, 66, 40), belt=(56, 40, 28), hand=(222, 184, 150)),
+        pants=dict(leg=(82, 64, 44), boots=(60, 44, 32), belt=(56, 40, 28)),
+        face=dict(mouth="flat")),
+    "Instructor_Rogue": dict(  # 도적 교관 쉐이(여): 보라·검정 가죽옷 + 징
+        shirt=dict(body=(48, 34, 62), sleeve=(48, 34, 62), vest=(28, 22, 34), studs=(160, 150, 175), coat_edge=(80, 50, 110), strap=(70, 44, 90), belt=(30, 22, 34), buckle=(170, 160, 190), hand=(238, 210, 190)),
+        pants=dict(leg=(36, 28, 44), boots=(44, 32, 48), coat_leg=(48, 34, 62)),
+        face=dict(female=True, mouth="smirk")),
 }
 
 if __name__ == "__main__":

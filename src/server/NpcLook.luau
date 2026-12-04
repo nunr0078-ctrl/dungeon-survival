@@ -57,6 +57,17 @@ function NpcLook.dress(rig: Model, key: string)
 		p.PantsTemplate = img(look.pants)
 		p.Parent = rig
 	end
+	if look.hairOffset then
+		for _, a in rig:GetChildren() do
+			if a:IsA("Accessory") and a.AccessoryType == Enum.AccessoryType.Hair then
+				local h = a:FindFirstChild("Handle")
+				local w = h and h:FindFirstChildWhichIsA("Weld")
+				if w then
+					w.C0 = w.C0 * CFrame.new(look.hairOffset)
+				end
+			end
+		end
+	end
 	local head = rig:FindFirstChild("Head") :: BasePart?
 	if look.face and head then
 		-- 기본 R15 머리는 움직이는 머리(메시)라 얼굴 그림이 안 붙음 → 숨기고 클래식 머리를 덧댐
