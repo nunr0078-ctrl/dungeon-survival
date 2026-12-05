@@ -76,84 +76,6 @@ local function fxPart(props)
 	return new("Part", props)
 end
 
-local function fadeOut(part: BasePart, dur: number, goal: { [string]: any }?)
-	local g = goal or {}
-	g.Transparency = 1
-	TweenService:Create(part, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), g):Play()
-	Debris:AddItem(part, dur + 0.1)
-end
-
-local function playDisc(pos: Vector3, r: number, color: Color3, dur: number)
-	local p = fxPart({
-		Shape = Enum.PartType.Cylinder, Color = color, Transparency = 0.45,
-		Size = Vector3.new(0.3, 1, 1), CFrame = CFrame.new(pos + Vector3.new(0, -1.8, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-	})
-	fadeOut(p, dur, { Size = Vector3.new(0.3, r * 2, r * 2) })
-end
-
--- 효과에 잠깐 빛(던전이 어두워서 폭발·번개가 주변을 밝힌다)
-local function flashLight(p: BasePart, color: Color3, range: number, brightness: number, dur: number)
-	local l = new("PointLight", { Color = color, Range = math.clamp(range, 6, 30), Brightness = brightness, Shadows = false, Parent = p })
-	TweenService:Create(l, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
-end
-
-local function playBurst(pos: Vector3, r: number, color: Color3, dur: number)
-	local p = fxPart({
-		Shape = Enum.PartType.Ball, Color = color, Transparency = 0.35,
-		Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(pos),
-	})
-	if r >= 2.5 then
-		flashLight(p, color, r * 3, 2, dur + 0.15)
-	end
-	fadeOut(p, dur, { Size = Vector3.new(r * 2, r * 2, r * 2) })
-end
-
-local function playSlash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3)
-	local len = math.max(range * 0.8, 4)
-	local p = fxPart({
-		Color = color, Transparency = 0.25,
-		Size = Vector3.new(len, 0.25, if big then 2.6 else 1.4),
-		CFrame = CFrame.lookAt(pos + dir * (len * 0.55), pos + dir * 20) * CFrame.Angles(0, math.pi / 2, 0),
-	})
-	fadeOut(p, 0.18)
-end
-
--- 두 점을 잇는 막대(번개·광선·불벽·운석 꼬리). hold 동안 그대로 있다가 dur 동안 사라진다
-local function playBeam(a: Vector3, b: Vector3, w: number, h: number, color: Color3, hold: number, dur: number)
-	local d = b - a
-	if d.Magnitude < 0.05 then
-		return
-	end
-	local up = if math.abs(d.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
-	local p = fxPart({
-		Color = color, Transparency = 0.25,
-		Size = Vector3.new(w, h, d.Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b, up),
-	})
-	flashLight(p, color, math.min(d.Magnitude, 20), if hold > 0 then 1.2 else 1.8, hold + dur)
-	if hold > 0 then
-		task.delay(hold, function()
-			if p.Parent then
-				fadeOut(p, dur)
-			end
-		end)
-	else
-		fadeOut(p, dur)
-	end
-end
-
--- 바닥에 깔리는 원(중력장·운석 경고). hold 동안 유지 후 dur 동안 사라진다
-local function playZone(pos: Vector3, r: number, color: Color3, hold: number, dur: number)
-	local p = fxPart({
-		Shape = Enum.PartType.Cylinder, Color = color, Transparency = 0.6,
-		Size = Vector3.new(0.25, r * 2, r * 2), CFrame = CFrame.new(pos + Vector3.new(0, -2.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-	})
-	task.delay(hold, function()
-		if p.Parent then
-			fadeOut(p, dur)
-		end
-	end)
-end
-
 local function popNumber(pos: Vector3, text: string, color: Color3, size: number)
 	local anchor = fxPart({
 		Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)),
@@ -613,15 +535,15 @@ function CombatClient.start()
 		elseif t == "reward" then
 			say(string.format("+%d EXP", e.exp), "reward")
 		elseif t == "disc" then
-			playDisc(e.pos, e.r, e.color, e.dur)
+			Vfx.disc(e.pos, e.r, e.color, e.dur)
 		elseif t == "burst" then
-			playBurst(e.pos, e.r, e.color, e.dur)
+			Vfx.burst(e.pos, e.r, e.color, e.dur)
 		elseif t == "slash" then
 			Vfx.slash(e.pos, e.dir, e.range or 7, e.big == true, e.color or Color3.new(1, 1, 1))
 		elseif t == "beam" then
-			playBeam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3)
+			Vfx.beam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3)
 		elseif t == "zone" then
-			playZone(e.pos, e.r, e.color or Color3.new(1, 1, 1), e.hold or 1, e.dur or 0.3)
+			Vfx.zone(e.pos, e.r, e.color or Color3.new(1, 1, 1), e.hold or 1, e.dur or 0.3)
 		elseif t == "thermal" then
 			thermal(tonumber(e.dur) or 10, tonumber(e.r) or 45)
 		end
