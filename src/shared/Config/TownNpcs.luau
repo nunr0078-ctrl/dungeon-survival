@@ -37,8 +37,9 @@ TownNpcs.list = {
 	},
 	{
 		building = "도서관", id = "Librarian", title = "사서", name = "오르벨", torso = Color3.fromRGB(60, 92, 70),
+		action = "도감을 본다",
 		greet = "쉿, 여긴 조용히 하는 곳입니다. 무슨 책을 찾으시나요?",
-		info = "던전에서 만난 몬스터와 정수에 관한 기록을 모으고 있어요. 아직 책장을 채우는 중입니다.",
+		info = "던전에서 쓰러뜨린 마물과 손에 넣은 정수가 여기 책에 기록돼요. 책은 빌려 갈 수 없으니 여기서 읽고 가세요. 한 곳의 기록을 다 채우면 정리본을 한 권 드리죠.",
 	},
 	{
 		building = "명예의 전당", id = "HallKeeper", title = "전당지기", name = "늙은 가렛", torso = Color3.fromRGB(196, 160, 72),

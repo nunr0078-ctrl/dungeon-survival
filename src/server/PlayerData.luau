@@ -42,6 +42,7 @@ local DEFAULT = {
 	equipped = {}, -- 착용: [부위] = uid
 	titles = {}, -- [칭호] = 얻은 시각
 	title = "", -- 달고 있는 칭호
+	codex = { kills = {}, ess = {}, done = {} }, -- 도서관 도감(12-05): [몬스터]=처치 수, [정수]=얻어 봄, [장]=완성 시각
 	quests = { beginner = { step = 0, prog = 0 } }, -- 초보자 퀘스트(0 시작 전, 1~4 진행, 5 완료)
 }
 

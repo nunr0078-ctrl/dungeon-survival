@@ -404,3 +404,9 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - 소리: 로블록스 무료 라이선스 오디오만 사용(ProSoundEffects·DistroKid·APM). BGM 0.22, 웅성임 0.07로 작게 깔고 분수·화로는 3D로 가까이 가야 들림.
 - 효과: 분수는 반짝이 물보라(입자 텍스처 sparkles_main) + 은은한 하늘색 빛, 굴뚝은 어두운 연기(smoke_main). 과하지 않게 — 카툰풍 마을에 맞춰 작고 부드럽게.
 - NPC 동작: 기본 R15 애니메이션만 사용(외부 애니 없음). 서로 박자가 겹치지 않게 속도·시작점을 랜덤으로.
+
+## UI 효과 (12-05, 모든 창 공통 — `UIKit.shine / hover / breathe / blur`)
+- 광택은 **은은하게**(사용자 지적). 큰 판 가끔 투명도 0.94, 창 열 때 0.92, 버튼 마우스 올림 0.88
+- 뒤 화면 흐림(BlurEffect 14)은 창·결산창에만. 종족 창(뒤에 3D 방)·대화창(NPC가 보여야 함)은 흐리지 않음
+- 글자는 언제나 선명하게(CanvasGroup 안 씀)
+- 도감 그림: 실제 몬스터 모형을 서버가 `ReplicatedStorage.CodexModels`에 만들어 뷰포트로. 못 잡은 몬스터는 검은 실루엣

@@ -15,6 +15,7 @@ local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local CodexService = require(script.Parent.CodexService)
 
 local EssenceService = {}
 
@@ -137,6 +138,7 @@ function EssenceService.give(player: Player, essenceId: string, color: number): 
 		table.insert(data.essenceInv, item)
 	end)
 	notify(player, "정수 획득 · " .. Essences.list[essenceId].name .. "의 정수", "reward")
+	CodexService.essenceSeen(player, essenceId) -- 도감 정수 쪽 채우기
 	Remotes.EssenceGot:FireClient(player, item)
 	return true
 end

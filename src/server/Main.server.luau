@@ -39,6 +39,7 @@ local Floor10Service = require(script.Parent.Floor10Service)
 local EquipmentService = require(script.Parent.EquipmentService)
 local ConsumableService = require(script.Parent.ConsumableService)
 local GearVisual = require(script.Parent.GearVisual)
+local CodexService = require(script.Parent.CodexService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -46,6 +47,7 @@ CodeService.start()
 ProductService.start()
 MonsterService.start()
 AchievementService.start(MonsterService) -- 업적(처치 감시)
+CodexService.start(MonsterService) -- 도서관 도감(처치·정수 기록, 장 완성 보상)
 EssenceService.start(MonsterService) -- 정수·마석 드롭, 신전
 ShopService.start() -- 상점: 마석 팔기
 StatService.start() -- 스탯창 계산 결과

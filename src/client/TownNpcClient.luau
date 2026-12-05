@@ -8,6 +8,7 @@ local Dialogue = require(script.Parent.Dialogue)
 local ShopClient = require(script.Parent.ShopClient)
 local SmithClient = require(script.Parent.SmithClient)
 local EssenceClient = require(script.Parent.EssenceClient)
+local CodexWindow = require(script.Parent.CodexWindow)
 
 local player = Players.LocalPlayer
 
@@ -21,6 +22,9 @@ local ACTIONS = {
 	end,
 	Priest = function()
 		EssenceClient.openTemple()
+	end,
+	Librarian = function() -- 12-05 도감: 도서관에서만 연다(원작: 대출 불가)
+		CodexWindow.open()
 	end,
 }
 

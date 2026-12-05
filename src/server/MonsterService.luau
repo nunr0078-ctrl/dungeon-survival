@@ -2798,4 +2798,6 @@ function MonsterService.start()
 	end)
 end
 
+MonsterService.buildModel = buildModel -- 도감 그림용 모형(CodexService)
+
 return MonsterService
