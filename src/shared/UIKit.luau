@@ -36,18 +36,6 @@ UIKit.C = {
 }
 local C = UIKit.C
 
--- 등급 색(12-05 저녁 사용자 확정 「희귀도 색만」: 칸·이름에만 쓰고 메뉴·탭은 금빛 그대로). 6~9등급은 기본 글자색
-UIKit.GRADE = {
-	[1] = rgb(240, 120, 100),
-	[2] = rgb(240, 170, 90),
-	[3] = rgb(214, 180, 108),
-	[4] = rgb(190, 150, 230),
-	[5] = rgb(130, 170, 240),
-}
-function UIKit.gradeColor(g: number?): Color3
-	return UIKit.GRADE[g or 9] or C.TEXT
-end
-
 UIKit.Font = UITheme.Bold
 UIKit.FontHeavy = UITheme.Heavy
 
@@ -117,8 +105,16 @@ function UIKit.panel(props)
 		local rim = new("Frame", { Name = "GoldRim", Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, 8), BackgroundTransparency = 1, ZIndex = f.ZIndex, Parent = f })
 		new("UIStroke", { Color = C.BRACKET, Thickness = 1, Transparency = 0.25, Parent = rim })
 		brackets(f, 14, 3)
-		-- 12-05 저녁: 늘 도는 광택·숨쉬기는 뺌(더 포지처럼 판은 가만히, 효과는 행동할 때만)
-		local _ = noFx
+		-- 12-05: 큰 판은 어디서든 금테가 천천히 숨 쉬고, 가끔(10~15초) 아주 은은한 광택이 스친다
+		if not noFx then
+			local rimStroke = rim:FindFirstChildOfClass("UIStroke")
+			task.delay(0.5, function() -- 창 페이드가 끝난 뒤(페이드 트윈과 겹치지 않게)
+				if f.Parent and rimStroke then
+					UIKit.breathe(rimStroke, "Transparency", 0.2, 0.6, 3.6)
+				end
+			end)
+			UIKit.shine(f, { width = 0.35, strength = 0.94, time = 1.1, every = 10 + math.random() * 5, delay = 2 + math.random() * 6 })
+		end
 	end
 	return f
 end
@@ -360,39 +356,14 @@ function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
 	return play, clip
 end
 
--- 마우스 반응(버튼·메뉴·탭·선택지·칸 공통, 12-05 저녁 더 포지 조사 후):
---   올리면 안쪽 금선이 밝아지고 아주 살짝 커짐, 누르면 살짝 눌렸다 돌아옴. 광택은 쓰지 않는다
-local HOVER_IN = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- 마우스를 올리면 칸 위로 짧은 광택(버튼·메뉴·탭·선택지 공통)
 function UIKit.hover(frame: GuiObject, button: GuiButton)
-	local TweenService = game:GetService("TweenService")
-	local scale = frame:FindFirstChild("HoverScale") :: UIScale?
-	if not scale then
-		scale = new("UIScale", { Name = "HoverScale", Parent = frame }) :: any
-	end
-	local inner = frame:FindFirstChild("Inner")
-	local line = (inner and inner:FindFirstChildOfClass("UIStroke")) or frame:FindFirstChildOfClass("UIStroke") -- 판이 아닌 칸은 제 테두리를
-	local base = line and line.Color
-	local over = false
-	local function set(s: number, lit: boolean, info: TweenInfo)
-		TweenService:Create(scale :: any, info, { Scale = s }):Play()
-		if line then
-			TweenService:Create(line, info, { Color = if lit then C.GOLD else base }):Play()
-		end
-	end
+	local play = nil
 	button.MouseEnter:Connect(function()
-		over = true
-		set(1.02, true, HOVER_IN)
-	end)
-	button.MouseLeave:Connect(function()
-		over = false
-		set(1, false, HOVER_IN)
-	end)
-	button.MouseButton1Down:Connect(function()
-		set(0.97, true, PRESS)
-	end)
-	button.MouseButton1Up:Connect(function()
-		set(if over then 1.02 else 1, over, HOVER_IN)
+		if not play then
+			play = UIKit.shine(frame, { width = 0.6, strength = 0.88, time = 0.45, z = 4 })
+		end
+		play()
 	end)
 end
 

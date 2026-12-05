@@ -64,6 +64,11 @@ function Window.open(opts)
 	local panel = UIKit.panel({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.04, Active = true, noFx = true, Parent = content })
 	UIKit.texture(panel)
 	local header = UIKit.header(panel, opts.title or "", 46, 25)
+	-- 12-05 효과: 열 때 판 전체에 광택 한 번 + 제목 띠에 가끔 은은한 광택, 금테가 천천히 숨 쉼
+	local shinePanel = UIKit.shine(panel, { width = 0.4, strength = 0.92, time = 0.9 })
+	UIKit.shine(header, { width = 0.25, strength = 0.9, time = 1.2, every = 8, delay = 3 })
+	local rim = panel:FindFirstChild("GoldRim")
+	local rimStroke = rim and rim:FindFirstChildOfClass("UIStroke")
 
 	local sub = UIKit.outline(UIKit.text({
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -118, 0, 0), Size = UDim2.new(0, 520, 1, 0),
@@ -111,9 +116,14 @@ function Window.open(opts)
 		UIKit.fadeIn(group)
 		gui.Enabled = true
 		UIKit.blur(true)
-		-- 12-05 저녁(더 포지 조사): 창은 아래에서 짧게 미끄러져 올라온다. 광택 없음
-		content.Position = UDim2.new(0.5, 0, 0.5, 36)
-		game:GetService("TweenService"):Create(content, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+		task.delay(0.08, shinePanel)
+		if rimStroke then
+			task.delay(UIKit.FADE_IN.Time + 0.05, function()
+				if not closed then
+					UIKit.breathe(rimStroke, "Transparency", 0.15, 0.6, 3.2)
+				end
+			end)
+		end
 	end
 	function win.close(instant: boolean?)
 		if closed then

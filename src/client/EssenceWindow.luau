@@ -201,7 +201,7 @@ function EssenceWindow.open(camera, onClose)
 				gem(cell, UDim2.fromOffset(12, 18), 36, c.color, e.rainbow)
 				local nm = txt({ Position = UDim2.fromOffset(60, 12), Size = UDim2.new(1, -70, 0, 26), Text = e.name, TextSize = 21, TextScaled = true, TextColor3 = if i == selected then C.GOLD else C.TEXT, TextXAlignment = L, Parent = cell })
 				new("UITextSizeConstraint", { MaxTextSize = 21, Parent = nm }) -- 긴 이름은 글자를 줄여 칸 안에
-				txt({ Position = UDim2.fromOffset(60, 38), Size = UDim2.new(1, -70, 0, 20), Text = string.format("%d등급 · %s", e.grade, c.name), TextSize = 16, TextColor3 = if e.grade <= 5 then UIKit.gradeColor(e.grade) else C.DIM, TextXAlignment = L, Parent = cell })
+				txt({ Position = UDim2.fromOffset(60, 38), Size = UDim2.new(1, -70, 0, 20), Text = string.format("%d등급 · %s", e.grade, c.name), TextSize = 16, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
 				Window.select(cell, i == selected)
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 				UIKit.hover(cell, hit)
