@@ -94,6 +94,7 @@ local function build(opts)
 		hover.Visible = false
 		txt({ Size = UDim2.fromScale(1, 1), Text = c.text, TextSize = 21, Parent = f })
 		local b = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = f })
+		UIKit.hover(f, b)
 		table.insert(conns, b.MouseEnter:Connect(function()
 			hover.Visible = true
 		end))

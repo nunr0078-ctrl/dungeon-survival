@@ -133,6 +133,7 @@ function BagWindow.open(camera, onClose)
 		local t = txt({ Size = UDim2.fromScale(1, 1), Text = text, TextSize = props.textSize or 15, TextColor3 = if on then C.GOLD else props.color or C.DIM, Parent = f })
 		t.RichText = true
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = f })
+		UIKit.hover(f, hit)
 		hit.Activated:Connect(onClick)
 		return f
 	end
@@ -396,6 +397,7 @@ function BagWindow.open(camera, onClose)
 					new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 5, Parent = cell })
 				end
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+				UIKit.hover(cell, hit)
 				hit.Activated:Connect(function()
 					if picking then
 						if not locked then

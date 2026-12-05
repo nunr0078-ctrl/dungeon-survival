@@ -89,7 +89,9 @@ end
 -- 돌판. props: Position, Size, AnchorPoint, Parent, small, ZIndex, Name 등 Frame 속성
 function UIKit.panel(props)
 	local small = props.small
+	local noFx = props.noFx
 	props.small = nil
+	props.noFx = nil
 	props.BackgroundColor3 = props.BackgroundColor3 or (if small then C.SLOT else C.PANEL)
 	props.BackgroundTransparency = props.BackgroundTransparency or 0.04
 	props.BorderSizePixel = 0
@@ -103,6 +105,16 @@ function UIKit.panel(props)
 		local rim = new("Frame", { Name = "GoldRim", Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, 8), BackgroundTransparency = 1, ZIndex = f.ZIndex, Parent = f })
 		new("UIStroke", { Color = C.BRACKET, Thickness = 1, Transparency = 0.25, Parent = rim })
 		brackets(f, 14, 3)
+		-- 12-05: 큰 판은 어디서든 금테가 천천히 숨 쉬고, 가끔(10~15초) 아주 은은한 광택이 스친다
+		if not noFx then
+			local rimStroke = rim:FindFirstChildOfClass("UIStroke")
+			task.delay(0.5, function() -- 창 페이드가 끝난 뒤(페이드 트윈과 겹치지 않게)
+				if f.Parent and rimStroke then
+					UIKit.breathe(rimStroke, "Transparency", 0.2, 0.6, 3.6)
+				end
+			end)
+			UIKit.shine(f, { width = 0.35, strength = 0.94, time = 1.1, every = 10 + math.random() * 5, delay = 2 + math.random() * 6 })
+		end
 	end
 	return f
 end
@@ -158,6 +170,7 @@ function UIKit.button(props)
 	local f = UIKit.panel(props)
 	local _, setText = UIKit.label({ Text = text or "", TextSize = size or 20, TextColor3 = color or (if small then C.DIM else C.GOLD), ZIndex = f.ZIndex + 2, Parent = f })
 	local btn = new("TextButton", { Name = "Button", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = f.ZIndex + 3, Parent = f })
+	UIKit.hover(f, btn)
 	return f, btn, setText
 end
 
@@ -307,7 +320,7 @@ end
 
 -- ── 12-05 UI 효과(모든 창 공통) ──────────────────────────────────────────
 -- 광택: 판 위로 비스듬한 빛줄기가 한 번 스쳐 지나간다. play()를 부르면 다시 스침.
---   UIKit.shine(frame, { width = 0.35, strength = 0.78, time = 0.9, every = 7 })  every를 주면 그 간격(초)마다 반복
+--   UIKit.shine(frame, { width = 0.35, strength = 0.9, time = 0.9, every = 7 })  every를 주면 그 간격(초)마다 반복
 function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
 	local o = opts or {}
 	local TweenService = game:GetService("TweenService")
@@ -317,7 +330,7 @@ function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
 		Size = UDim2.new(w, 0, 1, 0), Position = UDim2.new(-w, 0, 0, 0), BackgroundColor3 = o.color or Color3.fromRGB(255, 244, 220),
 		BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = clip.ZIndex, Parent = clip,
 	})
-	local peak = o.strength or 0.78 -- 가장 밝은 곳의 투명도(클수록 은은)
+	local peak = o.strength or 0.9 -- 가장 밝은 곳의 투명도(클수록 은은)
 	new("UIGradient", {
 		Rotation = o.rotation or 18,
 		Transparency = NumberSequence.new({
@@ -341,6 +354,17 @@ function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
 		end)
 	end
 	return play, clip
+end
+
+-- 마우스를 올리면 칸 위로 짧은 광택(버튼·메뉴·탭·선택지 공통)
+function UIKit.hover(frame: GuiObject, button: GuiButton)
+	local play = nil
+	button.MouseEnter:Connect(function()
+		if not play then
+			play = UIKit.shine(frame, { width = 0.6, strength = 0.88, time = 0.45, z = 4 })
+		end
+		play()
+	end)
 end
 
 -- 숨 쉬는 빛: 테두리(UIStroke)나 판 투명도를 a↔b 사이로 천천히 오르내린다

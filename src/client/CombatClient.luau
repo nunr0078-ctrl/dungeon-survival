@@ -371,6 +371,11 @@ function CombatClient.start()
 				s.overlay.Visible = true
 				s.cdText.Text = if left >= 1 then tostring(math.ceil(left)) else string.format("%.1f", left)
 			else
+				if s.overlay.Visible then
+					-- 12-05: 쿨타임이 끝나는 순간 칸 위로 광택이 한 번 스친다(다시 쓸 수 있다는 신호)
+					s.readyShine = s.readyShine or UIKit.shine(s.frame, { width = 0.7, strength = 0.8, time = 0.4, z = 3 })
+					s.readyShine()
+				end
 				s.overlay.Visible = false
 				s.cdText.Text = ""
 			end

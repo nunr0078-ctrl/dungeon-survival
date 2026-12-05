@@ -93,6 +93,7 @@ local function button(parent, pos: UDim2, size: UDim2, text: string, enabled: bo
 	t.RichText = true
 	if enabled then
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = f })
+		UIKit.hover(f, hit)
 		hit.Activated:Connect(onClick)
 	end
 	return f
@@ -114,6 +115,7 @@ local function list(parent, rows, selected, onPick)
 		txt({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0.72, -10, 1, 0), Text = r.name, TextSize = 16, TextColor3 = r.color or C.TEXT, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell })
 		txt({ Position = UDim2.fromScale(0.72, 0), Size = UDim2.new(0.28, -10, 1, 0), Text = r.right or "", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = R, Parent = cell })
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+		UIKit.hover(cell, hit)
 		hit.Activated:Connect(function()
 			onPick(r.key)
 		end)

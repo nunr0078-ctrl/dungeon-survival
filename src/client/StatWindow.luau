@@ -113,6 +113,7 @@ function StatWindow.open(camera, onClose)
 			val.RichText = true
 			Window.select(cell, on)
 			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+			UIKit.hover(cell, hit)
 			hit.Activated:Connect(function()
 				if mainKey ~= key then
 					mainKey = key
@@ -175,6 +176,7 @@ function StatWindow.open(camera, onClose)
 				end)
 				txt({ Size = UDim2.new(1, -12, 1, 0), Text = num(v), TextSize = 21, TextColor3 = if isOpen then C.GOLD elseif v == 0 then C.DIM else C.TEXT, TextXAlignment = R, Parent = row })
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = row })
+				UIKit.hover(row, hit)
 				hit.Activated:Connect(function()
 					openRow = if openRow == sid then nil else sid
 					local y = scroll.CanvasPosition

@@ -204,6 +204,7 @@ function EssenceWindow.open(camera, onClose)
 				txt({ Position = UDim2.fromOffset(60, 38), Size = UDim2.new(1, -70, 0, 20), Text = string.format("%d등급 · %s", e.grade, c.name), TextSize = 16, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
 				Window.select(cell, i == selected)
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+				UIKit.hover(cell, hit)
 				hit.Activated:Connect(function()
 					if selected ~= i then
 						selected = i

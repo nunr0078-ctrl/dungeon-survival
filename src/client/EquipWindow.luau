@@ -60,6 +60,7 @@ function EquipWindow.open(camera, onClose)
 		end
 		txt({ Size = UDim2.fromScale(1, 1), Text = text, TextSize = textSize or 14, TextColor3 = if on then C.GOLD else C.DIM, Parent = f })
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = f })
+		UIKit.hover(f, hit)
 		hit.Activated:Connect(onClick)
 		return f
 	end
@@ -189,6 +190,7 @@ function EquipWindow.open(camera, onClose)
 			txt({ Position = UDim2.fromScale(0.66, 0), Size = UDim2.new(0.34, -10, 1, 0), Text = dText, TextSize = 13, TextColor3 = if not c.ok then C.DIM elseif c.delta >= 0 then GearUI.GOOD else GearUI.BAD, TextXAlignment = R, Parent = cell })
 			if c.ok then
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+				UIKit.hover(cell, hit)
 				hit.Activated:Connect(function()
 					Remotes.EquipAction:FireServer("equip", c.it.uid)
 				end)

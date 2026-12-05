@@ -100,6 +100,8 @@ function Toast.show(text: string, kind: string?)
 		TweenService:Create(other.frame, if other == it then IN else MOVE, { Position = slot(i) }):Play()
 	end
 	fade(it, false, IN)
+	local play = UIKit.shine(f, { width = 0.3, strength = 0.82, time = 0.7, rotation = 0 })
+	task.delay(0.15, play)
 
 	task.delay(LIFE, function()
 		remove(it)

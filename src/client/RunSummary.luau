@@ -61,6 +61,7 @@ local function close()
 	end
 	local g = gui
 	gui = nil
+	UIKit.blur(false)
 	if locked then
 		locked = false
 		ShoulderCamera.popUI()
@@ -100,6 +101,7 @@ local function show(s)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
 	gui = sg
+	UIKit.blur(true)
 	new("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, Parent = sg })
 
 	local win = UIKit.fadeGroup({ Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H), Parent = sg })

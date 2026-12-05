@@ -135,6 +135,7 @@ function SkillWindow.open(camera, onClose)
 			end
 			txt({ Size = UDim2.fromScale(1, 1), Text = t[2], TextSize = 18, TextColor3 = if on then C.GOLD else C.DIM, Parent = cell })
 			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+			UIKit.hover(cell, hit)
 			hit.Activated:Connect(function()
 				if tab ~= t[1] then
 					tab = t[1]
@@ -226,6 +227,7 @@ function SkillWindow.open(camera, onClose)
 				txt({ Size = UDim2.new(1, -12, 1, 0), Text = r.essence, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = R, Parent = cell })
 			end
 			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+			UIKit.hover(cell, hit)
 			hit.Activated:Connect(function()
 				selected = r.id
 				assigning = false
@@ -249,6 +251,7 @@ function SkillWindow.open(camera, onClose)
 		t.RichText = true
 		if enabled then
 			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = f })
+			UIKit.hover(f, hit)
 			hit.Activated:Connect(onClick)
 		end
 		return f
@@ -368,6 +371,7 @@ function SkillWindow.open(camera, onClose)
 				txt({ Position = UDim2.fromOffset(4, 22), Size = UDim2.new(1, -8, 1, -26), Text = "비어 있음", TextSize = 13, TextColor3 = C.DIM, TextWrapped = true, Parent = cell })
 			end
 			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+			UIKit.hover(cell, hit)
 			hit.Activated:Connect(function()
 				if assigning and selected then
 					assigning = false
