@@ -1362,6 +1362,7 @@ local function crumble(rec)
 	pe.Drag = 2.5
 	pe.Parent = att
 	pe:Emit(math.floor(30 * rec.def.scale + 15))
+	Remotes.CombatEvent:FireAllClients({ t = "crumble", pos = rec.root.Position, s = rec.def.scale }) -- 조각·빛가루(Vfx.crumble)
 	for _, p in rec.visual do
 		TweenService:Create(p, TweenInfo.new(0.25), { Transparency = 1, Size = p.Size * 0.6 }):Play()
 	end

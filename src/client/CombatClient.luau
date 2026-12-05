@@ -106,6 +106,7 @@ local function applyDash(dir: Vector3, dist: number, dur: number)
 	lv.MaxAxesForce = Vector3.new(1e7, 0, 1e7)
 	lv.VectorVelocity = Vector3.new(dir.X, 0, dir.Z).Unit * (dist / dur)
 	lv.Parent = root
+	Vfx.dashDust(root.Position, dir)
 	task.delay(dur, function()
 		lv:Destroy()
 		att:Destroy()
@@ -544,6 +545,8 @@ function CombatClient.start()
 			Vfx.beam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3)
 		elseif t == "zone" then
 			Vfx.zone(e.pos, e.r, e.color or Color3.new(1, 1, 1), e.hold or 1, e.dur or 0.3)
+		elseif t == "crumble" then
+			Vfx.crumble(e.pos, tonumber(e.s) or 1)
 		elseif t == "thermal" then
 			thermal(tonumber(e.dur) or 10, tonumber(e.r) or 45)
 		end

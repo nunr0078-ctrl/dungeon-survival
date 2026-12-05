@@ -410,4 +410,99 @@ function Vfx.zone(pos: Vector3, r: number, color: Color3, hold: number, dur: num
 	end
 end
 
+---------------------------------------------------------------- 몬스터가 부서짐 (원작: 빛나는 먼지로)
+local SHARD = Color3.fromRGB(214, 198, 246)
+function Vfx.crumble(pos: Vector3, s: number)
+	s = math.clamp(s, 0.6, 4)
+	for _ = 1, math.clamp(math.floor(6 + s * 4), 6, 16) do
+		local d = rng:NextUnitVector()
+		d = Vector3.new(d.X, math.abs(d.Y) * 0.6 + 0.15, d.Z).Unit
+		local k = s * rng:NextNumber(0.7, 1.3)
+		local p = part({
+			Color = SHARD, Size = Vector3.new(0.22, 0.6, 0.1) * k,
+			CFrame = CFrame.new(pos + d * s * 0.6) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6)),
+		})
+		local t = rng:NextNumber(0.45, 0.85)
+		tween(p, t, {
+			Position = pos + d * s * rng:NextNumber(2, 4), Size = Vector3.one * 0.03,
+			Orientation = p.Orientation + Vector3.new(rng:NextNumber(-200, 200), rng:NextNumber(-200, 200), 0),
+		})
+		Debris:AddItem(p, t + 0.05)
+	end
+	for _ = 1, math.clamp(math.floor(5 + s * 3), 5, 12) do -- 천천히 떠오르는 빛가루
+		local off = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.5, 1), rng:NextNumber(-1, 1)) * s * 1.2
+		local m = part({ Color = SHARD, Size = Vector3.one * rng:NextNumber(0.1, 0.18), CFrame = CFrame.new(pos + off) })
+		local t = rng:NextNumber(0.9, 1.5)
+		tween(m, t, { Position = pos + off + Vector3.new(0, rng:NextNumber(2, 4.5), 0), Size = Vector3.one * 0.02, Transparency = 0.7 }, Enum.EasingStyle.Sine, nil, rng:NextNumber(0, 0.25))
+		Debris:AddItem(m, t + 0.35)
+	end
+	flash(pos, SHARD, 7 * s, 0.07)
+end
+
+---------------------------------------------------------------- 레벨 업
+local GOLD = Color3.fromRGB(226, 190, 110)
+function Vfx.levelUp(root: BasePart)
+	local g = groundAt(root.Position, 8) or (root.Position - Vector3.new(0, 3, 0))
+	ringWave(g, 6, GOLD, 0.5)
+	for i = 1, 8 do
+		local a = (i / 8) * math.pi * 2
+		local base = g + Vector3.new(math.cos(a), 0, math.sin(a)) * 2.2
+		local h = rng:NextNumber(5, 8)
+		local bar = part({ Color = GOLD, Size = Vector3.new(0.2, 0.3, 0.2), CFrame = CFrame.new(base + Vector3.new(0, 0.15, 0)) })
+		tween(bar, 0.16, { Size = Vector3.new(0.2, h, 0.2), Position = base + Vector3.new(0, h / 2, 0) }, nil, nil, i * 0.015)
+		tween(bar, 0.4, { Size = Vector3.new(0.02, h * 1.2, 0.02), Position = base + Vector3.new(0, h * 0.9, 0), Transparency = 0.6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.22 + i * 0.015)
+		Debris:AddItem(bar, 0.8)
+	end
+	for _ = 1, 10 do
+		local off = Vector3.new(rng:NextNumber(-2, 2), rng:NextNumber(0, 2), rng:NextNumber(-2, 2))
+		local m = part({ Color = GOLD, Size = Vector3.one * rng:NextNumber(0.12, 0.2), CFrame = CFrame.new(g + off) })
+		local t = rng:NextNumber(0.8, 1.3)
+		tween(m, t, { Position = g + off + Vector3.new(0, rng:NextNumber(4, 7), 0), Size = Vector3.one * 0.02 }, Enum.EasingStyle.Sine, nil, rng:NextNumber(0, 0.3))
+		Debris:AddItem(m, t + 0.4)
+	end
+	flash(g + Vector3.new(0, 3, 0), GOLD, 16, 0.12)
+end
+
+---------------------------------------------------------------- 구르기 먼지
+function Vfx.dashDust(pos: Vector3, dir: Vector3)
+	local g = groundAt(pos, 6)
+	if not g then
+		return
+	end
+	local back = -Vector3.new(dir.X, 0, dir.Z)
+	back = if back.Magnitude < 0.01 then Vector3.zero else back.Unit
+	for _ = 1, 5 do
+		local side = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1))
+		local sz = rng:NextNumber(1, 1.8)
+		local b = part({
+			Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = DUST[rng:NextInteger(1, #DUST)],
+			Size = Vector3.one * 0.4, Position = g + side * 0.8 + Vector3.new(0, 0.4, 0),
+		})
+		tween(b, 0.15, { Size = Vector3.one * sz, Position = g + side + back * 1.2 + Vector3.new(0, 0.8, 0) }, Enum.EasingStyle.Back)
+		tween(b, 0.3, { Size = Vector3.one * 0.1, Position = g + side + back * 2.4 + Vector3.new(0, 1.5, 0), Transparency = 0.6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.16)
+		Debris:AddItem(b, 0.5)
+	end
+end
+
+-- 다른 사람 레벨 업도 보이게: 모든 플레이어의 Level 이 오르면 그 자리에서 재생
+function Vfx.start()
+	local function watch(pl: Player)
+		local last = pl:GetAttribute("Level")
+		pl:GetAttributeChangedSignal("Level"):Connect(function()
+			local now = pl:GetAttribute("Level")
+			if typeof(last) == "number" and typeof(now) == "number" and now > last then
+				local root = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") then
+					Vfx.levelUp(root)
+				end
+			end
+			last = now
+		end)
+	end
+	for _, pl in Players:GetPlayers() do
+		watch(pl)
+	end
+	Players.PlayerAdded:Connect(watch)
+end
+
 return Vfx
