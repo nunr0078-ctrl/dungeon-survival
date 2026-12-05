@@ -74,7 +74,8 @@
 
 **배경 (12-05):** 플레이 구역은 흙바닥(x ±86, z +70~−434)까지만 — 투명 벽 + 낮은 안개 띠, 그 너머는 타원 성벽(탑 9·남쪽 성문)·집 블록 26채·첨탑으로 된 큰 도시. 렉 줄이려고 안 보이는 집 30채 삭제, 배경은 그림자·충돌 끔.
 
-**조명 (12-05 해 질 녘):** 짙은 남색 하늘, 건물·길 은은한 반사, 노을빛 대기, 후보정(채도↓ 대비↑ 따뜻한 색조), 빛 번짐, 가로등·화로 주황빛. 재현 `tools/lighting_dusk.luau`
+**조명 (12-05 오후부터 완전 밤 — `tools/lighting_night.luau`):** 자정·푸른 달빛·별, 가로등·화로 불빛이 주인공. 아래는 그 전 해 질 녘 기록 —
+**(옛) 조명 (12-05 해 질 녘):** 짙은 남색 하늘, 건물·길 은은한 반사, 노을빛 대기, 후보정(채도↓ 대비↑ 따뜻한 색조), 빛 번짐, 가로등·화로 주황빛. 재현 `tools/lighting_dusk.luau`
 
 **살아 있는 마을 (12-05):** 불빛 일렁임 · 나무·깃발 바람 · 빛 먼지 · 움직이는 구름(`TownAmbience`) · 분수 물보라·물빛 · 굴뚝 연기 4곳(`Plaza.TownFX`)
 
@@ -85,7 +86,8 @@
 |---|---|
 | 마을 소품 배치(실행하면 재현) | `tools/town_props_layout.luau` |
 | 성벽·배경 도시 배치 | `tools/city_backdrop.luau` |
-| 해 질 녘 조명 | `tools/lighting_dusk.luau` |
+| 밤 조명(지금) | `tools/lighting_night.luau` |
+| 해 질 녘 조명(옛) | `tools/lighting_dusk.luau` |
 | NPC 장면 · 교관 장면 | `tools/npc_scenes.luau` · `tools/instructor_scenes.luau` |
 | NPC 옷 그림 만들기 | `tools/npc_clothes.py` |
 | NPC 외형 · 입히기 · 가만히 동작 | `src/shared/Config/NpcLooks.luau` · `src/server/NpcLook.luau` · `src/server/NpcIdle.luau` |
@@ -156,6 +158,12 @@
 ---
 
 ## 5. 변경 기록
+
+### 12-05 (오후 늦게)
+- 마을 조명 해 질 녘 → 완전 밤(자정, 푸른 달빛, 별)
+- 로딩 화면: 접속하면 게이지·퍼센트·「건너뛰기」(2초 뒤) — 그림·모형·소리 미리 불러오고 끝나면 시작 화면으로 (`src/first/LoadingScreen.client.luau` → ReplicatedFirst)
+- 시작할 때 에임 고정 풀림, 풀린 상태에서 오른쪽 버튼 꾹 + 끌기로 화면 회전, 메뉴 키 글자 키움
+- I 키가 사용자 화면에서 안 열림(내 시험에선 열림) → 원인 확인용으로 키 입력을 출력 창에 남기는 줄 임시로 넣음(HUD, 원인 잡으면 지움)
 
 ### 12-05 (밤)
 - UI 광택 더 연하게, 마우스 올리면 살짝 커짐·누르면 눌림, 정수·몬스터 등급 색 다시 넣음

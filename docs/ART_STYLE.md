@@ -346,6 +346,11 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - (00시 20분) 사용자가 직접 걸어 보고 「수정 전이 낫다 — 밝은 게임이 아니고 후보정 들어가면 더 어두워질 것」 → 첫 안개에서 반의반발만 뒤로: 띠 x ±112·z +96/−460(경계 바깥 약 26), 투명 0.58~0.63, 대기 Density 0.4·Offset 0.2·Haze 1.7. **방향: 안개는 가깝고 진한 쪽, 어두운 톤.**
 - (00시 20분) 성문 왼쪽에 박혀 있던 탑 삭제, 성문 양옆 벽을 성문 가장자리에서 끝나게 다시 맞춤(튀어나온 벽 끝 제거). VFX 시험 두 개(StylizedSlam·SlamDust) 머리 위 글씨 삭제.
 
+### 조명: 완전 밤 (12-05 15시 20분 — 지금 쓰는 것)
+- 사용자 「해 질 녘 말고 완전 밤으로」. ClockTime 0(자정), Brightness 1.6, 노출 0, Ambient (40,42,62)·Outdoor (70,76,108), ColorShift_Top (150,170,220) 푸른 달빛.
+- 대기 Color (62,72,104)·Decay (22,26,44)·Density 0.35·Glare 0·Haze 1.2. 후보정 `NightGrade`(옛 DuskGrade) 대비 0.14·채도 −0.05·색조 (205,214,255). SunRays 끔. 별 3000. Bloom·가로등·화로 불빛은 그대로.
+- 재현 `tools/lighting_night.luau`. 해 질 녘으로 되돌리려면 `tools/lighting_dusk.luau`.
+
 ### 조명: 해 질 녘 (12-05 01시 30분)
 - 사용자 선택 「해 질 녘」 + 앞서 정한 「밝지 않은 게임, 어두운 톤」.
 - ClockTime 17.15·위도 20 → 해가 서쪽(−X) 고도 약 13°. Brightness 2.8, Ambient (78,64,68), OutdoorAmbient (128,100,96), ColorShift_Top (255,168,108).
