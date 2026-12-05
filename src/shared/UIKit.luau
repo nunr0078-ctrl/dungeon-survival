@@ -305,4 +305,64 @@ function UIKit.gem(parent: Instance, pos: UDim2, s: number)
 	return h
 end
 
+-- ── 12-05 UI 효과(모든 창 공통) ──────────────────────────────────────────
+-- 광택: 판 위로 비스듬한 빛줄기가 한 번 스쳐 지나간다. play()를 부르면 다시 스침.
+--   UIKit.shine(frame, { width = 0.35, strength = 0.78, time = 0.9, every = 7 })  every를 주면 그 간격(초)마다 반복
+function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
+	local o = opts or {}
+	local TweenService = game:GetService("TweenService")
+	local clip = new("Frame", { Name = "Shine", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = frame.ZIndex + (o.z or 30), Parent = frame })
+	local w = o.width or 0.35
+	local band = new("Frame", {
+		Size = UDim2.new(w, 0, 1, 0), Position = UDim2.new(-w, 0, 0, 0), BackgroundColor3 = o.color or Color3.fromRGB(255, 244, 220),
+		BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = clip.ZIndex, Parent = clip,
+	})
+	local peak = o.strength or 0.78 -- 가장 밝은 곳의 투명도(클수록 은은)
+	new("UIGradient", {
+		Rotation = o.rotation or 18,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.38, 1), NumberSequenceKeypoint.new(0.5, peak),
+			NumberSequenceKeypoint.new(0.62, 1), NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = band,
+	})
+	local info = TweenInfo.new(o.time or 0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	local function play()
+		band.Position = UDim2.new(-w, 0, 0, 0)
+		TweenService:Create(band, info, { Position = UDim2.new(1, 0, 0, 0) }):Play()
+	end
+	if o.every then
+		task.spawn(function()
+			task.wait(o.delay or 0)
+			while clip.Parent do
+				play()
+				task.wait(o.every)
+			end
+		end)
+	end
+	return play, clip
+end
+
+-- 숨 쉬는 빛: 테두리(UIStroke)나 판 투명도를 a↔b 사이로 천천히 오르내린다
+function UIKit.breathe(inst: Instance, prop: string, a: number, b: number, period: number?)
+	local TweenService = game:GetService("TweenService")
+	;(inst :: any)[prop] = a
+	local t = TweenService:Create(inst, TweenInfo.new((period or 2.6) / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { [prop] = b })
+	t:Play()
+	return t
+end
+
+-- 뒤 화면 흐리기: 창이 열려 있는 동안 게임 화면만 흐려지고 창은 선명하다
+local blurCount = 0
+function UIKit.blur(on: boolean, size: number?)
+	local Lighting = game:GetService("Lighting")
+	local TweenService = game:GetService("TweenService")
+	local b = Lighting:FindFirstChild("UIBlur") :: BlurEffect?
+	if not b then
+		b = new("BlurEffect", { Name = "UIBlur", Size = 0, Parent = Lighting }) :: any
+	end
+	blurCount = math.max(0, blurCount + (if on then 1 else -1))
+	TweenService:Create(b :: any, TweenInfo.new(if on then 0.25 else 0.18, Enum.EasingStyle.Quad), { Size = if blurCount > 0 then (size or 14) else 0 }):Play()
+end
+
 return UIKit

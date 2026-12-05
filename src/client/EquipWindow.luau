@@ -1,4 +1,4 @@
--- 장비 창 (12-04 컨펌 시안 A-1): 가운데 몸 실루엣 양옆으로 부위 아이콘 칸 8개(테두리 색 = 소재 단계),
+-- 장비 창 (12-04 컨펌 시안 A-1, 12-05 가운데를 내 캐릭터 3D로): 가운데 내 캐릭터 양옆으로 부위 아이콘 칸 8개(테두리 색 = 소재 단계),
 -- 오른쪽은 합계 / 옵션 / 넘버스 탭. 칸을 누르면 오른쪽이 그 부위 후보(가방 속, 착용 중인 것과 비교)로 바뀐다.
 -- 단축키 없음(메뉴 「장비」 버튼)
 local Players = game:GetService("Players")
@@ -206,25 +206,95 @@ function EquipWindow.open(camera, onClose)
 		end
 	end
 
-	-- 몸 실루엣(그림 파일 없이)
-	local function silhouette(parent)
-		local col = Color3.fromRGB(58, 53, 44)
-		local function part(props)
-			props.BackgroundColor3 = col
-			props.BorderSizePixel = 0
-			props.BackgroundTransparency = 0.25
-			props.AnchorPoint = Vector2.new(0.5, 0)
-			props.Parent = parent
-			return new("Frame", props)
+	-- 가운데: 내 캐릭터(12-05). 지금 모습을 복제해 뷰포트에 세우고 천천히 돌린다. 끌면 직접 돌릴 수 있다.
+	local yaw, dragging, lastX = 20, false, 0
+	local spinConn = nil
+	local function charView(parent)
+		local holder = new("Frame", { Name = "CharView", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 300, 1, 0), BackgroundTransparency = 1, Parent = parent })
+		-- 발밑 빛 웅덩이
+		local pool = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -58), Size = UDim2.fromOffset(240, 46), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.55, BorderSizePixel = 0, Parent = holder })
+		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = pool })
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 1) }), Parent = pool })
+		-- 뒤쪽 은은한 빛기둥(옆은 부드럽게, 위로 갈수록 사라짐)
+		local beamGroup = new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -58), Size = UDim2.new(0, 220, 1, -40), BackgroundTransparency = 1, Parent = holder })
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.75, 0.35), NumberSequenceKeypoint.new(1, 0) }), Parent = beamGroup })
+		local beam = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.8, BorderSizePixel = 0, Parent = beamGroup })
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }), Parent = beam })
+		local vp = new("ViewportFrame", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(175, 165, 150), LightColor = Color3.fromRGB(255, 230, 190),
+			LightDirection = Vector3.new(-0.6, -0.8, -0.5), ZIndex = 2, Parent = holder,
+		})
+		local wm = new("WorldModel", { Parent = vp })
+		local char = player.Character
+		local model = nil
+		if char then
+			local was = char.Archivable
+			char.Archivable = true
+			model = char:Clone()
+			char.Archivable = was
 		end
-		local head = part({ Position = UDim2.new(0.5, 0, 0, 52), Size = UDim2.fromOffset(64, 64) })
-		new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = head })
-		local torso = part({ Position = UDim2.new(0.5, 0, 0, 124), Size = UDim2.fromOffset(120, 170) })
-		new("UICorner", { CornerRadius = UDim.new(0, 18), Parent = torso })
-		part({ Position = UDim2.new(0.5, -82, 0, 132), Size = UDim2.fromOffset(30, 150), Rotation = 8 })
-		part({ Position = UDim2.new(0.5, 82, 0, 132), Size = UDim2.fromOffset(30, 150), Rotation = -8 })
-		part({ Position = UDim2.new(0.5, -28, 0, 300), Size = UDim2.fromOffset(40, 160) })
-		part({ Position = UDim2.new(0.5, 28, 0, 300), Size = UDim2.fromOffset(40, 160) })
+		if not model then
+			return
+		end
+		for _, d in model:GetDescendants() do
+			if d:IsA("BaseScript") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("ParticleEmitter") or d:IsA("ForceField") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
+			end
+		end
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
+		model.Parent = wm
+		-- 처음엔 앞모습이 카메라(−Z 쪽)를 보도록 돌려 둔다
+		local look = model:GetPivot().LookVector
+		local face = math.atan2(look.X, look.Z) - math.atan2(0, -1)
+		local cf0 = model:GetBoundingBox()
+		model:PivotTo(CFrame.new(cf0.Position) * CFrame.Angles(0, -face, 0) * CFrame.new(cf0.Position):Inverse() * model:GetPivot())
+		local cf, size = model:GetBoundingBox()
+		local base = CFrame.new(cf.Position)
+		local pivot0 = model:GetPivot()
+		local cam = new("Camera", { FieldOfView = 30, Parent = vp })
+		vp.CurrentCamera = cam
+		local dist = size.Y / 2 / math.tan(math.rad(15)) * 1.3
+		cam.CFrame = CFrame.lookAt(base.Position + Vector3.new(0, -size.Y * 0.03, -dist), base.Position + Vector3.new(0, -size.Y * 0.03, 0))
+		local function apply()
+			model:PivotTo(base * CFrame.Angles(0, math.rad(yaw), 0) * base:Inverse() * pivot0)
+		end
+		apply()
+		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 3, Parent = holder })
+		hit.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+				dragging, lastX = true, i.Position.X
+			end
+		end)
+		hit.InputChanged:Connect(function(i)
+			if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+				yaw -= (i.Position.X - lastX) * 0.6
+				lastX = i.Position.X
+				apply()
+			end
+		end)
+		hit.InputEnded:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+				dragging = false
+			end
+		end)
+		if spinConn then
+			spinConn:Disconnect()
+		end
+		spinConn = game:GetService("RunService").RenderStepped:Connect(function(dt)
+			if not holder.Parent then
+				return
+			end
+			if not dragging then
+				yaw += dt * 14
+				apply()
+			end
+		end)
+		table.insert(win.conns, spinConn)
 	end
 
 	render = function()
@@ -242,7 +312,7 @@ function EquipWindow.open(camera, onClose)
 		local doll = new("Frame", { Size = UDim2.new(0, 580, 1, 0), BackgroundColor3 = C.WELL, BorderSizePixel = 0, ClipsDescendants = true, Parent = body })
 		new("UIStroke", { Color = C.INNER, Thickness = 1, Parent = doll })
 		new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(44, 40, 34), Color3.fromRGB(14, 13, 15)), Rotation = 90, Parent = doll })
-		silhouette(doll)
+		charView(doll)
 		local function slotTile(slot: string, side: string, i: number)
 			local it = SmithClient.data.equipped[slot] and findItem(SmithClient.data.equipped[slot])
 			local color = GearUI.color(it)
@@ -256,8 +326,8 @@ function EquipWindow.open(camera, onClose)
 			end
 			local labX = if side == "L" then x + TILE + 10 else x - 10 - 170
 			local align = if side == "L" then L else R
-			txt({ Position = UDim2.fromOffset(labX, y + 14), Size = UDim2.fromOffset(170, 16), Text = Equipment.SLOT_NAMES[slot], TextSize = 12, TextColor3 = C.DIM, TextXAlignment = align, Parent = doll })
-			txt({ Position = UDim2.fromOffset(labX, y + 32), Size = UDim2.fromOffset(170, 20), Text = if it then GearUI.name(it) else "비어 있음", TextSize = 14, TextColor3 = color, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Parent = doll })
+			txt({ Position = UDim2.fromOffset(labX, y + 14), Size = UDim2.fromOffset(170, 16), Text = Equipment.SLOT_NAMES[slot], TextSize = 12, TextColor3 = C.DIM, TextXAlignment = align, ZIndex = 4, Parent = doll })
+			txt({ Position = UDim2.fromOffset(labX, y + 32), Size = UDim2.fromOffset(170, 20), Text = if it then GearUI.name(it) else "비어 있음", TextSize = 14, TextColor3 = color, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = doll })
 			local hit = new("TextButton", { Position = UDim2.fromOffset(math.min(x, labX), y), Size = UDim2.fromOffset(TILE + 180, TILE), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = doll })
 			hit.Activated:Connect(function()
 				pickSlot = if pickSlot == slot then nil else slot

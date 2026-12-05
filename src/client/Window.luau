@@ -64,6 +64,12 @@ function Window.open(opts)
 	local panel = UIKit.panel({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.04, Active = true, Parent = content })
 	UIKit.texture(panel)
 	local header = UIKit.header(panel, opts.title or "", 46, 25)
+	-- 12-05 효과: 열 때 판 전체에 광택 한 번 + 제목 띠에 가끔 은은한 광택, 금테가 천천히 숨 쉼
+	local shinePanel = UIKit.shine(panel, { width = 0.4, strength = 0.86, time = 0.85 })
+	UIKit.shine(header, { width = 0.25, strength = 0.82, time = 1.1, every = 6.5, delay = 3 })
+	local rim = panel:FindFirstChild("GoldRim")
+	local rimStroke = rim and rim:FindFirstChildOfClass("UIStroke")
+
 	local sub = UIKit.outline(UIKit.text({
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -118, 0, 0), Size = UDim2.new(0, 520, 1, 0),
 		TextSize = 18, TextColor3 = C.DIM, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = header.ZIndex, Parent = header,
@@ -109,12 +115,24 @@ function Window.open(opts)
 		shown = true
 		UIKit.fadeIn(group)
 		gui.Enabled = true
+		UIKit.blur(true)
+		task.delay(0.08, shinePanel)
+		if rimStroke then
+			task.delay(UIKit.FADE_IN.Time + 0.05, function()
+				if not closed then
+					UIKit.breathe(rimStroke, "Transparency", 0.15, 0.6, 3.2)
+				end
+			end)
+		end
 	end
 	function win.close(instant: boolean?)
 		if closed then
 			return
 		end
 		closed = true
+		if shown then
+			UIKit.blur(false)
+		end
 		if current == win then
 			current = nil
 		end
