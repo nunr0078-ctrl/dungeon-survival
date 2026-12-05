@@ -65,8 +65,8 @@ function Window.open(opts)
 	UIKit.texture(panel)
 	local header = UIKit.header(panel, opts.title or "", 46, 25)
 	-- 12-05 효과: 열 때 판 전체에 광택 한 번 + 제목 띠에 가끔 은은한 광택, 금테가 천천히 숨 쉼
-	local shinePanel = UIKit.shine(panel, { width = 0.4, strength = 0.92, time = 2 })
-	UIKit.shine(header, { width = 0.25, strength = 0.9, time = 2.6, every = 10, delay = 3 })
+	local shinePanel = UIKit.shine(panel, { width = 0.4, strength = 0.96, time = 2 })
+	UIKit.shine(header, { width = 0.25, strength = 0.95, time = 2.6, every = 10, delay = 3 })
 	local rim = panel:FindFirstChild("GoldRim")
 	local rimStroke = rim and rim:FindFirstChildOfClass("UIStroke")
 

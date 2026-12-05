@@ -373,7 +373,7 @@ function CombatClient.start()
 			else
 				if s.overlay.Visible then
 					-- 12-05: 쿨타임이 끝나는 순간 칸 위로 광택이 한 번 스친다(다시 쓸 수 있다는 신호)
-					s.readyShine = s.readyShine or UIKit.shine(s.frame, { width = 0.7, strength = 0.8, time = 0.9, z = 3 })
+					s.readyShine = s.readyShine or UIKit.shine(s.frame, { width = 0.7, strength = 0.9, time = 0.9, z = 3 })
 					s.readyShine()
 				end
 				s.overlay.Visible = false

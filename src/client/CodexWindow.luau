@@ -299,7 +299,7 @@ function CodexWindow.open(camera, onClose)
 				local k = known(id)
 				local sel = state.pick == id
 				local cell = new("Frame", { LayoutOrder = i, BackgroundColor3 = if k then C.SLOT else Color3.fromRGB(22, 21, 23), BorderSizePixel = 0, Parent = grid })
-				new("UIStroke", { Color = if sel then C.GOLD else Color3.fromRGB(60, 54, 44), Thickness = if sel then 2 else 1, Parent = cell })
+				new("UIStroke", { Color = if sel then C.GOLD elseif k and (def.grade or 9) <= 5 then UIKit.gradeColor(def.grade) else Color3.fromRGB(60, 54, 44), Thickness = if sel then 2 else 1, Transparency = if sel or not k then 0 else 0.35, Parent = cell })
 				local pic = new("Frame", { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 96), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = cell })
 				new("UIGradient", { Color = ColorSequence.new(if k then Color3.fromRGB(70, 60, 44) else Color3.fromRGB(34, 32, 34), Color3.fromRGB(16, 15, 17)), Rotation = 90, Parent = pic })
 				portrait(pic, id, not k, renderConns)
@@ -308,7 +308,7 @@ function CodexWindow.open(camera, onClose)
 					TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if k then (if sel then C.GOLD else C.TEXT) else Color3.fromRGB(100, 94, 84), Parent = cell,
 				})
 				if sel then
-					UIKit.shine(cell, { width = 0.7, strength = 0.85, time = 2, every = 6 })
+					UIKit.shine(cell, { width = 0.7, strength = 0.94, time = 2, every = 6 })
 				end
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 				UIKit.hover(cell, hit)
@@ -338,7 +338,7 @@ function CodexWindow.open(camera, onClose)
 		end
 		if known(id) then
 			local d = Codex.desc[id]
-			api.title(def.name)
+			api.title(def.name, if (def.grade or 9) <= 5 then UIKit.gradeColor(def.grade) else nil)
 			api.sub(string.format("%d등급 마물 · %s", def.grade or 9, rankText(def)))
 			api.text(d and d[1] or "기록이 짧다.", 15)
 			api.gap(4)
@@ -447,7 +447,7 @@ function CodexWindow.open(camera, onClose)
 			if seen then
 				seenN += 1
 			end
-			table.insert(rows, { id = id, name = if seen then e.name .. "의 정수" else "???", dim = not seen, right = if e.rainbow then "수호자" else nil })
+			table.insert(rows, { id = id, name = if seen then e.name .. "의 정수" else "???", dim = not seen, color = if seen then UIKit.gradeColor(e.grade) else nil, right = if e.rainbow then "수호자" else nil })
 		end
 		return rows, seenN, #ids
 	end
@@ -463,7 +463,7 @@ function CodexWindow.open(camera, onClose)
 			api.text("아직 얻어 본 적 없는 정수다. 한 번이라도 손에 넣으면 기록이 채워진다.", 15, C.DIM)
 			return
 		end
-		api.title(e.name .. "의 정수")
+		api.title(e.name .. "의 정수", UIKit.gradeColor(e.grade))
 		local mon = e.monster and Monsters.list[e.monster]
 		api.sub(string.format("%d등급%s%s", e.grade, if e.rainbow then " · 수호자 정수" else "", if mon then " · " .. mon.name .. "에게서" else ""))
 		local parts = {}

@@ -36,6 +36,18 @@ UIKit.C = {
 }
 local C = UIKit.C
 
+-- 등급 색(12-05 사용자 확정 「희귀도 색만」: 정수·몬스터 칸·이름에만, 메뉴·탭은 금빛 그대로). 6~9등급은 기본 글자색
+UIKit.GRADE = {
+	[1] = rgb(240, 120, 100),
+	[2] = rgb(240, 170, 90),
+	[3] = rgb(214, 180, 108),
+	[4] = rgb(190, 150, 230),
+	[5] = rgb(130, 170, 240),
+}
+function UIKit.gradeColor(g: number?): Color3
+	return UIKit.GRADE[g or 9] or C.TEXT
+end
+
 UIKit.Font = UITheme.Bold
 UIKit.FontHeavy = UITheme.Heavy
 
@@ -113,7 +125,7 @@ function UIKit.panel(props)
 					UIKit.breathe(rimStroke, "Transparency", 0.2, 0.6, 3.6)
 				end
 			end)
-			UIKit.shine(f, { width = 0.35, strength = 0.94, time = 2.6, every = 10 + math.random() * 5, delay = 2 + math.random() * 6 })
+			UIKit.shine(f, { width = 0.35, strength = 0.97, time = 2.6, every = 10 + math.random() * 5, delay = 2 + math.random() * 6 })
 		end
 	end
 	return f
@@ -356,14 +368,37 @@ function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
 	return play, clip
 end
 
--- 마우스를 올리면 칸 위로 짧은 광택(버튼·메뉴·탭·선택지 공통)
+-- 마우스를 올리면 칸 위로 연한 광택 + 아주 살짝 커짐, 누르면 살짝 눌림(버튼·메뉴·탭·선택지·칸 공통)
+local HOVER_IN = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 function UIKit.hover(frame: GuiObject, button: GuiButton)
+	local TweenService = game:GetService("TweenService")
 	local play = nil
+	local scale = frame:FindFirstChild("HoverScale") :: UIScale?
+	if not scale then
+		scale = new("UIScale", { Name = "HoverScale", Parent = frame }) :: any
+	end
+	local over = false
+	local function size(s: number, info: TweenInfo)
+		TweenService:Create(scale :: any, info, { Scale = s }):Play()
+	end
 	button.MouseEnter:Connect(function()
+		over = true
+		size(1.02, HOVER_IN)
 		if not play then
-			play = UIKit.shine(frame, { width = 0.6, strength = 0.88, time = 1.0, z = 4 })
+			play = UIKit.shine(frame, { width = 0.6, strength = 0.95, time = 1.0, z = 4 })
 		end
 		play()
+	end)
+	button.MouseLeave:Connect(function()
+		over = false
+		size(1, HOVER_IN)
+	end)
+	button.MouseButton1Down:Connect(function()
+		size(0.97, PRESS)
+	end)
+	button.MouseButton1Up:Connect(function()
+		size(if over then 1.02 else 1, HOVER_IN)
 	end)
 end
 
