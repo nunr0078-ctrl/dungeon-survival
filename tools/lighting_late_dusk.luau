@@ -12,7 +12,8 @@ L.ColorShift_Top = rgb(255, 125, 85)
 L.ColorShift_Bottom = rgb(30, 20, 40)
 L.EnvironmentSpecularScale = 0.8
 local a = L.Atmosphere
-a.Density = 0.36; a.Offset = 0.12; a.Color = rgb(150, 86, 78); a.Decay = rgb(58, 32, 52); a.Glare = 0.35; a.Haze = 1.5
+a.Density = 0.26; a.Offset = 0; -- 12-05 「가시거리 짧다」 → 0.36/0.12/1.5에서 옅게
+ a.Color = rgb(150, 86, 78); a.Decay = rgb(58, 32, 52); a.Glare = 0.35; a.Haze = 1.0
 L.SunRays.Intensity = 0.04
 local cc = L:FindFirstChild("LateDuskGrade") or L:FindFirstChild("NightGrade") or L:FindFirstChild("DuskGrade")
 cc.Name = "LateDuskGrade"; cc.Brightness = 0; cc.Contrast = 0.15; cc.Saturation = 0.02; cc.TintColor = rgb(255, 226, 220)
