@@ -1,5 +1,5 @@
 -- 도서관 도감 창 (12-05 컨펌 시안 C 「격자 카드」). 도서관 사서 오르벨에게서만 연다.
---   위: 분류 탭(몬스터·정수·종족·직업·스탯·소문·비밀 서고)
+--   위: 분류 탭(몬스터·정수·종족·직업·스탯·소문) — 비밀 서고는 12-05 사용자 결정으로 뺌(균열 공략·히든 피스는 사람들이 직접 찾게)
 --   몬스터: 층 칩 → 장(지역·균열)마다 카드 격자(못 잡은 건 검은 실루엣 「???」) + 오른쪽 자세히
 --   그 밖: 왼쪽 목록 + 오른쪽 자세히
 local Players = game:GetService("Players")
@@ -234,7 +234,7 @@ function CodexWindow.open(camera, onClose)
 		table.clear(renderConns)
 	end
 
-	local CATS = { { "monster", "몬스터" }, { "essence", "정수" }, { "race", "종족" }, { "job", "직업" }, { "stat", "스탯" }, { "rumor", "소문" }, { "secret", "비밀 서고" } }
+	local CATS = { { "monster", "몬스터" }, { "essence", "정수" }, { "race", "종족" }, { "job", "직업" }, { "stat", "스탯" }, { "rumor", "소문" } }
 
 	local function setSub()
 		local n = 0
@@ -520,7 +520,7 @@ function CodexWindow.open(camera, onClose)
 		-- 분류 탭
 		local x = 0
 		for _, c in CATS do
-			local w = if c[1] == "secret" then 120 else 96
+			local w = 96
 			tab(body, UDim2.fromOffset(x, 0), UDim2.fromOffset(w, 34), c[2], state.cat == c[1], 15, function()
 				state.cat = c[1]
 				render()
@@ -615,10 +615,6 @@ function CodexWindow.open(camera, onClose)
 				api.gap(6)
 				api.text("— 누가 썼는지는 적혀 있지 않다. 믿을지 말지는 읽는 사람 몫이다.", 13, C.DIM)
 			end)
-		else
-			local p = UIKit.panel({ small = true, Size = UDim2.fromScale(1, 1), Parent = area })
-			txt({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(600, 40), Text = "비밀 서고", TextSize = 28, FontFace = UIKit.FontHeavy, TextColor3 = Color3.fromRGB(130, 120, 104), Parent = p })
-			txt({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(600, 40), Text = Codex.SECRET_LOCKED_TEXT, TextSize = 15, TextColor3 = C.DIM, Parent = p })
 		end
 		for name, pos in keep do
 			local sf = body:FindFirstChild(name, true)
