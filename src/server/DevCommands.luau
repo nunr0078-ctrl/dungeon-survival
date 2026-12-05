@@ -15,7 +15,7 @@
 --   /mats [단계] [개수]  그 단계 소재 전부 받기(음수면 빼기) · /numbers [번호]  넘버스 받기(번호 없으면 1차 20종 전부)
 --   /setess id[:색],...  흡수한 정수를 바로 바꿔 끼우기(테스트, 칸 제한 없음) — 비우면 지금 목록·패시브만
 --   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
---   /manastone 개수  마석 주기
+--   /manastone 개수 [등급]  마석 주기(등급 없으면 9~1등급 전부 그 개수씩) · /rmticket [개수]  정수 지우기권
 --   /soulstone 개수  영혼석(유료 재화) 주기
 --   /stats           메인 스탯·전투 수치를 출력 창에 찍기
 --   /ach 업적id      업적 강제 달성
@@ -45,6 +45,7 @@ local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -263,10 +264,22 @@ local function handle(player: Player, message: string)
 			d.soulstone = (d.soulstone or 0) + (tonumber(rest) or 100)
 		end)
 	elseif cmd == "manastone" then
+		local a, b = string.match(rest or "", "^(%-?%d+)%s*(%d?)")
+		local n, g = tonumber(a) or 10, tonumber(b)
 		PlayerData.update(player, function(d)
-			d.manastone += tonumber(rest) or 10
+			for _, gg in Manastones.GRADES do
+				if not g or g == gg then
+					Manastones.add(d, gg, n)
+				end
+			end
 		end)
-		say(player, "마석 +" .. (tonumber(rest) or 10), "reward")
+		say(player, (if g then Manastones.name(g) else "마석 각 등급") .. " +" .. n, "reward")
+	elseif cmd == "rmticket" then
+		local n = tonumber(rest) or 1
+		PlayerData.update(player, function(d)
+			d.items.essence_remove_ticket = math.max(0, (d.items.essence_remove_ticket or 0) + n)
+		end)
+		say(player, "정수 지우기권 +" .. n, "reward")
 	elseif cmd == "stats" then
 		local s = StatCalc.derive(data)
 		local lines = {

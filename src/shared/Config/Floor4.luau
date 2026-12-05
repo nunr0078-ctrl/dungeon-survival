@@ -70,7 +70,7 @@ Floor4.ENDURANCE = {
 	heat = { dps = 0.012, ventEvery = 2.2, ventRadius = 7, ventMult = 0.12 }, -- 체력 비율
 	cold = { dps = 0.008, slow = 0.7, spikeEvery = 1.6, spikeRadius = 5, spikeMult = 0.1 },
 	grief = { count = 3, every = 5, max = 7 }, -- 기억의 그림자가 다가온다
-	chest = { manastone = { 3, 6 }, perStage = 1, essenceChance = 0.1, essenceMinGrade = 6 }, -- 6등급 이하 = 등급 숫자 6 이상
+	chest = { manastone = { 1, 3 }, perStage = 0.5, stoneGrade = 7, essenceChance = 0.1, essenceMinGrade = 6 }, -- 6등급 이하 = 등급 숫자 6 이상
 }
 
 -- 지혜: 복잡한 통로 미로, 함정(바닥 가시), 간간이 몬스터
@@ -117,5 +117,8 @@ end
 function Floor4.slotAt(pos: Vector3): number
 	return math.floor((pos.X - Floor4.ORIGIN.X + Floor4.SLOT_GAP / 2) / Floor4.SLOT_GAP)
 end
+
+-- 4층 숨은 상자(라르카즈·투사·정원 등)에서 나오는 마석 등급(12-05 마석 등급제)
+Floor4.HIDDEN_STONE_GRADE = 6
 
 return Floor4

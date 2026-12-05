@@ -227,7 +227,7 @@ local function etcTab(page: Frame)
 		{ "가까운 몬스터 5 처치", "/killnear 5" }, { "몬스터 모두 제거", "/killall" },
 		{ "Lv 1", "/lv 1" }, { "Lv 20", "/lv 20" }, { "Lv 40", "/lv 40" }, { "Lv 50", "/lv 50" },
 		{ "스킬 전부 5랭크", "/loadout 50 5" }, { "경험치 +10000", "/exp 10000" },
-		{ "마석 +1000", "/manastone 1000" }, { "마석 +10만", "/manastone 100000" },
+		{ "마석 각 등급 +100", "/manastone 100" }, { "9등급 마석 +1000", "/manastone 1000 9" }, { "정수 지우기권 +1", "/rmticket 1" }, { "영혼석 +1000", "/soulstone 1000" },
 		{ "장비 1단계 한 벌", "/gearset 1" }, { "장비 3단계 한 벌", "/gearset 3" }, { "장비 6단계 한 벌", "/gearset 6" },
 		{ "소재 전부 +20", "/mats" }, { "넘버스 20종", "/numbers" }, { "소모품 13종 +5", "/consumables 5" }, { "정수 드롭 ×10", "/droprate 10" }, { "정수 드롭 원래대로", "/droprate 1" },
 		{ "보물 확률 ×10", "/tchance 10" }, { "스탯 출력(출력 창)", "/stats" },

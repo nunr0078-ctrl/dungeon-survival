@@ -84,7 +84,7 @@ local function build(opts)
 		MaxVisibleGraphemes = 0, Parent = box,
 	})
 	-- 선택지(대사가 다 나온 뒤 보인다)
-	local choiceHolder = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 14), Size = UDim2.fromOffset(320, 200), BackgroundTransparency = 1, Visible = false, Parent = box })
+	local choiceHolder = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 14 - math.max(0, #opts.choices - 4) * 56), Size = UDim2.fromOffset(320, 200), BackgroundTransparency = 1, Visible = false, Parent = box }) -- 선택지가 많으면 위로 올려 화면 밖으로 안 나가게
 	local buttons = {}
 	for i, c in opts.choices do
 		local f = UIKit.panel({ small = true, Position = UDim2.fromOffset(0, (i - 1) * 56), Size = UDim2.fromOffset(320, 48), Parent = choiceHolder })

@@ -2027,10 +2027,9 @@ rmob("Mimic", 7, 2.2, 1.2, { name = "미믹", kind = "melee", look = "chest", sc
 -- 임프(원작 7등급 「골밀도를 올려주는 정수, 적지만 항마력」 · 기획서 「균열 공용」) — 1~7층 균열 방에 가끔 한 마리(설계)
 rmob("Imp", 7, 0.7, 1.0, { name = "임프", kind = "archer", look = "ifrit", scale = 0.8, radius = 1.3, color = RGB(190, 60, 50), speed = 17, attackRange = 4, keepAway = 14, shootRange = 30, shootCd = 2.2, projSpeed = 70, bolt = RGB(255, 140, 60), element = "fire" })
 
--- 마석 상점 판매가(개당, 설계). 몬스터는 돈을 떨구지 않는다 — 돈은 마석·전리품을 상점에 팔아서 번다
-Monsters.MANASTONE_PRICE = 100
+-- 몬스터는 돈을 떨구지 않는다 — 돈은 마석·전리품을 상점에 팔아서 번다. 마석 판매가·떨구는 개수는 Config/Manastones(12-05 등급별)
 
--- 마석 드롭(등급별 확률·개수) — 설계. 정수 지우기·강화·제작에 쓴다. 노움 정수 패시브·드워프는 확률이 오른다
+-- 마석 드롭(등급별 확률) — 설계. 마석 등급 = 몬스터 등급. 강화·제작·승계에 쓴다(amount는 옛 값, 지금은 안 씀). 노움 정수 패시브·드워프는 확률이 오른다
 Monsters.MANASTONE = {
 	[9] = { chance = 0.08, amount = 1 }, [8] = { chance = 0.10, amount = 1 }, [7] = { chance = 0.12, amount = 2 },
 	[6] = { chance = 0.14, amount = 3 }, [5] = { chance = 0.16, amount = 5 }, [4] = { chance = 0.18, amount = 8 },

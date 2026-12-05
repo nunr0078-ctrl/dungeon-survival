@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
@@ -17,6 +18,15 @@ local new = UIKit.new
 local C = UIKit.C
 local L, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local player = Players.LocalPlayer
+
+-- 마석 등급제(12-05): 그 등급 가진 수
+local function held(g: number): number
+	return player:GetAttribute(Manastones.attr(g)) or 0
+end
+local function stoneLine(cost: number, g: number): string
+	local c = UIKit.gradeColor(g)
+	return string.format('<font color="#%s">%s</font> %d개 (가진 %d)', c:ToHex(), Manastones.name(g), cost, held(g))
+end
 
 local SmithClient = {}
 SmithClient.data = { equipment = {}, equipped = {}, mats = {}, items = {} }
@@ -187,7 +197,7 @@ local function craftTab(left, right)
 	local stone = Equipment.enhanceCost(m.tier, 0) * Materials.CRAFT_STONE_MULT
 	local y = detailLines(right, {
 		{ text = string.format('<font color="#D6B46C">%s</font>  %d단계 · 가진 수 %d', m.name, m.tier, have), size = 20, h = 30 },
-		{ text = string.format("만들 때 마석 %d개 (가진 마석 %d) · 옵션은 무작위", stone, player:GetAttribute("Manastone") or 0), color = C.DIM },
+		{ text = "만들 때 " .. stoneLine(stone, Manastones.forTier(m.tier)) .. " · 옵션은 무작위", color = C.DIM },
 	})
 	local job = player:GetAttribute("Job") or ""
 	local opts = {}
@@ -252,9 +262,10 @@ local function enhanceTab(left, right)
 	table.insert(lines, { text = string.format("+%d → +%d   (최대 +%d)", level, level + 1, max), size = 18, color = C.GOLD })
 	table.insert(lines, { text = "강화 후: " .. baseText(nextIt) })
 	table.insert(lines, { text = string.format('성공 <font color="#96C878">%d%%</font> · %s%s', row[1], fail, if row[3] > 0 then string.format(' · <font color="#E2685C">파괴 %d%%</font>', row[3]) else "") })
-	table.insert(lines, { text = string.format("마석 %d개 (가진 마석 %d)", cost, player:GetAttribute("Manastone") or 0), color = C.DIM })
+	local sg = Manastones.forTier(it.tier, it.numbers ~= nil)
+	table.insert(lines, { text = stoneLine(cost, sg), color = C.DIM })
 	local y = detailLines(right, lines)
-	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(200, 50), "강화하기", (player:GetAttribute("Manastone") or 0) >= cost, true, function()
+	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(200, 50), "강화하기", held(sg) >= cost, true, function()
 		Remotes.EquipAction:FireServer("enhance", selItem)
 	end)
 end
@@ -288,7 +299,7 @@ local function inheritTab(left, right)
 	if toIt then
 		cost = Equipment.ENHANCE_COST[toIt.tier or 1] * moved * Equipment.INHERIT_COST
 		lines[2] = { text = string.format('받을 장비: <font color="#%s">%s</font> → <font color="#D6B46C">+%d</font>', tierColor(toIt):ToHex(), itemName(toIt), moved), size = 17 }
-		table.insert(lines, { text = string.format("마석 %d개 (가진 마석 %d) · %s은(는) 사라집니다", cost, player:GetAttribute("Manastone") or 0, Equipment.displayName(fromIt)), color = C.DIM, h = 44 })
+		table.insert(lines, { text = string.format("%s · %s은(는) 사라집니다", stoneLine(cost, Manastones.forTier(toIt.tier)), Equipment.displayName(fromIt)), color = C.DIM, h = 44 })
 	end
 	local y = detailLines(right, lines)
 	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(160, 46), "다시 고르기", true, false, function()
@@ -296,7 +307,7 @@ local function inheritTab(left, right)
 		render()
 	end)
 	if toIt then
-		button(right, UDim2.fromOffset(170, y + 8), UDim2.fromOffset(200, 46), "승계하기", (player:GetAttribute("Manastone") or 0) >= cost, true, function()
+		button(right, UDim2.fromOffset(170, y + 8), UDim2.fromOffset(200, 46), "승계하기", toIt ~= nil and held(Manastones.forTier(toIt.tier)) >= cost, true, function()
 			Remotes.EquipAction:FireServer("inherit", { from = selFrom, to = selTo })
 			selFrom, selTo = nil, nil
 		end)
@@ -348,7 +359,8 @@ render = function()
 	end
 	local body = win.body
 	body:ClearAllChildren()
-	win.setSub(string.format('<font color="#9684BA">◆ 마석 %d</font>', player:GetAttribute("Manastone") or 0))
+	local f = Manastones.format(Manastones.held(player))
+	win.setSub('<font color="#9684BA">◆ 마석 ' .. (if f == "" then "없음" else f) .. "</font>")
 	for i, t in { { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" } } do
 		button(body, UDim2.fromOffset((i - 1) * 110, 0), UDim2.fromOffset(100, 36), t[2], true, tab == t[1], function()
 			if tab ~= t[1] then

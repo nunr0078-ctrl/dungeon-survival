@@ -3,7 +3,7 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
@@ -37,7 +37,6 @@ end
 
 local function sell()
 	local stone = player:GetAttribute("Manastone") or 0
-	local price = Monsters.MANASTONE_PRICE
 	local who = { name = NPC.name, title = NPC.title, color = TownNpcs.NAME_COLOR }
 	if (player:GetAttribute("TreasureCount") or 0) > 0 then -- 희귀 보물이 있으면 무엇을 팔지 먼저 묻는다
 		local what = Dialogue.ask({
@@ -55,22 +54,31 @@ local function sell()
 	if stone <= 0 then
 		Dialogue.ask({
 			name = who.name, title = who.title, color = who.color,
-			text = string.format("마석이 없군. 던전에서 몬스터를 잡으면 마석이 나온다. 가져오면 개당 %s G에 사 주지.", comma(price)),
+			text = string.format("마석이 없군. 던전에서 몬스터를 잡으면 그 몬스터 등급의 마석이 나온다. 등급이 높을수록 비싸게 사 주지. (9등급 %s G)", comma(Manastones.PRICE[9])),
 			choices = { { text = "돌아간다", primary = true } },
 		})
 		return
 	end
-	local half = math.max(1, math.floor(stone / 2))
-	local options = { stone }
-	local choices = { { text = string.format("전부 판다 (%d개 · %s G)", stone, comma(stone * price)), primary = true } }
-	if stone >= 2 then
-		table.insert(options, half)
-		table.insert(choices, { text = string.format("절반만 판다 (%d개 · %s G)", half, comma(half * price)) })
+	-- 등급별(12-05): 전부 / 등급 하나씩
+	local held = Manastones.held(player)
+	local options, choices = { 0 }, {}
+	local all, allGold = 0, 0
+	for g, c in held do
+		all += c
+		allGold += c * Manastones.PRICE[g]
+	end
+	table.insert(choices, { text = string.format("전부 판다 (%d개 · %s G)", all, comma(allGold)), primary = true })
+	for g = 1, 9 do
+		local c = held[g]
+		if c then
+			table.insert(options, g)
+			table.insert(choices, { text = string.format("%d등급 %d개 · %s G", g, c, comma(c * Manastones.PRICE[g])) })
+		end
 	end
 	table.insert(choices, { text = "그만둔다" })
 	local pick = Dialogue.ask({
 		name = who.name, title = who.title, color = who.color,
-		text = string.format("마석 %d개라. 개당 %s G 쳐 주지. 신전에서 정수를 지울 때도 마석이 드니 남겨 둘지 잘 생각해.", stone, comma(price)),
+		text = "마석이라. 등급이 높을수록 값을 더 쳐 주지. 대장간에서 강화·제작할 때 장비 단계에 맞는 등급이 드니 남겨 둘지 잘 생각해.",
 		choices = choices,
 	})
 	if pick and options[pick] then

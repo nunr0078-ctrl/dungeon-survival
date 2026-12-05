@@ -187,8 +187,8 @@ function EssenceWindow.open(camera, onClose)
 		left:ClearAllChildren()
 		local list = absorbed(player)
 		local open = math.max(player:GetAttribute("EssenceSlots") or 1, 1)
-		local stone = player:GetAttribute("Manastone") or 0
-		win.setSub(string.format('칸 %d / %d    <font color="#D6B46C">◆ 마석 %d</font>', #list, open, stone))
+		local tickets = player:GetAttribute("RemoveTickets") or 0
+		win.setSub(string.format('칸 %d / %d    <font color="#D6B46C">정수 지우기권 %d</font>', #list, open, tickets))
 		if selected > #list then
 			selected = math.max(1, #list)
 		end
@@ -226,7 +226,7 @@ function EssenceWindow.open(camera, onClose)
 	end
 
 	render()
-	for _, attr in { "Essences", "EssenceSlots", "Manastone" } do
+	for _, attr in { "Essences", "EssenceSlots", "RemoveTickets" } do
 		table.insert(win.conns, player:GetAttributeChangedSignal(attr):Connect(render))
 	end
 	win.show()

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
@@ -98,10 +99,13 @@ local function entries(tab: string, sortBy: string)
 		table.sort(list, function(a, b)
 			return if a.tier ~= b.tier then a.tier > b.tier else a.id < b.id
 		end)
-		-- 마석(12-04): 던전에서 주운 마석은 가방 「소재」 맨 앞 칸 — 강화·제작·정수 지우기 재료, 상점에 팔면 골드
-		local ms = player:GetAttribute("Manastone") or 0
-		if ms > 0 then
-			table.insert(list, 1, { key = "manastone", kind = "stone", id = "manastone", icon = "treasure", color = UIKit.C.GEM, lv = "×" .. comma(ms), eq = "", count = ms })
+		-- 마석(12-04, 12-05 등급별): 가방 「소재」 맨 앞 칸들 — 높은 등급 먼저. 강화·제작·승계 재료, 상점에 팔면 골드
+		local held = Manastones.held(player)
+		for g = 9, 1, -1 do
+			local ms = held[g]
+			if ms then
+				table.insert(list, 1, { key = "manastone" .. g, kind = "stone", id = "manastone", grade = g, icon = "treasure", color = if g <= 5 then UIKit.gradeColor(g) else UIKit.C.GEM, lv = "×" .. comma(ms), eq = "", count = ms })
+			end
 		end
 	else
 		for id, c in SmithClient.data.items or {} do
@@ -201,9 +205,18 @@ function BagWindow.open(camera, onClose)
 			end
 		elseif e.kind == "stone" then
 			line("던전 전리품 · 재료", 13, C.DIM)
-			line("마석", 21, e.color, 30)
-			line(string.format("가진 수 %s", comma(e.count)), 15)
-			line("대장간 강화·제작·승계, 신전 정수 지우기에 쓴다. 상점에 팔면 골드.", 14, C.TEXT, 44)
+			line(Manastones.name(e.grade), 21, e.color, 30)
+			line(string.format("가진 수 %s · 개당 %s G", comma(e.count), comma(Manastones.PRICE[e.grade] or 0)), 15)
+			local tiers = {}
+			for t, g in Manastones.TIER_GRADE do
+				if g == e.grade then
+					table.insert(tiers, t .. "단계")
+				end
+			end
+			if e.grade == Manastones.NUMBERS_GRADE then
+				table.insert(tiers, "넘버스")
+			end
+			line(if #tiers > 0 then "대장간 " .. table.concat(tiers, "·") .. " 장비 강화·제작·승계에 쓴다. 상점에 팔면 골드." else "상점에 팔면 골드. (이 등급을 쓰는 장비 단계는 없다)", 14, C.TEXT, 44)
 		elseif e.kind == "mat" then
 			local m = Materials.list[e.id]
 			line(string.format("장비 소재 · %d단계 · %s", m.tier, ({ metal = "금속", leather = "가죽", wood = "나무" })[m.kind]), 13, C.DIM)
@@ -318,7 +331,7 @@ function BagWindow.open(camera, onClose)
 		for _ in d.mats do
 			nMat += 1
 		end
-		if (player:GetAttribute("Manastone") or 0) > 0 then
+		for _ in Manastones.held(player) do
 			nMat += 1
 		end
 		for id in d.items or {} do

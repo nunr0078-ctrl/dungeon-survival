@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 
 local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
@@ -96,10 +97,11 @@ local function dropEssence(rng: Random, list: { string }, at: Vector3)
 end
 
 local function giveManastone(player: Player, amount: number)
+	local g = Floor4.HIDDEN_STONE_GRADE
 	PlayerData.update(player, function(d)
-		d.manastone += amount
+		Manastones.add(d, g, amount)
 	end)
-	notify(player, "마석 +" .. amount, "reward")
+	notify(player, Manastones.name(g) .. " +" .. amount, "reward")
 end
 
 -- 무리 한 사람마다 한 번씩 여는 상자. essence = 정수 구슬이 나올 확률·목록
@@ -508,7 +510,7 @@ local function runLarkaz(tower, state)
 								return
 							end
 							-- 세 히든 필드 중 최종 보상이 가장 좋다(원작)
-							rewardChest(tower, state.model, state.bossCenter, "라르카즈의 보물", { 40, 60 }, 1, ESS_5_7)
+							rewardChest(tower, state.model, state.bossCenter, "라르카즈의 보물", { 8, 12 }, 1, ESS_5_7)
 							exitPortal(tower, state, state.model, state.bossCenter + Vector3.new(0, 0, 10))
 						end, 0)
 						for _, rec in g.members do
@@ -529,7 +531,7 @@ local function runLarkaz(tower, state)
 							TweenService:Create(pk.dark, TweenInfo.new(1.2), { Transparency = 1 }):Play()
 							local roll = rng:NextNumber()
 							if roll < 0.4 then
-								rewardChest(tower, state.model, pk.center, "숨은 상자", { 15, 25 }, 0.25, ESS_6_9)
+								rewardChest(tower, state.model, pk.center, "숨은 상자", { 3, 5 }, 0.25, ESS_6_9)
 							elseif roll < 0.75 then
 								local g = MonsterService.spawnMixed({ { id = "Baikundus", pos = pk.center + Vector3.new(0, 3, 0) } }, nil, { nav = state.nav, eliteChance = 1 })
 								for _, rec in g.members do
@@ -634,7 +636,7 @@ local function runArena(tower, state)
 			return
 		end
 		if i > #waves then
-			rewardChest(tower, state.model, state.base, "투사의 상자", { 25, 40 }, 0.5, ESS_5_7)
+			rewardChest(tower, state.model, state.base, "투사의 상자", { 5, 8 }, 0.5, ESS_5_7)
 			exitPortal(tower, state, state.model, state.base + Vector3.new(0, 0, -14))
 			return
 		end
@@ -794,7 +796,7 @@ local function runGarden(tower, state)
 							if tower.hiddenState ~= token then
 								return
 							end
-							rewardChest(tower, state.model, bossIsl.pos, "정원의 상자", { 25, 40 }, 0.5, ESS_5_7)
+							rewardChest(tower, state.model, bossIsl.pos, "정원의 상자", { 5, 8 }, 0.5, ESS_5_7)
 							exitPortal(tower, state, state.model, bossIsl.pos + Vector3.new(0, 0, -14))
 						end, 0)
 					end

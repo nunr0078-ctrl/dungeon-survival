@@ -15,6 +15,7 @@ local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -58,13 +59,25 @@ function DungeonRun.inRun(player: Player): boolean
 end
 
 ---------------------------------------------------------------- 이번 판 파밍물
--- 판 시작 뒤 늘어난 마석, 판 시작 때 없던(=이번 판에 주운) 흡수 전 정수, 늘어난 희귀 보물(id → 개수)
+-- 마석은 등급별 표(12-05): { ["9"] = 개수 } — 판 시작 때 찍어 둔 표와 비교
+local function msSnap(d)
+	return table.clone(d.manastones or {})
+end
+
+-- 판 시작 뒤 늘어난 마석(등급별 표), 판 시작 때 없던(=이번 판에 주운) 흡수 전 정수, 늘어난 희귀 보물(id → 개수)
 local function lootOf(player: Player, run)
 	local d = PlayerData.get(player)
 	if not d then
-		return 0, {}, {}
+		return {}, {}, {}, {}, {}
 	end
-	local ms = math.max(0, d.manastone - run.startManastone)
+	local ms = {}
+	for _, g in Manastones.GRADES do
+		local k = tostring(g)
+		local gained = Manastones.count(d, g) - ((run.startManastone or {})[k] or 0)
+		if gained > 0 then
+			ms[k] = gained
+		end
+	end
 	local ess = {}
 	for _, it in d.essenceInv do
 		if not run.startUids[it.uid] then
@@ -111,7 +124,7 @@ function DungeonRun.secureLoot(player: Player): boolean
 	if not run or not d then
 		return false
 	end
-	run.startManastone = d.manastone
+	run.startManastone = msSnap(d)
 	for _, it in d.essenceInv do
 		run.startUids[it.uid] = true
 	end
@@ -121,7 +134,8 @@ function DungeonRun.secureLoot(player: Player): boolean
 end
 
 -- 바닥에 떨군 마석 더미: 누구나 주울 수 있다
-local function spawnManastonePile(amount: number, pos: Vector3)
+local function spawnManastonePile(stones, pos: Vector3) -- stones = { ["등급"] = 개수 }
+	local amount = Manastones.sum(stones)
 	local pile = Instance.new("Part")
 	pile.Name = "ManastonePile"
 	pile.Shape = Enum.PartType.Ball
@@ -140,7 +154,7 @@ local function spawnManastonePile(amount: number, pos: Vector3)
 	light.Parent = pile
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "줍기"
-	prompt.ObjectText = "마석 " .. amount .. "개"
+	prompt.ObjectText = "마석 " .. amount .. "개 (" .. Manastones.format(stones) .. ")"
 	prompt.HoldDuration = 0.3
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
@@ -155,9 +169,11 @@ local function spawnManastonePile(amount: number, pos: Vector3)
 		end
 		pile:SetAttribute("Taken", true)
 		PlayerData.update(p, function(d)
-			d.manastone += amount
+			for k, c in stones do
+				Manastones.add(d, tonumber(k) :: number, c)
+			end
 		end)
-		notify(p, "마석 +" .. amount, "reward")
+		notify(p, "마석 +" .. amount .. " (" .. Manastones.format(stones) .. ")", "reward")
 		pile:Destroy()
 	end)
 	task.delay(Dungeon.LOOT_LIFE, function()
@@ -222,7 +238,14 @@ end
 -- 파밍물 잃기. frac = 잃는 비율(1 = 전부). dropAt 이 있으면 그 자리에 떨구고, 없으면 사라진다
 local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 	local ms, ess, tr, mats, gear = lootOf(player, run)
-	local lostMs = math.floor(ms * frac + 0.5)
+	local lostMsT, lostMs = {}, 0
+	for k, c in ms do
+		local n = if frac >= 1 then c else math.floor(c * frac + math.random())
+		if n > 0 then
+			lostMsT[k] = n
+			lostMs += n
+		end
+	end
 	-- 장비 소재·새 장비(12-04): 비율만큼 잃는다
 	local lostMats, nMats = {}, 0
 	for id, c in mats do
@@ -264,7 +287,9 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 		lostSet[it.uid] = true
 	end
 	PlayerData.update(player, function(d)
-		d.manastone = math.max(0, d.manastone - lostMs)
+		for k, n in lostMsT do
+			Manastones.add(d, tonumber(k) :: number, -math.min(n, Manastones.count(d, tonumber(k) :: number)))
+		end
 		for i = #d.essenceInv, 1, -1 do
 			if lostSet[d.essenceInv[i].uid] then
 				table.remove(d.essenceInv, i)
@@ -311,7 +336,7 @@ local function loseLoot(player: Player, run, frac: number, dropAt: Vector3?)
 			return dropAt + Vector3.new(math.cos(a), 0, math.sin(a)) * (1.5 + n * 0.6)
 		end
 		if lostMs > 0 then
-			spawnManastonePile(lostMs, spot())
+			spawnManastonePile(lostMsT, spot())
 		end
 		for _, it in lost do
 			if Essences.list[it.id] then
@@ -340,7 +365,19 @@ function DungeonRun.spit(player: Player, ms: number, essChance: number, dropAt: 
 		return 0, 0
 	end
 	local have, ess = lootOf(player, run)
-	local outMs = math.min(have, ms)
+	-- 이번 판에 얻은 마석에서 무작위 등급으로 ms개
+	local pool = {}
+	for k, c in have do
+		for _ = 1, c do
+			table.insert(pool, k)
+		end
+	end
+	local outT, outMs = {}, 0
+	for _ = 1, math.min(#pool, ms) do
+		local k = table.remove(pool, math.random(#pool))
+		outT[k] = (outT[k] or 0) + 1
+		outMs += 1
+	end
 	local drop = nil
 	if #ess > 0 and math.random() < essChance then
 		drop = ess[math.random(1, #ess)]
@@ -349,7 +386,9 @@ function DungeonRun.spit(player: Player, ms: number, essChance: number, dropAt: 
 		return 0, 0
 	end
 	PlayerData.update(player, function(d)
-		d.manastone = math.max(0, d.manastone - outMs)
+		for k, n in outT do
+			Manastones.add(d, tonumber(k) :: number, -math.min(n, Manastones.count(d, tonumber(k) :: number)))
+		end
 		if drop then
 			for i = #d.essenceInv, 1, -1 do
 				if d.essenceInv[i].uid == drop.uid then
@@ -360,7 +399,7 @@ function DungeonRun.spit(player: Player, ms: number, essChance: number, dropAt: 
 	end)
 	local a = math.random() * math.pi * 2
 	if outMs > 0 then
-		spawnManastonePile(outMs, dropAt + Vector3.new(math.cos(a), 0, math.sin(a)) * 3)
+		spawnManastonePile(outT, dropAt + Vector3.new(math.cos(a), 0, math.sin(a)) * 3)
 	end
 	if drop and Essences.list[drop.id] then
 		EssenceService.spawnOrb(drop.id, drop.color, dropAt + Vector3.new(-math.cos(a), 0, -math.sin(a)) * 3)
@@ -404,7 +443,7 @@ function DungeonRun.start(player: Player)
 		uids[it.uid] = true
 	end
 	local t = now()
-	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = d.manastone, startUids = uids, startItems = table.clone(d.items or {}), startGear = gearSet(d), downed = false,
+	local run = { startedAt = t, endsAt = t + Dungeon.RUN_TIME, floor = 0, startManastone = msSnap(d), startUids = uids, startItems = table.clone(d.items or {}), startGear = gearSet(d), downed = false,
 		-- 결산창: 처치(이름 → 마리), 얻은 경험치, 시작 레벨, 들른 층(순서대로)
 		kills = {}, killOrder = {}, exp = 0, startLevel = d.level, maxFloor = 0, floors = {} }
 	runs[player] = run
@@ -430,6 +469,7 @@ end
 -- 결산창에 보낼 이번 판 요약(떨구기 전에 잰다). 값은 상점 판매가로 어림한다(정수는 팔 곳이 없어 값 없음)
 local function summaryOf(player: Player, run, reason: string)
 	local ms, ess, tr = lootOf(player, run)
+	local msCount, msGold = Manastones.sum(ms)
 	local d = PlayerData.get(player)
 	local essList = {}
 	for _, it in ess do
@@ -487,8 +527,9 @@ local function summaryOf(player: Player, run, reason: string)
 		exp = run.exp or 0,
 		levelFrom = run.startLevel or (d and d.level) or 1,
 		levelTo = d and d.level or 1,
-		manastone = ms,
-		manastoneGold = ms * Monsters.MANASTONE_PRICE,
+		manastone = msCount,
+		manastoneGold = msGold,
+		manastoneText = Manastones.format(ms),
 		essences = essList,
 		treasures = trList,
 		treasureGold = trGold,

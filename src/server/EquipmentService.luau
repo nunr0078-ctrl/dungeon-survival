@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local CombatService = require(script.Parent.CombatService)
@@ -264,8 +265,10 @@ local function craft(player: Player, args: any)
 	if (d.items[key] or 0) < need then
 		notify(player, string.format("%s이(가) 모자라다 (%d/%d)", m.name, d.items[key] or 0, need), "warn")
 		return
-	elseif d.manastone < stone then
-		notify(player, string.format("마석이 모자라다 (%d/%d)", d.manastone, stone), "warn")
+	end
+	local sg = Manastones.forTier(m.tier)
+	if Manastones.count(d, sg) < stone then
+		notify(player, string.format("%s이 모자라다 (%d/%d)", Manastones.name(sg), Manastones.count(d, sg), stone), "warn")
 		return
 	end
 	PlayerData.update(player, function(data)
@@ -273,7 +276,7 @@ local function craft(player: Player, args: any)
 		if data.items[key] <= 0 then
 			data.items[key] = nil
 		end
-		data.manastone -= stone
+		Manastones.take(data, sg, stone)
 	end)
 	local heavy = if slot ~= "weapon" and slot ~= "shield" and slot ~= "ring" then m.kind == "metal" else nil
 	local item = Equipment.roll(rng, slot, m.tier, if slot == "weapon" then kind else nil, heavy, matId)
@@ -299,14 +302,15 @@ local function enhance(player: Player, uid: any)
 	end
 	local row = (if it.numbers then Equipment.ENHANCE_NUMBERS else Equipment.ENHANCE)[level + 1]
 	local cost = Equipment.enhanceCost(it.tier or 1, level, it.numbers ~= nil)
-	if d.manastone < cost then
-		notify(player, string.format("마석이 모자라다 (%d/%d)", d.manastone, cost), "warn")
+	local sg = Manastones.forTier(it.tier, it.numbers ~= nil)
+	if Manastones.count(d, sg) < cost then
+		notify(player, string.format("%s이 모자라다 (%d/%d)", Manastones.name(sg), Manastones.count(d, sg), cost), "warn")
 		return
 	end
 	local roll = rng:NextNumber() * 100
 	local result
 	PlayerData.update(player, function(data)
-		data.manastone -= cost
+		Manastones.take(data, sg, cost)
 		local target, idx = findItem(data, uid)
 		if not target then
 			return
@@ -380,13 +384,14 @@ local function inherit(player: Player, args: any)
 		return
 	end
 	local cost = EquipmentService.inheritCost(from, to)
-	if d.manastone < cost then
-		notify(player, string.format("마석이 모자라다 (%d/%d)", d.manastone, cost), "warn")
+	local sg = Manastones.forTier(to.tier) -- 받는 장비 단계 등급
+	if Manastones.count(d, sg) < cost then
+		notify(player, string.format("%s이 모자라다 (%d/%d)", Manastones.name(sg), Manastones.count(d, sg), cost), "warn")
 		return
 	end
 	local newLevel = (from.level or 0) - Equipment.INHERIT_LOSS
 	PlayerData.update(player, function(data)
-		data.manastone -= cost
+		Manastones.take(data, sg, cost)
 		local t = findItem(data, args.to)
 		if t then
 			t.level = newLevel

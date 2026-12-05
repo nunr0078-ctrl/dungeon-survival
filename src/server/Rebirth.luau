@@ -35,7 +35,7 @@ function Rebirth.apply(d)
 		end
 	end
 	d.skillBar = bar
-	-- 유지: d.race, d.stats.race/ach/raceEnh, d.essences, d.essenceInv, d.gold, d.manastone, d.items, d.job
+	-- 유지: d.race, d.stats.race/ach/raceEnh, d.essences, d.essenceInv, d.gold, d.manastones, d.items, d.job
 	return d
 end
 

@@ -3,7 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
@@ -27,13 +27,14 @@ local function comma(n: number): string
 	return s
 end
 
-function ShopService.sellManastone(player: Player, count: any)
+-- 마석 팔기(12-05 등급별): grade = 등급(1~9) 그 등급 전부, 0 = 모든 등급 전부
+function ShopService.sellManastone(player: Player, grade: any)
 	local d = PlayerData.get(player)
-	if not d or type(count) ~= "number" or count ~= count then
+	if not d or type(grade) ~= "number" or grade ~= grade then
 		return
 	end
-	count = math.floor(count)
-	if count < 1 or count > d.manastone then
+	grade = math.floor(grade)
+	if grade < 0 or grade > 9 then
 		return
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -41,9 +42,21 @@ function ShopService.sellManastone(player: Player, count: any)
 	if not root or not pos or (root.Position - pos).Magnitude > RANGE then
 		return
 	end
-	local gold = count * Monsters.MANASTONE_PRICE
+	local sell = {}
+	for _, g in Manastones.GRADES do
+		local c = Manastones.count(d, g)
+		if c > 0 and (grade == 0 or grade == g) then
+			sell[tostring(g)] = c
+		end
+	end
+	local count, gold = Manastones.sum(sell)
+	if count <= 0 then
+		return
+	end
 	PlayerData.update(player, function(data)
-		data.manastone -= count
+		for k, c in sell do
+			Manastones.add(data, tonumber(k) :: number, -c)
+		end
 		data.gold += gold
 	end)
 	Remotes.Notify:FireClient(player, string.format("마석 %d개를 팔았다 · +%s G", count, comma(gold)), "reward")

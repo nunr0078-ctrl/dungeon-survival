@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
 local EssenceService = require(script.Parent.EssenceService)
@@ -163,11 +164,11 @@ table.sort(LOW_ESSENCES)
 
 local function chestReward(tower, player: Player, at: Vector3)
 	local C = Floor4.ENDURANCE.chest
-	local amount = tower.rng:NextInteger(C.manastone[1], C.manastone[2]) + tower.stage * C.perStage
+	local amount = tower.rng:NextInteger(C.manastone[1], C.manastone[2]) + math.floor(tower.stage * C.perStage)
 	PlayerData.update(player, function(d)
-		d.manastone += amount
+		Manastones.add(d, C.stoneGrade, amount)
 	end)
-	notify(player, "마석 +" .. amount, "reward")
+	notify(player, Manastones.name(C.stoneGrade) .. " +" .. amount, "reward")
 	if #LOW_ESSENCES > 0 and tower.rng:NextNumber() < C.essenceChance then
 		local id = LOW_ESSENCES[tower.rng:NextInteger(1, #LOW_ESSENCES)]
 		local e = Essences.list[id]

@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
 local CombatService = require(script.Parent.CombatService)
@@ -161,8 +162,16 @@ local function sail(player: Player, from: string, to: string, fast: boolean)
 		if fast then
 			local ok = false
 			PlayerData.update(player, function(d)
-				if d.manastone >= Floor6.CALM_STONES then
-					d.manastone -= Floor6.CALM_STONES
+				local total = Manastones.sum(d.manastones)
+				if total >= Floor6.CALM_STONES then
+					local left = Floor6.CALM_STONES
+					for _, g in Manastones.GRADES do -- 9등급부터
+						local n = math.min(left, Manastones.count(d, g))
+						if n > 0 then
+							Manastones.add(d, g, -n)
+							left -= n
+						end
+					end
 					ok = true
 				end
 			end)

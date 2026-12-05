@@ -95,9 +95,18 @@ local function absorbedList(): { { id: string, color: number } }
 	return list
 end
 
+local function comma(n: number): string
+	local s = tostring(math.floor(n))
+	repeat
+		local k
+		s, k = s:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+	until k == 0
+	return s
+end
+
+-- 정수 지우기(12-05): 마석이 아니라 지우기권 1장 / 영혼석 / 골드 — 등급 상관없이 같은 값
 local function temple()
 	local list = absorbedList()
-	local stone = player:GetAttribute("Manastone") or 0
 	local npc = TownNpcs.byId.Priest
 	local who = { name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR }
 	if #list == 0 then
@@ -107,12 +116,12 @@ local function temple()
 	local choices = {}
 	for i, ess in list do
 		local e = Essences.list[ess.id]
-		choices[i] = { text = string.format("%s의 정수 (마석 %d)", e and e.name or ess.id, Essences.REMOVE_COST[e and e.grade or 9] or 0) }
+		choices[i] = { text = string.format("%s의 정수 (%d등급)", e and e.name or ess.id, e and e.grade or 9) }
 	end
 	table.insert(choices, { text = "그만둔다", primary = true })
 	local pick = Dialogue.ask({
 		name = who.name, title = who.title, color = who.color,
-		text = string.format("지울 정수를 고르라. 그 정수로 얻은 스탯·패시브·액티브가 모두 사라진다. (마석 %d개)", stone),
+		text = "지울 정수를 고르라. 그 정수로 얻은 스탯·패시브·액티브가 모두 사라진다.",
 		choices = choices,
 	})
 	local ess = pick and list[pick]
@@ -120,13 +129,36 @@ local function temple()
 		return
 	end
 	local e = Essences.list[ess.id]
-	local ok = Dialogue.ask({
+	local R = Essences.REMOVE
+	local tickets = player:GetAttribute("RemoveTickets") or 0
+	local soul = player:GetAttribute("Soulstone") or 0
+	local gold = player:GetAttribute("Gold") or 0
+	local pays, payChoices = {}, {}
+	local function add(id: string, text: string, can: boolean)
+		if can then
+			table.insert(pays, id)
+			table.insert(payChoices, { text = text, primary = #pays == 1 })
+		end
+	end
+	add("ticket", string.format("정수 지우기권 %d장 (가진 %d)", R.ticket, tickets), tickets >= R.ticket)
+	add("soul", string.format("영혼석 %s (가진 %s)", comma(R.soulstone), comma(soul)), soul >= R.soulstone)
+	add("gold", string.format("%s G (가진 %s)", comma(R.gold), comma(gold)), gold >= R.gold)
+	if #pays == 0 then
+		Dialogue.ask({
+			name = who.name, title = who.title, color = who.color,
+			text = string.format("정수를 지우려면 대가가 필요하다. 정수 지우기권 %d장, 영혼석 %s개, 또는 %s 골드. 지금은 아무것도 모자라구나.", R.ticket, comma(R.soulstone), comma(R.gold)),
+			choices = { { text = "돌아간다", primary = true } },
+		})
+		return
+	end
+	table.insert(payChoices, { text = "그만둔다" })
+	local how = Dialogue.ask({
 		name = who.name, title = who.title, color = who.color,
-		text = string.format("정말 %s의 정수를 지우겠는가? 되돌릴 수 없다.", e and e.name or ess.id),
-		choices = { { text = "지운다", primary = true }, { text = "그만둔다" } },
+		text = string.format("%s의 정수를 지우겠는가? 되돌릴 수 없다. 무엇으로 대가를 치르겠나?", e and e.name or ess.id),
+		choices = payChoices,
 	})
-	if ok == 1 then
-		Remotes.EssenceAction:FireServer("remove", pick)
+	if how and pays[how] then
+		Remotes.EssenceAction:FireServer("remove", pick, pays[how])
 	end
 end
 

@@ -17,13 +17,13 @@ TownNpcs.list = {
 		building = "대장간", id = "Smith", title = "대장장이", name = "볼그림", torso = Color3.fromRGB(92, 70, 58), uses = "Body",
 		action = "제작 · 강화",
 		greet = "흠, 무기 꼴을 보니 꽤 굴렀군. 소재 가져왔으면 내려놔.",
-		info = "소재로 장비를 만들고, 마석으로 강화하고, 좋은 장비의 힘을 다른 장비로 옮겨 주지.",
+		info = "소재로 장비를 만들고, 장비 단계에 맞는 등급의 마석으로 강화하고, 좋은 장비의 힘을 다른 장비로 옮겨 주지.",
 	},
 	{
 		building = "신전", id = "Priest", title = "사제", name = "아델린", torso = Color3.fromRGB(226, 220, 200), uses = "Body",
 		action = "정수를 지운다",
 		greet = "빛이 그대를 지켜 주기를. 몸에 깃든 정수가 무겁게 느껴지나요?",
-		info = "흡수한 정수가 마음에 들지 않으면 마석을 바쳐 지울 수 있어요. 다만 한 번 지운 정수는 돌아오지 않아요.",
+		info = "흡수한 정수가 마음에 들지 않으면 정수 지우기권이나 영혼석, 아니면 큰돈을 바쳐 지울 수 있어요. 다만 한 번 지운 정수는 돌아오지 않아요.",
 	},
 	{
 		building = "거래소", id = "Broker", title = "거래 중개인", name = "페릭스 로웰", torso = Color3.fromRGB(70, 96, 150),

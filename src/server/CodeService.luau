@@ -4,10 +4,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local Items = require(ReplicatedStorage.Shared.Config.Items)
 
 -- 코드 = { 보상, expires = 만료 시각(os.time, 없으면 무기한) }  ※ 출시 전에 실제 코드로 바꾼다
+-- 보상: raceRerolls(종족 뽑기) · gold · items = { [아이템 id] = 개수 } — 정수 지우기권(essence_remove_ticket)은 무과금용으로 코드로 종종 뿌린다(12-05)
 local CODES = {
-	OPENDUNGEON = { raceRerolls = 2 },
+	OPENDUNGEON = { raceRerolls = 2, items = { essence_remove_ticket = 1 } },
 	SURVIVE = { raceRerolls = 1 },
 }
 
@@ -46,6 +48,9 @@ function CodeService.start()
 			d.codes[code] = os.time()
 			d.raceRerolls += reward.raceRerolls or 0
 			d.gold += reward.gold or 0
+			for id, n in reward.items or {} do
+				d.items[id] = (d.items[id] or 0) + n
+			end
 		end)
 		local parts = {}
 		if reward.raceRerolls then
@@ -53,6 +58,9 @@ function CodeService.start()
 		end
 		if reward.gold then
 			table.insert(parts, "골드 +" .. reward.gold)
+		end
+		for id, n in reward.items or {} do
+			table.insert(parts, Items.name(id) .. " +" .. n)
 		end
 		Remotes.Notify:FireClient(player, table.concat(parts, "   "), "reward")
 		task.spawn(PlayerData.save, player)

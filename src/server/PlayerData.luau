@@ -9,6 +9,7 @@ local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 
 local STORE_NAME = "PlayerData_v1"
 local AUTOSAVE_INTERVAL = 120
@@ -21,7 +22,7 @@ local DEFAULT = {
 	level = 1,
 	exp = 0,
 	gold = 0,
-	manastone = 0, -- 마석(던전 전리품 · 가방 「소재」 칸에 보임)
+	manastones = {}, -- 마석(12-05 등급별): ["9"]=개수 … 던전 전리품 · 가방 「소재」 칸에 보임 (옛 manastone 숫자는 9등급으로 옮김)
 	soulstone = 0, -- 영혼석(12-04): 로벅스로 사는 유료 재화 · 오른쪽 위 보석 칸
 	rebirth = 0,
 	skills = {}, -- [skillId] = rank
@@ -118,7 +119,14 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("ExpNext", Progression.expToNext(d.level))
 	player:SetAttribute("MaxLevel", Progression.maxLevel(d.rebirth))
 	player:SetAttribute("Gold", d.gold)
-	player:SetAttribute("Manastone", d.manastone)
+	local msTotal = 0
+	for _, g in Manastones.GRADES do
+		local c = Manastones.count(d, g)
+		player:SetAttribute(Manastones.attr(g), c)
+		msTotal += c
+	end
+	player:SetAttribute("Manastone", msTotal) -- 합계(바뀌었는지 알림용)
+	player:SetAttribute("RemoveTickets", d.items.essence_remove_ticket or 0)
 	player:SetAttribute("Soulstone", d.soulstone or 0)
 	player:SetAttribute("Rebirth", d.rebirth)
 	player:SetAttribute("SkillPoints", PlayerData.skillPointsLeft(d))
@@ -195,6 +203,13 @@ local function load(player: Player)
 			data.stats.race = Stats.rollRace(data.race)
 		end
 		data.version = 2
+	end
+	-- 옛 마석(등급 없는 숫자, ~12-05) → 9등급 마석으로
+	if type(data.manastone) == "number" then
+		if data.manastone > 0 then
+			Manastones.add(data, 9, data.manastone)
+		end
+		data.manastone = nil
 	end
 	data.essenceSlotMax = math.max(data.essenceSlotMax or 1, Progression.essenceSlots(data.level))
 

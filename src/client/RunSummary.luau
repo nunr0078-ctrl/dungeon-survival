@@ -142,7 +142,7 @@ local function show(s)
 	local total = (s.manastoneGold or 0) + (s.treasureGold or 0)
 	section(body, o(), "수입", "약 " .. comma(total) .. " G")
 	if (s.manastone or 0) > 0 then
-		row(body, o(), string.format("마석 %s개", comma(s.manastone)), comma(s.manastoneGold or 0) .. " G")
+		row(body, o(), string.format("마석 %s개", comma(s.manastone)) .. (if s.manastoneText and s.manastoneText ~= "" then " · " .. s.manastoneText else ""), comma(s.manastoneGold or 0) .. " G")
 	end
 	for _, t in s.treasures or {} do
 		row(body, o(), string.format("%s ×%d", t.name, t.count), comma(t.price * t.count) .. " G", C.GOLD)

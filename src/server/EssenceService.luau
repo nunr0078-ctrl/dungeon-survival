@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
@@ -249,8 +250,9 @@ local function templePos(): Vector3?
 	return temple and (temple :: Model):GetPivot().Position or nil
 end
 
--- 신전에서 흡수한 정수 하나 지우기(마석). 그 정수 몫 스탯·패시브·액티브가 빠진다
-function EssenceService.remove(player: Player, index: any)
+-- 신전에서 흡수한 정수 하나 지우기. 그 정수 몫 스탯·패시브·액티브가 빠진다
+-- pay = "ticket"(정수 지우기권 1장) | "soul"(영혼석) | "gold"(골드) — 등급 상관없이 같은 값(12-05)
+function EssenceService.remove(player: Player, index: any, pay: any)
 	local d = PlayerData.get(player)
 	if not d or type(index) ~= "number" or not d.essences[index] then
 		return
@@ -266,14 +268,41 @@ function EssenceService.remove(player: Player, index: any)
 		notify(player, "이 정수는 신전에서 지울 수 없다", "warn")
 		return
 	end
-	local cost = Essences.REMOVE_COST[e and e.grade or 9] or 0
-	if d.manastone < cost then
-		notify(player, string.format("마석이 모자란다 (%d/%d)", d.manastone, cost), "warn")
+	local R = Essences.REMOVE
+	local paid
+	if pay == "ticket" then
+		if (d.items.essence_remove_ticket or 0) < R.ticket then
+			notify(player, "정수 지우기권이 없다", "warn")
+			return
+		end
+		paid = "정수 지우기권 −" .. R.ticket
+	elseif pay == "soul" then
+		if (d.soulstone or 0) < R.soulstone then
+			notify(player, string.format("영혼석이 모자란다 (%d/%d)", d.soulstone or 0, R.soulstone), "warn")
+			return
+		end
+		paid = "영혼석 −" .. R.soulstone
+	elseif pay == "gold" then
+		if d.gold < R.gold then
+			notify(player, string.format("골드가 모자란다 (%d/%d)", d.gold, R.gold), "warn")
+			return
+		end
+		paid = "골드 −" .. R.gold
+	else
 		return
 	end
 	local actives = Essences.activesOf(ess.id, ess.color)
 	PlayerData.update(player, function(data)
-		data.manastone -= cost
+		if pay == "ticket" then
+			data.items.essence_remove_ticket -= R.ticket
+			if data.items.essence_remove_ticket <= 0 then
+				data.items.essence_remove_ticket = nil
+			end
+		elseif pay == "soul" then
+			data.soulstone -= R.soulstone
+		else
+			data.gold -= R.gold
+		end
 		table.remove(data.essences, index)
 		if e and e.passive and e.passive.fx and e.passive.fx.heredity and data.stats.heredity then -- [유전](만티코어, 원작): 정수를 지우면 쌓은 스탯의 20%만 남는다
 			for sid, v in data.stats.heredity do
@@ -287,7 +316,7 @@ function EssenceService.remove(player: Player, index: any)
 		end
 	end)
 	PlayerData.bumpStats(player)
-	notify(player, "[정수 소멸] " .. (e and e.name or ess.id) .. "의 정수 · 마석 −" .. cost, "info")
+	notify(player, "[정수 소멸] " .. (e and e.name or ess.id) .. "의 정수 · " .. paid, "info")
 	task.spawn(PlayerData.save, player)
 end
 
@@ -305,19 +334,22 @@ local function onKill(rec, damagers, top: Player?)
 		local color = e.colorBy and e.colorBy[rec.id] or math.random(1, #e.colors) -- colorBy: 몬스터마다 정해진 색(오크 히어로)
 		EssenceService.spawnOrb(essenceId, color, rec.root.Position)
 	end
-	-- 마석: 가장 많이 때린 사람에게 바로(노움 정수 패시브 +확률, 드워프 +획득량)
-	local ms = Monsters.MANASTONE[def.grade or 9]
+	-- 마석: 가장 많이 때린 사람에게 바로(노움 정수 패시브 +확률, 드워프 +획득량). 등급 = 몬스터 등급(12-05, 원작)
+	local grade = def.grade or 9
+	local ms = Monsters.MANASTONE[grade]
 	local d = top and PlayerData.get(top)
 	if ms and top and d and not def.noManastone then -- noManastone: 6층 종말의 기억 「짐승」(원작: 경험치·마석 없음)
 		local passives = StatCalc.passives(d)
 		if math.random() < (ms.chance + passives.manastoneDrop) * (lm and lm.manastone or 1) then
 			local race = Races.list[d.race]
 			local gain = race and race.bonus.manastoneGain or 0
-			local amount = math.max(1, math.floor(ms.amount * (1 + gain) + 0.5))
+			-- 개수: 일반 1 · 정예 2 · 보스 3~5. 드워프 +획득량은 그 확률로 1개 더
+			local r = Manastones.DROP[if def.boss or def.rank == "guardian" then "boss" elseif def.rank == "elite" then "elite" else "normal"]
+			local amount = math.random(r[1], r[2]) + (if math.random() < gain then 1 else 0)
 			PlayerData.update(top, function(data)
-				data.manastone += amount
+				Manastones.add(data, grade, amount)
 			end)
-			notify(top, "마석 +" .. amount, "reward")
+			notify(top, Manastones.name(grade) .. " +" .. amount, "reward")
 			-- [유전](만티코어 정수, 원작): 마석을 섭취하면 스탯이 영구히 오른다(총합 한도 200) → 마석을 얻을 때 확률로 +1(설계)
 			local her = passives.heredity
 			if her and math.random() < her.chance then
@@ -382,13 +414,13 @@ function EssenceService.start(MonsterService)
 	table.insert(MonsterService.killListeners, onKill)
 	PlayerData.onLevelUp = onLevelUp
 
-	Remotes.EssenceAction.OnServerEvent:Connect(function(player: Player, action: any, arg: any)
+	Remotes.EssenceAction.OnServerEvent:Connect(function(player: Player, action: any, arg: any, extra: any)
 		if action == "absorb" then
 			EssenceService.absorb(player, arg)
 		elseif action == "discard" then
 			EssenceService.discard(player, arg)
 		elseif action == "remove" then
-			EssenceService.remove(player, arg)
+			EssenceService.remove(player, arg, extra)
 		end
 	end)
 
