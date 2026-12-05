@@ -40,6 +40,7 @@ local EquipmentService = require(script.Parent.EquipmentService)
 local ConsumableService = require(script.Parent.ConsumableService)
 local GearVisual = require(script.Parent.GearVisual)
 local CodexService = require(script.Parent.CodexService)
+local HallOfFameService = require(script.Parent.HallOfFameService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -64,6 +65,7 @@ GuildService.start() -- 길드 앞 교관 4명
 TownNpcService.start() -- 다른 건물 앞 NPC(상점·대장간·신전·거래소·현상수배소·도서관·명예의 전당)
 QuestService.start()
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
+HallOfFameService.start() -- 명예의 전당: 부문별 1등 석상(전 서버 통합, 1시간마다 갱신)
 Floor1Service.start() -- 1층 수정동굴: 서버마다 새 지형 (몇 초 걸림)
 Floor2Service.start() -- 2층(고블린 숲): 판마다 새 숲, 1층 북쪽 포탈과 연결
 Floor3Service.start() -- 3층 순례자의 길: 2층 네 지역의 3층 포탈과 연결

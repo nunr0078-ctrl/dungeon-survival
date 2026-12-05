@@ -38,6 +38,7 @@
 --   /f8  8층 여명의 땅 · /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD|HELLCASTLE]  새 균열 열고 들어가기(HELLCASTLE = 9층) · /riftboss  수호자 방 앞으로
 --   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
+--   /hof [clears|robux 숫자]  명예의 전당: 내 기록 바로 올리고 1등 다시 읽기(숫자 주면 그 기록을 먼저 바꿈)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67,6 +68,7 @@ local Floor9Service = require(script.Parent.Floor9Service)
 local Floor9Hidden = require(script.Parent.Floor9Hidden)
 local Floor10Service = require(script.Parent.Floor10Service)
 local RiftService = require(script.Parent.RiftService)
+local HallOfFameService = require(script.Parent.HallOfFameService)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 local Floor6 = require(ReplicatedStorage.Shared.Config.Floor6)
@@ -122,6 +124,17 @@ local function handle(player: Player, message: string)
 			d.quests.beginner = { step = 0, prog = 0 }
 		end)
 		say(player, "직업 초기화")
+	elseif cmd == "hof" then -- 명예의 전당: 기록 올리고 다시 읽기
+		local key, num = rest:match("^(%a+)%s+(%d+)")
+		local n = tonumber(num)
+		if (key == "clears" or key == "robux") and n then
+			PlayerData.update(player, function(d)
+				d.hof = d.hof or { clears = 0, robux = 0 }
+				d.hof[key] = n
+			end)
+		end
+		task.spawn(HallOfFameService.forceRefresh)
+		say(player, "명예의 전당 갱신", "reward")
 	elseif cmd == "ticket" then -- 테스트용: 직업 초기화권 +1 (상품 만들기 전)
 		PlayerData.update(player, function(d)
 			d.items.job_reset_ticket = (d.items.job_reset_ticket or 0) + 1

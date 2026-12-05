@@ -27,6 +27,9 @@ local function processReceipt(receipt)
 	PlayerData.update(player, function(d)
 		d.purchases[receipt.PurchaseId] = os.time()
 		d.raceRerolls += product.grant.raceRerolls or 0
+		-- 명예의 전당 「로벅스 사용」(12-05): 실제로 낸 로벅스
+		d.hof = d.hof or { clears = 0, robux = 0 }
+		d.hof.robux = (d.hof.robux or 0) + (receipt.CurrencySpent or 0)
 	end)
 	if PlayerData.save(player) == false then
 		return Enum.ProductPurchaseDecision.NotProcessedYet

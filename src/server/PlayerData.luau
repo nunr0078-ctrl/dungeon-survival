@@ -45,6 +45,7 @@ local DEFAULT = {
 	title = "", -- 달고 있는 칭호
 	codex = { kills = {}, ess = {}, done = {} }, -- 도서관 도감(12-05): [몬스터]=처치 수, [정수]=얻어 봄, [장]=완성 시각
 	quests = { beginner = { step = 0, prog = 0 } }, -- 초보자 퀘스트(0 시작 전, 1~4 진행, 5 완료)
+	hof = { clears = 0, robux = 0 }, -- 명예의 전당(12-05): 10층 클리어 횟수 · 결제한 로벅스 합
 }
 
 local PlayerData = {}

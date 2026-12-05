@@ -26,6 +26,8 @@ local NAMES = {
 	"ItemAction", -- 클라이언트 → 서버: 소모품 ("use", id, 바라보는 방향) / ("quick", 칸 1~2, id 또는 "")
 	"CodexAction", -- 클라이언트 → 서버: 도감 ("sync") / ("models", {몬스터 id…} 그림용 모형 요청)
 	"CodexSync", -- 서버 → 클라이언트: 도감 기록 ({kills, ess, done})
+	"HallAction", -- 클라이언트 → 서버: 명예의 전당 ("info") 전당지기에게 기록 묻기
+	"HallInfo", -- 서버 → 클라이언트: 명예의 전당 부문별 1등·내 기록 ({ {label, name, value, mine, unit} … })
 	"EquipAction", -- 클라이언트 → 서버: 장비 ("equip", uid) / ("unequip", 부위) / ("craft", {mat, slot, kind}) / ("enhance", uid) / ("inherit", {from, to}) / ("discard", uid)
 }
 

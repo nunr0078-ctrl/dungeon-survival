@@ -565,6 +565,12 @@ function DungeonRun.finish(player: Player, reason: string)
 		end
 	end
 	clearAttributes(player)
+	if reason == "clear" then -- 명예의 전당 「최다 클리어」(12-05): 10층 클리어 횟수
+		PlayerData.update(player, function(d)
+			d.hof = d.hof or { clears = 0, robux = 0 }
+			d.hof.clears = (d.hof.clears or 0) + 1
+		end)
+	end
 	if reason ~= "leave" then
 		local ch = player.Character
 		if ch then
