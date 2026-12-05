@@ -18,6 +18,11 @@ function Window.isOpen(): boolean
 	return current ~= nil
 end
 
+-- 지금 열린 창 이름(opts.name) — 단축키로 같은 창을 다시 누르면 닫기용
+function Window.currentName(): string?
+	return current and current.name
+end
+
 function Window.closeCurrent()
 	if current then
 		current.close()
@@ -159,6 +164,7 @@ function Window.open(opts)
 	closeBtn.Activated:Connect(function()
 		win.close()
 	end)
+	win.name = opts.name
 	current = win
 	return win
 end

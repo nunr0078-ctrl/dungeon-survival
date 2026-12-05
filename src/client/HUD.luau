@@ -4,6 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
@@ -17,6 +19,8 @@ local EssenceWindow = require(script.Parent.EssenceWindow)
 local SkillWindow = require(script.Parent.SkillWindow)
 local BagWindow = require(script.Parent.BagWindow)
 local EquipWindow = require(script.Parent.EquipWindow)
+local Window = require(script.Parent.Window)
+local Dialogue = require(script.Parent.Dialogue)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
 
 local player = Players.LocalPlayer
@@ -542,7 +546,8 @@ function HUD.start(camera)
 		showRaceReveal(raceId)
 	end)
 
-	-- 메뉴 줄: 가방·장비·스탯·스킬·정수·종족·상점·설정. 단축키 없음(12-02 확정) — 버튼으로만 연다
+	-- 메뉴 줄: 가방·장비·스탯·스킬·정수·종족·상점·설정.
+	-- 단축키(12-05 사용자 확정, 12-02 「단축키 없음」을 바꿈): 가방 Tab · 장비 K · 스탯 J · 정수 L 딱 넷. 같은 키를 다시 누르면 닫힘
 	local function menuWindow(mod)
 		return function()
 			crosshair.Visible = false
@@ -552,11 +557,11 @@ function HUD.start(camera)
 		end
 	end
 	local menuItems = {
-		{ name = "가방", icon = "bag", open = menuWindow(BagWindow) }, -- 12-04 컨펌 시안 A-1
-		{ name = "장비", icon = "equip", open = menuWindow(EquipWindow) }, -- 12-04 컨펌 시안 A-1
-		{ name = "스탯", icon = "stats", open = menuWindow(StatWindow) },
+		{ name = "가방", icon = "bag", open = menuWindow(BagWindow), key = Enum.KeyCode.Tab, keyText = "Tab", win = "BagWindow" }, -- 12-04 컨펌 시안 A-1
+		{ name = "장비", icon = "equip", open = menuWindow(EquipWindow), key = Enum.KeyCode.K, keyText = "K", win = "EquipWindow" }, -- 12-04 컨펌 시안 A-1
+		{ name = "스탯", icon = "stats", open = menuWindow(StatWindow), key = Enum.KeyCode.J, keyText = "J", win = "StatWindow" },
 		{ name = "스킬", icon = "skill", open = menuWindow(SkillWindow) },
-		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow) },
+		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow), key = Enum.KeyCode.L, keyText = "L", win = "EssenceWindow" },
 		{ name = "종족", icon = "race", open = showRacePanel },
 		{ name = "상점", icon = "shop" },
 		{ name = "설정", icon = "settings" },
@@ -582,6 +587,14 @@ function HUD.start(camera)
 		local icon = UIKit.icon(cell, item.icon, UDim2.new(0, 13, 0.5, 0), 22)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		local nameLbl = UIKit.label({ Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 1, 0), Text = item.name, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
+		-- 단축키: 칸 오른쪽에 작게(흐린 글씨)
+		if item.keyText then
+			UIKit.label({
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(30, 16),
+				Text = item.keyText, TextSize = 12, TextColor3 = UIKit.C.DIM, TextTransparency = 0.25,
+				TextXAlignment = Enum.TextXAlignment.Right, Parent = cell,
+			})
+		end
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 		hit.Activated:Connect(function()
 			openMenu(item)
@@ -608,6 +621,28 @@ function HUD.start(camera)
 		end
 	end
 	layoutMenu()
+	-- 단축키: 채팅 입력 중·NPC 대화 중·시작 화면에서는 안 먹음. Tab은 로블록스 기본 접속자 목록과 겹쳐 그 목록을 끔
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	end)
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed or UserInputService:GetFocusedTextBox() then
+			return
+		end
+		for _, item in menuItems do
+			if item.key and input.KeyCode == item.key then
+				if Dialogue.isOpen() or player.PlayerGui:FindFirstChild("TitleScreen") then
+					return
+				end
+				if Window.currentName() == item.win then
+					Window.closeCurrent()
+				else
+					openMenu(item)
+				end
+				return
+			end
+		end
+	end)
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutMenu)
 	end
