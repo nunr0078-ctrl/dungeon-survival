@@ -2310,7 +2310,7 @@ function CombatService.start()
 	end
 	MonsterService.onDamaged = function(attacker: Player?, rec, amount: number, crit: boolean)
 		if attacker and attacker.Parent then
-			toPlayer(attacker, { t = "dmg", pos = rec.root.Position + Vector3.new(0, 4 * rec.def.scale, 0), a = amount, c = crit })
+			toPlayer(attacker, { t = "dmg", pos = rec.root.Position + Vector3.new(0, 4 * rec.def.scale, 0), a = amount, c = crit, p = rec.root.Position, m = rec.model })
 		end
 	end
 

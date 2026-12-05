@@ -24,6 +24,7 @@ local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
+local Vfx = require(script.Parent.Vfx)
 
 local player = Players.LocalPlayer
 local CombatClient = {}
@@ -594,6 +595,7 @@ function CombatClient.start()
 			end
 		elseif t == "dmg" then
 			popNumber(e.pos, tostring(e.a) .. (e.c and "!" or ""), if e.c then Color3.fromRGB(255, 220, 70) else Color3.new(1, 1, 1), if e.c then 26 else 19)
+			Vfx.hit(e.p or e.pos, e.c == true, e.m) -- 맞은 자리 불꽃 + 몬스터 번쩍
 		elseif t == "hurt" then
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(255, 90, 90), 20) -- 붉은 테두리·흔들림은 ScreenFx
 		elseif t == "poisoned" then
@@ -615,7 +617,7 @@ function CombatClient.start()
 		elseif t == "burst" then
 			playBurst(e.pos, e.r, e.color, e.dur)
 		elseif t == "slash" then
-			playSlash(e.pos, e.dir, e.range or 7, e.big == true, e.color or Color3.new(1, 1, 1))
+			Vfx.slash(e.pos, e.dir, e.range or 7, e.big == true, e.color or Color3.new(1, 1, 1))
 		elseif t == "beam" then
 			playBeam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3)
 		elseif t == "zone" then

@@ -150,8 +150,8 @@ function ScreenFx.forEvent(e)
 		ScreenFx.fade(tonumber(e.dur) or 0.6)
 	elseif t == "intro" and type(e.name) == "string" then
 		ScreenFx.intro(tostring(e.title or ""), e.name, if typeof(e.color) == "Color3" then e.color else nil)
-	elseif t == "dmg" and e.c then -- 내 치명타
-		ScreenFx.shake(0.07)
+	elseif t == "dmg" then -- 내 공격이 맞음(치명타는 더 세게)
+		ScreenFx.shake(if e.c then 0.07 else 0.035)
 	else
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if not root or not e.pos then
