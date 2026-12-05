@@ -25,7 +25,7 @@
     "Workspace": {
       "$properties": {
         "StreamingEnabled": true,
-        "StreamingTargetRadius": 1024,
+        "StreamingTargetRadius": 768,
         "StreamingMinRadius": 128,
         "StreamOutBehavior": "Opportunistic",
         "StreamingIntegrityMode": "PauseOutsideLoadedArea"
