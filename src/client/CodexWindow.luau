@@ -308,7 +308,7 @@ function CodexWindow.open(camera, onClose)
 					TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if k then (if sel then C.GOLD else C.TEXT) else Color3.fromRGB(100, 94, 84), Parent = cell,
 				})
 				if sel then
-					UIKit.shine(cell, { width = 0.7, strength = 0.85, every = 4 })
+					UIKit.shine(cell, { width = 0.7, strength = 0.85, time = 2, every = 6 })
 				end
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 				UIKit.hover(cell, hit)

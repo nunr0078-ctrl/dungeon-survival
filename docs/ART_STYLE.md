@@ -410,3 +410,5 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - 뒤 화면 흐림(BlurEffect 14)은 창·결산창에만. 종족 창(뒤에 3D 방)·대화창(NPC가 보여야 함)은 흐리지 않음
 - 글자는 언제나 선명하게(CanvasGroup 안 씀)
 - 도감 그림: 실제 몬스터 모형을 서버가 `ReplicatedStorage.CodexModels`에 만들어 뷰포트로. 못 잡은 몬스터는 검은 실루엣
+- (12-05 저녁) 더 포지식으로 효과를 줄여 봤으나 사용자 「아까가 나은 듯」 → **원래 효과로 되돌리고 광택 속도만 느리게**:
+  판 가끔 광택 2.6초, 창 열 때 2초, 제목 띠 2.6초(10초마다), 마우스 올림 1초, 알림 1.5초, 스킬 준비 0.9초, 도감 고른 칸 2초(6초마다) · 움직임 Sine

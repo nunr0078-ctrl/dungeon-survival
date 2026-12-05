@@ -113,7 +113,7 @@ function UIKit.panel(props)
 					UIKit.breathe(rimStroke, "Transparency", 0.2, 0.6, 3.6)
 				end
 			end)
-			UIKit.shine(f, { width = 0.35, strength = 0.94, time = 1.1, every = 10 + math.random() * 5, delay = 2 + math.random() * 6 })
+			UIKit.shine(f, { width = 0.35, strength = 0.94, time = 2.6, every = 10 + math.random() * 5, delay = 2 + math.random() * 6 })
 		end
 	end
 	return f
@@ -339,7 +339,7 @@ function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
 		}),
 		Parent = band,
 	})
-	local info = TweenInfo.new(o.time or 0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	local info = TweenInfo.new(o.time or 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) -- 12-05: 너무 빠르다고 해서 느리게
 	local function play()
 		band.Position = UDim2.new(-w, 0, 0, 0)
 		TweenService:Create(band, info, { Position = UDim2.new(1, 0, 0, 0) }):Play()
@@ -361,7 +361,7 @@ function UIKit.hover(frame: GuiObject, button: GuiButton)
 	local play = nil
 	button.MouseEnter:Connect(function()
 		if not play then
-			play = UIKit.shine(frame, { width = 0.6, strength = 0.88, time = 0.45, z = 4 })
+			play = UIKit.shine(frame, { width = 0.6, strength = 0.88, time = 1.0, z = 4 })
 		end
 		play()
 	end)
