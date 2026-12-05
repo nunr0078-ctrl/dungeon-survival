@@ -645,10 +645,6 @@ function HUD.start(camera)
 	end
 	-- 예비: 다른 무엇이 먼저 키를 가져가 위 묶음이 안 불렸을 때(위에서 처리하면 processed=true로 와서 두 번 안 열림)
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		-- 임시 확인용(12-05): 단축키가 실제로 들어오는지 출력 창에 남김 — 원인 잡으면 지움
-		if input.UserInputType == Enum.UserInputType.Keyboard then
-			print("[단축키 확인]", input.KeyCode.Name, "processed=" .. tostring(processed), "열린 창=" .. tostring(Window.currentName()), "대화=" .. tostring(Dialogue.isOpen()))
-		end
 		if processed then
 			return
 		end
