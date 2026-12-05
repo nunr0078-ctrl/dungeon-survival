@@ -166,7 +166,7 @@ local function step(dt: number)
 	end
 end
 
--- 마을 포탈(12-05): 푸른 소용돌이 그림 2겹을 반대로 돌리고 가운데 빛이 숨쉬듯(카메라 300 안에서만)
+-- 마을 포탈(12-05): 푸른 소용돌이 그림 여러 겹을 돌리고 가운데 빛이 숨쉬듯(멀리서 봐도 돌게 — 그림 몇 장 돌리는 거라 가벼움)
 local function portalSpin()
 	local gate = workspace:WaitForChild("Plaza", 30)
 	gate = gate and gate:WaitForChild("DungeonGate", 30)
@@ -195,7 +195,7 @@ local function portalSpin()
 	end)
 	RunService.RenderStepped:Connect(function(dt)
 		local portal = gate:FindFirstChild("Portal") -- 스트리밍으로 늦게 들어올 수 있어 매번 찾는다
-		if not camera or not portal or (camera.CFrame.Position - portal.Position).Magnitude > 300 then
+		if not camera or not portal or (camera.CFrame.Position - portal.Position).Magnitude > 2000 then
 			return
 		end
 		local t = os.clock()
