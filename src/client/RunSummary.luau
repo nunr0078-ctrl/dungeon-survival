@@ -24,16 +24,7 @@ local RESULT = {
 	death = { "쓰러짐 · 파밍물을 떨궜다", C.BAD },
 }
 
-local GRADE_COLORS = {
-	[1] = Color3.fromRGB(240, 120, 100),
-	[2] = Color3.fromRGB(240, 170, 90),
-	[3] = Color3.fromRGB(214, 180, 108),
-	[4] = Color3.fromRGB(190, 150, 230),
-	[5] = Color3.fromRGB(130, 170, 240),
-}
-local function gradeColor(g: number?): Color3
-	return GRADE_COLORS[g or 9] or C.TEXT
-end
+local gradeColor = UIKit.gradeColor -- 등급 색은 UIKit 한곳에(12-05)
 
 local function comma(n: number): string
 	local s = tostring(math.floor(n))

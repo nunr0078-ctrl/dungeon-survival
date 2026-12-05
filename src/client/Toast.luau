@@ -100,8 +100,10 @@ function Toast.show(text: string, kind: string?)
 		TweenService:Create(other.frame, if other == it then IN else MOVE, { Position = slot(i) }):Play()
 	end
 	fade(it, false, IN)
-	local play = UIKit.shine(f, { width = 0.3, strength = 0.82, time = 0.7, rotation = 0 })
-	task.delay(0.15, play)
+	if kind == "reward" then -- 광택은 특별한 순간(보상·획득)에만
+		local play = UIKit.shine(f, { width = 0.3, strength = 0.82, time = 0.7, rotation = 0 })
+		task.delay(0.15, play)
+	end
 
 	task.delay(LIFE, function()
 		remove(it)
