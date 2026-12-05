@@ -26,7 +26,7 @@
       "$properties": {
         "StreamingEnabled": true,
         "StreamingTargetRadius": 1024,
-        "StreamingMinRadius": 256,
+        "StreamingMinRadius": 128,
         "StreamOutBehavior": "Opportunistic",
         "StreamingIntegrityMode": "PauseOutsideLoadedArea"
       }
