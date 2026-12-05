@@ -5,7 +5,7 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
-local StarterGui = game:GetService("StarterGui")
+local ContextActionService = game:GetService("ContextActionService")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
@@ -547,7 +547,7 @@ function HUD.start(camera)
 	end)
 
 	-- 메뉴 줄: 가방·장비·스탯·스킬·정수·종족·상점·설정.
-	-- 단축키(12-05 사용자 확정, 12-02 「단축키 없음」을 바꿈): 가방 Tab · 장비 K · 스탯 J · 정수 L 딱 넷. 같은 키를 다시 누르면 닫힘
+	-- 단축키(12-05 사용자 확정, 12-02 「단축키 없음」을 바꿈): 가방 I · 장비 K · 스탯 J · 정수 L 딱 넷. 같은 키를 다시 누르면 닫힘
 	local function menuWindow(mod)
 		return function()
 			crosshair.Visible = false
@@ -557,7 +557,7 @@ function HUD.start(camera)
 		end
 	end
 	local menuItems = {
-		{ name = "가방", icon = "bag", open = menuWindow(BagWindow), key = Enum.KeyCode.Tab, keyText = "Tab", win = "BagWindow" }, -- 12-04 컨펌 시안 A-1
+		{ name = "가방", icon = "bag", open = menuWindow(BagWindow), key = Enum.KeyCode.I, keyText = "I", win = "BagWindow" }, -- 12-04 컨펌 시안 A-1
 		{ name = "장비", icon = "equip", open = menuWindow(EquipWindow), key = Enum.KeyCode.K, keyText = "K", win = "EquipWindow" }, -- 12-04 컨펌 시안 A-1
 		{ name = "스탯", icon = "stats", open = menuWindow(StatWindow), key = Enum.KeyCode.J, keyText = "J", win = "StatWindow" },
 		{ name = "스킬", icon = "skill", open = menuWindow(SkillWindow) },
@@ -621,28 +621,26 @@ function HUD.start(camera)
 		end
 	end
 	layoutMenu()
-	-- 단축키: 채팅 입력 중·NPC 대화 중·시작 화면에서는 안 먹음. Tab은 로블록스 기본 접속자 목록과 겹쳐 그 목록을 끔
-	pcall(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
-	end)
-	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or UserInputService:GetFocusedTextBox() then
-			return
-		end
-		for _, item in menuItems do
-			if item.key and input.KeyCode == item.key then
-				if Dialogue.isOpen() or player.PlayerGui:FindFirstChild("TitleScreen") then
-					return
+	-- 단축키: 채팅 입력 중·NPC 대화 중·시작 화면에서는 안 먹음 (Tab은 로블록스 접속자 목록이라 안 씀)
+	-- ContextActionService로 높은 우선순위에 묶어 키를 삼킴 — 기본 카메라의 I/O 확대·축소와 겹치지 않게
+	for _, item in menuItems do
+		if item.key then
+			ContextActionService:BindActionAtPriority("Menu_" .. item.win, function(_, state: Enum.UserInputState)
+				if state ~= Enum.UserInputState.Begin then
+					return Enum.ContextActionResult.Sink
+				end
+				if UserInputService:GetFocusedTextBox() or Dialogue.isOpen() or player.PlayerGui:FindFirstChild("TitleScreen") then
+					return Enum.ContextActionResult.Sink
 				end
 				if Window.currentName() == item.win then
 					Window.closeCurrent()
 				else
 					openMenu(item)
 				end
-				return
-			end
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value, item.key)
 		end
-	end)
+	end
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutMenu)
 	end
