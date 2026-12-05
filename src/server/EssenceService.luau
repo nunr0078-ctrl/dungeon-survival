@@ -191,6 +191,7 @@ function EssenceService.absorb(player: Player, uid: any)
 		end
 	end
 	local actives = Essences.activesOf(item.id, item.color)
+	Remotes.CombatEvent:FireAllClients({ t = "absorb", who = player, color = (e.colors[item.color] or e.colors[1]).color }) -- 흡수 이펙트(Vfx.absorb)
 	PlayerData.update(player, function(data)
 		table.remove(data.essenceInv, idx)
 		table.insert(data.essences, { id = item.id, color = item.color, at = os.time() })

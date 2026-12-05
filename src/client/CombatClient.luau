@@ -513,6 +513,12 @@ function CombatClient.start()
 		ScreenFx.forEvent(e)
 		if t == "cd" then
 			cooldowns[e.id] = { t0 = os.clock(), dur = e.dur }
+			if e.id == "POTION" then -- 물약: 초록 빛줄기
+				local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if r and r:IsA("BasePart") then
+					Vfx.heal(r, Consumables.POTION_TIME)
+				end
+			end
 			if e.id ~= "DODGE" and e.id ~= "POTION" and not e.reset then
 				Sfx.forCast(player:GetAttribute("Job") or "")
 			end
@@ -521,6 +527,7 @@ function CombatClient.start()
 			Vfx.hit(e.p or e.pos, e.c == true, e.m) -- 맞은 자리 불꽃 + 몬스터 번쩍
 		elseif t == "hurt" then
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(255, 90, 90), 20) -- 붉은 테두리·흔들림은 ScreenFx
+			Vfx.hurt(e.pos)
 		elseif t == "poisoned" then
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(130, 220, 90), 16)
 		elseif t == "bled" then
@@ -545,6 +552,12 @@ function CombatClient.start()
 			Vfx.beam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3)
 		elseif t == "zone" then
 			Vfx.zone(e.pos, e.r, e.color or Color3.new(1, 1, 1), e.hold or 1, e.dur or 0.3)
+		elseif t == "absorb" then
+			local ch = typeof(e.who) == "Instance" and e.who:IsA("Player") and e.who.Character
+			local r = ch and ch:FindFirstChild("HumanoidRootPart")
+			if r and r:IsA("BasePart") then
+				Vfx.absorb(r, if typeof(e.color) == "Color3" then e.color else Color3.new(1, 1, 1))
+			end
 		elseif t == "crumble" then
 			Vfx.crumble(e.pos, tonumber(e.s) or 1)
 		elseif t == "thermal" then

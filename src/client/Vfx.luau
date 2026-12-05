@@ -505,4 +505,83 @@ function Vfx.start()
 	Players.PlayerAdded:Connect(watch)
 end
 
+---------------------------------------------------------------- 내가 맞음
+local BLOOD = Color3.fromRGB(215, 60, 50)
+function Vfx.hurt(pos: Vector3)
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local c = pos - Vector3.new(0, 2.6, 0)
+	local toCam = cam.CFrame.Position - c
+	if toCam.Magnitude < 0.5 then
+		return
+	end
+	local facing = CFrame.lookAt(c + toCam.Unit * 1.2, cam.CFrame.Position)
+	local a0 = rng:NextNumber(0, math.pi)
+	for i = 1, 2 do
+		local len = rng:NextNumber(2.6, 3.6)
+		local s = ellipsoid({ Color = BLOOD, Size = Vector3.new(len, 0.32, 0.1), CFrame = facing * CFrame.Angles(0, 0, a0 + (i - 1) * 1.3) })
+		tween(s, 0.14, { Size = Vector3.new(len * 1.3, 0.02, 0.05), Transparency = 0.5 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.03)
+		Debris:AddItem(s, 0.18)
+	end
+	for _ = 1, 4 do
+		local out = facing * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi * 2))
+		local chip = part({ Color = BLOOD, Size = Vector3.one * rng:NextNumber(0.14, 0.26), CFrame = out })
+		tween(chip, rng:NextNumber(0.2, 0.3), {
+			Position = (out * CFrame.new(rng:NextNumber(1.2, 2.6), 0, 0)).Position - Vector3.new(0, 0.8, 0), Size = Vector3.one * 0.03,
+		})
+		Debris:AddItem(chip, 0.32)
+	end
+end
+
+---------------------------------------------------------------- 회복(물약): 초록 빛줄기가 몸 둘레에서 올라간다
+local HEAL = Color3.fromRGB(120, 220, 130)
+function Vfx.heal(root: BasePart, time: number)
+	for i = 1, math.clamp(math.floor(time / 0.2), 3, 20) do
+		task.delay((i - 1) * 0.2, function()
+			if not root.Parent then
+				return
+			end
+			for _ = 1, 2 do
+				local from = root.Position + Vector3.new(rng:NextNumber(-1.6, 1.6), rng:NextNumber(-2.5, -0.5), rng:NextNumber(-1.6, 1.6))
+				local m = part({ Color = HEAL, Size = Vector3.new(0.12, rng:NextNumber(0.5, 0.9), 0.12), CFrame = CFrame.new(from) })
+				local t = rng:NextNumber(0.5, 0.8)
+				tween(m, t, { Position = from + Vector3.new(0, rng:NextNumber(2.5, 4), 0), Size = Vector3.new(0.03, 0.2, 0.03), Transparency = 0.5 })
+				Debris:AddItem(m, t + 0.03)
+			end
+		end)
+	end
+end
+
+---------------------------------------------------------------- 정수 흡수: 정수 색 빛이 몸으로 빨려 들어간 뒤 퍼진다
+function Vfx.absorb(root: BasePart, color: Color3)
+	local c = root.Position
+	local hot = color:Lerp(WHITE, 0.5)
+	for i = 1, 14 do
+		local a = (i / 14) * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		local from = c + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(4, 6.5) + Vector3.new(0, rng:NextNumber(-2, 3), 0)
+		local m = part({ Color = hot, Size = Vector3.new(0.14, 0.14, rng:NextNumber(0.6, 1.1)), CFrame = CFrame.lookAt(from, c) })
+		local t = rng:NextNumber(0.35, 0.55)
+		tween(m, t, {
+			CFrame = CFrame.lookAt(c + (from - c).Unit * 0.4, c), Size = Vector3.new(0.05, 0.05, 0.3), Color = color,
+		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In, i * 0.02)
+		Debris:AddItem(m, t + i * 0.02 + 0.03)
+	end
+	task.delay(0.6, function()
+		if not root.Parent then
+			return
+		end
+		local p = root.Position
+		local shell = part({ Shape = Enum.PartType.Ball, Color = color, Transparency = 0.35, Size = Vector3.one * 2.5, CFrame = CFrame.new(p) })
+		tween(shell, 0.35, { Size = Vector3.one * 8, Transparency = 1 })
+		Debris:AddItem(shell, 0.4)
+		local g = groundAt(p, 8)
+		if g then
+			ringWave(g, 5, color, 0.4)
+		end
+		flash(p, color, 14, 0.1)
+	end)
+end
+
 return Vfx
