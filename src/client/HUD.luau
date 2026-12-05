@@ -587,12 +587,12 @@ function HUD.start(camera)
 		local icon = UIKit.icon(cell, item.icon, UDim2.new(0, 13, 0.5, 0), 22)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		local nameLbl = UIKit.label({ Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 1, 0), Text = item.name, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
-		-- 단축키: 칸 오른쪽에 작게(흐린 글씨)
+		-- 단축키: 칸 오른쪽(가장자리에서 조금 안쪽)에 키 글자
 		if item.keyText then
 			UIKit.label({
-				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(30, 16),
-				Text = item.keyText, TextSize = 12, TextColor3 = UIKit.C.DIM, TextTransparency = 0.25,
-				TextXAlignment = Enum.TextXAlignment.Right, Parent = cell,
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(24, 20),
+				Text = item.keyText, TextSize = 16, TextColor3 = UIKit.C.DIM,
+				TextXAlignment = Enum.TextXAlignment.Center, Parent = cell,
 			})
 		end
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
@@ -623,24 +623,38 @@ function HUD.start(camera)
 	layoutMenu()
 	-- 단축키: 채팅 입력 중·NPC 대화 중·시작 화면에서는 안 먹음 (Tab은 로블록스 접속자 목록이라 안 씀)
 	-- ContextActionService로 높은 우선순위에 묶어 키를 삼킴 — 기본 카메라의 I/O 확대·축소와 겹치지 않게
+	local function toggleMenu(item)
+		if UserInputService:GetFocusedTextBox() or Dialogue.isOpen() or player.PlayerGui:FindFirstChild("TitleScreen") then
+			return
+		end
+		if Window.currentName() == item.win then
+			Window.closeCurrent()
+		else
+			openMenu(item)
+		end
+	end
 	for _, item in menuItems do
 		if item.key then
 			ContextActionService:BindActionAtPriority("Menu_" .. item.win, function(_, state: Enum.UserInputState)
-				if state ~= Enum.UserInputState.Begin then
-					return Enum.ContextActionResult.Sink
-				end
-				if UserInputService:GetFocusedTextBox() or Dialogue.isOpen() or player.PlayerGui:FindFirstChild("TitleScreen") then
-					return Enum.ContextActionResult.Sink
-				end
-				if Window.currentName() == item.win then
-					Window.closeCurrent()
-				else
-					openMenu(item)
+				if state == Enum.UserInputState.Begin then
+					toggleMenu(item)
 				end
 				return Enum.ContextActionResult.Sink
 			end, false, Enum.ContextActionPriority.High.Value, item.key)
 		end
 	end
+	-- 예비: 다른 무엇이 먼저 키를 가져가 위 묶음이 안 불렸을 때(위에서 처리하면 processed=true로 와서 두 번 안 열림)
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed then
+			return
+		end
+		for _, item in menuItems do
+			if item.key and input.KeyCode == item.key then
+				toggleMenu(item)
+				return
+			end
+		end
+	end)
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutMenu)
 	end
