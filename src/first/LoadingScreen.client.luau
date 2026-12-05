@@ -1,6 +1,7 @@
 -- 로딩 화면(12-05): 접속하자마자 로블록스 기본 로딩 화면 대신 우리 화면을 띄우고,
 -- 게임 안 그림·모형·소리를 미리 불러오며 게이지와 퍼센트를 보여 준다. 2초 뒤부터 「건너뛰기」 버튼.
--- 다 되거나 건너뛰면 서서히 사라지고, 그 아래의 시작 화면(DUNGEON SURVIVAL · START)이 보인다.
+-- 12-05: 시작 화면과 한 화면 — 제목은 그대로 두고 START 버튼 자리(아래)에 게이지가 뜬다.
+-- 다 되거나 건너뛰면 게이지만 사라지고, 같은 모양의 시작 화면(HUD가 만든 것)이 바로 밑에 깔려 있어 START가 나타난다.
 -- ReplicatedFirst에서 돌기 때문에 공용 모듈(UIKit 등)을 못 쓴다 — 색·글꼴은 같은 값을 직접 쓴다.
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
@@ -168,19 +169,30 @@ repeat
 	task.wait()
 until skipped or (target >= 1 and shown >= 0.999 and coroutine.status(co) == "dead")
 
--- 서서히 사라지기
+-- 게이지·건너뛰기만 서서히 사라진다(제목·바탕은 그대로 — 밑의 시작 화면과 똑같다)
 skip.Active = false
-local fade = TweenInfo.new(0.5)
-TweenService:Create(bg, fade, { BackgroundTransparency = 1 }):Play()
-for _, d in bg:GetDescendants() do
-	if d:IsA("TextLabel") or d:IsA("TextButton") then
-		TweenService:Create(d, fade, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
-	elseif d:IsA("Frame") then
-		TweenService:Create(d, fade, { BackgroundTransparency = 1 }):Play()
-	elseif d:IsA("UIStroke") then
-		TweenService:Create(d, fade, { Transparency = 1 }):Play()
+local fade = TweenInfo.new(0.35)
+for _, d in { track, status, pct, count, skip } do
+	for _, x in { d, table.unpack(d:GetDescendants()) } do
+		if x:IsA("TextLabel") or x:IsA("TextButton") then
+			TweenService:Create(x, fade, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+		elseif x:IsA("Frame") then
+			TweenService:Create(x, fade, { BackgroundTransparency = 1 }):Play()
+		elseif x:IsA("UIStroke") then
+			TweenService:Create(x, fade, { Transparency = 1 }):Play()
+		end
 	end
 end
-task.wait(0.55)
+task.wait(0.4)
+-- 밑에 시작 화면이 깔릴 때까지 기다렸다가(데이터 받는 중이면 「접속하는 중」) 이 화면을 걷는다 — 바뀌는 게 안 보임
+local pg = player:WaitForChild("PlayerGui")
+if not pg:FindFirstChild("TitleScreen") then
+	status.Text = "캐릭터 정보를 받는 중"
+	status.TextTransparency = 0
+	local t0 = os.clock()
+	repeat
+		task.wait(0.1)
+	until pg:FindFirstChild("TitleScreen") or os.clock() - t0 > 20
+end
 conn:Disconnect()
 gui:Destroy()

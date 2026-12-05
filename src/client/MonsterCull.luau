@@ -7,6 +7,7 @@
 --   폴더에서 빼거나 옮기지 않는다(다른 스크립트가 Monsters 폴더·ChildAdded 를 쓰고, 서버 위치 갱신이 끊기지 않게).
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 
@@ -51,7 +52,15 @@ local function show(model: Model)
 	conn:Disconnect()
 	hidden[model] = nil
 	if model.Parent then
-		setLook(model, false)
+		-- 다시 보일 때 툭 튀어나오지 않게 0.6초 동안 서서히(12-05)
+		local fade = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				TweenService:Create(d, fade, { LocalTransparencyModifier = 0 }):Play()
+			elseif d:IsA("Highlight") then
+				d.Enabled = true
+			end
+		end
 	end
 end
 

@@ -166,7 +166,50 @@ local function step(dt: number)
 	end
 end
 
+-- 마을 포탈(12-05): 푸른 소용돌이 그림 2겹을 반대로 돌리고 가운데 빛이 숨쉬듯(카메라 300 안에서만)
+local function portalSpin()
+	local gate = workspace:WaitForChild("Plaza", 30)
+	gate = gate and gate:WaitForChild("DungeonGate", 30)
+	if not gate then
+		return
+	end
+	local spins, glows = {}, {}
+	local function scan()
+		table.clear(spins)
+		table.clear(glows)
+		for _, d in gate:GetDescendants() do
+			if d:IsA("ImageLabel") then
+				if d:GetAttribute("Spin") then
+					table.insert(spins, d)
+				elseif d.Name == "Glow" then
+					table.insert(glows, { img = d, base = d.ImageTransparency })
+				end
+			end
+		end
+	end
+	scan()
+	gate.DescendantAdded:Connect(function(d)
+		if d:IsA("ImageLabel") then
+			task.defer(scan)
+		end
+	end)
+	RunService.RenderStepped:Connect(function(dt)
+		local portal = gate:FindFirstChild("Portal") -- 스트리밍으로 늦게 들어올 수 있어 매번 찾는다
+		if not camera or not portal or (camera.CFrame.Position - portal.Position).Magnitude > 300 then
+			return
+		end
+		local t = os.clock()
+		for _, im in spins do
+			im.Rotation = (im.Rotation + (im:GetAttribute("Spin") or 0) * dt) % 360
+		end
+		for _, g in glows do
+			g.img.ImageTransparency = g.base + 0.12 * (0.5 + 0.5 * math.sin(t * 1.6))
+		end
+	end)
+end
+
 function TownAmbience.start()
+	task.spawn(portalSpin)
 	task.defer(function()
 		-- 스트리밍으로 마을이 늦게 들어올 수 있으니 잠깐 기다렸다가 모은다
 		local plaza = workspace:WaitForChild("Plaza", 30)
