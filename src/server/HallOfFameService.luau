@@ -191,7 +191,8 @@ local function buildStatue(cat, userId: number)
 		if s:IsA("Script") or s:IsA("LocalScript") then
 			s:Destroy()
 		elseif s:IsA("BasePart") then
-			s.Anchored = true
+			-- 몸통 중심만 고정하고 나머지는 관절(Motor6D)로 붙어 있게(전부 고정하면 관절이 맞춰지기 전 자리에 굳어 팔다리가 뜯겨 보임)
+			s.Anchored = s.Name == "HumanoidRootPart"
 			s.CanCollide = false
 			s.CanTouch = false
 			s.CanQuery = false
