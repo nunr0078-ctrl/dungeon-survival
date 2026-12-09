@@ -1,4 +1,4 @@
--- 상점 임시 화면: 「마석 팔기」·「희귀 보물 팔기」(12-04)를 확정된 A4 대화창으로. 상점 창(P)은 6단계에서 시안 컨펌 뒤 만든다.
+-- 상점 입구(12-10): 하르만 대화 「물건을 사고판다」·상점 앞 「사고팔기」 → 상점 창(ShopWindow). 예전 대화창 팔기(sell)는 남겨 둠(안 씀)
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
+local ShopWindow = require(script.Parent.ShopWindow)
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local NPC = TownNpcs.byId.Merchant
 
@@ -88,7 +89,7 @@ end
 
 -- 상인 대화창에서 「물건을 판다」를 고르면 부른다(TownNpcClient)
 function ShopClient.open()
-	local ok, err = pcall(sell)
+	local ok, err = pcall(ShopWindow.open)
 	if not ok then
 		warn("[ShopClient] " .. tostring(err))
 	end
@@ -97,7 +98,7 @@ end
 function ShopClient.start()
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
 		if who == player and prompt:GetAttribute("Shop") and not Dialogue.isOpen() then
-			local ok, err = pcall(sell)
+			local ok, err = pcall(ShopWindow.open)
 			if not ok then
 				warn("[ShopClient] " .. tostring(err))
 			end

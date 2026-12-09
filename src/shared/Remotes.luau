@@ -14,7 +14,8 @@ local NAMES = {
 	"EssenceAction", -- 클라이언트 → 서버: 정수 ("absorb", uid) / ("discard", uid) / ("remove", 칸 번호 — 신전)
 	"SetSkillSlot", -- 클라이언트 → 서버: 스킬 바 칸 바꾸기 (칸, 스킬 id 또는 "")
 	"SellManastone", -- 클라이언트 → 서버: 상점에서 마석 팔기 (개수)
-	"SellTreasures", -- 클라이언트 → 서버: 상점에서 희귀 보물 전부 팔기
+	"SellTreasures", -- 클라이언트 → 서버: 상점에서 희귀 보물 팔기 (보물 id, 비우면 전부)
+	"ShopBuy", -- 클라이언트 → 서버: 상점에서 소모품 사기 (id, 개수) (12-10)
 	"StatsRequest", -- 클라이언트 → 서버: 스탯창 열 때 계산 결과 요청
 	"StatsSnapshot", -- 서버 → 클라이언트: 세부 스탯 합계·출처·메인·전투 지수·전투 수치
 	"SkillAction", -- 클라이언트 → 서버: 스킬 ("learn", id) / ("rankup", id)

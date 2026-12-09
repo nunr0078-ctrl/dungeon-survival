@@ -107,6 +107,26 @@ function GearUI.icon(parent: Instance, slot: string, color: Color3, size: number
 	elseif slot == "mat_wood" then
 		round(outline(piece(holder, { Position = S(0.5, 0.5), Size = S(0.74, 0.22), Rotation = -30, BackgroundTransparency = clear, ZIndex = zi }), color), UDim.new(0.5, 0))
 		piece(holder, { Position = S(0.3, 0.62), Size = S(0.12, 0.12), Rotation = -30, BackgroundColor3 = color, ZIndex = zi })
+	elseif slot == "potion" then -- 회복 물약(12-10 상점): 둥근 병 + 목 + 마개, 안에 물약
+		round(outline(piece(holder, { Position = S(0.5, 0.62), Size = S(0.56, 0.56), BackgroundTransparency = clear, ZIndex = zi }), color), UDim.new(1, 0))
+		round(piece(holder, { Position = S(0.5, 0.7), Size = S(0.38, 0.26), BackgroundColor3 = color, BackgroundTransparency = 0.25, ZIndex = zi }), UDim.new(0.5, 0))
+		outline(piece(holder, { Position = S(0.5, 0.27), Size = S(0.16, 0.14), BackgroundTransparency = clear, ZIndex = zi }), color)
+		piece(holder, { Position = S(0.5, 0.15), Size = S(0.24, 0.07), BackgroundColor3 = color, ZIndex = zi })
+	elseif slot == "elixir" then -- 비약: 가늘고 긴 병
+		round(outline(piece(holder, { Position = S(0.5, 0.58), Size = S(0.34, 0.6), BackgroundTransparency = clear, ZIndex = zi }), color), UDim.new(0.3, 0))
+		round(piece(holder, { Position = S(0.5, 0.7), Size = S(0.22, 0.3), BackgroundColor3 = color, BackgroundTransparency = 0.25, ZIndex = zi }), UDim.new(0.3, 0))
+		piece(holder, { Position = S(0.5, 0.2), Size = S(0.22, 0.07), BackgroundColor3 = color, ZIndex = zi })
+	elseif slot == "scroll" then -- 스크롤: 말린 두루마리
+		outline(piece(holder, { Position = S(0.5, 0.5), Size = S(0.48, 0.54), BackgroundTransparency = clear, ZIndex = zi }), color)
+		round(piece(holder, { Position = S(0.5, 0.22), Size = S(0.66, 0.1), BackgroundColor3 = color, ZIndex = zi }), UDim.new(0.5, 0))
+		round(piece(holder, { Position = S(0.5, 0.78), Size = S(0.66, 0.1), BackgroundColor3 = color, ZIndex = zi }), UDim.new(0.5, 0))
+		for _, y in { 0.42, 0.52, 0.62 } do
+			piece(holder, { Position = S(0.5, y), Size = S(0.28, 0.035), BackgroundColor3 = color, BackgroundTransparency = 0.3, ZIndex = zi })
+		end
+	elseif slot == "torch" then -- 횃불: 자루 + 불꽃
+		piece(holder, { Position = S(0.5, 0.66), Size = S(0.11, 0.5), Rotation = 12, BackgroundColor3 = color, ZIndex = zi })
+		round(piece(holder, { Position = S(0.47, 0.3), Size = S(0.3, 0.34), Rotation = 12, BackgroundColor3 = color, BackgroundTransparency = 0.15, ZIndex = zi }), UDim.new(0.5, 0))
+		round(piece(holder, { Position = S(0.47, 0.33), Size = S(0.14, 0.18), Rotation = 12, BackgroundColor3 = Color3.fromRGB(255, 236, 170), ZIndex = zi }), UDim.new(0.5, 0))
 	else -- 보물·기타: 보석
 		outline(piece(holder, { Position = S(0.5, 0.5), Size = S(0.46, 0.46), Rotation = 45, BackgroundTransparency = clear, ZIndex = zi }), color)
 		piece(holder, { Position = S(0.5, 0.5), Size = S(0.16, 0.16), Rotation = 45, BackgroundColor3 = color, ZIndex = zi })

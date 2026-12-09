@@ -1,10 +1,11 @@
--- 상점(광장): 지금은 「마석 팔기」·「희귀 보물 팔기」(12-04)만. 상점 창(P)·소모품·장비 사고팔기는 6단계.
--- 몬스터는 돈을 떨구지 않는다 — 던전에서 마석을 들고 나와 여기서 팔아 번다.
+-- 상점(광장, 잡화상 하르만): 소모품 사기(12-10 상점 창) · 마석 팔기 · 희귀 보물 팔기(12-04).
+-- 몬스터는 돈을 떨구지 않는다 — 던전에서 마석을 들고 나와 여기서 팔아 번다. 기본 장비는 팔지 않는다(12-10 사용자: 소모품만).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
+local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -16,6 +17,28 @@ local function shopPos(): Vector3?
 	local plaza = Workspace:FindFirstChild("Plaza")
 	local shop = plaza and plaza:FindFirstChild("상점")
 	return shop and (shop :: Model):GetPivot().Position or nil
+end
+
+-- 상점 건물 가까이 또는 하르만 곁(하르만은 건물 앞 길가에 서 있어 건물 중심에서 27칸쯤 떨어져 있다)
+local function nearShop(player: Player): boolean
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return false
+	end
+	local pos = shopPos()
+	if pos and (root.Position - pos).Magnitude <= RANGE then
+		return true
+	end
+	local npc = Workspace:GetAttribute("TownNpc_Merchant")
+	return typeof(npc) == "Vector3" and (root.Position - npc).Magnitude <= 16
+end
+
+-- 가방이 바뀌었음을 알림(가방·상점 창이 다시 그림)
+local function pushBag(player: Player)
+	local ok, eq = pcall(require, script.Parent.EquipmentService)
+	if ok and eq.push then
+		eq.push(player)
+	end
 end
 
 local function comma(n: number): string
@@ -37,9 +60,7 @@ function ShopService.sellManastone(player: Player, grade: any)
 	if grade < 0 or grade > 9 then
 		return
 	end
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local pos = shopPos()
-	if not root or not pos or (root.Position - pos).Magnitude > RANGE then
+	if not nearShop(player) then
 		return
 	end
 	local sell = {}
@@ -60,46 +81,79 @@ function ShopService.sellManastone(player: Player, grade: any)
 		data.gold += gold
 	end)
 	Remotes.Notify:FireClient(player, string.format("마석 %d개를 팔았다 · +%s G", count, comma(gold)), "reward")
+	pushBag(player)
 	task.spawn(PlayerData.save, player)
 end
 
--- 희귀 보물 전부 팔기(기획서 본문 표의 상점 판매가). 강화·종족 강화 재료로 쓰는 건 5·6단계
-function ShopService.sellTreasures(player: Player)
+-- 희귀 보물 팔기(기획서 본문 표의 상점 판매가). which = 보물 id 면 그것만 전부, 비우면 모든 보물 전부(12-10 상점 창).
+-- 종족 강화 6단계 재료로 쓰는 보물도 있어서 하나씩 고를 수 있게 했다
+function ShopService.sellTreasures(player: Player, which: any)
 	local d = PlayerData.get(player)
-	if not d then
+	if not d or not nearShop(player) then
 		return
 	end
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local pos = shopPos()
-	if not root or not pos or (root.Position - pos).Magnitude > RANGE then
-		return
+	local only = if type(which) == "string" and Treasures.list[which] then which else nil
+	local sell = {}
+	for id, c in d.items do
+		if Treasures.list[id] and c > 0 and (only == nil or id == only) then
+			sell[id] = c
+		end
 	end
-	local n, gold = Treasures.count(d.items)
+	local n, gold = Treasures.count(sell)
 	if n <= 0 then
 		return
 	end
 	PlayerData.update(player, function(data)
-		for id in Treasures.list do
+		for id in sell do
 			data.items[id] = nil
 		end
 		data.gold += gold
 	end)
-	player:SetAttribute("TreasureCount", 0)
-	player:SetAttribute("TreasureValue", 0)
+	local left, value = Treasures.count(d.items)
+	player:SetAttribute("TreasureCount", left)
+	player:SetAttribute("TreasureValue", value)
 	Remotes.Notify:FireClient(player, string.format("희귀 보물 %d개를 팔았다 · +%s G", n, comma(gold)), "reward")
+	pushBag(player)
+	task.spawn(PlayerData.save, player)
+end
+
+-- 소모품 사기(12-10): 상점 근처에서 id 를 count 개(1~BUY_MAX)
+function ShopService.buy(player: Player, id: any, count: any)
+	local d = PlayerData.get(player)
+	local c = type(id) == "string" and Consumables.get(id)
+	if not d or not c or not c.price or type(count) ~= "number" or count ~= count then
+		return
+	end
+	count = math.clamp(math.floor(count), 1, Consumables.BUY_MAX)
+	if not nearShop(player) then
+		Remotes.Notify:FireClient(player, "상점에서 너무 멀다", "warn")
+		return
+	end
+	local cost = c.price * count
+	if d.gold < cost then
+		Remotes.Notify:FireClient(player, string.format("골드가 모자라다 (%s G 필요)", comma(cost)), "warn")
+		return
+	end
+	PlayerData.update(player, function(data)
+		data.gold -= cost
+		data.items[id] = (data.items[id] or 0) + count
+	end)
+	Remotes.Notify:FireClient(player, string.format("%s ×%d · −%s G", c.name, count, comma(cost)), "reward")
+	pushBag(player)
 	task.spawn(PlayerData.save, player)
 end
 
 function ShopService.start()
 	Remotes.SellManastone.OnServerEvent:Connect(ShopService.sellManastone)
 	Remotes.SellTreasures.OnServerEvent:Connect(ShopService.sellTreasures)
+	Remotes.ShopBuy.OnServerEvent:Connect(ShopService.buy)
 	local plaza = Workspace:WaitForChild("Plaza", 10)
 	local shop = plaza and plaza:FindFirstChild("상점")
 	local body = shop and shop:FindFirstChild("Body")
 	if body and not body:FindFirstChild("ShopPrompt") then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ShopPrompt"
-		prompt.ActionText = "팔기"
+		prompt.ActionText = "사고팔기"
 		prompt.ObjectText = "상점"
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = 16

@@ -1,5 +1,5 @@
 -- 소모품 1차 13종(12-04 컨펌): 회복 물약 4 · 비약 4 · 스크롤 4 · 횃불
---   얻는 곳: 상점에서만(6단계 광장 상점). 지금은 시작 퀘스트 보상(하급 물약)·개발 패널로만
+--   얻는 곳: 광장 상점(잡화상 하르만, 12-10 상점 창에서 사기) · 시작 퀘스트 보상(하급 물약)
 --   쓰는 법: 가방 소모품 탭 「사용」, 또는 스킬 바 옆 빠른 칸 2개(R·T, 폰은 칸 터치)
 --   원작: 포션은 먹거나 상처에 바르고, 바르면 아파서 전투 중엔 잘 안 씀 · 등급이 높을수록 잘 낫고 비쌈
 --         스크롤은 찢어서 사용 · 근력 강화의 비약 = 일시적으로 근력 +10 · 횃불은 한 번 켜면 오래 감(투구 홈에 꽂음)
@@ -26,6 +26,16 @@ Consumables.list = {
 	-- 횃불
 	torch = { name = "횃불", kind = "torch", color = Color3.fromRGB(232, 150, 70), price = 1000, desc = "이번 판 내내 내 주변을 밝힌다(던전 안에서만)" },
 }
+
+-- 상점에 늘어놓는 순서(12-10 상점 사기): 물약 → 비약 → 스크롤 → 횃불
+Consumables.ORDER = {
+	"hp_potion", "hp_potion2", "hp_potion3", "hp_potion4",
+	"elixir_str", "elixir_agi", "elixir_end", "elixir_mind",
+	"scroll_guard", "scroll_endure", "scroll_regen", "scroll_lightning",
+	"torch",
+}
+Consumables.KIND_NAMES = { potion = "회복 물약", elixir = "비약", scroll = "스크롤", torch = "탐험 용품" }
+Consumables.BUY_MAX = 99 -- 한 번에 살 수 있는 개수
 
 Consumables.POTION_TIME = 2 -- 회복이 차오르는 시간
 Consumables.PAIN_BASE = 1 -- 고통 기본 시간(초)

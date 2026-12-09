@@ -120,7 +120,7 @@ local function entries(tab: string, sortBy: string)
 			local matItem = Items.list[id] and Items.list[id].material
 			if (tab == "treasure") == (tr ~= nil) and not matItem then
 				local cons = Consumables.get(id)
-				table.insert(list, { key = id, kind = "item", id = id, icon = "treasure", color = if tr then tr.color elseif cons then cons.color else C.GOLD, lv = "×" .. c, eq = "", count = c })
+				table.insert(list, { key = id, kind = "item", id = id, icon = if cons then cons.kind else "treasure", color = if tr then tr.color elseif cons then cons.color else C.GOLD, lv = "×" .. c, eq = "", count = c })
 			end
 		end
 		table.sort(list, function(a, b)
