@@ -47,6 +47,7 @@ local function findItem(uid)
 end
 
 function EquipWindow.open(camera, onClose)
+	Remotes.QuestEvent:FireServer("ui", "equip") -- 초보자 퀘스트(12-10)
 	local win = Window.open({ name = "EquipWindow", title = "장비", W = 960, H = 620, camera = camera, onClose = onClose })
 	local body = win.body
 	local tab, pickSlot = "sum", nil
@@ -208,8 +209,8 @@ function EquipWindow.open(camera, onClose)
 		end
 	end
 
-	-- 가운데: 내 캐릭터(12-05). 지금 모습을 복제해 뷰포트에 세우고 천천히 돌린다. 끌면 직접 돌릴 수 있다.
-	local yaw, dragging, lastX = 20, false, 0
+	-- 가운데: 내 캐릭터(12-05). 지금 모습을 복제해 뷰포트에 세운다. 정면 고정(12-10 사용자) — 끌면 돌려 볼 수 있고, 놓으면 다시 정면으로.
+	local yaw, dragging, lastX = 0, false, 0
 	local spinConn = nil
 	local function charView(parent)
 		local holder = new("Frame", { Name = "CharView", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 300, 1, 0), BackgroundTransparency = 1, Parent = parent })
@@ -282,6 +283,7 @@ function EquipWindow.open(camera, onClose)
 		hit.InputEnded:Connect(function(i)
 			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 				dragging = false
+				yaw = (yaw + 180) % 360 - 180 -- 가까운 쪽으로 정면 복귀
 			end
 		end)
 		if spinConn then
@@ -291,8 +293,8 @@ function EquipWindow.open(camera, onClose)
 			if not holder.Parent then
 				return
 			end
-			if not dragging then
-				yaw += dt * 14
+			if not dragging and math.abs(yaw) > 0.05 then
+				yaw += (0 - yaw) * math.min(1, dt * 8)
 				apply()
 			end
 		end)

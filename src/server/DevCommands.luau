@@ -135,6 +135,30 @@ local function handle(player: Player, message: string)
 		end
 		task.spawn(HallOfFameService.forceRefresh)
 		say(player, "명예의 전당 갱신", "reward")
+	elseif cmd == "rollsfx" then -- /rollsfx 1~3  구르기 소리 후보 바꿔 듣기(12-10)
+		local n = math.clamp(tonumber(rest:match("%d+")) or 1, 1, 3)
+		player:SetAttribute("RollSfx", n)
+		say(player, "구르기 소리 " .. n .. "번")
+	elseif cmd == "quest" then -- /quest n  초보자 퀘스트 n단계로(12-10 튜토리얼 확인용, 0 = 시작 전)
+		local n = tonumber(rest:match("%d+")) or 1
+		local Quests = require(ReplicatedStorage.Shared.Config.Quests)
+		PlayerData.update(player, function(d)
+			d.quests.beginner = { step = n, prog = 0, v = Quests.beginner.version }
+		end)
+		say(player, "초보자 퀘스트 " .. n .. "단계")
+	elseif cmd == "codexdone" then -- /codexdone 장id  도감 장 하나를 완성한 셈(사서 보상 확인용, 예: /codexdone F1)
+		local id = rest:match("%S+") or "F1"
+		PlayerData.update(player, function(d)
+			d.codex = d.codex or { kills = {}, ess = {}, done = {} }
+			d.codex.done = d.codex.done or {}
+			d.codex.claimed = d.codex.claimed or {}
+			d.codex.done[id] = os.time()
+			d.codex.claimed[id] = nil
+		end)
+		local CodexService = require(script.Parent.CodexService)
+		CodexService.snapshot(player)
+		player:SetAttribute("CodexReward", (player:GetAttribute("CodexReward") or 0) + 1)
+		say(player, "도감 " .. id .. " 완성 처리")
 	elseif cmd == "ticket" then -- 테스트용: 직업 초기화권 +1 (상품 만들기 전)
 		PlayerData.update(player, function(d)
 			d.items.job_reset_ticket = (d.items.job_reset_ticket or 0) + 1

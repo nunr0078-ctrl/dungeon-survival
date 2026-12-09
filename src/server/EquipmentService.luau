@@ -209,6 +209,11 @@ local function equip(player: Player, uid: any)
 	statsChanged(player)
 end
 
+-- 다른 서버 모듈이 바로 착용시킬 때(튜토리얼 첫 무기 등)
+function EquipmentService.equipUid(player: Player, uid: string)
+	equip(player, uid)
+end
+
 local function unequip(player: Player, slot: any)
 	local d = PlayerData.get(player)
 	if not d or type(slot) ~= "string" or not (d.equipped or {})[slot] then

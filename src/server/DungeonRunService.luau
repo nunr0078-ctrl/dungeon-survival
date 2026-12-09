@@ -22,6 +22,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local CombatService = require(script.Parent.CombatService)
 local EssenceService = require(script.Parent.EssenceService)
+local QuestService = require(script.Parent.QuestService)
 
 local DungeonRun = {}
 local runs: { [Player]: any } = {}
@@ -449,6 +450,7 @@ function DungeonRun.start(player: Player)
 	runs[player] = run
 	player:SetAttribute("RunEndsAt", run.endsAt)
 	DungeonRun.setFloor(player, 1, nil)
+	QuestService.progress(player, "enterDungeon") -- 초보자 퀘스트(12-10)
 	return run
 end
 
@@ -582,6 +584,9 @@ function DungeonRun.finish(player: Player, reason: string)
 	end
 	summary.lostMs, summary.lostEss, summary.lostTr, summary.lostGear = lostMs, lostEss, lostTr, lostGear
 	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss, lostTr = lostTr, summary = summary })
+	if reason ~= "leave" then
+		QuestService.progress(player, "returnTown") -- 초보자 퀘스트(12-10): 광장으로 돌아옴
+	end
 end
 
 -- 포탈 근처에서 나가기(12-03): 원작은 층이 닫힐 때까지 기다려야 도시로 돌아간다 → 「던전이 끝날 때까지 기다리기」로

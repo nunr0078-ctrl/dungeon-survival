@@ -54,7 +54,12 @@ local function loop3D(id: string, pos: Vector3, vol: number, minD: number, maxD:
 end
 
 function TownSound.start()
-	loop2D(TownSound.IDS.bgm, VOL.bgm)
+	-- 배경음악 톤을 살짝 낮춘다(12-10 사용자: 분위기는 좋은데 조금 높다) — 반음쯤 낮추고 고음을 조금 깎음
+	local bgm = loop2D(TownSound.IDS.bgm, VOL.bgm)
+	bgm.PlaybackSpeed = 0.95
+	local eq = Instance.new("EqualizerSoundEffect")
+	eq.LowGain, eq.MidGain, eq.HighGain = 1, 0, -3
+	eq.Parent = bgm
 	loop2D(TownSound.IDS.walla, VOL.walla)
 
 	-- 자리에 붙는 소리: 분수, 화로·대장간 불(스트리밍과 무관하게 좌표로 둔다)

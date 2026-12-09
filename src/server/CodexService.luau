@@ -1,7 +1,10 @@
 -- 도서관 도감 서버(12-05): 처치 기록·정수 기록을 저장하고, 장을 다 모으면 「◯◯ 총람」 + 칭호 + 골드.
 -- 도감 창은 도서관 사서 오르벨에게서만 연다(원작: 대출 불가, 그 자리에서만 읽는다).
---   Remotes.CodexAction(client→server): ("sync") 기록 요청 / ("models", {id...}) 그림용 몬스터 모형 요청
---   Remotes.CodexSync(server→client): { kills = {[id]=n}, ess = {[id]=true}, done = {[장 id]=시각} }
+-- 12-10 사용자: 장을 다 채워도 바로 주지 않고, 사서 오르벨에게 직접 가서 말을 걸어야 받는다.
+--   받을 게 남아 있으면 플레이어 속성 CodexReward = 개수(사서 머리 위 표시·대화 선택지에 쓰임).
+--   Remotes.CodexAction(client→server): ("sync") 기록 요청 / ("models", {id...}) 그림용 몬스터 모형 요청 / ("claim") 보상 받기
+--   Remotes.CodexSync(server→client): { kills, ess, done = {[장 id]=시각}, claimed = {[장 id]=시각}, justClaimed = {{book,title,gold}…}? }
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Codex = require(ReplicatedStorage.Shared.Config.Codex)
@@ -25,6 +28,13 @@ local function ensure(d)
 	d.codex.kills = d.codex.kills or {}
 	d.codex.ess = d.codex.ess or {}
 	d.codex.done = d.codex.done or {}
+	if d.codex.claimed == nil then
+		-- 이 기능 전(12-10 전)에 완성한 장은 이미 보상을 받았다
+		d.codex.claimed = {}
+		for chId, t in d.codex.done do
+			d.codex.claimed[chId] = t
+		end
+	end
 	return d.codex
 end
 
@@ -45,7 +55,26 @@ function CodexService.snapshot(player: Player)
 			c.ess[e.id] = true
 		end
 	end
-	return { kills = c.kills, ess = c.ess, done = c.done }
+	return { kills = c.kills, ess = c.ess, done = c.done, claimed = c.claimed }
+end
+
+-- 받을 보상(완성했지만 아직 사서에게 안 받은 장) 개수 → 속성
+local function pendingCount(d): number
+	local c = ensure(d)
+	local n = 0
+	for chId in c.done do
+		if not c.claimed[chId] then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function refreshPending(player: Player)
+	local d = PlayerData.get(player)
+	if d then
+		player:SetAttribute("CodexReward", pendingCount(d))
+	end
 end
 
 local function push(player: Player)
@@ -71,15 +100,10 @@ local function checkChapters(player: Player, monsterId: string)
 			end
 			if all then
 				PlayerData.update(player, function(data)
-					local cc = ensure(data)
-					cc.done[chId] = os.time()
-					data.gold += ch.gold
-					if not data.titles[ch.title] then
-						data.titles[ch.title] = os.time()
-					end
+					ensure(data).done[chId] = os.time()
 				end)
-				notify(player, "도감 완성 · 「" .. ch.book .. "」을 받았다", "reward")
-				notify(player, "칭호 「" .. ch.title .. "」 획득 · +" .. comma(ch.gold) .. " G", "reward")
+				refreshPending(player)
+				notify(player, "도감 「" .. ch.name .. "」 기록을 다 채웠다 · 도서관 사서 오르벨에게 가 보자", "reward")
 			end
 		end
 	end
@@ -167,8 +191,48 @@ function CodexService.start(MonsterService)
 			push(player)
 		elseif action == "models" and type(arg) == "table" then
 			CodexService.ensureModels(arg)
+		elseif action == "claim" then
+			CodexService.claim(player)
 		end
 	end)
+	PlayerData.onLoaded(function(player: Player)
+		refreshPending(player)
+	end)
+	for _, p in Players:GetPlayers() do
+		refreshPending(p)
+	end
+end
+
+-- 사서 오르벨에게 말 걸어 보상 받기: 완성했지만 안 받은 장 전부(총람·칭호·골드)
+function CodexService.claim(player: Player)
+	local d = PlayerData.get(player)
+	if not d then
+		return
+	end
+	local list = {}
+	PlayerData.update(player, function(data)
+		local c = ensure(data)
+		for chId in c.done do
+			local ch = Codex.byId[chId]
+			if ch and not c.claimed[chId] then
+				c.claimed[chId] = os.time()
+				data.gold += ch.gold
+				if not data.titles[ch.title] then
+					data.titles[ch.title] = os.time()
+				end
+				table.insert(list, { book = ch.book, title = ch.title, gold = ch.gold })
+			end
+		end
+	end)
+	refreshPending(player)
+	for _, r in list do
+		notify(player, "「" .. r.book .. "」을 받았다 · 칭호 「" .. r.title .. "」 · +" .. comma(r.gold) .. " G", "reward")
+	end
+	local snap = CodexService.snapshot(player)
+	if snap then
+		snap.justClaimed = list
+		Remotes.CodexSync:FireClient(player, snap)
+	end
 end
 
 return CodexService

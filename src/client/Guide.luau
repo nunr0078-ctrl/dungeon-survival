@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
+local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local QuestTracker = require(script.Parent.QuestTracker)
 local Toast = require(script.Parent.Toast)
 
@@ -53,11 +54,21 @@ local function refresh()
 			if step.need > 1 then
 				entry.progress = { player:GetAttribute("BeginnerProg") or 0, step.need }
 			end
-			if step.id == "hunt" then
+			local tg = step.target or ""
+			if tg == "gate" then
 				entry.target, entry.place = gateIfInPlaza, "던전 입구"
-			elseif step.id == "report" then
+			elseif tg == "instructor" then
 				entry.target = workspace:GetAttribute("Instructor_" .. job())
 				entry.place = Instructors.list[job()] and Instructors.list[job()].name or "교관"
+			elseif tg:sub(1, 4) == "npc:" then -- 마을 NPC(12-10 튜토리얼): 광장·마을에 있을 때만
+				local id = tg:sub(5)
+				entry.target = function()
+					if (player:GetAttribute("RunEndsAt") or 0) > 0 then
+						return nil
+					end
+					return workspace:GetAttribute("TownNpc_" .. id)
+				end
+				entry.place = TownNpcs.byId[id] and TownNpcs.byId[id].name or id
 			end
 			table.insert(list, entry)
 			key = "beginner" .. stepN

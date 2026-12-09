@@ -123,6 +123,7 @@ local function entries(tab: string, sortBy: string)
 end
 
 function BagWindow.open(camera, onClose)
+	Remotes.QuestEvent:FireServer("ui", "bag") -- 초보자 퀘스트(12-10)
 	local win = Window.open({ name = "BagWindow", title = "가방", W = 960, H = 620, camera = camera, onClose = onClose })
 	local body = win.body
 	local tab, sortBy, selected = "gear", "tier", nil

@@ -1852,7 +1852,7 @@ local function doDodge(player: Player, st, dir: Vector3?)
 		st.nextCrit = true
 	end
 	local d = if dir then flat(dir) else flat(-root.CFrame.LookVector)
-	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.25 }) -- 유연성: 구르기 거리
+	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.25, roll = true }) -- 유연성: 구르기 거리 · roll: 구르기 소리
 	toPlayer(player, { t = "cd", id = "DODGE", dur = dodgeCd })
 	QuestService.progress(player, "dodge")
 end

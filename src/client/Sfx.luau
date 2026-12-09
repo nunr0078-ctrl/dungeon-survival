@@ -84,9 +84,78 @@ function Sfx.forEvent(e)
 	elseif t == "disc" then
 		Sfx.play("whoosh", e.pos, 0.6, 0.8)
 	elseif t == "dash" then
-		Sfx.play("whoosh", nil, 1, 0.8)
+		if e.roll then
+			Sfx.roll()
+		else
+			Sfx.play("whoosh", nil, 1, 0.8)
+		end
 	elseif t == "dodged" then
 		Sfx.play("whoosh", nil, 1.3, 0.6)
+	end
+end
+
+-- 구르기 소리(12-10 사용자: 바람 소리가 아니라 다크소울·엘든링처럼 「구르는」 소리로, 타이밍도 맞게)
+-- 옷·몸이 땅을 스치는 소리(누르는 순간) + 어깨·등이 땅에 닿는 둔탁한 쿵(구르기 중간)을 겹친다.
+-- 후보 3개 — 개발 명령 /rollsfx 1~3 으로 바꿔 들어 보고 고른다(기본 1).
+local ROLL_SETS = {
+	{ -- 1: 구르기 전용 소리 + 몸 떨어지는 쿵
+		{ id = "rbxassetid://104490458689470", at = 0, vol = 0.7 }, -- Cultist Dodge Roll
+		{ id = "rbxassetid://9113471786", at = 0.09, vol = 0.45, pitch = 1.05, from = 0, to = 0.2 }, -- Body Fall Master 5 첫 쿵(Pro Sound Effects)
+	},
+	{ -- 2: 짧은 옷 스침 + 쿵
+		{ id = "rbxassetid://117285971515545", at = 0, vol = 0.6 }, -- dodge roll
+		{ id = "rbxassetid://9113471786", at = 0.08, vol = 0.5, from = 0, to = 0.2 },
+	},
+	{ -- 3: 옷 스침 + 다른 몸 쿵(조금 더 무거움)
+		{ id = "rbxassetid://117285971515545", at = 0, vol = 0.55 },
+		{ id = "rbxassetid://9113471779", at = 0.06, vol = 0.55, pitch = 0.95, from = 0.2, to = 0.45 }, -- Body Fall Master 4
+	},
+}
+
+-- 처음 구를 때 소리를 불러오느라 늦게 나지 않게 미리 받아 둔다
+task.spawn(function()
+	local list = {}
+	for _, set in ROLL_SETS do
+		for _, l in set do
+			local s = Instance.new("Sound")
+			s.SoundId = l.id
+			table.insert(list, s)
+		end
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
+end)
+
+local function layer(l)
+	local s = Instance.new("Sound")
+	s.SoundId = l.id
+	s.Volume = l.vol
+	s.PlaybackSpeed = (l.pitch or 1) * (0.95 + math.random() * 0.1)
+	if l.from then
+		s.PlaybackRegionsEnabled = true
+		s.PlaybackRegion = NumberRange.new(l.from, l.to)
+	end
+	s.SoundGroup = group
+	s.Parent = group
+	s:Play()
+	Debris:AddItem(s, 2)
+end
+
+function Sfx.roll()
+	local now = os.clock()
+	if now - (last.roll or 0) < 0.2 then
+		return
+	end
+	last.roll = now
+	local n = game:GetService("Players").LocalPlayer:GetAttribute("RollSfx")
+	local set = ROLL_SETS[n or 1] or ROLL_SETS[1]
+	for _, l in set do
+		if l.at <= 0 then
+			layer(l)
+		else
+			task.delay(l.at, layer, l)
+		end
 	end
 end
 

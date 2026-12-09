@@ -1,11 +1,15 @@
 -- 퀘스트 진행: 전투·처치·대화에서 「사건」을 받아 단계를 올리고 보상을 준다.
--- 데이터: data.quests.beginner = { step = 0(시작 전) | 1~4(진행) | 5(완료), prog = 현재 단계 진행 수 }
+-- 데이터: data.quests.beginner = { step = 0(시작 전) | 1~N(진행) | N+1(완료), prog = 현재 단계 진행 수, v = 단계 구성 판 }
 -- 화면은 플레이어 속성 BeginnerStep · BeginnerProg 를 읽는다(PlayerData.sync).
+-- 12-10 튜토리얼 확장: Remotes.QuestEvent(client→server)
+--   ("ui", "equip"|"bag") 창을 열어 봄 / ("talk", npcId) 마을 NPC 와 이야기함(가까이 있을 때만)
+--   ("firstWeapon", 무기 종류) 대장간 볼그림의 첫 무기(내 직업 무기, 1단계 강철) — 한 번만
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local PlayerData = require(script.Parent.PlayerData)
 local GuildService = require(script.Parent.GuildService)
 
@@ -30,15 +34,42 @@ end
 function QuestService.startBeginner(player: Player)
 	PlayerData.update(player, function(d)
 		if d.quests.beginner.step == 0 then
-			d.quests.beginner = { step = 1, prog = 0 }
+			d.quests.beginner = { step = 1, prog = 0, v = Quests.beginner.version }
 		end
 	end)
+end
+
+-- 옛 판(4단계: 스킬·구르기·사냥·보고) 진행을 새 판으로: 끝낸 사람은 끝낸 채로, 하던 사람은 처음부터
+local function migrate(player: Player)
+	local d = PlayerData.get(player)
+	local q = d and d.quests and d.quests.beginner
+	if not q or q.v == Quests.beginner.version then
+		return
+	end
+	local total = #Quests.beginner.steps
+	PlayerData.update(player, function(data)
+		local b = data.quests.beginner
+		if (b.step or 0) == 0 then
+			b.v = Quests.beginner.version
+		elseif b.step >= 5 then -- 옛 판 완료(4단계 + 1)
+			data.quests.beginner = { step = total + 1, prog = 0, v = Quests.beginner.version }
+		else
+			data.quests.beginner = { step = 1, prog = 0, v = Quests.beginner.version }
+		end
+	end)
+end
+
+-- 지금 단계 정보(없으면 nil)
+function QuestService.currentStep(player: Player)
+	local d = PlayerData.get(player)
+	local q = d and d.quests.beginner
+	return q and Quests.beginner.steps[q.step] or nil
 end
 
 local function finishBeginner(player: Player)
 	local final = Quests.beginner.final
 	PlayerData.update(player, function(d)
-		d.quests.beginner = { step = #Quests.beginner.steps + 1, prog = 0 }
+		d.quests.beginner = { step = #Quests.beginner.steps + 1, prog = 0, v = Quests.beginner.version }
 		d.gold += final.gold
 		for id, n in final.items do
 			d.items[id] = (d.items[id] or 0) + n
@@ -61,7 +92,7 @@ local function finishBeginner(player: Player)
 	PlayerData.save(player)
 end
 
--- 사건 하나: "skill" | "dodge" | "kill" | "report"
+-- 사건 하나: Quests.beginner.steps 의 event 이름("firstWeapon" · "ui_equip" · "talk_Merchant" · "enterDungeon" · "skill" · "dodge" · "returnTown" · "report" …)
 function QuestService.progress(player: Player, event: string, amount: number?)
 	local data = PlayerData.get(player)
 	if not data then
@@ -87,13 +118,73 @@ function QuestService.progress(player: Player, event: string, amount: number?)
 	-- 단계 완료
 	local done = q.step
 	PlayerData.update(player, function(d)
-		d.quests.beginner = { step = done + 1, prog = 0 }
+		d.quests.beginner = { step = done + 1, prog = 0, v = Quests.beginner.version }
 		d.gold += step.gold or 0
 	end)
 	notify(player, string.format("%s %d / %d 완료   +%s G", Quests.beginner.name, done, #steps, comma(step.gold or 0)), "reward")
 end
 
+-- 마을 NPC 가까이 있나(TownNpcService 가 workspace 속성 TownNpc_<id> 에 자리를 적어 둠)
+local function nearNpc(player: Player, npcId: string): boolean
+	local pos = workspace:GetAttribute("TownNpc_" .. npcId)
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return typeof(pos) == "Vector3" and root ~= nil and (root.Position - pos).Magnitude < 16
+end
+
+-- 대장간 첫 무기: 내 직업 무기 중 하나(1단계 강철)를 만들어 바로 쥐여 준다
+local function firstWeapon(player: Player, kind: any)
+	local d = PlayerData.get(player)
+	local step = QuestService.currentStep(player)
+	if not d or not step or step.event ~= "firstWeapon" or type(kind) ~= "string" then
+		return
+	end
+	if not (Equipment.JOB_WEAPONS[d.job or ""] or {})[kind] or not nearNpc(player, "Smith") then
+		return
+	end
+	local EquipmentService = require(script.Parent.EquipmentService) -- 여기서 불러야 순환 require 를 피함
+	local item = Equipment.roll(Random.new(), "weapon", 1, kind) -- 1단계(강철·물푸레나무)
+	EquipmentService.give(player, item)
+	EquipmentService.equipUid(player, item.uid)
+	QuestService.progress(player, "firstWeapon")
+end
+
+-- 상점 단계: 하르만이 물약을 챙겨 준다(단계 진행과 같이 한 번만)
+local function shopGift(player: Player)
+	local gift = Quests.beginner.shopGift
+	PlayerData.update(player, function(d)
+		for id, n in gift do
+			d.items[id] = (d.items[id] or 0) + n
+		end
+	end)
+	for id, n in gift do
+		notify(player, Items.name(id) .. " +" .. n, "reward")
+	end
+end
+
 function QuestService.start()
+	PlayerData.onLoaded(function(player: Player)
+		migrate(player)
+	end)
+	for _, p in game:GetService("Players"):GetPlayers() do
+		migrate(p)
+	end
+	Remotes.QuestEvent.OnServerEvent:Connect(function(player: Player, kind: any, arg: any)
+		local step = QuestService.currentStep(player)
+		if not step then
+			return
+		end
+		if kind == "ui" and (arg == "equip" or arg == "bag") then
+			QuestService.progress(player, "ui_" .. arg)
+		elseif kind == "talk" and type(arg) == "string" and step.event == "talk_" .. arg and nearNpc(player, arg) then
+			if arg == "Merchant" then
+				shopGift(player)
+			end
+			QuestService.progress(player, step.event)
+		elseif kind == "firstWeapon" then
+			firstWeapon(player, arg)
+		end
+	end)
 	-- 교관에게 보고: 자기 직업 교관 가까이에서만
 	Remotes.QuestReport.OnServerEvent:Connect(function(player: Player)
 		local data = PlayerData.get(player)
