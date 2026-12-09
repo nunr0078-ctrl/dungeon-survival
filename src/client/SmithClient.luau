@@ -1,12 +1,16 @@
 -- 대장간 (5단계, 12-04): 기능만 있는 껍데기 창. 꾸밈·건물은 6.5단계 그래픽 개편 때
 --   탭: 제작(소재 → 부위) · 강화 · 승계 · 내 장비(착용·해제·버리기 — 가방·장비창 시안이 확정되면 그쪽으로 옮긴다)
+--       · 진열대(12-10 사용자: 같은 서버 사람들이 차고 있는 장비 구경)
 --   서버가 보낸 장비·소재(EquipSync)를 들고 있다가 그린다
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+local Races = require(ReplicatedStorage.Shared.Config.Races)
+local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
@@ -353,6 +357,220 @@ local function gearTab(left, right)
 	end
 end
 
+---------------------------------------------------------------- 진열대(12-10)
+SmithClient.showcase = nil :: { any }?
+local selShow, selSlot = nil :: number?, nil :: string?
+local descCache: { [number]: Model | false } = {}
+
+local function comma(n: number): string
+	local s = tostring(math.floor(n))
+	while true do
+		local k
+		s, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
+		if k == 0 then
+			break
+		end
+	end
+	return s
+end
+
+-- 그 사람 캐릭터 모습: 가까이 있으면 지금 모습(든 무기·종족 장식 포함) 그대로, 멀면 아바타로
+local function charModel(id: number): Model?
+	local p = Players:GetPlayerByUserId(id)
+	local char = p and p.Character
+	if char and char.Parent and char:FindFirstChild("HumanoidRootPart") then
+		local was = char.Archivable
+		char.Archivable = true
+		local m = char:Clone()
+		char.Archivable = was
+		return m
+	end
+	local cached = descCache[id]
+	if cached then
+		return cached:Clone()
+	end
+	if cached == nil then
+		descCache[id] = false
+		task.spawn(function()
+			local ok, m = pcall(function()
+				local desc = Players:GetHumanoidDescriptionFromUserId(id)
+				return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+			end)
+			if ok and m then
+				descCache[id] = m
+				if selShow == id then
+					render()
+				end
+			end
+		end)
+	end
+	return nil
+end
+
+local function charView(parent: GuiObject, model: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BaseScript") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("ParticleEmitter") or d:IsA("ForceField") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	local vp = new("ViewportFrame", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(175, 165, 150), LightColor = Color3.fromRGB(255, 230, 190),
+		LightDirection = Vector3.new(-0.6, -0.8, -0.5), ZIndex = 2, Parent = parent,
+	})
+	local wm = new("WorldModel", { Parent = vp })
+	model.Parent = wm
+	-- 앞모습이 카메라(−Z 쪽)를 보게
+	local look = model:GetPivot().LookVector
+	local face = math.atan2(look.X, look.Z) - math.atan2(0, -1)
+	local cf0 = model:GetBoundingBox()
+	model:PivotTo(CFrame.new(cf0.Position) * CFrame.Angles(0, -face, 0) * CFrame.new(cf0.Position):Inverse() * model:GetPivot())
+	local cf, size = model:GetBoundingBox()
+	local base = CFrame.new(cf.Position)
+	local pivot0 = model:GetPivot()
+	local cam = new("Camera", { FieldOfView = 30, Parent = vp })
+	vp.CurrentCamera = cam
+	local dist = size.Y / 2 / math.tan(math.rad(15)) * 1.25
+	cam.CFrame = CFrame.lookAt(base.Position + Vector3.new(0, 0, -dist), base.Position)
+	-- 끌어서 돌려 보고, 놓으면 정면으로 돌아옴(장비창과 같게)
+	local yaw, dragging, lastX = 0, false, 0
+	local function apply()
+		model:PivotTo(base * CFrame.Angles(0, math.rad(yaw), 0) * base:Inverse() * pivot0)
+	end
+	local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 3, Parent = parent })
+	hit.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging, lastX = true, i.Position.X
+		end
+	end)
+	hit.InputChanged:Connect(function(i)
+		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			yaw -= (i.Position.X - lastX) * 0.6
+			lastX = i.Position.X
+			apply()
+		end
+	end)
+	hit.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+			yaw = (yaw + 180) % 360 - 180
+		end
+	end)
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		if not vp.Parent then
+			conn:Disconnect()
+			return
+		end
+		if not dragging and math.abs(yaw) > 0.05 then
+			yaw *= math.exp(-dt * 8)
+			apply()
+		end
+	end)
+end
+
+local function showcaseTab(left, right)
+	local all = SmithClient.showcase
+	if not all then
+		txt({ Size = UDim2.new(1, 0, 0, 60), Text = "불러오는 중…", TextSize = 16, TextColor3 = C.DIM, Parent = left })
+		return
+	end
+	local sorted = table.clone(all)
+	table.sort(sorted, function(a, b)
+		return (a.power or 0) > (b.power or 0)
+	end)
+	local rows = {}
+	for _, e in sorted do
+		local job = Jobs.list[e.job or ""]
+		table.insert(rows, {
+			key = e.id,
+			name = e.name .. (if e.id == player.UserId then " (나)" else ""),
+			right = string.format("Lv %d · %s", e.level or 1, job and job.name or "무직"),
+		})
+	end
+	if not selShow and sorted[1] then
+		selShow = sorted[1].id
+	end
+	list(left, rows, selShow, function(k)
+		if selShow ~= k then
+			selShow, selSlot = k, nil
+			render()
+		end
+	end)
+	local e
+	for _, x in all do
+		if x.id == selShow then
+			e = x
+		end
+	end
+	if not e then
+		txt({ Size = UDim2.new(1, 0, 0, 60), Text = "왼쪽에서 사람을 고르세요.", TextSize = 16, TextColor3 = C.DIM, Parent = right })
+		return
+	end
+	-- 위: 이름 · 종족 · 직업 · 레벨 · 전투 지수
+	local race = Races.list[e.race or ""]
+	local job = Jobs.list[e.job or ""]
+	local head = txt({ Size = UDim2.new(1, 0, 0, 28), Text = string.format('<font color="#D6B46C">%s</font>  <font size="14" color="#A09A8E">@%s</font>', e.name, e.user or ""), TextSize = 21, TextXAlignment = L, Parent = right })
+	head.RichText = true
+	local sub = txt({
+		Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 24), TextSize = 15, TextColor3 = C.DIM, TextXAlignment = L, Parent = right,
+		Text = string.format('<font color="#%s">%s</font> · %s · Lv %d · 전투 지수 %s', (race and race.color or C.TEXT):ToHex(), race and race.name or "?", job and job.name or "무직", e.level or 1, comma(e.power or 0)),
+	})
+	sub.RichText = true
+	-- 왼쪽: 캐릭터
+	local viewBox = new("Frame", { Position = UDim2.fromOffset(0, 64), Size = UDim2.new(0, 180, 1, -64), BackgroundTransparency = 1, Parent = right })
+	local pool = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -40), Size = UDim2.fromOffset(150, 30), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.6, BorderSizePixel = 0, Parent = viewBox })
+	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = pool })
+	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 1) }), Parent = pool })
+	local m = charModel(e.id)
+	if m then
+		charView(viewBox, m)
+	else
+		txt({ Size = UDim2.fromScale(1, 1), Text = "…", TextSize = 18, TextColor3 = C.DIM, Parent = viewBox })
+	end
+	-- 오른쪽: 부위별 장비
+	local col = new("Frame", { Position = UDim2.fromOffset(192, 64), Size = UDim2.new(1, -192, 1, -64), BackgroundTransparency = 1, Parent = right })
+	for i, slot in Equipment.SLOTS do
+		local it = e.gear and e.gear[slot]
+		local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset(0, (i - 1) * 35), Size = UDim2.new(1, -4, 0, 31), Parent = col })
+		Window.select(cell, it ~= nil and selSlot == slot)
+		txt({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 50, 1, 0), Text = Equipment.SLOT_NAMES[slot], TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
+		txt({
+			Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -70, 1, 0), TextSize = 15, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell,
+			Text = if it then itemName(it) else "—", TextColor3 = if it then tierColor(it) else C.DIM,
+		})
+		if it then
+			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+			UIKit.hover(cell, hit)
+			hit.Activated:Connect(function()
+				selSlot = if selSlot == slot then nil else slot
+				render()
+			end)
+		end
+	end
+	-- 아래: 고른 장비 자세히
+	local detail = new("Frame", { Position = UDim2.fromOffset(0, #Equipment.SLOTS * 35 + 8), Size = UDim2.new(1, -4, 1, -(#Equipment.SLOTS * 35 + 8)), BackgroundTransparency = 1, ClipsDescendants = true, Parent = col })
+	local it = selSlot and e.gear and e.gear[selSlot]
+	if not it then
+		txt({ Size = UDim2.new(1, 0, 0, 24), Text = "장비를 누르면 능력치를 볼 수 있습니다", TextSize = 14, TextColor3 = C.DIM, TextXAlignment = L, Parent = detail })
+		return
+	end
+	local lines = {
+		{ text = baseText(it), size = 15, h = 22 },
+		{ text = optText(it.opts), color = C.DIM, size = 14, h = 40 },
+	}
+	local n = it.numbers and Equipment.NUMBERS_BY_NO[it.numbers]
+	if n then
+		table.insert(lines, { text = string.format("No.%d · %s", n.no, n.desc), color = C.GOLD, size = 14, h = 40 })
+	end
+	detailLines(detail, lines)
+end
+
 render = function()
 	if not win or not win.gui.Parent then
 		return
@@ -361,11 +579,15 @@ render = function()
 	body:ClearAllChildren()
 	local f = Manastones.format(Manastones.held(player))
 	win.setSub('<font color="#9684BA">◆ 마석 ' .. (if f == "" then "없음" else f) .. "</font>")
-	for i, t in { { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" } } do
+	for i, t in { { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" }, { "show", "진열대" } } do
 		button(body, UDim2.fromOffset((i - 1) * 110, 0), UDim2.fromOffset(100, 36), t[2], true, tab == t[1], function()
 			if tab ~= t[1] then
 				tab = t[1]
 				selItem, selFrom, selTo = nil, nil, nil
+				if tab == "show" then
+					selShow, selSlot = nil, nil
+					Remotes.EquipAction:FireServer("showcase")
+				end
 				render()
 			end
 		end)
@@ -378,6 +600,8 @@ render = function()
 		enhanceTab(left, right)
 	elseif tab == "inherit" then
 		inheritTab(left, right)
+	elseif tab == "show" then
+		showcaseTab(left, right)
 	else
 		gearTab(left, right)
 	end
@@ -389,11 +613,21 @@ function SmithClient.open()
 	render()
 	win.show()
 	Remotes.EquipAction:FireServer("sync")
+	if tab == "show" then
+		Remotes.EquipAction:FireServer("showcase")
+	end
 end
 
 function SmithClient.start()
 	Remotes.EquipSync.OnClientEvent:Connect(function(e)
 		if type(e) ~= "table" then
+			return
+		end
+		if e.showcase then
+			SmithClient.showcase = e.showcase
+			if tab == "show" then
+				render()
+			end
 			return
 		end
 		if e.equipment then

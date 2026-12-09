@@ -53,6 +53,44 @@ function EquipmentService.push(player: Player)
 	end
 end
 
+-- 대장간 진열대(12-10 사용자: 「서버 사람 장비 보기」 · 같은 서버만): 지금 이 서버에 있는 사람들이 차고 있는 장비
+--   대장간 창 「진열대」 탭이 열릴 때 한 번 요청 → EquipSync { showcase = { … } }
+local lastShowcase: { [Player]: number } = {}
+local function showcase(player: Player)
+	local now = os.clock()
+	if now - (lastShowcase[player] or -1e9) < 1 then
+		return
+	end
+	lastShowcase[player] = now
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		local d = PlayerData.get(p)
+		if d then
+			local byUid = {}
+			for _, it in d.equipment or {} do
+				byUid[it.uid] = it
+			end
+			local gear = {}
+			for slot, uid in d.equipped or {} do
+				if byUid[uid] then
+					gear[slot] = byUid[uid]
+				end
+			end
+			table.insert(list, {
+				id = p.UserId, name = p.DisplayName, user = p.Name,
+				level = p:GetAttribute("Level") or d.level or 1,
+				race = p:GetAttribute("Race"), job = p:GetAttribute("Job"),
+				power = p:GetAttribute("Power") or 0,
+				gear = gear,
+			})
+		end
+	end
+	Remotes.EquipSync:FireClient(player, { showcase = list })
+end
+Players.PlayerRemoving:Connect(function(p)
+	lastShowcase[p] = nil
+end)
+
 local function statsChanged(player: Player)
 	PlayerData.bumpStats(player)
 	CombatService.refreshStats(player, false)
@@ -469,7 +507,7 @@ local function setupSmith()
 	if not body:FindFirstChild("SmithPrompt") then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "SmithPrompt"
-		prompt.ActionText = "제작 · 강화"
+		prompt.ActionText = "제작 · 강화 · 진열대"
 		prompt.ObjectText = "대장간"
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = 16
@@ -498,6 +536,8 @@ function EquipmentService.start(MonsterService)
 			discardMany(player, a)
 		elseif action == "sync" then
 			EquipmentService.push(player)
+		elseif action == "showcase" then
+			showcase(player)
 		end
 	end)
 	PlayerData.onLoaded(function(player)
