@@ -8,7 +8,7 @@ local RaceEnh = {}
 
 RaceEnh.MAX = 6
 RaceEnh.COST = { 500000, 1000000, 2000000, 4000000, 8000000 } -- 1~5단계 골드
-RaceEnh.STAGE6 = { riftStone = 10, treasure = 2, sand = 1 } -- 6단계: 균열석 10 + 종족 재료 보물 2 + 황금 모래 1(설계)
+RaceEnh.STAGE6 = { riftStone = 20, treasure = 3, sand = 2 } -- 6단계: 균열석 20 + 종족 재료 보물 3 + 황금 모래 2(12-10 사용자: 더 무겁게)
 RaceEnh.SAND = "GoldenSand" -- 황금 모래(9층 원시 정령의 땅): 종족 강화 6단계 공통 재료
 RaceEnh.NPC_RANGE = 16 -- 이 거리 안에서만 새길 수 있다
 

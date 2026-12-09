@@ -100,47 +100,6 @@ local function attach(part: BasePart, base: BasePart, off: CFrame)
 	w.Parent = part
 end
 
--- 머리 도형(머리카락·귀·수염): 그린 옷·머리 액세서리를 올리기 전 임시
-local function raceAccent(rig: Model, race: string)
-	local head = rig:FindFirstChild("Head") :: BasePart?
-	if not head then
-		return
-	end
-	local function hp(size: Vector3, color: Color3, off: CFrame, cls: string?, mat: Enum.Material?)
-		attach(piece(rig, { ClassName = cls or "Part", Size = size, Color = color, Material = mat or Enum.Material.SmoothPlastic, Name = "Accent" }), head, off)
-	end
-	local hs = head.Size.Y / 1.2 -- 머리 크기 비율(드워프·바바리안 몸 크기에 맞춤)
-	if race == "Human" then -- 짧은 흑갈색 머리
-		hp(Vector3.new(1.3, 0.35, 1.3) * hs, Color3.fromRGB(46, 34, 28), CFrame.new(0, 0.55 * hs, 0.05 * hs))
-		hp(Vector3.new(1.3, 0.8, 0.3) * hs, Color3.fromRGB(46, 34, 28), CFrame.new(0, 0.25 * hs, 0.55 * hs))
-	elseif race == "Barbarian" then -- 붉은 머리띠 + 짧은 턱수염
-		hp(Vector3.new(1.32, 0.2, 1.32) * hs, Color3.fromRGB(170, 40, 40), CFrame.new(0, 0.32 * hs, 0), nil, Enum.Material.Fabric)
-		hp(Vector3.new(0.9, 0.45, 0.25) * hs, Color3.fromRGB(110, 60, 34), CFrame.new(0, -0.5 * hs, -0.52 * hs), nil, Enum.Material.Fabric)
-	elseif race == "Beastkin" then -- 동물 귀 + 호박빛 머리 + 꼬리
-		for _, side in { -1, 1 } do
-			hp(Vector3.new(0.2, 0.5, 0.34) * hs, Color3.fromRGB(170, 110, 60), CFrame.new(side * 0.38 * hs, 0.8 * hs, 0) * CFrame.Angles(0, math.rad(90), 0), "WedgePart", Enum.Material.Fabric)
-		end
-		hp(Vector3.new(1.3, 0.3, 1.3) * hs, Color3.fromRGB(190, 120, 60), CFrame.new(0, 0.55 * hs, 0.05 * hs))
-		hp(Vector3.new(1.25, 1.2, 0.3) * hs, Color3.fromRGB(190, 120, 60), CFrame.new(0, 0.05 * hs, 0.58 * hs))
-		local lt = rig:FindFirstChild("LowerTorso") :: BasePart?
-		if lt then
-			attach(piece(rig, { Size = Vector3.new(0.35, 0.35, 1.6), Color = Color3.fromRGB(170, 110, 60), Material = Enum.Material.Fabric, Name = "Tail" }), lt, CFrame.new(0, -0.1, 1.0) * CFrame.Angles(math.rad(35), 0, 0))
-		end
-	elseif race == "Fairy" then -- 뾰족한 귀 + 긴 은발
-		for _, side in { -1, 1 } do
-			hp(Vector3.new(0.12, 0.5, 0.35) * hs, Color3.fromRGB(244, 226, 214), CFrame.new(side * 0.64 * hs, 0.15 * hs, 0) * CFrame.Angles(0, 0, side * math.rad(-35)), "WedgePart")
-		end
-		hp(Vector3.new(1.3, 0.3, 1.3) * hs, Color3.fromRGB(226, 226, 236), CFrame.new(0, 0.56 * hs, 0.05 * hs))
-		hp(Vector3.new(1.25, 2.2, 0.3) * hs, Color3.fromRGB(226, 226, 236), CFrame.new(0, -0.4 * hs, 0.58 * hs))
-	elseif race == "Dwarf" then -- 흰 큰 수염 + 옆머리
-		hp(Vector3.new(1.0, 0.9, 0.35) * hs, Color3.fromRGB(226, 222, 214), CFrame.new(0, -0.65 * hs, -0.48 * hs), nil, Enum.Material.Fabric)
-		hp(Vector3.new(0.6, 0.6, 0.3) * hs, Color3.fromRGB(226, 222, 214), CFrame.new(0, -1.1 * hs, -0.5 * hs), nil, Enum.Material.Fabric)
-		for _, side in { -1, 1 } do
-			hp(Vector3.new(0.25, 0.6, 0.9) * hs, Color3.fromRGB(226, 222, 214), CFrame.new(side * 0.6 * hs, 0.05 * hs, 0.1 * hs))
-		end
-	end
-end
-
 local function glowEmitter(parent: Instance, color: Color3, rate: number, size: number)
 	local pe = Instance.new("ParticleEmitter")
 	pe.Color = ColorSequence.new(color)
@@ -272,8 +231,7 @@ local function spawnRaceNpc(info, plaza: Instance)
 	end
 	local p = info.pos
 	local cf = CFrame.lookAt(p, Vector3.new(info.look.X, p.Y, info.look.Z))
-	local rig = spawnNpc(info, cf, b, true)
-	raceAccent(rig, info.race)
+	local rig = spawnNpc(info, cf, b, true) -- 얼굴·머리카락·수염·꼬리는 NpcLooks(카탈로그 액세서리)
 	actProps(rig, info)
 	rig:SetAttribute("NpcAction", info.act)
 	CollectionService:AddTag(rig, "NpcAction")
