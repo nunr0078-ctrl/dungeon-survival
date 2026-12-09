@@ -27,7 +27,7 @@ local function sellTreasures()
 	local value = player:GetAttribute("TreasureValue") or 0
 	local pick = Dialogue.ask({
 		name = NPC.name, title = NPC.title, color = TownNpcs.NAME_COLOR,
-		text = string.format("희귀 보물 %d개, 다 합쳐 %s G 쳐 주지. 대장간이 생기면 강화 재료로도 쓰이니 남겨 둘지 잘 생각해.", n, comma(value)),
+		text = string.format("희귀 보물 %d개라. 다 합쳐 %s G 쳐 주지. 강화 재료로도 쓰이니 남겨 둘지 잘 생각해 보게.", n, comma(value)),
 		choices = { { text = string.format("전부 판다 (%s G)", comma(value)), primary = true }, { text = "그만둔다" } },
 	})
 	if pick == 1 then

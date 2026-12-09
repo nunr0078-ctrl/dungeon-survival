@@ -10,7 +10,7 @@ local player = Players.LocalPlayer
 local ScreenFx = {}
 
 ScreenFx.VIGNETTE = "rbxassetid://76664703616470" -- assets/ui/vignette.png (가운데 투명 → 가장자리 흰색, 색은 ImageColor3)
-local DARK = { plaza = 0.55, dungeon = 0.12 } -- 비네트 투명도(낮을수록 진함)
+local DARK = { plaza = 0.55, dungeon = 0.3 } -- 비네트 투명도(낮을수록 진함) · 12-10: 던전 0.12 → 0.3(화면 가장자리가 너무 까맸음)
 local MAX_ANGLE = math.rad(2.4) -- 흔들림 최대 각도
 local DECAY = 1.7 -- 1초에 줄어드는 충격량
 

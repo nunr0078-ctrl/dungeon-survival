@@ -85,6 +85,11 @@ local function enterDungeon(z: string)
 			table.insert(savedChildren, c)
 			c.Parent = nil
 		end
+		-- 12-10: 마을 전용 후보정(해 질 녘 색보정·심도 흐림)이 던전까지 따라와 던전을 더 어둡고 흐리게 만들던 것 → 던전에선 끈다
+		if c:IsA("ColorCorrectionEffect") or c:IsA("DepthOfFieldEffect") then
+			table.insert(savedChildren, c)
+			c.Parent = nil
+		end
 	end
 	-- 바람(원작: 짐승의 소굴은 들어서면 바람이 세다)
 	local wind = if z == "F8" then Floor8.WIND else Floor2.WIND[string.sub(z, 3)] -- 8층: 따스한 바람(원작)
@@ -171,8 +176,8 @@ function DungeonClient.start()
 			local l = Instance.new("PointLight")
 			l.Name = "HandLight"
 			l.Color = Color3.fromRGB(255, 214, 170)
-			l.Range = 12
-			l.Brightness = 0.7
+			l.Range = 16 -- 12-10: 손불이 너무 약해 던전이 지나치게 어둡던 것(12 → 16, 0.7 → 1)
+			l.Brightness = 1
 			l.Shadows = false
 			l.Parent = root
 			handLight = l
