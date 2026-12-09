@@ -46,6 +46,7 @@ local DEFAULT = {
 	codex = { kills = {}, ess = {}, done = {} }, -- 도서관 도감(12-05): [몬스터]=처치 수, [정수]=얻어 봄, [장]=완성 시각
 	quests = { beginner = { step = 0, prog = 0 } }, -- 초보자 퀘스트(0 시작 전, 1~4 진행, 5 완료)
 	hof = { clears = 0, robux = 0 }, -- 명예의 전당(12-05): 10층 클리어 횟수 · 결제한 로벅스 합
+	raceEnh = { stage = 0, runes = {} }, -- 종족 고유 강화(12-10): 단계 · el(요정 속성) · beast(수인 영혼수) · runes[장비 uid] = 룬 종류(드워프)
 }
 
 local PlayerData = {}
@@ -148,6 +149,17 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("BeginnerProg", d.quests.beginner.prog)
 	player:SetAttribute("Title", d.title)
 	player:SetAttribute("JobResetTickets", d.items.job_reset_ticket or 0)
+	-- 종족 고유 강화(12-10): 종족 강화 창·종족 창이 읽는다
+	local re = d.raceEnh or {}
+	player:SetAttribute("RaceEnhStage", re.stage or 0)
+	player:SetAttribute("RaceEnhEl", re.el or "")
+	player:SetAttribute("RaceEnhBeast", re.beast or "")
+	local runeList = {}
+	for uid, kind in re.runes or {} do
+		table.insert(runeList, uid .. ":" .. kind)
+	end
+	player:SetAttribute("RaceEnhRunes", table.concat(runeList, ","))
+	player:SetAttribute("RiftStone", d.items.RiftStone or 0)
 	-- 스탯: 메인 3개 + 종합 전투 지수(상태창·명예의 전당), 정수 칸
 	local mains = StatCalc.mains((StatCalc.totals(d)))
 	player:SetAttribute("Body", math.floor(mains.body + 0.5))

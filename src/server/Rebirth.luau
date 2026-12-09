@@ -30,12 +30,12 @@ function Rebirth.apply(d)
 	local bar = {}
 	for i = 1, Progression.SKILL_BAR_SLOTS do
 		local id = d.skillBar[i]
-		if id and (Essences.getActive(id) or (starter and id == starter.id)) then
+		if id and (Essences.getActive(id) or string.sub(id, 1, 3) == "RC_" or (starter and id == starter.id)) then -- RC_: 종족 액티브(종족 강화는 회귀해도 유지)
 			bar[i] = id
 		end
 	end
 	d.skillBar = bar
-	-- 유지: d.race, d.stats.race/ach/raceEnh, d.essences, d.essenceInv, d.gold, d.manastones, d.items, d.job
+	-- 유지: d.race, d.stats.race/ach/raceEnh, d.raceEnh, d.essences, d.essenceInv, d.gold, d.manastones, d.items, d.job
 	return d
 end
 

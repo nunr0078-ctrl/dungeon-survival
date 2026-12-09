@@ -169,6 +169,7 @@ function RaceService.start()
 			d.raceRerolls -= 1
 			d.race = newRace
 			d.stats.race = Stats.rollRace(newRace, rng) -- 다시 뽑으면 기본값도 새로 굴림
+			require(script.Parent.RaceEnhService).onRaceChanged(d) -- 종족 강화: 단계는 새 종족으로 옮기고 고른 것은 비움(12-10)
 		end)
 		PlayerData.bumpStats(player)
 		if player.Character then

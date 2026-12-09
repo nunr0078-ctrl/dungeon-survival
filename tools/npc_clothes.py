@@ -96,6 +96,17 @@ def emblem_sun(img, box, col):
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col, outline=shade(col, 0.6))
 
 
+def tattoo(img, box, col, seed):
+    """바바리안 혼령 문신: 굵은 갈고리 선(맨살 위)"""
+    x, y, w, h = box
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(seed)
+    for i in range(3):
+        yy = y + h * (0.18 + i * 0.27)
+        d.line([x + w * 0.15, yy, x + w * 0.5, yy + h * 0.08, x + w * 0.85, yy], fill=col, width=5)
+        d.line([x + w * 0.5, yy + h * 0.08, x + w * 0.5 + rnd.uniform(-4, 4), yy + h * 0.17], fill=col, width=4)
+
+
 def make_shirt(spec, seed):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     body = spec["body"]
@@ -152,6 +163,15 @@ def make_shirt(spec, seed):
             for _ in range(10):
                 cx, cy = ap[0] + rnd.randrange(ap[2]), ap[1] + rnd.randrange(ap[3])
                 d.ellipse([cx - 4, cy - 3, cx + 4, cy + 3], fill=(30, 22, 18))
+    if spec.get("tattoo"):  # 맨살 위 문신(가슴·팔)
+        tattoo(img, sub(F, 0.08, 0.05, 0.92, 0.6), spec["tattoo"], seed + 41)
+        for limb in (LIMB_R, LIMB_L):
+            tattoo(img, sub(limb["F"], 0.1, 0.05, 0.9, 0.5), spec["tattoo"], seed + 43)
+    if spec.get("fur"):  # 어깨 모피(조끼 위 가장자리)
+        for k in ("F", "B"):
+            rect(img, sub(TORSO[k], 0, 0, 1, 0.16), spec["fur"], seed + 47, 0.22)
+        for limb in (LIMB_R, LIMB_L):
+            rect(img, sub(limb["U"], 0, 0, 1, 1), spec["fur"], seed + 49, 0.22)
     if spec.get("strap"):  # 대각선 가방끈
         d = ImageDraw.Draw(img)
         x, y, w, h = F
@@ -302,12 +322,36 @@ NPCS = {
         shirt=dict(body=(34, 34, 38), sleeve=(34, 34, 38), vest=(18, 18, 21), studs=(170, 170, 178), coat_edge=(64, 64, 70), strap=(56, 42, 34), belt=(22, 20, 20), buckle=(170, 170, 178), hand=(238, 210, 190)),
         pants=dict(leg=(26, 26, 30), boots=(36, 30, 28), coat_leg=(34, 34, 38)),
         face=dict(female=True, mouth="smirk")),
+    # 12-10 종족 강화 NPC 5명(건물 안)
+    "RaceHuman": dict(  # 오러 검사 세드릭 베인(길드): 강철 흉갑 느낌 + 짙은 남색 겉옷·은빛 테
+        shirt=dict(body=(128, 132, 140), sleeve=(128, 132, 140), chain_sleeve=True, tabard=(34, 44, 86), trim=(200, 204, 214), belt=(46, 34, 26), buckle=(200, 204, 214), hand=(222, 186, 156)),
+        pants=dict(leg=(52, 52, 58), boots=(120, 124, 132), belt=(46, 34, 26)),
+        face=dict(mouth="flat", tilt=2, brow=(50, 38, 30), eye=(60, 80, 110))),
+    "RaceBarbarian": dict(  # 혼령 각인사 칼라크(현상수배소): 맨 팔·가슴 문신 + 모피 조끼
+        shirt=dict(body=(190, 140, 108), sleeve=(190, 140, 108), vest=(92, 66, 44), fur=(120, 100, 80), tattoo=(52, 70, 110), belt=(60, 40, 26), buckle=(160, 130, 80), hand=(190, 140, 108)),
+        pants=dict(leg=(84, 62, 44), boots=(110, 92, 72), belt=(60, 40, 26), hem=(120, 100, 80)),
+        face=dict(mouth="flat", tilt=6, scar=True, brow=(70, 46, 30), eye=(70, 90, 120))),
+    "RaceBeastkin": dict(  # 영혼수 조련사 이리스(거래소): 호박빛 가죽 + 모피 어깨
+        shirt=dict(body=(156, 104, 54), sleeve=(156, 104, 54), vest=(96, 64, 38), fur=(210, 190, 160), strap=(70, 48, 30), belt=(60, 40, 26), hand=(232, 196, 160)),
+        pants=dict(leg=(86, 62, 44), boots=(58, 42, 30), belt=(60, 40, 26)),
+        face=dict(female=True, mouth="smirk", eye=(210, 150, 40), brow=(120, 80, 40))),
+    "RaceFairy": dict(  # 정령술사 엘루네아(도서관): 옅은 하늘빛 로브·은실
+        shirt=dict(body=(150, 188, 214), sleeve=(150, 188, 214), trim=(226, 230, 240), belt=(200, 204, 220), buckle=(240, 240, 250), robe_front=True, hand=(244, 226, 214)),
+        pants=dict(leg=(140, 178, 206), hem=(226, 230, 240)),
+        face=dict(female=True, mouth="soft", eye=(80, 170, 150), brow=(226, 226, 210))),
+    "RaceDwarf": dict(  # 룬 장인 그림하르(대장간): 청회색 작업복 + 가죽 앞치마
+        shirt=dict(body=(62, 70, 88), sleeve=(62, 70, 88), cuff=0.5, apron=(84, 60, 40), pouches=True, belt=(40, 30, 22), buckle=(180, 150, 90), hand=(214, 170, 140)),
+        pants=dict(leg=(50, 46, 44), boots=(120, 120, 124), apron_leg=(84, 60, 40)),
+        face=dict(mouth="flat", old=True, tilt=3, brow=(230, 226, 220), eye=(70, 100, 140))),
 }
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "npc_clothes"
     os.makedirs(out, exist_ok=True)
+    only = sys.argv[2].split(",") if len(sys.argv) > 2 else None  # 12-10: 일부만 다시 그리기
     for i, (k, v) in enumerate(NPCS.items()):
+        if only and k not in only:
+            continue
         make_shirt(v["shirt"], 100 + i).save(f"{out}/{k}_shirt.png")
         make_pants(v["pants"], 200 + i).save(f"{out}/{k}_pants.png")
         make_face(v["face"], 300 + i).save(f"{out}/{k}_face.png")

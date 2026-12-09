@@ -11,6 +11,8 @@ local ShopClient = require(script.Parent.ShopClient)
 local SmithClient = require(script.Parent.SmithClient)
 local EssenceClient = require(script.Parent.EssenceClient)
 local CodexWindow = require(script.Parent.CodexWindow)
+local RaceEnhWindow = require(script.Parent.RaceEnhWindow)
+local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local player = Players.LocalPlayer
@@ -198,7 +200,37 @@ local function tutorialTalk(who, info)
 	waitStepChange(from)
 end
 
+-- 12-10 종족 강화 NPC: 내 종족이면 강화 창, 아니면 다른 종족 대사
+local function raceTalk(info)
+	local who = { name = info.name, title = info.title, color = TownNpcs.NAME_COLOR }
+	if (player:GetAttribute("Race") or "") ~= info.race then
+		Dialogue.ask({
+			name = who.name, title = who.title, color = who.color, text = info.other,
+			choices = { { text = "알겠다", primary = true } },
+		})
+		return
+	end
+	local maxed = (player:GetAttribute("RaceEnhStage") or 0) >= RaceEnh.MAX
+	local choices = { { text = info.action, primary = true }, { text = "그게 뭐지?" }, { text = "다음에" } }
+	local pick = Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = if maxed then info.maxed else info.greet, choices = choices })
+	if pick == 1 then
+		RaceEnhWindow.open()
+	elseif pick == 2 then
+		local again = Dialogue.ask({
+			name = who.name, title = who.title, color = who.color, text = info.info,
+			choices = { { text = info.action, primary = true }, { text = "알겠다" } },
+		})
+		if again == 1 then
+			RaceEnhWindow.open()
+		end
+	end
+end
+
 local function talk(info)
+	if info.race then
+		raceTalk(info)
+		return
+	end
 	local who = { name = info.name, title = info.title, color = TownNpcs.NAME_COLOR }
 	local qs = questStep()
 	if qs and info.id == "Smith" and qs.event == "firstWeapon" and info.firstWeapon then

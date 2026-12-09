@@ -1113,6 +1113,8 @@ local function onKill(rec, damagers)
 	end
 	local B = Rifts.GUARDIAN_BONUS
 	local points = if (inst.def.floor or 1) >= B.deepFrom then B.deep else B.default
+	local RS = Rifts.RIFT_STONE
+	local deep = (inst.def.floor or 1) >= B.deepFrom
 	for p, dmg in damagers do
 		local d = p.Parent and dmg > 0 and PlayerData.get(p)
 		if d then
@@ -1120,6 +1122,19 @@ local function onKill(rec, damagers)
 			PlayerData.addExp(p, bonus)
 			Remotes.CombatEvent:FireClient(p, { t = "reward", exp = bonus })
 			notify(p, string.format("상위 수호자 처치 보너스 · 경험치 +%d", bonus), "reward")
+			-- 균열석(12-10): 종족 강화 6단계 재료
+			if math.random() < RS.chance then
+				local r = if deep then RS.deepCount else RS.count
+				local n = math.random(r[1], r[2])
+				PlayerData.update(p, function(data)
+					data.items.RiftStone = (data.items.RiftStone or 0) + n
+				end)
+				notify(p, string.format("균열석 +%d", n), "reward")
+				local ok, eq = pcall(require, script.Parent.EquipmentService)
+				if ok and eq.push then
+					eq.push(p)
+				end
+			end
 		end
 	end
 	for _, r in inst.adds or {} do

@@ -22,6 +22,7 @@ local TownAmbience = require(script.Parent.TownAmbience)
 local StreamFade = require(script.Parent.StreamFade)
 local TownSound = require(script.Parent.TownSound)
 local ControlsGuide = require(script.Parent.ControlsGuide)
+local NpcActions = require(script.Parent.NpcActions)
 
 ShoulderCamera.start()
 ScreenFx.start()
@@ -46,3 +47,4 @@ TownNpcClient.start() -- 마을 건물 앞 NPC 말 걸기
 TownAmbience.start() -- 불빛 일렁임·나무 흔들림·깃발·빛 먼지(내 화면만)
 TownSound.start() -- 마을 배경음악·웅성임·분수·화로 소리
 ControlsGuide.start() -- 초보자 퀘스트 중 던전에 들어가면 조작 안내(12-10)
+NpcActions.start() -- 건물 안 종족 강화 NPC가 하는 일(12-10)

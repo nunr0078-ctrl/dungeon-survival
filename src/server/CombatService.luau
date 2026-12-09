@@ -12,6 +12,7 @@ local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local PlayerData = require(script.Parent.PlayerData)
 local AchievementService = require(script.Parent.AchievementService)
 local QuestService = require(script.Parent.QuestService)
@@ -23,6 +24,7 @@ local CombatService = {}
 CombatService.statOverride = nil :: ((Player, any) -> ())? -- 필드 효과가 전투 수치를 바꿀 때(refreshStats 끝에서 부름)
 CombatService.statOverrides = {} :: { (Player, any) -> () } -- 여러 층의 필드 효과(5층 「잿불낙인」·「지박령」 등). 위 statOverride 와 함께 차례로 부름
 CombatService.skillListeners = {} :: { (Player, string) -> () } -- 스킬(직업·정수)을 실제로 쓴 뒤 부름(5층 균열 피아닐 [재의 낙인] 등)
+CombatService.raceImpl = {} :: { [string]: (any) -> any } -- 종족 액티브(RC_, 12-10): RaceEnhService 가 채운다
 local states: { [Player]: any } = {}
 local api = {} -- 스킬 구현에 넘기는 도구 모음(아래에서 채움). 정수 패시브가 hitMonster 에서 쓰므로 먼저 선언
 local skillImpl: { [string]: (any) -> any }
@@ -537,6 +539,9 @@ local function attackMult(player: Player, st, opts): number
 	if os.clock() < st.atkBuffUntil then
 		m *= 1 + st.atkBuff
 	end
+	if os.clock() < (st.raceAtkUntil or 0) then -- 종족 액티브(야성분출·영혼수 합체, 12-10)
+		m *= 1 + (st.raceAtk or 0)
+	end
 	if os.clock() < (st.devourUntil or 0) then -- [원죄 포식] 겹
 		m *= 1 + 0.04 * (st.devourN or 0)
 	end
@@ -650,6 +655,13 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	local def = rec.def.def
 	if crit then
 		def *= (1 - stats.critArmorPen)
+	end
+	if physical and (stats.armorPen or 0) > 0 then -- 인간 종족 강화 「오러」: 물리 공격이 방어 일부 무시(12-10)
+		def *= 1 - stats.armorPen
+	end
+	local taunt = stats.raceFx and stats.raceFx.taunt
+	if taunt and rec.target ~= player and not rec.def.boss and math.random() < taunt then -- 바바리안 「야성의 혼」: 때린 적이 나를 노린다
+		rec.target = player
 	end
 	if nfx.pierce then -- 독사의 송곳니: 관통력(방어 일부 무시)
 		def *= 1 - nfx.pierce
@@ -906,6 +918,9 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	end
 	if now < st.rallyUntil then -- 전열 정비
 		dmg *= (1 - st.rallyDr)
+	end
+	if now < (st.raceDrUntil or 0) then -- 종족 액티브(야성분출·영혼수 합체, 12-10)
+		dmg *= 1 - math.min(0.5, st.raceDr or 0)
 	end
 	local pz = stats and stats.passives
 	local bond = soulmateBond(player)
@@ -1930,6 +1945,11 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 			return
 		end
 		skill, rank, impl = Equipment.numbersSkill(id), 1, numbersUseImpl
+	elseif RaceEnh.getActive(id) then -- 종족 액티브(12-10): 내 종족 + 그 단계까지 새긴 것만
+		if not RaceEnh.ownsActive(data, id) then
+			return
+		end
+		skill, rank, impl = RaceEnh.getActive(id), 1, CombatService.raceImpl[id]
 	elseif Essences.getActive(id) then -- 정수 액티브: 흡수한 정수(색)에 있는 것만
 		if not CombatService.ownsEssenceActive(data, id) then
 			return
@@ -2110,6 +2130,10 @@ local function setSkillSlot(player: Player, slot: any, id: any)
 			if not ownsNumbersUse(data, id) then
 				return
 			end
+		elseif RaceEnh.getActive(id) then -- 종족 액티브(12-10)
+			if not RaceEnh.ownsActive(data, id) then
+				return
+			end
 		elseif Essences.getActive(id) then
 			if not CombatService.ownsEssenceActive(data, id) then
 				return
@@ -2264,6 +2288,23 @@ function CombatService.useConsumable(player: Player, c, look: Vector3?): (boolea
 end
 
 CombatService.refreshStats = refreshStats
+-- 종족 강화 영혼수·정령(12-10)이 때릴 때: 내 공격력 × mult (은신은 풀지 않음)
+function CombatService.companionHit(player: Player, rec, mult: number, opts)
+	local st = states[player]
+	if not st or not st.stats or rec.dead then
+		return nil
+	end
+	opts = opts or {}
+	opts.keepStealth = true
+	return hitMonster(player, st, rec, mult, opts)
+end
+CombatService.monstersInRadius = monstersInRadius
+CombatService.nearestMonster = nearestMonster
+CombatService.fxAll = toAll
+CombatService.state = function(player: Player)
+	return states[player]
+end
+
 function CombatService.statsOf(player: Player) -- 지금 전투 수치(디버그·필드 효과 확인용)
 	local st = states[player]
 	return st and st.stats

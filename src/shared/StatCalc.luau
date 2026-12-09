@@ -1,6 +1,6 @@
 -- 스탯 계산: 출처별 세부 스탯 합산 → 메인(육체·정신·이능) → 전투 수치
 -- 서버(전투 판정)와 클라이언트(상태창)가 같은 식을 쓴다. 저장 데이터(d)만 넣으면 된다.
---   출처: 종족 기본값(d.stats.race) · 레벨(영혼력) · 정수별(d.essences) · 업적(d.stats.ach) · 종족 강화(d.stats.raceEnh)
+--   출처: 종족 기본값(d.stats.race) · 레벨(영혼력) · 정수별(d.essences) · 업적(d.stats.ach) · 종족 강화(d.stats.raceEnh, 능력은 Config.RaceEnh)
 -- 계산식의 숫자는 1층에서 쳐 보며 맞추는 초안이다(기획서 「스탯·성장」 탭 「계산식」).
 local Shared = script.Parent
 local Stats = require(Shared.Config.Stats)
@@ -9,6 +9,7 @@ local Races = require(Shared.Config.Races)
 local Combat = require(Shared.Config.Combat)
 local Progression = require(Shared.Config.Progression)
 local Equipment = require(Shared.Config.Equipment)
+local RaceEnh = require(Shared.Config.RaceEnh)
 
 local StatCalc = {}
 
@@ -278,7 +279,27 @@ function StatCalc.derive(d, extra)
 			gear.kind = it.kind -- 기본 공격 모양(창 찌르기·철퇴 휩쓸기 등)
 		end
 	end
-	atk = math.max(1, atk + gear.atk)
+	-- 종족 강화(12-10): 바바리안 「무구의 혼」 장비 기본 능력치 +, 드워프 「장비 룬」(룬을 새긴 장비를 끼고 있을 때)
+	local rfx = RaceEnh.fx(d)
+	if rfx.gear then
+		gear.atk *= 1 + rfx.gear
+		gear.def *= 1 + rfx.gear
+		gear.hp *= 1 + rfx.gear
+	end
+	local rune = { atk = 0, def = 0, hp = 0 }
+	if rfx.runes and d.raceEnh and d.raceEnh.runes then
+		local n = 0
+		for _, it in StatCalc.equippedItems(d) do
+			local r = RaceEnh.RUNES[d.raceEnh.runes[it.uid] or ""]
+			if r and n < rfx.runes then
+				n += 1
+				rune.atk += r.atk or 0
+				rune.def += r.def or 0
+				rune.hp += r.hp or 0
+			end
+		end
+	end
+	atk = math.max(1, (atk + gear.atk) * (1 + rune.atk))
 	-- 착용한 넘버스 고유 효과(fx) 모음: 숫자는 더하고 나머지는 켬(12-04)
 	local nfx = {}
 	for _, it in StatCalc.equippedItems(d) do
@@ -306,7 +327,7 @@ function StatCalc.derive(d, extra)
 	end
 
 	local soulMax = math.max(10, (50 + v("soul")) * job.soul * (1 + (b.soulPower or 0)))
-	local maxHp = math.max(20, (40 + mains.body * 0.8) * job.hp * (1 + (b.maxHp or 0))) + gear.hp -- 육체 평균 190 → 전사 약 240
+	local maxHp = (math.max(20, (40 + mains.body * 0.8) * job.hp * (1 + (b.maxHp or 0))) + gear.hp) * (1 + rune.hp) -- 육체 평균 190 → 전사 약 240
 	local magicRes = v("magicRes")
 	local passives = StatCalc.passives(d)
 	local physResRaw = v("physRes") * (if passives.ironHide then 2 else 1) -- 무쇠가죽(원작): 물리 내성 수치 2배
@@ -319,7 +340,7 @@ function StatCalc.derive(d, extra)
 
 		maxHp = maxHp,
 		atk = atk,
-		def = math.max(0, (v("bone") * 0.6 + v("weight") * 0.15) * job.def * (1 + (b.defense or 0))) + gear.def, -- 평균 약 9 + 장비
+		def = (math.max(0, (v("bone") * 0.6 + v("weight") * 0.15) * job.def * (1 + (b.defense or 0))) + gear.def) * (1 + rune.def), -- 평균 약 9 + 장비
 		gear = gear, -- 장비 기본 능력치 합(막기·무기 속도·사거리)
 		physRes = reduction(physResRaw, 150, 0.75), -- 받는 물리 피해 감소율
 		physResRaw = physResRaw, -- 진화형 외피 문턱용
@@ -349,6 +370,8 @@ function StatCalc.derive(d, extra)
 		crit = clamp(job.crit + v("luck") * 0.0015 + v("flex") * 0.0005, 0, 0.75),
 		critDmg = 1.5,
 		critArmorPen = b.critArmorPen or 0,
+		armorPen = rfx.armorPen or 0, -- 인간 「오러」: 물리 공격이 적 방어력 일부를 무시(12-10)
+		raceFx = rfx, -- 종족 강화 능력 모음(도발·영혼수·정령 등은 서버가 읽음)
 		dodgeChance = clamp(v("flex") * 0.0008 + v("vision") * 0.0005 + gear.dodge, 0, 0.3), -- 맞을 때 자동 회피(경갑 +)
 		dodgeDist = 10 * clamp(1 + (v("flex") - 10) * 0.01, 0.6, 1.8), -- 구르기 거리
 		iframes = 0.3 * clamp(1 + (v("perception") - 10) * 0.01, 0.5, 2), -- 구르기 무적 시간

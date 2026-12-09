@@ -84,7 +84,61 @@ TownNpcs.list = {
 	},
 }
 
+-- 12-10 종족 고유 강화 NPC 5명: 건물 「안」에서 그 장소에 어울리는 일을 하고 있다(사용자 결정 — 기존 NPC는 건물 앞).
+--   pos = 발 자리(바닥 높이 포함), look = 바라보는 곳, act = 하고 있는 일(클라이언트 NpcActions 가 몸을 움직임)
+--   race = 이 NPC가 맡는 종족. 다른 종족이 말을 걸면 other 대사만 한다. 이름·말투는 창작(원작 인물 아님)
+TownNpcs.race = {
+	{
+		building = "길드", id = "RaceHuman", race = "Human", title = "오러 검사", name = "세드릭 베인",
+		pos = Vector3.new(35, 3.7, -109.5), look = Vector3.new(22, 3.7, -103), act = "practice", height = 1.05,
+		action = "오러 수련을 받는다",
+		greet = "검을 쥔 손에 힘이 들어가 있군요. 오러를 배우러 오셨습니까?",
+		info = "인간은 타고난 힘이 없는 대신 무엇이든 단련할 수 있습니다. 몸을 단련하고 정신을 다스리면 검 끝에 오러가 맺히고, 오러는 적의 갑옷을 꿰뚫습니다.",
+		other = "수련은 누구에게나 열려 있지만, 오러만은 인간의 피에서 피어납니다. 당신 종족의 스승을 찾아가 보십시오.",
+		maxed = "이제 제가 가르칠 것은 없습니다. 남은 것은 당신의 검이 스스로 찾아야 합니다.",
+	},
+	{
+		building = "현상수배소", id = "RaceBarbarian", race = "Barbarian", title = "혼령 각인사", name = "칼라크",
+		pos = Vector3.new(40, 4.0, -224), look = Vector3.new(29, 4, -231), act = "drink", height = 1.12, width = 1.2,
+		action = "혼령 각인을 받는다",
+		greet = "왔나, 용사. 혼령을 새기러 왔다면 이 잔을 비울 때까지만 기다려라.",
+		info = "바바리안의 몸에는 조상의 혼령이 깃든다. 각인을 새길수록 혼령이 깨어나고, 깨어난 혼령은 적의 눈을 너에게 끌어당긴다. 그게 바바리안의 싸움이다.",
+		other = "혼령은 바바리안의 피에만 깃든다. 너에겐 새길 수 없다. 술이나 한잔하고 가라.",
+		maxed = "네 몸의 혼령은 이미 다 깨어났다. 이제 싸워서 증명해라.",
+	},
+	{
+		building = "거래소", id = "RaceBeastkin", race = "Beastkin", title = "영혼수 조련사", name = "이리스",
+		pos = Vector3.new(-47, 2.3, -223), look = Vector3.new(-34, 2.3, -226), act = "pet",
+		action = "영혼수 계약을 한다",
+		greet = "냄새로 벌써 알았어. 너 수인이지? 이 녀석이 꼬리를 흔드는 걸 보니 네가 마음에 드나 봐.",
+		info = "수인은 짐승의 영혼과 계약할 수 있어. 늑대든 곰이든 매든, 한번 계약하면 던전에서 네 곁을 지켜 줄 거야. 끝까지 가면 하나가 될 수도 있고.",
+		other = "미안, 영혼수는 수인한테만 마음을 열어. 쓰다듬는 건 괜찮아. 물지는 않거든… 아마도.",
+		maxed = "이제 그 녀석이랑 너는 하나야. 내가 더 해 줄 건 없어.",
+	},
+	{
+		building = "도서관", id = "RaceFairy", race = "Fairy", title = "정령술사", name = "엘루네아",
+		pos = Vector3.new(-36.5, 3.8, -154), look = Vector3.new(-26, 3.8, -158), act = "read",
+		action = "정령 계약을 맺는다",
+		greet = "책장 넘기는 소리를 방해하다니, 용기가 대단하오. …요정이로군. 정령이 그대를 반기고 있소.",
+		info = "요정은 정령의 말을 듣는 종족이오. 속성 하나를 골라 계약하면 그 힘이 그대에게 스미고, 더 깊이 들어가면 정령이 곁에 머물며 함께 싸우지.",
+		other = "그대에게선 정령의 기척이 느껴지지 않소. 정령 계약은 요정만 맺을 수 있다오.",
+		maxed = "그대 곁의 정령은 이미 상급이오. 이제 그대가 정령에게 배울 차례요.",
+	},
+	{
+		building = "대장간", id = "RaceDwarf", race = "Dwarf", title = "룬 장인", name = "그림하르",
+		pos = Vector3.new(-43, 1.6, -303), look = Vector3.new(-30, 1.6, -301), act = "engrave", height = 0.82, width = 1.25,
+		action = "룬 각인을 받는다",
+		greet = "쇠 두드리는 소리만 들어도 알지. 드워프로구나. 룬을 새기러 왔느냐?",
+		info = "룬은 돌과 뼈와 쇠에 새기는 말이다. 몸에 새기면 바위처럼 단단해지고, 장비에 새기면 그 장비가 주인을 지킨다.",
+		other = "룬은 드워프의 손에서만 살아난다. 다른 종족이 새기면 그냥 낙서지. 볼그림에게나 가 보거라.",
+		maxed = "더 새길 자리가 없구나. 네 몸이 곧 룬이다.",
+	},
+}
+
 TownNpcs.byId = {}
+for _, info in TownNpcs.race do
+	TownNpcs.byId[info.id] = info
+end
 for _, info in TownNpcs.list do
 	TownNpcs.byId[info.id] = info
 end

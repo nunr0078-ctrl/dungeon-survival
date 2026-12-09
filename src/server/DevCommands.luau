@@ -159,6 +159,55 @@ local function handle(player: Player, message: string)
 		CodexService.snapshot(player)
 		player:SetAttribute("CodexReward", (player:GetAttribute("CodexReward") or 0) + 1)
 		say(player, "도감 " .. id .. " 완성 처리")
+	elseif cmd == "raceenh" then -- /raceenh n [속성|영혼수]  종족 강화 n단계로(12-10 확인용, 예: /raceenh 3 wolf · /raceenh 6 fire)
+		local n = math.clamp(tonumber(rest:match("%d+")) or 0, 0, 6)
+		local pick = rest:match("%a+")
+		local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
+		PlayerData.update(player, function(d)
+			d.raceEnh = d.raceEnh or { stage = 0, runes = {} }
+			d.raceEnh.stage = n
+			if pick and RaceEnh.BEASTS[pick] then
+				d.raceEnh.beast = pick
+			elseif pick and table.find(RaceEnh.ELEMENTS, pick) then
+				d.raceEnh.el = pick
+			end
+			RaceEnh.recompute(d)
+		end)
+		PlayerData.bumpStats(player)
+		CombatService.refreshStats(player, false)
+		say(player, "종족 강화 " .. n .. "단계", "reward")
+	elseif cmd == "setrace" then -- /setrace Human|Barbarian|Beastkin|Fairy|Dwarf  종족 바로 바꾸기(12-10 종족 강화 확인용, 기본값 다시 굴림)
+		local Races = require(ReplicatedStorage.Shared.Config.Races)
+		local Stats = require(ReplicatedStorage.Shared.Config.Stats)
+		local want = rest:match("%a+") or ""
+		if not Races.list[want] then
+			say(player, "종족 id: Human Barbarian Beastkin Fairy Dwarf", "warn")
+		else
+			PlayerData.update(player, function(d)
+				d.race = want
+				d.stats.race = Stats.rollRace(want, Random.new())
+				require(script.Parent.RaceEnhService).onRaceChanged(d)
+			end)
+			PlayerData.bumpStats(player)
+			CombatService.refreshStats(player, false)
+			say(player, "종족 → " .. want, "reward")
+		end
+	elseif cmd == "gold" then -- /gold n  골드 +n(12-10 종족 강화 비용 확인용, 비우면 1천만)
+		local n = tonumber(rest:match("%d+")) or 10000000
+		PlayerData.update(player, function(d)
+			d.gold += n
+		end)
+		say(player, "골드 +" .. n, "reward")
+	elseif cmd == "riftstone" then -- /riftstone n  균열석(12-10)
+		local n = tonumber(rest:match("%d+")) or 10
+		PlayerData.update(player, function(d)
+			d.items.RiftStone = (d.items.RiftStone or 0) + n
+		end)
+		local ok, eq = pcall(require, script.Parent.EquipmentService)
+		if ok then
+			eq.push(player)
+		end
+		say(player, "균열석 +" .. n, "reward")
 	elseif cmd == "ticket" then -- 테스트용: 직업 초기화권 +1 (상품 만들기 전)
 		PlayerData.update(player, function(d)
 			d.items.job_reset_ticket = (d.items.job_reset_ticket or 0) + 1

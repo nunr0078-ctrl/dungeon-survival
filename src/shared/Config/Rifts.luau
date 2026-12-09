@@ -78,6 +78,8 @@ Rifts.CORRIDOR = { w = 18, l = 26 }
 Rifts.LOOT = { essence = 3, manastone = 1.5 }
 Rifts.GUARDIAN_BONUS = { default = 3, deep = 5, deepFrom = 8 } -- 원작: 수호자 +3, 8층 이상 +5
 Rifts.BONUS_PER_POINT = 0.05 -- 설계: 1점 = 다음 레벨까지 경험치의 5%
+-- 균열석(12-10): 균열 수호자를 잡으면 때린 사람마다 이 확률로(원작: 수호자가 정수·넘버스·균열석을 떨굼). 8층부터 1~2개. 종족 강화 6단계 재료
+Rifts.RIFT_STONE = { chance = 0.6, count = { 1, 1 }, deepCount = { 1, 2 } }
 Rifts.CLEANUP = 240 -- 클리어 뒤 이만큼 지나면 남은 사람을 8층으로 내보내고 지운다(초)
 
 -- kind: 방 분위기(빌더가 쓰는 장식) · packs = { {몬스터 id = {최소, 최대}} … } 방에 들어서면 나온다

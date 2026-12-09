@@ -63,6 +63,12 @@ NpcLooks.list = {
 		shirt = 93385120050715, pants = 118674257800543, face = 3994345447,
 		rigid = { { 87085089945968, "Hair" }, { 14194512385, "Face" } }, hairOffset = Vector3.new(0, -0.2, -0.25),
 	},
+	-- 12-10 종족 강화 NPC: 그린 옷(tools/npc_clothes.py Race*)은 업로드 전이라 몸 색으로 임시. 머리·귀·수염은 TownNpcService 가 도형으로 붙인다
+	RaceHuman = { skin = Color3.fromRGB(222, 186, 156), torso = Color3.fromRGB(40, 50, 92), arm = Color3.fromRGB(128, 132, 140), leg = Color3.fromRGB(52, 52, 58), height = 1.05 },
+	RaceBarbarian = { skin = Color3.fromRGB(190, 140, 108), torso = Color3.fromRGB(92, 66, 44), leg = Color3.fromRGB(84, 62, 44), height = 1.12, width = 1.2 },
+	RaceBeastkin = { skin = Color3.fromRGB(232, 196, 160), torso = Color3.fromRGB(156, 104, 54), arm = Color3.fromRGB(156, 104, 54), leg = Color3.fromRGB(86, 62, 44) },
+	RaceFairy = { skin = Color3.fromRGB(244, 226, 214), torso = Color3.fromRGB(150, 188, 214), arm = Color3.fromRGB(150, 188, 214), leg = Color3.fromRGB(140, 178, 206) },
+	RaceDwarf = { skin = Color3.fromRGB(214, 170, 140), torso = Color3.fromRGB(62, 70, 88), leg = Color3.fromRGB(50, 46, 44), height = 0.82, width = 1.25 },
 }
 
 return NpcLooks

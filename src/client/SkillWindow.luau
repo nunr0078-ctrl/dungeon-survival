@@ -14,6 +14,7 @@ local Window = require(script.Parent.Window)
 local SkillIcon = require(script.Parent.SkillIcon)
 local SmithClient = require(script.Parent.SmithClient)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -95,6 +96,10 @@ function SkillWindow.open(camera, onClose)
 		if ns then
 			return ns, "gear"
 		end
+		local ra = RaceEnh.getActive(id)
+		if ra then
+			return ra, "race"
+		end
 		return nil, nil
 	end
 
@@ -119,7 +124,7 @@ function SkillWindow.open(camera, onClose)
 
 	-- 왼쪽 목록
 	-- 목록 스크롤 위치(탭마다). 누를 때마다 목록을 다시 그려서 맨 위로 올라가던 것 → 그리기 전 위치를 기억했다가 되돌린다(12-03)
-	local scrollY = { job = 0, essence = 0, gear = 0 }
+	local scrollY = { job = 0, essence = 0, gear = 0, race = 0 }
 	local function renderList(ranks)
 		local old = left:FindFirstChild("List")
 		if old and old:IsA("ScrollingFrame") and old:GetAttribute("Tab") then
@@ -127,9 +132,9 @@ function SkillWindow.open(camera, onClose)
 		end
 		left:ClearAllChildren()
 		-- 탭
-		for i, t in { { "job", "직업" }, { "essence", "정수" }, { "gear", "장비" } } do
+		for i, t in { { "job", "직업" }, { "essence", "정수" }, { "gear", "장비" }, { "race", "종족" } } do
 			local on = tab == t[1]
-			local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset((i - 1) * 96, 0), Size = UDim2.fromOffset(88, 34), Parent = left })
+			local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset((i - 1) * 72, 0), Size = UDim2.fromOffset(66, 34), Parent = left })
 			if on then
 				UIKit.wash(cell, C.GOLD, 0.6, 1, 90).ZIndex = 0
 			end
@@ -176,6 +181,14 @@ function SkillWindow.open(camera, onClose)
 			for i, a in essenceActives(player) do
 				table.insert(rows, { id = a.id, name = a.def.name, essence = a.from, order = i })
 			end
+		elseif tab == "race" then -- 종족 강화로 연 종족 액티브(12-10)
+			local race = player:GetAttribute("Race") or ""
+			local stage = player:GetAttribute("RaceEnhStage") or 0
+			for id, a in RaceEnh.actives do
+				if a.race == race and stage >= a.stage then
+					table.insert(rows, { id = id, name = a.name, essence = (RaceEnh.of(race) or {}).name or "", order = a.stage })
+				end
+			end
 		else -- 착용한 넘버스 중 사용 효과가 있는 것
 			local eq = SmithClient.data.equipped or {}
 			for _, it in SmithClient.data.equipment or {} do
@@ -196,7 +209,7 @@ function SkillWindow.open(camera, onClose)
 			selected = rows[1].id
 		end
 		if #rows == 0 then
-			txt({ Size = UDim2.new(1, 0, 0, 60), Text = if tab == "gear" then "착용한 넘버스의 사용 효과가 여기에 나온다" else "흡수한 정수의 스킬이 여기에 나온다", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = scroll })
+			txt({ Size = UDim2.new(1, 0, 0, 60), Text = if tab == "gear" then "착용한 넘버스의 사용 효과가 여기에 나온다" elseif tab == "race" then "종족 강화로 얻은 종족 스킬이 여기에 나온다" else "흡수한 정수의 스킬이 여기에 나온다", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = scroll })
 		end
 		for i, r in rows do
 			local on = r.id == selected
@@ -272,7 +285,7 @@ function SkillWindow.open(camera, onClose)
 		SkillIcon.create(right, { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), size = 52 }).set(def)
 		txt({ Position = UDim2.fromOffset(68, 0), Size = UDim2.new(1, -72, 0, 34), Text = def.name, TextSize = 28, TextColor3 = C.GOLD, TextXAlignment = L, Parent = right })
 		local meta = {}
-		table.insert(meta, if kind == "essence" then "정수 액티브" elseif kind == "gear" then "넘버스 사용 효과" elseif passive then "패시브" else "액티브")
+		table.insert(meta, if kind == "essence" then "정수 액티브" elseif kind == "gear" then "넘버스 사용 효과" elseif kind == "race" then "종족 액티브" elseif passive then "패시브" else "액티브")
 		if kind == "job" then
 			table.insert(meta, if rank > 0 then string.format("랭크 %d / %d", rank, MAX_RANK) else "아직 안 배움")
 		end
@@ -329,7 +342,7 @@ function SkillWindow.open(camera, onClose)
 				button(right, UDim2.fromOffset(0, by), 230, "최대 랭크", true, false, function() end)
 			end
 		end
-		if not passive and (kind == "essence" or kind == "gear" or rank > 0) then
+		if not passive and (kind == "essence" or kind == "gear" or kind == "race" or rank > 0) then
 			local onBar = barIndexOf(selected)
 			local bx = if kind == "job" then 242 else 0
 			if onBar then
@@ -378,7 +391,7 @@ function SkillWindow.open(camera, onClose)
 					Remotes.SetSkillSlot:FireServer(i, selected)
 				elseif id ~= "" then
 					selected = id
-					tab = if Essences.getActive(id) then "essence" elseif string.sub(id, 1, 2) == "N_" then "gear" else "job"
+					tab = if Essences.getActive(id) then "essence" elseif string.sub(id, 1, 2) == "N_" then "gear" elseif RaceEnh.getActive(id) then "race" else "job"
 					render()
 				end
 			end)
@@ -410,7 +423,7 @@ function SkillWindow.open(camera, onClose)
 			end
 		end)
 	end
-	for _, attr in { "Skills", "LearnLeft", "NextLearnLevel", "SkillPoints", "Level", "Job", "Essences", "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6", "Slot7", "Slot8", "Slot9" } do
+	for _, attr in { "Skills", "LearnLeft", "NextLearnLevel", "SkillPoints", "Level", "Job", "Essences", "RaceEnhStage", "Race", "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6", "Slot7", "Slot8", "Slot9" } do
 		table.insert(win.conns, player:GetAttributeChangedSignal(attr):Connect(schedule))
 	end
 	table.insert(win.conns, SmithClient.changed:Connect(schedule)) -- 넘버스를 끼고 벗으면 「장비」 탭이 바뀐다

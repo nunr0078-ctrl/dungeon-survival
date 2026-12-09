@@ -19,6 +19,16 @@ function NpcLook.description(key: string): HumanoidDescription?
 	for _, k in { "HeadColor", "LeftArmColor", "RightArmColor", "TorsoColor", "LeftLegColor", "RightLegColor" } do
 		(d :: any)[k] = look.skin
 	end
+	-- 12-10: 그린 옷이 아직 없을 때(업로드 전) 몸통·팔·다리 색으로 옷 색을 낸다
+	if look.torso then
+		d.TorsoColor = look.torso
+	end
+	if look.arm then
+		d.LeftArmColor, d.RightArmColor = look.arm, look.arm
+	end
+	if look.leg then
+		d.LeftLegColor, d.RightLegColor = look.leg, look.leg
+	end
 	d.HeightScale = look.height or 1
 	d.WidthScale = look.width or 1
 	d.DepthScale = look.width or 1

@@ -107,10 +107,18 @@ local function entries(tab: string, sortBy: string)
 				table.insert(list, 1, { key = "manastone" .. g, kind = "stone", id = "manastone", grade = g, icon = "treasure", color = if g <= 5 then UIKit.gradeColor(g) else UIKit.C.GEM, lv = "×" .. comma(ms), eq = "", count = ms })
 			end
 		end
+		-- 균열석 등 소재 아이템(12-10): 맨 앞
+		for id, c in SmithClient.data.items or {} do
+			local it = Items.list[id]
+			if it and it.material and c > 0 then
+				table.insert(list, 1, { key = id, kind = "item", id = id, icon = "treasure", color = it.color or C.GOLD, lv = "×" .. comma(c), eq = "", count = c })
+			end
+		end
 	else
 		for id, c in SmithClient.data.items or {} do
 			local tr = Treasures.list[id]
-			if (tab == "treasure") == (tr ~= nil) then
+			local matItem = Items.list[id] and Items.list[id].material
+			if (tab == "treasure") == (tr ~= nil) and not matItem then
 				local cons = Consumables.get(id)
 				table.insert(list, { key = id, kind = "item", id = id, icon = "treasure", color = if tr then tr.color elseif cons then cons.color else C.GOLD, lv = "×" .. c, eq = "", count = c })
 			end
@@ -228,9 +236,13 @@ function BagWindow.open(camera, onClose)
 		else
 			local tr = Treasures.list[e.id]
 			local cons = Consumables.get(e.id)
-			line(if tr then "희귀 보물" elseif cons then ({ potion = "회복 물약", elixir = "비약", scroll = "스크롤", torch = "탐험 용품" })[cons.kind] else "아이템", 13, C.DIM)
+			local info = Items.list[e.id]
+			line(if tr then "희귀 보물" elseif cons then ({ potion = "회복 물약", elixir = "비약", scroll = "스크롤", torch = "탐험 용품" })[cons.kind] elseif info and info.material then "소재" else "아이템", 13, C.DIM)
 			line(Items.name(e.id), 21, e.color, 30)
 			line(string.format("가진 수 %d", e.count), 15)
+			if info and info.desc then
+				line(info.desc, 14, C.TEXT, 44)
+			end
 			if cons then
 				-- 소모품: 설명 + 사용 · 빠른 칸(R·T)에 넣기
 				line(cons.desc, 14, C.TEXT, 44)
@@ -338,6 +350,8 @@ function BagWindow.open(camera, onClose)
 		for id in d.items or {} do
 			if Treasures.list[id] then
 				nTr += 1
+			elseif Items.list[id] and Items.list[id].material then
+				nMat += 1 -- 균열석(12-10)은 소재 칸
 			else
 				nItem += 1
 			end
