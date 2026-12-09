@@ -83,6 +83,19 @@ local function build(opts)
 		TextXAlignment = L, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, LineHeight = 1.25,
 		MaxVisibleGraphemes = 0, Parent = box,
 	})
+	-- 12-10: 대사가 길면(번역된 말은 더 길어질 수 있음) 칸 밖으로 넘치지 않게 글자를 조금씩 줄인다
+	do
+		local TextService = game:GetService("TextService")
+		local size = 29
+		while size > 20 do
+			local b = TextService:GetTextSize(body.Text, size, Enum.Font.GothamBold, Vector2.new(680, 10000)) -- 실제 글꼴과 비슷한 굵은 고딕으로 어림
+			if b.Y * 1.25 <= 130 then
+				break
+			end
+			size -= 1
+		end
+		body.TextSize = size
+	end
 	-- 선택지(대사가 다 나온 뒤 보인다)
 	local choiceHolder = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 14 - math.max(0, #opts.choices - 4) * 56), Size = UDim2.fromOffset(320, 200), BackgroundTransparency = 1, Visible = false, Parent = box }) -- 선택지가 많으면 위로 올려 화면 밖으로 안 나가게
 	local buttons = {}

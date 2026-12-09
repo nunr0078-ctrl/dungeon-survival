@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
-local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Dialogue = require(script.Parent.Dialogue)
 local ShopClient = require(script.Parent.ShopClient)
@@ -119,16 +118,6 @@ local function waitStepChange(from: number): boolean
 	return (player:GetAttribute("BeginnerStep") or 0) ~= from
 end
 
--- 받침 있으면 「이라면」, 없으면 「라면」
-local function ramyeon(word: string): string
-	local last = 0
-	for _, c in utf8.codes(word) do
-		last = c
-	end
-	local jong = if last >= 0xAC00 and last <= 0xD7A3 then (last - 0xAC00) % 28 else 0
-	return word .. (if jong == 0 then "라면" else "이라면")
-end
-
 local WEAPON_ORDER = { "sword", "mace", "spear", "dagger", "bow", "staff" }
 
 -- 대장간 볼그림: 첫 무기는 공짜(내 직업 무기 중 하나, 1단계)
@@ -150,9 +139,7 @@ local function firstWeapon(who, info)
 	end
 	local pick: string? = nil
 	if #kinds == 1 then
-		local jobName = Jobs.list[job] and Jobs.list[job].name or "탐험가"
-		local wName = Equipment.WEAPONS[kinds[1]].name
-		if ask(string.format(fw.one, ramyeon(jobName), wName), { { text = "받는다", primary = true }, { text = "나중에" } }) == 1 then
+		if ask(fw.one, { { text = "받는다", primary = true }, { text = "나중에" } }) == 1 then
 			pick = kinds[1]
 		end
 	else

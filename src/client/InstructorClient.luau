@@ -75,14 +75,27 @@ local function talk(jobId: string)
 		end
 	end
 
+	-- 던전 설명(12-10): 여러 장을 차례로
+	local function dungeonTalk()
+		for i, text in info.dungeon or {} do
+			local last = i == #info.dungeon
+			if not line(text, { { text = if last then "알겠습니다" else "다음", primary = true } }) then
+				return
+			end
+		end
+	end
+	local DUNGEON = { text = "던전에 대해 묻는다" }
+
 	local myJob = player:GetAttribute("Job") or ""
 	if myJob == jobId then
 		local steps = #Quests.beginner.steps
 		local stepN = player:GetAttribute("BeginnerStep") or 0
 		local RESET = { text = "직업을 바꾸고 싶다" }
 		if stepN == steps then -- 마지막 단계: 교관에게 보고
-			local pick = line(info.reportAsk, { { text = "보고한다", primary = true }, RESET, { text = "나중에" } })
-			if pick == 1 then
+			local pick = line(info.reportAsk, { { text = "보고한다", primary = true }, DUNGEON, RESET, { text = "나중에" } })
+			if pick == 2 then
+				dungeonTalk()
+			elseif pick == 1 then
 				Remotes.QuestReport:FireServer()
 				if waitFor(function()
 					return (player:GetAttribute("BeginnerStep") or 0) > steps
@@ -91,12 +104,15 @@ local function talk(jobId: string)
 				else
 					line(info.fail, { { text = "알겠습니다", primary = true } })
 				end
-			elseif pick == 2 then
+			elseif pick == 3 then
 				resetJob()
 			end
 		else
 			local text = if stepN >= 1 and stepN < steps then info.waiting else info.same
-			if line(text, { { text = "알겠습니다", primary = true }, RESET }) == 2 then
+			local pick = line(text, { { text = "알겠습니다", primary = true }, DUNGEON, RESET })
+			if pick == 2 then
+				dungeonTalk()
+			elseif pick == 3 then
 				resetJob()
 			end
 		end
@@ -126,6 +142,7 @@ local function talk(jobId: string)
 					line(info.done, { { text = "감사합니다", primary = true } })
 					if (player:GetAttribute("BeginnerStep") or 0) == 1 then -- 처음 전직: 초보자 퀘스트 안내
 						line(info.quest, { { text = "알겠습니다", primary = true } })
+						dungeonTalk() -- 처음 전직: 던전이 어떻게 되어 있는지도 알려 준다(12-10)
 					end
 				else
 					line(info.fail, { { text = "알겠습니다", primary = true } })
