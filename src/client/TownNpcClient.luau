@@ -55,7 +55,7 @@ local ACTIONS = {
 			for i = page * 2 - 1, page * 2 do
 				local row = got[i]
 				if row then
-					table.insert(lines, string.format("%s — %s · 네 기록 %s", row.label, row.top, row.mine))
+					table.insert(lines, string.format("%s — %s · 자네 기록 %s", row.label, row.top, row.mine))
 				end
 			end
 			local pick = Dialogue.ask({
@@ -155,7 +155,7 @@ local function firstWeapon(who, info)
 				return
 			end
 			local w = Equipment.WEAPONS[kinds[i]]
-			local ok = ask(string.format("%s — %s. 이걸로 할 텐가?", w.name, w.style or "무난하게 쓰기 좋다"), { { text = "이걸로 한다", primary = true }, { text = "다른 걸 본다" } })
+			local ok = ask(string.format("%s — %s. 이걸로 할 거냐?", w.name, w.style or "무난하게 쓰기 좋다"), { { text = "이걸로 한다", primary = true }, { text = "다른 걸 본다" } })
 			if ok == 1 then
 				pick = kinds[i]
 			elseif not ok then
@@ -171,6 +171,12 @@ local function firstWeapon(who, info)
 	Remotes.QuestEvent:FireServer("firstWeapon", pick)
 	if waitStepChange(from) then
 		ask(fw.done, { { text = "고맙다", primary = true } })
+		-- 12-10: 첫 무기를 준 뒤 장비 얻기·제작·강화를 이어서 설명(초반에 막히지 않게)
+		for i, text in info.guide or {} do
+			if not ask(text, { { text = if i == #info.guide then "알겠다" else "다음", primary = true } }) then
+				break
+			end
+		end
 	end
 end
 
@@ -210,6 +216,9 @@ local function talk(info)
 	if action and info.action then
 		table.insert(choices, { text = info.action, primary = true })
 	end
+	if info.guide and info.guideChoice then -- 12-10: 볼그림 「장비에 대해 묻는다」
+		table.insert(choices, { text = info.guideChoice })
+	end
 	table.insert(choices, { text = "여긴 뭐 하는 곳이지?", primary = action == nil })
 	table.insert(choices, { text = "다음에" })
 	local pick = Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = info.greet, choices = choices })
@@ -217,7 +226,13 @@ local function talk(info)
 		return
 	end
 	local chosen = choices[pick].text
-	if chosen == CLAIM_TEXT then
+	if info.guide and chosen == info.guideChoice then
+		for i, text in info.guide do
+			if not Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = text, choices = { { text = if i == #info.guide then "알겠다" else "다음", primary = true } } }) then
+				break
+			end
+		end
+	elseif chosen == CLAIM_TEXT then
 		claimCodex(who)
 	elseif action and chosen == info.action then
 		action()

@@ -54,7 +54,7 @@ local function sell()
 	if stone <= 0 then
 		Dialogue.ask({
 			name = who.name, title = who.title, color = who.color,
-			text = string.format("마석이 없군. 던전에서 몬스터를 잡으면 그 몬스터 등급의 마석이 나온다. 등급이 높을수록 비싸게 사 주지. (9등급 %s G)", comma(Manastones.PRICE[9])),
+			text = string.format("마석이 없군. 던전에서 몬스터를 잡으면 그 몬스터 등급의 마석이 나오네. 등급이 높을수록 비싸게 사 주지. (9등급 %s G)", comma(Manastones.PRICE[9])),
 			choices = { { text = "돌아간다", primary = true } },
 		})
 		return
@@ -78,7 +78,7 @@ local function sell()
 	table.insert(choices, { text = "그만둔다" })
 	local pick = Dialogue.ask({
 		name = who.name, title = who.title, color = who.color,
-		text = "마석이라. 등급이 높을수록 값을 더 쳐 주지. 대장간에서 강화·제작할 때 장비 단계에 맞는 등급이 드니 남겨 둘지 잘 생각해.",
+		text = "마석이라. 등급이 높을수록 값을 더 쳐 주지. 대장간에서 강화나 제작을 할 때 장비 단계에 맞는 등급이 드니, 남겨 둘지 잘 생각해 보게.",
 		choices = choices,
 	})
 	if pick and options[pick] then
