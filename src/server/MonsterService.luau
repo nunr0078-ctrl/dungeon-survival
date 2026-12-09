@@ -1224,7 +1224,7 @@ end
 
 ---------------------------------------------------------------- 생성·무리
 local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
-	local def = if elite then Monsters.elite(id) else Monsters.list[id]
+	local def = if elite then Monsters.elite(id) else Monsters.buffed(id) -- 일반 몬스터: 체력·공격·보상 강화(12-10)
 	if def.raid then
 		def = table.clone(def) -- 레이드(3등급): 인원수만큼 체력이 늘어나므로 몬스터마다 따로
 	end

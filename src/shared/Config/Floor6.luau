@@ -43,16 +43,17 @@ Floor6.CALM_STONES = 5 -- 무풍지대(원작): 마석 추진 장치. 7층 항�
 Floor6.CALM_SLOW = 3
 
 -- 파루네 섬 배회 무리(원작: 크룽비 대량 + 세 번째 웨이브에서 못 잡은 잡몹)
+-- 12-10 사용자: 1/3 수준으로(자리 12 → 6, 무리 크기 줄임), 리젠 60 → 35초
 Floor6.PACKS = {
-	{ Krungbi = { 4, 6 } },
-	{ Krungbi = { 3, 4 } },
-	{ Krungbi = { 2, 3 }, LanemutWarrior = { 1, 1 } },
-	{ ConchHorn = { 1, 2 }, Krungbi = { 2, 2 } },
-	{ Garbel = { 1, 1 }, Krungbi = { 2, 3 } },
-	{ Stirep = { 3, 5 } }, -- 9등급 스터렙(원작)
+	{ Krungbi = { 2, 3 } },
+	{ Krungbi = { 2, 2 } },
+	{ Krungbi = { 1, 2 }, LanemutWarrior = { 1, 1 } },
+	{ ConchHorn = { 1, 1 }, Krungbi = { 1, 1 } },
+	{ Garbel = { 1, 1 }, Krungbi = { 1, 1 } },
+	{ Stirep = { 2, 3 } }, -- 9등급 스터렙(원작)
 }
-Floor6.PACK_SPOTS = 12
-Floor6.RESPAWN = 60
+Floor6.PACK_SPOTS = 6
+Floor6.RESPAWN = 35
 
 -- 웨이브(원작: 해안에서 바다 괴수가 몰려온다, 웨이브마다 중간보스). 구성·수는 설계
 Floor6.WAVES = {
@@ -86,18 +87,18 @@ Floor6.DEEP = {
 	CHALLENGER_LEASH = 40,
 	WHIRL_TIME = 20,
 	BREATH_COST = 2, -- [과호흡] 모든 자원 소모량 2배(원작)
-	PACKS = {
-		{ SeabedGuard = { 2, 3 } },
-		{ Rabitor = { 1, 2 } },
-		{ SeabedGuard = { 1, 2 }, Rabitor = { 1, 1 } },
+	PACKS = { -- 12-10: 1/3 수준으로
+		{ SeabedGuard = { 1, 2 } },
+		{ Rabitor = { 1, 1 } },
+		{ SeabedGuard = { 1, 1 }, Rabitor = { 0, 1 } },
 	},
-	PACK_SPOTS = 7,
+	PACK_SPOTS = 4,
 	TOWERS = 4, -- 해신석(움직이지 못하는 타워형)
 	GIANT_AT = Vector3.new(0, 3, -22), -- 알 앞(아틀란테 중심 기준)
 	GIANT_CALL = 60, -- 알에서 이만큼 안이면 심해 거인이 깨어난다
 	NAGA_AT = Vector3.new(-120, 3, 90),
 	MOBY_AT = Vector3.new(150, 3, -120),
-	RESPAWN = 120,
+	RESPAWN = 70,
 	BOSS_RESPAWN = 600,
 	LIGHTING = {
 		Ambient = Color3.fromRGB(40, 70, 100), OutdoorAmbient = Color3.fromRGB(40, 70, 100), Brightness = 0.2, ClockTime = 0,
@@ -143,7 +144,7 @@ Floor6.DOOM = {
 	CURSE_ORDER = { "WEAK", "SLOW", "FRAIL", "DRAIN" },
 	KING_RESPAWN = 1800,
 	PORTAL_TIME = 90,
-	CATA_PACKS = { { ToothSkeleton = { 2, 3 } }, { DeadEye = { 1, 2 }, ToothSkeleton = { 1, 1 } }, { Ghosties = { 2, 3 } } },
+	CATA_PACKS = { { ToothSkeleton = { 1, 2 } }, { DeadEye = { 1, 1 }, ToothSkeleton = { 0, 1 } }, { Ghosties = { 1, 2 } } }, -- 12-10: 줄임
 	-- 종말의 기억(섬은 CENTER 기준)
 	SEA = Vector3.new(12000, 0, -7000), SEA_HALF = 520,
 	ISLES = {
@@ -158,9 +159,9 @@ Floor6.DOOM = {
 	REWIND_CHANCE = 0.15,
 	SOUL_SEAL = 0.05, -- [영혼 봉인]: 영혼력 최대치·재생 5%
 	BLOOD = 0.3, -- 제단에 바치는 피(최대 체력 비율)
-	PACKS = { { DoomZealot = { 1, 2 } }, { DoomMemory = { 2, 2 } }, { CharmFlower = { 1, 1 }, MirrorHound = { 1, 2 } }, { MirrorHound = { 2, 3 } } },
-	PACK_SPOTS = { ARRIVE = 2, ARTA = 1, CENTER = 4, ASH = 4 },
-	PACK_RESPAWN = 180,
+	PACKS = { { DoomZealot = { 1, 1 } }, { DoomMemory = { 1, 2 } }, { CharmFlower = { 1, 1 }, MirrorHound = { 0, 1 } }, { MirrorHound = { 1, 2 } } }, -- 12-10: 줄임
+	PACK_SPOTS = { ARRIVE = 1, ARTA = 1, CENTER = 2, ASH = 2 },
+	PACK_RESPAWN = 100,
 	BOSS_RESPAWN = 900,
 	BEAST_CALL = 45, -- 중앙 섬 한가운데에서 이만큼 안이면 짐승이 나타난다
 	LIGHTING = {

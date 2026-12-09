@@ -63,8 +63,8 @@ Floor7.RAIDS = {
 	{ id = "Meran", region = "ICE", field = "CAVE", at = Vector3.new(0, 0, 0) },
 }
 Floor7.RAID_RESPAWN = 900
-Floor7.IMMORTAL_PACKS = { { RisenExplorer = { 1, 2 } }, { Deadburn = { 2, 3 } } } -- 바이욘 말고는 정보 없음 → 앞선 탐험가들의 시체가 일어난 것(설계)
-Floor7.IMMORTAL_SPOTS = 4
+Floor7.IMMORTAL_PACKS = { { RisenExplorer = { 1, 1 } }, { Deadburn = { 1, 2 } } } -- 바이욘 말고는 정보 없음 → 앞선 탐험가들의 시체가 일어난 것(설계)
+Floor7.IMMORTAL_SPOTS = 2 -- 12-10: 4 → 2
 Floor7.IMMORTAL_DRAIN = 0.004 -- [기회박탈] 회복 역적용: 초당 최대 체력 비율 + 자연 재생력만큼 깎인다(설계)
 
 -- 원귀의 협곡: 검은 바다 해안 → 굽이치는 협곡 → 강어귀
@@ -76,25 +76,26 @@ Floor7.CANYON_W = 46 -- 협곡 바닥 폭
 Floor7.CLIFF_H = 70
 Floor7.BLACK_SEA_Z = 1060 -- 이보다 남쪽은 검은 바다
 
+-- 12-10 사용자: 7층도 1/3 수준으로(자리 수 절반쯤 + 무리 크기 줄임), 리젠 90 → 50초
 Floor7.CANYON_PACKS = {
-	{ Deadburn = { 2, 3 } },
-	{ CanyonWraith = { 2, 3 } },
-	{ DeadEye = { 1, 1 }, ToothSkeleton = { 2, 2 } },
-	{ Ghosties = { 3, 4 } },
+	{ Deadburn = { 1, 2 } },
+	{ CanyonWraith = { 1, 2 } },
+	{ DeadEye = { 1, 1 }, ToothSkeleton = { 1, 1 } },
+	{ Ghosties = { 2, 2 } },
 	{ CliffGhoul = { 3, 3 } }, -- 절벽에서 셋이 함께 덮친다(설계)
-	{ MalderElephant = { 1, 1 }, Deadburn = { 1, 2 } },
+	{ MalderElephant = { 1, 1 }, Deadburn = { 0, 1 } },
 }
-Floor7.CANYON_SPOTS = 10
+Floor7.CANYON_SPOTS = 5
 Floor7.MERMAID_QUEEN = "SkeletonMermaidQueen" -- 검은 바다 기슭(설계)
 
 Floor7.PANTELION_PACKS = {
-	{ GigaWolf = { 2, 3 } },
-	{ IronWing = { 2, 2 } },
-	{ Doppelr = { 2, 3 } },
-	{ ArcaneGolem = { 1, 1 }, GigaWolf = { 1, 2 } },
-	{ Doppelr = { 1, 1 }, IronWing = { 1, 1 }, GigaWolf = { 1, 1 } },
+	{ GigaWolf = { 1, 2 } },
+	{ IronWing = { 1, 2 } },
+	{ Doppelr = { 1, 2 } },
+	{ ArcaneGolem = { 1, 1 }, GigaWolf = { 0, 1 } },
+	{ Doppelr = { 1, 1 }, IronWing = { 1, 1 } },
 }
-Floor7.PANTELION_SPOTS = 9
+Floor7.PANTELION_SPOTS = 5
 
 -- 회색 벌판 웨이브(원작: 틈새에서 기어오른다 / 6·5·4등급 웨이브 몬스터, 바이테리온은 가끔) — 구성·주기는 설계
 Floor7.GREY_WAVES = {
@@ -113,7 +114,7 @@ Floor7.BELARIOS = { id = "Belarios", respawn = 900 }
 -- 레이드(3등급, 12-03 확정): 근처(이 거리 안) 인원수만큼 체력이 늘어난다
 Floor7.RAID_RADIUS = 110
 
-Floor7.RESPAWN = 90
+Floor7.RESPAWN = 50
 
 ---------------------------------------------------------------- 아이스록
 Floor7.ICE = Vector3.new(0, 0, -11000)
@@ -129,28 +130,28 @@ Floor7.EYE_SHAPE = { r = 110, depth = 130, turns = 2.4, rampW = 16 }
 Floor7.FROST_RES = -100 -- [필드 효과 - 아이스록] 냉기 내성 −100(원작)
 
 Floor7.PLAIN_PACKS = {
-	{ FrozenSoul = { 2, 3 } },
+	{ FrozenSoul = { 1, 2 } },
 	{ FrostfireTurtle = { 1, 1 } },
-	{ TaintedSnowSpirit = { 1, 1 }, FrozenSoul = { 1, 2 } },
-	{ Lich = { 1, 1 }, FrozenSoul = { 1, 1 } },
+	{ TaintedSnowSpirit = { 1, 1 }, FrozenSoul = { 0, 1 } },
+	{ Lich = { 1, 1 }, FrozenSoul = { 0, 1 } },
 }
-Floor7.PLAIN_SPOTS = 9
+Floor7.PLAIN_SPOTS = 5
 Floor7.CAVE_PACKS = {
-	{ FrozenWebter = { 1, 2 } },
-	{ FrostfireGoblin = { 2, 3 } },
+	{ FrozenWebter = { 1, 1 } },
+	{ FrostfireGoblin = { 1, 2 } },
 	{ UnmeltingCocoon = { 1, 1 } },
-	{ FrozenWebter = { 1, 1 }, FrostfireGoblin = { 1, 1 } },
+	{ FrozenWebter = { 1, 1 }, FrostfireGoblin = { 0, 1 } },
 }
-Floor7.CAVE_SPOTS = 9
+Floor7.CAVE_SPOTS = 5
 -- 빙하의 눈: 열에 아홉은 나는 몬스터(원작), 다른 계층에서도 잡히는 것들
 Floor7.EYE_PACKS = {
-	{ BlueFlameBird = { 1, 2 } },
-	{ IronFalcon = { 2, 3 } },
-	{ Krungbi = { 3, 4 } },
-	{ BlueFlameBird = { 1, 1 }, IronFalcon = { 1, 2 } },
-	{ FrozenSoul = { 1, 2 } },
+	{ BlueFlameBird = { 1, 1 } },
+	{ IronFalcon = { 1, 2 } },
+	{ Krungbi = { 2, 2 } },
+	{ BlueFlameBird = { 1, 1 }, IronFalcon = { 0, 1 } },
+	{ FrozenSoul = { 1, 1 } },
 }
-Floor7.EYE_SPOTS = 9
+Floor7.EYE_SPOTS = 5
 -- 빙하의 눈 [자연 재생 역적용]: 자연 재생·전투 밖 회복 대신 그만큼 깎인다(설계: 초당 최대 체력 0.6% + 자연 재생력)
 Floor7.EYE_DRAIN = 0.006
 

@@ -132,7 +132,7 @@ local function onKill(rec, damagers, top: Player?)
 	local class = dropClass(rec)
 	-- 초심자의 행운(넘버스 9999): 장비·소재 드롭률 +5%
 	local nfx = CombatService.numbersFx and CombatService.numbersFx(top) or {}
-	local luck = 1 + (nfx.dropRate or 0)
+	local luck = (1 + (nfx.dropRate or 0)) * (def.lootMult or 1) -- lootMult: 수를 줄인 일반 몬스터 보상 ×2(12-10)
 	-- 소재
 	for _, matId in Materials.byMonster[rec.id] or {} do
 		local m = Materials.list[matId]

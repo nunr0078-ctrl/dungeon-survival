@@ -2,6 +2,8 @@
 -- rank: normal(일반) · elite(정예) · guardian(균열 수호자) — 정수 드롭률·경험치 배수가 다르다
 -- kind: goblin(거리 두고 돌 던지기·독 단검·덫) / ghoul(앉아 있다가 가까이 오면 셋이 함께 돌진)
 --       gnome(진흙 인형, 숨어 있다가 3m 안에서 드러남) / wolf(빠른 무리, 냄새로 추적, 돌진 물기)
+local Progression = require(script.Parent.Progression)
+
 local Monsters = {}
 
 Monsters.list = {
@@ -1869,7 +1871,7 @@ Monsters.BOSS = { hp = 3.2, atk = 1.35 }
 
 -- 정예: 일반 몬스터의 강화판(이름 앞 ◆, 금빛 윤곽). 무리마다 groupChance 확률로 하나가 정예로 나온다(설계)
 -- 정수 드롭률·경험치는 rank = "elite" 기준(Essences.DROP·exp 배수)
-Monsters.ELITE = { groupChance = 0.2, hp = 3.5, atk = 1.5, def = 1.5, scale = 1.25, speed = 1.05, exp = 3, reach = 1.1 }
+Monsters.ELITE = { groupChance = 0.3, hp = 3.5, atk = 1.5, def = 1.5, scale = 1.25, speed = 1.05, exp = 3, reach = 1.1 } -- 12-10: 무리 수가 1/3로 줄어 groupChance 0.2 → 0.3
 
 local eliteCache = {}
 function Monsters.elite(id: string)
@@ -2038,5 +2040,30 @@ Monsters.MANASTONE = {
 
 -- 고블린 덫: 밟으면 피해 + 잠깐 묶임 + 중독
 Monsters.TRAP = { damage = 10, root = 1.2, poison = { dps = 2, dur = 4 }, radius = 2.4 }
+
+-- 12-10 사용자 결정: 몬스터 수를 1/3 수준으로 줄이고, 줄인 만큼 일반 몬스터를 더 강하게 + 보상 ×2
+-- (판당 얻는 경험치·마석·정수·소재가 예전과 비슷하게). 정예·보스·레이드·수호자는 그대로.
+-- loot = 정수·마석·소재·장비 드롭 확률에 곱한다(EssenceService·EquipmentService가 def.lootMult를 읽음)
+Monsters.NORMAL_BUFF = { hp = 1.5, atk = 1.2, exp = 2, loot = 2 }
+
+local buffCache = {}
+function Monsters.buffed(id: string)
+	local base = Monsters.list[id]
+	if not base or base.rank ~= "normal" or base.boss or base.raid or base.dummy or base.noLoot then
+		return base
+	end
+	local cached = buffCache[id]
+	if cached then
+		return cached
+	end
+	local B = Monsters.NORMAL_BUFF
+	local e = table.clone(base)
+	e.hp = math.floor(base.hp * B.hp)
+	e.atk = if base.atk then base.atk * B.atk else nil
+	e.exp = math.floor(Progression.monsterExp(base) * B.exp)
+	e.lootMult = B.loot
+	buffCache[id] = e
+	return e
+end
 
 return Monsters

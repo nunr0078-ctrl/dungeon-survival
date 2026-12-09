@@ -29,10 +29,11 @@ Floor1.DIR_NAME = { N = "북", E = "동", S = "남", W = "서" }
 Floor1.QUADRANT_MONSTER = { N = "Goblin", E = "BladeWolf", S = "Ghoul", W = "Gnome" }
 Floor1.PORTAL_TO = { N = "고블린 숲", E = "짐승의 소굴", S = "망자의 땅", W = "바위사막" }
 
--- 몬스터 무리: 칸마다 이 확률로 한 무리, 원작처럼 서너 마리씩 (구울은 셋)
-Floor1.GROUP_CHANCE = 0.22
-Floor1.GROUP_SIZE = { Goblin = { 3, 4 }, Ghoul = { 3, 3 }, Gnome = { 2, 3 }, BladeWolf = { 3, 4 } }
-Floor1.GROUP_RESPAWN = 40 -- 무리가 전멸하고 다시 나오기까지(초)
+-- 몬스터 무리: 칸마다 이 확률로 한 무리 (구울은 원작대로 셋이 함께 돌진)
+-- 12-10 사용자: 너무 촘촘해서 1/3 수준으로 줄임(0.22 → 0.1, 서너 마리 → 두세 마리), 대신 리젠을 빠르게
+Floor1.GROUP_CHANCE = 0.1
+Floor1.GROUP_SIZE = { Goblin = { 2, 3 }, Ghoul = { 3, 3 }, Gnome = { 1, 2 }, BladeWolf = { 2, 3 } }
+Floor1.GROUP_RESPAWN = 25 -- 무리가 전멸하고 다시 나오기까지(초)
 Floor1.TRAPS_PER_GOBLIN_GROUP = { 2, 3 }
 
 -- 원작 고정 장소 3곳 (위치는 판마다 다르지만 항상 나온다)

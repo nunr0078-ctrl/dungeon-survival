@@ -67,24 +67,24 @@ Floor5.DISCS = {
 Floor5.ROPES = 6 -- 길이 끊겨 로프로 건너는 곳(원작)
 Floor5.LAVA_TRENCHES = 10 -- 지옥불 협곡 길가의 용암 낭떠러지(원작 묘사)
 
--- 거울에서 리젠되는 무리(원작 몬스터, 구성·수는 설계)
+-- 거울에서 리젠되는 무리(원작 몬스터, 구성·수는 설계) — 12-10 사용자: 무리 크기 줄이고 리젠 60 → 35초
 Floor5.PACKS = {
 	HELLFIRE = {
-		{ FireDead = { 3, 4 } },
-		{ FireDead = { 2, 3 }, RedMud = { 1, 1 } },
-		{ RedMud = { 2, 2 }, StoneBurn = { 0, 1 } },
-		{ StoneBurn = { 1, 1 }, FireDead = { 2, 2 } },
-		{ HellFlame = { 1, 1 }, FireDead = { 1, 2 } },
+		{ FireDead = { 2, 2 } },
+		{ FireDead = { 1, 2 }, RedMud = { 1, 1 } },
+		{ RedMud = { 1, 1 }, StoneBurn = { 0, 1 } },
+		{ StoneBurn = { 1, 1 }, FireDead = { 1, 1 } },
+		{ HellFlame = { 1, 1 }, FireDead = { 0, 1 } },
 	},
 	WRAITH = {
-		{ CorruptCreature = { 3, 4 } },
-		{ CurseStone = { 1, 1 }, CorruptCreature = { 2, 2 } },
-		{ BloodWraith = { 1, 1 }, CorruptCreature = { 1, 2 } },
-		{ Darkirion = { 1, 1 }, CorruptCreature = { 1, 2 } },
-		{ CurseStone = { 1, 2 } },
+		{ CorruptCreature = { 2, 2 } },
+		{ CurseStone = { 1, 1 }, CorruptCreature = { 1, 1 } },
+		{ BloodWraith = { 1, 1 }, CorruptCreature = { 0, 1 } },
+		{ Darkirion = { 1, 1 }, CorruptCreature = { 0, 1 } },
+		{ CurseStone = { 1, 1 } },
 	},
 }
-Floor5.RESPAWN = 60
+Floor5.RESPAWN = 35
 Floor5.BOSS_RESPAWN = 600
 Floor5.MILARODON_CHANCE = 0.08 -- 지옥불 협곡 무리가 리젠될 때 이 확률로 밀라로든(희귀종, 한 번에 하나)
 Floor5.MIRROR_ITEM_LIFE = 120 -- 떨어진 밀라로든의 거울이 남아 있는 시간

@@ -43,7 +43,7 @@
 --     5등급 데쓰웜(늘 상위 변이종)이 상체만 땅 위로 솟는다. 경험치 사냥 대상
 --   · 3층 순례자의 길 「황혼의 비탈길」로 이어진다
 --   원작 없음 → 설계: 지형 크기·바위 언덕·잔해 배치, 포탈 비석 개수(1개), 「3종 세트」는 코볼트 2 + 방패병 1 무리로 해석,
---     데쓰웜 조건(모래 바다에서 샌드웜 5마리), 코볼트·샌드맨·거석병·샌드웜 생김새와 패턴, 진압 사거리·최대 시간
+--     데쓰웜 조건(모래 바다에서 샌드웜 4마리 — 12-10 몬스터 수 줄이며 5 → 4), 코볼트·샌드맨·거석병·샌드웜 생김새와 패턴, 진압 사거리·최대 시간
 local Floor2 = {}
 
 Floor2.REGIONS = {
@@ -60,12 +60,12 @@ Floor2.REGIONS = {
 		bushes = 220, -- 덤불(원작: 덤불 속에서 저격)
 		traps = 200, -- 숲 전체에 흩어진 쇠 덫(낙엽에 덮임)
 		trapSafe = 10, -- 도착 지점 바로 옆엔 덫을 두지 않는다(들어오자마자 밟지 않게)
-		holes = 12, -- 고블린 굴(무리가 나오는 곳)
+		holes = 8, -- 고블린 굴(무리가 나오는 곳) — 12-10: 12 → 8
 		holeMinDist = 120, -- 도착 지점에서 이 거리 밖에만
-		pack = { Goblin = { 8, 12 }, GoblinSword = { 0, 2 }, GoblinArcher = { 0, 2 } }, -- 열댓 마리 + 가끔 변이종
-		hobSpots = 6, -- 외곽부 홉고블린 자리
+		pack = { Goblin = { 3, 5 }, GoblinSword = { 0, 1 }, GoblinArcher = { 0, 1 } }, -- 12-10 사용자: 열댓 마리 → 서너 마리 + 가끔 변이종
+		hobSpots = 3, -- 외곽부 홉고블린 자리
 		hob = { Hobgoblin = { 1, 1 } },
-		respawn = 45,
+		respawn = 30,
 	},
 	E = {
 		kind = "canyon",
@@ -78,26 +78,26 @@ Floor2.REGIONS = {
 		cliffHeight = 64,
 		extraLinks = 0.16, -- 미로에 더하는 샛길(갈림길·고리)
 		deepFrom = 0.6, -- 동쪽 이 비율부터 검은 절벽(8등급 구역)
-		dens = 16, -- 절벽 동굴(막다른 칸을 동굴로)
+		dens = 10, -- 절벽 동굴(막다른 칸을 동굴로) — 12-10: 16 → 10
 		trash = 70, -- 쓰레기 더미
 		pitChance = 0.45, -- 그중 밑에 구덩이가 숨은 비율
 		pitRadius = 6,
 		pitDamage = 0.08, -- 빠지면 최대 체력 비율 피해
-		roamChance = 0.18, -- 길목(칸)마다 돌아다니는 무리
+		roamChance = 0.05, -- 길목(칸)마다 돌아다니는 무리 — 12-10: 0.18 → 0.05
 		denPacks = {
-			{ WallMole = { 4, 6 }, WallMoleQueen = { 1, 1 } }, -- 벽두더지 굴
-			{ GiantBladeWolf = { 1, 1 }, BloodBladeWolf = { 2, 3 } }, -- 늑대 굴
-			{ HalfMoonRockBear = { 1, 2 } }, -- 곰 굴
+			{ WallMole = { 2, 3 }, WallMoleQueen = { 1, 1 } }, -- 벽두더지 굴
+			{ GiantBladeWolf = { 1, 1 }, BloodBladeWolf = { 1, 2 } }, -- 늑대 굴
+			{ HalfMoonRockBear = { 1, 1 } }, -- 곰 굴
 		},
 		roamPacks = {
-			{ BloodBladeWolf = { 2, 3 } },
-			{ Vulkar = { 2, 3 } },
+			{ BloodBladeWolf = { 1, 2 } },
+			{ Vulkar = { 1, 2 } },
 			{ GiantBladeWolf = { 1, 1 } },
 			{ HalfMoonRockBear = { 1, 1 } },
 		},
-		deepDenPacks = { { SaberTiger = { 1, 2 } }, { Werewolf = { 2, 3 } } },
-		deepRoamPacks = { { SaberTiger = { 1, 1 } }, { Werewolf = { 1, 2 } } },
-		respawn = 60,
+		deepDenPacks = { { SaberTiger = { 1, 1 } }, { Werewolf = { 1, 2 } } },
+		deepRoamPacks = { { SaberTiger = { 1, 1 } }, { Werewolf = { 1, 1 } } },
+		respawn = 35,
 	},
 	S = {
 		kind = "wasteland",
@@ -110,26 +110,27 @@ Floor2.REGIONS = {
 		pillars = 60, -- 쓰러진·부러진 기둥
 		-- 구역(남→북 비율): 입구 쪽은 스켈레톤·구울, 가운데는 데스핀드 영역·밴시, 북쪽은 키메라·구울로드·듀라한
 		zones = {
-			{ from = 0.08, to = 0.4, spots = 14, packs = {
-				{ Skeleton = { 4, 6 }, SkeletonWarrior = { 1, 2 } },
-				{ Skeleton = { 3, 4 }, SkeletonArcher = { 1, 2 }, SkeletonMage = { 0, 1 } },
+			-- 12-10 사용자: 무리 자리·크기를 1/3 수준으로(14·9·8 → 7·5·4)
+			{ from = 0.08, to = 0.4, spots = 7, packs = {
+				{ Skeleton = { 2, 3 }, SkeletonWarrior = { 0, 1 } },
+				{ Skeleton = { 1, 2 }, SkeletonArcher = { 1, 1 }, SkeletonMage = { 0, 1 } },
 				{ Ghoul = { 3, 3 } },
 			} },
-			{ from = 0.4, to = 0.72, spots = 9, packs = {
-				{ Deathfiend = { 4, 4 } },
-				{ Skeleton = { 3, 5 }, SkeletonArcher = { 1, 2 } },
+			{ from = 0.4, to = 0.72, spots = 5, packs = {
+				{ Deathfiend = { 2, 2 } },
+				{ Skeleton = { 1, 2 }, SkeletonArcher = { 1, 1 } },
 				{ Ghoul = { 3, 3 } },
 			} },
-			{ from = 0.72, to = 0.95, spots = 8, packs = {
-				{ ChimeraWolf = { 1, 2 } },
-				{ GhoulLord = { 1, 1 }, ElderGhoul = { 6, 8 } },
-				{ Deathfiend = { 4, 4 } },
+			{ from = 0.72, to = 0.95, spots = 4, packs = {
+				{ ChimeraWolf = { 1, 1 } },
+				{ GhoulLord = { 1, 1 }, ElderGhoul = { 2, 3 } },
+				{ Deathfiend = { 2, 2 } },
 				{ Dullahan = { 1, 1 } },
 			} },
 		},
-		banshees = 7, -- 떠도는 밴시(먼저 안 친다)
-		skullRats = 16, -- 해골쥐(싸움 안 함)
-		respawn = 60,
+		banshees = 4, -- 떠도는 밴시(먼저 안 친다)
+		skullRats = 8, -- 해골쥐(싸움 안 함)
+		respawn = 35,
 	},
 	W = {
 		kind = "desert",
@@ -141,23 +142,24 @@ Floor2.REGIONS = {
 		ruins = 20, -- 석조 잔해
 		-- 샌드웜이 사는 모래 바다(원작: 바위사막 안 특정 지역에만). at = 동→서 진행 비율
 		sea = { at = 0.5, radius = 90 },
-		worms = 6,
-		deathworm = { kills = 5 }, -- 모래 바다에서 샌드웜을 이만큼 잡으면 땅이 흔들리고 모래폭풍 → 데쓰웜(조건 수는 설계)
+		worms = 4,
+		deathworm = { kills = 4 }, -- 모래 바다에서 샌드웜을 이만큼 잡으면 땅이 흔들리고 모래폭풍 → 데쓰웜(조건 수는 설계)
 		-- 구역(동→서 비율): 입구 쪽은 9등급(코볼트 3인조·노움), 깊은 쪽은 8등급(스톤골렘·거석병·샌드맨)
 		zones = {
-			{ from = 0.06, to = 0.42, spots = 16, packs = {
+			-- 12-10 사용자: 무리 자리 16·14 → 7·6, 코볼트 3종 세트(2+1)는 원작 구성이라 그대로
+			{ from = 0.06, to = 0.42, spots = 7, packs = {
 				{ Kobold = { 2, 2 }, KoboldShield = { 1, 1 } },
-				{ Gnome = { 2, 3 }, CorruptedGnome = { 0, 1 } },
-				{ Gnome = { 1, 2 }, CorruptedGnome = { 1, 2 } },
+				{ Gnome = { 1, 2 }, CorruptedGnome = { 0, 1 } },
+				{ Gnome = { 1, 1 }, CorruptedGnome = { 0, 1 } },
 			} },
-			{ from = 0.42, to = 0.95, spots = 14, packs = {
+			{ from = 0.42, to = 0.95, spots = 6, packs = {
 				{ StoneGolem = { 1, 1 } },
-				{ MegalithSoldier = { 1, 2 } },
-				{ Sandman = { 2, 3 } },
+				{ MegalithSoldier = { 1, 1 } },
+				{ Sandman = { 1, 2 } },
 				{ Kobold = { 2, 2 }, KoboldShield = { 1, 1 } },
 			} },
 		},
-		respawn = 60,
+		respawn = 35,
 	},
 }
 

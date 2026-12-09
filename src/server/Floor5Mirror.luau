@@ -119,13 +119,13 @@ local function burntHouse(parent: Instance, at: Vector3)
 end
 
 ---------------------------------------------------------------- 몬스터
-local PACKS = {
-	{ Gremlin = { 3, 4 } },
-	{ ChaosBug = { 2, 3 }, Gremlin = { 1, 2 } },
-	{ FlameWolf = { 3, 4 } },
-	{ HeadHunter = { 2, 2 }, Gremlin = { 1, 2 } },
-	{ DoomSprite = { 2, 3 } },
-	{ Salamander = { 1, 1 }, ChaosBug = { 1, 2 } },
+local PACKS = { -- 12-10 사용자: 1/3 수준으로(무리 12 → 7, 크기 줄임)
+	{ Gremlin = { 2, 3 } },
+	{ ChaosBug = { 1, 2 }, Gremlin = { 0, 1 } },
+	{ FlameWolf = { 2, 3 } },
+	{ HeadHunter = { 1, 2 }, Gremlin = { 0, 1 } },
+	{ DoomSprite = { 1, 2 } },
+	{ Salamander = { 1, 1 }, ChaosBug = { 0, 1 } },
 	{ Redwood = { 1, 1 } },
 }
 
@@ -268,7 +268,7 @@ local function build(seed: number)
 
 	-- 몬스터: 숲 곳곳(남쪽 황야는 비워 둔다)
 	local spots = {}
-	for _ = 1, 12 do
+	for _ = 1, 7 do
 		local p = O + Vector3.new(rng:NextNumber(-M.HALF + 30, M.HALF - 30), 0, rng:NextNumber(-M.HALF + 30, M.HALF * 0.3))
 		table.insert(spots, groundAt(p))
 	end

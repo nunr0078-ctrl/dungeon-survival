@@ -53,10 +53,11 @@ Floor9.RIFT_AT = Vector3.new(-120, 0, 40) -- 9층 균열(지옥성) 틈(설계 �
 
 -- 몬스터 무리(필드별) — 3등급이 9층의 보통 몬스터(12-03 확정)
 Floor9.PACKS = {
-	OLDROCK = { count = 7, comp = { { Bayon = { 1, 2 } }, { Ogre = { 1, 1 } }, { Bayon = { 1, 1 } } } }, -- 오우거: 혼자 다닌다(원작)
-	VENOM = { count = 8, comp = { { Popensis = { 3, 4 } }, { VolHerchan = { 2, 3 } }, { Popensis = { 2, 3 }, LavaGiant = { 1, 1 } } } }, -- 볼-헤르찬: 군집(원작)
-	DREAM = { count = 7, comp = { { Hopfish = { 3, 4 } }, { Nightmare = { 1, 2 }, Hopfish = { 1, 2 } }, { DeepGiantSwarm = { 2, 3 } } } }, -- 심해 거인: 9층에선 군집(원작), 물가라 꿈결 폭포에(설계 배치)
-	BONE = { count = 7, comp = { { ZombieLord = { 3, 5 } }, { BoneDragonian = { 1, 1 }, ZombieLord = { 2, 3 } } } },
+	-- 12-10 사용자: 1/3 수준으로(무리 7~8 → 4, 크기 줄임)
+	OLDROCK = { count = 4, comp = { { Bayon = { 1, 1 } }, { Ogre = { 1, 1 } }, { Bayon = { 1, 1 } } } }, -- 오우거: 혼자 다닌다(원작)
+	VENOM = { count = 4, comp = { { Popensis = { 2, 2 } }, { VolHerchan = { 2, 2 } }, { Popensis = { 1, 1 }, LavaGiant = { 1, 1 } } } }, -- 볼-헤르찬: 군집(원작)
+	DREAM = { count = 4, comp = { { Hopfish = { 2, 2 } }, { Nightmare = { 1, 1 }, Hopfish = { 0, 1 } }, { DeepGiantSwarm = { 1, 2 } } } }, -- 심해 거인: 9층에선 군집(원작), 물가라 꿈결 폭포에(설계 배치)
+	BONE = { count = 4, comp = { { ZombieLord = { 2, 3 } }, { BoneDragonian = { 1, 1 }, ZombieLord = { 1, 1 } } } },
 }
 
 -- [운석](원작 필드 효과): 수치는 설계
@@ -83,7 +84,7 @@ Floor9.HALL = {
 		WIND = { name = "바람 지대", c = Vector3.new(125, 0, 125), element = "wind", primal = "PrimalWind", spirit = "WindSpirit", color = Color3.fromRGB(170, 230, 200) },
 	},
 	ORDER = { "EARTH", "WATER", "FIRE", "WIND" },
-	PACKS = 3, PACK = { 2, 3 },
+	PACKS = 2, PACK = { 1, 2 }, -- 12-10: 3무리×2~3 → 2무리×1~2
 	RES = -30, -- 대지·화염 지대: 그 속성 내성 −30
 	HEAT = 0.01, -- 화염 지대: 초당 최대 체력의 1%
 	WATER_SLOW = 0.85, -- 물 지대: 이동 속도

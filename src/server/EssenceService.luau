@@ -60,7 +60,7 @@ end
 -- 드롭률 = 등급 기본(일반 0.5% · 정예 3% · 수호자 33%) × 행운 × (회귀 3: +5%) × 부스트(Workspace 속성 EssenceDropMult)
 local function dropChance(def, player: Player?): number
 	local base = def.essenceDrop or Essences.DROP[def.rank or "normal"] or 0 -- essenceDrop: 몬스터별 드롭률(오크 히어로 3%)
-	local mult = Workspace:GetAttribute("EssenceDropMult") or 1
+	local mult = (Workspace:GetAttribute("EssenceDropMult") or 1) * (def.lootMult or 1) -- lootMult: 수를 줄인 일반 몬스터 보상 ×2(12-10)
 	local d = player and PlayerData.get(player)
 	if d then
 		local totals = StatCalc.totals(d)
@@ -341,7 +341,7 @@ local function onKill(rec, damagers, top: Player?)
 	local d = top and PlayerData.get(top)
 	if ms and top and d and not def.noManastone then -- noManastone: 6층 종말의 기억 「짐승」(원작: 경험치·마석 없음)
 		local passives = StatCalc.passives(d)
-		if math.random() < (ms.chance + passives.manastoneDrop) * (lm and lm.manastone or 1) then
+		if math.random() < (ms.chance + passives.manastoneDrop) * (lm and lm.manastone or 1) * (def.lootMult or 1) then
 			local race = Races.list[d.race]
 			local gain = race and race.bonus.manastoneGain or 0
 			-- 개수: 일반 1 · 정예 2 · 보스 3~5. 드워프 +획득량은 그 확률로 1개 더

@@ -247,7 +247,7 @@ local function spawnPack(id: string, gen: number)
 		table.insert(entries, { id = z.spirit, pos = at + Vector3.new(rng:NextNumber(-8, 8), 2, rng:NextNumber(-8, 8)) })
 	end
 	MonsterService.spawnMixed(entries, function()
-		task.delay(90, function()
+		task.delay(50, function() -- 12-10: 90 → 50초
 			if generation == gen then
 				spawnPack(id, gen)
 			end

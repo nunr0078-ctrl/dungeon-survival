@@ -58,32 +58,33 @@ Floor3.ARRIVALS = {
 }
 
 -- 몬스터 무리(필드별). spots = 무리 자리 수, packs 중 하나를 고른다. 원작에 몬스터가 없는 필드는 비워 둔다
+-- 12-10 사용자: 너무 촘촘해서 1/3 수준으로(자리 수 절반쯤 + 무리 크기 줄임), 대신 리젠 60 → 35초
 Floor3.SPAWNS = {
-	N = { spots = 11, packs = {
-		{ Lizardman = { 3, 4 }, LizardScout = { 0, 1 } },
-		{ Lizardman = { 2, 3 }, LizardScout = { 1, 2 } },
+	N = { spots = 6, packs = {
+		{ Lizardman = { 2, 3 }, LizardScout = { 0, 1 } },
+		{ Lizardman = { 1, 2 }, LizardScout = { 1, 1 } },
 	} },
-	S = { spots = 11, packs = {
-		{ Frogman = { 3, 5 }, FrogShaman = { 0, 1 } },
-		{ Frogman = { 2, 3 }, FrogShaman = { 1, 1 } },
+	S = { spots = 6, packs = {
+		{ Frogman = { 2, 3 }, FrogShaman = { 0, 1 } },
+		{ Frogman = { 1, 2 }, FrogShaman = { 1, 1 } },
 	} },
-	E = { spots = 12, packs = {
-		{ Wormstone = { 1, 2 } },
-		{ IronFalcon = { 2, 3 } },
-		{ SteelGuard = { 2, 3 } },
-		{ SteelGuard = { 1, 2 }, Wormstone = { 1, 1 } },
-		{ Iantro = { 3, 4 } }, -- 7등급, 무리 생활(원작)
+	E = { spots = 6, packs = {
+		{ Wormstone = { 1, 1 } },
+		{ IronFalcon = { 1, 2 } },
+		{ SteelGuard = { 1, 2 } },
+		{ SteelGuard = { 1, 1 }, Wormstone = { 1, 1 } },
+		{ Iantro = { 2, 3 } }, -- 7등급, 무리 생활(원작)
 	} },
-	ORC = { spots = 17, packs = { -- 몬스터 수가 가장 많은 곳(원작)
-		{ OrcWarrior = { 3, 4 }, OrcArcher = { 1, 2 }, OrcShaman = { 0, 1 } },
-		{ OrcGreatWarrior = { 1, 1 }, OrcWarrior = { 2, 2 } },
-		{ OrcArcher = { 2, 3 }, OrcWarrior = { 1, 2 } },
+	ORC = { spots = 9, packs = { -- 몬스터 수가 가장 많은 곳(원작) — 줄여도 여기가 가장 많다
+		{ OrcWarrior = { 2, 2 }, OrcArcher = { 0, 1 }, OrcShaman = { 0, 1 } },
+		{ OrcGreatWarrior = { 1, 1 }, OrcWarrior = { 1, 1 } },
+		{ OrcArcher = { 1, 2 }, OrcWarrior = { 1, 1 } },
 		{ OrcGreatWarrior = { 1, 1 }, OrcShaman = { 1, 1 }, OrcWarrior = { 1, 1 } },
 	} },
-	WITCH = { spots = 5, packs = { { HalfTroll = { 1, 1 } } } }, -- 하프 트롤은 혼자 떠돈다(설계)
+	WITCH = { spots = 3, packs = { { HalfTroll = { 1, 1 } } } }, -- 하프 트롤은 혼자 떠돈다(설계)
 }
 Floor3.DRYAD_CHANCE = 0.12 -- 드라이어드: 마녀의 숲 한 자리에 리젠 때마다 이 확률로(원작: 굉장히 낮은 확률)
-Floor3.RESPAWN = 60
+Floor3.RESPAWN = 35
 
 -- 마녀의 숲 필드 효과
 Floor3.WITCH = {
