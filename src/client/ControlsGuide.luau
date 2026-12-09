@@ -1,5 +1,5 @@
--- 조작 안내 (12-10 사용자: 조작키는 던전에 처음 들어가면 알려 주는 게 낫다)
--- 초보자 퀘스트 중 던전에 들어가면(던전 안 단계: 스킬 → 구르기 → 귀환) 오른쪽에 조작 안내 판을 띄운다.
+-- 조작 안내 (12-10 사용자: 조작키를 알려 주기)
+-- 초보자 퀘스트의 스킬 써 보기 → 구르기 → 던전 사냥 단계 동안 오른쪽에 조작 안내 판을 띄운다.
 -- 해 본 조작에는 체크가 켜지고, 퀘스트가 던전 밖 단계로 넘어가거나 닫기(X)를 누르면 사라진다.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,9 +29,9 @@ local gui: ScreenGui? = nil
 local checks: { [string]: Frame } = {}
 local closedByUser = false
 
-local function inDungeonStep(): boolean
+local function inDungeonStep(): boolean -- 이름은 그대로, 지금은 「안내판을 띄울 단계」(스킬·구르기·사냥)
 	local step = Quests.beginner.steps[player:GetAttribute("BeginnerStep") or 0]
-	return step ~= nil and Quests.beginner.dungeonSteps[step.id] == true and (player:GetAttribute("RunEndsAt") or 0) > 0
+	return step ~= nil and Quests.beginner.guideSteps[step.id] == true
 end
 
 local function mark(name: string)

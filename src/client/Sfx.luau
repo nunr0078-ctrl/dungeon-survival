@@ -19,11 +19,18 @@ Sfx.IDS = {
 
 local VOLUME = { swing = 0.35, hit = 0.3, heavy = 0.4, boom = 0.45, zap = 0.3, whoosh = 0.3, bow = 0.4 }
 local GAP = 0.06 -- 같은 소리가 너무 겹치지 않게(초)
+-- 12-10 사용자: 효과음 전체를 낮은 톤으로(어두운 분위기에 맞게) — 음 높이 ×0.88(2반음쯤) + 고음 깎기
+local PITCH = 0.88
 
 local group = Instance.new("SoundGroup")
 group.Name = "SFX"
 group.Volume = 1
 group.Parent = SoundService
+do
+	local eq = Instance.new("EqualizerSoundEffect")
+	eq.LowGain, eq.MidGain, eq.HighGain = 2, 0, -5
+	eq.Parent = group
+end
 
 local last: { [string]: number } = {}
 
@@ -41,7 +48,7 @@ function Sfx.play(name: string, pos: Vector3?, pitch: number?, vol: number?)
 	local s = Instance.new("Sound")
 	s.SoundId = id
 	s.Volume = (VOLUME[name] or 0.3) * (vol or 1)
-	s.PlaybackSpeed = (pitch or 1) * (0.94 + math.random() * 0.12) -- 매번 살짝 다르게
+	s.PlaybackSpeed = PITCH * (pitch or 1) * (0.94 + math.random() * 0.12) -- 매번 살짝 다르게
 	s.SoundGroup = group
 	if pos then
 		local att = Instance.new("Attachment")
@@ -131,7 +138,7 @@ local function layer(l)
 	local s = Instance.new("Sound")
 	s.SoundId = l.id
 	s.Volume = l.vol
-	s.PlaybackSpeed = (l.pitch or 1) * (0.95 + math.random() * 0.1)
+	s.PlaybackSpeed = PITCH * (l.pitch or 1) * (0.95 + math.random() * 0.1)
 	if l.from then
 		s.PlaybackRegionsEnabled = true
 		s.PlaybackRegion = NumberRange.new(l.from, l.to)

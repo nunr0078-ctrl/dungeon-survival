@@ -49,9 +49,10 @@ local function migrate(player: Player)
 	local total = #Quests.beginner.steps
 	PlayerData.update(player, function(data)
 		local b = data.quests.beginner
+		local finished = (b.v == nil and (b.step or 0) >= 5) or (b.v == 2 and (b.step or 0) >= 13) -- 1판(4단계)·2판(12단계) 완료
 		if (b.step or 0) == 0 then
 			b.v = Quests.beginner.version
-		elseif b.step >= 5 then -- 옛 판 완료(4단계 + 1)
+		elseif finished then
 			data.quests.beginner = { step = total + 1, prog = 0, v = Quests.beginner.version }
 		else
 			data.quests.beginner = { step = 1, prog = 0, v = Quests.beginner.version }
