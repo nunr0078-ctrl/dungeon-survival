@@ -344,6 +344,7 @@ Monsters.list.FrogShaman = {
 	aggro = 30, leash = 80, attackRange = 5, windup = 0.5, cooldown = 1.6,
 	keepAway = 14, shootRange = 30, shootCd = 2.8, projSpeed = 55, bolt = Color3.fromRGB(120, 200, 90),
 	poison = { dps = 4, dur = 4 }, -- 독 점액 덩이(설계)
+	curse = { id = "swamp", every = 3 }, -- 「늪의 저주」(12-10 사용자 선택): 세 번째 점액 덩이마다 저주 흔적(Config/Curses)
 	dodge = 0.3,
 	exp = 55,
 }
@@ -402,6 +403,7 @@ Monsters.list.OrcShaman = {
 	aggro = 30, leash = 80, attackRange = 5, windup = 0.5, cooldown = 1.6,
 	keepAway = 16, shootRange = 32, shootCd = 3.0, projSpeed = 55, bolt = Color3.fromRGB(230, 110, 50),
 	slow = { mult = 0.7, dur = 2 }, -- 주술 불덩이(설계)
+	curse = { id = "hexBrand", every = 3 }, -- 「주술 낙인」(12-10 사용자 선택): 세 번째 불덩이마다 저주 흔적(Config/Curses)
 	exp = 60,
 }
 Monsters.list.OrcGreatWarrior = {
@@ -641,6 +643,7 @@ Monsters.list.CurseStone = {
 	scale = 2.0, radius = 3.0, color = Color3.fromRGB(70, 56, 92),
 	aggro = 26, leash = 90, attackRange = 8, windup = 0.6, cooldown = 1.8,
 	hitStatus = { slow = { mult = 0.6, dur = 2.5 } }, hitNote = "저주", -- 저주(설계)
+	curse = { id = "stone", chance = 0.3 }, -- 「저주의 돌」(12-10 사용자 선택): 맞으면 30% 저주 흔적(Config/Curses)
 	slam = { cd = 9, windup = 1.0, reach = 3, radius = 8, mult = 1.4, knock = 6, stagger = 0.4 },
 	exp = 310,
 }

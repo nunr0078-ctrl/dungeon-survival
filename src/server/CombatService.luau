@@ -922,6 +922,12 @@ function CombatService.damagePlayer(player: Player, amount: number, fromPos: Vec
 	if now < (st.raceDrUntil or 0) then -- 종족 액티브(야성분출·영혼수 합체, 12-10)
 		dmg *= 1 - math.min(0.5, st.raceDr or 0)
 	end
+	if stats and (stats.curseTaken or 0) > 0 then -- 저주 흔적(12-10): 판이 끝나도 남는다, 신전에서 정화
+		dmg *= 1 + stats.curseTaken
+	end
+	if now < (st.hexUntil or 0) then -- 몹이 건 저주(주술 낙인 등, 12-10): 잠깐 받는 피해 +
+		dmg *= 1 + (st.hex or 0)
+	end
 	local pz = stats and stats.passives
 	local bond = soulmateBond(player)
 	if bond then -- [단짝](라망시스 정수)

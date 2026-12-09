@@ -192,6 +192,20 @@ local function handle(player: Player, message: string)
 			CombatService.refreshStats(player, false)
 			say(player, "종족 → " .. want, "reward")
 		end
+	elseif cmd == "curse" then -- /curse n  저주 흔적 +n(12-10 신전 정화 확인용, 0 이면 비움)
+		local n = tonumber(rest:match("%d+")) or 1
+		if n == 0 then
+			PlayerData.update(player, function(d)
+				d.curse = { stacks = 0 }
+			end)
+			PlayerData.bumpStats(player)
+			CombatService.refreshStats(player, false)
+		else
+			local CS = require(script.Parent.CurseService)
+			for _ = 1, n do
+				CS.add(player, "시험 저주")
+			end
+		end
 	elseif cmd == "gold" then -- /gold n  골드 +n(12-10 종족 강화 비용 확인용, 비우면 1천만)
 		local n = tonumber(rest:match("%d+")) or 10000000
 		PlayerData.update(player, function(d)

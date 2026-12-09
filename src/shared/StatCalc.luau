@@ -9,6 +9,7 @@ local Races = require(Shared.Config.Races)
 local Combat = require(Shared.Config.Combat)
 local Progression = require(Shared.Config.Progression)
 local Equipment = require(Shared.Config.Equipment)
+local Curses = require(Shared.Config.Curses)
 local RaceEnh = require(Shared.Config.RaceEnh)
 
 local StatCalc = {}
@@ -328,6 +329,11 @@ function StatCalc.derive(d, extra)
 
 	local soulMax = math.max(10, (50 + v("soul")) * job.soul * (1 + (b.soulPower or 0)))
 	local maxHp = (math.max(20, (40 + mains.body * 0.8) * job.hp * (1 + (b.maxHp or 0))) + gear.hp) * (1 + rune.hp) -- 육체 평균 190 → 전사 약 240
+	-- 저주 흔적(12-10): 1개당 공격력 −1% · 받는 피해 +1%, 15개 이상 「잠식」 최대 체력 −15%(신전에서 정화)
+	local curseStacks = (d.curse and d.curse.stacks) or 0
+	local curseAtk, curseTaken, curseHp = Curses.effect(curseStacks)
+	atk *= curseAtk
+	maxHp *= curseHp
 	local magicRes = v("magicRes")
 	local passives = StatCalc.passives(d)
 	local physResRaw = v("physRes") * (if passives.ironHide then 2 else 1) -- 무쇠가죽(원작): 물리 내성 수치 2배
@@ -371,6 +377,8 @@ function StatCalc.derive(d, extra)
 		critDmg = 1.5,
 		critArmorPen = b.critArmorPen or 0,
 		armorPen = rfx.armorPen or 0, -- 인간 「오러」: 물리 공격이 적 방어력 일부를 무시(12-10)
+		curseStacks = curseStacks, -- 저주 흔적 수(12-10)
+		curseTaken = curseTaken, -- 저주 흔적: 받는 피해 +(CombatService.damagePlayer)
 		raceFx = rfx, -- 종족 강화 능력 모음(도발·영혼수·정령 등은 서버가 읽음)
 		dodgeChance = clamp(v("flex") * 0.0008 + v("vision") * 0.0005 + gear.dodge, 0, 0.3), -- 맞을 때 자동 회피(경갑 +)
 		dodgeDist = 10 * clamp(1 + (v("flex") - 10) * 0.01, 0.6, 1.8), -- 구르기 거리

@@ -46,6 +46,7 @@ local DEFAULT = {
 	codex = { kills = {}, ess = {}, done = {} }, -- 도서관 도감(12-05): [몬스터]=처치 수, [정수]=얻어 봄, [장]=완성 시각
 	quests = { beginner = { step = 0, prog = 0 } }, -- 초보자 퀘스트(0 시작 전, 1~4 진행, 5 완료)
 	hof = { clears = 0, robux = 0 }, -- 명예의 전당(12-05): 10층 클리어 횟수 · 결제한 로벅스 합
+	curse = { stacks = 0 }, -- 저주 흔적(12-10): 던전 저주마다 +1, 판이 끝나도 남음 · 신전 아델린이 정화(Config/Curses)
 	settings = {}, -- 설정 창(12-10): 소리·감도·흔들림·그림자·효과 줄이기·피해 숫자(Config/GameSettings)
 	raceEnh = { stage = 0, runes = {} }, -- 종족 고유 강화(12-10): 단계 · el(요정 속성) · beast(수인 영혼수) · runes[장비 uid] = 룬 종류(드워프)
 }
@@ -150,6 +151,7 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("BeginnerProg", d.quests.beginner.prog)
 	player:SetAttribute("Title", d.title)
 	player:SetAttribute("JobResetTickets", d.items.job_reset_ticket or 0)
+	player:SetAttribute("CurseStacks", d.curse and d.curse.stacks or 0) -- 저주 흔적(12-10)
 	-- 종족 고유 강화(12-10): 종족 강화 창·종족 창이 읽는다
 	local re = d.raceEnh or {}
 	player:SetAttribute("RaceEnhStage", re.stage or 0)

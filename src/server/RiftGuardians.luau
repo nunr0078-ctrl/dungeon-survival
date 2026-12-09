@@ -275,6 +275,10 @@ GUARD.Blatter = function(inst, room, rec)
 					grudge[p] = now + 2
 					if not had then
 						pcall(CombatService.refreshStats, p, false)
+						local ok, CS = pcall(require, script.Parent.CurseService) -- 저주 흔적(12-10): 10분에 한 번
+						if ok then
+							CS.add(p, "원한", "Blatter")
+						end
 					end
 				end
 			end
@@ -1039,9 +1043,13 @@ table.insert(RiftService.roomListeners, function(inst, room)
 	inst.templeStacks = (inst.templeStacks or 0) + 1
 	local who = playersIn(inst)
 	noteTo(who, string.format("신전의 저주 %d · 다음 방 몬스터 강화", inst.templeStacks))
+	local okCS, CS = pcall(require, script.Parent.CurseService)
 	for _, p in who do
 		templeCurse[p] = inst.templeStacks
 		pcall(CombatService.refreshStats, p, false)
+		if okCS then -- 저주 흔적(12-10): 신전의 저주가 쌓일 때마다
+			CS.add(p, "신전의 저주", "Temple" .. tostring(inst) .. ":" .. inst.templeStacks)
+		end
 	end
 	local _ = room
 end)

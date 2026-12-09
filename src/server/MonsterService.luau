@@ -1794,6 +1794,14 @@ local function shootArrow(rec, target: Player)
 					if MonsterService.statusPlayer and (def.poison or def.slow or def.soulDrain) then
 						MonsterService.statusPlayer(p, { poison = def.poison, slow = def.slow, drain = def.soulDrain }) -- drain: 세이렌 여왕 [소용돌이](원작) 영혼력을 빼앗는다
 					end
+					-- 저주 쓰는 몹(12-10): every 번째 투사체마다 저주(흔적 +1 · 잠깐 받는 피해 +)
+					local cz = def.curse
+					if cz and cz.every and MonsterService.onCurse then
+						rec.curseShots = (rec.curseShots or 0) + 1
+						if rec.curseShots % cz.every == 0 then
+							MonsterService.onCurse(p, cz.id)
+						end
+					end
 					part:Destroy()
 					return
 				end
@@ -2106,14 +2114,17 @@ end
 -- 맞으면 상태 이상(웜스톤 「저체온증」 등): def.hitStatus 를 걸고 이름을 띄운다
 local function hitStatusFn(rec): ((Player) -> ())?
 	local def = rec.def
-	if not def.hitStatus then
+	local cz = def.curse -- 저주 쓰는 몹(12-10, 커스스톤): 맞으면 chance 로 저주
+	if not def.hitStatus and not (cz and cz.chance) then
 		return nil
 	end
 	return function(p: Player)
-		if MonsterService.statusPlayer then
+		if def.hitStatus and MonsterService.statusPlayer then
 			MonsterService.statusPlayer(p, def.hitStatus)
 		end
-		if def.hitNote then
+		if cz and cz.chance and MonsterService.onCurse and math.random() < cz.chance then
+			MonsterService.onCurse(p, cz.id)
+		elseif def.hitNote then
 			Remotes.CombatEvent:FireClient(p, { t = "note", text = def.hitNote })
 		end
 	end

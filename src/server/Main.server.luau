@@ -43,6 +43,7 @@ local CodexService = require(script.Parent.CodexService)
 local HallOfFameService = require(script.Parent.HallOfFameService)
 local RaceEnhService = require(script.Parent.RaceEnhService)
 local SettingsService = require(script.Parent.SettingsService)
+local CurseService = require(script.Parent.CurseService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -75,6 +76,18 @@ QuestService.start()
 RaceEnhService.dungeonCheck = DungeonRun.inRun
 RaceEnhService.start() -- 종족 고유 강화(12-10): 종족 NPC에게 단계 새기기 · 종족 액티브 · 던전의 영혼수·정령
 SettingsService.start() -- 설정 저장(12-10 설정 창)
+CurseService.start() -- 저주 흔적·신전 정화(12-10)
+-- 저주 흔적을 남기는 것들: 몹 저주(주술 낙인·늪의 저주·저주의 돌) · 2층 밴시 「원한의 징표」(그 밴시마다 한 번)
+local Curses = require(game:GetService("ReplicatedStorage").Shared.Config.Curses)
+MonsterService.onCurse = function(p: Player, id: string)
+	local c = Curses.MONSTER[id]
+	CurseService.hex(p, c and c.name or "저주")
+end
+MonsterService.onGrudge = function(p: Player, rec)
+	if typeof(p) == "Instance" and p:IsA("Player") then
+		CurseService.add(p, "원한의 징표", "Grudge" .. tostring(rec))
+	end
+end
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
 HallOfFameService.start() -- 명예의 전당: 부문별 1등 석상(전 서버 통합, 1시간마다 갱신)
 Floor1Service.start() -- 1층 수정동굴: 서버마다 새 지형 (몇 초 걸림)

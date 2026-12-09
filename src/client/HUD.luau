@@ -10,6 +10,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
+local Curses = require(ReplicatedStorage.Shared.Config.Curses)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Toast = require(script.Parent.Toast)
@@ -106,6 +107,18 @@ function HUD.start(camera)
 	local noSave = new("Frame", { -- 스튜디오에서 저장이 꺼져 있을 때만 보이는 빨간 점
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = K.BAD, Visible = false, ZIndex = 10, Parent = panel,
 	}, { corner(4) })
+	-- 저주 흔적(12-10): 있으면 종족·직업 아래에 보랏빛으로(신전에서 정화)
+	local curseText = UIKit.text({
+		Position = UDim2.fromOffset(86, 44), Size = UDim2.fromOffset(200, 20), TextSize = 15, TextColor3 = Color3.fromRGB(196, 130, 236),
+		TextXAlignment = Enum.TextXAlignment.Left, Visible = false, Parent = panel,
+	})
+	local function refreshCurse()
+		local n = player:GetAttribute("CurseStacks") or 0
+		curseText.Visible = n > 0
+		curseText.Text = if n >= Curses.ERODE then string.format("저주 잠식 · 흔적 %d", n) else string.format("저주 흔적 %d", n)
+	end
+	player:GetAttributeChangedSignal("CurseStacks"):Connect(refreshCurse)
+	refreshCurse()
 
 	-- 재화(오른쪽 위): 금화·영혼석(유료 재화) 칸 — 마석은 가방 「소재」에
 	local function wallet(y: number, icon, color: Color3)

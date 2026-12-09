@@ -137,6 +137,10 @@ local function addCurse(p: Player, kind: string)
 	if not had then
 		note(p, M.CURSES[kind].note)
 		pcall(CombatService.refreshStats, p, false)
+		local ok, CS = pcall(require, script.Parent.CurseService) -- 저주 흔적(12-10): 종류마다 10분에 한 번
+		if ok then
+			CS.add(p, M.CURSES[kind].name, "Skull" .. kind)
+		end
 	end
 	p:SetAttribute("Curses", curseCount(p))
 end

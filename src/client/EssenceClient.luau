@@ -10,6 +10,7 @@ local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
+local Curses = require(ReplicatedStorage.Shared.Config.Curses)
 
 local player = Players.LocalPlayer
 
@@ -162,9 +163,53 @@ local function temple()
 	end
 end
 
--- 사제 대화창에서 「정수를 지운다」를 고르면 부른다(TownNpcClient)
+-- 저주 정화(12-10): 원작 신관의 저주 해제 「아르테나 비아르」 — 흔적 전부를 골드로
+local function purify()
+	local npc = TownNpcs.byId.Priest
+	local who = { name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR }
+	local n = player:GetAttribute("CurseStacks") or 0
+	local level = player:GetAttribute("Level") or 1
+	local cost = Curses.price(n, level)
+	local gold = player:GetAttribute("Gold") or 0
+	local erode = n >= Curses.ERODE
+	local text = string.format("몸에 저주의 흔적이 %d개 남아 있네요.%s %s 골드를 바치시면 아르테나 비아르로 모두 씻어 드릴게요.", n,
+		if erode then " 이미 저주가 몸을 갉아먹고 있어요. 그냥 두면 점점 약해져요." else "", comma(cost))
+	if gold < cost then
+		Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = text .. string.format(" 안타깝지만 지금 가진 골드(%s)로는 부족해요.", comma(gold)), choices = { { text = "돌아간다", primary = true } } })
+		return
+	end
+	local pick = Dialogue.ask({
+		name = who.name, title = who.title, color = who.color, text = text,
+		choices = { { text = string.format("정화한다 (%s G)", comma(cost)), primary = true }, { text = "그만둔다" } },
+	})
+	if pick == 1 then
+		Remotes.CursePurify:FireServer()
+	end
+end
+
+-- 신전에서 할 일 고르기: 저주 흔적이 있으면 정화부터 묻는다
+local function templeMenu()
+	local n = player:GetAttribute("CurseStacks") or 0
+	if n <= 0 then
+		temple()
+		return
+	end
+	local npc = TownNpcs.byId.Priest
+	local pick = Dialogue.ask({
+		name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR,
+		text = "무엇을 도와드릴까요?",
+		choices = { { text = string.format("저주를 정화한다 (흔적 %d개)", n), primary = true }, { text = "정수를 지운다" }, { text = "그만둔다" } },
+	})
+	if pick == 1 then
+		purify()
+	elseif pick == 2 then
+		temple()
+	end
+end
+
+-- 사제 대화창에서 「신전의 도움을 청한다」를 고르면 부른다(TownNpcClient)
 function EssenceClient.openTemple()
-	local ok, err = pcall(temple)
+	local ok, err = pcall(templeMenu)
 	if not ok then
 		warn("[EssenceClient] " .. tostring(err))
 	end
@@ -177,7 +222,7 @@ function EssenceClient.start()
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
 		if who == player and prompt:GetAttribute("Temple") and not Dialogue.isOpen() then
-			local ok, err = pcall(temple)
+			local ok, err = pcall(templeMenu)
 			if not ok then
 				warn("[EssenceClient] " .. tostring(err))
 			end
