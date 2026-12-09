@@ -63,6 +63,12 @@ Floor1Service.statusPlayer = CombatService.applyPlayerStatus
 DevCommands.start()
 GuildService.start() -- 길드 앞 교관 4명
 TownNpcService.start() -- 다른 건물 앞 NPC(상점·대장간·신전·거래소·현상수배소·도서관·명예의 전당)
+do -- 12-10: 마을(광장 모델, 부품 약 600개)은 늘 받아 둔다 — 던전에서 돌아왔을 때 건물·가로등 불빛이 다시 내려받아지느라 한참 어둡던 문제
+	local plaza = workspace:FindFirstChild("Plaza")
+	if plaza and plaza:IsA("Model") then
+		plaza.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end
+end
 QuestService.start()
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
 HallOfFameService.start() -- 명예의 전당: 부문별 1등 석상(전 서버 통합, 1시간마다 갱신)

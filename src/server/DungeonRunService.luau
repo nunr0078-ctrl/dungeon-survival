@@ -576,6 +576,8 @@ function DungeonRun.finish(player: Player, reason: string)
 	if reason ~= "leave" then
 		local ch = player.Character
 		if ch then
+			-- 12-10 사용자: 던전에서 나오면 마을이 밝아지기까지 오래 걸림 → 옮기기 전에 광장 둘레를 미리 받아 둔다
+			pcall(player.RequestStreamAroundAsync, player, plazaCFrame().Position, 2)
 			ch:PivotTo(plazaCFrame())
 		end
 		if hum and hum.Health > 0 then
