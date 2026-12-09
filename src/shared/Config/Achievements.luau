@@ -16,15 +16,16 @@ Achievements.list = {
 	floor5 = { text = "5층 도달", reward = { soul = 20 }, src = "원작", ready = true },
 	floor8 = { text = "8층 도달", reward = { soul = 50 }, src = "원작", ready = true }, -- 12-04: 8층에 처음 들어서면(예전 「심층 진입」 영혼력과 겹치지 않게)
 	firstLord = { text = "첫 계층군주 처치", reward = { soul = 50 }, src = "원작", ready = true },
-	myth1 = { text = "신화적인 발견 1/5", reward = { soul = 10 }, src = "원작" },
-	myth2 = { text = "신화적인 발견 2/5", reward = { soul = 20 }, src = "원작" },
-	myth3 = { text = "신화적인 발견 3/5", reward = { soul = 30 }, src = "원작" },
+	-- 신화적인 발견(12-10 원작 조사): 원작은 「캐릭터가 신화의 일부를 목도하였습니다」 로그와 함께 발견한 수만큼 n/5 가 오른다.
+	--   원작에 나온 것: 1/5 영혼력 +10(거대한 알), 2/5 영혼력 +20(1등급 원시 정령을 마주치기만 해도). 3/5 부터는 원작에 없음
+	--   → 발견 대상은 아래 MYTH, 몇 번째 발견이냐로 myth1~3 을 준다(AchievementService.myth). 예전 blueEgg·primalSight 업적을 합침
+	myth1 = { text = "신화적인 발견 (1/5)", reward = { soul = 10 }, src = "원작", ready = true },
+	myth2 = { text = "신화적인 발견 (2/5)", reward = { soul = 20 }, src = "원작", ready = true },
+	myth3 = { text = "신화적인 발견 (3/5)", reward = { soul = 30 }, src = "추가", ready = true }, -- 대상(용의 두개골)은 12-10 사용자 선택, +30 은 원작 +10·+20 다음 단계
 	primeLand = { text = "9층 원시 정령의 땅 진입", reward = { res_earth = 10 }, src = "원작", ready = true },
-	primalSight = { text = "원시 정령 목격 — 신화의 일부", reward = { soul = 20 }, src = "원작", ready = true }, -- 보상은 설계
 	firstGuardian = { text = "처음 균열 수호자 처치", reward = { soul = 10 }, src = "추가", ready = true },
 	firstElite = { text = "첫 정예 몬스터 처치", reward = { mental = 1 }, src = "추가", ready = true },
 	fireOrb = { text = "불의 거울에서 불의 보주를 손에 쥠", reward = { res_fire = 10 }, src = "추가", ready = true }, -- 원작: 불의 거울 지하실의 불의 보주(보상은 설계)
-	blueEgg = { text = "아틀란테에서 거대한 푸른 알을 목격", reward = { soul = 10 }, src = "원작", ready = true },
 	doomEnter = { text = "히든 필드 종말의 기억에 들어섬", reward = { soul = 15 }, src = "추가", ready = true }, -- 설계
 	doomBeast = { text = "종말의 기억에서 짐승을 쓰러뜨림", reward = { mental = 5 }, src = "추가", ready = true }, -- 설계
 	floor10Clear = { text = "처음 10층 클리어", reward = { soul = 50 }, src = "추가", ready = true },
@@ -33,11 +34,22 @@ Achievements.list = {
 
 Achievements.order = {
 	"hp2", "hp01", "revived", "stamina5", "firstPK", "pk10", "partyDeath", "grade3", "grade1",
-	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand", "primalSight",
-	"firstGuardian", "firstElite", "fireOrb", "blueEgg", "floor10Clear", "hardClear",
+	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand",
+	"firstGuardian", "firstElite", "fireOrb", "floor10Clear", "hardClear",
 }
 for id, a in Achievements.list do
 	a.id = id
 end
+
+-- 신화의 일부(발견 대상). 순서는 상관없이 발견한 수만큼 myth1 → myth2 → myth3
+Achievements.MYTH = {
+	egg = "6층 아틀란테의 거대한 푸른 알", -- 원작(1/5)
+	primal = "9층 원시 정령", -- 원작(2/5)
+	dragon = "7층 용의 심처, 거대한 용의 두개골", -- 12-10 사용자 선택(원작엔 3/5 없음)
+}
+Achievements.MYTH_STEPS = { "myth1", "myth2", "myth3" }
+Achievements.MYTH_LOG = "캐릭터가 신화의 일부를 목도하였습니다" -- 원작 로그
+-- 예전 업적 → 발견(이미 영혼력 받음, 12-10 합침)
+Achievements.MYTH_LEGACY = { blueEgg = "egg", primalSight = "primal" }
 
 return Achievements

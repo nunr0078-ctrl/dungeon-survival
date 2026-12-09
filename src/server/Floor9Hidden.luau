@@ -488,12 +488,12 @@ local function tick(dt: number)
 				MonsterService.statusPlayer(player, { slow = { mult = P.SLOW, dur = 0.8 } })
 			end
 		end
-		-- 원시 정령 목격(원작 업적: 신화의 일부)
+		-- 원시 정령 목격(원작: 1등급 원시 정령을 마주치기만 해도 신화적인 발견, 12-10 합침)
 		if not st.sighted then
 			for _, rec in hall.primals do
 				if not rec.dead and (rec.root.Position - r.Position).Magnitude <= H.SIGHT then
 					st.sighted = true
-					pcall(AchievementService.unlock, player, "primalSight")
+					pcall(AchievementService.myth, player, "primal")
 					break
 				end
 			end

@@ -496,9 +496,9 @@ function Hidden.tick(now: number)
 			continue
 		end
 		local d = flat(r.Position, D.ATLANTE)
-		-- 푸른 알 목격(원작 업적: 영혼력 +10)
+		-- 푸른 알 목격(원작: 신화적인 발견 — 「신화의 일부를 목도」, 12-10 합침)
 		if d <= D.EGG_SEE then
-			AchievementService.unlock(player, "blueEgg")
+			AchievementService.myth(player, "egg")
 		end
 		-- 알에 다가서면 심해 거인(원작)
 		if d <= D.GIANT_CALL and not deep.giant and now >= (deep.giantReady or 0) then

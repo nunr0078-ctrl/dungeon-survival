@@ -37,6 +37,79 @@ function AchievementService.unlock(player: Player, id: string)
 	task.spawn(PlayerData.save, player)
 end
 
+-- 신화적인 발견(12-10): 발견 대상(Achievements.MYTH)을 처음 보면 원작 로그 + 발견 수만큼 myth1~3
+local function mythFound(d): { [string]: number }
+	local found = {}
+	for k, t in d.myth or {} do
+		found[k] = t
+	end
+	for old, k in Achievements.MYTH_LEGACY do
+		if d.ach[old] and not found[k] then
+			found[k] = d.ach[old]
+		end
+	end
+	return found
+end
+
+function AchievementService.myth(player: Player, key: string)
+	local d = PlayerData.get(player)
+	if not d or d.job == "" or not Achievements.MYTH[key] then
+		return
+	end
+	local found = mythFound(d)
+	if found[key] then
+		return
+	end
+	local n = 1
+	for _ in found do
+		n += 1
+	end
+	PlayerData.update(player, function(data)
+		data.myth = data.myth or {}
+		data.myth[key] = os.time()
+	end)
+	Remotes.Notify:FireClient(player, Achievements.MYTH_LOG, "reward")
+	local id = Achievements.MYTH_STEPS[n]
+	if id then
+		AchievementService.unlock(player, id)
+	else
+		task.spawn(PlayerData.save, player)
+	end
+end
+
+-- 예전 「푸른 알 목격」·「원시 정령 목격」 업적을 받은 사람: 발견으로 옮기고 그 수만큼 myth 를 받은 걸로(영혼력은 이미 받음)
+local function migrateMyth(player: Player)
+	local d = PlayerData.get(player)
+	if not d then
+		return
+	end
+	local legacy = false
+	for old in Achievements.MYTH_LEGACY do
+		if d.ach[old] then
+			legacy = true
+		end
+	end
+	if not legacy then
+		return
+	end
+	PlayerData.update(player, function(data)
+		local found = mythFound(data)
+		data.myth = data.myth or {}
+		local n = 0
+		for k, t in found do
+			data.myth[k] = data.myth[k] or t
+			n += 1
+		end
+		for i = 1, math.min(n, #Achievements.MYTH_STEPS) do
+			local id = Achievements.MYTH_STEPS[i]
+			data.ach[id] = data.ach[id] or os.time()
+		end
+		for old in Achievements.MYTH_LEGACY do
+			data.ach[old] = nil
+		end
+	end)
+end
+
 -- 맞은 뒤 살아 있을 때 체력 비율
 function AchievementService.checkHp(player: Player, ratio: number)
 	if ratio <= 0.001 then
@@ -72,6 +145,9 @@ end
 
 function AchievementService.start(MonsterService)
 	table.insert(MonsterService.killListeners, AchievementService.onKill)
+	PlayerData.onLoaded(function(player)
+		migrateMyth(player)
+	end)
 end
 
 return AchievementService

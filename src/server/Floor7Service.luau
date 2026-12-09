@@ -27,6 +27,7 @@ local part = Gen5.part
 
 local DO = Floor7.DARK
 local IO = Floor7.ICE
+local SKULL_SEE = 55 -- 용의 두개골에 이만큼 다가가면 「목도」
 
 local function notify(player: Player, text: string, kind: string?)
 	Remotes.Notify:FireClient(player, text, kind)
@@ -278,6 +279,37 @@ local function buildDark(folder: Instance, rng: Random, land)
 		local p = nc + Vector3.new(-120 + k * 20, 0, 40 + math.sin(k * 0.6) * 16)
 		part(f, { Name = "Vertebra", Size = Vector3.new(10, 14, 12), CFrame = CFrame.new(p + Vector3.new(0, 7, 0)), Color = BONE, Material = Enum.Material.Limestone })
 		part(f, { Name = "Rib", Size = Vector3.new(2, 2, 40), CFrame = CFrame.new(p + Vector3.new(0, 14, 0)) * CFrame.Angles(0.9, 0, 0), Color = BONE, Material = Enum.Material.Limestone, CanCollide = false })
+	end
+	-- 척추 머리 쪽 끝: 거대한 용의 두개골(12-10 사용자: 「신화적인 발견 3/5」 자리, 형태만 — 그래픽은 나중)
+	--   주둥이는 서쪽(−X), 아래턱은 땅에 반쯤 묻혀 벌어져 있다
+	do
+		local sc = nc + Vector3.new(-158, 0, 34)
+		local face = CFrame.new(sc) * CFrame.Angles(0, math.rad(8), 0)
+		local function bone(name, size, off, ang, shape)
+			part(f, { Name = name, Size = size, CFrame = face * CFrame.new(off) * (ang or CFrame.identity), Color = BONE, Material = Enum.Material.Limestone, Shape = shape })
+		end
+		bone("SkullCrown", Vector3.new(26, 26, 26), Vector3.new(6, 13, 0), nil, Enum.PartType.Ball) -- 머리통
+		bone("SkullBrow", Vector3.new(14, 7, 26), Vector3.new(-6, 20, 0), CFrame.Angles(0, 0, math.rad(-12)))
+		bone("Snout", Vector3.new(34, 11, 16), Vector3.new(-22, 10, 0), CFrame.Angles(0, 0, math.rad(-8))) -- 위턱
+		bone("SnoutTip", Vector3.new(10, 9, 12), Vector3.new(-40, 7.5, 0), CFrame.Angles(0, 0, math.rad(-14)))
+		bone("Jaw", Vector3.new(36, 5, 14), Vector3.new(-18, 1.2, 0), CFrame.Angles(0, 0, math.rad(5))) -- 아래턱(땅에 반쯤)
+		for i = 0, 5 do -- 이빨: 위턱 아래로
+			for _, s in { -1, 1 } do
+				bone("Fang", Vector3.new(1.6, 4.5, 1.6), Vector3.new(-36 + i * 5, 3.8, s * 6.2), CFrame.Angles(math.rad(180), 0, 0), Enum.PartType.Block)
+			end
+		end
+		for _, s in { -1, 1 } do
+			-- 눈구멍(검은 구멍)
+			part(f, { Name = "EyeSocket", Shape = Enum.PartType.Ball, Size = Vector3.new(7, 7, 7), CFrame = face * CFrame.new(-2, 16, s * 11.5), Color = Color3.fromRGB(8, 8, 10), Material = Enum.Material.Slate, CanCollide = false })
+			-- 뿔: 뒤로 길게 휘어 올라감(세 마디)
+			local hp = Vector3.new(14, 22, s * 9)
+			for k = 0, 2 do
+				local len = 16 - k * 3
+				bone("Horn", Vector3.new(len, 4.2 - k, 4.2 - k), hp + Vector3.new(len / 2, k * 4, s * k * 1.5), CFrame.Angles(0, 0, math.rad(22 + k * 18)))
+				hp += Vector3.new(len * 0.85, len * 0.45, s * 1.5)
+			end
+		end
+		land.dragonSkull = sc
 	end
 	for _ = 1, 30 do
 		local a = rng:NextNumber(0, math.pi * 2)
@@ -1121,6 +1153,14 @@ local function tick(dt: number)
 		end
 		if field == "PANTELION" then
 			wake = true
+		end
+		-- 용의 심처 거대한 용의 두개골: 신화적인 발견(12-10 사용자 선택 3/5 자리 — 발견 순서대로 n/5)
+		if field == "NEST" and r and land.dragonSkull and not st.mythDragon and flat(r.Position, land.dragonSkull) <= SKULL_SEE then
+			st.mythDragon = true
+			local ok, AS = pcall(require, script.Parent.AchievementService)
+			if ok then
+				pcall(AS.myth, player, "dragon")
+			end
 		end
 		-- 빙하의 눈: 자연 재생 대신 깎인다
 		local drain = eyeDrain[player]

@@ -400,6 +400,22 @@ local function handle(player: Player, message: string)
 		say(player, lines[1])
 	elseif cmd == "ach" then
 		AchievementService.unlock(player, rest)
+	elseif cmd == "myth" then -- /myth egg|primal|dragon  신화적인 발견 시험(12-10) · /myth reset 비움
+		if rest == "reset" then
+			local back = { myth1 = 10, myth2 = 20, myth3 = 30, blueEgg = 10, primalSight = 20 } -- 받은 영혼력도 되돌림
+			PlayerData.update(player, function(d)
+				d.myth = {}
+				for id, v in back do
+					if d.ach[id] then
+						d.ach[id] = nil
+						d.stats.ach.soul = (d.stats.ach.soul or 0) - v
+					end
+				end
+			end)
+			PlayerData.bumpStats(player)
+		else
+			AchievementService.myth(player, rest)
+		end
 	elseif cmd == "exp" then
 		PlayerData.addExp(player, tonumber(rest) or 100)
 	elseif cmd == "killnear" then
