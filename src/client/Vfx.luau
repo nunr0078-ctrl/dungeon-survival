@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Settings = require(script.Parent.Settings)
+
 local Vfx = {}
 
 local WHITE = Color3.new(1, 1, 1)
@@ -413,6 +415,9 @@ end
 ---------------------------------------------------------------- 몬스터가 부서짐 (원작: 빛나는 먼지로)
 local SHARD = Color3.fromRGB(214, 198, 246)
 function Vfx.crumble(pos: Vector3, s: number)
+	if Settings.get("lowFx") then -- 설정 「효과 줄이기」: 부스러기 생략
+		return
+	end
 	s = math.clamp(s, 0.6, 4)
 	for _ = 1, math.clamp(math.floor(6 + s * 4), 6, 16) do
 		local d = rng:NextUnitVector()
@@ -465,6 +470,9 @@ end
 
 ---------------------------------------------------------------- 구르기 먼지
 function Vfx.dashDust(pos: Vector3, dir: Vector3)
+	if Settings.get("lowFx") then -- 설정 「효과 줄이기」: 흙먼지 생략
+		return
+	end
 	local g = groundAt(pos, 6)
 	if not g then
 		return

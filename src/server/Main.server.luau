@@ -42,6 +42,7 @@ local GearVisual = require(script.Parent.GearVisual)
 local CodexService = require(script.Parent.CodexService)
 local HallOfFameService = require(script.Parent.HallOfFameService)
 local RaceEnhService = require(script.Parent.RaceEnhService)
+local SettingsService = require(script.Parent.SettingsService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -73,6 +74,7 @@ end
 QuestService.start()
 RaceEnhService.dungeonCheck = DungeonRun.inRun
 RaceEnhService.start() -- 종족 고유 강화(12-10): 종족 NPC에게 단계 새기기 · 종족 액티브 · 던전의 영혼수·정령
+SettingsService.start() -- 설정 저장(12-10 설정 창)
 PlayerData.start() -- 그다음 플레이어 데이터를 불러온다
 HallOfFameService.start() -- 명예의 전당: 부문별 1등 석상(전 서버 통합, 1시간마다 갱신)
 Floor1Service.start() -- 1층 수정동굴: 서버마다 새 지형 (몇 초 걸림)

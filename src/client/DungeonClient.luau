@@ -189,6 +189,7 @@ function DungeonClient.start()
 		local wail = Instance.new("Sound")
 		wail.Name = "BansheeWail"
 		wail.SoundId = "rbxassetid://9114568392"
+		wail.SoundGroup = game:GetService("SoundService"):FindFirstChild("Town") :: SoundGroup? -- 설정 「주변 소리」
 		wail.Parent = Workspace.CurrentCamera
 		while true do
 			task.wait(5 + math.random() * 8)

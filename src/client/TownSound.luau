@@ -19,10 +19,19 @@ local function inTown(p: Vector3): boolean
 	return math.abs(p.X) < 130 and p.Z < 110 and p.Z > -480 and p.Y < 80 and p.Y > -30
 end
 
-local group = Instance.new("SoundGroup")
-group.Name = "Town"
-group.Volume = 1
-group.Parent = SoundService
+-- 주변 소리 묶음(설정 창 「주변 소리」) · 배경 음악 묶음(「배경 음악」) — 이미 있으면 그것을 쓴다
+local function soundGroup(name: string): SoundGroup
+	local g = SoundService:FindFirstChild(name) :: SoundGroup?
+	if not g then
+		g = Instance.new("SoundGroup")
+		g.Name = name
+		g.Volume = 1
+		g.Parent = SoundService
+	end
+	return g :: SoundGroup
+end
+local group = soundGroup("Town")
+local bgmGroup = soundGroup("BGM")
 
 local function loop2D(id: string, vol: number): Sound
 	local s = Instance.new("Sound")
@@ -56,6 +65,7 @@ end
 function TownSound.start()
 	-- 배경음악 톤을 살짝 낮춘다(12-10 사용자: 분위기는 좋은데 조금 높다) — 반음쯤 낮추고 고음을 조금 깎음
 	local bgm = loop2D(TownSound.IDS.bgm, VOL.bgm)
+	bgm.SoundGroup = bgmGroup
 	bgm.PlaybackSpeed = 0.95
 	local eq = Instance.new("EqualizerSoundEffect")
 	eq.LowGain, eq.MidGain, eq.HighGain = 1, 0, -3

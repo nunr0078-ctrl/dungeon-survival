@@ -22,10 +22,14 @@ local GAP = 0.06 -- 같은 소리가 너무 겹치지 않게(초)
 -- 12-10 사용자: 효과음 전체를 낮은 톤으로(어두운 분위기에 맞게) — 음 높이 ×0.88(2반음쯤) + 고음 깎기
 local PITCH = 0.88
 
-local group = Instance.new("SoundGroup")
-group.Name = "SFX"
-group.Volume = 1
-group.Parent = SoundService
+-- 효과음 묶음(설정 창 「효과음」 크기가 이 묶음 Volume) — 이미 있으면 그것을 쓴다
+local group = SoundService:FindFirstChild("SFX") :: SoundGroup?
+if not group then
+	group = Instance.new("SoundGroup")
+	group.Name = "SFX"
+	group.Volume = 1
+	group.Parent = SoundService
+end
 do
 	local eq = Instance.new("EqualizerSoundEffect")
 	eq.LowGain, eq.MidGain, eq.HighGain = 2, 0, -5

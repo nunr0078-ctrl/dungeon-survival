@@ -26,6 +26,7 @@ local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
 local Vfx = require(script.Parent.Vfx)
+local Settings = require(script.Parent.Settings)
 
 local player = Players.LocalPlayer
 local CombatClient = {}
@@ -78,6 +79,9 @@ local function fxPart(props)
 end
 
 local function popNumber(pos: Vector3, text: string, color: Color3, size: number)
+	if Settings.get("dmgNum") == false then -- 설정 「피해 숫자」 끔
+		return
+	end
 	local anchor = fxPart({
 		Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)),
 	})

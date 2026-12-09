@@ -19,6 +19,7 @@ local EssenceWindow = require(script.Parent.EssenceWindow)
 local SkillWindow = require(script.Parent.SkillWindow)
 local BagWindow = require(script.Parent.BagWindow)
 local EquipWindow = require(script.Parent.EquipWindow)
+local SettingsWindow = require(script.Parent.SettingsWindow)
 local Window = require(script.Parent.Window)
 local Dialogue = require(script.Parent.Dialogue)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -564,7 +565,7 @@ function HUD.start(camera)
 		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow), key = Enum.KeyCode.L, keyText = "L", win = "EssenceWindow" },
 		{ name = "종족", icon = "race", open = showRacePanel },
 		{ name = "상점", icon = "shop" },
-		{ name = "설정", icon = "settings" },
+		{ name = "설정", icon = "settings", open = menuWindow(SettingsWindow), win = "SettingsWindow" }, -- 12-10 설정 창
 	}
 	local function openMenu(item)
 		if item.open then

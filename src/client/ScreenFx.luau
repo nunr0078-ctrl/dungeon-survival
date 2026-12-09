@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Settings = require(script.Parent.Settings)
+
 local player = Players.LocalPlayer
 local ScreenFx = {}
 
@@ -112,11 +114,17 @@ end
 
 -- 순간 흔들림: amount 0~1 (0.1 살짝, 0.3 묵직, 0.6 큰 폭발)
 function ScreenFx.shake(amount: number)
+	if Settings.get("shake") == false then -- 설정 「화면 흔들림」 끔
+		return
+	end
 	trauma = math.min(1, trauma + amount)
 end
 
 -- 계속 흔들림(계층군주 등장·운석 등): duration 동안 power 아래로 안 떨어짐
 function ScreenFx.rumble(power: number, duration: number)
+	if Settings.get("shake") == false then
+		return
+	end
 	local now = os.clock()
 	rumblePower = math.max(if now < rumbleUntil then rumblePower else 0, power)
 	rumbleUntil = math.max(rumbleUntil, now + duration)

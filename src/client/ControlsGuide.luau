@@ -24,6 +24,7 @@ local ROWS = {
 	{ "I · K · J · L", "가방 · 장비 · 스탯 · 정수" },
 	{ "포탈 앞 F 꾹", "던전이 끝날 때까지 기다리기 → 광장으로" },
 }
+ControlsGuide.ROWS = ROWS -- 설정 창 「키 안내」도 같은 줄을 쓴다(12-10)
 
 local gui: ScreenGui? = nil
 local checks: { [string]: Frame } = {}
