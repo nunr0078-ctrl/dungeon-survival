@@ -78,6 +78,18 @@ function NpcLook.dress(rig: Model, key: string)
 			end
 		end
 	end
+	-- 12-10: 액세서리는 이제 Weld 대신 RigidConstraint 로 붙어 위 hairOffset 이 안 먹는다 → 머리카락의 붙는 점을 옮겨 들어 올린다.
+	-- hairLift = Vector3(옆, 위, 뒤) 스터드. 클래식 머리를 덧대면 얼굴 그림의 눈이 앞머리에 가려서 쓴다
+	if look.hairLift then
+		for _, a in rig:GetChildren() do
+			if a:IsA("Accessory") then
+				local at = a:FindFirstChild("Handle") and a.Handle:FindFirstChild("HairAttachment")
+				if at and at:IsA("Attachment") then
+					at.Position -= look.hairLift
+				end
+			end
+		end
+	end
 	local head = rig:FindFirstChild("Head") :: BasePart?
 	if look.face and head then
 		-- 기본 R15 머리는 움직이는 머리(메시)라 얼굴 그림이 안 붙음 → 숨기고 클래식 머리를 덧댐

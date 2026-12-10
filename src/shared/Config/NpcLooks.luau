@@ -63,28 +63,28 @@ NpcLooks.list = {
 		shirt = 93385120050715, pants = 118674257800543, face = 3994345447,
 		rigid = { { 87085089945968, "Hair" }, { 14194512385, "Face" } }, hairOffset = Vector3.new(0, -0.2, -0.25),
 	},
-	-- 12-10 밤 다듬기: 얼굴을 다른 NPC 계열로 다시 고름 — 남자 = 굵은 선 단정한 얼굴, 여자 = 패션 프렌지식 애니 눈(일레나와 같은 제작자 세트). 이리스는 앞머리가 눈을 덮어 머리를 살짝 위·뒤로
+	-- 12-10 밤 다듬기: 얼굴을 다른 NPC 계열로 다시 고름 — 남자 = 하르만·볼그림·브론과 같은 로블록스 공식 클래식 얼굴(세드릭 차분·칼라크 성난 눈썹·그림하르 반쯤 감은 미소), 여자 = 패션 프렌지식 애니 눈(일레나와 같은 제작자 세트). 이리스는 앞머리가 눈을 덮어 머리를 살짝 위·뒤로
 	-- 12-10 종족 강화 NPC: 얼굴·머리는 다른 NPC처럼(아저씨 = 클래식 얼굴, 여자·젊은 남자 = 애니풍 얼굴 데칼 + 카탈로그 머리카락).
-	-- 그린 옷(tools/npc_clothes.py Race*)은 업로드 전이라 몸통·팔·다리 색으로 임시(올리면 shirt/pants 로 바꿈)
+	-- 그린 옷(tools/npc_clothes.py Race*, 12-10 밤 다듬어 업로드 — 문서\DungeonAssets\npc_clothes)
 	RaceHuman = { -- 오러 검사 세드릭 베인: 단정한 짧은 흑갈색 머리 + 차분하고 날카로운 눈
 		skin = Color3.fromRGB(222, 186, 156), torso = Color3.fromRGB(40, 50, 92), arm = Color3.fromRGB(128, 132, 140), leg = Color3.fromRGB(52, 52, 58), height = 1.05,
-		face = 18918515587, rigid = { { 4875446871, "Hair" } },
+		shirt = 107988835189735, pants = 121253171028799, face = 13038247, rigid = { { 4875446871, "Hair" } }, hairLift = Vector3.new(0, 0.2, 0.1),
 	},
 	RaceBarbarian = { -- 혼령 각인사 칼라크: 거친 긴 머리 + 덥수룩한 수염 + 매서운 눈
 		skin = Color3.fromRGB(190, 140, 108), torso = Color3.fromRGB(92, 66, 44), leg = Color3.fromRGB(84, 62, 44), height = 1.12, width = 1.2,
-		face = 6911333605, rigid = { { 82359650058463, "Hair" }, { 109119040723006, "Face" } },
+		shirt = 73253138213724, pants = 107498707281679, face = 7131857, rigid = { { 82359650058463, "Hair" }, { 109119040723006, "Face" } }, -- 머리 들어 올리기는 안 함(올리면 정수리가 드러남)
 	},
 	RaceBeastkin = { -- 영혼수 조련사 이리스: 주황 여우 귀 머리 + 여우 꼬리 + 나른한 호박색 눈
 		skin = Color3.fromRGB(232, 196, 160), torso = Color3.fromRGB(156, 104, 54), arm = Color3.fromRGB(156, 104, 54), leg = Color3.fromRGB(86, 62, 44),
-		face = 492754875, rigid = { { 137588871628959, "Hair" }, { 103028110934408, "Waist" } }, hairOffset = Vector3.new(0, -0.2, -0.25),
+		shirt = 82442184932185, pants = 100302476454766, face = 492754875, rigid = { { 70902756619727, "Hair" }, { 103028110934408, "Waist" } }, hairLift = Vector3.new(0, 0.3, 0.12), -- 12-10 앞머리가 눈을 덮던 머리 → 여우 귀 달린 주황 머리(귀여운 여우 오렌지 머리)
 	},
 	RaceFairy = { -- 정령술사 엘루네아: 긴 은발 + 엘프 귀(사서 오르벨과 같은 귀) + 맑은 푸른 눈
 		skin = Color3.fromRGB(244, 226, 214), torso = Color3.fromRGB(150, 188, 214), arm = Color3.fromRGB(150, 188, 214), leg = Color3.fromRGB(140, 178, 206),
-		face = 492753598, rigid = { { 75429393817192, "Hair" }, { 13452778789, "Face" } },
+		shirt = 86604468069312, pants = 79153227026981, face = 492753598, rigid = { { 91893744508181, "Hair" }, { 13452778789, "Face" } }, hairLift = Vector3.new(0, 0.3, 0.12), -- 12-10 눈을 덮던 머리 → 긴 흰 엘프 머리
 	},
 	RaceDwarf = { -- 룬 장인 그림하르: 대머리 + 길고 흰 수염 + 클래식 얼굴
 		skin = Color3.fromRGB(214, 170, 140), torso = Color3.fromRGB(62, 70, 88), leg = Color3.fromRGB(50, 46, 44), height = 0.82, width = 1.25,
-		face = 9741741064, rigid = { { 118404329146629, "Face" } },
+		shirt = 106717198579105, pants = 130587159721714, face = 7074749, rigid = { { 118404329146629, "Face" } },
 	},
 }
 

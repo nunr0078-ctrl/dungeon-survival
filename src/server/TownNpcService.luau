@@ -173,9 +173,10 @@ local function actProps(rig: Model, info)
 		attach(head, rh, CFrame.new(0, -0.1, -1.05) * CFrame.Angles(0, math.rad(90), 0))
 		local chisel = piece(rig, { Name = "Chisel", Size = Vector3.new(0.12, 0.12, 0.8), Color = Color3.fromRGB(150, 150, 156), Material = Enum.Material.Metal })
 		attach(chisel, lh, CFrame.new(0, -0.1, -0.4))
-		local stone = piece(rig.Parent, { Name = "RaceNpcRuneStone", Size = Vector3.new(2.2, 3.2, 1.2), Color = Color3.fromRGB(96, 98, 106), Material = Enum.Material.Slate, Anchored = true })
+		local stone = piece(rig.Parent, { Name = "RaceNpcRuneStone", Size = Vector3.new(2.2, 2.6, 1.2), Color = Color3.fromRGB(96, 98, 106), Material = Enum.Material.Slate, Anchored = true })
 		stone.CanCollide = true
-		stone.CFrame = base * CFrame.new(0, 1.6, -2.1) -- 룬이 빛나는 면(앞쪽 -Z)이 문 쪽을 본다
+		-- 12-10: 몸 바로 앞에 세우면 손님 쪽에서 얼굴·몸이 다 가려져 → 왼쪽 앞에 비스듬히(룬 면은 손님 쪽), 조금 낮게
+		stone.CFrame = base * CFrame.new(-2.3, 1.3, -1.5) * CFrame.Angles(0, math.rad(-35), 0)
 		for k, o in { Vector3.new(-0.5, 0.8, -0.62), Vector3.new(0.3, 0.3, -0.62), Vector3.new(-0.2, -0.4, -0.62), Vector3.new(0.5, -0.9, -0.62) } do
 			local rune = piece(stone, { Name = "Rune" .. k, Size = Vector3.new(0.5, 0.08, 0.04), Color = Color3.fromRGB(120, 200, 255), Material = Enum.Material.Neon, Anchored = true, CastShadow = false })
 			rune.CFrame = stone.CFrame * CFrame.new(o) * CFrame.Angles(0, 0, math.rad(if k % 2 == 0 then 60 else -30))

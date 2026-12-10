@@ -91,7 +91,7 @@ POSES.read = function(t: number, seed: number)
 	local breathe = math.sin(t * 1.4 + seed) * 1.2
 	local p = {
 		Waist = { -3 + breathe, 0, 0 },
-		Neck = { -18, math.sin(t * 0.5 + seed) * 5, math.sin(t * 0.3) * 3 },
+		Neck = { -7, math.sin(t * 0.5 + seed) * 5, math.sin(t * 0.3) * 3 }, -- 12-10 얼굴이 보이게 고개를 덜 숙임(-18 → -7)
 		RightShoulder = { 52, 0, -22 },
 		RightElbow = { 72, 0, 0 },
 		LeftShoulder = { 52, 0, 22 },
@@ -103,15 +103,15 @@ POSES.read = function(t: number, seed: number)
 	if k > 0 then
 		p.LeftShoulder = { 58, 0, lerp(22, -14, k) }
 		p.LeftElbow = { 72 + k * 10, 0, 0 }
-		p.Neck = { -18, -k * 6, 0 }
+		p.Neck = { -7, -k * 6, 0 }
 	end
 	return p
 end
 
 POSES.engrave = function(t: number, seed: number)
 	local p = {
-		Waist = { -14, 0, 0 },
-		Neck = { -16, 0, 0 },
+		Waist = { -8, 0, 0 },
+		Neck = { -5, 0, 0 }, -- 12-10 얼굴이 보이게(허리 -14 · 고개 -16 → -8 · -5)
 		LeftShoulder = { 62, 0, 18 },
 		LeftElbow = { 38, 0, 0 },
 		RightShoulder = { 58, 0, -8 },
@@ -131,7 +131,7 @@ POSES.engrave = function(t: number, seed: number)
 		hit = s >= 0.42 and s < 0.42 + 1 / 30
 	else
 		p.Waist = { -8 + math.sin(t * 1.2) * 1.5, 0, 0 } -- 쉬면서 허리를 살짝 편다
-		p.Neck = { -10, math.sin(t * 0.7) * 6, 0 }
+		p.Neck = { 2, math.sin(t * 0.7) * 6, 0 } -- 쉬는 동안엔 고개를 들어 손님을 본다
 	end
 	return p, hit
 end
@@ -141,7 +141,7 @@ POSES.pet = function(t: number, seed: number)
 	local stroke = math.sin((t + seed) * 4.2)
 	local p = {
 		Waist = { -6 + breathe, -8, 0 },
-		Neck = { -14, -22, 0 },
+		Neck = { -6, -14, 0 }, -- 12-10 얼굴이 보이게(-14, -22 → -6, -14)
 		RightShoulder = { 34 + stroke * 7, 0, 26 },
 		RightElbow = { 22 + stroke * 8, 0, 0 },
 		LeftShoulder = { 4, 0, 8 },

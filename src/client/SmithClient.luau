@@ -11,6 +11,7 @@ local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local GearUI = require(script.Parent.GearUI)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
@@ -493,15 +494,61 @@ local function showcaseTab(left, right)
 			right = string.format("Lv %d · %s", e.level or 1, job and job.name or "무직"),
 		})
 	end
-	if not selShow and sorted[1] then
-		selShow = sorted[1].id
+	-- 12-10 사용자 시안 C: 처음엔 사람 카드 격자(캐릭터·이름·전투 지수·부위 8칸 장비 모양) → 누르면 그 사람 자세히
+	if not selShow then
+		left.Visible, right.Visible = false, false
+		local grid = new("ScrollingFrame", {
+			Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 1, -50), BackgroundTransparency = 1, BorderSizePixel = 0,
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = left.Parent,
+		})
+		new("UIGridLayout", { CellSize = UDim2.fromOffset(290, 262), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+		txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 6), Size = UDim2.fromOffset(380, 24), Text = string.format("지금 이 서버 %d명 · 전투 지수 순 · 누르면 장비 자세히", #sorted), TextSize = 14, TextColor3 = C.DIM, TextXAlignment = R, Parent = left.Parent })
+		for i, e in sorted do
+			local race = Races.list[e.race or ""]
+			local job = Jobs.list[e.job or ""]
+			local card = UIKit.panel({ small = true, LayoutOrder = i, Parent = grid })
+			txt({ Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(44, 24), Text = "#" .. i, TextSize = 18, TextColor3 = if i == 1 then C.GOLD else C.DIM, TextXAlignment = L, Parent = card })
+			local floor = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(145, 150), Size = UDim2.fromOffset(150, 22), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.7, BorderSizePixel = 0, Parent = card })
+			new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = floor })
+			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 1) }), Parent = floor })
+			new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(145, 6), Size = UDim2.fromOffset(150, 150), BackgroundTransparency = 1, ZIndex = 3, Image = string.format("rbxthumb://type=Avatar&id=%d&w=150&h=150", e.id), Parent = card })
+			txt({ Position = UDim2.fromOffset(0, 158), Size = UDim2.new(1, 0, 0, 24), Text = e.name .. (if e.id == player.UserId then " (나)" else ""), TextSize = 19, TextColor3 = if i == 1 then C.GOLD else C.TEXT, Parent = card })
+			local info = txt({
+				Position = UDim2.fromOffset(0, 182), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, TextColor3 = C.DIM, Parent = card,
+				Text = string.format('<font color="#%s">%s</font> · Lv %d · %s', (race and race.color or C.TEXT):ToHex(), race and race.name or "?", e.level or 1, job and job.name or "무직"),
+			})
+			info.RichText = true
+			txt({ Position = UDim2.fromOffset(0, 200), Size = UDim2.new(1, 0, 0, 18), TextSize = 14, TextColor3 = C.GOLD, Text = "전투 지수 " .. comma(e.power or 0), Parent = card })
+			-- 부위 8칸: 장비 모양 아이콘(단계 색) — 없는 부위는 흐린 모양
+			for k, slot in Equipment.SLOTS do
+				local it = e.gear and e.gear[slot]
+				local cell = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(145 + (k - 4.5) * 32, 224), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = C.SLOT, BorderSizePixel = 0, ZIndex = 3, Parent = card })
+				new("UIStroke", { Color = if it then tierColor(it) else Color3.fromRGB(58, 53, 44), Thickness = 1, Parent = cell })
+				GearUI.icon(cell, slot, if it then tierColor(it) else GearUI.EMPTY, 20, UDim2.fromScale(0.5, 0.5), 4)
+			end
+			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = card })
+			UIKit.hover(card, hit)
+			hit.Activated:Connect(function()
+				selShow, selSlot = e.id, nil
+				render()
+			end)
+		end
+		return
 	end
+	button(left, UDim2.new(0, 0, 1, -40), UDim2.new(1, -8, 0, 40), "← 카드로 돌아가기", true, false, function()
+		selShow, selSlot = nil, nil
+		render()
+	end)
 	list(left, rows, selShow, function(k)
 		if selShow ~= k then
 			selShow, selSlot = k, nil
 			render()
 		end
 	end)
+	local sf = left:FindFirstChildOfClass("ScrollingFrame") -- 아래 「카드로 돌아가기」 자리 비우기
+	if sf then
+		sf.Size = UDim2.new(1, 0, 1, -48)
+	end
 	local e
 	for _, x in all do
 		if x.id == selShow then
