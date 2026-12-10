@@ -142,17 +142,13 @@ end
 -- 불러올 자료 주소(그림·모형·소리)를 겹치지 않게 모은다 — 같은 모형을 쓰는 부품이 많아 주소로 모으면 훨씬 적다
 local function idsOf(d: Instance, out: { string })
 	if d:IsA("MeshPart") then
-		table.insert(out, d.MeshId)
-		table.insert(out, d.TextureID)
+		table.insert(out, d.TextureID) -- 모형 자체(MeshId)는 gather 에서 물체로
 	elseif d:IsA("SpecialMesh") then
-		table.insert(out, d.MeshId)
 		table.insert(out, d.TextureId)
 	elseif d:IsA("Decal") then
 		table.insert(out, d.Texture)
 	elseif d:IsA("ImageLabel") or d:IsA("ImageButton") then
 		table.insert(out, d.Image)
-	elseif d:IsA("Sound") then
-		table.insert(out, d.SoundId)
 	elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
 		table.insert(out, d.Texture)
 	elseif d:IsA("Sky") then
@@ -178,6 +174,12 @@ local function gather(roots: { Instance }): { any }
 			if d:IsA("Animation") or d:IsA("MaterialVariant") or d:IsA("SurfaceAppearance") then -- 주소를 못 읽는 것은 통째로
 				table.insert(list, d)
 			end
+			-- 모형·소리는 주소 글자로 넘기면 그림으로 불러 경고만 남는다(12-11 확인) → 같은 주소마다 그 물체 하나를 통째로
+			local key = if d:IsA("MeshPart") or d:IsA("SpecialMesh") then "m:" .. (d :: any).MeshId elseif d:IsA("Sound") then "s:" .. (d :: any).SoundId else nil
+			if key and #key > 2 and not seen[key] then
+				seen[key] = true
+				table.insert(list, d)
+			end
 			n += 1
 			if n % 4000 == 0 then
 				task.wait()
@@ -198,9 +200,16 @@ local function preload(list: { any }, from: number?, to: number?)
 			local i = nextI
 			nextI += BATCH
 			local batch = table.move(list, i, math.min(i + BATCH - 1, total), 1, {})
-			pcall(function()
-				ContentProvider:PreloadAsync(batch)
+			-- 12-11: 어떤 자료는 PreloadAsync 가 끝나지 않고 붙잡혀 98%에서 멈췄다 → 한 묶음은 최대 8초만 기다린다
+			local fin = false
+			task.spawn(function()
+				pcall(ContentProvider.PreloadAsync, ContentProvider, batch)
+				fin = true
 			end)
+			local t0 = os.clock()
+			while not fin and os.clock() - t0 < 8 do
+				task.wait(0.1)
+			end
 			done += #batch
 			if from and to then
 				target = from + (to - from) * (done / math.max(total, 1))

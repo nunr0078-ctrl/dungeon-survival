@@ -24,6 +24,7 @@ local TownSound = require(script.Parent.TownSound)
 local ControlsGuide = require(script.Parent.ControlsGuide)
 local NpcActions = require(script.Parent.NpcActions)
 local Settings = require(script.Parent.Settings)
+local HardClient = require(script.Parent.HardClient)
 
 Settings.start() -- 설정(소리·감도·흔들림·그래픽·피해 숫자) 먼저 적용(12-10)
 ShoulderCamera.start()
@@ -50,3 +51,4 @@ TownAmbience.start() -- 불빛 일렁임·나무 흔들림·깃발·빛 먼지(�
 TownSound.start() -- 마을 배경음악·웅성임·분수·화로 소리
 ControlsGuide.start() -- 초보자 퀘스트 중 던전에 들어가면 조작 안내(12-10)
 NpcActions.start() -- 건물 안 종족 강화 NPC가 하는 일(12-10)
+HardClient.start() -- 하드 서버 던전: 붉고 어두운 빛(12-11)

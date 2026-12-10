@@ -410,6 +410,7 @@ end
 
 ---------------------------------------------------------------- 시작·층·끝
 DungeonRun.floorListeners = {} :: { (Player, number, string?, any) -> () } -- 층에 들어설 때(1~7층 균열 3% 등)
+DungeonRun.clearListeners = {} :: { (Player) -> () } -- 10층 클리어(하드 클리어 업적, 12-11)
 function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	local run = runs[player]
 	if not run then
@@ -567,11 +568,19 @@ function DungeonRun.finish(player: Player, reason: string)
 		end
 	end
 	clearAttributes(player)
-	if reason == "clear" then -- 명예의 전당 「최다 클리어」(12-05): 10층 클리어 횟수
+	if reason == "clear" then -- 명예의 전당 「최다 클리어」(12-05): 10층 클리어 횟수 — 하드 서버 클리어는 따로(hardClears, 12-11)
+		local hard = Workspace:GetAttribute("HardServer") == true
 		PlayerData.update(player, function(d)
 			d.hof = d.hof or { clears = 0, robux = 0 }
-			d.hof.clears = (d.hof.clears or 0) + 1
+			if hard then
+				d.hof.hardClears = (d.hof.hardClears or 0) + 1
+			else
+				d.hof.clears = (d.hof.clears or 0) + 1
+			end
 		end)
+		for _, f in DungeonRun.clearListeners do
+			task.spawn(f, player)
+		end
 	end
 	if reason ~= "leave" then
 		local ch = player.Character

@@ -157,6 +157,7 @@ local function pickNumbers(): number
 	end
 	return Equipment.NUMBERS[1].no
 end
+EquipmentService.pickNumbers = pickNumbers -- 하드 네임드 넘버스 드롭(12-11)
 
 local function onKill(rec, damagers, top: Player?)
 	local def = rec.def

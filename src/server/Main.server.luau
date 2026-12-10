@@ -44,6 +44,7 @@ local HallOfFameService = require(script.Parent.HallOfFameService)
 local RaceEnhService = require(script.Parent.RaceEnhService)
 local SettingsService = require(script.Parent.SettingsService)
 local CurseService = require(script.Parent.CurseService)
+local HardService = require(script.Parent.HardService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -59,6 +60,7 @@ SkillService.start() -- 스킬 배우기·랭크 올리기
 CombatService.start()
 DungeonRun.init() -- 던전 한 판: 최대 1시간·층·쓰러짐·파밍물
 EquipmentService.start(MonsterService) -- 장비·소재 드롭, 착용, 대장간(제작·강화·승계)
+HardService.start(MonsterService, EquipmentService) -- 9단계 하드 던전: 하드 전용 서버·몬스터 배율·네임드(12-11)
 ConsumableService.start() -- 소모품 사용·빠른 칸 2개·횃불
 GearVisual.start() -- 착용한 무기·방패를 손에 든다(임시 모양, 진짜 모델은 6.5단계)
 Floor1Service.damagePlayer = CombatService.damagePlayer

@@ -257,7 +257,8 @@ function RunClient.start()
 			sep1.BackgroundColor3 = C.INNER
 			sep3.BackgroundColor3 = C.INNER
 			floorText.TextColor3 = C.TEXT
-			floorText.Text = string.format('<font color="#D6B46C">%d층</font>  %s', player:GetAttribute("RunFloor") or 1, player:GetAttribute("RunFloorName") or "")
+			floorText.Text = (if workspace:GetAttribute("HardServer") then '<font color="#E0503C">하드</font>  ' else "") -- 하드 서버(12-11)
+				.. string.format('<font color="#D6B46C">%d층</font>  %s', player:GetAttribute("RunFloor") or 1, player:GetAttribute("RunFloorName") or "")
 			timeText.Text = clock(endsAt - t)
 			hintText.Visible = false
 			sep2.Visible = false

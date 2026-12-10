@@ -86,7 +86,7 @@ local function enterDungeon(z: string)
 			c.Parent = nil
 		end
 		-- 12-10: 마을 전용 후보정(해 질 녘 색보정·심도 흐림)이 던전까지 따라와 던전을 더 어둡고 흐리게 만들던 것 → 던전에선 끈다
-		if c:IsA("ColorCorrectionEffect") or c:IsA("DepthOfFieldEffect") then
+		if (c:IsA("ColorCorrectionEffect") and c.Name ~= "HardTint") or c:IsA("DepthOfFieldEffect") then -- HardTint: 하드 서버 붉은 빛(12-11)은 남긴다
 			table.insert(savedChildren, c)
 			c.Parent = nil
 		end

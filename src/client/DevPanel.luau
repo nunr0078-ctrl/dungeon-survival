@@ -233,6 +233,7 @@ local function etcTab(page: Frame)
 		{ "보물 확률 ×10", "/tchance 10" }, { "스탯 출력(출력 창)", "/stats" },
 		{ "쓰러지기", "/down" }, { "판 남은 시간 10초", "/runtime 10" },
 		{ "직업 비우기", "/resetjob" }, { "직업 초기화권 +1", "/ticket" },
+		{ "하드 서버 켜기", "/hard on" }, { "하드 서버 끄기", "/hard off" }, { "네임드 깨우기(지금 층)", "/named" }, { "10층 클리어 10회", "/hof clears 10" },
 	}
 	for i, it in items do
 		button(s, it[1], function()

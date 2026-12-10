@@ -25,6 +25,7 @@ MonsterService.activeRange = 150
 MonsterService.raidRadius = 110 -- 3등급 레이드: 이 거리 안 인원수만큼 체력(Floor7.RAID_RADIUS)
 -- 처치 알림을 받는 함수들: fn(rec, damagers, topPlayer) — 정수·마석 드롭, 업적 등
 MonsterService.killListeners = {} :: { (any, { [Player]: number }, Player?) -> () }
+MonsterService.spawnHooks = {} :: { (any) -> () } -- 몬스터가 날 때마다(하드 서버 배율, 12-11)
 MonsterService.onDummyHit = nil :: ((Player, any, number) -> ())? -- 훈련장 허수아비를 쳤을 때
 -- 안전지대 판정을 더하는 함수들: fn(pos) → true 면 몬스터가 건드리지 않는다(3층 마녀의 오두막 등)
 MonsterService.safeChecks = {} :: { (Vector3) -> boolean }
@@ -1291,6 +1292,9 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 	if group then
 		table.insert(group.members, rec)
 		group.alive += 1
+	end
+	for _, fn in MonsterService.spawnHooks do
+		fn(rec)
 	end
 	return rec
 end
