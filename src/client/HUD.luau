@@ -588,7 +588,7 @@ function HUD.start(camera)
 		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow), key = Enum.KeyCode.L, keyText = "L", win = "EssenceWindow" },
 		{ name = "파티", icon = "party", open = menuWindow(PartyClient), key = Enum.KeyCode.P, keyText = "P", win = "PartyWindow" }, -- 12-11 7단계 시안 A
 		{ name = "종족", icon = "race", open = showRacePanel },
-		{ name = "상점", icon = "shop" },
+		{ name = "상점", icon = "shop", open = function() require(script.Parent.SoulShopClient).open() end }, -- 12-11 영혼석 상점(영혼석 칸과 같음)
 		{ name = "설정", icon = "settings", open = menuWindow(SettingsWindow), win = "SettingsWindow" }, -- 12-10 설정 창
 	}
 	local function openMenu(item)

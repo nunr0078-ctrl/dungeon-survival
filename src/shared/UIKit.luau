@@ -332,30 +332,53 @@ end
 
 -- ── 12-05 UI 효과(모든 창 공통) ──────────────────────────────────────────
 -- 광택: 판 위로 비스듬한 빛줄기가 한 번 스쳐 지나간다. play()를 부르면 다시 스침.
---   UIKit.shine(frame, { width = 0.35, strength = 0.9, time = 0.9, every = 7 })  every를 주면 그 간격(초)마다 반복
+--   UIKit.shine(frame, { strength = 0.9, time = 0.9, every = 7 })  every를 주면 그 간격(초)마다 반복 (width·rotation 은 예전 줄 광택용, 지금은 안 씀)
 function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
+	-- 12-11 사용자: 흰 줄이 반짝 지나가는 광택 대신 「은은하게 올라왔다 내려가는」 빛 → 모든 창·버튼 공통
+	--   판 전체에 바랜 금빛이 아래에서 천천히 차올라 밝아졌다가 다시 가라앉으며 사라진다(줄 없음)
 	local o = opts or {}
 	local TweenService = game:GetService("TweenService")
 	local clip = new("Frame", { Name = "Shine", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = frame.ZIndex + (o.z or 30), Parent = frame })
-	local w = o.width or 0.35
-	local band = new("Frame", {
-		Size = UDim2.new(w, 0, 1, 0), Position = UDim2.new(-w, 0, 0, 0), BackgroundColor3 = o.color or Color3.fromRGB(236, 214, 168), -- 12-10: 흰빛 → 바랜 금빛
-		BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = clip.ZIndex, Parent = clip,
+	local glow = new("Frame", {
+		Size = UDim2.fromScale(1, 1), BackgroundColor3 = o.color or Color3.fromRGB(236, 214, 168),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = clip.ZIndex, Parent = clip,
 	})
-	-- 가장 밝은 곳의 투명도(클수록 은은). 12-10 사용자 「너무 하얗고 너무 빛남, 투명하면서 은은하게」 → 모든 광택 세기를 절반으로
-	local peak = 1 - (1 - (o.strength or 0.9)) * 0.5
-	new("UIGradient", {
-		Rotation = o.rotation or 18,
+	-- 아래쪽이 조금 더 밝고 위로 갈수록 옅게(빛이 아래에서 올라오는 느낌)
+	local grad = new("UIGradient", {
+		Rotation = 90,
 		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 1), NumberSequenceKeypoint.new(0.5, peak),
-			NumberSequenceKeypoint.new(0.7, 1), NumberSequenceKeypoint.new(1, 1), -- 12-10: 가장자리를 더 부드럽게
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.6), NumberSequenceKeypoint.new(1, 0),
 		}),
-		Parent = band,
+		Offset = Vector2.new(0, 0.5),
+		Parent = glow,
 	})
-	local info = TweenInfo.new(o.time or 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) -- 12-05: 너무 빠르다고 해서 느리게
+	-- 가장 밝을 때 투명도(클수록 은은). 12-10 「너무 하얗고 너무 빛남」 기준을 그대로 따름
+	local peak = 1 - (1 - (o.strength or 0.9)) * 1.6 -- 판 전체에 퍼지므로 줄보다 조금 진하게(그래도 은은하게)
+	local half = (o.time or 2) * 0.6
+	local busy = false
 	local function play()
-		band.Position = UDim2.new(-w, 0, 0, 0)
-		TweenService:Create(band, info, { Position = UDim2.new(1, 0, 0, 0) }):Play()
+		if busy then
+			return
+		end
+		busy = true
+		glow.BackgroundTransparency = 1
+		grad.Offset = Vector2.new(0, 0.5)
+		local up = TweenInfo.new(half, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+		local down = TweenInfo.new(half * 1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		TweenService:Create(glow, up, { BackgroundTransparency = peak }):Play()
+		local t = TweenService:Create(grad, up, { Offset = Vector2.new(0, 0) })
+		t:Play()
+		t.Completed:Once(function()
+			if not glow.Parent then
+				return
+			end
+			TweenService:Create(glow, down, { BackgroundTransparency = 1 }):Play()
+			local t2 = TweenService:Create(grad, down, { Offset = Vector2.new(0, 0.5) })
+			t2:Play()
+			t2.Completed:Once(function()
+				busy = false
+			end)
+		end)
 	end
 	if o.every then
 		local every = o.every * 2.2 -- 12-10: 「너무 자주」 → 되풀이 간격 2.2배
