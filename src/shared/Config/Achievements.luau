@@ -35,12 +35,17 @@ Achievements.list = {
 	firstBounty = { text = "첫 현상금 사냥", reward = { mental = 1 }, src = "추가", ready = true }, -- 약탈자를 쓰러뜨려 현상금을 처음 받음
 	firstTrade = { text = "첫 1:1 거래", reward = { mental = 1 }, src = "추가", ready = true },
 	firstSale = { text = "거래소에서 처음 물건이 팔림", reward = { mental = 1 }, src = "추가", ready = true },
+	-- 업적 4차(12-11 사용자 선택, 원작에 없음): 하드 던전 네임드 · 최대 레벨
+	namedFirst = { text = "첫 네임드 처치", reward = { soul = 20 }, src = "추가", ready = true }, -- 피해를 준 사람 모두
+	named10 = { text = "네임드 10마리 처치", reward = { mental = 3 }, src = "추가", ready = true }, -- 누적 d.namedKills
+	lv100 = { text = "레벨 100 달성", reward = { soul = 30 }, src = "추가", ready = true },
 }
 
 Achievements.order = {
 	"hp2", "hp01", "revived", "stamina5", "firstPK", "pk10", "partyDeath", "grade3", "grade1",
 	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand",
 	"firstGuardian", "firstElite", "fireOrb", "floor10Clear", "hardClear", "firstBounty", "firstTrade", "firstSale",
+	"namedFirst", "named10", "lv100",
 }
 for id, a in Achievements.list do
 	a.id = id

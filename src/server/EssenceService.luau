@@ -17,6 +17,7 @@ local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local CodexService = require(script.Parent.CodexService)
+local AchievementService = require(script.Parent.AchievementService)
 
 local EssenceService = {}
 
@@ -399,6 +400,9 @@ local function onLevelUp(player: Player, before: number, after: number)
 	local a, b = Progression.essenceSlots(before), Progression.essenceSlots(after)
 	if b > a then
 		notify(player, string.format("정수 칸이 열렸다 (%d/3)", b), "reward")
+	end
+	if after >= Progression.MAX_LEVEL then
+		AchievementService.unlock(player, "lv100") -- 업적 4차(12-11)
 	end
 end
 

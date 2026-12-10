@@ -212,6 +212,16 @@ local function onKill(rec, damagers, top: Player?)
 	for p in damagers do
 		if p.Parent then
 			notify(p, string.format("네임드 「%s」를 쓰러뜨렸다", rec.named.name), "reward")
+			-- 업적 4차(12-11): 첫 네임드 처치 · 네임드 10마리(피해를 준 사람 모두)
+			local n = 0
+			PlayerData.update(p, function(d)
+				d.namedKills = (d.namedKills or 0) + 1
+				n = d.namedKills
+			end)
+			AchievementService.unlock(p, "namedFirst")
+			if n >= 10 then
+				AchievementService.unlock(p, "named10")
+			end
 		end
 	end
 	-- 넘버스(원작: 상위 변이종 「넘버스 아이템 드롭 가능」) — 가장 많이 때린 사람

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Achievements = require(ReplicatedStorage.Shared.Config.Achievements)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
@@ -170,6 +171,10 @@ function AchievementService.start(MonsterService, DungeonRun, PartyService)
 	end
 	PlayerData.onLoaded(function(player)
 		migrateMyth(player)
+		local d = PlayerData.get(player)
+		if d and (d.level or 1) >= Progression.MAX_LEVEL then
+			AchievementService.unlock(player, "lv100") -- 이미 Lv 100 인 사람(업적 4차가 생기기 전)
+		end
 	end)
 end
 
