@@ -33,6 +33,8 @@ local NAMES = {
 	"HallAction", -- 클라이언트 → 서버: 명예의 전당 ("info") 전당지기에게 기록 묻기
 	"HallInfo", -- 서버 → 클라이언트: 명예의 전당 부문별 1등·내 기록 ({ {label, name, value, mine, unit} … })
 	"EquipAction", -- 클라이언트 → 서버: 장비 ("equip", uid) / ("unequip", 부위) / ("craft", {mat, slot, kind}) / ("enhance", uid) / ("inherit", {from, to}) / ("discard", uid)
+	"PartyAction", -- 클라이언트 → 서버: 파티 ("invite", userId) / ("accept"|"decline", 보낸 userId) / ("leave") / ("kick"|"leader", userId) / ("sync") — 12-11
+	"PartySync", -- 서버 → 클라이언트: 파티 ({ members, leader, max }) / 초대 받음({ invite = { from, name, level, job, time } })
 	"RaceEnhAction", -- 클라이언트 → 서버: 종족 강화 ("engrave", {el?, beast?}) / ("choose", "el"|"beast", 값) / ("rune", uid, 룬 종류 또는 "") — 12-10
 }
 

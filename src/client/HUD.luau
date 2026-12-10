@@ -21,6 +21,7 @@ local SkillWindow = require(script.Parent.SkillWindow)
 local BagWindow = require(script.Parent.BagWindow)
 local EquipWindow = require(script.Parent.EquipWindow)
 local SettingsWindow = require(script.Parent.SettingsWindow)
+local PartyClient = require(script.Parent.PartyClient)
 local Window = require(script.Parent.Window)
 local Dialogue = require(script.Parent.Dialogue)
 local Products = require(ReplicatedStorage.Shared.Config.Products)
@@ -576,6 +577,7 @@ function HUD.start(camera)
 		{ name = "스탯", icon = "stats", open = menuWindow(StatWindow), key = Enum.KeyCode.J, keyText = "J", win = "StatWindow" },
 		{ name = "스킬", icon = "skill", open = menuWindow(SkillWindow) },
 		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow), key = Enum.KeyCode.L, keyText = "L", win = "EssenceWindow" },
+		{ name = "파티", icon = "party", open = menuWindow(PartyClient), key = Enum.KeyCode.P, keyText = "P", win = "PartyWindow" }, -- 12-11 7단계 시안 A
 		{ name = "종족", icon = "race", open = showRacePanel },
 		{ name = "상점", icon = "shop" },
 		{ name = "설정", icon = "settings", open = menuWindow(SettingsWindow), win = "SettingsWindow" }, -- 12-10 설정 창
@@ -598,7 +600,19 @@ function HUD.start(camera)
 	for i, item in menuItems do
 		local cell = UIKit.panel({ small = true, Size = UDim2.fromOffset(MENU_W, MENU_H), LayoutOrder = i, Parent = menuRow })
 		-- 왼쪽 작은 금빛 아이콘 + 이름
-		local icon = UIKit.icon(cell, item.icon, UDim2.new(0, 13, 0.5, 0), 22)
+		local icon
+		if item.icon == "party" then
+			-- 아이콘 그림판에 파티 그림이 없어서 금빛 사람 둘을 칸으로 그린다(12-11)
+			icon = new("Frame", { Position = UDim2.new(0, 13, 0.5, 0), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, Parent = cell })
+			for _, o in { { 3, 0.55 }, { 11, 1 } } do
+				local head = new("Frame", { Position = UDim2.fromOffset(o[1] + 1, 3), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = UIKit.C.GOLD, BackgroundTransparency = 1 - o[2], BorderSizePixel = 0, Parent = icon })
+				new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = head })
+				local body = new("Frame", { Position = UDim2.fromOffset(o[1] - 1, 12), Size = UDim2.fromOffset(11, 8), BackgroundColor3 = UIKit.C.GOLD, BackgroundTransparency = 1 - o[2], BorderSizePixel = 0, Parent = icon })
+				new("UICorner", { CornerRadius = UDim.new(0, 4), Parent = body })
+			end
+		else
+			icon = UIKit.icon(cell, item.icon, UDim2.new(0, 13, 0.5, 0), 22)
+		end
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		local nameLbl = UIKit.label({ Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 1, 0), Text = item.name, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
 		-- 단축키: 칸 오른쪽(가장자리에서 조금 안쪽)에 키 글자

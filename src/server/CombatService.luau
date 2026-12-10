@@ -14,6 +14,7 @@ local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local PlayerData = require(script.Parent.PlayerData)
+local PartyService = require(script.Parent.PartyService)
 local AchievementService = require(script.Parent.AchievementService)
 local QuestService = require(script.Parent.QuestService)
 local MonsterService = require(script.Parent.MonsterService)
@@ -1706,6 +1707,9 @@ function api.playersNear(pos: Vector3, r: number): { Player }
 		local _, _, root = getChar(p)
 		if root and (root.Position - pos).Magnitude <= r then
 			table.insert(list, p)
+			if castingPlayer and p ~= castingPlayer then
+				PartyService.noteSupport(castingPlayer, p) -- 12-11 관여: 스킬로 주변 아군을 치유·강화하면 그 사람이 잡는 몬스터 경험치를 같이
+			end
 		end
 	end
 	return list

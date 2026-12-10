@@ -11,6 +11,7 @@ local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local QuestService = require(script.Parent.QuestService)
+local PartyService = require(script.Parent.PartyService)
 
 local MonsterService = {}
 MonsterService.active = {} :: { [Model]: any }
@@ -1383,20 +1384,17 @@ local function killMonster(rec)
 
 	local def = rec.def
 	local exp = Progression.monsterExp(def)
-	local top, topDmg = nil, 0
-	for player, dmg in rec.damagers do
-		if player.Parent and dmg > 0 then
-			-- 처치 보상은 경험치만(12-02 확정). 돈은 마석·전리품을 들고 나와 상점에 팔아서 번다
-			PlayerData.addExp(player, exp)
-			Remotes.CombatEvent:FireClient(player, { t = "reward", exp = exp })
-			QuestService.progress(player, "kill")
-			if dmg > topDmg then
-				top, topDmg = player, dmg
-			end
-		end
+	-- 12-11 선점: 먼저 때린 파티(무리면 무리 전체를)가 차지 → 그 파티에서 관여한 사람만 보상. 나머지 서비스(마석·장비·업적)도 이 목록으로
+	local claim = (rec.group and rec.group.claim) or rec.claim
+	local rewardees, top = PartyService.rewardees(rec.damagers, claim and claim.key)
+	for player in rewardees do
+		-- 처치 보상은 경험치만(12-02 확정). 돈은 마석·전리품을 들고 나와 상점에 팔아서 번다
+		PlayerData.addExp(player, exp)
+		Remotes.CombatEvent:FireClient(player, { t = "reward", exp = exp })
+		QuestService.progress(player, "kill")
 	end
 	for _, fn in MonsterService.killListeners do
-		task.spawn(fn, rec, rec.damagers, top)
+		task.spawn(fn, rec, rewardees, top)
 	end
 	crumble(rec)
 
@@ -1457,6 +1455,16 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	end
 	if attacker then
 		rec.damagers[attacker] = (rec.damagers[attacker] or 0) + amount
+		-- 선점(12-11): 아무도 차지 안 했거나 30초 넘게 그 파티가 안 때렸으면 이 사람 파티가 차지. 무리는 무리째로
+		local holder = rec.group or rec
+		local c = holder.claim
+		local key = PartyService.key(attacker)
+		local t = os.clock()
+		if not c or (c.key ~= key and t - c.t > PartyService.CLAIM_TIME) then
+			holder.claim = { key = key, t = t }
+		elseif c.key == key then
+			c.t = t
+		end
 		if rec.def.kind == "banshee" and not rec.grudge then
 			rec.grudge = attacker -- 「원한의 징표」
 			if MonsterService.onGrudge then
