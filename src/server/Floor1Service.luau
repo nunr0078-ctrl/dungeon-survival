@@ -221,6 +221,7 @@ end
 
 ---------------------------------------------------------------- 공개 함수
 Floor1Service.placeTrap = placeTrap -- 2층 고블린 숲도 같은 덫을 쓴다
+Floor1Service.onGate = nil :: ((Player) -> boolean)? -- 광장 포탈 「입장」: 마을 서버면 던전 서버로(true = 처리함, 12-11)
 Floor1Service.onPortal = nil :: ((Player, string) -> boolean)? -- 포탈 비석 방위 → 2층 지역(만들어진 곳이면 true)
 
 function Floor1Service.generate(seed: number?)
@@ -318,6 +319,10 @@ function Floor1Service.start()
 		prompt.Triggered:Connect(function(player)
 			if (player:GetAttribute("Job") or "") == "" then
 				notify(player, "먼저 길드에서 전직하세요", "warn")
+				return
+			end
+			-- 12-11 마을 서버면 던전 서버로 옮겨 간다(ServerService). 스튜디오·던전 서버 광장이면 이 서버 1층으로
+			if Floor1Service.onGate and Floor1Service.onGate(player) then
 				return
 			end
 			Floor1Service.enter(player)

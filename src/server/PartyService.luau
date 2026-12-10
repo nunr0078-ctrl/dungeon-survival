@@ -246,6 +246,57 @@ function PartyService.joinDirect(player: Player, leader: Player): boolean
 	return true
 end
 
+---------------------------------------------------------------- 서버를 옮길 때(마을 ↔ 던전, 12-11)
+-- 파티는 서버마다 따로 기억한다. 옮겨 갈 때 파티를 텔레포트 데이터에 실어 보내고, 도착한 서버가 이어 붙인다.
+-- 옮겨 간 사람은 원래 서버 파티에 「다른 곳」으로 남는다(70분 지나면 뺀다)
+PartyService.isTransferring = nil :: ((Player) -> boolean)? -- ServerService 가 넣는다
+local awaySince: { [number]: number } = {}
+local AWAY_LIMIT = 70 * 60
+
+function PartyService.export(player: Player)
+	local party = PartyService.partyOf(player)
+	if not party then
+		return nil
+	end
+	return { id = party.id, leader = party.leader, members = table.clone(party.members) }
+end
+
+function PartyService.import(player: Player, data: any)
+	if type(data) ~= "table" or type(data.id) ~= "string" or type(data.members) ~= "table" or not table.find(data.members, player.UserId) then
+		return
+	end
+	if byUser[player.UserId] and byUser[player.UserId] ~= data.id then
+		return
+	end
+	local party = parties[data.id]
+	if not party then
+		local members = {}
+		for _, uid in data.members do
+			if type(uid) == "number" and #members < PartyService.MAX and not table.find(members, uid) then
+				table.insert(members, uid)
+			end
+		end
+		party = { id = data.id, leader = if type(data.leader) == "number" and table.find(members, data.leader) then data.leader else player.UserId, members = members }
+		parties[data.id] = party
+		for _, uid in members do
+			if not byUser[uid] then
+				byUser[uid] = party.id
+				if uid ~= player.UserId then
+					awaySince[uid] = os.clock()
+				end
+			end
+		end
+	elseif not table.find(party.members, player.UserId) then
+		if #party.members >= PartyService.MAX then
+			return
+		end
+		table.insert(party.members, player.UserId)
+	end
+	byUser[player.UserId] = party.id
+	awaySince[player.UserId] = nil
+	syncParty(party)
+end
+
 ---------------------------------------------------------------- 관여(치유·강화)
 local support: { [Player]: { [Player]: number } } = {} -- 받은 사람 → 준 사람 → 시각
 
@@ -316,7 +367,45 @@ function PartyService.start()
 			list[p] = nil
 		end
 		if byUser[p.UserId] then
-			removeMember(p.UserId, "떠났다")
+			if PartyService.isTransferring and PartyService.isTransferring(p) then
+				-- 마을 ↔ 던전 서버로 옮겨 감: 파티에 남겨 두고(다른 곳) 나머지에게만 다시 알린다
+				awaySince[p.UserId] = os.clock()
+				p:SetAttribute("PartyId", nil)
+				local party = PartyService.partyOf(p)
+				if party then
+					local anyHere = false
+					for _, uid in party.members do
+						if uid ~= p.UserId and plr(uid) then
+							anyHere = true
+						end
+					end
+					if anyHere then
+						task.defer(syncParty, party)
+					else
+						-- 이 서버에 남은 파티원이 없으면 이 서버의 기억은 지운다(옮겨 간 쪽 서버가 이어 간다)
+						for _, uid in party.members do
+							byUser[uid] = nil
+							awaySince[uid] = nil
+						end
+						parties[party.id] = nil
+					end
+				end
+			else
+				removeMember(p.UserId, "떠났다")
+			end
+		end
+	end)
+	-- 옮겨 간 뒤 오래(70분) 안 돌아오는 파티원은 뺀다
+	task.spawn(function()
+		while true do
+			task.wait(60)
+			local t = os.clock()
+			for uid, since in awaySince do
+				if t - since > AWAY_LIMIT and not plr(uid) then
+					awaySince[uid] = nil
+					removeMember(uid, "오래 돌아오지 않았다")
+				end
+			end
 		end
 	end)
 	-- 파티원 체력(%) — 다른 사람 캐릭터는 멀면 내 화면에 안 받아지므로(스트리밍) 속성으로 알려 준다

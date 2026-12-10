@@ -8,8 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
-local TeleportService = game:GetService("TeleportService")
-local MemoryStoreService = game:GetService("MemoryStoreService")
 
 local Hard = require(ReplicatedStorage.Shared.Config.Hard)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
@@ -18,6 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local AchievementService = require(script.Parent.AchievementService)
+local ServerService = require(script.Parent.ServerService)
 
 local HardService = {}
 local MonsterService
@@ -29,10 +28,6 @@ end
 
 function HardService.isHard(): boolean
 	return Workspace:GetAttribute("HardServer") == true
-end
-
-local function isReservedServer(): boolean
-	return game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 end
 
 ---------------------------------------------------------------- 몬스터 배율
@@ -276,111 +271,8 @@ function HardService.setHard(on: boolean)
 	print("[Hard] 하드 서버", on)
 end
 
----------------------------------------------------------------- 하드 서버 찾기·옮기기
-local serverMap = nil
-local function map()
-	if not serverMap then
-		local ok, m = pcall(MemoryStoreService.GetSortedMap, MemoryStoreService, "HardServers_v1")
-		serverMap = if ok then m else nil
-	end
-	return serverMap
-end
-
-local function findOrReserve(): string?
-	local m = map()
-	if m then
-		local ok, items = pcall(m.GetRangeAsync, m, Enum.SortDirection.Ascending, 50)
-		if ok and items then
-			for _, it in items do
-				if type(it.value) == "table" and (it.value.n or 0) < Hard.MAX_PLAYERS then
-					return it.key
-				end
-			end
-		end
-	end
-	local ok, code = pcall(TeleportService.ReserveServer, TeleportService, game.PlaceId)
-	if not ok then
-		warn("[Hard] ReserveServer 실패", code)
-		return nil
-	end
-	if m then
-		pcall(m.SetAsync, m, code, { n = 0 }, 120)
-	end
-	return code
-end
-
-local busy: { [Player]: boolean } = {}
-local function teleport(player: Player, toHard: boolean)
-	if busy[player] then
-		return
-	end
-	if RunService:IsStudio() then
-		notify(player, "스튜디오에서는 서버를 옮길 수 없다 · 개발자 칸 「하드 서버 켜기」로 시험", "warn")
-		return
-	end
-	busy[player] = true
-	notify(player, if toHard then "하드 서버를 찾는 중…" else "일반 서버로 돌아가는 중…")
-	PlayerData.save(player) -- 옮겨 간 서버가 최신 데이터를 읽게 먼저 저장
-	local ok, err = pcall(function()
-		if toHard then
-			local code = findOrReserve()
-			if not code then
-				error("no server")
-			end
-			local opts = Instance.new("TeleportOptions")
-			opts.ReservedServerAccessCode = code
-			opts:SetTeleportData({ hard = true, code = code })
-			TeleportService:TeleportAsync(game.PlaceId, { player }, opts)
-		else
-			TeleportService:TeleportAsync(game.PlaceId, { player })
-		end
-	end)
-	if not ok then
-		warn("[Hard] 이동 실패", err)
-		notify(player, "서버를 옮기지 못했다 · 잠시 뒤 다시", "warn")
-	end
-	task.delay(10, function()
-		busy[player] = nil
-	end)
-end
-
-TeleportService.TeleportInitFailed:Connect(function(player)
-	busy[player] = nil
-	notify(player, "서버를 옮기지 못했다 · 잠시 뒤 다시", "warn")
-end)
-
--- 하드 서버 쪽: 첫 사람의 텔레포트 데이터로 하드임을 알고, 인원을 맵에 적어 둔다
-local myCode: string? = nil
-local function onJoin(player: Player)
-	if not isReservedServer() then
-		return
-	end
-	local jd = player:GetJoinData()
-	local td = jd and jd.TeleportData
-	if type(td) == "table" and td.hard then
-		myCode = myCode or td.code
-		HardService.setHard(true)
-	end
-end
-
-local function registerLoop()
-	while true do
-		task.wait(30)
-		if HardService.isHard() and myCode then
-			local m = map()
-			if m then
-				local n = #Players:GetPlayers()
-				if n > 0 then
-					pcall(m.SetAsync, m, myCode, { n = n }, 120)
-				else
-					pcall(m.RemoveAsync, m, myCode)
-				end
-			end
-		end
-	end
-end
-
 ---------------------------------------------------------------- 포탈 「하드 입장」
+-- 12-11 마을/던전 서버 나누기 뒤: 마을 서버에서 고르면 하드 던전 서버로(ServerService), 던전 서버 광장에선 감춘다
 local function setupPortal()
 	local gate = Workspace:WaitForChild("Plaza", 60)
 	gate = gate and gate:WaitForChild("DungeonGate", 30)
@@ -399,31 +291,18 @@ local function setupPortal()
 	prompt.MaxActivationDistance = 12
 	prompt.RequiresLineOfSight = false
 	prompt.UIOffset = Vector2.new(0, 72) -- 「입장」 손잡이 아래에
+	prompt.ActionText = "하드 입장"
+	prompt.ObjectText = string.format("하드 던전 · Lv %d · 10층 클리어 %d회", Hard.REQ_LEVEL, Hard.REQ_CLEARS)
 	prompt.Parent = anchor
 	promptsUpdate = function()
-		if HardService.isHard() then
-			prompt.ActionText = "일반 서버로"
-			prompt.ObjectText = "하드 서버 나가기"
-			if normal then
-				normal.ObjectText = "하드 던전 1층 · 수정동굴"
-			end
-		else
-			prompt.ActionText = "하드 입장"
-			prompt.ObjectText = string.format("하드 던전 · Lv %d · 10층 클리어 %d회", Hard.REQ_LEVEL, Hard.REQ_CLEARS)
-			if normal then
-				normal.ObjectText = "던전 1층 · 수정동굴"
-			end
+		local inDungeonServer = ServerService.role() == "dungeon"
+		prompt.Enabled = not inDungeonServer and not HardService.isHard()
+		if normal then
+			normal.ObjectText = if HardService.isHard() then "하드 던전 1층 · 수정동굴" else "던전 1층 · 수정동굴"
 		end
 	end
 	promptsUpdate()
 	prompt.Triggered:Connect(function(player)
-		if HardService.isHard() then
-			if DungeonRun.inRun(player) then
-				return
-			end
-			teleport(player, false)
-			return
-		end
 		if (player:GetAttribute("Job") or "") == "" then
 			notify(player, "먼저 길드에서 전직하세요", "warn")
 			return
@@ -433,7 +312,9 @@ local function setupPortal()
 			notify(player, string.format("하드 던전은 아직 잠겨 있다 · 레벨 %d/%d · 10층 클리어 %d/%d회", lv, Hard.REQ_LEVEL, clears, Hard.REQ_CLEARS), "warn")
 			return
 		end
-		teleport(player, true)
+		if not ServerService.toDungeon(player, "hard") then
+			notify(player, "스튜디오에서는 서버를 옮길 수 없다 · 개발자 칸 「하드 서버 켜기」로 시험", "warn")
+		end
 	end)
 end
 
@@ -468,23 +349,21 @@ function HardService.start(monsterService, equipmentService)
 			AchievementService.unlock(player, "hardClear")
 		end
 	end)
-	-- 진짜 하드 서버에서 조건이 안 되는 사람이 들어오면 일반 서버로 돌려보낸다(스튜디오 시험용 하드는 그대로)
-	PlayerData.onLoaded(function(player, d)
-		if HardService.isHard() and isReservedServer() and not Hard.eligible(d) then
-			notify(player, "하드 던전 조건이 안 돼 일반 서버로 돌아간다", "warn")
-			task.delay(3, teleport, player, false)
+	-- 던전 서버가 하드 모드로 열렸으면 하드 켜기(ServerService 가 첫 도착자의 텔레포트 데이터로 알려 줌)
+	ServerService.onDungeonMode = function(mode: string)
+		if mode == "hard" then
+			HardService.setHard(true)
 		end
-	end)
-	Players.PlayerAdded:Connect(onJoin)
-	for _, p in Players:GetPlayers() do
-		onJoin(p)
 	end
-	Players.PlayerRemoving:Connect(function(p)
-		busy[p] = nil
+	-- 하드 던전 서버에 조건이 안 되는 사람이 들어오면 마을로 돌려보낸다(스튜디오 시험용 하드는 그대로)
+	PlayerData.onLoaded(function(player, d)
+		if HardService.isHard() and ServerService.role() == "dungeon" and not Hard.eligible(d) then
+			notify(player, "하드 던전 조건이 안 돼 마을로 돌아간다", "warn")
+			ServerService.sendHome(player)
+		end
 	end)
 	task.spawn(setupPortal)
 	task.spawn(namedLoop)
-	task.spawn(registerLoop)
 end
 
 return HardService

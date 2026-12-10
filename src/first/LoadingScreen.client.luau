@@ -13,8 +13,13 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 
 local player = Players.LocalPlayer
+-- 12-11 마을/던전 서버 나누기: 다른 서버에서 옮겨 온 거면 시작 화면 없이 바로, 던전 서버면 1층으로 옮겨진 뒤 그 둘레를 받는다
+local tdata = TeleportService:GetLocalPlayerTeleportData()
+local transfer = type(tdata) == "table" and tdata.transfer == true
+local toDungeon = transfer and type(tdata.mode) == "string"
 local FAMILY = "rbxasset://fonts/families/Merriweather.json"
 local BOLD = Font.new(FAMILY, Enum.FontWeight.Bold)
 local HEAVY = Font.new(FAMILY, Enum.FontWeight.Heavy)
@@ -232,19 +237,30 @@ local function run()
 		game.Loaded:Wait()
 	end
 	target = 0.1
-	-- 2) 내 캐릭터 둘레 마을 받기 (10~40%)
-	status.Text = "마을을 불러오는 중"
+	-- 2) 내 캐릭터 둘레 마을 받기 (10~40%) — 던전 서버면 1층으로 옮겨진 다음 그 둘레
+	status.Text = if toDungeon then "던전으로 들어가는 중" else "마을을 불러오는 중"
 	local char = player.Character or player.CharacterAdded:Wait()
 	local root = char:WaitForChild("HumanoidRootPart", 30) :: BasePart?
+	if toDungeon then
+		local t0 = os.clock()
+		while player:GetAttribute("RunFloor") == nil and os.clock() - t0 < 25 do
+			task.wait(0.2)
+		end
+		task.wait(0.3)
+		char = player.Character or char
+		root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	end
 	if root and workspace.StreamingEnabled then
 		pcall(function()
 			player:RequestStreamAroundAsync(root.Position, 25)
 		end)
 	end
-	workspace:WaitForChild("Plaza", 20)
+	if not toDungeon then
+		workspace:WaitForChild("Plaza", 20)
+	end
 	waitSettled(1.5, 25, 0.1, 0.4)
 	-- 3) 마을·빛·화면 그림 미리 불러오기 (40~100%) — 여기까지 끝나야 들어간다
-	status.Text = "마을 빛과 그림을 불러오는 중"
+	status.Text = if toDungeon then "동굴 빛과 그림을 불러오는 중" else "마을 빛과 그림을 불러오는 중"
 	preload(gather({ workspace, game:GetService("Lighting"), game:GetService("MaterialService"), player:WaitForChild("PlayerGui") }), 0.4, 1)
 	-- 불러오는 사이 더 들어온 게 있으면 한 번 더 조용해질 때까지
 	waitSettled(0.8, 6, 1, 1)
@@ -286,7 +302,21 @@ end
 task.wait(0.4)
 -- 밑에 시작 화면이 깔릴 때까지 기다렸다가(데이터 받는 중이면 「접속하는 중」) 이 화면을 걷는다 — 바뀌는 게 안 보임
 local pg = player:WaitForChild("PlayerGui")
-if not pg:FindFirstChild("TitleScreen") then
+if transfer then
+	-- 서버를 옮겨 온 경우: 시작 화면이 없다 → 내 데이터가 오면 화면 전체를 걷는다
+	local t0 = os.clock()
+	while not player:GetAttribute("DataLoaded") and os.clock() - t0 < 20 do
+		task.wait(0.1)
+	end
+	for _, x in gui:GetDescendants() do
+		if x:IsA("TextLabel") or x:IsA("TextButton") then
+			TweenService:Create(x, fade, { TextTransparency = 1 }):Play()
+		elseif x:IsA("Frame") then
+			TweenService:Create(x, fade, { BackgroundTransparency = 1 }):Play()
+		end
+	end
+	task.wait(0.4)
+elseif not pg:FindFirstChild("TitleScreen") then
 	status.Text = "캐릭터 정보를 받는 중"
 	status.TextTransparency = 0
 	local t0 = os.clock()

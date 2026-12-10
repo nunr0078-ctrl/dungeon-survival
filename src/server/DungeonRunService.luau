@@ -411,6 +411,7 @@ end
 ---------------------------------------------------------------- 시작·층·끝
 DungeonRun.floorListeners = {} :: { (Player, number, string?, any) -> () } -- 층에 들어설 때(1~7층 균열 3% 등)
 DungeonRun.clearListeners = {} :: { (Player) -> () } -- 10층 클리어(하드 클리어 업적, 12-11)
+DungeonRun.transferOut = nil :: ((Player, any) -> boolean)? -- 던전 서버에서 판이 끝나면 마을 서버로(ServerService, 12-11)
 function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	local run = runs[player]
 	if not run then
@@ -594,7 +595,15 @@ function DungeonRun.finish(player: Player, reason: string)
 		end
 	end
 	summary.lostMs, summary.lostEss, summary.lostTr, summary.lostGear = lostMs, lostEss, lostTr, lostGear
-	Remotes.RunEvent:FireClient(player, { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss, lostTr = lostTr, summary = summary })
+	local endEvent = { t = "end", reason = reason, lostMs = lostMs, lostEss = lostEss, lostTr = lostTr, summary = summary }
+	-- 12-11 던전 서버: 판이 끝나면 원래 마을 서버로 옮겨 가고, 결산창은 마을에 도착해서 뜬다
+	if DungeonRun.transferOut and DungeonRun.transferOut(player, endEvent) then
+		if reason ~= "leave" then
+			QuestService.progress(player, "returnTown")
+		end
+		return
+	end
+	Remotes.RunEvent:FireClient(player, endEvent)
 	if reason ~= "leave" then
 		QuestService.progress(player, "returnTown") -- 초보자 퀘스트(12-10): 광장으로 돌아옴
 	end

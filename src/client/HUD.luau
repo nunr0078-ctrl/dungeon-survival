@@ -744,7 +744,11 @@ function HUD.start(camera)
 
 	-- 데이터가 오면: 시작 화면 → 방금 뽑은 종족이면 연출, 그다음 길 안내
 	local function onReady()
-		titleScreen()
+		-- 12-11 마을 ↔ 던전 서버를 옮겨 온 거면 시작 화면 없이 바로
+		local td = game:GetService("TeleportService"):GetLocalPlayerTeleportData()
+		if not (type(td) == "table" and td.transfer == true) then
+			titleScreen()
+		end
 		if player:GetAttribute("RaceJustRolled") then
 			showRaceReveal(player:GetAttribute("Race"), afterReveal)
 		else

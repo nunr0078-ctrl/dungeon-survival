@@ -189,7 +189,14 @@ local function load(player: Player)
 	if store then
 		for attempt = 1, MAX_RETRIES do
 			ok, err = pcall(function()
-				data = (store :: DataStore):GetAsync(keyFor(player))
+				-- 12-11 마을/던전 서버 나누기: 불러오면서 「지금 이 서버가 주인」이라고 적어 둔다 → 떠난 서버의 늦은 저장이 덮어쓰지 않게(save 참고)
+				data = (store :: DataStore):UpdateAsync(keyFor(player), function(old)
+					if type(old) == "table" then
+						old.session = game.JobId
+						return old
+					end
+					return nil -- 처음 오는 사람: 쓰지 않음
+				end)
 			end)
 			if ok then
 				break
@@ -250,12 +257,22 @@ function PlayerData.save(player: Player): boolean?
 	if not profile or not profile.canSave or not store then
 		return nil
 	end
+	profile.data.session = game.JobId
 	local snapshot = deepCopy(profile.data)
+	local stale = false
 	local ok, err = pcall(function()
-		(store :: DataStore):UpdateAsync(keyFor(player), function()
+		(store :: DataStore):UpdateAsync(keyFor(player), function(old)
+			-- 다른 서버(옮겨 간 마을·던전)가 이미 주인이면 이 서버의 저장은 버린다(그쪽 데이터가 더 새것)
+			if type(old) == "table" and old.session and old.session ~= game.JobId then
+				stale = true
+				return nil
+			end
 			return snapshot
 		end)
 	end)
+	if stale then
+		return nil
+	end
 	if not ok then
 		warn("[PlayerData] 저장 실패:", player.Name, err)
 	end
