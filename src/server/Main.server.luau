@@ -56,7 +56,7 @@ JobService.start()
 CodeService.start()
 ProductService.start()
 MonsterService.start()
-AchievementService.start(MonsterService) -- 업적(처치 감시)
+AchievementService.start(MonsterService, DungeonRun, PartyService) -- 업적(처치 감시 · 파티원 사망·부활)
 CodexService.start(MonsterService) -- 도서관 도감(처치·정수 기록, 장 완성 보상)
 EssenceService.start(MonsterService) -- 정수·마석 드롭, 신전
 ShopService.start() -- 상점: 마석 팔기

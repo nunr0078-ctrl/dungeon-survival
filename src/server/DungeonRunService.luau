@@ -413,6 +413,8 @@ DungeonRun.floorListeners = {} :: { (Player, number, string?, any) -> () } -- �
 DungeonRun.clearListeners = {} :: { (Player) -> () } -- 10층 클리어(하드 클리어 업적, 12-11)
 DungeonRun.transferOut = nil :: ((Player, any) -> boolean)? -- 던전 서버에서 판이 끝나면 마을 서버로(ServerService, 12-11)
 DungeonRun.downListeners = {} :: { (Player) -> () } -- 쓰러질 때(PvP 쓰러뜨린 사람 판정, 12-11)
+DungeonRun.deathListeners = {} :: { (Player) -> () } -- 실제로 죽었을 때(쓰러져 15초·바로 사망 — 플레이어 처치·파티원 사망 업적, 12-11)
+DungeonRun.reviveListeners = {} :: { (Player, Player?) -> () } -- 일으켜 세워졌을 때(누가)
 function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	local run = runs[player]
 	if not run then
@@ -570,6 +572,11 @@ function DungeonRun.finish(player: Player, reason: string)
 		end
 	end
 	clearAttributes(player)
+	if reason == "death" then
+		for _, f in DungeonRun.deathListeners do
+			task.spawn(f, player)
+		end
+	end
 	if reason == "clear" then -- 명예의 전당 「최다 클리어」(12-05): 10층 클리어 횟수 — 하드 서버 클리어는 따로(hardClears, 12-11)
 		local hard = Workspace:GetAttribute("HardServer") == true
 		PlayerData.update(player, function(d)
@@ -662,6 +669,9 @@ local function revive(player: Player, by: Player?)
 		hum.Health = math.max(hum.Health, hum.MaxHealth * Dungeon.REVIVE_HP)
 	end
 	Remotes.RunEvent:FireClient(player, { t = "revived", by = by and by.DisplayName })
+	for _, f in DungeonRun.reviveListeners do
+		task.spawn(f, player, by)
+	end
 end
 DungeonRun.revive = revive
 

@@ -6,11 +6,12 @@ local Achievements = {}
 Achievements.list = {
 	hp2 = { text = "생명력이 2% 이하로 하락", reward = { mental = 1 }, src = "원작", ready = true },
 	hp01 = { text = "생명력이 0.1% 이하로 하락", reward = { mental = 3 }, src = "원작", ready = true },
-	revived = { text = "쓰러졌다가 파티원 부활로 살아남음", reward = { mental = 10 }, src = "원작" },
+	revived = { text = "쓰러졌다가 파티원 부활로 살아남음", reward = { mental = 10 }, src = "원작", ready = true }, -- 같은 파티원이 일으켜 세웠을 때(12-11)
 	stamina5 = { text = "기력이 5% 이하로 하락", reward = { mental = 1 }, src = "원작", ready = true },
-	firstPK = { text = "첫 플레이어 처치", reward = { mental = 1 }, src = "원작" },
-	pk10 = { text = "플레이어 처치 10회", reward = { mental = 1 }, src = "원작" },
-	partyDeath = { text = "처음으로 파티원이 사망", reward = { mental = 1 }, src = "원작" },
+	-- 플레이어 처치(12-11 사용자 확정): 쓰러뜨린 뒤 15초 안에 아무도 못 일으켜 실제로 죽었을 때 쓰러뜨린 사람에게 1회 · 먼저 공격·정당방위·현상금 사냥 전부 셈
+	firstPK = { text = "첫 플레이어 처치", reward = { mental = 1 }, src = "원작", ready = true },
+	pk10 = { text = "플레이어 처치 10회", reward = { mental = 1 }, src = "원작", ready = true },
+	partyDeath = { text = "처음으로 파티원이 사망", reward = { mental = 1 }, src = "원작", ready = true }, -- 파티원이 실제로 죽을 때 같은 판의 다른 파티원 모두(12-11 사용자 확정)
 	grade3 = { text = "첫 3등급 몬스터 처치", reward = { mental = 1 }, src = "원작", ready = true },
 	grade1 = { text = "첫 1등급 몬스터 처치", reward = { soul = 10 }, src = "원작", ready = true },
 	floor5 = { text = "5층 도달", reward = { soul = 20 }, src = "원작", ready = true },
@@ -29,13 +30,17 @@ Achievements.list = {
 	doomEnter = { text = "히든 필드 종말의 기억에 들어섬", reward = { soul = 15 }, src = "추가", ready = true }, -- 설계
 	doomBeast = { text = "종말의 기억에서 짐승을 쓰러뜨림", reward = { mental = 5 }, src = "추가", ready = true }, -- 설계
 	floor10Clear = { text = "처음 10층 클리어", reward = { soul = 50 }, src = "추가", ready = true },
-	hardClear = { text = "하드 던전 첫 클리어", reward = { mental = 10 }, src = "추가" },
+	hardClear = { text = "하드 던전 첫 클리어", reward = { mental = 10 }, src = "추가", ready = true },
+	-- 7단계 추가(12-11 사용자 선택): 원작에 없음, 보상은 정신력 +1
+	firstBounty = { text = "첫 현상금 사냥", reward = { mental = 1 }, src = "추가", ready = true }, -- 약탈자를 쓰러뜨려 현상금을 처음 받음
+	firstTrade = { text = "첫 1:1 거래", reward = { mental = 1 }, src = "추가", ready = true },
+	firstSale = { text = "거래소에서 처음 물건이 팔림", reward = { mental = 1 }, src = "추가", ready = true },
 }
 
 Achievements.order = {
 	"hp2", "hp01", "revived", "stamina5", "firstPK", "pk10", "partyDeath", "grade3", "grade1",
 	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand",
-	"firstGuardian", "firstElite", "fireOrb", "floor10Clear", "hardClear",
+	"firstGuardian", "firstElite", "fireOrb", "floor10Clear", "hardClear", "firstBounty", "firstTrade", "firstSale",
 }
 for id, a in Achievements.list do
 	a.id = id

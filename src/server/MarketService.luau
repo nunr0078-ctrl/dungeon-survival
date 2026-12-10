@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local EquipmentService = require(script.Parent.EquipmentService)
 local ServerService = require(script.Parent.ServerService)
 local CodexService = require(script.Parent.CodexService)
+local AchievementService = require(script.Parent.AchievementService)
 
 local MarketService = {}
 
@@ -296,6 +297,9 @@ local function mineView(p: Player)
 			if st == "sold" or st == "expired" then
 				claim += 1
 			end
+			if st == "sold" then
+				AchievementService.unlock(p, "firstSale") -- 업적 3차 추가(12-11): 처음 팔린 걸 알게 될 때
+			end
 			if st == "active" or st == "sold" or st == "expired" then
 				table.insert(list, { id = l.id, line = l.line, name = l.name, price = l.price, exp = l.exp, status = st, buyerName = l.buyerName, pay = Market.payout(l.price) })
 			end
@@ -501,6 +505,7 @@ local function claim(p: Player)
 				if okU and type(res) == "table" and res.token == token then
 					gold += Market.payout(res.price)
 					table.insert(drop, id)
+					AchievementService.unlock(p, "firstSale")
 				end
 			elseif l.status == "active" and (l.exp or 0) <= now then
 				local okU, res = pcall(store.UpdateAsync, store, id, function(old)
@@ -656,6 +661,7 @@ function MarketService.start()
 			if p then
 				notify(p, string.format("거래소 · %s 팔림 · 보관함에서 %s G", tostring(data.name), comma(data.pay or 0)), "reward")
 				p:SetAttribute("MarketClaim", (p:GetAttribute("MarketClaim") or 0) + 1)
+				AchievementService.unlock(p, "firstSale")
 			end
 		end)
 	end)

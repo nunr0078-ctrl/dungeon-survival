@@ -21,6 +21,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local EquipmentService = require(script.Parent.EquipmentService)
 local ServerService = require(script.Parent.ServerService)
 local CodexService = require(script.Parent.CodexService)
+local AchievementService = require(script.Parent.AchievementService)
 
 local TradeService = {}
 
@@ -591,6 +592,7 @@ local function execute(s)
 	for _, side in { a, b } do
 		if side.player then
 			notify(side.player, "거래 완료", "reward")
+			AchievementService.unlock(side.player, "firstTrade") -- 업적 3차 추가(12-11)
 			task.spawn(PlayerData.save, side.player)
 		end
 	end

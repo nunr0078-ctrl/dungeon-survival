@@ -5,6 +5,8 @@
 --   · 누가 먼저 때렸는지(교전)를 기억했다가, 쓰러뜨린 사람이 먼저 때린 쪽이면 약탈자 낙인·악명 +1·현상금 +3만
 --   · 약탈자를 쓰러뜨리면 현상수배소(게임)가 그 현상금을 준다 → 현상금 0(낙인·악명은 그대로)
 --   · 악명 순위는 모든 서버 통합(OrderedDataStore) — 상위 10명은 네임드 약탈자(이름 앞 「악명 n위」)
+--   · 업적 3차(12-11): 쓰러뜨린 사람을 기억했다가 15초 안에 아무도 못 일으켜 실제로 죽으면 그 사람에게 「플레이어 처치」 1회
+--     (먼저 공격·정당방위·현상금 사냥 전부 셈, 누적은 d.pk.kills) · 현상금을 처음 받으면 「첫 현상금 사냥」
 -- 플레이어 속성: Looter(낙인) · Notoriety(악명) · Bounty(현상금) · LooterRank(상위 순위)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +18,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local PartyService = require(script.Parent.PartyService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local AchievementService = require(script.Parent.AchievementService)
 
 local PvPService = {}
 local CombatService
@@ -189,6 +192,8 @@ local function publish(player: Player)
 	end)
 end
 
+local downedBy: { [Player]: Player } = {} -- 쓰러뜨린 사람(실제로 죽으면 처치로 셈)
+
 local function onDown(victim: Player)
 	local lh = lastHit[victim]
 	lastHit[victim] = nil
@@ -200,6 +205,7 @@ local function onDown(victim: Player)
 	if not vd or not kd then
 		return
 	end
+	downedBy[victim] = killer
 	local vpk, kpk = pkOf(vd), pkOf(kd)
 	if vpk.mark then
 		-- 약탈자를 잡았다: 현상수배소가 현상금을 준다(낙인·악명은 그대로)
@@ -215,6 +221,7 @@ local function onDown(victim: Player)
 			notify(victim, "현상금 사냥꾼에게 잡혔다 · 현상금이 0이 됐다", "warn")
 			syncAttrs(victim)
 			publish(victim)
+			AchievementService.unlock(killer, "firstBounty")
 		end
 		return
 	end
@@ -235,6 +242,45 @@ local function onDown(victim: Player)
 		notify(killer, "약탈자 낙인이 찍혔다 · 현상수배소에서 돈을 내야 풀린다", "warn")
 	else
 		notify(killer, string.format("악명 %d · 현상금 %s G", kpk.notoriety, comma(kpk.bounty)), "warn")
+	end
+end
+
+local function creditKill(killer: Player)
+	if not killer.Parent or not PlayerData.get(killer) then
+		return
+	end
+	local kills = 0
+	PlayerData.update(killer, function(d)
+		local pk = pkOf(d)
+		pk.kills = (pk.kills or 0) + 1
+		kills = pk.kills
+	end)
+	AchievementService.unlock(killer, "firstPK")
+	if kills >= 10 then
+		AchievementService.unlock(killer, "pk10")
+	end
+end
+
+-- 실제로 죽었다: 쓰러뜨린 사람에게 처치 1회(바로 사망하는 곳은 쓰러짐 없이 오므로 여기서 낙인·현상금부터)
+local function onDeath(victim: Player)
+	if not downedBy[victim] then
+		onDown(victim)
+	end
+	local killer = downedBy[victim]
+	downedBy[victim] = nil
+	if killer and killer ~= victim then
+		creditKill(killer)
+	end
+end
+
+-- 일으켜 세워졌다: 처치 아님
+local function onRevive(victim: Player)
+	downedBy[victim] = nil
+end
+
+function PvPService.devKill(killer: Player, n: number) -- 시험(/pkkill): 플레이어를 n명 처치한 걸로
+	for _ = 1, math.clamp(n, 1, 20) do
+		creditKill(killer)
 	end
 end
 
@@ -378,6 +424,8 @@ function PvPService.start(combatService, monsterService)
 	CombatService.pvpStatus = pvpStatus
 	MonsterService.pvpDamage = pvpDamage
 	table.insert(DungeonRun.downListeners, onDown)
+	table.insert(DungeonRun.deathListeners, onDeath)
+	table.insert(DungeonRun.reviveListeners, onRevive)
 	Remotes.BountyAction.OnServerEvent:Connect(bountyAction)
 	-- 현상수배소 앞 알림판 = 수배 게시판(카일 블랙번과 같은 창)
 	task.spawn(function()
@@ -416,6 +464,7 @@ function PvPService.start(combatService, monsterService)
 		lastOpen[p] = nil
 		proxies[p] = nil
 		lastHit[p] = nil
+		downedBy[p] = nil
 		for k, e in engage do
 			if e.first == p then
 				engage[k] = nil

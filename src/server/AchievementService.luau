@@ -1,7 +1,8 @@
 -- 업적: 조건을 감시하다가 처음 한 번 달성하면 영구 스탯을 주고 원작식 로그를 띄운다.
 -- 예: 「[업적 달성] 생명력이 2% 이하로 하락」 → 「정신력이 영구적으로 +1 상승」
--- 지금 감시하는 것: 생명력 2%·0.1% 이하 생존, 기력 5% 이하, 몬스터 처치(3·1등급, 정예, 균열 수호자).
+-- 지금 감시하는 것: 생명력 2%·0.1% 이하 생존, 기력 5% 이하, 몬스터 처치(3·1등급, 정예, 균열 수호자), 파티원 사망·부활(12-11).
 -- 나머지(층 도달·PvP·파티·계층군주 등)는 그 시스템을 만들 때 AchievementService.unlock(player, id)를 부르면 된다.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Achievements = require(ReplicatedStorage.Shared.Config.Achievements)
@@ -143,8 +144,30 @@ function AchievementService.onKill(rec, damagers: { [Player]: number })
 	end
 end
 
-function AchievementService.start(MonsterService)
+-- 업적 3차(12-11): 파티원이 실제로 죽으면 같은 판의 다른 파티원 모두 「처음으로 파티원이 사망」,
+--   쓰러졌다가 같은 파티원이 일으켜 세우면 「쓰러졌다가 파티원 부활로 살아남음」
+--   (DungeonRun·PartyService 는 서로 require 가 돌지 않게 Main 에서 넘겨받음)
+function AchievementService.start(MonsterService, DungeonRun, PartyService)
 	table.insert(MonsterService.killListeners, AchievementService.onKill)
+	if DungeonRun and PartyService then
+		table.insert(DungeonRun.deathListeners, function(victim: Player)
+			local party = PartyService.partyOf(victim)
+			if not party then
+				return
+			end
+			for _, uid in party.members do
+				local p = Players:GetPlayerByUserId(uid)
+				if p and p ~= victim and DungeonRun.inRun(p) then
+					AchievementService.unlock(p, "partyDeath")
+				end
+			end
+		end)
+		table.insert(DungeonRun.reviveListeners, function(player: Player, by: Player?)
+			if by and by ~= player and PartyService.sameParty(player, by) then
+				AchievementService.unlock(player, "revived")
+			end
+		end)
+	end
 	PlayerData.onLoaded(function(player)
 		migrateMyth(player)
 	end)
