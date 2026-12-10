@@ -122,6 +122,23 @@ local function handle(player: Player, message: string)
 		PlayerData.bumpStats(player)
 		CombatService.refreshStats(player, true)
 		say(player, "Lv " .. level, "reward")
+	elseif cmd == "setjob" then -- /setjob Warrior|Mage|Archer|Rogue  직업 바로 바꾸기(12-11 애니메이션 확인용) + 그 직업 장비 한 벌은 /gearset
+		local id = rest:sub(1, 1):upper() .. rest:sub(2):lower()
+		if not Jobs.list[id] then
+			say(player, "직업 이름: Warrior · Mage · Archer · Rogue")
+		else
+			local starter = Jobs.starterSkill(id)
+			PlayerData.update(player, function(d)
+				d.job = id
+				d.skills = {}
+				d.skillBar = {}
+				if starter then
+					d.skills[starter.id] = 1
+					d.skillBar[1] = starter.id
+				end
+			end)
+			say(player, "직업 → " .. Jobs.list[id].name .. " (장비는 /gearset)")
+		end
 	elseif cmd == "resetjob" then -- 테스트용: 직업 비우기(교관 전직 확인)
 		PlayerData.update(player, function(d)
 			d.job = ""

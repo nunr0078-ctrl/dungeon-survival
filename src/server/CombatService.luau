@@ -1830,7 +1830,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		if wb.thrust then
 			toAll({ t = "beam", a = root.Position + look * 1.2, b = root.Position + look * range, w = if finisher then 0.7 else 0.45, h = 0.45, color = job.color, dur = 0.18 })
 		else
-			toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = range })
+			toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = range, who = player, n = st.combo, gap = st.nextBasic - now }) -- who·n·gap: 클라이언트가 기본 공격 동작을 맞춰 튼다(12-11)
 		end
 		local hitSet = {}
 		for _, rec in monstersInCone(root.Position, look, range, wb.half) do

@@ -26,6 +26,7 @@ local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
 local Vfx = require(script.Parent.Vfx)
+local AnimPlay = require(script.Parent.AnimPlay)
 local Settings = require(script.Parent.Settings)
 
 local player = Players.LocalPlayer
@@ -552,7 +553,28 @@ function CombatClient.start()
 		elseif t == "burst" then
 			Vfx.burst(e.pos, e.r, e.color, e.dur, e.el)
 		elseif t == "slash" then
-			Vfx.slash(e.pos, e.dir, e.range or 7, e.big == true, e.color or Color3.new(1, 1, 1))
+			-- 기본 공격이면(who·n 이 옴) 동작을 틀고, 베기 이펙트는 칼이 닿는 순간(Hit 마커)에 낸다
+			local who = e.who
+			local job = if typeof(who) == "Instance" and who:IsA("Player") then (who:GetAttribute("Job") or "") else ""
+			local entry = AnimPlay.entry(job, e.n)
+			local function fx()
+				local pos, dir = e.pos, e.dir
+				local ch = typeof(who) == "Instance" and who:IsA("Player") and who.Character
+				local r = ch and ch:FindFirstChild("HumanoidRootPart")
+				if entry and r and r:IsA("BasePart") then -- 그사이 움직였으면 지금 자리·방향으로
+					pos, dir = r.Position, r.CFrame.LookVector
+				end
+				Vfx.slash(pos, dir, e.range or 7, e.big == true, e.color or Color3.new(1, 1, 1), entry and entry.fx)
+			end
+			if entry and who == player then
+				if not AnimPlay.basic(job, e.n, e.gap, fx) then
+					fx()
+				end
+			elseif entry then -- 다른 사람: 동작은 복제돼 오므로 이펙트만 타격 시점만큼 늦춘다
+				task.delay(entry.hit, fx)
+			else
+				fx()
+			end
 		elseif t == "beam" then
 			Vfx.beam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3, e.el)
 		elseif t == "zone" then
@@ -590,6 +612,16 @@ function CombatClient.start()
 	player.AttributeChanged:Connect(function()
 		refreshBars()
 		refreshSlots()
+	end)
+	-- 전투 동작 미리 싣기(직업이 정해지거나 캐릭터가 새로 생길 때)
+	local function preloadAnims()
+		AnimPlay.preload(player:GetAttribute("Job") or "")
+	end
+	task.spawn(preloadAnims)
+	player:GetAttributeChangedSignal("Job"):Connect(preloadAnims)
+	player.CharacterAdded:Connect(function()
+		task.wait(0.6)
+		preloadAnims()
 	end)
 	RunService.RenderStepped:Connect(function()
 		refreshBars()

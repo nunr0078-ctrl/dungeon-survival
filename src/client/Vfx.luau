@@ -72,18 +72,22 @@ end
 
 ---------------------------------------------------------------- 베기
 -- 초승달 모양 호를 조각 여러 개로 — 한쪽 끝에서 반대쪽으로 쓸고 지나간 뒤 뚝 끊긴다
+-- style(12-11, 애니메이션 방향에 맞춤): "r2l" 오른쪽→왼쪽 · "l2r" 왼쪽→오른쪽 · "chop" 위→아래 내려찍기 · 없으면 번갈아
 local sweepFlip = false
-function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3)
+function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude < 0.01 then Vector3.new(0, 0, -1) else flat.Unit
 	sweepFlip = not sweepFlip
-	local sign = if sweepFlip then 1 else -1
+	local sign = if style == "l2r" or style == "chop" then 1 elseif style == "r2l" then -1 elseif sweepFlip then 1 else -1
+	local chop = style == "chop"
 	local R = math.clamp(range * 0.62, 3, 13)
-	local span = math.rad(if big then 185 else 140)
+	local span = math.rad(if chop then 150 elseif big then 185 else 140)
 	local W = (if big then 0.34 else 0.2) * R -- 가운데 폭
 	local thick = if big then 0.22 else 0.14
-	local center = pos + Vector3.new(0, 0.4, 0)
-	local base = CFrame.lookAt(center, center + flat) * CFrame.Angles(0, 0, math.rad(sign * rng:NextNumber(8, 26)))
+	local center = pos + Vector3.new(0, if chop then 1.0 else 0.4, 0)
+	-- 내려찍기: 호를 세워서(왼쪽 끝이 위로) 위에서 앞·아래로 쓸게 한다
+	local roll = if chop then -90 + rng:NextNumber(-8, 8) else sign * rng:NextNumber(8, 26)
+	local base = CFrame.lookAt(center, center + flat) * CFrame.Angles(0, 0, math.rad(roll))
 	local N = if big then 11 else 9
 	local segLen = (span * R / N) * 1.2
 	local hot = color:Lerp(WHITE, 0.8)
@@ -121,6 +125,15 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	end
 	if big then
 		flash(center + flat * R * 0.6, color, R * 2.2, 0.09)
+	end
+	if chop then -- 칼끝이 닿는 바닥: 먼지 + 금 + 불티
+		local g = Kit.ground(pos + flat * R * 0.9 + Vector3.new(0, 2, 0), 9)
+		if g then
+			Kit.dustRing(g, 2.4, Color3.fromRGB(128, 114, 96), 6, { life = 0.5 })
+			Kit.floor("crack", g, 5, Color3.fromRGB(12, 10, 14), { life = 2.2, fadeOut = 1, t0 = 0.15, li = 1 })
+			Kit.floor("shock", g, 6.5, color:Lerp(WHITE, 0.6), { life = 0.3, flip = true, from = 0.4, grow = 1.1, bright = 1.5, z = 2 })
+			Kit.sparks(g + Vector3.new(0, 0.5, 0), color, 10, 22)
+		end
 	end
 end
 
