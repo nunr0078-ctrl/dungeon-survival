@@ -80,12 +80,15 @@ function NpcLook.dress(rig: Model, key: string)
 	end
 	-- 12-10: 액세서리는 이제 Weld 대신 RigidConstraint 로 붙어 위 hairOffset 이 안 먹는다 → 머리카락의 붙는 점을 옮겨 들어 올린다.
 	-- hairLift = Vector3(옆, 위, 뒤) 스터드. 클래식 머리를 덧대면 얼굴 그림의 눈이 앞머리에 가려서 쓴다
-	if look.hairLift then
+	-- 머리카락마다 붙는 점이 돌아가 있을 수 있어 「머리 기준 위·뒤」를 그 붙는 점 기준으로 바꿔서 옮긴다(12-11)
+	local rhead = rig:FindFirstChild("Head")
+	local headAt = rhead and rhead:FindFirstChild("HairAttachment")
+	if look.hairLift and headAt and headAt:IsA("Attachment") then
 		for _, a in rig:GetChildren() do
 			if a:IsA("Accessory") then
 				local at = a:FindFirstChild("Handle") and a.Handle:FindFirstChild("HairAttachment")
 				if at and at:IsA("Attachment") then
-					at.Position -= look.hairLift
+					at.Position -= (at.CFrame.Rotation * headAt.CFrame.Rotation:Inverse()) * look.hairLift
 				end
 			end
 		end
@@ -116,10 +119,17 @@ function NpcLook.dress(rig: Model, key: string)
 		f.Face = Enum.NormalId.Front
 		f.Texture = img(look.face)
 		f.Parent = ch
-		local w = Instance.new("WeldConstraint")
+		-- 12-11: 몸 크기 조정(넓고 작은 드워프·큰 바바리안)이 캐릭터 바로 아래 부품을 늘리고 옮겨서
+		-- 얼굴이 넓적해지고 떠 있었다(수염·머리카락은 진짜 머리 기준이라 따로 놂) → 머리 안에 넣고 Weld 로 정확히 겹침
+		local w = Instance.new("Weld")
 		w.Part0, w.Part1 = head, ch
 		w.Parent = ch
-		ch.Parent = rig
+		ch.Parent = head
+		ch:GetPropertyChangedSignal("Size"):Connect(function()
+			if ch.Size ~= Vector3.new(2, 1, 1) then
+				ch.Size = Vector3.new(2, 1, 1)
+			end
+		end)
 	end
 end
 

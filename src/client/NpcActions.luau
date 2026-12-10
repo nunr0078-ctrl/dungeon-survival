@@ -139,14 +139,16 @@ end
 POSES.pet = function(t: number, seed: number)
 	local breathe = math.sin(t * 1.5 + seed) * 1.3
 	local stroke = math.sin((t + seed) * 4.2)
+	-- 12-11: 영혼수를 빼 두는 동안엔 쓰다듬지 않고 가만히 서서 숨쉬고 두리번(영혼수를 다시 넣으면 아래 옛 자세로)
 	local p = {
-		Waist = { -6 + breathe, -8, 0 },
-		Neck = { -6, -14, 0 }, -- 12-10 얼굴이 보이게(-14, -22 → -6, -14)
-		RightShoulder = { 34 + stroke * 7, 0, 26 },
-		RightElbow = { 22 + stroke * 8, 0, 0 },
-		LeftShoulder = { 4, 0, 8 },
-		LeftElbow = { 10, 0, 0 },
+		Waist = { breathe, math.sin(t * 0.35 + seed) * 6, 0 },
+		Neck = { 0, math.sin(t * 0.5 + seed) * 12, 0 },
+		RightShoulder = { 4, 0, -6 },
+		RightElbow = { 8, 0, 0 },
+		LeftShoulder = { 4, 0, 6 },
+		LeftElbow = { 8, 0, 0 },
 	}
+	local _ = stroke --[[ 옛 쓰다듬기 자세: Waist {-6+breathe,-8,0} · Neck {-6,-14,0} · RightShoulder {34+stroke*7,0,26} · RightElbow {22+stroke*8,0,0} ]]
 	return p
 end
 

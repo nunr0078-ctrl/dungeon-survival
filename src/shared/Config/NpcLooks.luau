@@ -68,15 +68,15 @@ NpcLooks.list = {
 	-- 그린 옷(tools/npc_clothes.py Race*, 12-10 밤 다듬어 업로드 — 문서\DungeonAssets\npc_clothes)
 	RaceHuman = { -- 오러 검사 세드릭 베인: 단정한 짧은 흑갈색 머리 + 차분하고 날카로운 눈
 		skin = Color3.fromRGB(222, 186, 156), torso = Color3.fromRGB(40, 50, 92), arm = Color3.fromRGB(128, 132, 140), leg = Color3.fromRGB(52, 52, 58), height = 1.05,
-		shirt = 107988835189735, pants = 121253171028799, face = 13038247, rigid = { { 4875446871, "Hair" } }, hairLift = Vector3.new(0, 0.2, 0.1),
+		shirt = 107988835189735, pants = 121253171028799, face = 13038247, rigid = { { 93466934451365, "Hair" } }, hairLift = Vector3.new(0, -0.1, 0.06), -- 12-11 앞머리 한 가닥이 늘 눈을 가리던 머리 → 뒤로 넘긴 짧은 흑갈색 머리(살짝 내려 뒷목 덮음)
 	},
 	RaceBarbarian = { -- 혼령 각인사 칼라크: 거친 긴 머리 + 덥수룩한 수염 + 매서운 눈
 		skin = Color3.fromRGB(190, 140, 108), torso = Color3.fromRGB(92, 66, 44), leg = Color3.fromRGB(84, 62, 44), height = 1.12, width = 1.2,
-		shirt = 73253138213724, pants = 107498707281679, face = 7131857, rigid = { { 82359650058463, "Hair" }, { 109119040723006, "Face" } }, -- 머리 들어 올리기는 안 함(올리면 정수리가 드러남)
+		shirt = 73253138213724, pants = 107498707281679, face = 7131857, rigid = { { 82359650058463, "Hair" }, { 109119040723006, "Face" } }, hairLift = Vector3.new(0, 0.15, 0.1), -- 12-11 얼굴 크기를 바로잡은 뒤엔 살짝 들어도 뒷머리가 덮임
 	},
 	RaceBeastkin = { -- 영혼수 조련사 이리스: 주황 여우 귀 머리 + 여우 꼬리 + 나른한 호박색 눈
 		skin = Color3.fromRGB(232, 196, 160), torso = Color3.fromRGB(156, 104, 54), arm = Color3.fromRGB(156, 104, 54), leg = Color3.fromRGB(86, 62, 44),
-		shirt = 82442184932185, pants = 100302476454766, face = 492754875, rigid = { { 70902756619727, "Hair" }, { 103028110934408, "Waist" } }, hairLift = Vector3.new(0, 0.3, 0.12), -- 12-10 앞머리가 눈을 덮던 머리 → 여우 귀 달린 주황 머리(귀여운 여우 오렌지 머리)
+		shirt = 82442184932185, pants = 100302476454766, face = 492754875, rigid = { { 70902756619727, "Hair" }, { 103028110934408, "Waist" } }, hairLift = Vector3.new(0, 0.35, 0.16), -- 12-10 앞머리가 눈을 덮던 머리 → 여우 귀 달린 주황 머리(귀여운 여우 오렌지 머리)
 	},
 	RaceFairy = { -- 정령술사 엘루네아: 긴 은발 + 엘프 귀(사서 오르벨과 같은 귀) + 맑은 푸른 눈
 		skin = Color3.fromRGB(244, 226, 214), torso = Color3.fromRGB(150, 188, 214), arm = Color3.fromRGB(150, 188, 214), leg = Color3.fromRGB(140, 178, 206),

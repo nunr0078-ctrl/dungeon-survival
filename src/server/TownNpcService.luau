@@ -173,17 +173,41 @@ local function actProps(rig: Model, info)
 		attach(head, rh, CFrame.new(0, -0.1, -1.05) * CFrame.Angles(0, math.rad(90), 0))
 		local chisel = piece(rig, { Name = "Chisel", Size = Vector3.new(0.12, 0.12, 0.8), Color = Color3.fromRGB(150, 150, 156), Material = Enum.Material.Metal })
 		attach(chisel, lh, CFrame.new(0, -0.1, -0.4))
-		local stone = piece(rig.Parent, { Name = "RaceNpcRuneStone", Size = Vector3.new(2.2, 2.6, 1.2), Color = Color3.fromRGB(96, 98, 106), Material = Enum.Material.Slate, Anchored = true })
+		-- 12-11 사용자 「멀쩡한 모루에서 왜 이상한 덩어리로」 → 볼그림과 같은 모루(그루터기 위)를 조금 작게, 몸 앞에.
+		-- 모루 위에 룬을 새기는 작은 판(빛나는 홈)을 올리고, 두드릴 때 그 자리에서 파란 불꽃이 튄다
+		local src = workspace:FindFirstChild("Plaza") and workspace.Plaza:FindFirstChild("NpcScenes")
+		src = src and src:FindFirstChild("Smith")
+		src = src and src:FindFirstChild("anvil")
+		local stone: BasePart
+		if src and src:IsA("BasePart") then
+			stone = src:Clone()
+			stone.Name = "RaceNpcAnvil"
+			stone.Size = src.Size * 0.78
+			stone.Anchored = true
+			stone.CFrame = base * CFrame.new(0, stone.Size.Y / 2, -2.1) * (src.CFrame - src.Position)
+			stone.Parent = rig.Parent
+		else
+			stone = piece(rig.Parent, { Name = "RaceNpcAnvil", Size = Vector3.new(2, 2.6, 1.2), Color = Color3.fromRGB(70, 70, 76), Material = Enum.Material.Metal, Anchored = true })
+			stone.CFrame = base * CFrame.new(0, 1.3, -2.1)
+		end
 		stone.CanCollide = true
-		-- 12-10: 몸 바로 앞에 세우면 손님 쪽에서 얼굴·몸이 다 가려져 → 왼쪽 앞에 비스듬히(룬 면은 손님 쪽), 조금 낮게
-		stone.CFrame = base * CFrame.new(-2.3, 1.3, -1.5) * CFrame.Angles(0, math.rad(-35), 0)
-		for k, o in { Vector3.new(-0.5, 0.8, -0.62), Vector3.new(0.3, 0.3, -0.62), Vector3.new(-0.2, -0.4, -0.62), Vector3.new(0.5, -0.9, -0.62) } do
-			local rune = piece(stone, { Name = "Rune" .. k, Size = Vector3.new(0.5, 0.08, 0.04), Color = Color3.fromRGB(120, 200, 255), Material = Enum.Material.Neon, Anchored = true, CastShadow = false })
-			rune.CFrame = stone.CFrame * CFrame.new(o) * CFrame.Angles(0, 0, math.rad(if k % 2 == 0 then 60 else -30))
+		-- 모루 메시의 상자는 위에 얹힌 망치까지 포함해 실제 모루 면보다 높다 → 위에서 쏴서 모루 면 높이를 잰다
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Include
+		rp.FilterDescendantsInstances = { stone }
+		local probe = (base * CFrame.new(-0.7, 8, -2.1)).Position
+		local hit = workspace:Raycast(probe, Vector3.new(0, -10, 0), rp)
+		local faceY = if hit then hit.Position.Y else floorY + stone.Size.Y * 0.77
+		local top = CFrame.new(Vector3.new(probe.X, faceY + 0.04, probe.Z)) * (base - base.Position)
+		local plate = piece(stone, { Name = "RunePlate", Size = Vector3.new(0.55, 0.08, 0.38), Color = Color3.fromRGB(96, 98, 106), Material = Enum.Material.Slate, Anchored = true })
+		plate.CFrame = top * CFrame.Angles(0, math.rad(10), 0)
+		for k, o in { Vector3.new(-0.1, 0.045, -0.05), Vector3.new(0.1, 0.045, 0.06) } do
+			local rune = piece(plate, { Name = "Rune" .. k, Size = Vector3.new(0.24, 0.02, 0.05), Color = Color3.fromRGB(120, 200, 255), Material = Enum.Material.Neon, Anchored = true, CastShadow = false })
+			rune.CFrame = plate.CFrame * CFrame.new(o) * CFrame.Angles(0, math.rad(if k == 1 then 35 else -40), 0)
 		end
 		local spark = Instance.new("Attachment")
 		spark.Name = "SparkAt"
-		spark.Position = Vector3.new(0, 0.4, -0.65)
+		spark.Position = stone.CFrame:PointToObjectSpace(top.Position + Vector3.new(0, 0.1, 0))
 		spark.Parent = stone
 		local pe = glowEmitter(spark, Color3.fromRGB(160, 220, 255), 0, 0.2)
 		pe.Name = "Sparks"
@@ -219,8 +243,14 @@ local function actProps(rig: Model, info)
 		l.Parent = body
 		glowEmitter(body, color:Lerp(Color3.new(1, 1, 1), 0.5), 8, 0.25)
 		wolf.PrimaryPart = body
-		wolf.Parent = rig.Parent
-		CollectionService:AddTag(wolf, "NpcSpiritWolf")
+		-- 12-11 사용자: 영혼수는 나중에 다시 만든다 → 마을에서 빼서 ServerStorage 「보관_영혼수」에 넣어 둠(태그 없음)
+		local keep = game:GetService("ServerStorage"):FindFirstChild("보관_영혼수")
+		if not keep then
+			keep = Instance.new("Folder")
+			keep.Name = "보관_영혼수"
+			keep.Parent = game:GetService("ServerStorage")
+		end
+		wolf.Parent = keep
 	end
 end
 
