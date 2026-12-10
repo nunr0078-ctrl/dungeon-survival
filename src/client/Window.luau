@@ -3,9 +3,12 @@
 --   local win = Window.open({ name = "EssenceWindow", title = "정수", W = 900, H = 560, camera = camera, onClose = fn })
 --   ... win.body 안에 내용을 만든 뒤 win.show()
 --   win.setSub(text)  제목 띠 오른쪽 글자,  win.close()
+--   opts.side = { W = 560, title = "가방" } → 오른쪽에 판을 하나 더(거래 창 + 가방, 12-11 시안 B2). win.sideBody · win.setSideSub(text)
+--   12-11 사용자: 창이 열리면 뒤 화면(3D·HUD)이 살짝 작아진다(UIZoom)
 local Players = game:GetService("Players")
 
 local UIKit = require(game:GetService("ReplicatedStorage").Shared.UIKit)
+local UIZoom = require(script.Parent.UIZoom)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -54,19 +57,22 @@ function Window.open(opts)
 		Parent = shade,
 	})
 
+	local side = opts.side
+	local SIDE_GAP = 18
+	local totalW = if side then W + SIDE_GAP + side.W else W
 	local content = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H),
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(totalW, H),
 		BackgroundTransparency = 1, Parent = group,
 	})
 	local fit = new("UIScale", { Parent = content })
 	local function rescale()
 		local vs = cam.ViewportSize
-		fit.Scale = math.min(1, (vs.X - 40) / W, (vs.Y - 40) / H)
+		fit.Scale = math.min(1, (vs.X - 40) / totalW, (vs.Y - 40) / H)
 	end
 	rescale()
 	local conns = { cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale) }
 
-	local panel = UIKit.panel({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.04, Active = true, noFx = true, Parent = content })
+	local panel = UIKit.panel({ Size = UDim2.new(0, W, 1, 0), BackgroundTransparency = 0.04, Active = true, noFx = true, Parent = content })
 	UIKit.texture(panel)
 	local header = UIKit.header(panel, opts.title or "", 46, 25)
 	-- 12-05 효과: 열 때 판 전체에 광택 한 번 + 제목 띠에 가끔 은은한 광택, 금테가 천천히 숨 쉼
@@ -103,11 +109,33 @@ function Window.open(opts)
 		ZIndex = panel.ZIndex + 1, Parent = panel,
 	})
 
+	-- 오른쪽 판(선택): 같은 돌판 · 제목 띠만(닫기는 왼쪽 판에)
+	local sideBody, sideSub = nil, nil
+	if side then
+		local sp = UIKit.panel({ Position = UDim2.fromOffset(W + SIDE_GAP, 0), Size = UDim2.new(0, side.W, 1, 0), BackgroundTransparency = 0.04, Active = true, noFx = true, Parent = content })
+		UIKit.texture(sp)
+		local sh = UIKit.header(sp, side.title or "", 46, 25)
+		sideSub = UIKit.outline(UIKit.text({
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 0), Size = UDim2.new(0, 360, 1, 0),
+			TextSize = 16, TextColor3 = C.DIM, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = sh.ZIndex, Parent = sh,
+		}))
+		sideSub.RichText = true
+		sideBody = new("Frame", {
+			Name = "SideBody", Position = UDim2.fromOffset(18, 62), Size = UDim2.new(1, -36, 1, -80), BackgroundTransparency = 1,
+			ZIndex = sp.ZIndex + 1, Parent = sp,
+		})
+	end
+
 	if opts.camera then
 		opts.camera.pushUI()
 	end
 
-	local win = { gui = gui, body = body, panel = panel, conns = conns }
+	local win = { gui = gui, body = body, panel = panel, conns = conns, sideBody = sideBody }
+	function win.setSideSub(text: string)
+		if sideSub then
+			sideSub.Text = text
+		end
+	end
 	local closed = false
 	function win.setSub(text: string)
 		sub.Text = text
@@ -121,6 +149,7 @@ function Window.open(opts)
 		UIKit.fadeIn(group)
 		gui.Enabled = true
 		UIKit.blur(true)
+		UIZoom.push()
 		task.delay(0.08, shinePanel)
 		if rimStroke then
 			task.delay(UIKit.FADE_IN.Time + 0.05, function()
@@ -137,6 +166,7 @@ function Window.open(opts)
 		closed = true
 		if shown then
 			UIKit.blur(false)
+			UIZoom.pop()
 		end
 		if current == win then
 			current = nil

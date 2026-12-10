@@ -127,6 +127,10 @@ function GearUI.icon(parent: Instance, slot: string, color: Color3, size: number
 		piece(holder, { Position = S(0.5, 0.66), Size = S(0.11, 0.5), Rotation = 12, BackgroundColor3 = color, ZIndex = zi })
 		round(piece(holder, { Position = S(0.47, 0.3), Size = S(0.3, 0.34), Rotation = 12, BackgroundColor3 = color, BackgroundTransparency = 0.15, ZIndex = zi }), UDim.new(0.5, 0))
 		round(piece(holder, { Position = S(0.47, 0.33), Size = S(0.14, 0.18), Rotation = 12, BackgroundColor3 = Color3.fromRGB(255, 236, 170), ZIndex = zi }), UDim.new(0.5, 0))
+	elseif slot == "essence" then -- 흡수 전 정수(12-11 거래): 빛나는 구슬 + 바깥 고리
+		round(outline(piece(holder, { Position = S(0.5, 0.5), Size = S(0.74, 0.74), BackgroundTransparency = clear, ZIndex = zi }), color, 1.5), UDim.new(1, 0))
+		round(piece(holder, { Position = S(0.5, 0.5), Size = S(0.46, 0.46), BackgroundColor3 = color, BackgroundTransparency = 0.15, ZIndex = zi }), UDim.new(1, 0))
+		round(piece(holder, { Position = S(0.42, 0.42), Size = S(0.12, 0.12), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.3, ZIndex = zi }), UDim.new(1, 0))
 	else -- 보물·기타: 보석
 		outline(piece(holder, { Position = S(0.5, 0.5), Size = S(0.46, 0.46), Rotation = 45, BackgroundTransparency = clear, ZIndex = zi }), color)
 		piece(holder, { Position = S(0.5, 0.5), Size = S(0.16, 0.16), Rotation = 45, BackgroundColor3 = color, ZIndex = zi })

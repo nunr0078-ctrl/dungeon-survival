@@ -18,6 +18,7 @@ local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Window = require(script.Parent.Window)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
 local GearUI = require(script.Parent.GearUI)
+local TradeClient = require(script.Parent.TradeClient)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -352,7 +353,13 @@ local function showLook(target: Player)
 			w.close()
 		end
 	end, if canInvite then C.GOLD else C.DIM, 17)
-	button(w.body, UDim2.fromOffset(0, 86), UDim2.new(1, 0, 0, 44), "거래 요청 · 준비 중", function() end, C.DIM, 17)
+	local canTrade = TradeClient.canRequest(target)
+	button(w.body, UDim2.fromOffset(0, 86), UDim2.new(1, 0, 0, 44), if canTrade then "거래 요청" else "거래 요청 · Lv 10, 마을에서", function()
+		if canTrade then
+			TradeClient.request(target.UserId)
+			w.close()
+		end
+	end, if canTrade then C.GOLD else C.DIM, 17)
 	button(w.body, UDim2.fromOffset(0, 138), UDim2.new(1, 0, 0, 44), "장비 보기", function()
 		showGear(target.UserId)
 	end, C.GOLD, 17)

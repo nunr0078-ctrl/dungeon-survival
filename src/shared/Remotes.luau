@@ -39,6 +39,8 @@ local NAMES = {
 	"BoardSync", -- 서버 → 클라이언트: 모집 글 목록 { {leader, name, level, job, goal, min, max, n, max} … }
 	"BountyAction", -- 클라이언트 → 서버: 현상수배소 ("open") / ("clear") — 12-11
 	"BountySync", -- 서버 → 클라이언트: { list = 수배 순위, me = { mark, notoriety, bounty, cost, rank } }
+	"TradeAction", -- 클라이언트 → 서버: 1:1 거래 ("request", userId) / ("accept"|"decline", 보낸 userId) / ("add", {k, uid|id|g, n}) / ("remove", 줄 번호) / ("gold", n) / ("ready", bool) / ("confirm") / ("cancel") — 12-11
+	"TradeSync", -- 서버 → 클라이언트: 요청 받음({ request = {from, name, level, job, time} }) / 거래 상태({ trade = {...} }) / 끝({ closed = 이유 })
 	"RaceEnhAction", -- 클라이언트 → 서버: 종족 강화 ("engrave", {el?, beast?}) / ("choose", "el"|"beast", 값) / ("rune", uid, 룬 종류 또는 "") — 12-10
 }
 

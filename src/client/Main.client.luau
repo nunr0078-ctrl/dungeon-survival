@@ -29,6 +29,7 @@ local PartyClient = require(script.Parent.PartyClient)
 local TransferClient = require(script.Parent.TransferClient)
 local PartyBoardClient = require(script.Parent.PartyBoardClient)
 local BountyClient = require(script.Parent.BountyClient)
+local TradeClient = require(script.Parent.TradeClient)
 
 Settings.start() -- 설정(소리·감도·흔들림·그래픽·피해 숫자) 먼저 적용(12-10)
 ShoulderCamera.start()
@@ -60,3 +61,4 @@ PartyClient.start() -- 7단계 파티 창(P)·파티원 카드·초대·살펴�
 TransferClient.start() -- 마을 ↔ 던전 서버 옮기는 화면·도착 결산창(12-11)
 PartyBoardClient.start() -- 광장 파티 모집 게시판(12-11 시안 A)
 BountyClient.start() -- 현상수배소 수배지·낙인 풀기(12-11 시안 B)
+TradeClient.start() -- 1:1 거래(12-11 시안 B2): 요청 받기·거래 창
