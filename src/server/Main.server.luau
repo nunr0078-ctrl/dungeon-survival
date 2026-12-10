@@ -49,6 +49,7 @@ local PartyService = require(script.Parent.PartyService)
 local ServerService = require(script.Parent.ServerService)
 local PvPService = require(script.Parent.PvPService)
 local TradeService = require(script.Parent.TradeService)
+local MarketService = require(script.Parent.MarketService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -72,6 +73,7 @@ end
 ServerService.enterDungeon = Floor1Service.enter
 PvPService.start(CombatService, MonsterService) -- 7단계 PvP(하드 던전만)·약탈자 낙인·현상금(12-11)
 TradeService.start() -- 7단계 1:1 거래(마을에서만 · Lv 10부터 · 수수료 없음, 12-11)
+MarketService.start() -- 7단계 거래소(모든 서버 · 값 정해 올리기 · 수수료 7%, 12-11)
 HardService.start(MonsterService, EquipmentService) -- 9단계 하드 던전: 하드 전용 서버·몬스터 배율·네임드(12-11)
 ConsumableService.start() -- 소모품 사용·빠른 칸 2개·횃불
 GearVisual.start() -- 착용한 무기·방패를 손에 든다(임시 모양, 진짜 모델은 6.5단계)

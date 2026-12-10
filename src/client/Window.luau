@@ -64,6 +64,8 @@ function Window.open(opts)
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(totalW, H),
 		BackgroundTransparency = 1, Parent = group,
 	})
+	-- 창 안 빈 곳을 눌러도 뒤의 어둠(누르면 닫힘)으로 새지 않게 막는 판(12-11 고침: 빈 곳을 누르면 창이 닫히던 것)
+	new("TextButton", { Name = "Sink", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, AutoButtonColor = false, Text = "", ZIndex = 0, Parent = content })
 	local fit = new("UIScale", { Parent = content })
 	local function rescale()
 		local vs = cam.ViewportSize

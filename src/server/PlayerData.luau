@@ -48,6 +48,7 @@ local DEFAULT = {
 	hof = { clears = 0, robux = 0 }, -- 명예의 전당(12-05): 10층 클리어 횟수 · 결제한 로벅스 합
 	curse = { stacks = 0 }, -- 저주 흔적(12-10): 던전 저주마다 +1, 판이 끝나도 남음 · 신전 아델린이 정화(Config/Curses)
 	settings = {}, -- 설정 창(12-10): 소리·감도·흔들림·그림자·효과 줄이기·피해 숫자(Config/GameSettings)
+	market = { mine = {} }, -- 거래소(12-11 7단계): 내가 올린 매물 id(판매 중 · 팔림 · 기간 끝) — 장부 원본은 데이터 저장소 Market_v1
 	tradeLog = {}, -- 1:1 거래 기록(12-11 7단계): 최근 20건 { t, id, with, give, get } — 전체 기록은 데이터 저장소 TradeLog_v1
 	pk = { mark = false, notoriety = 0, bounty = 0 }, -- 약탈자 낙인(12-11 7단계): 낙인 · 악명(죽인 수) · 현상금 — 현상수배소에서 돈 내고 풀기
 	raceEnh = { stage = 0, runes = {} }, -- 종족 고유 강화(12-10): 단계 · el(요정 속성) · beast(수인 영혼수) · runes[장비 uid] = 룬 종류(드워프)

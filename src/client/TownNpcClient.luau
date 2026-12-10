@@ -12,6 +12,7 @@ local SmithClient = require(script.Parent.SmithClient)
 local EssenceClient = require(script.Parent.EssenceClient)
 local CodexWindow = require(script.Parent.CodexWindow)
 local BountyClient = require(script.Parent.BountyClient)
+local MarketClient = require(script.Parent.MarketClient)
 local RaceEnhWindow = require(script.Parent.RaceEnhWindow)
 local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -34,6 +35,9 @@ local ACTIONS = {
 	end,
 	BountyClerk = function() -- 12-11 현상수배소: 수배지(악명 순위)·낙인 풀기
 		BountyClient.open()
+	end,
+	Broker = function() -- 12-11 거래소: 사기 · 팔기 · 보관함(모든 서버)
+		MarketClient.open()
 	end,
 	HallKeeper = function() -- 12-05 명예의 전당: 부문별 1등과 내 기록을 대화로
 		local got
