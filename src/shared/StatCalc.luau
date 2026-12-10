@@ -72,12 +72,11 @@ function StatCalc.totals(d, extra)
 	end
 	put("soul", Progression.levelSoul(d.level or 1), "level", Stats.SOURCE_NAMES.level)
 
-	local resonance = if (d.rebirth or 0) >= 5 then 1 + Progression.REBIRTH_BONUS[5].essenceResonance else 1
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
 		if e then
 			for id, v in e.statIds do
-				put(id, v * resonance, "essence", "정수: " .. e.name)
+				put(id, v, "essence", "정수: " .. e.name)
 			end
 		end
 	end
@@ -104,13 +103,6 @@ function StatCalc.totals(d, extra)
 	end
 	for id, v in extra or {} do -- 비약·스크롤로 잠깐 오른 스탯(서버 전투 상태가 넘겨줌)
 		put(id, v, "item", Stats.SOURCE_NAMES.item)
-	end
-	-- 회귀 4: 전 스탯 +5% (모든 출처 합에 곱함)
-	if (d.rebirth or 0) >= 4 then
-		local m = 1 + Progression.REBIRTH_BONUS[4].allStats
-		for id, v in totals do
-			totals[id] = v * m
-		end
 	end
 	return totals, sources
 end

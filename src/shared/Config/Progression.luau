@@ -1,23 +1,17 @@
--- 레벨·회귀·스킬 포인트·정수 칸 규칙 (기획서 확정본 기준, 경험치 곡선은 임시값)
+-- 레벨·스킬 포인트·정수 칸 규칙 (기획서 확정본 기준, 경험치 곡선은 임시값)
+-- 12-11 사용자: 회귀는 없앰(「정수가 없어지면 허무」) → 최대 레벨 100, Lv 50부터 하드 던전(일반 10층 누적 10회 클리어도 필요)
 local Progression = {}
 
-Progression.BASE_MAX_LEVEL = 50
+Progression.MAX_LEVEL = 100
 Progression.SOUL_PACT_LEVEL = 40 -- 하우시엘 정수 [영혼의 계약](원작: 즉시 8레벨) → Lv 40(설계)
-Progression.LEVEL_PER_REBIRTH = 10
-Progression.MAX_REBIRTH = 5
 Progression.SKILL_MAX_RANK = 5
 
--- 회귀 보너스(누적)
-Progression.REBIRTH_BONUS = {
-	[1] = { exp = 0.05 },
-	[2] = { luck = 0.05 },
-	[3] = { essenceDrop = 0.05 },
-	[4] = { allStats = 0.05 },
-	[5] = { essenceResonance = 0.10 }, -- 흡수한 정수 스탯 +10% + 칭호·치장
-}
+-- 하드 던전 입장 조건(12-11 사용자: 도전 의식)
+Progression.HARD_LEVEL = 50
+Progression.HARD_CLEARS = 10 -- 일반 던전 10층 클리어 누적 횟수(명예의 전당 「최다 클리어」와 같은 숫자)
 
-function Progression.maxLevel(rebirth: number): number
-	return Progression.BASE_MAX_LEVEL + Progression.LEVEL_PER_REBIRTH * math.clamp(rebirth, 0, Progression.MAX_REBIRTH)
+function Progression.maxLevel(_old: any?): number
+	return Progression.MAX_LEVEL
 end
 
 -- 다음 레벨까지 필요한 경험치 (임시 곡선, 1층 프로토타입에서 조정)
@@ -63,7 +57,7 @@ end
 Progression.SKILL_BAR_SLOTS = 9 -- 12-03: 6 → 9칸(1~6 + Z·X·C). 직업 액티브 9 + 정수 액티브까지 넣을 자리
 Progression.SKILL_BAR_KEYS = { "1", "2", "3", "4", "5", "6", "Z", "X", "C" } -- 칸에 적히는 키
 
--- 레벨업 영혼력(12-02 확정): Lv 2~5 +10, Lv 6부터 +5 → 회귀 0 만렙(Lv 50) 265
+-- 레벨업 영혼력(12-02 확정): Lv 2~5 +10, Lv 6부터 +5 → Lv 50 265 · 만렙 Lv 100 515
 function Progression.levelSoul(level: number): number
 	level = math.max(1, math.floor(level))
 	return (math.min(level, 5) - 1) * 10 + math.max(0, level - 5) * 5

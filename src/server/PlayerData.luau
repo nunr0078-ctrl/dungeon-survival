@@ -24,12 +24,12 @@ local DEFAULT = {
 	gold = 0,
 	manastones = {}, -- 마석(12-05 등급별): ["9"]=개수 … 던전 전리품 · 가방 「소재」 칸에 보임 (옛 manastone 숫자는 9등급으로 옮김)
 	soulstone = 0, -- 영혼석(12-04): 로벅스로 사는 유료 재화 · 오른쪽 위 보석 칸
-	rebirth = 0,
+	rebirth = 0, -- 12-11 회귀 없앰: 옛 데이터 호환으로 칸만 남김(안 씀)
 	skills = {}, -- [skillId] = rank
 	skillBar = {}, -- [1..6] = skillId 또는 정수 액티브 id
 	essences = {}, -- 흡수한 정수 (최대 3): { {id, color, at} }
 	essenceInv = {}, -- 주웠지만 아직 흡수 안 한 정수: { {uid, id, color} } — 거래·드롭 대상
-	essenceSlotMax = 1, -- 한 번 열린 정수 칸 수(회귀해도 유지)
+	essenceSlotMax = 1, -- 한 번 열린 정수 칸 수
 	-- 세부 스탯 출처별(정수 몫은 essences 에서 계산): [statId] = 값
 	stats = { race = {}, ach = {}, raceEnh = {} },
 	ach = {}, -- [업적 id] = 달성 시각
@@ -121,7 +121,7 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("Level", d.level)
 	player:SetAttribute("Exp", d.exp)
 	player:SetAttribute("ExpNext", Progression.expToNext(d.level))
-	player:SetAttribute("MaxLevel", Progression.maxLevel(d.rebirth))
+	player:SetAttribute("MaxLevel", Progression.MAX_LEVEL)
 	player:SetAttribute("Gold", d.gold)
 	local msTotal = 0
 	for _, g in Manastones.GRADES do
@@ -294,7 +294,7 @@ end
 
 PlayerData.onLevelUp = nil :: ((Player, number, number) -> ())? -- (player, 이전 레벨, 새 레벨) 알림용
 
--- 경험치 추가 + 레벨업 처리 (회귀 단계별 최대 레벨에서 멈춤). 회귀 1 보너스: 경험치 +5%
+-- 경험치 추가 + 레벨업 처리 (최대 레벨 100에서 멈춤)
 PlayerData.onExp = nil :: ((Player, number) -> ())?
 function PlayerData.addExp(player: Player, amount: number)
 	local before, after = 0, 0
@@ -303,11 +303,8 @@ function PlayerData.addExp(player: Player, amount: number)
 		return
 	end
 	PlayerData.update(player, function(d)
-		if (d.rebirth or 0) >= 1 then
-			amount = math.floor(amount * (1 + Progression.REBIRTH_BONUS[1].exp) + 0.5)
-		end
 		before = d.level
-		local maxLevel = Progression.maxLevel(d.rebirth)
+		local maxLevel = Progression.MAX_LEVEL
 		d.exp += amount
 		while d.level < maxLevel and d.exp >= Progression.expToNext(d.level) do
 			d.exp -= Progression.expToNext(d.level)

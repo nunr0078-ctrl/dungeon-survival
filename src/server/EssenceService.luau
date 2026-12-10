@@ -57,7 +57,7 @@ local function slotsOpen(d, adding): number
 end
 
 ---------------------------------------------------------------- 드롭·구슬
--- 드롭률 = 등급 기본(일반 0.5% · 정예 3% · 수호자 33%) × 행운 × (회귀 3: +5%) × 부스트(Workspace 속성 EssenceDropMult)
+-- 드롭률 = 등급 기본(일반 0.5% · 정예 3% · 수호자 33%) × 행운 × 부스트(Workspace 속성 EssenceDropMult)
 local function dropChance(def, player: Player?): number
 	local base = def.essenceDrop or Essences.DROP[def.rank or "normal"] or 0 -- essenceDrop: 몬스터별 드롭률(오크 히어로 3%)
 	local mult = (Workspace:GetAttribute("EssenceDropMult") or 1) * (def.lootMult or 1) -- lootMult: 수를 줄인 일반 몬스터 보상 ×2(12-10)
@@ -65,9 +65,6 @@ local function dropChance(def, player: Player?): number
 	if d then
 		local totals = StatCalc.totals(d)
 		mult *= math.max(0.5, 1 + (totals.luck or 0) * 0.005)
-		if (d.rebirth or 0) >= 3 then
-			mult *= 1 + Progression.REBIRTH_BONUS[3].essenceDrop
-		end
 		mult *= 1 + StatCalc.passives(d).essenceDrop -- 정수 패시브 「희귀종」(니바로크)
 		local grave = d.skills and d.skills.R_Grave -- 도적 패시브 「도굴꾼의 감」: 드롭 랭크당 +3%
 		if grave then
@@ -198,7 +195,7 @@ function EssenceService.absorb(player: Player, uid: any)
 		-- [영혼의 계약](하우시엘 정수, 원작): 즉시 8레벨로 → 우리 Lv 40(설계: 원작 8레벨 ≈ 최대 50의 40), 그 뒤 경험치 불가
 		local fx = e.passive and e.passive.fx
 		if fx and fx.soulPact and data.level < Progression.SOUL_PACT_LEVEL then
-			data.level = math.min(Progression.SOUL_PACT_LEVEL, Progression.maxLevel(data.rebirth or 0))
+			data.level = math.min(Progression.SOUL_PACT_LEVEL, Progression.MAX_LEVEL)
 			data.exp = 0
 			data.essenceSlotMax = math.max(data.essenceSlotMax or 1, Progression.essenceSlots(data.level))
 		end

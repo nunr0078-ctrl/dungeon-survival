@@ -198,7 +198,7 @@ function RaceEnhWindow.open(camera, onClose)
 		-- 비용 + 버튼
 		local by = math.max(y + 8, 300)
 		if done then
-			txt({ Position = UDim2.fromOffset(0, by), Size = UDim2.new(1, 0, 0, 30), Text = '<font color="#96C878">새김</font> · 영구 (회귀해도 남는다)', TextSize = 19, TextXAlignment = L, Parent = right })
+			txt({ Position = UDim2.fromOffset(0, by), Size = UDim2.new(1, 0, 0, 30), Text = '<font color="#96C878">새김</font> · 영구', TextSize = 19, TextXAlignment = L, Parent = right })
 		elseif not nextOne then
 			txt({ Position = UDim2.fromOffset(0, by), Size = UDim2.new(1, 0, 0, 30), Text = string.format("%d단계를 먼저 새겨야 한다", cur + 1), TextSize = 19, TextColor3 = C.DIM, TextXAlignment = L, Parent = right })
 		else

@@ -97,7 +97,7 @@ local function handle(player: Player, message: string)
 		local a1, a2 = rest:match("^(%d+)%s*(%d*)")
 		local level = tonumber(a1) or (if cmd == "loadout" then 34 else data.level)
 		local rank = math.clamp(tonumber(a2) or 3, 1, Progression.SKILL_MAX_RANK)
-		level = math.clamp(math.floor(level), 1, Progression.maxLevel(data.rebirth))
+		level = math.clamp(math.floor(level), 1, Progression.MAX_LEVEL)
 		PlayerData.update(player, function(d)
 			d.level = level
 			d.exp = 0
