@@ -35,6 +35,10 @@ local NAMES = {
 	"EquipAction", -- 클라이언트 → 서버: 장비 ("equip", uid) / ("unequip", 부위) / ("craft", {mat, slot, kind}) / ("enhance", uid) / ("inherit", {from, to}) / ("discard", uid)
 	"PartyAction", -- 클라이언트 → 서버: 파티 ("invite", userId) / ("accept"|"decline", 보낸 userId) / ("leave") / ("kick"|"leader", userId) / ("sync") — 12-11
 	"PartySync", -- 서버 → 클라이언트: 파티 ({ members, leader, max }) / 초대 받음({ invite = { from, name, level, job, time } })
+	"BoardAction", -- 클라이언트 → 서버: 파티 모집 게시판 ("list") / ("post", 목표 번호, 레벨 범위 번호) / ("remove") / ("join", 올린 사람 userId) — 12-11
+	"BoardSync", -- 서버 → 클라이언트: 모집 글 목록 { {leader, name, level, job, goal, min, max, n, max} … }
+	"BountyAction", -- 클라이언트 → 서버: 현상수배소 ("open") / ("clear") — 12-11
+	"BountySync", -- 서버 → 클라이언트: { list = 수배 순위, me = { mark, notoriety, bounty, cost, rank } }
 	"RaceEnhAction", -- 클라이언트 → 서버: 종족 강화 ("engrave", {el?, beast?}) / ("choose", "el"|"beast", 값) / ("rune", uid, 룬 종류 또는 "") — 12-10
 }
 

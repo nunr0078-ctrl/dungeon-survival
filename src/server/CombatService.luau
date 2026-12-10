@@ -398,14 +398,35 @@ local function regenLoop()
 end
 
 ---------------------------------------------------------------- 적 찾기·피해
+-- 12-11 PvP(하드 던전): 다른 탐험가도 대상 — PvPService 가 몬스터처럼 생긴 대리(isPlayer)를 준다
+--   hitOwner = 지금 공격(기본 공격·스킬의 동기 부분)을 하는 사람, basicOwner = 기본 공격 중인 사람(PvP 피해 100%, 나머지 70%)
+CombatService.pvpTargets = nil :: ((Player?) -> { any })?
+CombatService.pvpStatus = nil :: ((any, string, number?, number?) -> ())?
+local hitOwner: Player? = nil
+local basicOwner: Player? = nil
+local NO_TARGETS = {}
+local function pvpList(owner: Player?): { any }
+	local f = CombatService.pvpTargets
+	return if f and owner then f(owner) else NO_TARGETS
+end
+function CombatService.isBasicHit(player: Player): boolean
+	return basicOwner == player
+end
+
 local function monstersInRadius(pos: Vector3, radius: number)
 	local list = {}
-	for _, rec in MonsterService.active do
+	local function try(rec)
 		if not rec.dead and math.abs(rec.root.Position.Y - pos.Y) < 14 then
 			if flatDist(pos, rec.root.Position) - rec.def.radius <= radius then
 				table.insert(list, rec)
 			end
 		end
+	end
+	for _, rec in MonsterService.active do
+		try(rec)
+	end
+	for _, rec in pvpList(hitOwner) do
+		try(rec)
 	end
 	return list
 end
@@ -413,7 +434,7 @@ end
 local function monstersInCone(pos: Vector3, look: Vector3, range: number, halfAngleDeg: number)
 	local cosLimit = math.cos(math.rad(halfAngleDeg))
 	local list = {}
-	for _, rec in MonsterService.active do
+	local function try(rec)
 		if not rec.dead and math.abs(rec.root.Position.Y - pos.Y) < 14 then
 			local to = Vector3.new(rec.root.Position.X - pos.X, 0, rec.root.Position.Z - pos.Z)
 			local d = to.Magnitude
@@ -422,18 +443,30 @@ local function monstersInCone(pos: Vector3, look: Vector3, range: number, halfAn
 			end
 		end
 	end
+	for _, rec in MonsterService.active do
+		try(rec)
+	end
+	for _, rec in pvpList(hitOwner) do
+		try(rec)
+	end
 	return list
 end
 
 local function nearestMonster(pos: Vector3, range: number)
 	local best, bestD = nil, range
-	for _, rec in MonsterService.active do
+	local function try(rec)
 		if not rec.dead then
 			local d = flatDist(pos, rec.root.Position) - rec.def.radius
 			if d < bestD then
 				best, bestD = rec, d
 			end
 		end
+	end
+	for _, rec in MonsterService.active do
+		try(rec)
+	end
+	for _, rec in pvpList(hitOwner) do
+		try(rec)
 	end
 	return best
 end
@@ -1198,13 +1231,19 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 
 			if opts.homing then -- 약한 유도: 앞쪽 가까운 몬스터 쪽으로 살짝 꺾는다
 				local best, bestD = nil, 22
-				for _, rec in MonsterService.active do
+				local function aim(rec)
 					if not rec.dead then
 						local to = rec.root.Position - pos
 						if to.Magnitude < bestD and to.Unit:Dot(dir) > 0.8 then
 							best, bestD = rec, to.Magnitude
 						end
 					end
+				end
+				for _, rec in MonsterService.active do
+					aim(rec)
+				end
+				for _, rec in pvpList(owner) do
+					aim(rec)
 				end
 				if best then
 					dir = dir:Lerp((best.root.Position - pos).Unit, math.min(1, dt * 5)).Unit
@@ -1223,23 +1262,30 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 				done = true
 			end
 
-			for _, rec in MonsterService.active do
-				if not rec.dead and not hitSet[rec] then
-					local c = rec.root.Position
-					local seg = newPos - pos
-					local t = if seg.Magnitude > 0.001 then math.clamp((c - pos):Dot(seg) / seg:Dot(seg), 0, 1) else 0
-					local closest = pos + seg * t
-					if (c - closest).Magnitude <= opts.radius + rec.def.radius then
-						hitSet[rec] = true
-						if opts.onHit then
-							opts.onHit(rec, closest)
-						end
-						if not opts.pierce then
-							newPos = closest
-							done = true
-							break
+			local stopped = false
+			for _, list in { MonsterService.active, pvpList(owner) } do -- 12-11 PvP: 하드 던전에선 다른 탐험가도 맞는다
+				for _, rec in list do
+					if not rec.dead and not hitSet[rec] then
+						local c = rec.root.Position
+						local seg = newPos - pos
+						local t = if seg.Magnitude > 0.001 then math.clamp((c - pos):Dot(seg) / seg:Dot(seg), 0, 1) else 0
+						local closest = pos + seg * t
+						if (c - closest).Magnitude <= opts.radius + rec.def.radius then
+							hitSet[rec] = true
+							if opts.onHit then
+								opts.onHit(rec, closest)
+							end
+							if not opts.pierce then
+								newPos = closest
+								done = true
+								stopped = true
+								break
+							end
 						end
 					end
+				end
+				if stopped then
+					break
 				end
 			end
 
@@ -1774,6 +1820,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	local finisher = st.combo == #hits
 	local look = flat(root.CFrame.LookVector)
 	local jobId = data.job
+	hitOwner, basicOwner = player, player -- 12-11 PvP: 이 기본 공격이 다른 탐험가를 맞힐 수 있게(근접 100%)
 
 	if job.basic.range <= 10 then -- 근접: 무기 종류에 따라 모양이 다르다(장검 부채꼴 · 철퇴 넓게 · 창 길게 찌르기 · 단검 뒤치기)
 		local gear = st.stats.gear
@@ -1840,6 +1887,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			end,
 		})
 	end
+	hitOwner, basicOwner = nil, nil
 end
 
 local function doDodge(player: Player, st, dir: Vector3?)
@@ -2038,8 +2086,10 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		ctx.transcended = true
 	end
 	castingPlayer = player
+	hitOwner = player
 	local ok, result = pcall(impl, ctx)
 	castingPlayer = nil
+	hitOwner = nil
 	if not ok then
 		warn("[CombatService] 스킬 오류", id, result)
 		return
@@ -2221,8 +2271,10 @@ function CombatService.testEssence(player: Player, activeId: string): string
 		rank = 1, skill = skill, stats = st.stats, rankMult = 1,
 	}
 	castingPlayer = player
+	hitOwner = player
 	local ok, result = pcall(impl, ctx)
 	castingPlayer = nil
+	hitOwner = nil
 	return if not ok then "오류 " .. tostring(result) elseif result == false then "발동 안 함" else "ok"
 end
 CombatService.getState = getState
@@ -2358,6 +2410,27 @@ function CombatService.start()
 		local st = states[player]
 		local now = os.clock()
 		return st ~= nil and (st.smokedUntil > now or st.stealthUntil > now or st.downedUntil > now)
+	end
+	-- 12-11 PvP: 대리(isPlayer)에게 거는 상태 이상은 진짜 탐험가 상태 이상으로(제어 절반 · 지속 피해 70% — PvPService)
+	for name, kind in { applySlow = "slow", applyRoot = "root", applyStun = "stun", applyFreeze = "freeze", applyFear = "fear", applyPoison = "poison", applyBurn = "burn", applyBleed = "bleed" } do
+		local orig = api[name]
+		api[name] = function(rec, ...)
+			if type(rec) == "table" and rec.isPlayer then
+				local f = CombatService.pvpStatus
+				if f then
+					local args = { ... }
+					if kind == "slow" then
+						f(rec, kind, args[1], args[2])
+					elseif kind == "poison" or kind == "burn" or kind == "bleed" then
+						f(rec, kind, args[2], args[3]) -- (owner, dps, dur)
+					else
+						f(rec, kind, args[1])
+					end
+				end
+				return
+			end
+			return orig(rec, ...)
+		end
 	end
 	MonsterService.onDamaged = function(attacker: Player?, rec, amount: number, crit: boolean)
 		if attacker and attacker.Parent then

@@ -11,6 +11,7 @@ local ShopClient = require(script.Parent.ShopClient)
 local SmithClient = require(script.Parent.SmithClient)
 local EssenceClient = require(script.Parent.EssenceClient)
 local CodexWindow = require(script.Parent.CodexWindow)
+local BountyClient = require(script.Parent.BountyClient)
 local RaceEnhWindow = require(script.Parent.RaceEnhWindow)
 local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -30,6 +31,9 @@ local ACTIONS = {
 	end,
 	Librarian = function() -- 12-05 도감: 도서관에서만 연다(원작: 대출 불가)
 		CodexWindow.open()
+	end,
+	BountyClerk = function() -- 12-11 현상수배소: 수배지(악명 순위)·낙인 풀기
+		BountyClient.open()
 	end,
 	HallKeeper = function() -- 12-05 명예의 전당: 부문별 1등과 내 기록을 대화로
 		local got

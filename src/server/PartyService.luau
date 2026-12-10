@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local PartyBoard = require(ReplicatedStorage.Shared.Config.PartyBoard)
 local PlayerData = require(script.Parent.PlayerData)
 
 local PartyService = {}
@@ -75,6 +76,9 @@ local function syncPlayer(player: Player)
 end
 
 local function syncParty(party: Party)
+	if PartyService.boardChanged then
+		task.defer(PartyService.boardChanged) -- 모집 인원 숫자도 바뀐다
+	end
 	for _, uid in party.members do
 		local p = plr(uid)
 		if p then
@@ -334,8 +338,125 @@ function PartyService.rewardees(damagers: { [Player]: number }, claimKey: string
 	return out, top
 end
 
+---------------------------------------------------------------- 광장 파티 모집 게시판(12-11 시안 A)
+local posts: { [number]: { goal: number, min: number, max: number, t: number } } = {} -- 올린 사람 userId → 글
+
+local function boardList()
+	local list = {}
+	local t = os.clock()
+	for uid, post in posts do
+		local p = plr(uid)
+		local party = p and PartyService.partyOf(p)
+		local n = if party then #party.members else 1
+		if not p or t - post.t > PartyBoard.LIFE or n >= PartyService.MAX or (party and party.leader ~= uid) then
+			posts[uid] = nil
+		else
+			table.insert(list, {
+				leader = uid, name = p.DisplayName, level = p:GetAttribute("Level") or 1, job = p:GetAttribute("Job") or "",
+				goal = post.goal, min = post.min, max = post.max, n = n, cap = PartyService.MAX,
+			})
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.goal < b.goal
+	end)
+	return list
+end
+
+local function boardBroadcast()
+	Remotes.BoardSync:FireAllClients(boardList())
+end
+PartyService.boardChanged = boardBroadcast
+
+local function boardAction(player: Player, action: any, a: any, b: any)
+	if action == "list" then
+		Remotes.BoardSync:FireClient(player, boardList())
+	elseif action == "post" then
+		local goal, range = tonumber(a), tonumber(b)
+		if not goal or not PartyBoard.GOALS[goal] or not range or not PartyBoard.RANGES[range] then
+			return
+		end
+		local party = PartyService.partyOf(player)
+		if party and party.leader ~= player.UserId then
+			notify(player, "파티장만 모집 글을 올릴 수 있다", "warn")
+			return
+		end
+		if party and #party.members >= PartyService.MAX then
+			notify(player, "파티가 이미 가득 찼다", "warn")
+			return
+		end
+		local minLv, maxLv = PartyBoard.bounds(range, player:GetAttribute("Level") or 1)
+		posts[player.UserId] = { goal = goal, min = minLv, max = maxLv, t = os.clock() }
+		notify(player, "모집 글을 올렸다 · 「" .. PartyBoard.GOALS[goal] .. "」", "reward")
+		boardBroadcast()
+	elseif action == "remove" then
+		if posts[player.UserId] then
+			posts[player.UserId] = nil
+			boardBroadcast()
+		end
+	elseif action == "join" then
+		local leaderId = tonumber(a)
+		local post = leaderId and posts[leaderId]
+		local leader = leaderId and plr(leaderId)
+		if not post or not leader then
+			notify(player, "그 모집 글은 이미 내려갔다", "warn")
+			return
+		end
+		local lv = player:GetAttribute("Level") or 1
+		if lv < post.min or lv > post.max then
+			notify(player, string.format("레벨이 맞지 않는다 (%s)", PartyBoard.rangeText(post.min, post.max)), "warn")
+			return
+		end
+		if byUser[player.UserId] then
+			notify(player, "이미 파티 중이다 · 먼저 파티에서 나가자", "warn")
+			return
+		end
+		if PartyService.joinDirect(player, leader) then
+			boardBroadcast()
+		end
+	end
+end
+
 ---------------------------------------------------------------- 시작
 function PartyService.start()
+	Remotes.BoardAction.OnServerEvent:Connect(boardAction)
+	-- 광장 한가운데 쪽 알림판(noticeboard)을 파티 모집 게시판으로 — 현상수배소 앞 것은 수배 게시판(PvPService)
+	task.spawn(function()
+		local plaza = workspace:WaitForChild("Plaza", 30)
+		local props = plaza and plaza:WaitForChild("Props", 30)
+		local office = plaza and plaza:FindFirstChild("현상수배소")
+		if not props then
+			return
+		end
+		local best, bestD = nil, math.huge
+		for _, m in props:GetChildren() do
+			if m.Name == "noticeboard" and (m:IsA("Model") or m:IsA("BasePart")) then -- 알림판은 메시 한 덩어리(MeshPart)
+				local d = m:GetPivot().Position.Magnitude -- 광장 가운데(0,0)에서 가까운 것
+				if office then
+					local fromOffice = (m:GetPivot().Position - office:GetPivot().Position).Magnitude
+					if fromOffice < 60 then
+						d = math.huge -- 현상수배소 앞 것은 빼고
+					end
+				end
+				if d < bestD then
+					best, bestD = m, d
+				end
+			end
+		end
+		local part = best and (if best:IsA("BasePart") then best else best.PrimaryPart or best:FindFirstChildWhichIsA("BasePart", true))
+		if not part then
+			return
+		end
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "PartyBoardPrompt"
+		prompt.ActionText = "보기"
+		prompt.ObjectText = "파티 모집 게시판"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt:SetAttribute("PartyBoard", true)
+		prompt.Parent = part
+	end)
 	Remotes.PartyAction.OnServerEvent:Connect(function(player: Player, action: any, arg: any)
 		if action == "invite" then
 			invite(player, arg)
@@ -363,6 +484,10 @@ function PartyService.start()
 	Players.PlayerRemoving:Connect(function(p)
 		invites[p.UserId] = nil
 		support[p] = nil
+		if posts[p.UserId] then
+			posts[p.UserId] = nil
+			task.defer(boardBroadcast)
+		end
 		for _, list in support do
 			list[p] = nil
 		end

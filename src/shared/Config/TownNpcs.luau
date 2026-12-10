@@ -59,8 +59,9 @@ TownNpcs.list = {
 	},
 	{
 		building = "현상수배소", id = "BountyClerk", title = "현상금 관리인", name = "카일 블랙번", torso = Color3.fromRGB(128, 44, 40),
+		action = "수배지를 본다",
 		greet = "게시판에 붙은 얼굴들 잘 봐 둬. 언젠가 네 앞에 나타날 놈들이니까.",
-		info = "위험한 몬스터나 범죄자에게 현상금을 거는 곳이다. 의뢰는 곧 받기 시작한다.",
+		info = "하드 던전에서 먼저 칼을 뽑아 탐험가를 쓰러뜨린 놈은 약탈자 낙인이 찍혀. 죽인 만큼 악명이 쌓이고 머리에 현상금이 붙지. 잡아 오면 내가 값을 쳐 주고, 낙인을 지우고 싶으면 여기 와서 값을 치러.",
 	},
 	{
 		building = "도서관", id = "Librarian", title = "사서", name = "오르벨", torso = Color3.fromRGB(60, 92, 70),

@@ -47,6 +47,7 @@ local CurseService = require(script.Parent.CurseService)
 local HardService = require(script.Parent.HardService)
 local PartyService = require(script.Parent.PartyService)
 local ServerService = require(script.Parent.ServerService)
+local PvPService = require(script.Parent.PvPService)
 
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
@@ -68,6 +69,7 @@ Floor1Service.onGate = function(p: Player): boolean
 	return ServerService.toDungeon(p, "normal")
 end
 ServerService.enterDungeon = Floor1Service.enter
+PvPService.start(CombatService, MonsterService) -- 7단계 PvP(하드 던전만)·약탈자 낙인·현상금(12-11)
 HardService.start(MonsterService, EquipmentService) -- 9단계 하드 던전: 하드 전용 서버·몬스터 배율·네임드(12-11)
 ConsumableService.start() -- 소모품 사용·빠른 칸 2개·횃불
 GearVisual.start() -- 착용한 무기·방패를 손에 든다(임시 모양, 진짜 모델은 6.5단계)

@@ -412,6 +412,7 @@ end
 DungeonRun.floorListeners = {} :: { (Player, number, string?, any) -> () } -- 층에 들어설 때(1~7층 균열 3% 등)
 DungeonRun.clearListeners = {} :: { (Player) -> () } -- 10층 클리어(하드 클리어 업적, 12-11)
 DungeonRun.transferOut = nil :: ((Player, any) -> boolean)? -- 던전 서버에서 판이 끝나면 마을 서버로(ServerService, 12-11)
+DungeonRun.downListeners = {} :: { (Player) -> () } -- 쓰러질 때(PvP 쓰러뜨린 사람 판정, 12-11)
 function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	local run = runs[player]
 	if not run then
@@ -720,6 +721,9 @@ local function down(player: Player): boolean
 		end)
 	end
 	Remotes.RunEvent:FireClient(player, { t = "down", seconds = Dungeon.DOWNED_TIME })
+	for _, f in DungeonRun.downListeners do
+		task.spawn(f, player)
+	end
 	task.delay(Dungeon.DOWNED_TIME, function()
 		local r = runs[player]
 		if r and r.downed and r.downToken == token then

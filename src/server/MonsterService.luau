@@ -20,6 +20,7 @@ MonsterService.active = {} :: { [Model]: any }
 MonsterService.damagePlayer = nil :: ((Player, number, Vector3, any?) -> ())? -- 4번째: { source = rec } (반사·패링용)
 MonsterService.statusPlayer = nil :: ((Player, any) -> ())? -- {poison={dps,dur}, root=초, slow={mult,dur}}
 MonsterService.onDamaged = nil :: ((Player?, any, number, boolean) -> ())?
+MonsterService.pvpDamage = nil :: ((any, number, Player?, boolean?) -> number?)? -- 12-11 PvP(PvPService)
 MonsterService.isHidden = nil :: ((Player) -> boolean)? -- 연막 등
 MonsterService.nav = nil :: any -- 동굴(cave): nextPoint / isSafe
 MonsterService.activeRange = 150
@@ -1408,6 +1409,9 @@ local function killMonster(rec)
 end
 
 function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boolean?): number?
+	if rec.isPlayer then -- 12-11 PvP: 탐험가 대리 → PvPService(그 사람의 방어·회피로)
+		return if MonsterService.pvpDamage then MonsterService.pvpDamage(rec, amount, attacker, crit) else nil
+	end
 	if rec.dead or rec.submerged then -- 모래 속 샌드웜은 맞지 않는다
 		return nil
 	end

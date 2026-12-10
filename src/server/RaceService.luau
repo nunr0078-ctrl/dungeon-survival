@@ -97,10 +97,16 @@ local function makeNameTag(player: Player, head: BasePart)
 		local job = Jobs.list[player:GetAttribute("Job") or ""]
 		top.Text = (race and ("[" .. race.name .. "] ") or "") .. player.DisplayName
 		top.TextColor3 = race and race.color or Color3.new(1, 1, 1)
+		-- 12-11 약탈자 낙인: 빨간 이름, 상위 10명은 「악명 n위」
+		if player:GetAttribute("Looter") then
+			local rank = player:GetAttribute("LooterRank")
+			top.Text = (if rank then "[악명 " .. rank .. "위] " else "[약탈자] ") .. player.DisplayName
+			top.TextColor3 = Color3.fromRGB(226, 70, 60)
+		end
 		bottom.Text = string.format("Lv %d%s", player:GetAttribute("Level") or 1, job and (" · " .. job.name) or "")
 	end
 	refresh()
-	for _, attr in { "Race", "Job", "Level" } do
+	for _, attr in { "Race", "Job", "Level", "Looter", "LooterRank" } do
 		player:GetAttributeChangedSignal(attr):Connect(refresh)
 	end
 
