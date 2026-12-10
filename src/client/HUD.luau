@@ -129,6 +129,15 @@ function HUD.start(camera)
 	end
 	local goldText = wallet(62, UIKit.coin, K.COIN)
 	local stoneText = wallet(110, UIKit.gem, K.GEM)
+	-- 영혼석 칸을 누르면 영혼석 상점(8단계, 12-11 사용자)
+	do
+		local box = stoneText.Parent
+		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = box })
+		UIKit.hover(box, hit)
+		hit.Activated:Connect(function()
+			require(script.Parent.SoulShopClient).open()
+		end)
+	end
 
 	local function comma(n: number): string
 		local s = tostring(math.floor(n))
