@@ -1,0 +1,105 @@
+-- 이펙트 에셋 표 (12-11, 6.5-B 이펙트 2차) — 그림은 tools/vfx_textures.py, 3D 조각은 tools/vfx_meshes.py 로 다시 만들 수 있다
+--   그림은 색 없이 밝기 띠만 구운 것(속 1.0 / 가운데 0.62 / 끝 0.3) → 로블록스에서 Color·Brightness 로 물들임
+--   grid: 플립북 칸 수(4 = 4×4 16칸) · px: 시트 한 변 픽셀 · mode: 기본 재생(OneShot 한 번 · Loop 반복 · Random 아무 칸 · Static 칸 하나 고정)
+--   3D 조각은 ReplicatedStorage.VFX.Meshes(에셋 134714205858827, 원본 문서/DungeonAssets/vfx/ds_vfx_v1.fbx)
+local VfxAssets = {}
+
+VfxAssets.tex = {
+	boom = { id = "rbxassetid://103104303387464", px = 1024, grid = 4, mode = "OneShot" }, -- 폭발(둥근 뭉게 덩이, 속 → 본색 → 어두운 끝 3단)
+	boom_b = { id = "rbxassetid://120708532733908", px = 1024, grid = 4, mode = "OneShot" }, -- 폭발(가장자리가 거친 에너지 폭발)
+	burst_star = { id = "rbxassetid://95152594729080", px = 1024, grid = 4, mode = "OneShot" }, -- 가시 별 번쩍(타격·폭발 첫 순간)
+	smoke_a = { id = "rbxassetid://76838275753716", px = 1024, grid = 4, mode = "OneShot" }, -- 연기 덩이(위 왼쪽이 밝은 2단)
+	smoke_b = { id = "rbxassetid://82403221685864", px = 1024, grid = 4, mode = "OneShot" }, -- 먼지(옆으로 넓은 덩이)
+	shock = { id = "rbxassetid://134621977547226", px = 1024, grid = 4, mode = "OneShot" }, -- 충격 고리(바깥 또렷·안쪽 옅게, 끝에 끊어짐)
+	slash_arc = { id = "rbxassetid://109868333036702", px = 1024, grid = 4, mode = "OneShot" }, -- 베기 호(쓸고 지나간 뒤 꼬리부터 결 따라 흩어짐)
+	claw = { id = "rbxassetid://139079435840787", px = 1024, grid = 4, mode = "OneShot" }, -- 할퀴기(세 줄)
+	flame = { id = "rbxassetid://107839956199472", px = 1024, grid = 4, mode = "Loop" }, -- 불꽃(이어지는 16칸)
+	bolt = { id = "rbxassetid://138504616082120", px = 1024, grid = 4, mode = "Random" }, -- 번개 줄기 16가지
+	ice_burst = { id = "rbxassetid://129420326965717", px = 1024, grid = 4, mode = "OneShot" }, -- 얼음 결정 터짐
+	splat = { id = "rbxassetid://124753629226049", px = 1024, grid = 4, mode = "OneShot" }, -- 액체 튐(독·물·피)
+	circle_rune = { id = "rbxassetid://138687294866668", px = 1024 }, -- 마법진(룬 띠 + 육각 별)
+	circle_warn = { id = "rbxassetid://86876493438940", px = 1024 }, -- 경고 원(바닥 범위 예고)
+	runes = { id = "rbxassetid://130912310757679", px = 512, grid = 4, mode = "Static" }, -- 룬 글자 16가지
+	crack = { id = "rbxassetid://99194094880239", px = 512 }, -- 금 간 바닥
+	frost = { id = "rbxassetid://100472410798643", px = 512 }, -- 서리 결정(얼음 장판)
+	blot = { id = "rbxassetid://72787244817293", px = 512 }, -- 얼룩(그을음·독 웅덩이)
+	ring = { id = "rbxassetid://104731962338350", px = 512 }, -- 가는 고리
+	glow = { id = "rbxassetid://93430779332959", px = 256 }, -- 부드러운 빛 점
+	spark = { id = "rbxassetid://86028243236988", px = 128 }, -- 불티(위가 머리)
+	twinkle = { id = "rbxassetid://139309037001328", px = 128 }, -- 네 갈래 반짝임
+	windline = { id = "rbxassetid://108258135572145", px = 256 }, -- 바람선(호 세 가닥)
+	rays = { id = "rbxassetid://76312785952446", px = 512 }, -- 사방으로 뻗는 빛살
+	swirl = { id = "rbxassetid://76632584478707", px = 512 }, -- 소용돌이 팔
+	-- 광선(Beam)에 입히는 그림은 「세로」가 길이 방향이어야 한다(12-11 확인: 가로로 구우면 띠가 토막 나 보임)
+	beam_energy = { id = "rbxassetid://133466222103781", px = 512 }, -- 광선 무늬(물결 가닥, 세로로 이어짐)
+	beam_soft = { id = "rbxassetid://73638736872647", px = 512 }, -- 굵은 빛기둥·레이저(3톤 띠, 세로로 이어짐)
+	sector_60 = { id = "rbxassetid://129340694624201", px = 512 }, -- 부채꼴 예고 60도(꼭짓점이 그림 가운데, 위쪽으로 벌어짐)
+	sector_90 = { id = "rbxassetid://129744535570055", px = 512 }, -- 부채꼴 예고 90도
+	sector_120 = { id = "rbxassetid://95593383775491", px = 512 }, -- 부채꼴 예고 120도
+	chips = { id = "rbxassetid://135659097633151", px = 512, grid = 4, mode = "Static" }, -- 부스러기 16가지
+	bubble = { id = "rbxassetid://106171607029801", px = 128 }, -- 방울
+	plus = { id = "rbxassetid://115213300521611", px = 128 }, -- 회복 십자
+	flare = { id = "rbxassetid://104809991927239", px = 256 }, -- 가로 섬광
+	hex = { id = "rbxassetid://117176471657449", px = 512 }, -- 육각 보호막 무늬
+	chevron = { id = "rbxassetid://96885205196560", px = 128 }, -- 위로 꺾쇠(강화·약화 표시)
+	star5 = { id = "rbxassetid://105919233816115", px = 128 }, -- 별(기절)
+}
+
+-- 모양이 여러 벌인 3D 조각(몇 프레임마다 바꿔 끼워 번쩍이게)
+VfxAssets.sets = {
+	spike = { "spike_burst_a", "spike_burst_b", "spike_burst_c" }, -- 가시 폭발
+	flame = { "flame_a", "flame_b", "flame_c" }, -- 불꽃 혀
+	crown = { "flame_crown_a", "flame_crown_b" }, -- 불꽃 왕관
+	shard = { "shard_a", "shard_b", "shard_c" }, -- 수정·얼음 가시(c 는 무더기)
+	rock = { "rock_a", "rock_b", "rock_c" }, -- 돌 조각
+	rockSpike = { "rock_spike_a", "rock_spike_b" }, -- 돌 가시
+	shell = { "shell_torn_a", "shell_torn_b" }, -- 찢어진 구 껍질
+	ring = { "ring_wave_a", "ring_wave_b" }, -- 충격 고리(b 는 끊어진 고리)
+	crescent = { "crescent_a", "crescent_b" }, -- 검기 초승달
+	tornado = { "tornado_a", "tornado_b" }, -- 회오리 띠
+	bolt = { "bolt_a", "bolt_b", "bolt_c" }, -- 번개 줄기(높이 4)
+}
+
+-- 조각의 「기준점」(블렌더 원점: 서 있는 조각은 밑동 가운데, 번개는 땅에 닿는 끝, 초승달·원뿔은 호의 중심)이
+-- 상자 중심에서 얼마나 떨어져 있는지(원래 크기 기준, 로블록스 축). Kit.mesh 에 origin = true 를 주면 이 점이 cf 에 온다.
+VfxAssets.pivot = {
+	bolt_a = Vector3.new(0.035, -2.015, -0.325),
+	bolt_b = Vector3.new(0.340, -2.020, 0.370),
+	bolt_c = Vector3.new(-0.030, -2.025, -0.305),
+	cone_shell = Vector3.new(-0.000, -0.005, 0.070),
+	crescent_a = Vector3.new(-0.000, -0.000, -0.605),
+	crescent_b = Vector3.new(-0.000, -0.005, -0.605),
+	flame_a = Vector3.new(0.080, -1.085, -0.040),
+	flame_b = Vector3.new(-0.030, -1.085, -0.120),
+	flame_c = Vector3.new(0.055, -1.080, -0.070),
+	flame_crown_a = Vector3.new(-0.060, -1.100, 0.035),
+	flame_crown_b = Vector3.new(0.185, -1.095, -0.005),
+	ring_wave_a = Vector3.new(-0.000, -0.135, 0.000),
+	ring_wave_b = Vector3.new(-0.005, -0.130, 0.005),
+	rock_a = Vector3.new(-0.015, -0.020, -0.005),
+	rock_b = Vector3.new(0.040, -0.000, 0.050),
+	rock_c = Vector3.new(-0.005, -0.030, 0.015),
+	rock_spike_a = Vector3.new(-0.095, -1.000, -0.035),
+	rock_spike_b = Vector3.new(-0.020, -1.000, -0.020),
+	shard_a = Vector3.new(0.005, -1.050, 0.040),
+	shard_b = Vector3.new(0.040, -1.050, 0.070),
+	shard_c = Vector3.new(0.105, -1.015, -0.195),
+	shell_torn_a = Vector3.new(-0.000, -0.000, 0.000),
+	shell_torn_b = Vector3.new(-0.000, -0.000, 0.000),
+	spike_burst_a = Vector3.new(-0.130, 0.295, -0.395),
+	spike_burst_b = Vector3.new(-0.070, 0.390, 0.035),
+	spike_burst_c = Vector3.new(-0.205, 0.035, 0.320),
+	spindle = Vector3.new(-0.000, -2.000, 0.000),
+	tornado_a = Vector3.new(-0.000, -0.995, 0.000),
+	tornado_b = Vector3.new(-0.020, -0.995, 0.020),
+}
+
+function VfxAssets.ids(): { string }
+	local list = {}
+	for _, t in VfxAssets.tex do
+		table.insert(list, t.id)
+	end
+	return list
+end
+
+return VfxAssets

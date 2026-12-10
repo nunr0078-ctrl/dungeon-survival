@@ -68,3 +68,58 @@
 ## 8. 도구 상태 (12-07)
 - 넣음: `docs/vendor/roblox-suite/`(이펙트·애니메이션 지침서, MIT, 문서뿐이라 안전)
 - **안 넣음: animation-mcp**(ThatGuyTHD) — 훑어본 범위에선 악성 코드는 못 찾았지만 ① (정정 12-07) 기록은 2026-06-17부터 9번, 만든 사람 1명, 로브허브에 10-18 등록·「검증되지 않음」 표시 — 처음에 「이틀·커밋 1개」라고 한 건 최신 기록만 받아 본 Claude의 착오 ② 라이선스 파일 없음 ③ 파이썬 파일 384개라 전부 검토 못 함 ④ 설치 스크립트가 여러 AI 도구 설정 파일을 고치고 외부에서 내려받음 ⑤ 블렌더 안에서 코드를 실행함. 그리고 이 대화에서는 사용자 컴퓨터에 프로그램을 설치할 방법이 없음(사용자가 직접 설치해야 함). 쓰려면 사용자 결정.
+
+## 8. 이펙트 2차 (12-11) — 범용 이펙트 묶음: 만든 것 · 쓰는 법 · 배운 것
+
+### 8.1 파일
+| 파일 | 역할 |
+|---|---|
+| `tools/vfx_textures.py` | 그림 37장 생성(numpy·cv2). `python3 tools/vfx_textures.py [이름…]` → `assets/vfx/*.png` + `_preview/`. 색은 굽지 않고 밝기 띠만(속 1.0 / 가운데 0.62 / 끝 0.3) |
+| `tools/vfx_meshes.py` | 블렌더 스크립트. `build_all(fbx경로)` → 3D 조각 29개(`DS_VFX` 컬렉션) + FBX. 원본 `문서\DungeonAssets\vfx\ds_vfx_v1.fbx` |
+| `src/shared/Config/VfxAssets.luau` | 그림 id·칸 수·재생 방식, 조각 묶음(sets), 조각 기준점(pivot) |
+| `src/client/VfxKit.luau` | 엔진: 입자(emit) · 평면 그림(plane/floor/board) · 3D 조각(mesh/flicker/rise) · 번개 줄(bolt) · 불티/먼지/돌 |
+| `src/client/VfxFx.luau` | 조합: 폭발·충격파·광선·벽·장판·부채꼴/직선 예고·탄·상태 표시 + 이름으로 부르는 74종(`Fx.named`, 목록 `Fx.order`) |
+| `src/client/VfxShow.luau` | 시험장(`/vfx`) |
+| `src/client/Vfx.luau` | 게임이 부르는 입구(기존 slash/hit/hurt 유지, 나머지는 Fx 로 넘김) |
+
+에셋: 3D 조각 모델 `134714205858827` → `ReplicatedStorage.VFX.Meshes`(크기 1/100, Neon, 양면). 그림 id 는 `VfxAssets.tex`.
+
+### 8.2 보는 법 (개발 명령)
+- `/vfx all` 전부 차례로(이름표와 함께) · `/vfx <이름>` 하나 · `/vfx list` 이름 목록(출력 창) · `/vfx stop`
+- `/vfxslow 4` 4배 느리게(1 = 원래 속도) — 모양을 자세히 볼 때
+
+### 8.3 종류 (74종)
+- **속성 폭발 11**: `explosion_` none · fire · ice · lightning · poison · dark · holy · earth · water · arcane · blood
+- **바닥 충격파 8** `nova_…` · **바닥 예고→폭발 6** `zone_…` · **광선 5** `beam_…`
+- **보스 예고 2**: `telegraph_cone`(부채꼴 60·90·120도) · `telegraph_line`(직선 띠)
+- **날아가는 탄 8** `projectile_` fire · ice · poison · dark · holy · arcane · earth · water
+- **기술 12**: fire_pillar · meteor · ice_line · lightning_strike · chain_lightning · poison_cloud · dark_void · holy_smite · earth_line · water_spout · tornado · ground_slam
+- **근접·자기 11**: sword_wave · slash_arc · claw · shield · guard · buff · debuff · stun · charge · teleport · heal
+- **상태 표시 8** `aura_` burn · poison · freeze · bleed · shock · bless · curse · haste
+- **기타 3**: loot_beam(전리품 빛기둥) · spawn(등장) · portal(차원문)
+
+### 8.4 게임에서 부르기
+- 지금 있는 서버 이벤트(`burst`·`disc`·`beam`·`zone`)는 그대로 — 색으로 속성을 짐작해(`Fx.element`) 그 속성 모양으로 나온다. 정확히 하려면 이벤트에 `el = "fire"` 처럼 적는다. 직업 색(전사 빨강·마법사 파랑·궁수 초록·도적 보라)은 none/arcane/dark 로 남도록 짐작 범위를 좁게 잡았다.
+- 새 이벤트(클라이언트 처리만 넣어 둠 — 서버에서 쓰기 시작하면 됨):
+  - `{t="cone", pos, dir, r, deg, color, hold, dur}` 부채꼴 예고 · `{t="lane", a, b, w, color, hold, dur}` 직선 예고
+  - `{t="proj", a, b, speed, color, el, r}` 날아가는 탄(닿으면 r 크기 폭발)
+  - `{t="aura", who=플레이어|모델, kind, dur}` 상태 표시 · `{t="fx", name, pos, dir, arg}` 이름으로 부르기
+- 클라이언트 코드에서는 `Vfx.play(name, pos, dir, arg)` · `Vfx.cone/lane/projectile/aura`.
+
+### 8.5 배운 것 (다시 틀리지 말 것)
+1. **입자 Size 는 반지름 격**이다(Size 4 → 폭 약 8칸). `Kit.emit` 은 `size` 를 지름(칸)으로 받아 0.5 를 곱한다.
+2. **밝기 보정**: 흰색에 가까운 색에 Brightness 를 그대로 주면 하얗게 타 버린다 → `Kit.gain(색, 밝기)` 가 채도에 따라 줄인다.
+3. **트윈 DelayTime 금지**: 같은 속성을 뒤에 또 움직이는 트윈을 `DelayTime` 으로 미리 걸면 앞 트윈이 지워진다(솟았다 가라앉는 가시가 안 솟음) → `Kit.tween` 은 delay 를 `task.delay` 로 처리.
+4. **바닥에 붙은 폭발 그림이 바닥에 반듯하게 잘린다**(카메라를 보는 그림의 아래 절반이 땅속) → `Fx.explosion` 이 중심을 0.75r 띄우고 `Kit.ZBIAS` 로 카메라 쪽으로 당긴다.
+5. **Beam 그림은 세로가 길이 방향**이다(가로로 구우면 토막 나 보임). 길이 방향 투명도 곡선은 `Segments` 수만큼만 따라간다(1 이면 처음→끝 직선이라 기둥 전체가 반투명).
+6. **윗면 SurfaceGui 의 그림 위쪽 = 부품의 −X**. `Kit.plane` 이 90도 돌려 「그림 위쪽 = cf 의 +Z」로 맞춘다. 판을 직접 옮길 땐 `Kit.planeCF`.
+7. **Neon 보라는 분홍 공처럼 뜬다** — 어두운 것(검은 구·검은 가시)은 SmoothPlastic 으로.
+8. splat·smoke_b 처럼 칸을 다 채우지 않는 그림은 다른 그림보다 크게 적어야 같은 크기로 보인다.
+9. 시험 요령: `screen_capture` 는 카메라를 Custom 으로 되돌린다 → RenderStep(Last)에서 매 프레임 카메라를 덮어쓰고, 같은 이펙트를 시간차로 4개 나란히 틀어 한 장에 진행 과정을 찍는다. 입자·SurfaceGui 는 편집 모드 캡처에 잘 안 나온다(플레이로 확인).
+10. 스크립트 올리기: `tools`(repo 밖 `/home/claude/tools/mkrbxm.py`)로 rbxm 묶음 → Open Cloud 로 모델 `124865389449097` 갱신 → `insert_asset` → 제자리에 Source 반영 → 해시 대조. (`.rbxmx` 는 올릴 수 없음)
+
+### 8.6 남은 것
+- 서버 스킬·몬스터 공격에 `el`·새 이벤트 연결(지금은 색 짐작) — 보스 패턴에 cone/lane, 원거리 스킬에 proj, 상태 이상에 aura
+- 소리 묶음(이펙트마다 소리) · 화면 흔들림 연결 · 큰 기술용 분위기 전환/글자 카드(§1 큰 기술 등급)
+- 대장간 강화 연출(창 안 고품질 연출 — 12-11 방향 확정, 아직 안 만듦)
+- 모바일 성능 실측(지금은 거리 110칸 밖·「효과 줄이기」 설정에서 연기·부스러기 생략)

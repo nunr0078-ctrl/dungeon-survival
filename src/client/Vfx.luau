@@ -1,31 +1,26 @@
--- 전투 이펙트 (12-06, 6.5-B 1차): 로우폴리 덩어리 스타일
---   시험판 VFX_Tests.StylizedSlam(사용자 OK)과 같은 재료 — 기본 Part + 트윈, 그림(텍스처) 없이
+-- 전투 이펙트 (12-06 1차 → 12-11 2차)
+--   2차(12-11): 폭발·바닥 충격파·광선·장판·먼지를 「그림 입자 + 평면 플립북 + 3D 조각」으로 다시 만듦(VfxKit · VfxFx)
+--     1차 사용자 평가: 기본 공격(베기·타격)은 괜찮음 → 그대로 둠 / 덩어리(공·네모)로 만든 폭발·고리·먼지는 망함 → 전부 바꿈
 --   원칙: 빛은 첫 프레임에 꽉 찼다가 서서히 말고 뚝 끊긴다 · 색은 흰 속 → 본색 → 어두운 끝 3단
---   서버 CombatEvent(slash·burst·disc·beam·zone·dmg)를 CombatClient가 받아 여기로 넘긴다
+--   서버 CombatEvent(slash·burst·disc·beam·zone·dmg)를 CombatClient가 받아 여기로 넘긴다. el(속성)이 없으면 색으로 짐작(VfxFx.element)
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Settings = require(script.Parent.Settings)
+local Assets = require(game:GetService("ReplicatedStorage").Shared.Config.VfxAssets)
+local Kit = require(script.Parent.VfxKit)
+local Fx = require(script.Parent.VfxFx)
 
 local Vfx = {}
+Vfx.Fx = Fx
+Vfx.Kit = Kit
 
 local WHITE = Color3.new(1, 1, 1)
-local DUST = { Color3.fromRGB(132, 116, 96), Color3.fromRGB(108, 96, 82), Color3.fromRGB(150, 134, 110) }
-local ROCK = { Color3.fromRGB(78, 74, 72), Color3.fromRGB(62, 58, 58), Color3.fromRGB(92, 86, 80) }
 local rng = Random.new()
 
-local folder: Folder? = nil
-local function fxFolder(): Folder
-	if not folder or not folder.Parent then
-		local f = Instance.new("Folder")
-		f.Name = "VfxFX"
-		f.Parent = Workspace
-		folder = f
-	end
-	return folder :: Folder
-end
+local fxFolder = Kit.folder
 
 local function part(props): Part
 	local p = Instance.new("Part")
@@ -204,212 +199,50 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	end
 end
 
----------------------------------------------------------------- 바닥 찾기
-local function groundAt(pos: Vector3, down: number): Vector3?
-	local ex: { Instance } = { fxFolder() }
-	for _, name in { "Monsters", "LocalFX", "CombatFX" } do
-		local f = Workspace:FindFirstChild(name)
-		if f then
-			table.insert(ex, f)
-		end
-	end
-	for _, pl in Players:GetPlayers() do
-		if pl.Character then
-			table.insert(ex, pl.Character)
-		end
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = ex
-	params.RespectCanCollide = true
-	local res = Workspace:Raycast(pos + Vector3.new(0, 1.5, 0), Vector3.new(0, -(down + 1.5), 0), params)
-	return if res then res.Position else nil
+---------------------------------------------------------------- 폭발 · 바닥 충격파 · 광선 · 장판 (2차: VfxFx)
+local groundAt = Kit.ground
+
+function Vfx.burst(pos: Vector3, r: number, color: Color3, dur: number, el: string?)
+	Fx.explosion(pos, r, color, dur, el)
 end
 
--- 바닥을 따라 퍼지는 고리(조각 여러 개가 바깥으로 밀려나며 얇아진다)
-local function ringWave(c: Vector3, r: number, color: Color3, dur: number)
-	local N = 14
-	local hot = color:Lerp(WHITE, 0.6)
-	local dark = darker(color, 0.5)
-	local r0 = r * 0.25
-	for i = 1, N do
-		local rot = CFrame.new(c) * CFrame.Angles(0, (i / N) * math.pi * 2, 0)
-		local p = part({
-			Color = hot, Size = Vector3.new(2 * math.pi * r0 / N * 1.15, 0.16, math.max(r * 0.12, 0.3)),
-			CFrame = rot * CFrame.new(0, 0.12, -r0),
-		})
-		tween(p, dur, {
-			Size = Vector3.new(2 * math.pi * r / N * 1.15, 0.03, 0.05),
-			CFrame = rot * CFrame.new(0, 0.12, -r), Color = dark, Transparency = 0.5,
-		})
-		Debris:AddItem(p, dur + 0.03)
-	end
+function Vfx.disc(pos: Vector3, r: number, color: Color3, dur: number, el: string?)
+	Fx.nova(pos, r, color, dur, el)
 end
 
--- 묵직한 충격이 바닥에 닿았을 때: 먼지 덩어리 + 튀는 돌 + (크면) 솟았다 가라앉는 금 간 바닥 돌
-local function slam(g: Vector3, r: number)
-	local k = r / 5
-	for i = 1, math.clamp(math.floor(r * 1.3), 5, 10) do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local sz = rng:NextNumber(2.6, 4.2) * k
-		local b = part({
-			Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = DUST[rng:NextInteger(1, #DUST)],
-			Size = Vector3.one * 0.5 * k, Position = g + dir * r * 0.3 + Vector3.new(0, 0.6 * k, 0),
-		})
-		tween(b, 0.18, { Size = Vector3.one * sz, Position = g + dir * r * 0.85 + Vector3.new(0, 1.2 * k, 0) }, Enum.EasingStyle.Back)
-		tween(b, 0.5, { Size = Vector3.one * 0.15, Position = g + dir * r * 1.25 + Vector3.new(0, 2.4 * k, 0), Transparency = 0.6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.2)
-		Debris:AddItem(b, 0.75)
-	end
-	for _ = 1, math.clamp(math.floor(r), 3, 8) do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local s = rng:NextNumber(0.5, 1.2) * math.max(k, 0.7)
-		local far = r * rng:NextNumber(0.7, 1.5)
-		local rock = part({
-			Material = Enum.Material.SmoothPlastic, Color = ROCK[rng:NextInteger(1, #ROCK)], Size = Vector3.new(s, s * 0.8, s * 1.1),
-			CFrame = CFrame.new(g + Vector3.new(0, 0.5, 0)) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6)),
-		})
-		local up = rng:NextNumber(2.5, 5) * math.max(k, 0.7)
-		local t = rng:NextNumber(0.22, 0.32)
-		tween(rock, t, { Position = g + dir * far * 0.55 + Vector3.new(0, up, 0), Orientation = rock.Orientation + Vector3.new(120, 80, 60) })
-		tween(rock, t * 1.1, { Position = g + dir * far + Vector3.new(0, 0.2, 0), Size = Vector3.one * 0.05 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, t)
-		Debris:AddItem(rock, t * 2.2 + 0.05)
-	end
-	if r >= 5 then
-		for i = 1, 7 do
-			local a = (i / 7) * math.pi * 2 + rng:NextNumber(-0.25, 0.25)
-			local at = g + Vector3.new(math.cos(a), 0, math.sin(a)) * r * 0.7
-			local cf = CFrame.lookAt(at, g) * CFrame.Angles(math.rad(-28), 0, 0)
-			local st = part({
-				Material = Enum.Material.SmoothPlastic, Color = ROCK[rng:NextInteger(1, #ROCK)],
-				Size = Vector3.new(2.2, 1.2, 1.6) * math.min(k, 1.6), CFrame = cf - Vector3.new(0, 1.2 * k, 0),
-			})
-			tween(st, 0.12, { CFrame = cf + Vector3.new(0, 0.15, 0) }, Enum.EasingStyle.Back)
-			tween(st, 0.5, { CFrame = cf - Vector3.new(0, 1.8 * k, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 1.5)
-			Debris:AddItem(st, 2.1)
-		end
-	end
+function Vfx.beam(a: Vector3, b: Vector3, w: number, h: number, color: Color3, hold: number, dur: number, el: string?)
+	Fx.beam(a, b, w, h, color, hold, dur, el)
 end
 
----------------------------------------------------------------- 폭발
--- 흰 속이 첫 프레임에 꽉 → 본색 껍데기가 부풀며 사라짐 → 조각이 튀고 어두운 연기가 남는다
-function Vfx.burst(pos: Vector3, r: number, color: Color3, dur: number)
-	r = math.max(r, 0.6)
-	dur = math.clamp(dur, 0.15, 1.2)
-	local hot = color:Lerp(WHITE, 0.75)
-	local core = part({ Shape = Enum.PartType.Ball, Color = hot, Size = Vector3.one * r * 1.25, CFrame = CFrame.new(pos) })
-	tween(core, 0.07, { Size = Vector3.one * r * 0.2 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.05)
-	Debris:AddItem(core, 0.13)
-	local shell = part({ Shape = Enum.PartType.Ball, Color = color, Transparency = 0.25, Size = Vector3.one * r * 1.1, CFrame = CFrame.new(pos) })
-	tween(shell, dur, { Size = Vector3.one * r * 2, Transparency = 1 })
-	Debris:AddItem(shell, dur + 0.05)
-	local dark = darker(color, 0.5)
-	for _ = 1, math.clamp(math.floor(r * 2.2), 4, 12) do
-		local d = rng:NextUnitVector()
-		d = Vector3.new(d.X, math.abs(d.Y) * 0.8 + 0.1, d.Z).Unit
-		local s = r * rng:NextNumber(0.1, 0.24)
-		local c = part({
-			Color = if rng:NextNumber() < 0.5 then hot else color, Size = Vector3.new(s, s, s),
-			CFrame = CFrame.new(pos + d * r * 0.4) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6)),
-		})
-		local t = dur * rng:NextNumber(0.9, 1.4)
-		tween(c, t, { Position = pos + d * r * rng:NextNumber(1.1, 1.9), Size = Vector3.one * 0.03, Color = dark })
-		Debris:AddItem(c, t + 0.05)
-	end
-	local smoke = darker(color, 0.28):Lerp(Color3.fromRGB(40, 38, 40), 0.5)
-	for _ = 1, math.clamp(math.floor(r * 1.2), 2, 7) do
-		local d = rng:NextUnitVector()
-		local s0 = r * rng:NextNumber(0.35, 0.6)
-		local p = part({
-			Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = smoke, Transparency = 0.15,
-			Size = Vector3.one * s0, CFrame = CFrame.new(pos + d * r * 0.3),
-		})
-		local t = dur * rng:NextNumber(1.5, 2.2)
-		tween(p, t, { Size = Vector3.one * s0 * 1.9, Position = pos + d * r * 0.9 + Vector3.new(0, r * 0.5, 0), Transparency = 1 }, nil, nil, 0.04)
-		Debris:AddItem(p, t + 0.1)
-	end
-	if r >= 2 then
-		flash(pos, color, r * 3.5, 0.1)
-	end
-	if r >= 3.5 then
-		local g = groundAt(pos, r + 2)
-		if g then
-			ringWave(g, r * 1.25, color, 0.3)
-			slam(g, r)
-		end
-	end
+function Vfx.zone(pos: Vector3, r: number, color: Color3, hold: number, dur: number, el: string?)
+	Fx.zone(pos, r, color, hold, dur, el)
 end
 
----------------------------------------------------------------- 바닥 충격 고리
-function Vfx.disc(pos: Vector3, r: number, color: Color3, dur: number)
-	local g = groundAt(pos + Vector3.new(0, 2, 0), 9) or (pos - Vector3.new(0, 1.8, 0))
-	dur = math.clamp(dur, 0.2, 1)
-	local fill = part({
-		Shape = Enum.PartType.Cylinder, Color = color, Transparency = 0.6,
-		Size = Vector3.new(0.1, r * 0.5, r * 0.5), CFrame = CFrame.new(g + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-	})
-	tween(fill, dur, { Size = Vector3.new(0.1, r * 2, r * 2), Transparency = 1 })
-	Debris:AddItem(fill, dur + 0.05)
-	ringWave(g, r, color, dur)
-	if r >= 6 then
-		slam(g, r * 0.8)
-	end
+-- 부채꼴·직선 예고 · 날아가는 탄 · 상태 표시 (12-11 추가: 서버 이벤트 cone · lane · proj · aura · fx 로도 부를 수 있다)
+function Vfx.cone(pos: Vector3, dir: Vector3, r: number, deg: number, color: Color3, hold: number, dur: number)
+	Fx.cone(pos, dir, r, deg, color, hold, dur)
 end
 
----------------------------------------------------------------- 광선·번개·불벽
--- 흰 심지가 첫 순간 꽉 찼다가 끊기고, 본색 몸통이 가늘어지며 사라진다. hold 가 있으면 그동안 유지
-function Vfx.beam(a: Vector3, b: Vector3, w: number, h: number, color: Color3, hold: number, dur: number)
-	local d = b - a
-	if d.Magnitude < 0.05 then
-		return
-	end
-	local up = if math.abs(d.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
-	local cf = CFrame.lookAt((a + b) / 2, b, up)
-	local body = part({ Color = color, Transparency = 0.3, Size = Vector3.new(w, h, d.Magnitude), CFrame = cf })
-	local core = part({ Color = color:Lerp(WHITE, 0.8), Size = Vector3.new(w * 0.4, h * 0.4, d.Magnitude), CFrame = cf })
-	local l = Instance.new("PointLight")
-	l.Color = color
-	l.Range = math.clamp(d.Magnitude, 6, 20)
-	l.Brightness = if hold > 0 then 1.2 else 2
-	l.Shadows = false
-	l.Parent = body
-	Debris:AddItem(core, math.max(hold, 0.05))
-	tween(body, dur, { Size = Vector3.new(0.03, 0.03, d.Magnitude), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, hold)
-	tween(l, dur, { Brightness = 0 }, nil, nil, hold)
-	Debris:AddItem(body, hold + dur + 0.05)
-	if hold <= 0 then -- 닿은 끝에 작은 섬광
-		local cam = Workspace.CurrentCamera
-		if cam then
-			local s = math.clamp(math.max(w, h) * 3, 1.2, 5)
-			local f = ellipsoid({ Color = color:Lerp(WHITE, 0.7), Size = Vector3.new(s, s, 0.2), CFrame = CFrame.lookAt(b, cam.CFrame.Position) })
-			tween(f, 0.08, { Size = Vector3.new(0.1, 0.1, 0.1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.04)
-			Debris:AddItem(f, 0.13)
-		end
-	end
+function Vfx.lane(a: Vector3, b: Vector3, w: number, color: Color3, hold: number, dur: number)
+	Fx.lane(a, b, w, color, hold, dur)
 end
 
----------------------------------------------------------------- 바닥 장판(중력장·경고 원)
-function Vfx.zone(pos: Vector3, r: number, color: Color3, hold: number, dur: number)
-	local g = groundAt(pos + Vector3.new(0, 2, 0), 9) or (pos - Vector3.new(0, 2.2, 0))
-	local parts = {}
-	table.insert(parts, part({
-		Shape = Enum.PartType.Cylinder, Color = color, Transparency = 0.72,
-		Size = Vector3.new(0.08, r * 2, r * 2), CFrame = CFrame.new(g + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-	}))
-	local N = math.clamp(math.floor(r * 2.5), 8, 18)
-	local rim = color:Lerp(WHITE, 0.35)
-	for i = 1, N do
-		local rot = CFrame.new(g) * CFrame.Angles(0, (i / N) * math.pi * 2, 0)
-		table.insert(parts, part({
-			Color = rim, Transparency = 0.1, Size = Vector3.new(2 * math.pi * r / N * 0.7, 0.1, 0.22),
-			CFrame = rot * CFrame.new(0, 0.1, -r),
-		}))
+function Vfx.projectile(a: Vector3, b: Vector3, speed: number, color: Color3, el: string?, r: number?)
+	Fx.projectile(a, b, speed, color, el, r)
+end
+
+function Vfx.aura(target: BasePart, kind: string, dur: number)
+	Fx.aura(target, kind, dur)
+end
+
+-- 이름으로 부르는 이펙트(시험장 /vfx · 나중에 스킬에 연결): 목록은 VfxFx.order
+function Vfx.play(name: string, pos: Vector3, dir: Vector3, arg: any)
+	local fn = Fx.named[name]
+	if fn then
+		fn(pos, dir, arg)
+		return true
 	end
-	for _, p in parts do
-		tween(p, dur, { Transparency = 1 }, nil, nil, hold)
-		Debris:AddItem(p, hold + dur + 0.05)
-	end
+	return false
 end
 
 ---------------------------------------------------------------- 몬스터가 부서짐 (원작: 빛나는 먼지로)
@@ -442,33 +275,53 @@ function Vfx.crumble(pos: Vector3, s: number)
 		Debris:AddItem(m, t + 0.35)
 	end
 	flash(pos, SHARD, 7 * s, 0.07)
+	-- 2차(12-11): 가시 별 한 번 + 옅은 연기 + 떠오르는 반짝임
+	Kit.emit(pos, { tex = "burst_star", n = 1, life = 0.16, size = { s * 2.4, s * 3.6 }, color = Kit.hot(SHARD, 0.6), bright = 2.4, le = 0.5, z = 0.5 })
+	Kit.emit(pos, { tex = "smoke_a", n = 2, box = Vector3.one * s, life = { 0.6, 0.9 }, size = { s * 1.4, s * 2.4 }, color = Color3.fromRGB(120, 110, 140), li = 0.2, transp = { 0.35, 0.5, 1 }, speed = { 0.5, 1.5 }, z = -1 })
+	Kit.emit(pos, {
+		tex = "twinkle", n = math.clamp(math.floor(4 + s * 3), 4, 12), box = Vector3.one * s * 1.6, life = { 0.8, 1.4 }, size = { 0, 0.5, 0 },
+		color = SHARD, bright = 2.4, le = 0.9, speed = { 0.5, 2 }, acc = Vector3.new(0, 3, 0), rotSpeed = { -60, 60 },
+	})
 end
 
----------------------------------------------------------------- 레벨 업
+---------------------------------------------------------------- 레벨 업 (2차: 금빛 빛살이 솟고 발밑에 문양 · 꺾쇠가 오른다)
 local GOLD = Color3.fromRGB(226, 190, 110)
 function Vfx.levelUp(root: BasePart)
 	local g = groundAt(root.Position, 8) or (root.Position - Vector3.new(0, 3, 0))
-	ringWave(g, 6, GOLD, 0.5)
-	for i = 1, 8 do
-		local a = (i / 8) * math.pi * 2
-		local base = g + Vector3.new(math.cos(a), 0, math.sin(a)) * 2.2
-		local h = rng:NextNumber(5, 8)
-		local bar = part({ Color = GOLD, Size = Vector3.new(0.2, 0.3, 0.2), CFrame = CFrame.new(base + Vector3.new(0, 0.15, 0)) })
-		tween(bar, 0.16, { Size = Vector3.new(0.2, h, 0.2), Position = base + Vector3.new(0, h / 2, 0) }, nil, nil, i * 0.015)
-		tween(bar, 0.4, { Size = Vector3.new(0.02, h * 1.2, 0.02), Position = base + Vector3.new(0, h * 0.9, 0), Transparency = 0.6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.22 + i * 0.015)
-		Debris:AddItem(bar, 0.8)
+	local pale = Kit.hot(GOLD, 0.45)
+	Kit.floor("shock", g, 15, pale, { life = 0.45, flip = true, from = 0.4, grow = 1.05, bright = 1.7, z = 3 })
+	Kit.floor("circle_rune", g, 10, GOLD, { life = 1.5, fadeIn = 0.1, fadeOut = 0.6, spin = 70, bright = 1.7, t0 = 0.1, z = 1 })
+	local rb = Kit.base("ring_wave_a")
+	local rm = Kit.mesh("ring_wave_a", CFrame.new(g + Vector3.new(0, 0.1, 0)), Vector3.new(1.6, 2.4, 1.6), pale, { origin = true })
+	if rm then
+		Kit.tween(rm, 0.45, { Size = rb * Vector3.new(7.5, 0.4, 7.5), Transparency = 0.9, Color = GOLD })
+		Kit.kill(rm, 0.46)
 	end
-	for _ = 1, 10 do
-		local off = Vector3.new(rng:NextNumber(-2, 2), rng:NextNumber(0, 2), rng:NextNumber(-2, 2))
-		local m = part({ Color = GOLD, Size = Vector3.one * rng:NextNumber(0.12, 0.2), CFrame = CFrame.new(g + off) })
-		local t = rng:NextNumber(0.8, 1.3)
-		tween(m, t, { Position = g + off + Vector3.new(0, rng:NextNumber(4, 7), 0), Size = Vector3.one * 0.02 }, Enum.EasingStyle.Sine, nil, rng:NextNumber(0, 0.3))
-		Debris:AddItem(m, t + 0.4)
+	for i = 1, 9 do -- 위로 쏘아지는 빛살
+		local a = (i / 9) * math.pi * 2
+		local at = g + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(1.6, 2.6)
+		local m = Kit.mesh("spindle", CFrame.new(at), Vector3.new(1.3, 0.5, 1.3), WHITE, { origin = true })
+		if m then
+			Kit.tween(m, rng:NextNumber(0.35, 0.55), {
+				CFrame = m.CFrame + Vector3.new(0, rng:NextNumber(7, 11), 0), Size = m.Size * Vector3.new(0.3, 2.6, 0.3), Color = GOLD, Transparency = 0.65,
+			}, nil, nil, i * 0.02)
+			Kit.kill(m, 0.8)
+		end
 	end
+	Kit.emit(CFrame.new(g + Vector3.new(0, 0.5, 0)), {
+		tex = "chevron", n = 6, box = Vector3.new(4, 0.4, 4), life = { 0.8, 1.1 }, size = { 0.7, 1.0, 0.8 }, color = GOLD, bright = 2.2, le = 0.6,
+		speed = { 5, 8 }, spread = 4, rot = { 0, 0 }, transp = { 0, 0, 1 }, orient = "FacingCameraWorldUp", delay = 0.1,
+	})
+	Kit.emit(g + Vector3.new(0, 1, 0), {
+		tex = "twinkle", n = 16, box = Vector3.new(5, 1, 5), life = { 0.8, 1.4 }, size = { 0, 0.55, 0 }, color = pale, bright = 2.6, le = 0.9,
+		speed = { 3, 7 }, spread = 16, drag = 1, rotSpeed = { -60, 60 },
+	})
+	Kit.board("rays", g + Vector3.new(0, 3, 0), 16, pale, { life = 0.5, fadeOut = 0.35, spin = 40, bright = 2, from = 0.6, grow = 1.1, double = true })
 	flash(g + Vector3.new(0, 3, 0), GOLD, 16, 0.12)
 end
 
----------------------------------------------------------------- 구르기 먼지
+---------------------------------------------------------------- 구르기 먼지 (2차: 뭉게 먼지 그림)
+local DUSTC = Color3.fromRGB(132, 118, 100)
 function Vfx.dashDust(pos: Vector3, dir: Vector3)
 	if Settings.get("lowFx") then -- 설정 「효과 줄이기」: 흙먼지 생략
 		return
@@ -478,22 +331,17 @@ function Vfx.dashDust(pos: Vector3, dir: Vector3)
 		return
 	end
 	local back = -Vector3.new(dir.X, 0, dir.Z)
-	back = if back.Magnitude < 0.01 then Vector3.zero else back.Unit
-	for _ = 1, 5 do
-		local side = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1))
-		local sz = rng:NextNumber(1, 1.8)
-		local b = part({
-			Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic, Color = DUST[rng:NextInteger(1, #DUST)],
-			Size = Vector3.one * 0.4, Position = g + side * 0.8 + Vector3.new(0, 0.4, 0),
-		})
-		tween(b, 0.15, { Size = Vector3.one * sz, Position = g + side + back * 1.2 + Vector3.new(0, 0.8, 0) }, Enum.EasingStyle.Back)
-		tween(b, 0.3, { Size = Vector3.one * 0.1, Position = g + side + back * 2.4 + Vector3.new(0, 1.5, 0), Transparency = 0.6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.16)
-		Debris:AddItem(b, 0.5)
-	end
+	back = if back.Magnitude < 0.01 then Vector3.new(0, 0, 1) else back.Unit
+	local at = g + Vector3.new(0, 0.7, 0)
+	Kit.emit(CFrame.lookAt(at, at + back + Vector3.new(0, 0.25, 0)), {
+		tex = "smoke_b", n = 3, dir = "Front", spread = 28, box = Vector3.new(1.6, 0.3, 0.6), life = { 0.4, 0.6 }, size = { 1.3, 2.6, 2.9 },
+		color = { DUSTC, Kit.dark(DUSTC, 0.8) }, li = 0.4, speed = { 3, 6 }, drag = 3, rot = { -20, 20 }, rotSpeed = { -30, 30 }, z = -0.5,
+	})
 end
 
 -- 다른 사람 레벨 업도 보이게: 모든 플레이어의 Level 이 오르면 그 자리에서 재생
 function Vfx.start()
+	Kit.preload()
 	local function watch(pl: Player)
 		local last = pl:GetAttribute("Level")
 		pl:GetAttributeChangedSignal("Level"):Connect(function()
@@ -543,23 +391,43 @@ function Vfx.hurt(pos: Vector3)
 	end
 end
 
----------------------------------------------------------------- 회복(물약): 초록 빛줄기가 몸 둘레에서 올라간다
+---------------------------------------------------------------- 회복(물약): 초록 십자·반짝임이 몸을 따라 떠오른다 (2차)
 local HEAL = Color3.fromRGB(120, 220, 130)
 function Vfx.heal(root: BasePart, time: number)
-	for i = 1, math.clamp(math.floor(time / 0.2), 3, 20) do
-		task.delay((i - 1) * 0.2, function()
-			if not root.Parent then
-				return
-			end
-			for _ = 1, 2 do
-				local from = root.Position + Vector3.new(rng:NextNumber(-1.6, 1.6), rng:NextNumber(-2.5, -0.5), rng:NextNumber(-1.6, 1.6))
-				local m = part({ Color = HEAL, Size = Vector3.new(0.12, rng:NextNumber(0.5, 0.9), 0.12), CFrame = CFrame.new(from) })
-				local t = rng:NextNumber(0.5, 0.8)
-				tween(m, t, { Position = from + Vector3.new(0, rng:NextNumber(2.5, 4), 0), Size = Vector3.new(0.03, 0.2, 0.03), Transparency = 0.5 })
-				Debris:AddItem(m, t + 0.03)
-			end
-		end)
+	local g = groundAt(root.Position, 8)
+	if g then
+		Kit.floor("ring", g, 6, HEAL, { life = 0.5, from = 0.3, grow = 1.1, fadeOut = 0.3, bright = 2, z = 2 })
 	end
+	local att = Instance.new("Attachment")
+	att.Parent = root
+	local function emitter(tex: string, rate: number, size, speed: number, bright: number)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = Assets.tex[tex].id
+		e.Rate = rate
+		e.Lifetime = NumberRange.new(0.6, 1.0)
+		e.Size = Kit.seq(size)
+		e.Color = ColorSequence.new(HEAL)
+		e.Transparency = Kit.seq({ 0, 0, 1 })
+		e.LightInfluence = 0
+		e.LightEmission = 0.6
+		e.Brightness = bright
+		e.Speed = NumberRange.new(0.2, 0.6)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Acceleration = Vector3.new(0, speed, 0)
+		e.Rotation = NumberRange.new(0)
+		e.Shape = Enum.ParticleEmitterShape.Sphere
+		e.Parent = att
+	end
+	emitter("plus", 7, { 0.3, 0.6, 0.5 }, 9, 2)
+	emitter("twinkle", 6, { 0, 0.4, 0 }, 6, 2.4)
+	task.delay(math.clamp(time, 0.4, 6), function()
+		for _, e in att:GetChildren() do
+			if e:IsA("ParticleEmitter") then
+				e.Enabled = false
+			end
+		end
+		Debris:AddItem(att, 1.2)
+	end)
 end
 
 ---------------------------------------------------------------- 정수 흡수: 정수 색 빛이 몸으로 빨려 들어간 뒤 퍼진다
@@ -586,8 +454,11 @@ function Vfx.absorb(root: BasePart, color: Color3)
 		Debris:AddItem(shell, 0.4)
 		local g = groundAt(p, 8)
 		if g then
-			ringWave(g, 5, color, 0.4)
+			Kit.floor("shock", g, 12, Kit.hot(color, 0.5), { life = 0.4, flip = true, from = 0.4, grow = 1.05, bright = 1.7, z = 2 })
+			Kit.floor("ring", g, 9, color, { life = 0.45, from = 0.3, grow = 1.1, fadeOut = 0.3, bright = 2, z = 3 })
 		end
+		Kit.emit(p, { tex = "burst_star", n = 1, life = 0.18, size = { 5, 8 }, color = Kit.hot(color, 0.7), bright = 2.6, le = 0.5, z = 0.5 })
+		Kit.emit(p, { tex = "twinkle", n = 10, box = Vector3.new(4, 5, 4), life = { 0.5, 1.0 }, size = { 0, 0.5, 0 }, color = Kit.hot(color, 0.4), bright = 2.4, le = 0.9, speed = { 1, 4 } })
 		flash(p, color, 14, 0.1)
 	end)
 end

@@ -548,15 +548,15 @@ function CombatClient.start()
 		elseif t == "reward" then
 			say(string.format("+%d EXP", e.exp), "reward")
 		elseif t == "disc" then
-			Vfx.disc(e.pos, e.r, e.color, e.dur)
+			Vfx.disc(e.pos, e.r, e.color, e.dur, e.el)
 		elseif t == "burst" then
-			Vfx.burst(e.pos, e.r, e.color, e.dur)
+			Vfx.burst(e.pos, e.r, e.color, e.dur, e.el)
 		elseif t == "slash" then
 			Vfx.slash(e.pos, e.dir, e.range or 7, e.big == true, e.color or Color3.new(1, 1, 1))
 		elseif t == "beam" then
-			Vfx.beam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3)
+			Vfx.beam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3, e.el)
 		elseif t == "zone" then
-			Vfx.zone(e.pos, e.r, e.color or Color3.new(1, 1, 1), e.hold or 1, e.dur or 0.3)
+			Vfx.zone(e.pos, e.r, e.color or Color3.new(1, 1, 1), e.hold or 1, e.dur or 0.3, e.el)
 		elseif t == "absorb" then
 			local ch = typeof(e.who) == "Instance" and e.who:IsA("Player") and e.who.Character
 			local r = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -565,6 +565,23 @@ function CombatClient.start()
 			end
 		elseif t == "crumble" then
 			Vfx.crumble(e.pos, tonumber(e.s) or 1)
+		elseif t == "cone" then -- 부채꼴 예고(12-11)
+			Vfx.cone(e.pos, e.dir, e.r, e.deg or 90, e.color or Color3.fromRGB(255, 90, 70), e.hold or 1, e.dur or 0.25)
+		elseif t == "lane" then -- 직선 예고
+			Vfx.lane(e.a, e.b, e.w or 4, e.color or Color3.fromRGB(255, 90, 70), e.hold or 1, e.dur or 0.25)
+		elseif t == "proj" then -- 날아가는 탄(닿으면 r 크기로 터짐)
+			Vfx.projectile(e.a, e.b, e.speed or 60, e.color or Color3.new(1, 1, 1), e.el, e.r)
+		elseif t == "aura" then -- 상태 표시(대상 = 플레이어 또는 모델)
+			local who = e.who
+			local model = if typeof(who) == "Instance" and who:IsA("Player") then who.Character else who
+			local r = typeof(model) == "Instance" and (model:FindFirstChild("HumanoidRootPart") or (model:IsA("Model") and model.PrimaryPart))
+			if r and r:IsA("BasePart") then
+				Vfx.aura(r, tostring(e.kind), tonumber(e.dur) or 2)
+			end
+		elseif t == "fx" then -- 이름으로 부르는 이펙트(VfxFx.named)
+			Vfx.play(tostring(e.name), e.pos, e.dir or Vector3.new(0, 0, -1), e.arg)
+		elseif t == "vfx" then -- 이펙트 시험장(/vfx, 12-11)
+			require(script.Parent.VfxShow).handle(e)
 		elseif t == "thermal" then
 			thermal(tonumber(e.dur) or 10, tonumber(e.r) or 45)
 		end

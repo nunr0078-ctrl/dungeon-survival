@@ -19,6 +19,7 @@
 --   /soulstone 개수  영혼석(유료 재화) 주기
 --   /stats           메인 스탯·전투 수치를 출력 창에 찍기
 --   /ach 업적id      업적 강제 달성
+--   /vfx [이름|all|list] [크기]  이펙트 시험장(내 앞에서 재생) · /vfxslow n  이펙트만 n배 느리게
 --   /pass 키         게임패스 켜고 끄기(VIP · Exp2x · EssenceDrop2x, 시험용 · 저장 안 됨)
 --   /exp 양          경험치 주기(레벨 업 로그·정수 칸 확인)
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
@@ -148,6 +149,11 @@ local function handle(player: Player, message: string)
 		local n = math.max(0, math.floor(tonumber(rest:match("%d+")) or 3))
 		PvPService.devMark(player, n)
 		say(player, if n > 0 then "약탈자 낙인 · 악명 " .. n else "낙인 지움", "reward")
+	elseif cmd == "vfx" then -- /vfx [이름|all|list] [크기]  이펙트 시험장(12-11): 내 앞에서 재생 · all 은 전부 차례로 · list 는 이름 목록
+		local name, arg = rest:match("^(%S*)%s*(%S*)")
+		Remotes.CombatEvent:FireClient(player, { t = "vfx", name = if name == "" or name == nil then "all" else name, arg = tonumber(arg) })
+	elseif cmd == "vfxslow" then -- /vfxslow n  이펙트만 n배 느리게(1 = 원래대로) — 한 장면씩 확인용
+		Remotes.CombatEvent:FireClient(player, { t = "vfx", slow = math.clamp(tonumber(rest:match("[%d%.]+")) or 1, 1, 20) })
 	elseif cmd == "pass" then -- /pass VIP|Exp2x|EssenceDrop2x  게임패스 켜고 끄기(12-11 8단계, 스튜디오 시험용 — 저장 안 됨)
 		local key = rest:match("%S+") or "VIP"
 		local on = not player:GetAttribute("Pass_" .. key)
