@@ -1,5 +1,10 @@
 -- 로딩 화면(12-05): 접속하자마자 로블록스 기본 로딩 화면 대신 우리 화면을 띄우고,
--- 게임 안 그림·모형·소리를 미리 불러오며 게이지와 퍼센트를 보여 준다. 2초 뒤부터 「건너뛰기」 버튼.
+-- 게임 안 그림·모형·소리를 미리 불러오며 게이지와 퍼센트를 보여 준다.
+-- 12-11 사용자 「마을같이 빛 들어오는 곳이 다 로딩되기 전에 먼저 화면에 들어가지 않게」:
+--   ① 내 캐릭터 둘레 마을을 스트리밍으로 다 받고(RequestStreamAroundAsync) 새 부품이 더 안 들어올 때까지 기다림
+--   ② 마을(지금 받은 것)·빛·화면 그림을 미리 불러옴 — 여기까지 끝나야 START
+--   ③ 던전 쪽 자료·소리는 들어간 뒤 뒤에서 마저 불러옴
+--   「건너뛰기」는 없앰(건너뛰면 마을이 덜 들어온 채 보여서).
 -- 12-05: 시작 화면과 한 화면 — 제목은 그대로 두고 START 버튼 자리(아래)에 게이지가 뜬다.
 -- 다 되거나 건너뛰면 게이지만 사라지고, 같은 모양의 시작 화면(HUD가 만든 것)이 바로 밑에 깔려 있어 START가 나타난다.
 -- ReplicatedFirst에서 돌기 때문에 공용 모듈(UIKit 등)을 못 쓴다 — 색·글꼴은 같은 값을 직접 쓴다.
@@ -90,7 +95,7 @@ skip.Activated:Connect(function()
 	skipped = true
 end)
 task.delay(SKIP_AFTER, function()
-	if gui.Parent then
+	if false and gui.Parent then -- 12-11: 건너뛰기 없앰
 		skip.Visible = true
 		local t = TweenInfo.new(0.4)
 		TweenService:Create(skip, t, { BackgroundTransparency = 0.1, TextTransparency = 0 }):Play()
@@ -117,57 +122,143 @@ local function hasContent(d: Instance): boolean
 		or d:IsA("MaterialVariant")
 end
 
+-- 스트리밍으로 새 부품이 더 안 들어올 때까지(quiet 초 동안 조용하면) 기다린다. 최대 maxWait 초
+local function waitSettled(quiet: number, maxWait: number, from: number, to: number)
+	local last = os.clock()
+	local c = workspace.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") or d:IsA("Light") then -- 소리·효과 같은 작은 것은 계속 생겨도 무시(부품·빛만 본다)
+			last = os.clock()
+		end
+	end)
+	local t0 = os.clock()
+	while os.clock() - last < quiet and os.clock() - t0 < maxWait do
+		target = from + (to - from) * math.min(1, (os.clock() - t0) / maxWait)
+		task.wait(0.1)
+	end
+	c:Disconnect()
+	target = to
+end
+
+-- 불러올 자료 주소(그림·모형·소리)를 겹치지 않게 모은다 — 같은 모형을 쓰는 부품이 많아 주소로 모으면 훨씬 적다
+local function idsOf(d: Instance, out: { string })
+	if d:IsA("MeshPart") then
+		table.insert(out, d.MeshId)
+		table.insert(out, d.TextureID)
+	elseif d:IsA("SpecialMesh") then
+		table.insert(out, d.MeshId)
+		table.insert(out, d.TextureId)
+	elseif d:IsA("Decal") then
+		table.insert(out, d.Texture)
+	elseif d:IsA("ImageLabel") or d:IsA("ImageButton") then
+		table.insert(out, d.Image)
+	elseif d:IsA("Sound") then
+		table.insert(out, d.SoundId)
+	elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+		table.insert(out, d.Texture)
+	elseif d:IsA("Sky") then
+		for _, k in { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" } do
+			table.insert(out, (d :: any)[k])
+		end
+	end
+end
+
+local function gather(roots: { Instance }): { any }
+	local list, seen, n = {}, {}, 0
+	local tmp = {}
+	for _, root in roots do
+		for _, d in root:GetDescendants() do
+			table.clear(tmp)
+			idsOf(d, tmp)
+			for _, id in tmp do
+				if id ~= "" and not seen[id] then
+					seen[id] = true
+					table.insert(list, id)
+				end
+			end
+			if d:IsA("Animation") or d:IsA("MaterialVariant") or d:IsA("SurfaceAppearance") then -- 주소를 못 읽는 것은 통째로
+				table.insert(list, d)
+			end
+			n += 1
+			if n % 4000 == 0 then
+				task.wait()
+			end
+		end
+	end
+	return list
+end
+
+-- 여러 묶음을 한꺼번에(일꾼 6) 불러온다 — 한 묶음씩 차례로 부르면 기다리는 시간이 쌓여 느리다
+local function preload(list: { any }, from: number?, to: number?)
+	local total = #list
+	local BATCH, WORKERS = 25, 6
+	local nextI, done, running = 1, 0, 0
+	local function worker()
+		running += 1
+		while nextI <= total do
+			local i = nextI
+			nextI += BATCH
+			local batch = table.move(list, i, math.min(i + BATCH - 1, total), 1, {})
+			pcall(function()
+				ContentProvider:PreloadAsync(batch)
+			end)
+			done += #batch
+			if from and to then
+				target = from + (to - from) * (done / math.max(total, 1))
+				count.Text = string.format("%d / %d", done, total)
+			end
+		end
+		running -= 1
+	end
+	for _ = 1, WORKERS do
+		task.spawn(worker)
+	end
+	repeat
+		task.wait()
+	until running == 0 and nextI > total
+end
+
 local function run()
 	-- 1) 서버와 연결·기본 데이터 받기 (0~10%)
 	if not game:IsLoaded() then
 		game.Loaded:Wait()
 	end
 	target = 0.1
-	if skipped then
-		return
-	end
-	-- 2) 불러올 것 모으기
-	status.Text = "게임 자료를 불러오는 중"
-	local list = {}
-	local seen = 0
-	for _, root in { game:GetService("ReplicatedStorage"), workspace, game:GetService("Lighting"), game:GetService("SoundService"), game:GetService("MaterialService"), player:WaitForChild("PlayerGui") } do
-		for _, d in root:GetDescendants() do
-			if hasContent(d) then
-				table.insert(list, d)
-			end
-			seen += 1
-			if seen % 4000 == 0 then
-				task.wait()
-				if skipped then
-					return
-				end
-			end
-		end
-	end
-	-- 3) 묶음으로 미리 불러오기 (10~100%)
-	local total = #list
-	local BATCH = 40
-	for i = 1, total, BATCH do
-		if skipped then
-			return
-		end
-		local batch = table.move(list, i, math.min(i + BATCH - 1, total), 1, {})
+	-- 2) 내 캐릭터 둘레 마을 받기 (10~40%)
+	status.Text = "마을을 불러오는 중"
+	local char = player.Character or player.CharacterAdded:Wait()
+	local root = char:WaitForChild("HumanoidRootPart", 30) :: BasePart?
+	if root and workspace.StreamingEnabled then
 		pcall(function()
-			ContentProvider:PreloadAsync(batch)
+			player:RequestStreamAroundAsync(root.Position, 25)
 		end)
-		local done = math.min(i + BATCH - 1, total)
-		target = 0.1 + 0.9 * (done / math.max(total, 1))
-		count.Text = string.format("%d / %d", done, total)
 	end
+	workspace:WaitForChild("Plaza", 20)
+	waitSettled(1.5, 25, 0.1, 0.4)
+	-- 3) 마을·빛·화면 그림 미리 불러오기 (40~100%) — 여기까지 끝나야 들어간다
+	status.Text = "마을 빛과 그림을 불러오는 중"
+	preload(gather({ workspace, game:GetService("Lighting"), game:GetService("MaterialService"), player:WaitForChild("PlayerGui") }), 0.4, 1)
+	-- 불러오는 사이 더 들어온 게 있으면 한 번 더 조용해질 때까지
+	waitSettled(0.8, 6, 1, 1)
 	target = 1
 	status.Text = "준비 완료"
 	task.wait(0.5) -- 100%가 보이게 잠깐
+	-- 4) 던전 쪽 자료·소리는 들어간 뒤 뒤에서 마저(기다리지 않음)
+	task.spawn(function()
+		preload(gather({ game:GetService("ReplicatedStorage"), game:GetService("SoundService") }))
+	end)
 end
 
-local co = task.spawn(run)
+-- 중간에 오류가 나도 로딩이 멈추지 않게(오류면 그냥 끝으로)
+local co = task.spawn(function()
+	local ok, err = pcall(run)
+	if not ok then
+		warn("[LoadingScreen] " .. tostring(err))
+		target = 1
+	end
+end)
 repeat
 	task.wait()
-until skipped or (target >= 1 and shown >= 0.999 and coroutine.status(co) == "dead")
+until target >= 1 and shown >= 0.999 and coroutine.status(co) == "dead"
 
 -- 게이지·건너뛰기만 서서히 사라진다(제목·바탕은 그대로 — 밑의 시작 화면과 똑같다)
 skip.Active = false
