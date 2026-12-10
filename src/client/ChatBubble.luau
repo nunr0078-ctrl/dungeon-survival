@@ -11,6 +11,8 @@ local C = UIKit.C
 local ChatBubble = {}
 
 local IMAGE = "rbxassetid://77449090833396"
+local VIP_IMAGE = "rbxassetid://115685667962935" -- VIP(12-11 8단계): 밝은 금테(assets/ui/bubble_vip_9slice.png)
+local VIP_TEXT = Color3.fromRGB(240, 212, 140)
 
 local function child(parent: Instance, class: string)
 	local c = parent:FindFirstChildOfClass(class)
@@ -50,6 +52,37 @@ function ChatBubble.start()
 	img.SliceScale = 1
 	img.ImageColor3 = Color3.new(1, 1, 1)
 	img.ImageTransparency = 0
+
+	-- VIP(12-11 8단계): 채팅창은 이름 앞 금빛 [VIP] + 금색 글, 말풍선은 금색 글 + 밝은 금테
+	local Players = game:GetService("Players")
+	local function isVip(message: TextChatMessage): boolean
+		local src = message.TextSource
+		local p = src and Players:GetPlayerByUserId(src.UserId)
+		return p ~= nil and p:GetAttribute("Pass_VIP") == true
+	end
+	TextChatService.OnIncomingMessage = function(message: TextChatMessage)
+		if not isVip(message) then
+			return nil
+		end
+		local props = Instance.new("TextChatMessageProperties")
+		props.PrefixText = '<font color="#E8C877">[VIP]</font> ' .. message.PrefixText
+		props.Text = string.format('<font color="#%s">%s</font>', VIP_TEXT:ToHex(), message.Text)
+		return props
+	end
+	TextChatService.OnBubbleAdded = function(message: TextChatMessage)
+		if not isVip(message) then
+			return nil
+		end
+		local props = Instance.new("BubbleChatMessageProperties")
+		props.TextColor3 = VIP_TEXT
+		local vimg = Instance.new("ImageLabel")
+		vimg.Image = VIP_IMAGE
+		vimg.ScaleType = Enum.ScaleType.Slice
+		vimg.SliceCenter = Rect.new(10, 10, 54, 54)
+		vimg.BackgroundTransparency = 1
+		vimg.Parent = props
+		return props
+	end
 end
 
 return ChatBubble

@@ -300,7 +300,11 @@ local function drawSell(body)
 			render()
 		end)
 		txt({ Position = UDim2.fromOffset(324, y), Size = UDim2.new(1, -338, 0, 38), TextSize = 14, TextColor3 = C.DIM, TextXAlignment = L, Parent = pan,
-			Text = if price > 0 then string.format('수수료 7%% → 받는 돈 <font color="#D6B46C">%s G</font>', comma(Market.payout(price))) else "수수료 7% · 48시간" })
+			Text = (function()
+				local fee = if player:GetAttribute("Pass_VIP") then Market.VIP_FEE else Market.FEE
+				local pct = math.floor(fee * 100 + 0.5)
+				return if price > 0 then string.format('수수료 %d%% → 받는 돈 <font color="#D6B46C">%s G</font>', pct, comma(Market.payout(price, fee))) else string.format("수수료 %d%% · 48시간", pct)
+			end)() })
 		y += 50
 		local can = price >= Market.MIN_PRICE and (mineData == nil or (mineData.count or 0) < Market.MAX_LISTINGS)
 		button(pan, UDim2.new(0, 14, 1, -52), UDim2.new(1, -28, 0, 40), if price < Market.MIN_PRICE then string.format("값을 정한다 (%s G 이상)", comma(Market.MIN_PRICE)) else "거래소에 올리기", function()

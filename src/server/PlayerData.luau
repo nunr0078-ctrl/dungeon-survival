@@ -154,6 +154,8 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("BeginnerProg", d.quests.beginner.prog)
 	player:SetAttribute("Title", d.title)
 	player:SetAttribute("JobResetTickets", d.items.job_reset_ticket or 0)
+	player:SetAttribute("EnhanceUpTickets", d.items.enhance_up_ticket or 0) -- 강화 확률 상승권(12-11 8단계)
+	player:SetAttribute("EnhanceGuardTickets", d.items.enhance_guard_ticket or 0) -- 강화 보호권
 	player:SetAttribute("CurseStacks", d.curse and d.curse.stacks or 0) -- 저주 흔적(12-10)
 	-- 종족 고유 강화(12-10): 종족 강화 창·종족 창이 읽는다
 	local re = d.raceEnh or {}
@@ -322,6 +324,14 @@ function PlayerData.addExp(player: Player, amount: number)
 	if pd and StatCalc.passives(pd).soulPact then -- [영혼의 계약](하우시엘 정수, 원작): 더 이상 경험치 습득이 불가능하다
 		return
 	end
+	-- 8단계 과금(12-11): 경험치 2배 게임패스 × VIP 1.2 (곱해서 최대 2.4배) — 패스 효과는 플레이어 속성 Pass_<키>
+	if player:GetAttribute("Pass_Exp2x") then
+		amount *= 2
+	end
+	if player:GetAttribute("Pass_VIP") then
+		amount *= 1.2
+	end
+	amount = math.floor(amount + 0.5)
 	PlayerData.update(player, function(d)
 		before = d.level
 		local maxLevel = Progression.MAX_LEVEL

@@ -19,6 +19,7 @@
 --   /soulstone 개수  영혼석(유료 재화) 주기
 --   /stats           메인 스탯·전투 수치를 출력 창에 찍기
 --   /ach 업적id      업적 강제 달성
+--   /pass 키         게임패스 켜고 끄기(VIP · Exp2x · EssenceDrop2x, 시험용 · 저장 안 됨)
 --   /exp 양          경험치 주기(레벨 업 로그·정수 칸 확인)
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
 --   /elite [몬스터id]  앞에 정예 하나 소환(기본 Ghoul) · /elitechance 0~1  무리 정예 확률 바꾸기
@@ -147,6 +148,11 @@ local function handle(player: Player, message: string)
 		local n = math.max(0, math.floor(tonumber(rest:match("%d+")) or 3))
 		PvPService.devMark(player, n)
 		say(player, if n > 0 then "약탈자 낙인 · 악명 " .. n else "낙인 지움", "reward")
+	elseif cmd == "pass" then -- /pass VIP|Exp2x|EssenceDrop2x  게임패스 켜고 끄기(12-11 8단계, 스튜디오 시험용 — 저장 안 됨)
+		local key = rest:match("%S+") or "VIP"
+		local on = not player:GetAttribute("Pass_" .. key)
+		player:SetAttribute("Pass_" .. key, if on then true else nil)
+		say(player, string.format("게임패스 %s %s", key, if on then "켬" else "끔"), "reward")
 	elseif cmd == "pkkill" then -- /pkkill n  플레이어를 n명 처치한 걸로(업적 「첫 플레이어 처치」「10회」 확인용, 12-11)
 		local n = math.max(1, math.floor(tonumber(rest:match("%d+")) or 1))
 		PvPService.devKill(player, n)

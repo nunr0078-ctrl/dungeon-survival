@@ -1,13 +1,19 @@
--- 영혼석 상점(8단계 과금, 12-11 사용자 확정) — 가격·혜택 표. 상품 번호(id)는 크리에이터 허브에서 만든 뒤 채운다(0 = 아직 없음).
---   게임패스(한 번 사면 영구): VIP 999R · 경험치 2배 375R · 정수 드롭률 2배 399R
---   개발자 상품(살 때마다): 영혼석 묶음 4단계 · 강화 확률 상승권 39R · 강화 보호권 49R · 종족 변경권 35R · 직업 초기화권 99R · 정수 프리셋 199R
+-- 영혼석 상점(8단계 과금, 12-11 사용자 확정) — 가격·혜택 표
+--   게임패스(한 번 사면 영구): VIP 999R · 경험치 2배 375R · 정수 드롭률 2배 399R  (정수 프리셋은 12-11 사용자: 없앰)
+--   개발자 상품(살 때마다): 영혼석 묶음 4단계 · 강화 확률 상승권 39R · 강화 보호권 49R · 종족 변경권 35R · 직업 초기화권 99R
+--   영혼석 = 다른 게임의 「다이아」 같은 재화(12-11 사용자): 강화·편의 상품은 영혼석으로도(1R = 영혼석 5개) · 골드 사기(영혼석 100 = 20만 G, 임시)
+--   상품 번호는 12-11 Open Cloud 로 만든 것(크리에이터 허브 「던전에서 살아남기」 · 유니버스 10780262797)
 --   그림(icon)은 지금 선 아이콘 — 그래픽 작업 때 트리포 그림으로(12-11 사용자)
 local Shop = {}
 
+Shop.STONE_PER_ROBUX = 5 -- 영혼석 묶음 기준(보너스 계산)·로벅스 상품을 영혼석으로 살 때 값
+
 Shop.VIP = {
-	key = "VIP", kind = "pass", id = 0, price = 999, name = "VIP",
-	perks = { "이름 앞 VIP 표시", "금색 채팅 · 말풍선 금테", "거래소 수수료 7% → 3%", "골드 · 경험치 +20%" },
-	GOLD_EXP = 0.2, MARKET_FEE = 0.03,
+	key = "VIP", kind = "pass", id = 2117983170, price = 999, name = "VIP",
+	perks = { "이름 앞 VIP 표시", "금색 채팅 · 말풍선 금테", "거래소 수수료 7% → 3%", "상점 판매 골드 · 경험치 +20%" },
+	SELL_GOLD = 1.2, -- 상점에 마석·보물 팔 때만(12-11 사용자)
+	EXP = 1.2, -- 경험치 2배와 겹치면 곱해서 2.4배(12-11 사용자)
+	MARKET_FEE = 0.03,
 }
 
 -- 탭
@@ -16,39 +22,52 @@ Shop.TABS = {
 	{ id = "pass", name = "게임패스" },
 	{ id = "stone", name = "영혼석" },
 	{ id = "util", name = "강화 · 편의" },
+	{ id = "gold", name = "골드" },
 	{ id = "style", name = "치장" },
 }
 
--- 영혼석 묶음: 기준 1R = 영혼석 5개, 클수록 더 줌
-Shop.BASE_RATE = 5
-
+-- kind: pass(게임패스) · product(개발자 상품, 로벅스 — stonePrice 가 있으면 영혼석으로도) · stone(영혼석으로만)
+-- grant: 살 때 주는 것 — stones(영혼석) · gold · item = { 아이템 id, 개수 } · raceRerolls
 Shop.list = {
-	{ key = "Exp2x", kind = "pass", id = 0, price = 375, name = "경험치 2배", desc = "영구 · 몬스터 경험치 2배", icon = "stats", tabs = { "pick", "pass" } },
-	{ key = "EssenceDrop2x", kind = "pass", id = 0, price = 399, name = "정수 드롭률 2배", desc = "영구 · 정수가 2배 잘 나옴", icon = "essence", tabs = { "pick", "pass" } },
+	{ key = "Exp2x", kind = "pass", id = 2117257181, price = 375, name = "경험치 2배", desc = "영구 · 몬스터 경험치 2배", icon = "stats", tabs = { "pick", "pass" } },
+	{ key = "EssenceDrop2x", kind = "pass", id = 2116819282, price = 399, name = "정수 드롭률 2배", desc = "영구 · 정수가 2배 잘 나옴", icon = "essence", tabs = { "pick", "pass" } },
 
-	{ key = "Stone500", kind = "product", id = 0, price = 100, name = "영혼석 500", stones = 500, gems = 1, tabs = { "stone" } },
-	{ key = "Stone2200", kind = "product", id = 0, price = 400, name = "영혼석 2,200", stones = 2200, gems = 2, tabs = { "pick", "stone" } },
-	{ key = "Stone6000", kind = "product", id = 0, price = 1000, name = "영혼석 6,000", stones = 6000, gems = 3, tabs = { "pick", "stone" } },
-	{ key = "Stone16000", kind = "product", id = 0, price = 2500, name = "영혼석 16,000", stones = 16000, gems = 4, best = true, tabs = { "pick", "stone" } },
+	{ key = "Stone500", kind = "product", id = 3742643703, price = 100, name = "영혼석 500", stones = 500, gems = 1, tabs = { "stone" }, grant = { stones = 500 } },
+	{ key = "Stone2200", kind = "product", id = 3742643806, price = 400, name = "영혼석 2,200", stones = 2200, gems = 2, tabs = { "pick", "stone" }, grant = { stones = 2200 } },
+	{ key = "Stone6000", kind = "product", id = 3742643815, price = 1000, name = "영혼석 6,000", stones = 6000, gems = 3, tabs = { "pick", "stone" }, grant = { stones = 6000 } },
+	{ key = "Stone16000", kind = "product", id = 3742643821, price = 2500, name = "영혼석 16,000", stones = 16000, gems = 4, best = true, tabs = { "pick", "stone" }, grant = { stones = 16000 } },
 
-	{ key = "EnhanceUp", kind = "product", id = 0, price = 39, name = "강화 확률 상승권", desc = "다음 강화 확률 +10% · 1회", icon = "equip", tabs = { "pick", "util" } },
-	{ key = "EnhanceGuard", kind = "product", id = 0, price = 49, name = "강화 보호권", desc = "파괴만 막음 · 1회", icon = "equip", tabs = { "pick", "util" } },
-	{ key = "RaceTicket", kind = "product", id = 0, price = 35, name = "종족 변경권", desc = "종족 다시 뽑기 1회", icon = "race", tabs = { "pick", "util" } },
-	{ key = "JobReset", kind = "product", id = 0, price = 99, name = "직업 초기화권", desc = "직업을 다시 고름", icon = "skill", tabs = { "util" } },
-	{ key = "EssencePreset", kind = "pass", id = 0, price = 199, name = "정수 프리셋", desc = "정수 3개 조합 2세트 저장", icon = "essence", tabs = { "util" } },
+	{ key = "EnhanceUp", kind = "product", id = 3742643829, price = 39, stonePrice = 195, name = "강화 확률 상승권", desc = "다음 강화 성공 +10% · 1회", icon = "equip", tabs = { "pick", "util" }, grant = { item = { "enhance_up_ticket", 1 } } },
+	{ key = "EnhanceGuard", kind = "product", id = 3742643839, price = 49, stonePrice = 245, name = "강화 보호권", desc = "실패해도 파괴만 막음 · 1회", icon = "equip", tabs = { "pick", "util" }, grant = { item = { "enhance_guard_ticket", 1 } } },
+	{ key = "RaceTicket", kind = "product", id = 3742643847, price = 35, stonePrice = 175, name = "종족 변경권", desc = "종족 다시 뽑기 1회", icon = "race", tabs = { "pick", "util" }, grant = { raceRerolls = 1 } },
+	{ key = "JobReset", kind = "product", id = 3742643857, price = 99, stonePrice = 495, name = "직업 초기화권", desc = "직업을 다시 고름 · 교관에게", icon = "skill", tabs = { "util" }, grant = { item = { "job_reset_ticket", 1 } } },
+
+	-- 골드 사기(영혼석으로만, 12-11 사용자: 영혼석 100 = 20만 G · 클수록 덤 · 임시)
+	{ key = "Gold1", kind = "stone", stonePrice = 100, name = "골드 20만", gold = 200000, coins = 1, tabs = { "gold" }, grant = { gold = 200000 } },
+	{ key = "Gold2", kind = "stone", stonePrice = 500, name = "골드 110만", gold = 1100000, coins = 2, tabs = { "gold" }, grant = { gold = 1100000 } },
+	{ key = "Gold3", kind = "stone", stonePrice = 2000, name = "골드 480만", gold = 4800000, coins = 3, best = true, tabs = { "gold" }, grant = { gold = 4800000 } },
 }
 
--- 묶음 보너스 %(기준 1R = 5개 대비)
+-- 묶음 보너스 %: 영혼석 묶음은 1R = 5개, 골드는 영혼석 100 = 20만 G 기준
 function Shop.bonus(item): number
-	if not item.stones then
-		return 0
+	if item.stones then
+		return math.floor((item.stones / (item.price * Shop.STONE_PER_ROBUX) - 1) * 100 + 0.5)
+	elseif item.gold then
+		return math.floor((item.gold / (item.stonePrice * 2000) - 1) * 100 + 0.5)
 	end
-	return math.floor((item.stones / (item.price * Shop.BASE_RATE) - 1) * 100 + 0.5)
+	return 0
 end
 
 Shop.byKey = { VIP = Shop.VIP }
+Shop.byId = {} -- 개발자 상품 번호 → 상품
+Shop.passes = { Shop.VIP } -- 게임패스 전부
 for _, it in Shop.list do
 	Shop.byKey[it.key] = it
+	if it.kind == "product" and it.id ~= 0 then
+		Shop.byId[it.id] = it
+	elseif it.kind == "pass" then
+		table.insert(Shop.passes, it)
+	end
 end
 
 return Shop

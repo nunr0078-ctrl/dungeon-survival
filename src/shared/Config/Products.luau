@@ -1,9 +1,9 @@
--- 개발자 상품(로벅스 결제). id는 크리에이터 대시보드에서 상품을 만든 뒤 채운다. 0 = 아직 없음(구매 버튼 비활성).
+-- 개발자 상품(로벅스 결제). 12-11: 상품 전체 표는 Config/Shop(영혼석 상점) — 여기는 종족 창 「변경권 구매」 버튼용으로만 남김.
 local Products = {}
 
 Products.list = {
 	RaceTicket = {
-		id = 0,
+		id = 3742643847, -- Config/Shop RaceTicket 과 같은 상품(12-11 Open Cloud 로 만듦)
 		name = "종족 변경권",
 		desc = "종족 다시 뽑기 1회",
 		grant = { raceRerolls = 1 },

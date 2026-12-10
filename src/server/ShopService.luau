@@ -50,6 +50,14 @@ local function comma(n: number): string
 	return s
 end
 
+-- VIP(12-11 8단계): 상점에 팔 때만 골드 +20%
+local function vipGold(player: Player, gold: number): number
+	if player:GetAttribute("Pass_VIP") then
+		return math.floor(gold * 1.2)
+	end
+	return gold
+end
+
 -- 마석 팔기(12-05 등급별): grade = 등급(1~9) 그 등급 전부, 0 = 모든 등급 전부
 function ShopService.sellManastone(player: Player, grade: any)
 	local d = PlayerData.get(player)
@@ -74,6 +82,7 @@ function ShopService.sellManastone(player: Player, grade: any)
 	if count <= 0 then
 		return
 	end
+	gold = vipGold(player, gold)
 	PlayerData.update(player, function(data)
 		for k, c in sell do
 			Manastones.add(data, tonumber(k) :: number, -c)
@@ -103,6 +112,7 @@ function ShopService.sellTreasures(player: Player, which: any)
 	if n <= 0 then
 		return
 	end
+	gold = vipGold(player, gold)
 	PlayerData.update(player, function(data)
 		for id in sell do
 			data.items[id] = nil

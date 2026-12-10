@@ -72,6 +72,9 @@ local function dropChance(def, player: Player?): number
 			mult *= 1 + 0.03 * grave
 		end
 	end
+	if player and player:GetAttribute("Pass_EssenceDrop2x") then -- 정수 드롭률 2배 게임패스(12-11 8단계)
+		mult *= 2
+	end
 	return math.min(1, base * mult)
 end
 EssenceService.dropChance = dropChance

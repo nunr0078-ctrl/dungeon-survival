@@ -32,9 +32,11 @@ Market.CATEGORIES = {
 	{ id = "treasure", name = "희귀 보물" },
 }
 
--- 팔린 값에서 수수료 떼고 받는 돈
-function Market.payout(price: number): number
-	return math.floor(price * (1 - Market.FEE))
+Market.VIP_FEE = 0.03 -- VIP(12-11 8단계): 올릴 때 VIP 면 그 매물은 3%
+
+-- 팔린 값에서 수수료 떼고 받는 돈(fee: 매물에 적힌 수수료, 없으면 7%)
+function Market.payout(price: number, fee: number?): number
+	return math.floor(price * (1 - (fee or Market.FEE)))
 end
 
 -- 한 줄(거래 줄과 같은 꼴: {k, it|ess|id|g, n}) → 분류

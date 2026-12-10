@@ -103,10 +103,15 @@ local function makeNameTag(player: Player, head: BasePart)
 			top.Text = (if rank then "[악명 " .. rank .. "위] " else "[약탈자] ") .. player.DisplayName
 			top.TextColor3 = Color3.fromRGB(226, 70, 60)
 		end
+		-- VIP(12-11 8단계): 이름 앞 금빛 VIP
+		if player:GetAttribute("Pass_VIP") then
+			top.Text = '<font color="#E8C877">VIP</font> ' .. top.Text
+		end
 		bottom.Text = string.format("Lv %d%s", player:GetAttribute("Level") or 1, job and (" · " .. job.name) or "")
 	end
+	top.RichText = true
 	refresh()
-	for _, attr in { "Race", "Job", "Level", "Looter", "LooterRank" } do
+	for _, attr in { "Race", "Job", "Level", "Looter", "LooterRank", "Pass_VIP" } do
 		player:GetAttributeChangedSignal(attr):Connect(refresh)
 	end
 

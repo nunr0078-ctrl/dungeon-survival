@@ -301,7 +301,7 @@ local function mineView(p: Player)
 				AchievementService.unlock(p, "firstSale") -- 업적 3차 추가(12-11): 처음 팔린 걸 알게 될 때
 			end
 			if st == "active" or st == "sold" or st == "expired" then
-				table.insert(list, { id = l.id, line = l.line, name = l.name, price = l.price, exp = l.exp, status = st, buyerName = l.buyerName, pay = Market.payout(l.price) })
+				table.insert(list, { id = l.id, line = l.line, name = l.name, price = l.price, exp = l.exp, status = st, buyerName = l.buyerName, pay = Market.payout(l.price, l.fee) })
 			end
 		end
 	end
@@ -348,6 +348,7 @@ local function list(p: Player, arg: any)
 	local l = {
 		id = newId(), seller = p.UserId, sellerName = p.DisplayName, line = line, price = price,
 		t = now, exp = now + Market.DURATION, status = "active", cat = Market.category(line), name = Market.name(line),
+		fee = if p:GetAttribute("Pass_VIP") then Market.VIP_FEE else nil, -- VIP 는 올릴 때 수수료 3%로 적어 둠(12-11)
 	}
 	local saved = pcall(store.SetAsync, store, l.id, l)
 	if not saved then
@@ -433,7 +434,7 @@ local function buy(p: Player, id: any, price: any)
 	notify(p, string.format("샀다 · %s · −%s G", res.name, comma(price)), "reward")
 	Remotes.MarketSync:FireClient(p, { refresh = true })
 	task.spawn(function()
-		pcall(MessagingService.PublishAsync, MessagingService, SOLD_TOPIC, { seller = res.seller, name = res.name, pay = Market.payout(price) })
+		pcall(MessagingService.PublishAsync, MessagingService, SOLD_TOPIC, { seller = res.seller, name = res.name, pay = Market.payout(price, res.fee) })
 	end)
 end
 
@@ -503,7 +504,7 @@ local function claim(p: Player)
 					return old
 				end)
 				if okU and type(res) == "table" and res.token == token then
-					gold += Market.payout(res.price)
+					gold += Market.payout(res.price, res.fee)
 					table.insert(drop, id)
 					AchievementService.unlock(p, "firstSale")
 				end

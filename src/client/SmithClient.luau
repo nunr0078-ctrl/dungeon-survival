@@ -95,6 +95,7 @@ end
 local win
 local tab = "craft"
 local selMat, selItem, selFrom, selTo = nil, nil, nil, nil
+local useUp, useGuard = false, false -- 강화 확률 상승권 · 강화 보호권 쓰기(8단계 과금, 12-11)
 
 local function button(parent, pos: UDim2, size: UDim2, text: string, enabled: boolean, primary: boolean?, onClick)
 	local f = UIKit.panel({ small = true, Position = pos, Size = size, Parent = parent })
@@ -266,12 +267,41 @@ local function enhanceTab(left, right)
 	local fail = if row[2] > 0 then string.format("실패하면 −%d", row[2]) else "실패해도 그대로"
 	table.insert(lines, { text = string.format("+%d → +%d   (최대 +%d)", level, level + 1, max), size = 18, color = C.GOLD })
 	table.insert(lines, { text = "강화 후: " .. baseText(nextIt) })
-	table.insert(lines, { text = string.format('성공 <font color="#96C878">%d%%</font> · %s%s', row[1], fail, if row[3] > 0 then string.format(' · <font color="#E2685C">파괴 %d%%</font>', row[3]) else "") })
+	-- 강화권(8단계 과금, 12-11): 상승권 +10% · 보호권은 파괴가 있는 단계에서만
+	local upN, guardN = player:GetAttribute("EnhanceUpTickets") or 0, player:GetAttribute("EnhanceGuardTickets") or 0
+	useUp = useUp and upN > 0 -- 다 쓰면 꺼 둠(다음에 사도 저절로 켜지지 않게)
+	useGuard = useGuard and guardN > 0
+	local upOn = useUp and upN > 0 and row[1] < 100
+	local guardOn = useGuard and guardN > 0 and row[3] > 0
+	local chance = math.min(100, row[1] + (if upOn then 10 else 0))
+	local destroyText = if row[3] > 0 then (if guardOn then ' · <font color="#96C878">파괴 막음</font>' else string.format(' · <font color="#E2685C">파괴 %d%%</font>', row[3])) else ""
+	table.insert(lines, { text = string.format('성공 <font color="#96C878">%d%%</font>%s · %s%s', chance, if upOn then " (+10%)" else "", fail, destroyText) })
 	local sg = Manastones.forTier(it.tier, it.numbers ~= nil)
 	table.insert(lines, { text = stoneLine(cost, sg), color = C.DIM })
 	local y = detailLines(right, lines)
+	-- 강화권 켜기/끄기(가진 개수 표시, 없으면 영혼석 상점으로)
+	local function ticketToggle(x: number, label: string, n: number, on: boolean, usable: boolean, flip)
+		local text = string.format("%s %s  <font color=\"#A09A8E\">%d장</font>", if on then "◆" else "◇", label, n)
+		if n <= 0 then
+			button(right, UDim2.fromOffset(x, y + 8), UDim2.fromOffset(196, 40), label .. ' <font color="#A09A8E">· 상점</font>', true, false, function()
+				require(script.Parent.SoulShopClient).open("util")
+			end)
+		else
+			button(right, UDim2.fromOffset(x, y + 8), UDim2.fromOffset(196, 40), text, usable, on, function()
+				flip()
+				render()
+			end)
+		end
+	end
+	ticketToggle(0, "확률 상승권", upN, upOn, row[1] < 100, function()
+		useUp = not useUp
+	end)
+	ticketToggle(206, "보호권", guardN, guardOn, row[3] > 0, function()
+		useGuard = not useGuard
+	end)
+	y += 50
 	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(200, 50), "강화하기", held(sg) >= cost, true, function()
-		Remotes.EquipAction:FireServer("enhance", selItem)
+		Remotes.EquipAction:FireServer("enhance", selItem, { up = upOn, guard = guardOn })
 	end)
 end
 
@@ -657,6 +687,8 @@ end
 function SmithClient.open()
 	win = Window.open({ name = "SmithWindow", title = "대장간", W = 960, H = 620, camera = ShoulderCamera })
 	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
+	table.insert(win.conns, player:GetAttributeChangedSignal("EnhanceUpTickets"):Connect(render))
+	table.insert(win.conns, player:GetAttributeChangedSignal("EnhanceGuardTickets"):Connect(render))
 	render()
 	win.show()
 	Remotes.EquipAction:FireServer("sync")

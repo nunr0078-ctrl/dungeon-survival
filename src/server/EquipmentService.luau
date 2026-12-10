@@ -329,8 +329,9 @@ local function craft(player: Player, args: any)
 	task.spawn(PlayerData.save, player)
 end
 
--- 강화 1회
-local function enhance(player: Player, uid: any)
+-- 강화 1회. opts = { up = 강화 확률 상승권(+10%), guard = 강화 보호권(파괴만 막음) } — 8단계 과금(12-11)
+--   상승권은 쓰면 1장, 보호권은 파괴 확률이 있는 단계에서만 1장 쓴다(파괴가 나오면 −1강으로 바뀜)
+local function enhance(player: Player, uid: any, opts: any)
 	local d = PlayerData.get(player)
 	if not d or not nearSmith(player) then
 		return
@@ -351,18 +352,34 @@ local function enhance(player: Player, uid: any)
 		notify(player, string.format("%s이 모자라다 (%d/%d)", Manastones.name(sg), Manastones.count(d, sg), cost), "warn")
 		return
 	end
+	opts = if type(opts) == "table" then opts else {}
+	local useUp = opts.up == true and ((d.items or {}).enhance_up_ticket or 0) > 0 and row[1] < 100
+	local useGuard = opts.guard == true and ((d.items or {}).enhance_guard_ticket or 0) > 0 and row[3] > 0
+	local chance = math.min(100, row[1] + (if useUp then 10 else 0))
 	local roll = rng:NextNumber() * 100
 	local result
+	local guarded = false
 	PlayerData.update(player, function(data)
 		Manastones.take(data, sg, cost)
+		if useUp then
+			data.items.enhance_up_ticket -= 1
+		end
+		if useGuard then
+			data.items.enhance_guard_ticket -= 1
+		end
 		local target, idx = findItem(data, uid)
 		if not target then
 			return
 		end
-		if roll < row[1] then
+		if roll < chance then
 			target.level = level + 1
 			result = "success"
-		elseif row[3] > 0 and roll < row[1] + row[3] then
+		elseif row[3] > 0 and roll < chance + row[3] and useGuard then
+			-- 보호권: 부서질 자리를 −1강으로
+			target.level = math.max(0, level - math.max(1, row[2]))
+			result = "down"
+			guarded = true
+		elseif row[3] > 0 and roll < chance + row[3] then
 			-- 파괴 확률은 「시도 기준」(기획서 표: 성공 35%, 파괴 2% → 나머지 63%는 −1)
 			table.remove(data.equipment, idx)
 			for s, u in data.equipped or {} do
@@ -384,7 +401,7 @@ local function enhance(player: Player, uid: any)
 	if result == "success" then
 		notify(player, string.format("강화 성공! %s +%d", name, level + 1), "reward")
 	elseif result == "down" then
-		notify(player, string.format("강화 실패 · %s +%d로 떨어졌다", name, math.max(0, level - row[2])), "warn")
+		notify(player, string.format("강화 실패 · %s +%d로 떨어졌다%s", name, math.max(0, level - math.max(1, row[2])), if guarded then " · 보호권이 파괴를 막았다" else ""), "warn")
 	elseif result == "destroyed" then
 		notify(player, string.format("강화 실패 · %s이(가) 부서졌다", name), "warn")
 	else
@@ -520,7 +537,7 @@ end
 
 function EquipmentService.start(MonsterService)
 	table.insert(MonsterService.killListeners, onKill)
-	Remotes.EquipAction.OnServerEvent:Connect(function(player: Player, action: any, a: any)
+	Remotes.EquipAction.OnServerEvent:Connect(function(player: Player, action: any, a: any, b: any)
 		if action == "equip" then
 			equip(player, a)
 		elseif action == "unequip" then
@@ -528,7 +545,7 @@ function EquipmentService.start(MonsterService)
 		elseif action == "craft" then
 			craft(player, a)
 		elseif action == "enhance" then
-			enhance(player, a)
+			enhance(player, a, b)
 		elseif action == "inherit" then
 			inherit(player, a)
 		elseif action == "discard" then
