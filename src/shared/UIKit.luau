@@ -339,15 +339,16 @@ function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
 	local clip = new("Frame", { Name = "Shine", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = frame.ZIndex + (o.z or 30), Parent = frame })
 	local w = o.width or 0.35
 	local band = new("Frame", {
-		Size = UDim2.new(w, 0, 1, 0), Position = UDim2.new(-w, 0, 0, 0), BackgroundColor3 = o.color or Color3.fromRGB(255, 244, 220),
+		Size = UDim2.new(w, 0, 1, 0), Position = UDim2.new(-w, 0, 0, 0), BackgroundColor3 = o.color or Color3.fromRGB(236, 214, 168), -- 12-10: 흰빛 → 바랜 금빛
 		BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = clip.ZIndex, Parent = clip,
 	})
-	local peak = o.strength or 0.9 -- 가장 밝은 곳의 투명도(클수록 은은)
+	-- 가장 밝은 곳의 투명도(클수록 은은). 12-10 사용자 「너무 하얗고 너무 빛남, 투명하면서 은은하게」 → 모든 광택 세기를 절반으로
+	local peak = 1 - (1 - (o.strength or 0.9)) * 0.5
 	new("UIGradient", {
 		Rotation = o.rotation or 18,
 		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.38, 1), NumberSequenceKeypoint.new(0.5, peak),
-			NumberSequenceKeypoint.new(0.62, 1), NumberSequenceKeypoint.new(1, 1),
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 1), NumberSequenceKeypoint.new(0.5, peak),
+			NumberSequenceKeypoint.new(0.7, 1), NumberSequenceKeypoint.new(1, 1), -- 12-10: 가장자리를 더 부드럽게
 		}),
 		Parent = band,
 	})
@@ -357,11 +358,12 @@ function UIKit.shine(frame: GuiObject, opts: { [string]: any }?)
 		TweenService:Create(band, info, { Position = UDim2.new(1, 0, 0, 0) }):Play()
 	end
 	if o.every then
+		local every = o.every * 2.2 -- 12-10: 「너무 자주」 → 되풀이 간격 2.2배
 		task.spawn(function()
 			task.wait(o.delay or 0)
 			while clip.Parent do
 				play()
-				task.wait(o.every)
+				task.wait(every)
 			end
 		end)
 	end

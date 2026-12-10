@@ -63,27 +63,28 @@ NpcLooks.list = {
 		shirt = 93385120050715, pants = 118674257800543, face = 3994345447,
 		rigid = { { 87085089945968, "Hair" }, { 14194512385, "Face" } }, hairOffset = Vector3.new(0, -0.2, -0.25),
 	},
+	-- 12-10 밤 다듬기: 얼굴을 다른 NPC 계열로 다시 고름 — 남자 = 굵은 선 단정한 얼굴, 여자 = 패션 프렌지식 애니 눈(일레나와 같은 제작자 세트). 이리스는 앞머리가 눈을 덮어 머리를 살짝 위·뒤로
 	-- 12-10 종족 강화 NPC: 얼굴·머리는 다른 NPC처럼(아저씨 = 클래식 얼굴, 여자·젊은 남자 = 애니풍 얼굴 데칼 + 카탈로그 머리카락).
 	-- 그린 옷(tools/npc_clothes.py Race*)은 업로드 전이라 몸통·팔·다리 색으로 임시(올리면 shirt/pants 로 바꿈)
 	RaceHuman = { -- 오러 검사 세드릭 베인: 단정한 짧은 흑갈색 머리 + 차분하고 날카로운 눈
 		skin = Color3.fromRGB(222, 186, 156), torso = Color3.fromRGB(40, 50, 92), arm = Color3.fromRGB(128, 132, 140), leg = Color3.fromRGB(52, 52, 58), height = 1.05,
-		face = 96561542848893, rigid = { { 4875446871, "Hair" } },
+		face = 18918515587, rigid = { { 4875446871, "Hair" } },
 	},
 	RaceBarbarian = { -- 혼령 각인사 칼라크: 거친 긴 머리 + 덥수룩한 수염 + 매서운 눈
 		skin = Color3.fromRGB(190, 140, 108), torso = Color3.fromRGB(92, 66, 44), leg = Color3.fromRGB(84, 62, 44), height = 1.12, width = 1.2,
-		face = 111125414463368, rigid = { { 82359650058463, "Hair" }, { 109119040723006, "Face" } },
+		face = 6911333605, rigid = { { 82359650058463, "Hair" }, { 109119040723006, "Face" } },
 	},
 	RaceBeastkin = { -- 영혼수 조련사 이리스: 주황 여우 귀 머리 + 여우 꼬리 + 나른한 호박색 눈
 		skin = Color3.fromRGB(232, 196, 160), torso = Color3.fromRGB(156, 104, 54), arm = Color3.fromRGB(156, 104, 54), leg = Color3.fromRGB(86, 62, 44),
-		face = 3163980543, rigid = { { 137588871628959, "Hair" }, { 103028110934408, "Waist" } },
+		face = 492754875, rigid = { { 137588871628959, "Hair" }, { 103028110934408, "Waist" } }, hairOffset = Vector3.new(0, -0.2, -0.25),
 	},
 	RaceFairy = { -- 정령술사 엘루네아: 긴 은발 + 엘프 귀(사서 오르벨과 같은 귀) + 맑은 푸른 눈
 		skin = Color3.fromRGB(244, 226, 214), torso = Color3.fromRGB(150, 188, 214), arm = Color3.fromRGB(150, 188, 214), leg = Color3.fromRGB(140, 178, 206),
-		face = 2513175977, rigid = { { 75429393817192, "Hair" }, { 13452778789, "Face" } },
+		face = 492753598, rigid = { { 75429393817192, "Hair" }, { 13452778789, "Face" } },
 	},
 	RaceDwarf = { -- 룬 장인 그림하르: 대머리 + 길고 흰 수염 + 클래식 얼굴
 		skin = Color3.fromRGB(214, 170, 140), torso = Color3.fromRGB(62, 70, 88), leg = Color3.fromRGB(50, 46, 44), height = 0.82, width = 1.25,
-		face = 749082588, rigid = { { 118404329146629, "Face" } },
+		face = 9741741064, rigid = { { 118404329146629, "Face" } },
 	},
 }
 

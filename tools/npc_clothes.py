@@ -178,6 +178,62 @@ def make_shirt(spec, seed):
         d.line([x + 4, y + 4, x + w - 4, y + h - 10], fill=spec["strap"], width=9)
     if spec.get("emblem") == "sun":
         emblem_sun(img, F, spec.get("trim", (210, 170, 70)))
+    # 12-10 다듬기: 어깨 판금 · 이빨 목걸이 · 팔목 보호대 · 은실 덩굴 무늬 · 룬 각인
+    if spec.get("shoulder"):
+        sc = spec["shoulder"]
+        for limb in (LIMB_R, LIMB_L):
+            rect(img, limb["U"], sc, seed + 51, 0.06)
+            for k in ("F", "B", "L", "R"):
+                rect(img, sub(limb[k], 0, 0, 1, 0.22), sc, seed + 53, 0.06)
+                line(img, sub(limb[k], 0, 0.20, 1, 0.24), 0, shade(sc, 0.6), 3)
+        for k in ("F", "B"):
+            rect(img, sub(TORSO[k], 0, 0, 0.2, 0.14), sc, seed + 55, 0.06)
+            rect(img, sub(TORSO[k], 0.8, 0, 1, 0.14), sc, seed + 55, 0.06)
+    if spec.get("bracer"):
+        for limb in (LIMB_R, LIMB_L):
+            for k in ("F", "B", "L", "R"):
+                b = sub(limb[k], 0, 0.62, 1, 0.92)
+                rect(img, b, spec["bracer"], seed + 57, 0.12)
+                line(img, b, 0.15, shade(spec["bracer"], 1.35), 3)
+                line(img, b, 0.85, shade(spec["bracer"], 1.35), 3)
+    if spec.get("embroidery"):
+        d = ImageDraw.Draw(img)
+        ec = spec["embroidery"]
+        for k in ("F", "B"):
+            x, y, w, h = TORSO[k]
+            for fx in (0.42, 0.58):
+                cx = x + w * fx
+                for i in range(9):
+                    cy = y + 10 + i * (h - 20) / 8
+                    off = 5 if i % 2 == 0 else -5
+                    d.arc([cx + off - 5, cy - 5, cx + off + 5, cy + 5], 0 if off > 0 else 180, 180 if off > 0 else 360, fill=ec, width=2)
+                    d.ellipse([cx + off * 1.6 - 2, cy - 2, cx + off * 1.6 + 2, cy + 2], fill=ec)
+        for limb in (LIMB_R, LIMB_L):
+            for k in ("F", "B", "L", "R"):
+                x, y, w, h = limb[k]
+                for i in range(6):
+                    cx = x + 6 + i * (w - 12) / 5
+                    d.ellipse([cx - 2, y + h * 0.83 - 2, cx + 2, y + h * 0.83 + 2], fill=ec)
+    if spec.get("necklace"):
+        d = ImageDraw.Draw(img)
+        x, y, w, h = F
+        nc = spec["necklace"]
+        d.arc([x + 18, y - 30, x + w - 18, y + 46], 20, 160, fill=(70, 50, 34), width=3)
+        for i in range(7):
+            a = math.radians(30 + i * 20)
+            cx = x + w / 2 + math.cos(a) * (w / 2 - 18)
+            cy = y + 8 + math.sin(a) * 38
+            d.polygon([(cx - 4, cy), (cx + 4, cy), (cx, cy + 12)], fill=nc, outline=shade(nc, 0.7))
+    if spec.get("runes"):
+        d = ImageDraw.Draw(img)
+        rc = spec["runes"]
+        x, y, w, h = F
+        rnd = random.Random(seed + 61)
+        for i in range(4):
+            cx, cy = x + w * (0.3 + 0.13 * i), y + h * 0.5 + rnd.uniform(-6, 6)
+            d.line([cx, cy - 9, cx, cy + 9], fill=rc, width=3)
+            d.line([cx, cy - 4, cx + rnd.choice((-6, 6)), cy - 9], fill=rc, width=3)
+            d.line([cx, cy + 2, cx + rnd.choice((-6, 6)), cy + 7], fill=rc, width=3)
     if spec.get("belt"):
         for k in ("F", "B", "L", "R"):
             line(img, TORSO[k], 0.80, spec["belt"], 10)
@@ -323,24 +379,24 @@ NPCS = {
         pants=dict(leg=(26, 26, 30), boots=(36, 30, 28), coat_leg=(34, 34, 38)),
         face=dict(female=True, mouth="smirk")),
     # 12-10 종족 강화 NPC 5명(건물 안)
-    "RaceHuman": dict(  # 오러 검사 세드릭 베인(길드): 강철 흉갑 느낌 + 짙은 남색 겉옷·은빛 테
-        shirt=dict(body=(128, 132, 140), sleeve=(128, 132, 140), chain_sleeve=True, tabard=(34, 44, 86), trim=(200, 204, 214), belt=(46, 34, 26), buckle=(200, 204, 214), hand=(222, 186, 156)),
-        pants=dict(leg=(52, 52, 58), boots=(120, 124, 132), belt=(46, 34, 26)),
+    "RaceHuman": dict(  # 오러 검사 세드릭 베인(길드): 남색 겉옷(은테·해 문장) + 사슬 소매 + 어깨 판금 (12-10 다듬기)
+        shirt=dict(body=(128, 132, 140), sleeve=(118, 122, 132), chain_sleeve=True, tabard=(34, 44, 86), trim=(200, 204, 214), emblem="sun", shoulder=(196, 202, 214), belt=(46, 34, 26), buckle=(200, 204, 214), hand=(222, 186, 156)),
+        pants=dict(leg=(44, 46, 54), boots=(120, 124, 132), belt=(46, 34, 26)),
         face=dict(mouth="flat", tilt=2, brow=(50, 38, 30), eye=(60, 80, 110))),
-    "RaceBarbarian": dict(  # 혼령 각인사 칼라크(현상수배소): 맨 팔·가슴 문신 + 모피 조끼
-        shirt=dict(body=(190, 140, 108), sleeve=(190, 140, 108), vest=(92, 66, 44), fur=(120, 100, 80), tattoo=(52, 70, 110), belt=(60, 40, 26), buckle=(160, 130, 80), hand=(190, 140, 108)),
+    "RaceBarbarian": dict(  # 혼령 각인사 칼라크(현상수배소): 맨 팔·가슴 문신 + 징 박힌 모피 조끼 + 이빨 목걸이 + 팔목 가죽 (12-10 다듬기)
+        shirt=dict(body=(190, 140, 108), sleeve=(190, 140, 108), vest=(92, 66, 44), studs=(170, 150, 110), fur=(120, 100, 80), tattoo=(52, 70, 110), necklace=(236, 226, 200), bracer=(80, 56, 36), belt=(60, 40, 26), buckle=(160, 130, 80), hand=(190, 140, 108)),
         pants=dict(leg=(84, 62, 44), boots=(110, 92, 72), belt=(60, 40, 26), hem=(120, 100, 80)),
         face=dict(mouth="flat", tilt=6, scar=True, brow=(70, 46, 30), eye=(70, 90, 120))),
-    "RaceBeastkin": dict(  # 영혼수 조련사 이리스(거래소): 호박빛 가죽 + 모피 어깨
-        shirt=dict(body=(156, 104, 54), sleeve=(156, 104, 54), vest=(96, 64, 38), fur=(210, 190, 160), strap=(70, 48, 30), belt=(60, 40, 26), hand=(232, 196, 160)),
-        pants=dict(leg=(86, 62, 44), boots=(58, 42, 30), belt=(60, 40, 26)),
+    "RaceBeastkin": dict(  # 영혼수 조련사 이리스(거래소): 호박빛 가죽 + 모피 어깨 + 징 조끼 + 팔목 보호대 (12-10 다듬기)
+        shirt=dict(body=(156, 104, 54), sleeve=(146, 96, 50), vest=(96, 64, 38), studs=(200, 170, 110), fur=(210, 190, 160), strap=(70, 48, 30), bracer=(96, 64, 38), belt=(60, 40, 26), buckle=(200, 170, 110), hand=(232, 196, 160)),
+        pants=dict(leg=(86, 62, 44), boots=(58, 42, 30), belt=(60, 40, 26), hem=(210, 190, 160)),
         face=dict(female=True, mouth="smirk", eye=(210, 150, 40), brow=(120, 80, 40))),
-    "RaceFairy": dict(  # 정령술사 엘루네아(도서관): 옅은 하늘빛 로브·은실
-        shirt=dict(body=(150, 188, 214), sleeve=(150, 188, 214), trim=(226, 230, 240), belt=(200, 204, 220), buckle=(240, 240, 250), robe_front=True, hand=(244, 226, 214)),
+    "RaceFairy": dict(  # 정령술사 엘루네아(도서관): 옅은 하늘빛 로브 + 은실 덩굴 무늬 + 연금빛 띠 (12-10 다듬기)
+        shirt=dict(body=(150, 188, 214), sleeve=(150, 188, 214), trim=(226, 230, 240), embroidery=(232, 236, 246), strap=(206, 186, 120), belt=(200, 204, 220), buckle=(240, 240, 250), robe_front=True, hand=(244, 226, 214)),
         pants=dict(leg=(140, 178, 206), hem=(226, 230, 240)),
         face=dict(female=True, mouth="soft", eye=(80, 170, 150), brow=(226, 226, 210))),
-    "RaceDwarf": dict(  # 룬 장인 그림하르(대장간): 청회색 작업복 + 가죽 앞치마
-        shirt=dict(body=(62, 70, 88), sleeve=(62, 70, 88), cuff=0.5, apron=(84, 60, 40), pouches=True, belt=(40, 30, 22), buckle=(180, 150, 90), hand=(214, 170, 140)),
+    "RaceDwarf": dict(  # 룬 장인 그림하르(대장간): 청회색 작업복(걷은 소매) + 그을린 가죽 앞치마·주머니 + 앞치마의 푸른 룬 (12-10 다듬기)
+        shirt=dict(body=(62, 70, 88), sleeve=(62, 70, 88), cuff=0.5, apron=(84, 60, 40), pouches=True, burns=True, runes=(110, 200, 220), belt=(40, 30, 22), buckle=(180, 150, 90), hand=(214, 170, 140)),
         pants=dict(leg=(50, 46, 44), boots=(120, 120, 124), apron_leg=(84, 60, 40)),
         face=dict(mouth="flat", old=True, tilt=3, brow=(230, 226, 220), eye=(70, 100, 140))),
 }
