@@ -72,10 +72,11 @@ end
 local function switch(to: string)
 	local from = state
 	state = to
+	-- 12-11 밤 「딱딱함」: 동작 사이를 더 길게 섞는다(0.2 → 0.3초)
 	if from == "idle" then
-		stop("idle", 0.2)
+		stop("idle", 0.3)
 	elseif from == "move" then
-		stopMove(0.2)
+		stopMove(0.3)
 	elseif from == "air" then
 		stop("fall", 0.12)
 		stop("jump", 0.1)
@@ -86,10 +87,10 @@ local function switch(to: string)
 		stop("down", 0.2)
 	end
 	if to == "idle" then
-		play("idle", 0.2)
+		play("idle", 0.3)
 	elseif to == "move" then
 		for _, d in DIRS do -- 여덟 개를 같은 순간에 시작해 발 박자를 맞춘다(무게는 매 프레임 정한다)
-			local r, w = play("run_" .. d, 0.15), play("walk_" .. d, 0.15)
+			local r, w = play("run_" .. d, 0.22), play("walk_" .. d, 0.22)
 			if r then
 				r:AdjustWeight(0.001, 0)
 			end
@@ -156,11 +157,11 @@ local function update()
 		local run, walk = tracks["run_" .. d], tracks["walk_" .. d]
 		local share = w[d] / sum
 		if run then
-			run:AdjustWeight(math.max(0.001, share * k), 0.1)
+			run:AdjustWeight(math.max(0.001, share * k), 0.25) -- 방향을 바꿀 때 0.25초에 걸쳐 넘어감
 			run:AdjustSpeed(C.runT / period)
 		end
 		if walk then
-			walk:AdjustWeight(math.max(0.001, share * (1 - k)), 0.1)
+			walk:AdjustWeight(math.max(0.001, share * (1 - k)), 0.25)
 			walk:AdjustSpeed(C.walkT / period)
 		end
 	end
@@ -220,10 +221,10 @@ function Loco.roll(dir: Vector3?)
 			name = if loc.X < 0 then "roll_l" else "roll_r"
 		end
 	end
-	busyUntil = os.clock() + 0.42
-	stop("flinch", 0.05)
-	stop("potion", 0.05)
-	play(name, 0.04, 1, Enum.AnimationPriority.Action2)
+	busyUntil = os.clock() + 0.5
+	stop("flinch", 0.08)
+	stop("potion", 0.08)
+	play(name, 0.07, 1, Enum.AnimationPriority.Action2)
 end
 
 -- 맞음: 상체가 젖혀졌다 돌아온다(공격·구르기 중에는 안 튼다 — skip 이 true 면 건너뜀)

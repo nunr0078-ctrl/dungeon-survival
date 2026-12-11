@@ -23,7 +23,8 @@ Kit.WHITE = Color3.new(1, 1, 1)
 -- 전체 톤(12-11 3차 다듬기 — 사용자: 「게임 분위기에 맞춰 채도 같은 걸 살짝 낮추자」)
 --   sat = 채도 배율 · val = 진한 색의 밝기 배율(흰빛·회색은 거의 그대로) · bright = 입자·평면·빛의 밝기 배율
 --   모든 이펙트가 거치는 가장 아래 재료(part · emit · plane · mesh · flash · tween 의 Color)에서 한 번만 입힌다. /vfxtone 으로 바꿔 볼 수 있다.
-Kit.TONE = { sat = 0.8, val = 0.9, bright = 0.85 }
+-- 12-11 밤 사용자 「이펙트가 더 크고 좀 더 튀게, 너무 화려하진 않게」 → size(크기 배율) 추가 1.25, 채도·밝기 조금 되돌림
+Kit.TONE = { sat = 0.88, val = 0.95, bright = 0.95, size = 1.25 }
 function Kit.tone(c: Color3): Color3
 	local t = Kit.TONE
 	local h, s, v = c:ToHSV()
@@ -251,7 +252,7 @@ function Kit.flash(pos: Vector3, color: Color3, range: number, dur: number, brig
 	local p = Kit.part({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(pos) })
 	local l = Instance.new("PointLight")
 	l.Color = Kit.tone(color)
-	l.Range = math.min(range, 44)
+	l.Range = math.min(range * Kit.TONE.size, 50)
 	l.Brightness = (bright or 3) * Kit.TONE.bright
 	l.Shadows = false
 	l.Parent = p
@@ -294,7 +295,7 @@ function Kit.emit(at: CFrame | Vector3, spec)
 		life = { life, life }
 	end
 	e.Lifetime = NumberRange.new(life[1], life[2])
-	e.Size = Kit.seq(spec.size or 2, 0.5) -- 로블록스 입자 Size 는 반지름 격 → 여기서는 「지름(칸)」으로 적는다
+	e.Size = Kit.seq(spec.size or 2, 0.5 * Kit.TONE.size) -- 로블록스 입자 Size 는 반지름 격 → 여기서는 「지름(칸)」으로 적는다
 	local col = toneAny(spec.color or Kit.WHITE)
 	e.Color = Kit.cseq(col)
 	e.Transparency = Kit.seq(spec.transp or 0)
@@ -376,6 +377,7 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 	end
 	o = o or {}
 	color = Kit.tone(color)
+	size *= Kit.TONE.size
 	local color2 = if o.color2 then Kit.tone(o.color2) else nil
 	local life = o.life or 0.5
 	local from = o.from or 1
@@ -489,7 +491,7 @@ function Kit.mesh(name: string, cf: CFrame, scale: any, color: Color3, o): MeshP
 	end
 	o = o or {}
 	local m = t:Clone() :: MeshPart
-	local s = if typeof(scale) == "Vector3" then scale else Vector3.one * scale
+	local s = (if typeof(scale) == "Vector3" then scale else Vector3.one * scale) * Kit.TONE.size
 	m.Size = (t :: MeshPart).Size * s
 	if o.origin then -- cf 를 조각의 기준점(밑동·닿는 끝)으로 본다
 		local pv = Assets.pivot[name]

@@ -191,9 +191,9 @@ local function handle(player: Player, message: string)
 		require(script.Parent.EquipmentService).push(player)
 		PlayerData.bumpStats(player)
 		say(player, string.format("착용하지 않은 장비 %d개를 지웠다", n), "reward")
-	elseif cmd == "vfxtone" then -- /vfxtone [채도 밝기색 빛]  이펙트 전체 톤(12-11 3차). 예: /vfxtone 0.8 0.9 0.85 · 인자 없으면 기본값 · /vfxtone 1 1 1 = 톤 없음
-		local a, b, c = rest:match("^%s*([%d%.]*)%s*([%d%.]*)%s*([%d%.]*)")
-		Remotes.CombatEvent:FireClient(player, { t = "vfx", tone = { tonumber(a), tonumber(b), tonumber(c) } })
+	elseif cmd == "vfxtone" then -- /vfxtone [채도 밝기색 빛 크기]  이펙트 전체 톤(12-11 3차). 예: /vfxtone 0.88 0.95 0.95 1.25 · 인자 없으면 기본값 · /vfxtone 1 1 1 = 톤 없음
+		local a, b, c, d = rest:match("^%s*([%d%.]*)%s*([%d%.]*)%s*([%d%.]*)%s*([%d%.]*)")
+		Remotes.CombatEvent:FireClient(player, { t = "vfx", tone = { tonumber(a), tonumber(b), tonumber(c), tonumber(d) } })
 	elseif cmd == "pass" then -- /pass VIP|Exp2x|EssenceDrop2x  게임패스 켜고 끄기(12-11 8단계, 스튜디오 시험용 — 저장 안 됨)
 		local key = rest:match("%S+") or "VIP"
 		local on = not player:GetAttribute("Pass_" .. key)

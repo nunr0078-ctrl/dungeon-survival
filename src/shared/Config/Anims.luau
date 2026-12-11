@@ -20,11 +20,11 @@ Anims.basic = {
 --   runRef·walkRef = 그 동작이 원래 속도일 때의 이동 속도(칸/초). walkMax 아래는 걷기만, runMin 위는 달리기만, 사이는 섞음
 Anims.common = {
 	runT = 0.6, walkT = 0.9, runRef = 14, walkRef = 6, walkMax = 7, runMin = 11,
-	idle = "rbxassetid://80504395277633",
-	run_f = "rbxassetid://113889773056085", run_b = "rbxassetid://139897809886117", run_l = "rbxassetid://136624938147281", run_r = "rbxassetid://103079684525961",
-	walk_f = "rbxassetid://98288112934015", walk_b = "rbxassetid://71149654634689", walk_l = "rbxassetid://113528421511920", walk_r = "rbxassetid://107564862669786",
+	idle = "rbxassetid://135486417871116",
+	run_f = "rbxassetid://70733809672696", run_b = "rbxassetid://72964820300715", run_l = "rbxassetid://87788834395600", run_r = "rbxassetid://71407892937677",
+	walk_f = "rbxassetid://80018213500901", walk_b = "rbxassetid://88072280272462", walk_l = "rbxassetid://128500429939381", walk_r = "rbxassetid://137253089528361",
 	jump = "rbxassetid://94709976636763", fall = "rbxassetid://110025252401155", land = "rbxassetid://79910657036041",
-	roll_f = "rbxassetid://118747082779850", roll_b = "rbxassetid://114928627579696", roll_l = "rbxassetid://72782842611453", roll_r = "rbxassetid://134716673824965",
+	roll_f = "rbxassetid://84388443803453", roll_b = "rbxassetid://74188508206988", roll_l = "rbxassetid://111540788299530", roll_r = "rbxassetid://89948631449667",
 	flinch = "rbxassetid://133651214173133", potion = "rbxassetid://78752096224611",
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
 }

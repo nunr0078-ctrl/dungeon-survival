@@ -87,7 +87,7 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	sweepFlip = not sweepFlip
 	local sign = if style == "l2r" or style == "chop" then 1 elseif style == "r2l" then -1 elseif sweepFlip then 1 else -1
 	local chop = style == "chop"
-	local R = math.clamp(range * 0.62, 3, 13)
+	local R = math.clamp(range * 0.62, 3, 13) * Kit.TONE.size
 	local span = math.rad(if chop then 150 elseif big then 185 else 140)
 	local W = (if big then 0.34 else 0.2) * R -- 가운데 폭
 	local thick = if big then 0.22 else 0.14
