@@ -281,10 +281,12 @@ def hand_rot(R_fore, blade):
     return np.column_stack([X, np.cross(Z, X), Z])
 
 class Body:
-    def __init__(self, name, fps=30, loop=False, priority="Action", legs=True):
-        self.name, self.fps, self.loop, self.priority, self.legs = name, fps, loop, priority, legs
+    def __init__(self, name, fps=30, loop=False, priority="Action", legs=True, full=False):
+        """full=True: 상체·하체를 한 벌로(걷기·구르기처럼 온몸이 한 동작인 것). loop=True: 끝 = 처음으로 이어지는 반복 동작."""
+        self.name, self.fps, self.loop, self.priority, self.legs, self.full = name, fps, loop, priority, legs, full
         self.ch = {}
         self.lag = {"blade": 0.012, "look": 0.02, "lblade": 0.012}
+        self.local = False  # True: 손·팔꿈치·칼날·머리 목표를 「윗몸 기준」으로 본다(구르기처럼 몸이 뒤집히는 동작)
         self.markers = []
         self.end = 0.0
 
@@ -303,7 +305,8 @@ class Body:
         ks = self.ch.get(name)
         if not ks:
             return np.array(BODY_DEFAULT[name], float)
-        t = max(0.0, t - self.lag.get(name, 0))
+        lag = self.lag.get(name, 0)
+        t = (t - lag) % self.end if (self.loop and self.end > 0 and lag) else max(0.0, t - lag)
         if t <= ks[0][0]:
             return ks[0][1]
         for a, b in zip(ks, ks[1:]):
@@ -322,6 +325,8 @@ class Body:
         Rut = euler(*c["ut"])
         out["UpperTorso"] = (np.zeros(3), Rut)
         Rw = Rp @ Rut  # 윗몸의 실제 방향
+        if self.local:
+            F = Rw
         Rhead = F @ _ry(c["look"][0]) @ _rx(c["look"][1])
         out["Head"] = (np.zeros(3), Rw.T @ Rhead)
         grip = None
@@ -360,6 +365,10 @@ class Body:
             lo["frames"].append({"t": round(t, 5), "poses": pack(LOWER_PARTS), "markers": []})
         for t, name, value in self.markers:
             up["frames"][min(n, int(round(t * self.fps)))]["markers"].append([name, value])
+        if self.full:
+            for fu, fl in zip(up["frames"], lo["frames"]):
+                fu["poses"].update(fl["poses"])
+            return [up]
         return [up, lo] if self.legs else [up]
 
     def save(self, outdir):

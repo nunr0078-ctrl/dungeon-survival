@@ -140,3 +140,10 @@
 - **무기 잔상**(`AnimPlay.trail`): 칼날 바깥쪽 절반 · 그림 `trail`(왼쪽 = 칼끝 = 첫 붙임점) · Stretch · 수명 0.2초. 도는 동작은 `trailAt` 으로 내려칠 때만 켠다
 - **스크립트 순서 실수 잡기**: `python3 /home/claude/tools/scope_check.py <파일>` — 최상위 local 을 정의보다 앞에서 부르는 곳을 찾는다(저장소 `tools/scope_check.py` 에도 둠)
 - **제목 화면 넘기기(시험용)**: 플레이 시작 뒤 클라이언트에서 `PlayerGui.TitleScreen:SetAttribute("DevSkip", true)`
+
+### 8.8 공통 동작 (12-11 밤, 3단계) — 규칙
+- 기본 Animate 는 끈다. 대기·이동·공중·앉기·쓰러짐은 `client/Locomotion.luau` 가 상태를 보고 튼다(우선순위: 대기 Idle < 이동 Movement < 공격·맞음 Action < 구르기·쓰러짐 Action2)
+- 새 반복 동작은 `Body(loop=True, full=True)` 로, 끝 프레임 = 첫 프레임. 걷기류는 `loco()` 의 숫자(보폭 A · 높이 H · 디딤 비율 · 숙임)를 고쳐 네 벌을 한꺼번에 다시 뽑는다 → 8개 다시 올리고 `Config/Anims.common` 의 id 교체
+- 몸이 뒤집히는 동작은 `b.local = True` + 「가장 낮은 곳 재서 골반 올리기」(common.py roll 참고)
+- 시험: 플레이 중 `_G` 도구를 쓸 때 **끝나면 연결을 반드시 끊는다**(Heartbeat 로 `hum:Move` 를 부르던 시험 코드가 남아 방향 판정이 전부 「앞」으로 나왔다)
+- `execute_luau` 로 서버 모듈을 require 하면 **다른 사본**이라 PlayerData 가 비어 있다 → 서버 상태는 개발 명령(`/stats` 등)으로 본다

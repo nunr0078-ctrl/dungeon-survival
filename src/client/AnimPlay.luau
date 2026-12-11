@@ -51,6 +51,16 @@ local function track(id: string): AnimationTrack?
 	return t
 end
 
+-- 지금 공격 동작을 트는 중인가(맞는 동작이 공격을 덮지 않게)
+function AnimPlay.attacking(): boolean
+	for _, t in playing do
+		if t.IsPlaying then
+			return true
+		end
+	end
+	return false
+end
+
 -- 미리 실어 두기(처음 칠 때 늦게 나오지 않게)
 function AnimPlay.preload(job: string)
 	for _, id in Anims.ids(job) do

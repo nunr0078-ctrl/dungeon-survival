@@ -27,6 +27,7 @@ local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
 local Vfx = require(script.Parent.Vfx)
 local AnimPlay = require(script.Parent.AnimPlay)
+local Locomotion = require(script.Parent.Locomotion)
 local Settings = require(script.Parent.Settings)
 
 local player = Players.LocalPlayer
@@ -520,7 +521,8 @@ function CombatClient.start()
 		ScreenFx.forEvent(e)
 		if t == "cd" then
 			cooldowns[e.id] = { t0 = os.clock(), dur = e.dur }
-			if e.id == "POTION" then -- 물약: 초록 빛줄기
+			if e.id == "POTION" then -- 물약: 초록 빛줄기 + 마시는 동작
+				Locomotion.potion()
 				local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				if r and r:IsA("BasePart") then
 					Vfx.heal(r, Consumables.POTION_TIME)
@@ -536,6 +538,7 @@ function CombatClient.start()
 		elseif t == "hurt" then
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(255, 90, 90), 20) -- 붉은 테두리·흔들림은 ScreenFx
 			Vfx.hurt(e.pos)
+			Locomotion.flinch(AnimPlay.attacking()) -- 맞는 동작(공격 중이면 생략)
 		elseif t == "poisoned" then
 			popNumber(e.pos, "-" .. e.a, Color3.fromRGB(130, 220, 90), 16)
 		elseif t == "bled" then
@@ -546,6 +549,9 @@ function CombatClient.start()
 			popNumber(e.pos, "빗나감", Color3.fromRGB(196, 200, 210), 18)
 		elseif t == "dash" then
 			applyDash(e.dir, e.dist, e.dur)
+			if e.roll then -- 회피: 가는 쪽으로 구르기 동작
+				Locomotion.roll(e.dir)
+			end
 		elseif t == "note" then
 			say(e.text, e.kind)
 		elseif t == "reward" then

@@ -541,3 +541,8 @@
 - 2단계: 전체 톤(`VfxKit.TONE`, `/vfxtone`) · 광선 다시 만듦 · 폭발 곁들임(빛줄기·잔불·남는 빛) · 회오리/보호막/탄/신성 폭발 보강
 - 시험용: `/gearset` 이 바로 착용까지 · 제목 화면 DevSkip · `tools/sync.sh` · `tools/scope_check.py`
 - 자세한 기록: `docs/VFX_PLAN.md` 4번(1단계 보완 · 2단계)
+
+## 12-11 밤 — 3단계 플레이어 공통 동작 (스튜디오 v426)
+- 기본 Animate 대신 `client/Locomotion.luau`: 대기 · 네 방향 걷기/달리기 섞기 · 뛰기/떨어짐/내려섬 · 구르기 4방향 · 맞음 · 물약 · 쓰러짐 · 앉기 (동작 21개, `tools/anim/common.py`)
+- 개발 명령: `/bagtrim`(착용 안 한 장비 전부 삭제) · `/gearset` 이 전에 준 시험 장비를 치우고 새로 줌
+- 자세한 기록: `docs/VFX_PLAN.md` 4번(3단계)

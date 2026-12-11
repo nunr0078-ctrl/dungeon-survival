@@ -171,6 +171,26 @@ local function handle(player: Player, message: string)
 		Remotes.CombatEvent:FireClient(player, { t = "vfx", name = if name == "" or name == nil then "all" else name, arg = tonumber(arg) })
 	elseif cmd == "vfxslow" then -- /vfxslow n  이펙트만 n배 느리게(1 = 원래대로) — 한 장면씩 확인용
 		Remotes.CombatEvent:FireClient(player, { t = "vfx", slow = math.clamp(tonumber(rest:match("[%d%.]+")) or 1, 1, 20) })
+	elseif cmd == "bagtrim" then -- /bagtrim  가방에서 「착용하지 않은 장비」를 전부 지운다(시험하다 쌓인 장비로 과적일 때. 되돌릴 수 없음)
+		local n = 0
+		PlayerData.update(player, function(d)
+			local worn = {}
+			for _, uid in d.equipped or {} do
+				worn[uid] = true
+			end
+			local keep = {}
+			for _, it in d.equipment or {} do
+				if worn[it.uid] then
+					table.insert(keep, it)
+				else
+					n += 1
+				end
+			end
+			d.equipment = keep
+		end)
+		require(script.Parent.EquipmentService).push(player)
+		PlayerData.bumpStats(player)
+		say(player, string.format("착용하지 않은 장비 %d개를 지웠다", n), "reward")
 	elseif cmd == "vfxtone" then -- /vfxtone [채도 밝기색 빛]  이펙트 전체 톤(12-11 3차). 예: /vfxtone 0.8 0.9 0.85 · 인자 없으면 기본값 · /vfxtone 1 1 1 = 톤 없음
 		local a, b, c = rest:match("^%s*([%d%.]*)%s*([%d%.]*)%s*([%d%.]*)")
 		Remotes.CombatEvent:FireClient(player, { t = "vfx", tone = { tonumber(a), tonumber(b), tonumber(c) } })
@@ -365,8 +385,23 @@ local function handle(player: Player, message: string)
 			local tier = math.clamp(tonumber(a) or 1, 1, 6)
 			local kinds = Equipment.JOB_WEAPONS[data.job] or { sword = true }
 			local kind = if b ~= "" and kinds[b] then b else next(kinds) -- /gearset 3 mace 처럼 무기 종류를 고를 수 있다
+			-- 전에 /gearset 으로 받은 것 중 지금 안 입은 것은 치운다(여러 번 치면 가방이 무거워져 이동 속도가 바닥까지 떨어졌다 — 12-11)
+			PlayerData.update(player, function(d)
+				local worn = {}
+				for _, uid in d.equipped or {} do
+					worn[uid] = true
+				end
+				local keep = {}
+				for _, it in d.equipment or {} do
+					if not (it.dev and not worn[it.uid]) then
+						table.insert(keep, it)
+					end
+				end
+				d.equipment = keep
+			end)
 			local got = {}
 			local function give(item)
+				item.dev = true -- 시험용으로 준 장비 표시
 				EquipmentService.give(player, item, true)
 				table.insert(got, item)
 			end
