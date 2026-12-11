@@ -1179,14 +1179,16 @@ function N.holy_smite(pos: Vector3, dir: Vector3, r: number?)
 end
 
 -- 돌 가시 줄
-function N.earth_line(pos: Vector3, dir: Vector3)
+function N.earth_line(pos: Vector3, dir: Vector3, o)
+	o = if type(o) == "table" then o else {}
 	local c = Fx.COLORS.earth
 	local g0 = groundOf(pos)
 	local right = dir:Cross(Vector3.yAxis).Unit
-	for i = 1, 8 do
-		Kit.after(i * 0.055, function()
-			local at = groundOf(g0 + dir * i * 2.8 + right * rng:NextNumber(-0.9, 0.9))
-			local k = 1.1 + i * 0.18
+	local count, step, scale, d0 = o.count or 8, o.step or 2.8, o.scale or 1, o.delay or 0
+	for i = 1, count do
+		Kit.after(d0 + i * 0.055, function()
+			local at = groundOf(g0 + dir * i * step + right * rng:NextNumber(-0.9, 0.9))
+			local k = (1.1 + i * 0.18) * scale
 			local lean = CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(math.rad(-rng:NextNumber(16, 36)), 0, math.rad(rng:NextNumber(-14, 14)))
 			Kit.rise(SETS.rockSpike[rng:NextInteger(1, 2)], at, lean * yaw(), k * 1.3, k * 1.5, ROCK:Lerp(c, 0.25), { material = Enum.Material.Slate, up = 0.09, hold = 0.9, down = 0.4, t1 = 0 })
 			Kit.dustRing(at, k * 1.6, c:Lerp(DUST, 0.5), 4, { life = 0.6 })
@@ -1412,24 +1414,30 @@ end
 
 -- 기절: 머리 위를 도는 별
 function N.stun(pos: Vector3, dir: Vector3, time: number?)
-	local c = Color3.fromRGB(255, 225, 120)
-	local top = pos + V3(0, 6.2, 0)
+	-- 12-11 밤 사용자 「별 뜨는 건 좋은데 너무 촌스러움, 기존 그래픽·UI 에 맞게」
+	--   → 만화 별 3개 대신 UI 금테 같은 가는 금빛 고리 두 겹(서로 반대로 천천히 돎) + 고리를 따라 도는 작은 빛 알갱이 3개
+	local gold = Color3.fromRGB(232, 196, 120)
+	local dim = Color3.fromRGB(150, 118, 70)
+	local top = pos + V3(0, 6.0, 0)
 	local life = time or 1.6
-	local stars = {}
+	local flat = CFrame.new(top) * CFrame.Angles(math.rad(8), 0, 0)
+	local ring1 = Kit.plane("ring", flat, 3.4, gold, { life = life, fadeIn = 0.08, fadeOut = 0.3, from = 0.6, grow = 1, spin = 70, bright = 1.4, t0 = 0.15, double = true })
+	Kit.plane("circle_rune", flat * CFrame.new(0, -0.05, 0), 2.9, dim, { life = life, fadeIn = 0.12, fadeOut = 0.3, spin = -45, bright = 1.1, t0 = 0.45, double = true })
+	local motes = {}
 	for i = 1, 3 do
-		local p, imgs = Kit.plane("star5", CFrame.new(top), 1.3, c, { life = life, fadeOut = 0.25, bright = 2, double = true })
-		table.insert(stars, { p = p, a = i / 3 * math.pi * 2 })
+		local h = Kit.emit(top, { tex = "glow", rate = 26, dur = life - 0.25, life = { 0.18, 0.26 }, size = { 0.42, 0.22, 0 }, color = { Kit.hot(gold, 0.4), gold }, bright = 2, le = 0.9, speed = { 0, 0.2 }, locked = false })
+		if h then
+			table.insert(motes, { h = h, a = i / 3 * math.pi * 2 })
+		end
 	end
-	Kit.run(life - 0.02, function(alpha, t)
-		for _, s in stars do
-			if s.p and s.p.Parent then
-				local a = s.a + t * 5
-				local at = top + V3(math.cos(a) * 1.7, math.sin(t * 9 + s.a) * 0.15, math.sin(a) * 1.7)
-				s.p.CFrame = Kit.planeCF(Kit.facing(at) * CFrame.Angles(math.rad(-90), 0, 0))
-			end
+	Kit.run(life, function(_, t)
+		for _, m in motes do
+			local a = m.a + t * 3.2
+			m.h.CFrame = flat * CFrame.new(math.cos(a) * 1.3 * Kit.TONE.size, math.sin(t * 6 + m.a) * 0.1, math.sin(a) * 1.3 * Kit.TONE.size)
 		end
 	end)
-	Kit.emit(top, { tex = "burst_star", n = 1, life = 0.16, size = { 3, 4.5 }, color = WHITE, bright = 2.5, le = 0.5 })
+	Kit.emit(top, { tex = "glow", n = 1, life = 0.18, size = { 2.2, 3.4 }, color = gold, bright = 1.4, le = 0.8, transp = { 0.3, 1 } })
+	return ring1
 end
 
 -- 기 모으기: 빛이 빨려 들다가 번쩍

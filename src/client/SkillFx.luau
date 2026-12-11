@@ -203,22 +203,48 @@ H.W_Block = function(e, mine, _, root)
 	end)
 end
 
--- 대지 가르기: 칼이 꽂히는 순간 앞으로 돌 가시 줄 + 발밑 충격
+-- 대지 가르기: 칼이 꽂히는 순간 발밑이 크게 터지고, 돌 가시 줄 다섯 갈래가 부채꼴로 뻗어 나간다
+--   (12-11 밤 사용자 「더 크고 웅장하게, 한 갈래 말고 여러 갈래로」)
 H.W_Quake = function(e, mine)
 	local dir = flatDir(e)
 	local feet = e.pos + FEET
 	if mine then
 		AnimPlay.skill("W_Quake")
 	end
-	local function wave()
-		Vfx.play("ground_slam", feet + dir * 2.5, dir, 4)
-		Vfx.play("earth_line", feet + dir * 1.5, dir)
-		Sfx.play("boom", e.pos + dir * 4, 0.85, 1)
-		shake(mine, e.pos, 0.35)
+	local function wave(power: number)
+		local hit = feet + dir * 2.2
+		Vfx.play("ground_slam", hit, dir, 6.5 * power)
+		Fx.explosion(hit + V3(0, 1, 0), 3.2 * power, Fx.COLORS.earth, 0.5, "earth")
+		Kit.board("flare", hit + V3(0, 1.5, 0), 10, Color3.fromRGB(255, 220, 170), { life = 0.12, fadeOut = 0.08, bright = 2.2, double = true })
+		for _, deg in { -38, -19, 0, 19, 38 } do
+			local d = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(dir)
+			local center = deg == 0
+			Vfx.play("earth_line", hit + d * 0.5, d, {
+				count = if center then 7 else 5, step = if center then 2.6 else 2.4, scale = (if center then 1.15 else 0.85) * power,
+				delay = math.abs(deg) / 19 * 0.035,
+			})
+		end
+		Kit.after(0.12, function() -- 갈래 끝에서 먼지가 높이 솟음
+			for _, deg in { -38, 0, 38 } do
+				local d = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(dir)
+				local tip = hit + d * 15
+				Kit.emit(tip + V3(0, 0.8, 0), {
+					tex = "smoke_b", n = 3, box = V3(2, 0.5, 2), life = { 0.6, 0.9 }, size = { 2.6, 4.4 }, color = Color3.fromRGB(128, 114, 96), li = 0.35,
+					speed = { 5, 10 }, spread = 25, rotSpeed = { -40, 40 }, transp = { 0.2, 1 }, z = -0.5,
+				})
+			end
+		end)
+		Sfx.play("boom", e.pos + dir * 5, 0.75, 1.2)
+		Sfx.play("heavy", hit, 0.7, 1)
+		shake(mine, e.pos, 0.45 * power)
 	end
-	Kit.after(at("W_Quake"), wave)
+	Kit.after(at("W_Quake"), function()
+		wave(1)
+	end)
 	if e.twice then
-		Kit.after(at("W_Quake") + 0.45, wave)
+		Kit.after(at("W_Quake") + 0.45, function()
+			wave(0.8)
+		end)
 	end
 end
 
