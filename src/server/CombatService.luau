@@ -1818,7 +1818,10 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	st.combo = st.combo % #hits + 1
 	local mult = hits[st.combo]
 	local finisher = st.combo == #hits
-	local look = flat(root.CFrame.LookVector)
+	local look = flat(aimDir) -- 12-11 밤: 몸이 가는 쪽을 보게 바뀌어 몸 방향 대신 조준 방향으로 친다(클라이언트도 칠 때 조준 쪽으로 돌림)
+	if look.Magnitude < 0.5 then
+		look = flat(root.CFrame.LookVector)
+	end
 	local jobId = data.job
 	hitOwner, basicOwner = player, player -- 12-11 PvP: 이 기본 공격이 다른 탐험가를 맞힐 수 있게(근접 100%)
 
@@ -1925,7 +1928,7 @@ local function doDodge(player: Player, st, dir: Vector3?)
 		st.nextCrit = true
 	end
 	local d = if dir then flat(dir) else flat(-root.CFrame.LookVector)
-	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.25, roll = true }) -- 유연성: 구르기 거리 · roll: 구르기 소리
+	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.36, roll = true }) -- 12-11 밤: 0.25 → 0.36초(진짜 구르기 동작과 맞춤) -- 유연성: 구르기 거리 · roll: 구르기 소리
 	toPlayer(player, { t = "cd", id = "DODGE", dur = dodgeCd })
 	QuestService.progress(player, "dodge")
 end

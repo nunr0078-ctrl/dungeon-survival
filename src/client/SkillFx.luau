@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Anims = require(ReplicatedStorage.Shared.Config.Anims)
 local AnimPlay = require(script.Parent.AnimPlay)
+local ShoulderCamera = require(script.Parent.ShoulderCamera)
 local ScreenFx = require(script.Parent.ScreenFx)
 local Sfx = require(script.Parent.Sfx)
 local Vfx = require(script.Parent.Vfx)
@@ -179,6 +180,7 @@ H.W_Block = function(e, mine, _, root)
 	local dir = flatDir(e)
 	local dur = e.dur or 1.5
 	if mine then
+		ShoulderCamera.faceAim(dur) -- 막는 동안은 조준 쪽(앞)을 계속 본다(막기는 정면만 막음)
 		AnimPlay.skill("W_Block")
 	end
 	Kit.after(at("W_Block"), function()

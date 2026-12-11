@@ -9,6 +9,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Anims = require(ReplicatedStorage.Shared.Config.Anims)
+local ShoulderCamera = require(script.Parent.ShoulderCamera)
+local AnimPlay = require(script.Parent.AnimPlay)
 
 local Loco = {}
 local player = Players.LocalPlayer
@@ -24,6 +26,61 @@ local state = "none" -- idle · move · air · sit · downed
 local airAt = 0
 local lastFlinch = 0
 local busyUntil = 0 -- 구르기 중(다른 한 번짜리 동작을 막는다)
+local detail: (number) -> ()
+
+-- 덧붙이는 움직임(아래 detail)이 쓰는 관절
+-- 관절은 Motor6D(C0) 이거나, 새 아바타 관절이면 AnimationConstraint(Attachment0 의 CFrame) — 둘 다 「부모 쪽 붙는 자리」를 돌린다
+local base: { [Instance]: CFrame } = {}
+local motors: { root: Instance?, waist: Instance?, neck: Instance? } = {}
+local lastYaw, lastSpeed = nil :: number?, 0
+local lean = { roll = 0, pitch = 0, headYaw = 0, headPitch = 0, waistYaw = 0 }
+
+local function seat(j: Instance?): Instance?
+	if not j then
+		return nil
+	end
+	if j:IsA("Motor6D") then
+		return j
+	end
+	if j:IsA("AnimationConstraint") then
+		return (j :: any).Attachment0
+	end
+	return nil
+end
+
+local function seatGet(x: Instance): CFrame
+	return if x:IsA("Motor6D") then (x :: Motor6D).C0 else (x :: Attachment).CFrame
+end
+
+local function seatSet(x: Instance?, rot: CFrame)
+	if x and base[x] then
+		if x:IsA("Motor6D") then
+			(x :: Motor6D).C0 = base[x] * rot
+		else
+			(x :: Attachment).CFrame = base[x] * rot
+		end
+	end
+end
+
+local function grabMotors(ch: Model)
+	base = {}
+	local lt = ch:FindFirstChild("LowerTorso")
+	local ut = ch:FindFirstChild("UpperTorso")
+	local hd = ch:FindFirstChild("Head")
+	motors.root = seat(lt and lt:FindFirstChild("Root"))
+	motors.waist = seat(ut and ut:FindFirstChild("Waist"))
+	motors.neck = seat(hd and hd:FindFirstChild("Neck"))
+	for _, m in { motors.root, motors.waist, motors.neck } do
+		if m then
+			base[m] = seatGet(m)
+		end
+	end
+end
+
+local function ease(cur: number, want: number, rate: number, dt: number): number
+	return cur + (want - cur) * (1 - math.exp(-rate * dt))
+end
+
 
 local function load(name: string): AnimationTrack?
 	local t = tracks[name]
@@ -149,19 +206,17 @@ local function update()
 		return
 	end
 	local k = math.clamp((speed - C.walkMax) / (C.runMin - C.walkMax), 0, 1)
-	-- 12-11 밤: 모션 캡처는 방향마다 한 주기 길이가 달라 주기를 맞추지 않고, 속도 비율로만 빨리·느리게 돈다
-	local rr = math.clamp(speed / C.runRef, C.rateMin, C.rateMax)
-	local rw = math.clamp(speed / C.walkRef, C.rateMin, C.rateMax)
+	-- 12-11 밤: 모션 캡처는 방향마다 원래 이동 속도가 달라(C.ref) 동작마다 「지금 속도 ÷ 원래 속도」로 돌린다 → 발이 덜 미끄러짐
 	for _, d in DIRS do
 		local run, walk = tracks["run_" .. d], tracks["walk_" .. d]
 		local share = w[d] / sum
 		if run then
 			run:AdjustWeight(math.max(0.001, share * k), 0.25) -- 방향을 바꿀 때 0.25초에 걸쳐 넘어감
-			run:AdjustSpeed(rr)
+			run:AdjustSpeed(math.clamp(speed / (C.ref["run_" .. d] or C.runRef), C.rateMin, C.rateMax))
 		end
 		if walk then
 			walk:AdjustWeight(math.max(0.001, share * (1 - k)), 0.25)
-			walk:AdjustSpeed(rw)
+			walk:AdjustSpeed(math.clamp(speed / (C.ref["walk_" .. d] or C.walkRef), C.rateMin, C.rateMax))
 		end
 	end
 end
@@ -176,6 +231,8 @@ local function onCharacter(ch: Model)
 		return
 	end
 	animator = hum:FindFirstChildOfClass("Animator") or hum:WaitForChild("Animator", 5) :: any
+	grabMotors(ch)
+	lastYaw = nil
 	if not animator then
 		return
 	end
@@ -205,25 +262,36 @@ local function onCharacter(ch: Model)
 end
 
 ---------------------------------------------------------------- 한 번짜리 동작
--- 구르기: 가는 방향(세계 좌표)에 맞는 쪽으로
-function Loco.roll(dir: Vector3?)
-	local r = root
-	if not r or state == "downed" then
+-- 회피(12-11 밤 2차, 사용자 결정 「진짜 구르기」): 방향키를 누르고 있었으면 몸을 그쪽으로 돌려 앞구르기,
+--   안 누르고 있었으면(서버가 뒤쪽으로 보냄) 몸 방향 그대로 뒤로 뛰어 물러나기. dur = 실제로 미끄러지는 시간
+local rollToken = 0
+function Loco.roll(dir: Vector3?, dur: number?)
+	local r, h = root, hum
+	if not r or not h or state == "downed" then
 		return
 	end
+	local moving = h.MoveDirection.Magnitude > 0.1
 	local name = "roll_b"
-	if dir and dir.Magnitude > 0.01 then
-		local loc = r.CFrame:VectorToObjectSpace(Vector3.new(dir.X, 0, dir.Z).Unit)
-		if math.abs(loc.Z) >= math.abs(loc.X) then
-			name = if loc.Z < 0 then "roll_f" else "roll_b"
-		else
-			name = if loc.X < 0 then "roll_l" else "roll_r"
-		end
+	if dir and dir.Magnitude > 0.01 and moving then
+		name = "roll_f"
+		ShoulderCamera.faceDir(dir, (dur or 0.35) + 0.12)
 	end
-	busyUntil = os.clock() + 0.55
+	rollToken += 1
+	busyUntil = os.clock() + 0.45
 	stop("flinch", 0.08)
 	stop("potion", 0.08)
-	play(name, 0.1, 1, Enum.AnimationPriority.Action2) -- 믹사모 회피(0.7초, 뒤로는 1초): 끝은 걷기·달리기로 자연스럽게 섞여 나간다
+	stop("roll_f", 0.05)
+	stop("roll_b", 0.05)
+	play(name, 0.06, 1, Enum.AnimationPriority.Action2)
+end
+
+-- 공격·스킬을 시작하면 구르기 동작을 바로 끊는다(예전엔 구르기(우선순위 높음)가 0.7초 동안 공격 동작을 덮어 「씹혔다」)
+local function cancelRoll()
+	if os.clock() < busyUntil + 0.4 then
+		stop("roll_f", 0.08)
+		stop("roll_b", 0.08)
+		busyUntil = 0
+	end
 end
 
 -- 맞음: 상체가 젖혀졌다 돌아온다(공격·구르기 중에는 안 튼다 — skip 이 true 면 건너뜀)
@@ -243,6 +311,52 @@ function Loco.potion()
 	play("potion", 0.1)
 end
 
+---------------------------------------------------------------- 덧붙이는 움직임(12-11 밤 2차 「딱딱하다·로봇 같다」)
+-- 애니메이션 위에 관절을 조금 더 돌린다(Motor6D.C0). 내 화면에서만.
+--   · 도는 쪽으로 몸이 기울고(오토바이처럼), 갑자기 출발하면 앞으로, 멈추면 뒤로 살짝 젖혀진다
+--   · 몸이 가는 쪽을 보고 있어도 고개·허리는 조준(카메라) 쪽을 따라 돈다(고개 최대 55°, 허리 25°)
+detail = function(dt: number)
+	local r, h = root, hum
+	if not r or not h or not r.Parent or h.Health <= 0 or not motors.root or not base[motors.root] then
+		return
+	end
+	dt = math.min(dt, 0.1)
+	local lv = r.CFrame.LookVector
+	local yaw = math.atan2(-lv.X, -lv.Z)
+	local v = r.AssemblyLinearVelocity
+	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	local turn = 0
+	if lastYaw then
+		turn = ((yaw - lastYaw + math.pi) % (2 * math.pi) - math.pi) / dt -- 초당 몇 라디안 도는지
+	end
+	local accel = (speed - lastSpeed) / dt
+	lastYaw, lastSpeed = yaw, speed
+	local onGround = state == "move" or state == "idle"
+	local fast = math.clamp(speed / 16, 0, 1.3)
+	local wantRoll = if onGround then math.clamp(turn * 0.055 * fast, -0.22, 0.22) else 0
+	local wantPitch = if onGround and os.clock() > busyUntil then math.clamp(-accel * 0.006, -0.12, 0.14) else 0
+	lean.roll = ease(lean.roll, wantRoll, 8, dt)
+	lean.pitch = ease(lean.pitch, wantPitch, 6, dt)
+	-- 고개·허리: 카메라가 보는 쪽(몸 기준)
+	local cam = Workspace.CurrentCamera
+	local hy, hp, wy = 0, 0, 0
+	if cam and os.clock() > busyUntil and state ~= "downed" and state ~= "sit" then
+		local loc = r.CFrame:VectorToObjectSpace(cam.CFrame.LookVector)
+		local ay = math.atan2(-loc.X, -loc.Z)
+		if math.abs(ay) < math.rad(150) then -- 카메라가 거의 정면(캐릭터 얼굴 쪽)이면 안 돌림
+			hy = math.clamp(ay, -math.rad(55), math.rad(55))
+			wy = math.clamp(ay * 0.35, -math.rad(25), math.rad(25))
+			hp = math.clamp(math.asin(math.clamp(loc.Y, -1, 1)) * 0.6, -math.rad(30), math.rad(25))
+		end
+	end
+	lean.headYaw = ease(lean.headYaw, hy - wy, 7, dt)
+	lean.waistYaw = ease(lean.waistYaw, wy, 6, dt)
+	lean.headPitch = ease(lean.headPitch, hp, 7, dt)
+	seatSet(motors.root, CFrame.Angles(lean.pitch, 0, lean.roll))
+	seatSet(motors.waist, CFrame.Angles(0, lean.waistYaw, 0))
+	seatSet(motors.neck, CFrame.Angles(lean.headPitch, lean.headYaw, 0))
+end
+
 function Loco.start()
 	if not C then
 		return
@@ -252,6 +366,8 @@ function Loco.start()
 	end
 	player.CharacterAdded:Connect(onCharacter)
 	RunService.Heartbeat:Connect(update)
+	AnimPlay.beforeAction = cancelRoll
+	RunService:BindToRenderStep("LocoDetail", Enum.RenderPriority.Character.Value + 1, detail)
 end
 
 return Loco

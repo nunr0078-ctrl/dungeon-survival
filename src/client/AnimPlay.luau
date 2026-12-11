@@ -51,6 +51,9 @@ local function track(id: string): AnimationTrack?
 	return t
 end
 
+-- 공격·스킬 동작을 틀기 직전에 부른다(Locomotion 이 구르기를 끊으려고 채워 둠)
+AnimPlay.beforeAction = nil :: (() -> ())?
+
 -- 스킬 동작을 내 캐릭터에 튼다. o.loopFor = 반복 동작을 이만큼(초) 틀고 멈춤
 function AnimPlay.skill(id: string, o: { loopFor: number?, speed: number?, fade: number? }?): AnimationTrack?
 	local a = Anims.skill[id]
@@ -60,6 +63,9 @@ function AnimPlay.skill(id: string, o: { loopFor: number?, speed: number?, fade:
 	local t = track(a.id)
 	if not t or t.Length <= 0 then
 		return nil
+	end
+	if AnimPlay.beforeAction then
+		AnimPlay.beforeAction()
 	end
 	stopToken += 1
 	local my = stopToken
@@ -119,6 +125,9 @@ function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?
 		return false
 	end
 	local speed = AnimPlay.speedFor(gap)
+	if AnimPlay.beforeAction then
+		AnimPlay.beforeAction()
+	end
 	stopToken += 1
 	for _, t in playing do
 		t:Stop(0.07)

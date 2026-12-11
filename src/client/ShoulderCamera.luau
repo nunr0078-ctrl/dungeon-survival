@@ -1,4 +1,7 @@
--- 3인칭 숄더뷰: 카메라를 오른쪽 어깨 위로 옮기고, 캐릭터가 카메라 방향을 바라보게 한다.
+-- 3인칭 숄더뷰: 카메라를 오른쪽 어깨 위로 옮긴다.
+-- 12-11 밤(사용자 결정 「몸이 이동 방향을 봄」): 예전엔 몸이 늘 카메라 쪽을 봐서 옆·뒤로 갈 때 게걸음을 하고
+--   카메라를 돌리면 몸이 통째로 홱 돌았다 → 이제 몸은 가는 쪽으로 부드럽게 돌고, 공격·스킬을 쓰는 동안만 조준 쪽을 본다.
+--   faceAim(초): 그동안 조준 쪽을 봄 · faceDir(방향, 초): 그동안 그 쪽을 봄(구르기)
 -- PC: 마우스를 화면 가운데에 고정 (Shift로 고정 ↔ 풀기 전환). 모바일: 화면 드래그로 회전.
 -- 12-05: 게임 시작은 에임 고정 풀린 상태. 풀린 상태에서는 다른 게임처럼 마우스 오른쪽 버튼을 누른 채 끌면 화면이 돈다
 local Players = game:GetService("Players")
@@ -15,6 +18,50 @@ local ShoulderCamera = {}
 local uiLocks = 0 -- 팝업 같은 UI가 마우스를 쓰는 중이면 1 이상
 local aimFree = true -- Shift로 에임 고정을 풀어둔 상태(12-05: 처음엔 풀려 있음)
 local enabled = true
+local faceAimUntil = 0
+local faceDirUntil = 0
+local faceDirV = Vector3.new(0, 0, -1)
+local TURN_MOVE = 11 -- 가는 쪽으로 도는 빠르기(클수록 빨리)
+local TURN_AIM = 30 -- 공격할 때 조준 쪽으로 도는 빠르기(거의 즉시)
+
+local function flatUnit(v: Vector3): Vector3?
+	local f = Vector3.new(v.X, 0, v.Z)
+	if f.Magnitude < 0.01 then
+		return nil
+	end
+	return f.Unit
+end
+
+-- 공격·스킬: 지금 바로 조준 쪽을 보고, dur 초 동안 유지
+function ShoulderCamera.faceAim(dur: number)
+	faceAimUntil = math.max(faceAimUntil, os.clock() + dur)
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local f = flatUnit(camera.CFrame.LookVector)
+	if root and f then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + f)
+	end
+end
+
+-- 구르기: dur 초 동안 그 방향을 봄(바로 돌림)
+function ShoulderCamera.faceDir(dir: Vector3, dur: number)
+	local f = flatUnit(dir)
+	if not f then
+		return
+	end
+	faceDirV = f
+	faceDirUntil = os.clock() + dur
+	faceAimUntil = 0
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + f)
+	end
+end
+
+function ShoulderCamera.aimingNow(): boolean
+	return os.clock() < faceAimUntil
+end
 
 function ShoulderCamera.pushUI()
 	uiLocks += 1
@@ -57,7 +104,7 @@ function ShoulderCamera.start()
 	end)
 
 	-- 기본 카메라 스크립트가 끝난 뒤에 덮어쓴다
-	RunService:BindToRenderStep("ShoulderCamera", Enum.RenderPriority.Camera.Value + 1, function()
+	RunService:BindToRenderStep("ShoulderCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -80,11 +127,25 @@ function ShoulderCamera.start()
 		if humanoid.Sit or humanoid.PlatformStand then
 			return
 		end
-		local look = camera.CFrame.LookVector
-		local flat = Vector3.new(look.X, 0, look.Z)
-		if flat.Magnitude > 0.01 then
-			root.CFrame = CFrame.lookAt(root.Position, root.Position + flat.Unit)
+		local now = os.clock()
+		local want: Vector3?, rate = nil, TURN_MOVE
+		if now < faceDirUntil then
+			want, rate = faceDirV, TURN_AIM
+		elseif now < faceAimUntil then
+			want, rate = flatUnit(camera.CFrame.LookVector), TURN_AIM
+		elseif humanoid.MoveDirection.Magnitude > 0.1 then
+			want = flatUnit(humanoid.MoveDirection)
 		end
+		if not want then
+			return -- 서 있으면 그대로(카메라를 돌려도 몸은 안 돎)
+		end
+		local cur = flatUnit(root.CFrame.LookVector) or want
+		local a = math.atan2(-cur.X, -cur.Z)
+		local b = math.atan2(-want.X, -want.Z)
+		local d = (b - a + math.pi) % (2 * math.pi) - math.pi
+		local k = 1 - math.exp(-rate * math.min(dt, 0.1))
+		local yaw = a + d * k
+		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
 	end)
 end
 

@@ -11,6 +11,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import kfs
 from rig import OFFSET, PARENT, ORDER, REST_ANKLE_Y, SOLE, UPPER_PARTS, LOWER_PARTS, fk, preview
 
+GROUND = REST_ANKLE_Y - SOLE
+
 SRC = "/mnt/user-data/uploads/DungeonAssets/anim/mixamo_json"
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "anim")
 
@@ -83,8 +85,16 @@ class Clip:
                 off[[0, 2]] = hips[i, [0, 2]] - drift[i, [0, 2]]
             out["LowerTorso"] = (off * k, out["LowerTorso"][1])
             self.poses.append(out)
-        if fade_in:  # 첫 몇 프레임을 쉬는 자세에서 섞어 들어오게(필요할 때만)
-            pass
+        # 땅 뚫기 막기: 구르기처럼 몸이 눕는 동작은 R15(머리가 크고 팔다리가 짧음)에 옮기면 머리·어깨가 바닥 아래로 내려간다
+        #   → 프레임마다 몸에서 가장 낮은 점을 찾아 바닥보다 낮으면 그만큼 골반을 올린다(낮추지는 않음)
+        for P in self.poses:
+            pts = fk(P)
+            low = min(pts["HeadTop"][1] if False else (pts["Head"][1] + pts["HeadTop"][1]) / 2 - 0.55,
+                      *(pts[k][1] for k in ("LeftToe", "RightToe", "LeftHeel", "RightHeel", "LeftGrip", "RightGrip", "LeftLowerLeg", "RightLowerLeg", "LeftLowerArm", "RightLowerArm", "UpperTorso", "LowerTorso")),
+                      pts["UpperTorso"][1] - 0.5, pts["LowerTorso"][1] - 0.4)
+            if low < GROUND:
+                t, R = P["LowerTorso"]
+                P["LowerTorso"] = (t + np.array([0, GROUND - low, 0]), R)
         self.dt = 1.0 / self.fps / speed
         self.end = (len(self.poses) - 1) * self.dt
         # 원래 이동 속도(칸/초): 게임에서 이동 속도에 맞춰 재생 속도를 정할 때 씀(발이 미끄러지지 않게)
@@ -129,6 +139,10 @@ CLIPS = [
     ("m_dodge_l", "dodge_left", False, "Action2", {"speed": 1.35}),
     ("m_dodge_r", "dodge_right", False, "Action2", {"speed": 1.35}),
     ("m_flinch", "sword_and_shield_impact", False, "Action", {"upper": True}),  # 맞음은 상체만(걸으면서도)
+    # 12-11 밤 2차(사용자: 「회피 마음에 안 듦」「몸이 이동 방향을 봄」 → 진짜 구르기)
+    ("m_sprint", "sprint", True, "Movement", {}),  # 달리기(앞) — 칼방패 달리기보다 보폭이 커서 빠른 이동 속도에 덜 미끄러짐
+    ("m_roll", "quick_roll", False, "Action2", {"trim": (4, 37), "speed": 1.75}),  # 앞구르기(웅크림 → 구름 → 일어나 달려 나감) 0.6초
+    ("m_backstep", "dodge_backward", False, "Action2", {"trim": (2, 44), "speed": 2.4}),  # 제자리 회피(방향키 없음) — 뒤로 짧게 뛰어 물러남
 ]
 
 if __name__ == "__main__":

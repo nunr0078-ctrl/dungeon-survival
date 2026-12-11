@@ -19,15 +19,18 @@ Anims.basic = {
 -- 공통 동작 — 온몸 한 벌. 재생: client/Locomotion
 -- 12-11 밤: 대기·걷기·달리기(4방향)·회피(4방향)·맞음은 믹사모 모션 캡처(검과 방패 팩)를 블렌더로 뽑아 R15 로 옮김(tools/anim/mixamo.py)
 --   점프·낙하·착지·물약·쓰러짐·앉기는 예전 것(tools/anim/common.py)
+--   12-11 밤 2차: 앞 달리기 = 스프린트(보폭 큼), roll_f = 앞구르기(Quick Roll), roll_b = 뒤로 물러나기(방향키 없이 회피). roll_l/r 는 안 씀
 -- runRef/walkRef: 이 속도(칸/초)일 때 원래 빠르기로 재생. 더 빠르면 빨리 돌리되 rateMin~rateMax 안에서
 --   runRef·walkRef = 그 동작이 원래 속도일 때의 이동 속도(칸/초). walkMax 아래는 걷기만, runMin 위는 달리기만, 사이는 섞음
 Anims.common = {
-	runRef = 13, walkRef = 5, walkMax = 7, runMin = 11, rateMin = 0.75, rateMax = 1.45,
+	runRef = 10, walkRef = 2.5, walkMax = 7, runMin = 11, rateMin = 0.7, rateMax = 2.0,
+	-- 동작마다 원래 이동 속도(칸/초, tools/anim/mixamo.py 가 출력) — 지금 속도 ÷ 이 값 = 재생 빠르기
+	ref = { run_f = 10.6, run_b = 7.5, run_l = 6.0, run_r = 5.8, walk_f = 2.6, walk_b = 1.9, walk_l = 1.9, walk_r = 2.1 },
 	idle = "rbxassetid://85459616529523",
-	run_f = "rbxassetid://114860084453251", run_b = "rbxassetid://88856115141783", run_l = "rbxassetid://138195088694074", run_r = "rbxassetid://133580382285775",
+	run_f = "rbxassetid://124087786338239", run_b = "rbxassetid://88856115141783", run_l = "rbxassetid://138195088694074", run_r = "rbxassetid://133580382285775",
 	walk_f = "rbxassetid://140100269290809", walk_b = "rbxassetid://137818072163522", walk_l = "rbxassetid://119959763742809", walk_r = "rbxassetid://119620824051353",
 	jump = "rbxassetid://94709976636763", fall = "rbxassetid://110025252401155", land = "rbxassetid://79910657036041",
-	roll_f = "rbxassetid://133611111743519", roll_b = "rbxassetid://118055114585723", roll_l = "rbxassetid://95962732061769", roll_r = "rbxassetid://124632423152741",
+	roll_f = "rbxassetid://95624618907885", roll_b = "rbxassetid://110804180115906", roll_l = "rbxassetid://95962732061769", roll_r = "rbxassetid://124632423152741",
 	flinch = "rbxassetid://85019252064615", potion = "rbxassetid://78752096224611",
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
 }

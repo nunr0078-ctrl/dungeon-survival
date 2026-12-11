@@ -30,6 +30,7 @@ local AnimPlay = require(script.Parent.AnimPlay)
 local Locomotion = require(script.Parent.Locomotion)
 local SkillFx = require(script.Parent.SkillFx)
 local Settings = require(script.Parent.Settings)
+local ShoulderCamera = require(script.Parent.ShoulderCamera)
 
 local player = Players.LocalPlayer
 local CombatClient = {}
@@ -342,6 +343,9 @@ function CombatClient.start()
 			return
 		end
 		local look, point = aimInfo()
+		if kind == "basic" or kind == "skill" then
+			ShoulderCamera.faceAim(if kind == "skill" then 0.9 else 0.55) -- 12-11 밤: 평소엔 가는 쪽을 보다가 칠 때만 조준 쪽으로
+		end
 		Remotes.CombatAction:FireServer(kind, arg, look, point)
 		if kind == "basic" then
 			local job = player:GetAttribute("Job") or ""
@@ -549,10 +553,10 @@ function CombatClient.start()
 		elseif t == "miss" then -- 몬스터가 미끄러져 피함(프로그맨 「미끈한 점액」)
 			popNumber(e.pos, "빗나감", Color3.fromRGB(196, 200, 210), 18)
 		elseif t == "dash" then
-			applyDash(e.dir, e.dist, e.dur)
-			if e.roll then -- 회피: 가는 쪽으로 구르기 동작
-				Locomotion.roll(e.dir)
+			if e.roll then -- 회피: 방향키를 누르고 있었으면 그쪽으로 앞구르기, 아니면 뒤로 물러나기
+				Locomotion.roll(e.dir, e.dur)
 			end
+			applyDash(e.dir, e.dist, e.dur)
 		elseif t == "note" then
 			say(e.text, e.kind)
 		elseif t == "reward" then
