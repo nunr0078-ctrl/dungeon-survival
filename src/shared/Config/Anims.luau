@@ -41,16 +41,29 @@ Anims.common = {
 -- 직업 스킬 동작(12-11 4단계). at = 이펙트·타격이 나오는 시점(초) · 만드는 곳: tools/anim/<직업>_skills.py · 이펙트: client/SkillFx
 Anims.skill = {
 	W_Charge = { id = "rbxassetid://112680012468304", at = 0.26 },
-	W_Taunt = { id = "rbxassetid://119917565462365", at = 0.2 },
-	W_Bash = { id = "rbxassetid://129164191204950", at = 0.12 },
+	W_Taunt = { id = "rbxassetid://119917565462365", at = 0.2, wind = 0.6 },
+	W_Bash = { id = "rbxassetid://129164191204950", at = 0.12, wind = 0.5 },
 	W_Whirl = { id = "rbxassetid://88943115145405", at = 0 },
-	W_Chain = { id = "rbxassetid://112107813722029", at = 0.18 },
+	W_Chain = { id = "rbxassetid://112107813722029", at = 0.18, wind = 0.65 },
 	W_Block = { id = "rbxassetid://76741550323379", at = 0.08 },
-	W_Quake = { id = "rbxassetid://132331380520248", at = 0.26 },
-	W_Rally = { id = "rbxassetid://136915298206516", at = 0.15 },
-	W_Unyield = { id = "rbxassetid://105354836676915", at = 0.2 },
+	W_Quake = { id = "rbxassetid://132331380520248", at = 0.26, wind = 0.6 },
+	W_Rally = { id = "rbxassetid://136915298206516", at = 0.15, wind = 0.6 },
+	W_Unyield = { id = "rbxassetid://105354836676915", at = 0.2, wind = 0.6 },
 }
 local SKILL_PREFIX = { Warrior = "W_", Mage = "M_", Archer = "A_", Rogue = "R_" }
+
+-- 12-12 사용자 「움직이다가 딱 나가고 이펙트가 나가야지, 이펙트가 먼저 나가면 안 돼」:
+--   스킬 동작의 타격 순간(at)이 0.12~0.26초라 너무 빨라, 몸이 휘두르는 게 보이기도 전에 이펙트가 터졌다
+--   → wind = 타격 전까지 재생 빠르기(느리게 = 준비 동작이 보임). 타격 뒤엔 AFTER 배로 빠르게 마무리
+--   impact(id) = 실제 타격까지 걸리는 초. 클라이언트 이펙트(SkillFx)·서버 피해(Skills)·이동 멈춤이 모두 이 값을 쓴다
+Anims.AFTER = 1.15
+function Anims.impact(id: string): number
+	local a = Anims.skill[id]
+	if not a then
+		return 0
+	end
+	return a.at / (a.wind or 1)
+end
 
 function Anims.ids(job: string): { string }
 	local out = {}

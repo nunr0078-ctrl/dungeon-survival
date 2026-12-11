@@ -286,6 +286,9 @@ local function regenLoop()
 					if now < (st.painUntil or 0) then -- 회복 물약 고통(바르면 아프다, 원작)
 						speedMult *= Consumables.PAIN_SLOW
 					end
+					if now < (st.castHoldUntil or 0) then -- 스킬 준비 동작 중(12-12)
+						speedMult *= 0.12
+					end
 					if now < st.rootUntil or now < st.stunUntil then
 						speedMult = 0
 					elseif now < st.slowUntil then
@@ -1311,7 +1314,19 @@ api.inRadius = monstersInRadius
 api.inCone = monstersInCone
 api.nearestMonster = nearestMonster
 api.launch = launch
-api.fx = toAll
+-- 12-12: 스킬을 쓰면(cast 이벤트) 준비 동작 동안 발을 묶는다 — 「움직이다가 딱 멈춰서 스킬이 나가고, 그다음 이펙트」
+--   (전에는 달리던 채로 동작이 미끄러지고 이펙트는 시전한 자리에 남아 「밀려」 보였다). 돌진·회전 베기·막기는 원래 움직이는 스킬이라 제외(wind 가 없음)
+local AnimsCfg = require(ReplicatedStorage.Shared.Config.Anims)
+api.fx = function(e)
+	if type(e) == "table" and e.t == "cast" and typeof(e.who) == "Instance" and e.who:IsA("Player") then
+		local a = AnimsCfg.skill[e.id]
+		local st = states[e.who]
+		if a and a.wind and st then
+			st.castHoldUntil = os.clock() + AnimsCfg.impact(e.id) + 0.08
+		end
+	end
+	toAll(e)
+end
 api.notify = notify
 api.states = states
 

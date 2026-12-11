@@ -23,8 +23,7 @@ local UP = V3(0, 1, 0)
 local FEET = V3(0, -2.7, 0) -- 몸 가운데 → 발밑
 
 local function at(id: string): number
-	local a = Anims.skill[id]
-	return a and a.at or 0
+	return Anims.impact(id) -- 12-12: 준비 동작을 느리게 튼 만큼 늦춘 실제 타격 순간
 end
 
 -- 내 화면 흔들림: 내가 썼으면 그대로, 남이 썼으면 가까울 때만 약하게

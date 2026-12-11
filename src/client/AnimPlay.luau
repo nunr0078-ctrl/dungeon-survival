@@ -91,8 +91,16 @@ function AnimPlay.skill(id: string, o: { loopFor: number?, speed: number?, fade:
 		p:Stop(0.07)
 	end
 	playing = { t }
-	playSpeed = (o and o.speed) or 1
+	playSpeed = (o and o.speed) or a.wind or 1
 	t:Play((o and o.fade) or 0.07, 1, playSpeed)
+	if a.wind and not (o and o.speed) then -- 준비 동작은 느리게, 타격 순간부터 빠르게 마무리
+		task.delay(a.at / a.wind, function()
+			if stopToken == my and t.IsPlaying then
+				playSpeed = Anims.AFTER
+				t:AdjustSpeed(Anims.AFTER)
+			end
+		end)
+	end
 	if not (o and o.loopFor) then
 		fadeOutAtEnd(t, playSpeed)
 	end

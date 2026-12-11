@@ -2,6 +2,7 @@
 -- 각 함수는 ctx 를 받는다. false 를 돌려주면 「발동 안 함」(비용·쿨타임 안 씀).
 -- ctx: player, st(전투 상태), char, root, aim(조준 방향), point(조준한 땅 위치), rank, skill, stats, rankMult
 local Workspace = game:GetService("Workspace")
+local Anims = require(game:GetService("ReplicatedStorage").Shared.Config.Anims)
 
 return function(api)
 	local S = {}
@@ -90,7 +91,7 @@ return function(api)
 		end
 		api.fx({ t = "cast", id = "W_Bash", who = ctx.player, pos = ctx.root.Position, dir = look, target = best.root.Position })
 		local awake = awakened(ctx)
-		task.delay(0.12, function() -- 방패가 닿는 순간(동작의 타격 시점)에 피해·기절
+		task.delay(Anims.impact("W_Bash"), function() -- 방패가 닿는 순간(동작의 타격 시점)에 피해·기절
 			if not best.dead then
 				api.hit(ctx, best, 1.4)
 				if not best.dead then
@@ -140,7 +141,7 @@ return function(api)
 		else
 			api.knockback(best, -flatTo, gap, 0.25)
 		end
-		task.delay(0.25, function()
+		task.delay(Anims.impact("W_Chain") + 0.07, function()
 			if not best.dead then
 				api.hit(ctx, best, 1.2)
 				if awakened(ctx) and not best.dead then
@@ -171,9 +172,9 @@ return function(api)
 				end
 			end
 		end
-		task.delay(0.26, wave) -- 칼이 땅에 꽂히는 순간(동작의 타격 시점)
+		task.delay(Anims.impact("W_Quake"), wave) -- 칼이 땅에 꽂히는 순간(동작의 타격 시점, 12-12 준비 동작 느리게 한 만큼)
 		if awakened(ctx) then
-			task.delay(0.26 + 0.45, wave)
+			task.delay(Anims.impact("W_Quake") + 0.45, wave)
 		end
 	end
 
