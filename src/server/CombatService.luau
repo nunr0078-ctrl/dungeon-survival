@@ -1790,7 +1790,7 @@ end
 ---------------------------------------------------------------- 기본 공격·회피·스킬
 local function doBasic(player: Player, st, data, aimDir: Vector3)
 	local now = os.clock()
-	if now < st.nextBasic or now < st.stunUntil or now < (st.painUntil or 0) then
+	if now < st.nextBasic or now < st.stunUntil or now < (st.painUntil or 0) or now < (st.rollLockUntil or 0) then -- 12-12: 구르는 중엔 못 침
 		return
 	end
 	local job = Jobs.list[data.job]
@@ -1928,6 +1928,7 @@ local function doDodge(player: Player, st, dir: Vector3?)
 		st.nextCrit = true
 	end
 	local d = if dir then flat(dir) else flat(-root.CFrame.LookVector)
+	st.rollLockUntil = now + 0.45 -- 12-12(사용자 「구르기 중 평타치면 모션 개판 → 구르기 중엔 공격 못하게」): 구르는 0.45초 동안 평타·스킬 막음
 	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.36, roll = true }) -- 12-11 밤: 0.25 → 0.36초(진짜 구르기 동작과 맞춤) -- 유연성: 구르기 거리 · roll: 구르기 소리
 	toPlayer(player, { t = "cd", id = "DODGE", dur = dodgeCd })
 	QuestService.progress(player, "dodge")
@@ -1997,6 +1998,9 @@ end
 local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, point: Vector3?)
 	local id = data.skillBar[slot]
 	if type(id) ~= "string" or id == "" then
+		return
+	end
+	if os.clock() < (st.rollLockUntil or 0) then -- 12-12: 구르는 중엔 스킬도 못 씀(동작이 뒤엉켰다)
 		return
 	end
 	local skill, rank, impl

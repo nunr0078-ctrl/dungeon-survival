@@ -285,6 +285,16 @@ function Loco.roll(dir: Vector3?, dur: number?)
 	play(name, 0.06, 1, Enum.AnimationPriority.Action2)
 end
 
+-- 지금 구르는 중인가(12-12: 구르는 동안엔 평타·스킬을 보내지 않음 — 서버도 막음)
+function Loco.rolling(): boolean
+	return os.clock() < busyUntil
+end
+
+-- 구르기가 끝나기까지 남은 초
+function Loco.rollLeft(): number
+	return math.max(0, busyUntil - os.clock())
+end
+
 -- 공격·스킬을 시작하면 구르기 동작을 바로 끊는다(예전엔 구르기(우선순위 높음)가 0.7초 동안 공격 동작을 덮어 「씹혔다」)
 local function cancelRoll()
 	if os.clock() < busyUntil + 0.4 then

@@ -342,6 +342,15 @@ function CombatClient.start()
 		if not ready() then
 			return
 		end
+		if (kind == "basic" or kind == "skill") and Locomotion.rolling() then
+			-- 12-12: 구르는 중엔 공격 안 함. 평타는 누르고 있으면 끝나자마자 이어서 치고, 스킬은 한 번 눌러도 끝나자마자 나가게 미뤄 둔다
+			if kind == "skill" then
+				task.delay(Locomotion.rollLeft() + 0.03, function()
+					send(kind, arg)
+				end)
+			end
+			return
+		end
 		local look, point = aimInfo()
 		if kind == "basic" or kind == "skill" then
 			ShoulderCamera.faceAim(if kind == "skill" then 0.9 else 0.55) -- 12-11 밤: 평소엔 가는 쪽을 보다가 칠 때만 조준 쪽으로
