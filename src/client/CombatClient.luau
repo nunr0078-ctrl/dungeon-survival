@@ -458,7 +458,7 @@ function CombatClient.start()
 	RunService.Heartbeat:Connect(function()
 		if mouseHeld or buttonHeld then
 			local now = os.clock()
-			if now - lastAttackSend >= 0.12 then
+			if now - lastAttackSend >= 0.05 then -- 12-12: 0.12 → 0.05초마다 보냄(서버가 간격을 지킴) — 다음 타가 최대 0.12초 늦게 나가 답답했다
 				lastAttackSend = now
 				send("basic")
 			end
@@ -589,6 +589,12 @@ function CombatClient.start()
 				local r = ch and ch:FindFirstChild("HumanoidRootPart")
 				if entry and r and r:IsA("BasePart") then -- 그사이 움직였으면 지금 자리·방향으로
 					pos, dir = r.Position, r.CFrame.LookVector
+				end
+				-- 12-12 「이펙트가 밀린다」: 베기 이펙트는 그 자리에 0.2초쯤 남는데 캐릭터는 계속 달려 나가 뒤에 처지는 것처럼 보였다
+				--   → 이펙트가 떠 있는 동안 캐릭터가 갈 자리(0.1초 뒤)에 낸다
+				if r and r:IsA("BasePart") then
+					local v = r.AssemblyLinearVelocity
+					pos += Vector3.new(v.X, 0, v.Z) * 0.1
 				end
 				Vfx.slash(pos, dir, e.range or 7, e.big == true, color, entry and entry.fx, entry ~= nil)
 				if entry and mine then

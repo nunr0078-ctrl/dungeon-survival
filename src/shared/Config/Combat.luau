@@ -38,7 +38,7 @@ function Combat.currentModeName(): string
 end
 
 -- 기본 공격 간격(초), 콤보가 끊기는 시간, 근접 부채꼴 반각(도), 투사체 속도
-Combat.ATTACK_INTERVAL = { Warrior = 0.55, Mage = 0.5, Archer = 0.5, Rogue = 0.38 } -- 12-04 1층 밸런스: 마법사 0.6 → 0.5(Lv1 기본 공격 DPS가 다른 직업보다 약 30% 낮았음)
+Combat.ATTACK_INTERVAL = { Warrior = 0.45, Mage = 0.42, Archer = 0.42, Rogue = 0.32 } -- 12-12 사용자 「공격 속도 너무 느려 답답」: 약 18% 빠르게(전사 0.55→0.45). 이전: -- 12-04 1층 밸런스: 마법사 0.6 → 0.5(Lv1 기본 공격 DPS가 다른 직업보다 약 30% 낮았음)
 Combat.COMBO_RESET = 1.1
 Combat.MELEE_HALF_ANGLE = 65
 -- 무기 종류별 근접 기본 공격 모양(12-04). 사거리 배수는 Equipment.WEAPONS.reach, 속도는 .speed
