@@ -1,0 +1,148 @@
+# 믹사모 모션 캡처 → 로블록스 R15 동작 (12-11 밤, 사용자 결정: 「공통 동작은 블렌더로 신경 써서」)
+#   1) 블렌더(사용자 컴퓨터)가 믹사모 FBX 를 열어 프레임마다 뼈의 「세계 회전」과 골반 위치를 JSON 으로 뽑는다
+#      (Documents/DungeonAssets/anim/mixamo_json — 뽑는 스크립트는 tools/anim/blender_dump.py)
+#   2) 여기서 그 JSON 을 R15 관절 회전으로 옮긴다: 뼈마다 「T자 자세에서 얼마나 돌았나」(델타)를 구해
+#      R15 를 T자 자세로 세운 것에 같은 델타를 입힌다 → 팔 길이·몸 비율이 달라도 자세의 모양이 그대로 옮겨진다
+#   3) rig/kfs 로 KeyframeSequence(.rbxmx) 저장
+#   python3 tools/anim/mixamo.py [preview]
+import json, math, os, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(__file__))
+import kfs
+from rig import OFFSET, PARENT, ORDER, REST_ANKLE_Y, SOLE, UPPER_PARTS, LOWER_PARTS, fk, preview
+
+SRC = "/mnt/user-data/uploads/DungeonAssets/anim/mixamo_json"
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "anim")
+
+# 블렌더 세계(Z 위, 캐릭터가 −Y 를 봄) → 로블록스(Y 위, −Z 를 봄)
+CB = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0]], float)
+
+MAP = {  # R15 부품 ← 믹사모 뼈
+    "LowerTorso": "Hips", "UpperTorso": "Spine2", "Head": "Head",
+    "RightUpperArm": "RightArm", "RightLowerArm": "RightForeArm", "RightHand": "RightHand",
+    "LeftUpperArm": "LeftArm", "LeftLowerArm": "LeftForeArm", "LeftHand": "LeftHand",
+    "RightUpperLeg": "RightUpLeg", "RightLowerLeg": "RightLeg", "RightFoot": "RightFoot",
+    "LeftUpperLeg": "LeftUpLeg", "LeftLowerLeg": "LeftLeg", "LeftFoot": "LeftFoot",
+}
+
+def _rz(d):
+    c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+# R15 를 T자로 세웠을 때 부품의 세계 회전(쉬는 자세 = 팔이 아래 → 팔만 옆으로 90° 들어 올림)
+TPOSE = {p: np.eye(3) for p in MAP}
+for p in ("RightUpperArm", "RightLowerArm", "RightHand"):
+    TPOSE[p] = _rz(90)
+for p in ("LeftUpperArm", "LeftLowerArm", "LeftHand"):
+    TPOSE[p] = _rz(-90)
+
+HIP_H = (OFFSET["LowerTorso"][1]) - (REST_ANKLE_Y - SOLE)  # R15 골반(다리 관절) 높이
+
+
+def conv(m):
+    return CB @ np.array(m, float).reshape(3, 3) @ CB.T
+
+
+def ortho(R):
+    u, _, vt = np.linalg.svd(R)
+    return u @ vt
+
+
+class Clip:
+    """믹사모 JSON 하나 → 프레임마다 R15 자세. pose_at(t) 는 rig.Body 와 같은 꼴(미리보기·저장에 그대로 씀)."""
+
+    def __init__(self, name, src, loop=False, keep_root=False, trim=None, speed=1.0, hand_fix=None, fade_in=None):
+        d = json.load(open(os.path.join(SRC, src + ".json")))
+        self.name, self.loop, self.fps = name, loop, d["fps"]
+        frames = d["frames"][trim[0]:trim[1]] if trim else d["frames"]
+        rest = {b: conv(m) for b, m in d["rest"].items()}
+        h0 = CB @ np.array(d["hipsRest"], float)
+        k = HIP_H / max(h0[1], 1e-3)  # 몸 크기 비율
+        hips = np.array([CB @ np.array(f["_hips"], float) for f in frames])
+        n = len(frames)
+        # 제자리로: 수평 이동은 처음 → 끝 직선만큼 뺀다(걷기·달리기는 한 주기에 앞으로 나간 만큼, 회피는 미끄러진 만큼)
+        drift = np.zeros_like(hips)
+        if not keep_root and n > 1:
+            for i in range(n):
+                drift[i, [0, 2]] = hips[0, [0, 2]] + (hips[-1, [0, 2]] - hips[0, [0, 2]]) * (i / (n - 1))
+        self.poses = []
+        for i, f in enumerate(frames):
+            W = {}
+            for p, b in MAP.items():
+                D = conv(f[b]) @ rest[b].T  # T자 자세에서 얼마나 돌았나(세계)
+                W[p] = ortho(D @ TPOSE[p])
+            if hand_fix is not None:
+                W["RightHand"] = W["RightHand"] @ hand_fix
+            out = {}
+            for p in ORDER:
+                par = PARENT[p]
+                R = W[p] if par is None else W[par].T @ W[p]
+                out[p] = (np.zeros(3), R)
+            off = hips[i] - drift[i] - h0 if not keep_root else hips[i] - h0
+            if not keep_root:
+                off[[0, 2]] = hips[i, [0, 2]] - drift[i, [0, 2]]
+            out["LowerTorso"] = (off * k, out["LowerTorso"][1])
+            self.poses.append(out)
+        if fade_in:  # 첫 몇 프레임을 쉬는 자세에서 섞어 들어오게(필요할 때만)
+            pass
+        self.dt = 1.0 / self.fps / speed
+        self.end = (len(self.poses) - 1) * self.dt
+        # 원래 이동 속도(칸/초): 게임에서 이동 속도에 맞춰 재생 속도를 정할 때 씀(발이 미끄러지지 않게)
+        travel = hips[-1] - hips[0]
+        self.travel = float(np.hypot(travel[0], travel[2]) * k / max(self.end, 1e-3))
+
+    def pose_at(self, t):
+        i = min(len(self.poses) - 1, max(0, int(round(t / self.dt))))
+        return self.poses[i]
+
+    def save(self, outdir, priority="Movement", parts=None, markers=()):
+        parts = parts or (UPPER_PARTS + LOWER_PARTS)
+        a = {"name": self.name, "loop": self.loop, "priority": priority, "fps": 30, "frames": []}
+        for i, P in enumerate(self.poses):
+            t = round(i * self.dt, 5)
+            a["frames"].append({"t": t, "poses": {p: [round(float(x), 5) for x in list(P[p][0]) + list(P[p][1].flatten())] for p in parts}, "markers": []})
+        for t, nm, v in markers:
+            j = min(len(a["frames"]) - 1, int(round(t / self.dt)))
+            a["frames"][j]["markers"].append([nm, v])
+        os.makedirs(outdir, exist_ok=True)
+        json.dump(a, open(os.path.join(outdir, self.name + ".json"), "w"))
+        open(os.path.join(outdir, self.name + ".rbxmx"), "w").write(kfs.to_rbxmx(a))
+        print("saved", self.name, len(a["frames"]), "frames %.2fs" % self.end)
+
+
+# 오른손이 칼을 쥐는 방향 맞춤(믹사모 손 → 우리 무기는 손의 −Z 가 칼날). 게임에서 보고 고침
+HAND_FIX = None
+
+CLIPS = [
+    # 이름, 원본, 반복, 우선순위, 그 밖
+    ("m_idle", "sword_and_shield_idle", True, "Idle", {}),
+    ("m_walk_f", "sword_and_shield_walk", True, "Movement", {}),
+    ("m_walk_b", "sword_and_shield_walk_2", True, "Movement", {}),
+    ("m_walk_l", "sword_and_shield_strafe_2", True, "Movement", {}),
+    ("m_walk_r", "sword_and_shield_strafe", True, "Movement", {}),
+    ("m_run_f", "sword_and_shield_run", True, "Movement", {}),
+    ("m_run_b", "sword_and_shield_run_2", True, "Movement", {}),
+    ("m_run_l", "sword_and_shield_strafe_3", True, "Movement", {}),
+    ("m_run_r", "sword_and_shield_strafe_4", True, "Movement", {}),
+    ("m_dodge_f", "dodge_forward", False, "Action2", {"speed": 1.35}),  # 회피는 조금 빠르게(1초 → 0.7초)
+    ("m_dodge_b", "dodge_backward", False, "Action2", {"speed": 1.6}),
+    ("m_dodge_l", "dodge_left", False, "Action2", {"speed": 1.35}),
+    ("m_dodge_r", "dodge_right", False, "Action2", {"speed": 1.35}),
+    ("m_flinch", "sword_and_shield_impact", False, "Action", {"upper": True}),  # 맞음은 상체만(걸으면서도)
+]
+
+if __name__ == "__main__":
+    prev = len(sys.argv) > 1 and sys.argv[1] == "preview"
+    names = sys.argv[2:] if prev else []
+    for nm, src, loop, pri, o in CLIPS:
+        if names and nm not in names:
+            continue
+        upper = o.pop("upper", False) if isinstance(o, dict) else False
+        c = Clip(nm, src, loop=loop, hand_fix=HAND_FIX, **o)
+        if prev:
+            os.makedirs("/tmp/animprev", exist_ok=True)
+            preview([c], [round(c.end * k / 8, 3) for k in range(8)], "/tmp/animprev/%s.png" % nm)
+            print(nm, "%.2fs" % c.end, len(c.poses))
+        else:
+            c.save(OUT, priority=pri, parts=UPPER_PARTS if upper else None)
+            print("   travel %.1f studs/s" % c.travel)

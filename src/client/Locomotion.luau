@@ -149,20 +149,19 @@ local function update()
 		return
 	end
 	local k = math.clamp((speed - C.walkMax) / (C.runMin - C.walkMax), 0, 1)
-	local back = 1 - 0.1 * w.b / sum -- 뒷걸음은 보폭이 짧다 → 같은 속도면 발을 조금 더 빨리 놀린다(주기를 10% 줄임)
-	local pr = C.runT / math.max(speed / C.runRef, 0.35) * back
-	local pw = C.walkT / math.max(speed / C.walkRef, 0.35) * back
-	local period = math.clamp(pw + (pr - pw) * k, 0.3, 1.6)
+	-- 12-11 밤: 모션 캡처는 방향마다 한 주기 길이가 달라 주기를 맞추지 않고, 속도 비율로만 빨리·느리게 돈다
+	local rr = math.clamp(speed / C.runRef, C.rateMin, C.rateMax)
+	local rw = math.clamp(speed / C.walkRef, C.rateMin, C.rateMax)
 	for _, d in DIRS do
 		local run, walk = tracks["run_" .. d], tracks["walk_" .. d]
 		local share = w[d] / sum
 		if run then
 			run:AdjustWeight(math.max(0.001, share * k), 0.25) -- 방향을 바꿀 때 0.25초에 걸쳐 넘어감
-			run:AdjustSpeed(C.runT / period)
+			run:AdjustSpeed(rr)
 		end
 		if walk then
 			walk:AdjustWeight(math.max(0.001, share * (1 - k)), 0.25)
-			walk:AdjustSpeed(C.walkT / period)
+			walk:AdjustSpeed(rw)
 		end
 	end
 end
@@ -221,10 +220,10 @@ function Loco.roll(dir: Vector3?)
 			name = if loc.X < 0 then "roll_l" else "roll_r"
 		end
 	end
-	busyUntil = os.clock() + 0.5
+	busyUntil = os.clock() + 0.55
 	stop("flinch", 0.08)
 	stop("potion", 0.08)
-	play(name, 0.07, 1, Enum.AnimationPriority.Action2)
+	play(name, 0.1, 1, Enum.AnimationPriority.Action2) -- 믹사모 회피(0.7초, 뒤로는 1초): 끝은 걷기·달리기로 자연스럽게 섞여 나간다
 end
 
 -- 맞음: 상체가 젖혀졌다 돌아온다(공격·구르기 중에는 안 튼다 — skip 이 true 면 건너뜀)
