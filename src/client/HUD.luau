@@ -734,7 +734,7 @@ function HUD.start(camera)
 		end)
 		repeat
 			task.wait()
-		until pressed
+		until pressed or tg:GetAttribute("DevSkip") -- (DevSkip: 스튜디오 시험에서 코드로 넘길 때 — 화면만 넘어가므로 해가 없다)
 		pulse:Cancel()
 		start.Active = false
 		local fade = TweenInfo.new(0.4)

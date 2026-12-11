@@ -1,4 +1,4 @@
--- 이펙트 시험장 (12-11): /vfx [이름|all|list] [크기] · /vfxslow n
+-- 이펙트 시험장 (12-11): /vfx [이름|all|list] [크기] · /vfxslow n · /vfxtone 채도 색밝기 빛
 --   내 캐릭터 앞 14칸 자리에서 재생한다. all 은 VfxFx.order 를 차례로(이름표와 함께).
 local Players = game:GetService("Players")
 
@@ -60,6 +60,12 @@ local function playOne(name: string, arg: any, showLabel: boolean): boolean
 end
 
 function VfxShow.handle(e)
+	if e.tone then -- /vfxtone 채도 색밝기 빛(비우면 기본값)
+		local T = Vfx.Kit.TONE
+		T.sat, T.val, T.bright = e.tone[1] or 0.8, e.tone[2] or 0.9, e.tone[3] or 0.85
+		Toast.show(string.format("이펙트 톤 · 채도 %.2f · 색 밝기 %.2f · 빛 %.2f", T.sat, T.val, T.bright), "info")
+		return
+	end
 	if e.slow then
 		Vfx.Kit.SLOW = e.slow
 		Toast.show(string.format("이펙트 속도 1/%s", tostring(e.slow)), "info")

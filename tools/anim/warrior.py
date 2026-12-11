@@ -1,98 +1,100 @@
-# 전사 애니메이션 (코드 방식). python3 tools/anim/warrior.py → assets/anim/*.rbxmx
-#   무기는 오른손, 날은 손의 앞(−Z). 동작마다 두 벌:
-#     <이름>       상체만(몸통·머리·팔) — 걷거나 달리면서 쳐도 다리는 걷기 동작이 그대로 돈다
-#     <이름>_legs  하체(골반 돌림·내려앉기·무릎) — 제자리에 서서 칠 때만 같이 튼다
-import math, os, sys
+# 전사 애니메이션 (코드 방식). python3 tools/anim/warrior.py [preview] → assets/anim/*.rbxmx
+#   무기는 오른손, 날은 손의 앞(−Z). 동작마다 두 벌이 나온다:
+#     <이름>       상체(몸통·머리·팔) — 걷거나 달리면서 쳐도 다리는 걷기 동작이 그대로 돈다
+#     <이름>_legs  하체(골반·다리, 발은 IK 로 땅에 붙음) — 서서 칠 때 같이 튼다(마무리 일격은 늘)
+#   12-11 밤 2판(사용자: 「좀 더 화려하고 역동적」): 내딛으며 베기 → 솟구치며 되받아 올려 베기 → 한 바퀴 돌아 뛰어 내려찍기.
+#   각 동작의 첫 자세 = 앞 동작의 끝 자세 근처(연타가 물 흐르듯 이어지게). 처음 0.07초 섞여 들어가는 시간이 준비 동작 구실.
+#   손 자리는 오른 어깨 기준(+X 오른쪽 · +Y 위 · −Z 앞), blade = 칼날이 가리키는 쪽.
+import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from rig import Anim
+from rig import Body, preview
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "anim")
-LAG = {"re": 0.010, "rw": 0.016, "head": 0.02, "le": 0.02, "lw": 0.03}
-THIGH, SHIN = 0.73, 0.82  # 12-11 스튜디오에서 잰 다리 길이(엉덩이→무릎→발목)
-
-GUARD = dict(ut=(0, 0, 0), head=(0, 0, 0), rs=(10, 0, 25), re=(35, 0, 0), rw=(0, 0, 0), ls=(5, 0, -12), le=(25, 0, 0))
-
-def stance(drop=0.0, yaw=0.0, lean=0.0, fwd=0.0):
-    """골반을 drop 만큼 내리고 yaw 만큼 돌리고 lean 만큼 숙였을 때, 발이 제자리에 붙어 있게 하는 다리 각도."""
-    h = THIGH + SHIN - drop
-    a = 0.0
-    for _ in range(40):  # 무릎이 앞으로 나오는 각 a 를 찾는다
-        c = math.asin(min(1, THIGH * math.sin(a) / SHIN))
-        if THIGH * math.cos(a) + SHIN * math.cos(c) <= h:
-            break
-        a += math.radians(1)
-    c = math.asin(min(1, THIGH * math.sin(a) / SHIN))
-    A, C = math.degrees(a), math.degrees(c)
-    leg = dict(h=(A + lean, -yaw, 0), k=(-(A + C), 0, 0), f=(C, 0, 0))
-    return dict(root=(0, -drop, -fwd, -lean, yaw, 0),
-                lh=leg["h"], lk=leg["k"], lf=leg["f"], rh=leg["h"], rk=leg["k"], rf=leg["f"])
-
-def pair(name, upper_keys, leg_keys, marks):
-    up = Anim(name); up.lag = LAG
-    for t, ease, pose in upper_keys:
-        up.key(t, ease, **pose)
-    for m in marks:
-        up.mark(*m)
-    lg = Anim(name + "_legs")
-    for t, ease, st in leg_keys:
-        lg.key(t, ease, **stance(**st))
-    return [up, lg]
+Z5, Z6 = (0, 0, 0, 0, 0), (0, 0, 0, 0, 0, 0)
+REST = dict(ut=(0, 0, 0), look=(0, 0), rhand=(0.3, -1.25, -0.2), blade=(0, -0.15, -1), lhand=(-0.3, -1.25, -0.2), lgrip=(0,))
+REST_LEGS = dict(pelvis=Z6, lfoot=Z5, rfoot=Z5)
 
 def slash1():
-    """1타: 오른쪽 위 → 왼쪽 아래로 비스듬히 베기. 타격 0.12초."""
-    return pair("w_basic1", [
-        (0.00, "lin", GUARD),
-        (0.08, "out", dict(ut=(6, -36, -4), head=(-4, 40, 0), rs=(35, -48, 108), re=(88, 0, 0), rw=(22, 0, 0), ls=(28, 20, -30), le=(55, 0, 0))),
-        (0.13, "in", dict(ut=(-10, 14, 5), head=(6, -14, 0), rs=(8, 62, 84), re=(14, 0, 0), rw=(-56, 0, 0), ls=(-18, -10, -38), le=(40, 0, 0))),
-        (0.19, "out", dict(ut=(-14, 44, 8), head=(8, -46, 0), rs=(-12, 128, 62), re=(26, 0, 0), rw=(-66, 0, 0), ls=(-34, -24, -46), le=(48, 0, 0))),
-        (0.30, "out", dict(ut=(-11, 36, 6), head=(6, -38, 0), rs=(-8, 116, 58), re=(40, 0, 0), rw=(-50, 0, 0), ls=(-26, -18, -40), le=(45, 0, 0))),
-        (0.50, "inout", GUARD),
-    ], [
-        (0.00, "lin", dict()),
-        (0.08, "out", dict(drop=0.05, yaw=-14)),
-        (0.13, "in", dict(drop=0.16, yaw=6, lean=4)),
-        (0.19, "out", dict(drop=0.22, yaw=18, lean=6)),
-        (0.30, "out", dict(drop=0.18, yaw=15, lean=5)),
-        (0.50, "inout", dict()),
-    ], [(0.12, "Hit"), (0.09, "Sfx", "swing")])
+    """1타: 왼발을 크게 내딛으며 오른쪽 위 → 왼쪽 아래로 깊게 베기. 타격 0.12초."""
+    b = Body("w_basic1")
+    b.key(0.00, "lin", ut=(6, -30, -4), look=(0, 0), rhand=(0.55, 0.85, 0.45), blade=(0.35, 0.6, 0.7), lhand=(-0.35, -0.5, -0.85),
+          pelvis=(0.04, -0.10, 0.12, 3, -14, 0), lfoot=(0, 0.10, -0.25, 5, 0), rfoot=(0.05, 0, 0.10, -18, 0))
+    b.key(0.06, "out", ut=(10, -48, -6), rhand=(0.45, 1.0, 0.65), blade=(0.25, 0.25, 0.95), lhand=(-0.25, -0.3, -1.05),
+          pelvis=(0.06, -0.16, 0.18, 5, -22, 0), lfoot=(0, 0.16, -0.55, 5, 8), rfoot=(0.05, 0, 0.10, -20, 0))
+    b.key(0.10, "in", rhand=(0.95, 0.5, -0.7), blade=(0.8, 0.5, -0.35))
+    b.key(0.12, "lin", ut=(-12, 18, 6), look=(-10, -6), rhand=(0.25, 0.0, -1.3), blade=(-0.1, 0.05, -1), lhand=(-0.75, -0.6, 0.2),
+          pelvis=(-0.05, -0.40, -0.72, -10, 20, 0), lfoot=(-0.05, 0, -1.25, 8, 0), rfoot=(0.08, 0.05, 0.15, -8, -28))
+    b.key(0.15, "lin", rhand=(-0.7, -0.5, -0.95), blade=(-0.85, -0.4, -0.35))
+    b.key(0.18, "out", ut=(-18, 56, 10), look=(-24, -12), rhand=(-1.0, -0.85, -0.3), blade=(-0.7, -0.6, 0.4), lhand=(-0.85, -0.5, 0.55),
+          pelvis=(-0.08, -0.48, -0.86, -14, 32, 0), rfoot=(0.08, 0.08, 0.10, 0, -36))
+    b.key(0.26, "out", ut=(-15, 48, 8), rhand=(-0.95, -0.82, -0.3), blade=(-0.78, -0.52, 0.34))
+    b.key(0.42, "lin", ut=(-13, 44, 7), look=(-20, -10), rhand=(-0.92, -0.8, -0.3), blade=(-0.8, -0.5, 0.3), lhand=(-0.8, -0.55, 0.45),
+          pelvis=(-0.07, -0.44, -0.80, -12, 28, 0), lfoot=(-0.05, 0, -1.25, 8, 0), rfoot=(0.08, 0.08, 0.10, 0, -36))
+    b.key(0.58, "inout", lfoot=(-0.02, 0.15, -0.6, 4, 0))
+    b.key(0.74, "inout", **REST, **REST_LEGS)
+    b.mark(0.12, "Hit").mark(0.07, "Sfx", "swing")
+    return b
 
 def slash2():
-    """2타: 왼쪽 → 오른쪽 위로 되받아 올려 베기. 타격 0.12초."""
-    return pair("w_basic2", [
-        (0.00, "lin", GUARD),
-        (0.08, "out", dict(ut=(-12, 40, 8), head=(6, -42, 0), rs=(-16, 132, 50), re=(96, 0, 0), rw=(18, 0, 0), ls=(-20, -16, -34), le=(50, 0, 0))),
-        (0.13, "in", dict(ut=(-4, -8, -3), head=(2, 8, 0), rs=(14, 48, 96), re=(16, 0, 0), rw=(-56, 0, 0), ls=(8, 6, -30), le=(40, 0, 0))),
-        (0.19, "out", dict(ut=(8, -42, -8), head=(-6, 46, 0), rs=(34, -42, 122), re=(22, 0, 0), rw=(-64, 0, 0), ls=(26, 22, -26), le=(58, 0, 0))),
-        (0.30, "out", dict(ut=(6, -35, -6), head=(-5, 38, 0), rs=(30, -34, 114), re=(36, 0, 0), rw=(-48, 0, 0), ls=(22, 18, -26), le=(52, 0, 0))),
-        (0.50, "inout", GUARD),
-    ], [
-        (0.00, "lin", dict()),
-        (0.08, "out", dict(drop=0.14, yaw=16, lean=4)),
-        (0.13, "in", dict(drop=0.12, yaw=-4, lean=2)),
-        (0.19, "out", dict(drop=0.05, yaw=-18)),
-        (0.30, "out", dict(drop=0.05, yaw=-15)),
-        (0.50, "inout", dict()),
-    ], [(0.12, "Hit"), (0.09, "Sfx", "swing")])
+    """2타: 웅크렸다 솟구치며 왼쪽 아래 → 오른쪽 위로 되받아 올려 베기(오른발이 앞으로 나감). 타격 0.12초."""
+    b = Body("w_basic2")
+    b.key(0.00, "lin", ut=(-14, 46, 8), look=(-20, -10), rhand=(-0.95, -0.8, -0.3), blade=(-0.75, -0.55, 0.35), lhand=(-0.8, -0.55, 0.45),
+          pelvis=(-0.06, -0.46, -0.70, -12, 30, 0), lfoot=(-0.05, 0, -1.25, 8, 0), rfoot=(0.08, 0.06, 0.10, 0, -30))
+    b.key(0.06, "out", ut=(-20, 60, 12), rhand=(-1.05, -0.85, -0.1), blade=(-0.45, -0.6, 0.66), lhand=(-0.6, -0.3, -0.9),
+          pelvis=(-0.08, -0.56, -0.66, -15, 36, 0), rfoot=(0.08, 0.06, 0.10, 0, -30))
+    b.key(0.10, "in", rhand=(-0.45, -0.5, -1.05), blade=(-0.8, -0.5, -0.35))
+    b.key(0.12, "lin", ut=(-2, -10, -3), look=(6, 4), rhand=(0.3, -0.05, -1.3), blade=(0.1, 0.1, -1), lhand=(-0.5, -0.7, 0.3),
+          pelvis=(0, -0.24, -0.86, -2, -6, 0), rfoot=(0.12, 0.20, -0.45, -5, -12))
+    b.key(0.15, "lin", rhand=(1.0, 0.55, -0.7), blade=(0.8, 0.5, -0.35))
+    b.key(0.18, "out", ut=(14, -52, -10), look=(16, 14), rhand=(0.95, 1.0, 0.15), blade=(0.5, 0.78, 0.38), lhand=(-0.7, -0.55, 0.55),
+          pelvis=(0.06, -0.03, -1.02, 6, -28, 0), lfoot=(-0.05, 0.05, -1.25, 8, -24), rfoot=(0.22, 0, -1.05, -14, 0))
+    b.key(0.26, "out", ut=(11, -45, -8), rhand=(0.9, 0.95, 0.12), blade=(0.52, 0.8, 0.3))
+    b.key(0.42, "lin", ut=(10, -42, -7), look=(14, 12), rhand=(0.9, 0.92, 0.1), blade=(0.5, 0.8, 0.3), lhand=(-0.65, -0.6, 0.45),
+          pelvis=(0.05, -0.10, -0.96, 4, -24, 0), lfoot=(-0.05, 0.02, -1.25, 8, -12), rfoot=(0.22, 0, -1.05, -14, 0))
+    b.key(0.54, "inout", lfoot=(-0.02, 0.14, -0.6, 4, 0))
+    b.key(0.62, "inout", lfoot=Z5, rfoot=(0.1, 0.12, -0.5, -6, 0))
+    b.key(0.74, "inout", **REST, pelvis=Z6, rfoot=Z5)
+    b.mark(0.12, "Hit").mark(0.07, "Sfx", "swing")
+    return b
 
 def slash3():
-    """3타(마무리): 머리 위로 크게 들었다 내려찍기. 타격 0.17초, 찍고 잠깐 멈춤."""
-    return pair("w_basic3", [
-        (0.00, "lin", GUARD),
-        (0.11, "out", dict(ut=(16, -12, 0), head=(-12, 14, 0), rs=(168, 0, 14), re=(98, 0, 0), rw=(26, 0, 0), ls=(52, 0, -34), le=(60, 0, 0))),
-        (0.18, "in", dict(ut=(-22, 6, 0), head=(14, -6, 0), rs=(58, 0, 6), re=(10, 0, 0), rw=(-70, 0, 0), ls=(-38, 0, -30), le=(30, 0, 0))),
-        (0.23, "out", dict(ut=(-38, 8, 0), head=(26, -8, 0), rs=(34, 0, 4), re=(4, 0, 0), rw=(-76, 0, 0), ls=(-54, 0, -34), le=(26, 0, 0))),
-        (0.40, "lin", dict(ut=(-35, 8, 0), head=(24, -8, 0), rs=(36, 0, 4), re=(8, 0, 0), rw=(-70, 0, 0), ls=(-50, 0, -34), le=(28, 0, 0))),
-        (0.68, "inout", GUARD),
-    ], [
-        (0.00, "lin", dict()),
-        (0.11, "out", dict(drop=0.02, yaw=-8)),
-        (0.18, "in", dict(drop=0.30, yaw=4, lean=8, fwd=0.10)),
-        (0.23, "out", dict(drop=0.44, yaw=6, lean=12, fwd=0.16)),
-        (0.40, "lin", dict(drop=0.42, yaw=6, lean=11, fwd=0.15)),
-        (0.68, "inout", dict()),
-    ], [(0.17, "Hit", "heavy"), (0.13, "Sfx", "swing_heavy")])
+    """3타(마무리): 오른쪽으로 한 바퀴 돌며 뛰어올라 두 손으로 내려찍기. 타격 0.20초, 찍고 낮게 멈춤."""
+    b = Body("w_basic3")
+    b.lag["blade"] = 0.004
+    b.key(0.00, "lin", ut=(8, -36, -6), look=(10, 8), rhand=(0.9, 0.92, 0.1), blade=(0.5, 0.8, 0.3), lhand=(-0.65, -0.6, 0.45), lgrip=(0,),
+          pelvis=(0.04, -0.40, -0.85, 0, -24, 0), lfoot=(-0.05, 0, -1.25, 8, -10), rfoot=(0.2, 0, -1.05, -14, 0),
+          lair=(0, -0.05, -1.05, -0.25), rair=(0, 0.05, -1.3, 0.25))
+    b.key(0.05, "out", ut=(2, -20, 0), look=(0, 0), rhand=(1.25, 0.2, 0.15), blade=(0.88, 0.2, -0.42), lhand=(-1.15, 0.1, 0.3),
+          pelvis=(0, 0.25, -0.9, 0, -100, 0), lair=(1, -0.05, -1.05, -0.25), rair=(1, 0.05, -1.3, 0.25))
+    b.key(0.10, "lin", ut=(6, -8, 0), rhand=(1.05, 0.75, 0.1), blade=(0.75, 0.6, -0.25), lhand=(-0.9, 0.5, 0.1), lgrip=(0,),
+          pelvis=(0, 0.95, -1.0, -6, -205, 0), lair=(1, -0.05, -0.95, -0.35), rair=(1, 0.05, -1.2, 0.3))
+    b.key(0.15, "out", ut=(18, 0, 0), look=(0, -20), rhand=(-0.45, 1.2, 0.2), blade=(0, 0.72, 0.7), lgrip=(1,),
+          pelvis=(0, 0.80, -1.1, -12, -318, 0), lair=(1, -0.05, -1.2, -0.3), rair=(1, 0.1, -1.25, 0.2),
+          lfoot=(-0.25, 0, -1.75, 12, 0), rfoot=(0.25, 0, -0.55, -25, -20))
+    b.key(0.18, "in", rhand=(-0.5, 0.75, -0.95), blade=(0, 0.45, -0.9))
+    b.key(0.20, "lin", ut=(-30, 6, 0), look=(0, -22), rhand=(-0.6, -0.5, -1.08), blade=(0, -0.36, -0.93),
+          pelvis=(0, -0.70, -1.2, -20, -360, 0), lair=(0, -0.05, -1.2, -0.3), rair=(0, 0.1, -1.25, 0.2))
+    b.key(0.26, "out", ut=(-38, 8, 0), rhand=(-0.6, -0.75, -0.95), blade=(0, -0.2, -0.98),
+          pelvis=(0, -0.88, -1.25, -24, -360, 0))
+    b.key(0.50, "lin", ut=(-35, 8, 0), look=(0, -18), rhand=(-0.6, -0.7, -0.98), blade=(0, -0.22, -0.975), lgrip=(1,),
+          pelvis=(0, -0.80, -1.22, -22, -360, 0), lfoot=(-0.25, 0, -1.75, 12, 0), rfoot=(0.25, 0, -0.55, -25, -20))
+    b.key(0.70, "inout", lfoot=(-0.1, 0.15, -0.8, 6, 0), lgrip=(0,))
+    b.key(0.80, "inout", lfoot=Z5, rfoot=(0.12, 0.12, -0.25, -10, 0))
+    b.key(0.90, "inout", **REST, pelvis=(0, 0, 0, 0, -360, 0), rfoot=Z5)
+    b.mark(0.20, "Hit", "heavy").mark(0.10, "Sfx", "swing_heavy")
+    return b
+
+ALL = [slash1, slash2, slash3]
+PREVIEW_T = {"w_basic1": [0, 0.06, 0.10, 0.12, 0.15, 0.18, 0.30, 0.55], "w_basic2": [0, 0.06, 0.10, 0.12, 0.15, 0.18, 0.30, 0.6],
+             "w_basic3": [0, 0.05, 0.08, 0.10, 0.13, 0.15, 0.18, 0.20, 0.26, 0.7]}
 
 if __name__ == "__main__":
-    for f in (slash1, slash2, slash3):
-        for a in f():
-            a.save(OUT)
+    if len(sys.argv) > 1 and sys.argv[1] == "preview":
+        os.makedirs("/tmp/animprev", exist_ok=True)
+        for f in ALL:
+            b = f()
+            preview([b], PREVIEW_T[b.name], "/tmp/animprev/%s.png" % b.name)
+            b.tip_log(PREVIEW_T[b.name])
+    else:
+        for f in ALL:
+            f().save(OUT)

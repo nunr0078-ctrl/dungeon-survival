@@ -38,6 +38,7 @@ local HP_COLOR = Color3.fromRGB(220, 70, 70)
 local SOUL_COLOR = Color3.fromRGB(90, 150, 255)
 local STAMINA_COLOR = Color3.fromRGB(235, 200, 80)
 local SLOTS = Progression.SKILL_BAR_SLOTS
+local lastDmgAt = 0 -- 내 공격이 마지막으로 뭔가 맞힌 때(타격 정지·흔들림 판단, 12-11)
 
 local function new(className: string, props: { [string]: any }, children: { Instance }?)
 	local inst = Instance.new(className)
@@ -529,6 +530,7 @@ function CombatClient.start()
 				Sfx.forCast(player:GetAttribute("Job") or "")
 			end
 		elseif t == "dmg" then
+			lastDmgAt = os.clock()
 			popNumber(e.pos, tostring(e.a) .. (e.c and "!" or ""), if e.c then Color3.fromRGB(255, 220, 70) else Color3.new(1, 1, 1), if e.c then 26 else 19)
 			Vfx.hit(e.p or e.pos, e.c == true, e.m) -- 맞은 자리 불꽃 + 몬스터 번쩍
 		elseif t == "hurt" then
@@ -555,23 +557,43 @@ function CombatClient.start()
 		elseif t == "slash" then
 			-- 기본 공격이면(who·n 이 옴) 동작을 틀고, 베기 이펙트는 칼이 닿는 순간(Hit 마커)에 낸다
 			local who = e.who
-			local job = if typeof(who) == "Instance" and who:IsA("Player") then (who:GetAttribute("Job") or "") else ""
+			local isPlayer = typeof(who) == "Instance" and who:IsA("Player")
+			local job = if isPlayer then (who:GetAttribute("Job") or "") else ""
 			local entry = AnimPlay.entry(job, e.n)
+			local color = e.color or Color3.new(1, 1, 1)
+			local startedAt = os.clock()
+			local mine = who == player
 			local function fx()
 				local pos, dir = e.pos, e.dir
-				local ch = typeof(who) == "Instance" and who:IsA("Player") and who.Character
+				local ch = isPlayer and who.Character
 				local r = ch and ch:FindFirstChild("HumanoidRootPart")
 				if entry and r and r:IsA("BasePart") then -- 그사이 움직였으면 지금 자리·방향으로
 					pos, dir = r.Position, r.CFrame.LookVector
 				end
-				Vfx.slash(pos, dir, e.range or 7, e.big == true, e.color or Color3.new(1, 1, 1), entry and entry.fx)
-			end
-			if entry and who == player then
-				if not AnimPlay.basic(job, e.n, e.gap, fx) then
-					fx()
+				Vfx.slash(pos, dir, e.range or 7, e.big == true, color, entry and entry.fx, entry ~= nil)
+				if entry and mine then
+					local landed = lastDmgAt >= startedAt - 0.05 -- 이번 공격이 뭔가 맞혔다(피해 이벤트가 같이 옴)
+					if landed then
+						AnimPlay.hitStop(entry.stop or 0)
+						ScreenFx.shake(entry.shake or 0.05)
+					elseif entry.slam then
+						ScreenFx.shake(0.08) -- 헛쳐도 땅은 찍는다
+					end
 				end
-			elseif entry then -- 다른 사람: 동작은 복제돼 오므로 이펙트만 타격 시점만큼 늦춘다
-				task.delay(entry.hit, fx)
+			end
+			if entry then
+				local ch = isPlayer and who.Character
+				local speed = AnimPlay.speedFor(e.gap)
+				if ch then
+					AnimPlay.trail(ch, color, (entry.trail or 0.25) / speed, (entry.trailAt or 0) / speed)
+				end
+				if mine then
+					if not AnimPlay.basic(job, e.n, e.gap, fx) then
+						fx()
+					end
+				else -- 다른 사람: 동작은 복제돼 오므로 이펙트만 타격 시점만큼 늦춘다
+					task.delay(entry.hit / speed, fx)
+				end
 			else
 				fx()
 			end

@@ -19,7 +19,7 @@
 --   /soulstone 개수  영혼석(유료 재화) 주기
 --   /stats           메인 스탯·전투 수치를 출력 창에 찍기
 --   /ach 업적id      업적 강제 달성
---   /vfx [이름|all|list] [크기]  이펙트 시험장(내 앞에서 재생) · /vfxslow n  이펙트만 n배 느리게
+--   /vfx [이름|all|list] [크기]  이펙트 시험장(내 앞에서 재생) · /vfxslow n  이펙트만 n배 느리게 · /vfxtone 채도 색밝기 빛  전체 톤
 --   /pass 키         게임패스 켜고 끄기(VIP · Exp2x · EssenceDrop2x, 시험용 · 저장 안 됨)
 --   /exp 양          경험치 주기(레벨 업 로그·정수 칸 확인)
 --   /killnear [n]    가까운 몬스터 n마리를 내가 잡은 것으로 처리(정수·마석·경험치·업적 확인, 기본 1)
@@ -171,6 +171,9 @@ local function handle(player: Player, message: string)
 		Remotes.CombatEvent:FireClient(player, { t = "vfx", name = if name == "" or name == nil then "all" else name, arg = tonumber(arg) })
 	elseif cmd == "vfxslow" then -- /vfxslow n  이펙트만 n배 느리게(1 = 원래대로) — 한 장면씩 확인용
 		Remotes.CombatEvent:FireClient(player, { t = "vfx", slow = math.clamp(tonumber(rest:match("[%d%.]+")) or 1, 1, 20) })
+	elseif cmd == "vfxtone" then -- /vfxtone [채도 밝기색 빛]  이펙트 전체 톤(12-11 3차). 예: /vfxtone 0.8 0.9 0.85 · 인자 없으면 기본값 · /vfxtone 1 1 1 = 톤 없음
+		local a, b, c = rest:match("^%s*([%d%.]*)%s*([%d%.]*)%s*([%d%.]*)")
+		Remotes.CombatEvent:FireClient(player, { t = "vfx", tone = { tonumber(a), tonumber(b), tonumber(c) } })
 	elseif cmd == "pass" then -- /pass VIP|Exp2x|EssenceDrop2x  게임패스 켜고 끄기(12-11 8단계, 스튜디오 시험용 — 저장 안 됨)
 		local key = rest:match("%S+") or "VIP"
 		local on = not player:GetAttribute("Pass_" .. key)
@@ -361,16 +364,26 @@ local function handle(player: Player, message: string)
 		elseif cmd == "gearset" then
 			local tier = math.clamp(tonumber(a) or 1, 1, 6)
 			local kinds = Equipment.JOB_WEAPONS[data.job] or { sword = true }
-			local kind = next(kinds)
-			EquipmentService.give(player, Equipment.roll(rng, "weapon", tier, kind), true)
+			local kind = if b ~= "" and kinds[b] then b else next(kinds) -- /gearset 3 mace 처럼 무기 종류를 고를 수 있다
+			local got = {}
+			local function give(item)
+				EquipmentService.give(player, item, true)
+				table.insert(got, item)
+			end
+			give(Equipment.roll(rng, "weapon", tier, kind))
 			if Equipment.JOB_SHIELD[data.job] then
-				EquipmentService.give(player, Equipment.roll(rng, "shield", tier), true)
+				give(Equipment.roll(rng, "shield", tier))
 			end
 			for _, s in { "helm", "armor", "gloves", "legs", "boots" } do
-				EquipmentService.give(player, Equipment.roll(rng, s, tier, nil, data.job == "Warrior"), true)
+				give(Equipment.roll(rng, s, tier, nil, data.job == "Warrior"))
 			end
-			EquipmentService.give(player, Equipment.roll(rng, "ring", tier), true)
-			say(player, tier .. "단계 장비 한 벌", "reward")
+			give(Equipment.roll(rng, "ring", tier))
+			for _, item in got do -- 12-11: 받은 것을 바로 착용(애니메이션·이펙트 확인용)
+				if item.uid then
+					EquipmentService.equipUid(player, item.uid)
+				end
+			end
+			say(player, tier .. "단계 장비 한 벌(착용함)", "reward")
 		elseif cmd == "mats" then
 			local tier, n = tonumber(a), tonumber(b) or 20
 			if n < 0 then -- 음수 = 빼기(무게 시험 뒤 되돌릴 때)

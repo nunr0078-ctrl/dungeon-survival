@@ -860,6 +860,77 @@ def gen_beam_soft(seed=77):
     save("beam_soft", to_rgba(np.clip(l, 0, 1), np.clip(a, 0, 1)), tint=(255, 225, 150), bright=1.6)
 
 
+def gen_beam_glow():
+    """광선 바깥 빛 번짐(세로 = 길이): 가운데가 진하고 가장자리로 부드럽게 사라지는 띠. 양 끝도 둥글게 사라진다(늘여서 한 장으로 씀)."""
+    h, w = 512, 128
+    x = ((np.arange(w) + 0.5) / w * 2 - 1).astype(np.float32)[None, :]
+    v = ((np.arange(h) + 0.5) / h).astype(np.float32)[:, None]
+    cap = np.clip(np.minimum(v / 0.10, (1 - v) / 0.10), 0, 1) ** 0.8
+    a = np.clip(1 - np.abs(x), 0, 1) ** 1.5 * cap
+    save("beam_glow", to_rgba(np.ones((h, w), np.float32), a.astype(np.float32)), tint=(150, 200, 255), bright=1.2)
+
+
+def gen_beam_cap(seed=79):
+    """광선 몸통 한 장(세로 = 길이, 늘여서 씀): 양 끝이 뾰족하게 모이는 3톤 띠. 아래(시작)는 짧게, 위(끝)는 길게 모인다."""
+    rng = np.random.default_rng(seed)
+    h, w = 2048, 256
+    x = ((np.arange(w) + 0.5) / w * 2 - 1).astype(np.float32)[None, :]
+    v = ((np.arange(h) + 0.5) / h).astype(np.float32)[:, None]  # 0 = 그림 위(끝) … 1 = 아래(시작)
+    yy = (v * math.tau * 6).astype(np.float32)
+
+    def wave(amp):
+        out = np.zeros((h, 1), np.float32)
+        for f in (1, 2, 3):
+            out += amp / f * np.sin(f * yy + rng.uniform(0, math.tau))
+        return out
+
+    prof = np.clip(np.minimum(v / 0.14, (1 - v) / 0.05), 0, 1) ** 0.55
+    ax = np.abs(x)
+    edge = ax < (0.90 + wave(0.04)) * prof
+    mid = ax < (0.62 + wave(0.04)) * prof
+    core = ax < (0.34 + wave(0.03)) * prof
+    lum = np.full((h, w), EDGE, np.float32)
+    lum[mid] = MID
+    lum[core] = CORE
+    al = edge.astype(np.float32)
+    pm = cv2.resize(lum * al, (128, 1024), interpolation=cv2.INTER_AREA)
+    a = cv2.resize(al, (128, 1024), interpolation=cv2.INTER_AREA)
+    l = np.where(a > 1e-3, pm / np.maximum(a, 1e-3), 1.0)
+    save("beam_cap", to_rgba(np.clip(l, 0, 1), np.clip(a, 0, 1)), tint=(255, 170, 90), bright=1.6)
+
+
+def gen_trail(seed=83):
+    """무기 잔상 띠(Trail): 가로 = 띠의 폭(왼쪽이 칼끝), 세로 = 길이 방향. 칼끝 쪽이 하얗고 안쪽으로 갈수록 어둡고 옅다."""
+    rng = np.random.default_rng(seed)
+    h, w = 1024, 512
+    u = ((np.arange(w) + 0.5) / w).astype(np.float32)[None, :]
+    yy = (np.arange(h) / h * math.tau).astype(np.float32)[:, None]
+
+    def wave(amp):
+        out = np.zeros((h, 1), np.float32)
+        for f in (1, 2, 4):
+            out += amp / f * np.sin(f * yy + rng.uniform(0, math.tau))
+        return out
+
+    lum = np.full((h, w), EDGE, np.float32)
+    lum[np.broadcast_to(u < 0.36 + wave(0.03), (h, w))] = MID
+    lum[np.broadcast_to(u < 0.12 + wave(0.015), (h, w))] = CORE
+    al = np.zeros((h, w), np.float32)
+    al[np.broadcast_to(u < 0.86 + wave(0.04), (h, w))] = 0.3
+    al[np.broadcast_to(u < 0.66 + wave(0.04), (h, w))] = 0.62
+    al[np.broadcast_to(u < 0.40 + wave(0.03), (h, w))] = 1.0
+    for _ in range(5):  # 길이 방향으로 달리는 가는 빛줄
+        c = rng.uniform(0.2, 0.75)
+        wd = rng.uniform(0.006, 0.014)
+        m = np.broadcast_to(np.abs(u - c - wave(0.01)) < wd, (h, w))
+        lum[m] = CORE
+        al[m] = np.maximum(al[m], 0.85)
+    pm = cv2.resize(lum * al, (256, 512), interpolation=cv2.INTER_AREA)
+    a = cv2.resize(al, (256, 512), interpolation=cv2.INTER_AREA)
+    l = np.where(a > 1e-3, pm / np.maximum(a, 1e-3), 1.0)
+    save("trail", to_rgba(np.clip(l, 0, 1), np.clip(a, 0, 1)), tint=(255, 120, 90), bright=1.6)
+
+
 def gen_chips(seed=91):
     rng = np.random.default_rng(seed)
     frames = []
@@ -1029,6 +1100,9 @@ GEN = {
     "swirl": gen_swirl,
     "beam_energy": gen_beam,
     "beam_soft": gen_beam_soft,
+    "trail": gen_trail,
+    "beam_glow": gen_beam_glow,
+    "beam_cap": gen_beam_cap,
     "sector_60": lambda: gen_sector(60),
     "sector_90": lambda: gen_sector(90),
     "sector_120": lambda: gen_sector(120),

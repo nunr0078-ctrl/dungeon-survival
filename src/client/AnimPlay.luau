@@ -1,16 +1,21 @@
 -- 전투 애니메이션 재생 (12-11)
 --   서버가 인정한 공격(이벤트)에 맞춰 내 캐릭터에 튼다 → 다른 사람 화면에는 로블록스가 알아서 복제해 준다
 --   타격 표시(Hit 마커) 시점에 onHit 을 부른다 = 이펙트·소리·흔들림이 칼이 닿는 순간에 맞음 (VFX_GUIDE 4번)
+--   12-11 밤: 무기 잔상(trail) · 타격 정지(hitStop) 추가 — 「좀 더 화려하고 역동적」
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Anims = require(ReplicatedStorage.Shared.Config.Anims)
+local VfxAssets = require(ReplicatedStorage.Shared.Config.VfxAssets)
+local Kit = require(script.Parent.VfxKit)
 
 local AnimPlay = {}
 local player = Players.LocalPlayer
 local tracks: { [string]: AnimationTrack } = {}
 local owner: Model? = nil
 local playing: { AnimationTrack } = {}
+local playSpeed = 1
+local stopToken = 0
 
 local function humanoid(): Humanoid?
 	local ch = player.Character
@@ -59,6 +64,11 @@ function AnimPlay.entry(job: string, n: number?)
 	return set and n and set[n] or nil
 end
 
+-- 이번 공격의 재생 속도(공격 간격이 짧으면 빨리)
+function AnimPlay.speedFor(gap: number?): number
+	return math.clamp(Anims.BASE_INTERVAL / math.max(gap or Anims.BASE_INTERVAL, 0.05), 0.85, 2.2)
+end
+
 -- 내 캐릭터에 기본 공격 동작을 튼다. gap = 이번 공격 간격(초). 틀었으면 true
 function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?): boolean
 	local a = AnimPlay.entry(job, n)
@@ -70,16 +80,19 @@ function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?
 	if not up or up.Length <= 0 then -- 아직 못 받았으면 이번엔 동작 없이
 		return false
 	end
-	local speed = math.clamp(Anims.BASE_INTERVAL / math.max(gap or Anims.BASE_INTERVAL, 0.05), 0.85, 2.2)
+	local speed = AnimPlay.speedFor(gap)
+	stopToken += 1
 	for _, t in playing do
-		t:Stop(0.04)
+		t:Stop(0.07)
 	end
 	playing = { up }
-	up:Play(0.04, 1, speed)
-	if a.legs and hum.MoveDirection.Magnitude < 0.1 and hum.FloorMaterial ~= Enum.Material.Air then -- 서 있을 때만 하체도
+	playSpeed = speed
+	up:Play(0.07, 1, speed) -- 0.07초 섞여 들어감 = 앞 동작의 끝 자세에서 이번 준비 자세로 넘어가는 시간
+	local standing = hum.MoveDirection.Magnitude < 0.1 and hum.FloorMaterial ~= Enum.Material.Air
+	if a.legs and (standing or a.legsAlways) then
 		local legs = track(a.legs)
 		if legs and legs.Length > 0 then
-			legs:Play(0.04, 1, speed)
+			legs:Play(0.07, 1, speed)
 			table.insert(playing, legs)
 		end
 	end
@@ -99,6 +112,101 @@ function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?
 		task.delay(a.hit / speed + 0.06, fire) -- 마커를 놓쳐도 이펙트는 나오게
 	end
 	return true
+end
+
+-- 타격 정지: 지금 도는 내 공격 동작을 dur 초 동안 거의 멈췄다 다시 이어 간다(맞힌 순간의 묵직함)
+function AnimPlay.hitStop(dur: number)
+	if dur <= 0 or #playing == 0 then
+		return
+	end
+	stopToken += 1
+	local token = stopToken
+	local list = table.clone(playing)
+	local speed = playSpeed
+	for _, t in list do
+		if t.IsPlaying then
+			t:AdjustSpeed(0.03)
+		end
+	end
+	task.delay(dur, function()
+		if stopToken ~= token then -- 그사이 다음 공격이 시작됐으면 건드리지 않는다
+			return
+		end
+		for _, t in list do
+			if t.IsPlaying then
+				t:AdjustSpeed(speed)
+			end
+		end
+	end)
+end
+
+---------------------------------------------------------------- 무기 잔상
+-- 캐릭터(누구든)의 손에 든 무기에 잔상 띠를 dur 초 동안 켠다. 무기 모델은 서버 GearVisual 이 만든 HeldWeapon(손잡이가 기준, +Y 가 날 쪽)
+local trailToken: { [Instance]: number } = {}
+-- at 초 뒤부터 dur 초 동안 켠다(3타처럼 도는 동안은 끄고 내려칠 때만 긋게)
+function AnimPlay.trail(ch: Model, color: Color3, dur: number, at: number?)
+	local held = ch:FindFirstChild("HeldWeapon")
+	local root = held and held:IsA("Model") and held.PrimaryPart
+	if not root then
+		return
+	end
+	local tr = root:FindFirstChild("SwingTrail") :: Trail?
+	if not tr then
+		local top = 0.8
+		for _, p in held:GetChildren() do
+			if p:IsA("BasePart") and p ~= root then
+				local c = root.CFrame:PointToObjectSpace(p.Position)
+				top = math.max(top, c.Y + p.Size.Y / 2)
+			end
+		end
+		local a0 = Instance.new("Attachment")
+		a0.Name = "TrailTip"
+		a0.Position = Vector3.new(0, top, 0)
+		a0.Parent = root
+		local a1 = Instance.new("Attachment")
+		a1.Name = "TrailBase"
+		a1.Position = Vector3.new(0, math.max(0.45, top * 0.48), 0) -- 칼날 바깥쪽 절반만(전체 폭이면 큰 판처럼 보였다 — 12-11 플레이)
+		a1.Parent = root
+		local t = Instance.new("Trail")
+		t.Name = "SwingTrail"
+		t.Attachment0 = a0
+		t.Attachment1 = a1
+		t.Texture = VfxAssets.tex.trail.id -- 칼끝 쪽이 하얗고 안쪽으로 어두워지는 3톤 띠(12-11 플레이에서 확인: 그림 왼쪽 = 첫 붙임점, 세로 = 길이)
+		t.TextureMode = Enum.TextureMode.Stretch
+		t.TextureLength = 1
+		t.Lifetime = 0.2
+		t.MinLength = 0.02
+		t.FaceCamera = false
+		t.LightEmission = 0.45
+		t.LightInfluence = 0
+		t.Brightness = 1.6
+		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.35), NumberSequenceKeypoint.new(1, 1) })
+		t.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.6) })
+		t.Enabled = false
+		t.Parent = root
+		tr = t
+	end
+	local trail = tr :: Trail
+	color = Kit.tone(color)
+	trail.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.5), color:Lerp(Color3.new(1, 1, 1), 0.2))
+	local token = (trailToken[trail] or 0) + 1
+	trailToken[trail] = token
+	local wait0 = at or 0
+	if wait0 > 0 then
+		trail.Enabled = false
+		task.delay(wait0, function()
+			if trailToken[trail] == token and trail.Parent then
+				trail.Enabled = true
+			end
+		end)
+	else
+		trail.Enabled = true
+	end
+	task.delay(wait0 + dur, function()
+		if trailToken[trail] == token and trail.Parent then
+			trail.Enabled = false
+		end
+	end)
 end
 
 return AnimPlay

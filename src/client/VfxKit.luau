@@ -20,6 +20,37 @@ local Kit = {}
 Kit.SLOW = 1 -- 시험용 느린 재생(4 = 4배 느리게). /vfxslow
 Kit.ZBIAS = 0 -- 그림 입자를 카메라 쪽으로 당기는 거리(바닥 가까운 폭발이 바닥에 반듯하게 잘리지 않게, Fx.explosion 이 잠깐 켠다)
 Kit.WHITE = Color3.new(1, 1, 1)
+-- 전체 톤(12-11 3차 다듬기 — 사용자: 「게임 분위기에 맞춰 채도 같은 걸 살짝 낮추자」)
+--   sat = 채도 배율 · val = 진한 색의 밝기 배율(흰빛·회색은 거의 그대로) · bright = 입자·평면·빛의 밝기 배율
+--   모든 이펙트가 거치는 가장 아래 재료(part · emit · plane · mesh · flash · tween 의 Color)에서 한 번만 입힌다. /vfxtone 으로 바꿔 볼 수 있다.
+Kit.TONE = { sat = 0.8, val = 0.9, bright = 0.85 }
+function Kit.tone(c: Color3): Color3
+	local t = Kit.TONE
+	local h, s, v = c:ToHSV()
+	if s < 0.05 or (t.sat == 1 and t.val == 1) then
+		return c
+	end
+	return Color3.fromHSV(h, math.clamp(s * t.sat, 0, 1), math.clamp(v * (1 - (1 - t.val) * s), 0, 1))
+end
+local function toneAny(col: any): any
+	if typeof(col) == "Color3" then
+		return Kit.tone(col)
+	elseif typeof(col) == "ColorSequence" then
+		local keys = {}
+		for _, k in col.Keypoints do
+			table.insert(keys, ColorSequenceKeypoint.new(k.Time, Kit.tone(k.Value)))
+		end
+		return ColorSequence.new(keys)
+	elseif type(col) == "table" then
+		local out = {}
+		for i, c in col do
+			out[i] = Kit.tone(c)
+		end
+		return out
+	end
+	return col
+end
+Kit.toneAny = toneAny
 local rng = Random.new()
 Kit.rng = rng
 
@@ -48,6 +79,9 @@ function Kit.part(props): Part
 	for k, v in props do
 		(p :: any)[k] = v
 	end
+	if props.Color then
+		p.Color = Kit.tone(props.Color)
+	end
 	p.Parent = Kit.folder()
 	return p
 end
@@ -60,6 +94,10 @@ end
 -- 앞 트윈이 그 자리에서 지워져 「솟았다 가라앉기」 같은 2단 동작이 처음 자세에 멈춘다 — 12-11 돌 가시로 확인)
 function Kit.tween(o: Instance, t: number, goal, style: Enum.EasingStyle?, dir: Enum.EasingDirection?, delay: number?)
 	local info = TweenInfo.new(t * Kit.SLOW, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out)
+	if typeof(goal.Color) == "Color3" then -- 색 목표도 같은 톤으로(처음 색만 눌리고 끝 색이 튀지 않게)
+		goal = table.clone(goal)
+		goal.Color = Kit.tone(goal.Color)
+	end
 	if delay and delay > 0 then
 		task.delay(delay * Kit.SLOW, function()
 			if o.Parent then
@@ -212,9 +250,9 @@ end
 function Kit.flash(pos: Vector3, color: Color3, range: number, dur: number, bright: number?)
 	local p = Kit.part({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(pos) })
 	local l = Instance.new("PointLight")
-	l.Color = color
+	l.Color = Kit.tone(color)
 	l.Range = math.min(range, 44)
-	l.Brightness = bright or 3
+	l.Brightness = (bright or 3) * Kit.TONE.bright
 	l.Shadows = false
 	l.Parent = p
 	Kit.kill(p, dur)
@@ -257,12 +295,12 @@ function Kit.emit(at: CFrame | Vector3, spec)
 	end
 	e.Lifetime = NumberRange.new(life[1], life[2])
 	e.Size = Kit.seq(spec.size or 2, 0.5) -- 로블록스 입자 Size 는 반지름 격 → 여기서는 「지름(칸)」으로 적는다
-	local col = spec.color or Kit.WHITE
+	local col = toneAny(spec.color or Kit.WHITE)
 	e.Color = Kit.cseq(col)
 	e.Transparency = Kit.seq(spec.transp or 0)
 	e.LightInfluence = spec.li or 0
 	e.LightEmission = spec.le or 0
-	e.Brightness = Kit.gain(if typeof(col) == "Color3" then col elseif typeof(col) == "ColorSequence" then col.Keypoints[1].Value else col[1], spec.bright or 1)
+	e.Brightness = Kit.gain(if typeof(col) == "Color3" then col elseif typeof(col) == "ColorSequence" then col.Keypoints[1].Value else col[1], spec.bright or 1) * (if (spec.li or 0) >= 0.3 then 1 else Kit.TONE.bright) -- 빛을 받는 연기·먼지는 그대로
 	local sp = spec.speed or { 0, 0 }
 	if type(sp) == "number" then
 		sp = { sp, sp }
@@ -337,6 +375,8 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 		return nil
 	end
 	o = o or {}
+	color = Kit.tone(color)
+	local color2 = if o.color2 then Kit.tone(o.color2) else nil
 	local life = o.life or 0.5
 	local from = o.from or 1
 	local grow = o.grow or 1
@@ -350,7 +390,7 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 		local cv = o.canvas or (if a.grid then cell else math.min(a.px, 512))
 		g.CanvasSize = Vector2.new(cv, cv)
 		g.LightInfluence = o.li or 0
-		g.Brightness = Kit.gain(color, o.bright or 1)
+		g.Brightness = Kit.gain(color, o.bright or 1) * (if (o.li or 0) >= 0.3 then 1 else Kit.TONE.bright)
 		g.ZOffset = o.z or 0
 		g.Parent = p
 		local img = Instance.new("ImageLabel")
@@ -406,8 +446,8 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 			if a.grid then
 				img.ImageRectOffset = Vector2.new((fr % a.grid) * cell, math.floor(fr / a.grid) * cell)
 			end
-			if o.color2 then
-				img.ImageColor3 = color:Lerp(o.color2, alpha)
+			if color2 then
+				img.ImageColor3 = color:Lerp(color2, alpha)
 			end
 		end
 	end, function()
@@ -458,7 +498,7 @@ function Kit.mesh(name: string, cf: CFrame, scale: any, color: Color3, o): MeshP
 		end
 	end
 	m.CFrame = cf
-	m.Color = color
+	m.Color = Kit.tone(color)
 	m.Material = o.material or Enum.Material.Neon
 	m.Transparency = o.t0 or 0
 	m.Parent = Kit.folder()

@@ -35,6 +35,9 @@ local function part(props): Part
 	for k, v in props do
 		(p :: any)[k] = v
 	end
+	if props.Color then -- 전체 톤(VfxKit.TONE)
+		p.Color = Kit.tone(props.Color)
+	end
 	p.Parent = fxFolder()
 	return p
 end
@@ -49,6 +52,10 @@ local function ellipsoid(props): Part
 end
 
 local function tween(o: Instance, t: number, goal, style: Enum.EasingStyle?, dir: Enum.EasingDirection?, delay: number?)
+	if typeof(goal.Color) == "Color3" then
+		goal = table.clone(goal)
+		goal.Color = Kit.tone(goal.Color)
+	end
 	local tw = TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out, 0, false, delay or 0), goal)
 	tw:Play()
 	return tw
@@ -62,7 +69,7 @@ end
 local function flash(pos: Vector3, color: Color3, range: number, dur: number)
 	local p = part({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(pos) })
 	local l = Instance.new("PointLight")
-	l.Color = color
+	l.Color = Kit.tone(color)
 	l.Range = math.min(range, 40)
 	l.Brightness = 3
 	l.Shadows = false
@@ -74,7 +81,7 @@ end
 -- 초승달 모양 호를 조각 여러 개로 — 한쪽 끝에서 반대쪽으로 쓸고 지나간 뒤 뚝 끊긴다
 -- style(12-11, 애니메이션 방향에 맞춤): "r2l" 오른쪽→왼쪽 · "l2r" 왼쪽→오른쪽 · "chop" 위→아래 내려찍기 · 없으면 번갈아
 local sweepFlip = false
-function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?)
+function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude < 0.01 then Vector3.new(0, 0, -1) else flat.Unit
 	sweepFlip = not sweepFlip
@@ -102,7 +109,7 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 		task.delay(f * 0.05, function()
 			local p = part({ Color = hot, Size = Vector3.new(segLen, thick, w), CFrame = cf })
 			task.delay(0.03, function()
-				p.Color = color
+				p.Color = Kit.tone(color)
 			end)
 			tween(p, 0.13, {
 				Color = dark, Size = Vector3.new(segLen * 0.9, 0.02, 0.03),
@@ -126,13 +133,38 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	if big then
 		flash(center + flat * R * 0.6, color, R * 2.2, 0.09)
 	end
+	if rich then -- 12-11 밤 「더 화려하게」: 그림 호(플립북) 두 겹 + 바람 줄기 + 불티
+		-- 그림은 왼쪽→오른쪽으로 쓸린다(그림 위쪽 = 볼록한 쪽 = 판의 +Z). 반대 방향은 판을 뒤집어 거울상으로
+		local cf2 = base * CFrame.new(0, 0, -R * 0.5) * CFrame.Angles(0, math.pi, 0)
+		if sign < 0 then
+			cf2 = cf2 * CFrame.Angles(0, 0, math.pi)
+		end
+		local hotc = color:Lerp(WHITE, 0.55)
+		Kit.plane("slash_arc", cf2, R * 2.7, hotc, { life = if big then 0.26 else 0.2, flip = true, bright = 2.4, double = true })
+		Kit.plane("slash_arc", cf2 * CFrame.new(0, 0.05, -R * 0.12), R * 3.1, darker(color, 0.7), { life = if big then 0.32 else 0.25, flip = true, bright = 1.3, double = true, t0 = 0.35 })
+		Kit.emit(center + flat * R * 0.7, {
+			tex = "windline", n = if big then 4 else 2, box = Vector3.new(R * 1.2, 0.6, R * 0.6), life = { 0.1, 0.16 }, size = { R * 0.4, R * 0.7 },
+			color = WHITE, bright = 1.5, le = 0.5, transp = { 0.5, 1 }, rot = { -25, 25 }, speed = { 6, 14 }, spread = 25, orient = "FacingCamera",
+		})
+		Kit.sparks(center + flat * R * 0.85, color, if big then 12 else 6, if big then 26 else 18, { life = { 0.14, 0.3 } })
+	end
 	if chop then -- 칼끝이 닿는 바닥: 먼지 + 금 + 불티
 		local g = Kit.ground(pos + flat * R * 0.9 + Vector3.new(0, 2, 0), 9)
 		if g then
-			Kit.dustRing(g, 2.4, Color3.fromRGB(128, 114, 96), 6, { life = 0.5 })
-			Kit.floor("crack", g, 5, Color3.fromRGB(12, 10, 14), { life = 2.2, fadeOut = 1, t0 = 0.15, li = 1 })
-			Kit.floor("shock", g, 6.5, color:Lerp(WHITE, 0.6), { life = 0.3, flip = true, from = 0.4, grow = 1.1, bright = 1.5, z = 2 })
-			Kit.sparks(g + Vector3.new(0, 0.5, 0), color, 10, 22)
+			Kit.dustRing(g, 3.0, Color3.fromRGB(128, 114, 96), 8, { life = 0.55 })
+			Kit.floor("crack", g, 7, Color3.fromRGB(12, 10, 14), { life = 2.6, fadeOut = 1, t0 = 0.15, li = 1 })
+			Kit.floor("shock", g, 9, color:Lerp(WHITE, 0.6), { life = 0.3, flip = true, from = 0.35, grow = 1.15, bright = 1.6, z = 2 })
+			Kit.floor("ring", g, 11, color:Lerp(WHITE, 0.35), { life = 0.22, from = 0.3, grow = 1, fadeOut = 0.14, bright = 1.4, z = 3 })
+			Kit.sparks(g + Vector3.new(0, 0.5, 0), color, 16, 28)
+			if rich then -- 번쩍(가시 별이 두 번 바뀜) + 튀어 오르는 돌 + 위로 솟는 먼지 기둥
+				Kit.flicker(Assets.sets.spike, CFrame.new(g + Vector3.new(0, 0.9, 0)), 1.5, { WHITE, color:Lerp(WHITE, 0.5) }, 0.09, 0.045, { tumble = true })
+				Kit.rocks(g, 2.6, 6, Color3.fromRGB(96, 88, 80))
+				Kit.emit(g + Vector3.new(0, 0.6, 0), {
+					tex = "smoke_b", n = 4, box = Vector3.new(2.4, 0.4, 2.4), life = { 0.4, 0.7 }, size = { 2.0, 3.6 }, color = Color3.fromRGB(128, 114, 96), li = 0.4,
+					speed = { 3, 8 }, spread = 35, rotSpeed = { -40, 40 }, transp = { 0.25, 1 }, z = -0.5,
+				})
+				flash(g + Vector3.new(0, 1.5, 0), color:Lerp(WHITE, 0.5), 16, 0.1)
+			end
 		end
 	end
 end
