@@ -53,7 +53,7 @@ def ortho(R):
 class Clip:
     """믹사모 JSON 하나 → 프레임마다 R15 자세. pose_at(t) 는 rig.Body 와 같은 꼴(미리보기·저장에 그대로 씀)."""
 
-    def __init__(self, name, src, loop=False, keep_root=False, trim=None, speed=1.0, hand_fix=None, fade_in=None):
+    def __init__(self, name, src, loop=False, keep_root=False, trim=None, speed=1.0, hand_fix=None, fade_in=None, stride=None):
         d = json.load(open(os.path.join(SRC, src + ".json")))
         self.name, self.loop, self.fps = name, loop, d["fps"]
         frames = d["frames"][trim[0]:trim[1]] if trim else d["frames"]
@@ -73,6 +73,8 @@ class Clip:
             for p, b in MAP.items():
                 D = conv(f[b]) @ rest[b].T  # T자 자세에서 얼마나 돌았나(세계)
                 W[p] = ortho(D @ TPOSE[p])
+            if stride:  # 보폭 늘리기(12-11 밤 3차): 다리·팔이 「이 클립 평균 자세」에서 벗어난 만큼을 배로 — 로블록스 기사 달리기는 허벅지가 148° 흔들리고 원본은 93°
+                pass
             if hand_fix is not None:
                 W["RightHand"] = W["RightHand"] @ hand_fix
             out = {}
@@ -85,6 +87,8 @@ class Clip:
                 off[[0, 2]] = hips[i, [0, 2]] - drift[i, [0, 2]]
             out["LowerTorso"] = (off * k, out["LowerTorso"][1])
             self.poses.append(out)
+        if stride:
+            self._stride(stride)
         # 땅 뚫기 막기: 구르기처럼 몸이 눕는 동작은 R15(머리가 크고 팔다리가 짧음)에 옮기면 머리·어깨가 바닥 아래로 내려간다
         #   → 프레임마다 몸에서 가장 낮은 점을 찾아 바닥보다 낮으면 그만큼 골반을 올린다(낮추지는 않음)
         for P in self.poses:
@@ -100,6 +104,23 @@ class Clip:
         # 원래 이동 속도(칸/초): 게임에서 이동 속도에 맞춰 재생 속도를 정할 때 씀(발이 미끄러지지 않게)
         travel = hips[-1] - hips[0]
         self.travel = float(np.hypot(travel[0], travel[2]) * k / max(self.end, 1e-3))
+
+    def _stride(self, k):
+        """k = {부품: 배율}. 부품의 지역 회전을 클립 평균 회전 기준으로 배율만큼 키운다(골반 위아래 흔들림도 k['bob'])."""
+        from scipy.spatial.transform import Rotation as Rot
+        for part, f in k.items():
+            if part == "bob":
+                ys = np.array([P["LowerTorso"][0][1] for P in self.poses])
+                m = ys.mean()
+                for P in self.poses:
+                    t, R = P["LowerTorso"]
+                    P["LowerTorso"] = (np.array([t[0], m + (t[1] - m) * f, t[2]]), R)
+                continue
+            rs = Rot.from_matrix(np.array([P[part][1] for P in self.poses]))
+            mean = rs.mean()
+            for P in self.poses:
+                d = (mean.inv() * Rot.from_matrix(P[part][1])).as_rotvec() * f
+                P[part] = (P[part][0], (mean * Rot.from_rotvec(d)).as_matrix())
 
     def pose_at(self, t):
         i = min(len(self.poses) - 1, max(0, int(round(t / self.dt))))
@@ -140,7 +161,9 @@ CLIPS = [
     ("m_dodge_r", "dodge_right", False, "Action2", {"speed": 1.35}),
     ("m_flinch", "sword_and_shield_impact", False, "Action", {"upper": True}),  # 맞음은 상체만(걸으면서도)
     # 12-11 밤 2차(사용자: 「회피 마음에 안 듦」「몸이 이동 방향을 봄」 → 진짜 구르기)
-    ("m_sprint", "sprint", True, "Movement", {}),  # 달리기(앞) — 칼방패 달리기보다 보폭이 커서 빠른 이동 속도에 덜 미끄러짐
+    ("m_sprint", "sprint", True, "Movement", {}),
+    # 12-11 밤 3차: 칼방패 달리기(사용자가 더 낫다고 한 것)에 보폭만 키운 판 — 이동 속도 24 에 맞게(로블록스 기사 달리기처럼 크게)
+    ("m_run_big", "sword_and_shield_run", True, "Movement", {"stride": {"RightUpperLeg": 1.35, "LeftUpperLeg": 1.35, "RightLowerLeg": 1.2, "LeftLowerLeg": 1.2, "LeftUpperArm": 1.2, "LowerTorso": 1.15, "bob": 1.3}}),  # 달리기(앞) — 칼방패 달리기보다 보폭이 커서 빠른 이동 속도에 덜 미끄러짐
     ("m_roll", "quick_roll", False, "Action2", {"trim": (4, 37), "speed": 1.75}),  # 앞구르기(웅크림 → 구름 → 일어나 달려 나감) 0.6초
     ("m_backstep", "dodge_backward", False, "Action2", {"trim": (2, 44), "speed": 2.4}),  # 제자리 회피(방향키 없음) — 뒤로 짧게 뛰어 물러남
 ]

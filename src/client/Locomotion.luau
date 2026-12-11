@@ -333,8 +333,8 @@ detail = function(dt: number)
 	lastYaw, lastSpeed = yaw, speed
 	local onGround = state == "move" or state == "idle"
 	local fast = math.clamp(speed / 16, 0, 1.3)
-	local wantRoll = if onGround then math.clamp(turn * 0.055 * fast, -0.22, 0.22) else 0
-	local wantPitch = if onGround and os.clock() > busyUntil then math.clamp(-accel * 0.006, -0.12, 0.14) else 0
+	local wantRoll = if onGround then math.clamp(turn * 0.035 * fast, -0.13, 0.13) else 0
+	local wantPitch = if onGround and os.clock() > busyUntil then math.clamp(-accel * 0.004, -0.08, 0.1) else 0
 	lean.roll = ease(lean.roll, wantRoll, 8, dt)
 	lean.pitch = ease(lean.pitch, wantPitch, 6, dt)
 	-- 고개·허리: 카메라가 보는 쪽(몸 기준)

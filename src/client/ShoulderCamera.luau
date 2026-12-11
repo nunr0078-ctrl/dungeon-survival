@@ -21,7 +21,7 @@ local enabled = true
 local faceAimUntil = 0
 local faceDirUntil = 0
 local faceDirV = Vector3.new(0, 0, -1)
-local TURN_MOVE = 11 -- 가는 쪽으로 도는 빠르기(클수록 빨리)
+local TURN_MOVE = 8 -- 가는 쪽으로 도는 빠르기(클수록 빨리) — 너무 빠르면 발이 미끄러져 보임(12-11 밤 3차 11 → 8)
 local TURN_AIM = 30 -- 공격할 때 조준 쪽으로 도는 빠르기(거의 즉시)
 
 local function flatUnit(v: Vector3): Vector3?
