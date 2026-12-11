@@ -997,6 +997,10 @@ end
 ---------------------------------------------------------------- 상태 이상 · 강화 표시(대상을 따라다님)
 local C = Fx.COLORS
 local AURA = {
+	unyield = { -- 불굴의 의지(전사): 발밑에서 붉은 불티와 낮은 불꽃이 계속 오른다
+		{ tex = "glow", rate = 14, box = V3(2.4, 0.4, 2.4), off = V3(0, -2.4, 0), life = { 0.6, 1.0 }, size = { 0.4, 0.28, 0 }, color = { Kit.hot(C.blood, 0.5), C.blood }, bright = 2.6, le = 1, speed = { 3, 6 }, spread = 8 },
+		{ tex = "flame", rate = 7, box = V3(2.2, 0.3, 2.2), off = V3(0, -2.5, 0), life = { 0.35, 0.6 }, size = { 1.2, 1.9, 0.5 }, color = Color3.fromRGB(230, 70, 50), bright = 1.8, le = 0.3, speed = { 2, 4 }, spread = 8, rot = { -8, 8 }, fps = 24, transp = { 0.3, 0.6, 1 } },
+	},
 	burn = {
 		{ tex = "flame", rate = 16, box = V3(2.4, 3.4, 1.8), life = { 0.4, 0.7 }, size = { 1.4, 2.0, 0.6 }, color = C.fire, bright = 2.4, le = 0.3, speed = { 2, 4 }, spread = 8, rot = { -8, 8 }, fps = 24 },
 		{ tex = "glow", rate = 12, box = V3(2, 3, 2), life = { 0.6, 1.1 }, size = { 0.28, 0.18, 0 }, color = { Kit.hot(C.fire, 0.5), C.fire }, bright = 3.5, le = 1, speed = { 2, 4 }, spread = 25 },

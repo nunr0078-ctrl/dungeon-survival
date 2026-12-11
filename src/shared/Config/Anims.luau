@@ -29,8 +29,28 @@ Anims.common = {
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
 }
 
+-- 직업 스킬 동작(12-11 4단계). at = 이펙트·타격이 나오는 시점(초) · 만드는 곳: tools/anim/<직업>_skills.py · 이펙트: client/SkillFx
+Anims.skill = {
+	W_Charge = { id = "rbxassetid://112680012468304", at = 0.26 },
+	W_Taunt = { id = "rbxassetid://119917565462365", at = 0.2 },
+	W_Bash = { id = "rbxassetid://129164191204950", at = 0.12 },
+	W_Whirl = { id = "rbxassetid://88943115145405", at = 0 },
+	W_Chain = { id = "rbxassetid://112107813722029", at = 0.18 },
+	W_Block = { id = "rbxassetid://76741550323379", at = 0.08 },
+	W_Quake = { id = "rbxassetid://132331380520248", at = 0.26 },
+	W_Rally = { id = "rbxassetid://136915298206516", at = 0.15 },
+	W_Unyield = { id = "rbxassetid://105354836676915", at = 0.2 },
+}
+local SKILL_PREFIX = { Warrior = "W_", Mage = "M_", Archer = "A_", Rogue = "R_" }
+
 function Anims.ids(job: string): { string }
 	local out = {}
+	local pre = SKILL_PREFIX[job]
+	for key, a in Anims.skill do
+		if pre and string.sub(key, 1, 2) == pre then
+			table.insert(out, a.id)
+		end
+	end
 	for _, a in Anims.basic[job] or {} do
 		table.insert(out, a.up)
 		if a.legs then

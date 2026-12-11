@@ -51,6 +51,34 @@ local function track(id: string): AnimationTrack?
 	return t
 end
 
+-- 스킬 동작을 내 캐릭터에 튼다. o.loopFor = 반복 동작을 이만큼(초) 틀고 멈춤
+function AnimPlay.skill(id: string, o: { loopFor: number?, speed: number?, fade: number? }?): AnimationTrack?
+	local a = Anims.skill[id]
+	if not a or not humanoid() then
+		return nil
+	end
+	local t = track(a.id)
+	if not t or t.Length <= 0 then
+		return nil
+	end
+	stopToken += 1
+	local my = stopToken
+	for _, p in playing do
+		p:Stop(0.07)
+	end
+	playing = { t }
+	playSpeed = (o and o.speed) or 1
+	t:Play((o and o.fade) or 0.07, 1, playSpeed)
+	if o and o.loopFor then
+		task.delay(o.loopFor, function()
+			if stopToken == my and t.IsPlaying then
+				t:Stop(0.18)
+			end
+		end)
+	end
+	return t
+end
+
 -- 지금 공격 동작을 트는 중인가(맞는 동작이 공격을 덮지 않게)
 function AnimPlay.attacking(): boolean
 	for _, t in playing do

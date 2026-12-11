@@ -139,7 +139,7 @@
 - **도는 입자 뿌리개**: `Kit.emit` 에 rate·dur 를 주면 돌려받는 holder 를 `Kit.run` 안에서 옮기면 지나간 자리에 꼬리가 남는다(회오리). 주변 조명이 색을 바꾸면 `li` 를 0.05 로
 - **무기 잔상**(`AnimPlay.trail`): 칼날 바깥쪽 절반 · 그림 `trail`(왼쪽 = 칼끝 = 첫 붙임점) · Stretch · 수명 0.2초. 도는 동작은 `trailAt` 으로 내려칠 때만 켠다
 - **스크립트 순서 실수 잡기**: `python3 /home/claude/tools/scope_check.py <파일>` — 최상위 local 을 정의보다 앞에서 부르는 곳을 찾는다(저장소 `tools/scope_check.py` 에도 둠)
-- **제목 화면 넘기기(시험용)**: 플레이 시작 뒤 클라이언트에서 `PlayerGui.TitleScreen:SetAttribute("DevSkip", true)`
+- **제목 화면 넘기기(시험용)**: 플레이 시작 뒤 클라이언트에서 `PlayerGui.TitleScreen:SetAttribute("DevSkip", true)` — 단, 불러오는 화면(ReplicatedFirst)이 사라진 **뒤에** 해야 한다. 너무 일찍 넘기면 불러오는 화면이 「제목 화면이 뜨길」 20초 동안 기다린다(시험 도구 탓, 게임 버그 아님). 연달아 플레이를 껐다 켜면 저장소 대기로 데이터가 늦게 오기도 한다
 
 ### 8.8 공통 동작 (12-11 밤, 3단계) — 규칙
 - 기본 Animate 는 끈다. 대기·이동·공중·앉기·쓰러짐은 `client/Locomotion.luau` 가 상태를 보고 튼다(우선순위: 대기 Idle < 이동 Movement < 공격·맞음 Action < 구르기·쓰러짐 Action2)
@@ -147,3 +147,10 @@
 - 몸이 뒤집히는 동작은 `b.local = True` + 「가장 낮은 곳 재서 골반 올리기」(common.py roll 참고)
 - 시험: 플레이 중 `_G` 도구를 쓸 때 **끝나면 연결을 반드시 끊는다**(Heartbeat 로 `hum:Move` 를 부르던 시험 코드가 남아 방향 판정이 전부 「앞」으로 나왔다)
 - `execute_luau` 로 서버 모듈을 require 하면 **다른 사본**이라 PlayerData 가 비어 있다 → 서버 상태는 개발 명령(`/stats` 등)으로 본다
+
+### 8.9 직업 스킬 연출 틀 (12-11 밤, 4단계) — 새 스킬을 붙이는 순서
+1. 동작: `tools/anim/<직업>_skills.py` 에 `Body` 로 적기(그 자리에서 하는 건 `full=True`, 걸으면서 쓰는 건 `legs=False` 상체만) → 올리고 `Config/Anims.skill[스킬id] = { id, at(타격 시점) }`
+2. 서버 `Skills.luau`: `api.fx({ t = "cast", id = 스킬id, who = ctx.player, pos, dir, … })` 하나만 보낸다. 무거운 한 방은 `task.delay(at, …)` 로 피해 시점을 동작에 맞춘다
+3. 클라이언트 `SkillFx.luau`: `H.스킬id = function(e, mine, ch, root)` — `if mine then AnimPlay.skill(id) end` → `Kit.after(at(id), function() … 이펙트·소리·흔들림 end)`
+4. 옆에서 봐도 보여야 하는 것은 평면 그림 한 장에 기대지 않는다(굵은 띠·3D 조각·입자와 같이)
+5. 시험: 서버에서 `Remotes.CombatEvent:FireClient(player, { t = "cast", id = …, who = player, pos = …, dir = … })` 로 이벤트만 쏴 볼 수 있다(스킬을 안 배웠어도)

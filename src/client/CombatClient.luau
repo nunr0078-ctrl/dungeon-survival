@@ -28,6 +28,7 @@ local ScreenFx = require(script.Parent.ScreenFx)
 local Vfx = require(script.Parent.Vfx)
 local AnimPlay = require(script.Parent.AnimPlay)
 local Locomotion = require(script.Parent.Locomotion)
+local SkillFx = require(script.Parent.SkillFx)
 local Settings = require(script.Parent.Settings)
 
 local player = Players.LocalPlayer
@@ -630,6 +631,8 @@ function CombatClient.start()
 			end
 		elseif t == "fx" then -- 이름으로 부르는 이펙트(VfxFx.named)
 			Vfx.play(tostring(e.name), e.pos, e.dir or Vector3.new(0, 0, -1), e.arg)
+		elseif t == "cast" then -- 직업 스킬: 동작 + 전용 이펙트(12-11 4단계)
+			SkillFx.cast(e)
 		elseif t == "vfx" then -- 이펙트 시험장(/vfx, 12-11)
 			require(script.Parent.VfxShow).handle(e)
 		elseif t == "thermal" then

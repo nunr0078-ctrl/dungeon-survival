@@ -546,3 +546,7 @@
 - 기본 Animate 대신 `client/Locomotion.luau`: 대기 · 네 방향 걷기/달리기 섞기 · 뛰기/떨어짐/내려섬 · 구르기 4방향 · 맞음 · 물약 · 쓰러짐 · 앉기 (동작 21개, `tools/anim/common.py`)
 - 개발 명령: `/bagtrim`(착용 안 한 장비 전부 삭제) · `/gearset` 이 전에 준 시험 장비를 치우고 새로 줌
 - 자세한 기록: `docs/VFX_PLAN.md` 4번(3단계)
+
+## 12-11 밤 — 4단계 전사 스킬 9개 연출 (컨펌 대기)
+- 서버 스킬 → `cast` 이벤트 하나 → `client/SkillFx.luau` 가 동작(`Anims.skill`) + 전용 이펙트 + 소리 + 흔들림. 방패 강타·대지 가르기는 서버 피해 시점도 동작에 맞춤
+- 동작 9개: `tools/anim/warrior_skills.py` · 기록: `docs/VFX_PLAN.md` 4번(4단계-전사)

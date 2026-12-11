@@ -40,7 +40,7 @@ return function(api)
 	S.W_Charge = function(ctx) -- 돌진 베기: 앞으로 8m 돌진, 지나간 적에게 180% / 각성: 돌진 끝에서 1초 기절
 		local dir = aimDir(ctx)
 		local hit = {}
-		api.fx({ t = "slash", pos = ctx.root.Position, dir = dir, big = true, color = WARRIOR, range = 8 })
+		api.fx({ t = "cast", id = "W_Charge", who = ctx.player, pos = ctx.root.Position, dir = dir, dist = 8, dur = 0.25 })
 		api.dash(ctx, dir, 8, 0.25, function(pos)
 			for _, rec in api.inRadius(pos, 3.5) do
 				if not hit[rec] then
@@ -72,7 +72,7 @@ return function(api)
 			ctx.st.reflectUntil = now + 4
 			ctx.st.reflect = 0.15
 		end
-		api.fx({ t = "disc", pos = ctx.root.Position, r = 10, color = Color3.fromRGB(255, 170, 60), dur = 0.6 })
+		api.fx({ t = "cast", id = "W_Taunt", who = ctx.player, pos = ctx.root.Position, r = 10 })
 	end
 
 	S.W_Bash = function(ctx) -- 방패 강타: 단일 140% + 1.5초 기절 / 각성: 기절한 적이 받는 피해 +20%
@@ -88,22 +88,27 @@ return function(api)
 			api.notify(ctx.player, "대상 없음")
 			return false
 		end
-		api.fx({ t = "burst", pos = best.root.Position, r = 2.5, color = Color3.fromRGB(220, 200, 160), dur = 0.3 })
-		api.hit(ctx, best, 1.4)
-		if not best.dead then
-			api.applyStun(best, 1.5, if awakened(ctx) then 0.2 else nil)
-		end
+		api.fx({ t = "cast", id = "W_Bash", who = ctx.player, pos = ctx.root.Position, dir = look, target = best.root.Position })
+		local awake = awakened(ctx)
+		task.delay(0.12, function() -- 방패가 닿는 순간(동작의 타격 시점)에 피해·기절
+			if not best.dead then
+				api.hit(ctx, best, 1.4)
+				if not best.dead then
+					api.applyStun(best, 1.5, if awake then 0.2 else nil)
+				end
+			end
+		end)
 	end
 
 	S.W_Whirl = function(ctx) -- 회전 베기: 2초간 회전, 반경 5m 초당 120% / 각성: 지속 3초
 		local ticks = if awakened(ctx) then 6 else 4
+		api.fx({ t = "cast", id = "W_Whirl", who = ctx.player, pos = ctx.root.Position, dur = ticks * 0.5 })
 		task.spawn(function()
 			for _ = 1, ticks do
 				local _, _, root = api.getChar(ctx.player)
 				if not root then
 					break
 				end
-				api.fx({ t = "disc", pos = root.Position, r = 5, color = Color3.fromRGB(255, 110, 90), dur = 0.35 })
 				for _, rec in api.inRadius(root.Position, 5) do
 					api.hit(ctx, rec, 0.6)
 				end
@@ -127,7 +132,7 @@ return function(api)
 		end
 		local to = best.root.Position - ctx.root.Position
 		local flatTo = Vector3.new(to.X, 0, to.Z)
-		api.fx({ t = "slash", pos = ctx.root.Position, dir = api.flat(flatTo), big = false, color = Color3.fromRGB(190, 190, 200), range = flatTo.Magnitude })
+		api.fx({ t = "cast", id = "W_Chain", who = ctx.player, pos = ctx.root.Position, dir = api.flat(flatTo), target = best.root.Position })
 		local heavy = (best.def.rank or "normal") ~= "normal"
 		local gap = math.max(0, flatTo.Magnitude - best.def.radius - 2.5)
 		if heavy then
@@ -150,17 +155,14 @@ return function(api)
 		ctx.st.blockStart = now
 		ctx.st.blockUntil = now + 1.5
 		ctx.st.blockAwaken = awakened(ctx)
-		api.fx({ t = "burst", pos = ctx.root.Position + aimDir(ctx) * 2, r = 2.2, color = Color3.fromRGB(200, 210, 230), dur = 1.5 })
+		api.fx({ t = "cast", id = "W_Block", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx), dur = 1.5 })
 	end
 
 	S.W_Quake = function(ctx) -- 대지 가르기: 전방 12m 직선 충격파 300% + 1초 띄우기 / 각성: 충격파 2번
 		local dir = aimDir(ctx)
 		local origin = ctx.root.Position
+		api.fx({ t = "cast", id = "W_Quake", who = ctx.player, pos = origin, dir = dir, twice = awakened(ctx) })
 		local function wave()
-			api.fx({ t = "slash", pos = origin, dir = dir, big = true, color = Color3.fromRGB(200, 150, 90), range = 12 })
-			for k = 1, 4 do
-				api.fx({ t = "burst", pos = origin + dir * (k * 3) - Vector3.new(0, 2.5, 0), r = 2.4, color = Color3.fromRGB(170, 130, 80), dur = 0.35 })
-			end
 			for _, rec in inLine(origin, dir, 12, 2.5) do
 				api.hit(ctx, rec, 3.0)
 				if not rec.dead then
@@ -168,9 +170,9 @@ return function(api)
 				end
 			end
 		end
-		wave()
+		task.delay(0.26, wave) -- 칼이 땅에 꽂히는 순간(동작의 타격 시점)
 		if awakened(ctx) then
-			task.delay(0.45, wave)
+			task.delay(0.26 + 0.45, wave)
 		end
 	end
 
@@ -189,14 +191,14 @@ return function(api)
 				api.notify(p, "전열 정비 · 받는 피해 −15%")
 			end
 		end
-		api.fx({ t = "disc", pos = ctx.root.Position, r = 10, color = Color3.fromRGB(230, 200, 120), dur = 0.7 })
+		api.fx({ t = "cast", id = "W_Rally", who = ctx.player, pos = ctx.root.Position, r = 10 })
 	end
 
 	S.W_Unyield = function(ctx) -- 불굴의 의지: 6초간 경직·넉백·속박 면역, 받는 피해 −30% / 각성: 체력이 1 아래로 안 떨어짐
 		ctx.st.unyieldUntil = os.clock() + 6
 		ctx.st.unyieldAwaken = awakened(ctx)
 		ctx.st.rootUntil = 0
-		api.fx({ t = "disc", pos = ctx.root.Position, r = 4, color = Color3.fromRGB(255, 90, 60), dur = 0.8 })
+		api.fx({ t = "cast", id = "W_Unyield", who = ctx.player, pos = ctx.root.Position, dur = 6 })
 		api.notify(ctx.player, "불굴의 의지")
 	end
 
