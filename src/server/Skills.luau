@@ -158,12 +158,13 @@ return function(api)
 		api.fx({ t = "cast", id = "W_Block", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx), dur = 1.5 })
 	end
 
-	S.W_Quake = function(ctx) -- 대지 가르기: 전방 12m 직선 충격파 300% + 1초 띄우기 / 각성: 충격파 2번
+	S.W_Quake = function(ctx) -- 대지 가르기: 전방 16m 부채꼴(±42°) 충격파 300%(12-11 밤 넓힘, 전에는 12m 직선) + 1초 띄우기 / 각성: 충격파 2번
 		local dir = aimDir(ctx)
 		local origin = ctx.root.Position
 		api.fx({ t = "cast", id = "W_Quake", who = ctx.player, pos = origin, dir = dir, twice = awakened(ctx) })
 		local function wave()
-			for _, rec in inLine(origin, dir, 12, 2.5) do
+			-- 12-11 밤 사용자 결정: 이펙트(다섯 갈래 부채꼴, 약 16칸·±38°)에 맞춰 피해도 부채꼴로(전에는 앞 12칸 한 줄)
+			for _, rec in api.inCone(origin, dir, 16, 42) do
 				api.hit(ctx, rec, 3.0)
 				if not rec.dead then
 					api.applyStun(rec, 1) -- 띄우기: 1초 동안 아무것도 못 함

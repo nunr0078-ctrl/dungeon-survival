@@ -29,7 +29,7 @@ Jobs.list = {
 			{ id = "W_Block", name = "방패 막기", kind = "active", cd = 8, cost = 5,
 				desc = "1.5초 동안 정면 피해 −70%, 시작 0.3초 안에 맞으면 패링(적 1.5초 기절)", awaken = "패링 성공 시 쿨 초기화" },
 			{ id = "W_Quake", name = "대지 가르기", kind = "active", cd = 16, cost = 30, dmg = 3.0,
-				desc = "전방 12m 직선 충격파 300% + 1초 띄우기", awaken = "충격파 2번" },
+				desc = "전방 16m 부채꼴 충격파(다섯 갈래) 300% + 1초 띄우기", awaken = "충격파 2번" },
 			{ id = "W_Bloodlust", name = "피의 갈증", kind = "passive",
 				desc = "기본 공격 적중 시 준 피해의 랭크당 1% 체력 회복", awaken = "처치 시 체력 3% 회복" },
 			{ id = "W_Rally", name = "전열 정비", kind = "active", cd = 30, cost = 30,
