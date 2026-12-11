@@ -101,13 +101,26 @@ local function load(name: string): AnimationTrack?
 	return res
 end
 
+local playId: { [string]: number } = {}
+local END_FADE = 0.16 -- 한 번짜리 동작이 끝날 때 툭 끊기지 않게 끝나기 조금 전부터 흐리며 빠진다(12-12 「버벅거림」)
+
 local function play(name: string, fade: number?, speed: number?, priority: Enum.AnimationPriority?): AnimationTrack?
 	local t = load(name)
 	if t then
 		if priority then
 			t.Priority = priority
 		end
-		t:Play(fade or 0.15, 1, speed or 1)
+		local sp = speed or 1
+		t:Play(fade or 0.15, 1, sp)
+		playId[name] = (playId[name] or 0) + 1
+		local my = playId[name]
+		if not t.Looped and t.Length > 0 then
+			task.delay(math.max(0.05, t.Length / sp - END_FADE), function()
+				if playId[name] == my and t.IsPlaying then
+					t:Stop(END_FADE)
+				end
+			end)
+		end
 	end
 	return t
 end
@@ -126,35 +139,54 @@ local function stopMove(fade: number)
 	end
 end
 
+-- 12-12 「동작 사이 버벅거림」: 대기·걷기·달리기를 상태로 나눠 껐다 켜면 그때마다 동작이 처음(0프레임)부터 다시 시작해 툭 튀었다
+--   → 땅 위에 있는 동안엔 아홉 개(대기 + 네 방향 걷기·달리기)를 계속 틀어 두고 무게만 부드럽게 바꾼다(블렌드 트리 방식)
+local groundOn = false
+local moveAmt = 0 -- 0 = 서 있음, 1 = 움직임(부드럽게 변함)
+local lastDir = { f = 1, b = 0, l = 0, r = 0 }
+local freefallSince: number? = nil
+
+local function groundStart(fade: number)
+	if groundOn then
+		return
+	end
+	groundOn = true
+	local idle = load("idle")
+	if idle and not idle.IsPlaying then
+		idle:Play(fade, math.max(0.001, 1 - moveAmt), 1)
+	end
+	for _, d in DIRS do
+		for _, kind in { "run_", "walk_" } do
+			local t = load(kind .. d)
+			if t and not t.IsPlaying then
+				t:Play(fade, 0.001, 1)
+			end
+		end
+	end
+end
+
+local function groundStop(fade: number)
+	groundOn = false
+	stop("idle", fade)
+	stopMove(fade)
+end
+
 local function switch(to: string)
 	local from = state
 	state = to
-	-- 12-11 밤 「딱딱함」: 동작 사이를 더 길게 섞는다(0.2 → 0.3초)
-	if from == "idle" then
-		stop("idle", 0.3)
-	elseif from == "move" then
-		stopMove(0.3)
+	if from == "ground" then
+		groundStop(if to == "air" then 0.15 else 0.25)
 	elseif from == "air" then
-		stop("fall", 0.12)
-		stop("jump", 0.1)
+		stop("fall", 0.15)
+		stop("jump", 0.12)
 	elseif from == "sit" then
 		stop("sit", 0.25)
 	elseif from == "downed" then
 		stop("downed", 0.35)
 		stop("down", 0.2)
 	end
-	if to == "idle" then
-		play("idle", 0.3)
-	elseif to == "move" then
-		for _, d in DIRS do -- 여덟 개를 같은 순간에 시작해 발 박자를 맞춘다(무게는 매 프레임 정한다)
-			local r, w = play("run_" .. d, 0.22), play("walk_" .. d, 0.22)
-			if r then
-				r:AdjustWeight(0.001, 0)
-			end
-			if w then
-				w:AdjustWeight(0.001, 0)
-			end
-		end
+	if to == "ground" then
+		groundStart(if from == "air" then 0.12 else 0.3)
 	elseif to == "air" then
 		airAt = os.clock()
 		local v = root and root.AssemblyLinearVelocity.Y or 0
@@ -168,54 +200,80 @@ local function switch(to: string)
 		play("downed", 0.4)
 		play("down", 0.08, 1, Enum.AnimationPriority.Action2)
 	end
-	if from == "air" and (to == "idle" or to == "move") and os.clock() - airAt > 0.28 then
+	if from == "air" and to == "ground" and os.clock() - airAt > 0.28 then
 		play("land", 0.05)
 	end
 end
 
+local lastUpdate = os.clock()
 local function update()
 	local h, r = hum, root
 	if not h or not r or not h.Parent or h.Health <= 0 then
 		return
 	end
+	local now = os.clock()
+	local dt = math.min(now - lastUpdate, 0.1)
+	lastUpdate = now
 	local st = h:GetState()
 	local v = r.AssemblyLinearVelocity
 	local planar = Vector3.new(v.X, 0, v.Z)
 	local speed = planar.Magnitude
+	-- 울퉁불퉁한 돌바닥에서 잠깐 뜨는 것(0.15초 미만)은 「공중」으로 치지 않는다 — 예전엔 그때마다 떨어지는 동작이 번쩍 끼어 버벅거렸다
+	if st == Enum.HumanoidStateType.Freefall then
+		freefallSince = freefallSince or now
+	else
+		freefallSince = nil
+	end
 	local target: string
 	if h.Sit or st == Enum.HumanoidStateType.Seated then
 		target = if (player:GetAttribute("DownedUntil") or 0) > Workspace:GetServerTimeNow() then "downed" else "sit"
-	elseif st == Enum.HumanoidStateType.Freefall or st == Enum.HumanoidStateType.Jumping then
+	elseif st == Enum.HumanoidStateType.Jumping or (freefallSince and (now - freefallSince > 0.15 or v.Y < -12)) then
 		target = "air"
-	elseif speed > 1.5 then
-		target = "move"
+	elseif state == "air" and st == Enum.HumanoidStateType.Freefall then
+		target = "air"
 	else
-		target = "idle"
+		target = "ground"
 	end
 	if target ~= state then
 		switch(target)
 	end
-	if state ~= "move" then
+	if state ~= "ground" then
 		return
 	end
-	-- 몸 기준 움직이는 방향 → 네 방향 무게. 속도 → 걷기·달리기 무게와 재생 속도(둘의 한 주기 길이를 같게 맞춰 발 박자가 어긋나지 않게)
-	local loc = r.CFrame:VectorToObjectSpace(planar / speed)
-	local w = { f = math.max(0, -loc.Z), b = math.max(0, loc.Z), l = math.max(0, -loc.X), r = math.max(0, loc.X) }
-	local sum = w.f + w.b + w.l + w.r
-	if sum < 0.01 then
-		return
+	-- 서 있음 ↔ 움직임: 속도로 부드럽게(0.6~3칸/초 사이에서 섞임)
+	local want = math.clamp((speed - 0.6) / 2.4, 0, 1)
+	local rate = 12
+	if h.MoveDirection.Magnitude < 0.1 and os.clock() > busyUntil then
+		-- 손을 뗐으면(입력 없음) 남은 미끄러짐 속도와 상관없이 바로 대기로 — 예전엔 멈추는 0.5초 동안 걷기 동작이 끼어 「종종걸음」처럼 버벅였다
+		want, rate = 0, 14
+	end
+	moveAmt += (want - moveAmt) * (1 - math.exp(-rate * dt))
+	-- 몸 기준 방향 → 네 방향 무게(거의 멈췄으면 마지막 방향 유지)
+	if speed > 3 then -- 느릴 땐 방향이 흔들려 걷기 네 방향이 뒤섞였다 → 3칸/초 넘을 때만 방향을 갱신
+		local loc = r.CFrame:VectorToObjectSpace(planar / speed)
+		local w = { f = math.max(0, -loc.Z), b = math.max(0, loc.Z), l = math.max(0, -loc.X), r = math.max(0, loc.X) }
+		local sum = w.f + w.b + w.l + w.r
+		if sum > 0.01 then
+			local a = 1 - math.exp(-10 * dt)
+			for _, d in DIRS do
+				lastDir[d] += (w[d] / sum - lastDir[d]) * a
+			end
+		end
 	end
 	local k = math.clamp((speed - C.walkMax) / (C.runMin - C.walkMax), 0, 1)
-	-- 12-11 밤: 모션 캡처는 방향마다 원래 이동 속도가 달라(C.ref) 동작마다 「지금 속도 ÷ 원래 속도」로 돌린다 → 발이 덜 미끄러짐
+	local idle = tracks.idle
+	if idle then
+		idle:AdjustWeight(math.max(0.001, 1 - moveAmt), 0.1)
+	end
 	for _, d in DIRS do
 		local run, walk = tracks["run_" .. d], tracks["walk_" .. d]
-		local share = w[d] / sum
+		local share = lastDir[d]
 		if run then
-			run:AdjustWeight(math.max(0.001, share * k), 0.25) -- 방향을 바꿀 때 0.25초에 걸쳐 넘어감
+			run:AdjustWeight(math.max(0.001, moveAmt * share * k), 0.1)
 			run:AdjustSpeed(math.clamp(speed / (C.ref["run_" .. d] or C.runRef), C.rateMin, C.rateMax))
 		end
 		if walk then
-			walk:AdjustWeight(math.max(0.001, share * (1 - k)), 0.25)
+			walk:AdjustWeight(math.max(0.001, moveAmt * share * (1 - k)), 0.1)
 			walk:AdjustSpeed(math.clamp(speed / (C.ref["walk_" .. d] or C.walkRef), C.rateMin, C.rateMax))
 		end
 	end
@@ -225,6 +283,9 @@ local function onCharacter(ch: Model)
 	char = ch
 	tracks = {}
 	state = "none"
+	groundOn = false
+	moveAmt = 0
+	freefallSince = nil
 	hum = ch:WaitForChild("Humanoid", 10) :: Humanoid?
 	root = ch:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	if not hum or not root then
@@ -341,7 +402,7 @@ detail = function(dt: number)
 	end
 	local accel = (speed - lastSpeed) / dt
 	lastYaw, lastSpeed = yaw, speed
-	local onGround = state == "move" or state == "idle"
+	local onGround = state == "ground"
 	local fast = math.clamp(speed / 16, 0, 1.3)
 	local wantRoll = if onGround then math.clamp(turn * 0.035 * fast, -0.13, 0.13) else 0
 	local wantPitch = if onGround and os.clock() > busyUntil then math.clamp(-accel * 0.004, -0.08, 0.1) else 0

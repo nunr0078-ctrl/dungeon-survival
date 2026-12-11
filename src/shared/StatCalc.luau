@@ -377,7 +377,7 @@ function StatCalc.derive(d, extra)
 		iframes = 0.3 * clamp(1 + (v("perception") - 10) * 0.01, 0.5, 2), -- 구르기 무적 시간
 		staggerRes = reduction(v("pain"), 50, 0.8),
 		knockbackRes = reduction(v("weight"), 50, 0.8),
-		jumpPower = 50 * clamp(1 + (v("jump") - 10) * 0.01, 0.6, 2),
+		jumpPower = 44 * clamp(1 + (v("jump") - 10) * 0.005, 0.7, 1.45), -- 12-12(사용자 「점프 너무 높다, 성장 곡선 낮게」): 50·스탯당 1%·최대 2배 → 44·0.5%·최대 1.45배. 도약 75 기준 82.5 → 58(높이 약 절반)
 		rangeMult = clamp(1 + (v("sight") - 10) * 0.005, 0.8, 1.5),
 		dropMult = math.max(0.5, 1 + v("luck") * 0.005), -- 드롭률 배수(행운)
 		manastoneGain = b.manastoneGain or 0,

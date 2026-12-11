@@ -51,6 +51,24 @@ local function track(id: string): AnimationTrack?
 	return t
 end
 
+-- 한 번짜리 동작이 끝에서 툭 끊기지 않게(12-12 「버벅거림」): 끝나기 0.14초 전부터 흐리며 빠져 다음 동작(달리기·대기)으로 넘어간다
+local function fadeOutAtEnd(t: AnimationTrack, speed: number)
+	if t.Looped or t.Length <= 0 then
+		return
+	end
+	task.spawn(function()
+		-- 재생 위치를 보며 기다린다(타격 정지로 잠깐 느려져도 맞게) — 다른 동작으로 바뀌었으면 손대지 않음
+		while t.IsPlaying and table.find(playing, t) do
+			local left = (t.Length - t.TimePosition) / math.max(math.abs(t.Speed), 0.05)
+			if left <= 0.14 then
+				t:Stop(0.14)
+				return
+			end
+			task.wait()
+		end
+	end)
+end
+
 -- 공격·스킬 동작을 틀기 직전에 부른다(Locomotion 이 구르기를 끊으려고 채워 둠)
 AnimPlay.beforeAction = nil :: (() -> ())?
 
@@ -75,6 +93,9 @@ function AnimPlay.skill(id: string, o: { loopFor: number?, speed: number?, fade:
 	playing = { t }
 	playSpeed = (o and o.speed) or 1
 	t:Play((o and o.fade) or 0.07, 1, playSpeed)
+	if not (o and o.loopFor) then
+		fadeOutAtEnd(t, playSpeed)
+	end
 	if o and o.loopFor then
 		task.delay(o.loopFor, function()
 			if stopToken == my and t.IsPlaying then
@@ -135,11 +156,13 @@ function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?
 	playing = { up }
 	playSpeed = speed
 	up:Play(0.07, 1, speed) -- 0.07초 섞여 들어감 = 앞 동작의 끝 자세에서 이번 준비 자세로 넘어가는 시간
+	fadeOutAtEnd(up, speed)
 	local standing = hum.MoveDirection.Magnitude < 0.1 and hum.FloorMaterial ~= Enum.Material.Air
 	if a.legs and (standing or a.legsAlways) then
 		local legs = track(a.legs)
 		if legs and legs.Length > 0 then
 			legs:Play(0.07, 1, speed)
+			fadeOutAtEnd(legs, speed)
 			table.insert(playing, legs)
 		end
 	end
