@@ -100,7 +100,7 @@ function Vfx.cut(center: Vector3, along: Vector3, len: number, P, o)
 		local life = o.life or 0.3
 		local size = len * 1.09 -- 그림 속 선이 칸의 92%
 		Kit.board("ig_cut_glow", center, size, o.glow or P.main, { life = life * 1.2, flip = true, rot = rot, bright = o.gb or 2.2, double = true })
-		Kit.board("ig_cut", center, size, P.hot, { life = life, flip = true, rot = rot, bright = 4, double = true, z = 1 })
+		Kit.board("ig_cut", center, size, P.hot, { life = life, flip = true, rot = rot, bright = o.cb or 4, double = true, z = 1 })
 	end
 	if o.delay and o.delay > 0 then
 		Kit.after(o.delay, go)
@@ -130,8 +130,10 @@ function Vfx.lateCuts(center: Vector3, n: number, size: number, P, o)
 			local along = Vector3.new(math.cos(a), math.sin(a) * 0.8, math.sin(a + 1.3) * 0.4)
 			local c = center + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.5, 0.5)) * size * 0.25
 			Vfx.cut(c, along, size * rng:NextNumber(0.75, 1.05), P, { life = 0.2 })
-			Layers.hitStar(c, P, size * 0.45, { life = 0.2, kind = "cross" })
-			Layers.sparks(c, P, 3, 18, { spread = { 80, 80 }, life = { 0.12, 0.25 } })
+			if P.style ~= "clean" then -- 담백(도적)은 칼금만 — 번쩍·불티 없이
+				Kit.board("flare", c, size * 0.3, P.main, { life = 0.06, fadeOut = 0.05, bright = 2, double = true })
+				Layers.sparks(c, P, 3, 18, { spread = { 80, 80 }, life = { 0.12, 0.25 } })
+			end
 			if o.sfx ~= false then
 				Sfx.layer("metal", c, { vol = 0.22, pitch = 1.7 + i * 0.08, gap = 0.02, mine = o.mine })
 			end
@@ -184,43 +186,38 @@ function Vfx.ghost(ch: Model?, color: Color3, life: number, at: CFrame?, o)
 end
 
 -- 도적 평타 모양(Anims.basic.Rogue 의 fx): cut_r2l · cut_l2r · stab · cut_fin
+-- 12-13 새벽 v10(사용자 「너무 휘황찬란, 담백해야 — 별처럼 반짝이는 게 너무 많다, 톤은 진하게」):
+--   몸통보다 조금 긴 진보라 칼금 한 줄 + 칼 방향 빗살 몇 개만. 별·반짝이·겹선·절정 빛은 뺐다(전사 v3 수준의 절제).
+--   진짜 맞은 느낌은 Vfx.hit → Layers.impact 「담백」 짜임(번쩍 하나 + 빗살 + 그림자 연기)이 맡는다.
 local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boolean, style: string, P)
 	local right = flat:Cross(Vector3.yAxis).Unit
 	local up = Vector3.yAxis
 	local c = pos + flat * math.clamp(range * 0.42, 2, 4) + up * 0.5
-	local len = math.clamp(range * 2, 10, 15) -- v5: 몸보다 훨씬 길게(참고 릴스: 화면을 가로지르는 칼금)
+	local len = math.clamp(range * 1.35, 6.5, 9)
+	local function streaks(from: Vector3, dirA: Vector3, n: number)
+		Kit.emit(CFrame.lookAt(from, from + dirA), {
+			tex = "spark", n = n, life = { 0.1, 0.18 }, size = { 0.4, 0.22, 0 }, color = { P.hot, P.main }, le = 1, bright = 1.8, box = Vector3.new(0.4, 0.4, 1.2),
+			dir = "Front", speed = { 35, 60 }, spread = { 8, 8 }, drag = 10, orient = "VelocityParallel", squash = { 2.4, 1, 0.4 }, rot = { 0, 0 }, z = 2,
+		})
+	end
 	if style == "cut_r2l" or style == "cut_l2r" then
 		local s = if style == "cut_r2l" then -1 else 1
 		local along = right * s + up * (if s < 0 then -0.28 else 0.22)
-		Vfx.cut(c, along, len, P, { gb = 2.6 })
-		Vfx.cut(c + up * 0.35 - flat * 0.3, along, len * 0.75, P, { delay = 0.03, life = 0.2, gb = 1.6 }) -- 겹선(빠른 두 번 그음)
-		Vfx.cut(c - up * 0.3 + flat * 0.2, along, len * 0.5, P, { delay = 0.05, life = 0.16, gb = 1.2 })
-		Layers.sparks(c + right * s * len * 0.45, P, 6, 24, { spread = { 50, 50 }, life = { 0.12, 0.28 } })
-		-- v8 여러 겹: 칼금 방향으로 빛줄기가 쭉 흩날림(칼금 한 줄이 아니라 「결」이 생기게) + 칼이 닿는 자리 작은 번쩍
-		-- (진짜 타격 겹은 맞았을 때 Vfx.hit → Layers.impact 가 깐다. 여기서 또 깔면 같은 자리에 두 벌이 겹침)
-		local dirA = along.Unit
-		Kit.emit(CFrame.lookAt(c - dirA * len * 0.3, c + dirA), {
-			tex = "spark", n = 10, life = { 0.12, 0.24 }, size = { 0.55, 0.3, 0 }, color = { P.hot, P.main }, le = 1, bright = 2.6, box = Vector3.new(0.6, 0.6, len * 0.4),
-			dir = "Front", speed = { 45, 90 }, spread = { 10, 10 }, drag = 9, orient = "VelocityParallel", squash = { 2.4, 1, 0.4 }, rot = { 0, 0 }, z = 2,
-		})
-		Layers.hitStar(pos + flat * math.clamp(range * 0.8, 3, 6) + up * 0.6, P, 4, { life = 0.16, kind = "cross" })
+		Vfx.cut(c, along, len, P, { gb = 1.6, cb = 2.6, life = 0.24 })
+		streaks(c + along.Unit * len * 0.25, along.Unit, 3)
 	elseif style == "stab" then
-		Vfx.stab(c + flat * 0.8, flat, P, 1.3)
-		Kit.emit(CFrame.lookAt(c, c + flat), {
-			tex = "spark", n = 8, life = { 0.12, 0.22 }, size = { 0.5, 0.28, 0 }, color = { P.hot, P.main }, le = 1, bright = 2.6,
-			dir = "Front", speed = { 50, 90 }, spread = { 14, 14 }, drag = 9, orient = "VelocityParallel", squash = { 2.4, 1, 0.4 }, rot = { 0, 0 }, z = 2,
-		})
-		Layers.hitStar(c + flat * 1.6, P, 4.5, { life = 0.18, kind = "cross" })
-	else -- cut_fin: 크게 내리그은 뒤 그 자리가 뒤늦게 세 줄 갈라짐 + 작은 절정
+		local at = c + flat * 0.8
+		local perp = CFrame.lookAt(at, at + flat) * CFrame.Angles(math.rad(-90), 0, 0)
+		Kit.plane("ig_ring", perp, 3.6, P.main, { life = 0.2, from = 0.2, grow = 1, fadeOut = 0.13, bright = 1.8, double = true })
+		Vfx.cut(at - flat * 1.4, flat + Vector3.new(0, 0.1, 0), 4.6, P, { gb = 1.5, cb = 2.4, life = 0.2 })
+		streaks(at, flat, 4)
+	else -- cut_fin: 크게 내리그은 한 줄 + 뒤늦게 갈라지는 두 줄 + 그림자 번쩍(빛보다 어둠)
 		local along = -right - up * 0.85
-		Vfx.cut(c + up * 0.4, along, len * 1.35, P, { life = 0.3, gb = 2.6 })
-		Vfx.cut(c + up * 0.1 + right * 0.4, along, len * 1.0, P, { delay = 0.035, life = 0.24, gb = 1.6 })
-		Kit.flash(c, P.main, len * 1.6, 0.09, 1.5)
-		Layers.impact(c, P, 2.8, 2)
-		Vfx.lateCuts(c, 3, len * 0.8, P, { delay = 0.12, step = 0.05 })
-		Kit.after(0.12 + 0.1, function()
-			Layers.core(c - Vector3.new(0, 1.2, 0), P, 0.45, true, { stop = 0, screen = false, ground = false, h = 1.2 })
-		end)
+		Vfx.cut(c + up * 0.4, along, len * 1.25, P, { life = 0.3, gb = 1.8, cb = 2.8 })
+		Kit.flash(c, P.main, len * 1.2, 0.08, 1)
+		Layers.impact(c, P, 2.4, 2)
+		Vfx.lateCuts(c, 2, len * 0.7, P, { delay = 0.12, step = 0.06 })
+		streaks(c, along.Unit, 4)
 	end
 end
 
@@ -291,9 +288,10 @@ local function flashModel(model: Model, crit: boolean)
 	if MP.glow and MP.glow < 1 then -- 그림자(도적): 맞은 몬스터도 하얗게가 아니라 보랏빛으로(12-13 「하얀빛이 너무 밝다」)
 		h.FillColor = MP.main
 	end
+	local thin = if MP.style == "clean" then 0.15 else 0 -- 담백: 맞은 몸 물들이기도 한 단계 옅게
 	-- v6: 큰 몬스터(정예 트롤 등)가 통째로 하얘져 화면을 덮던 문제 → 클수록 옅게
 	local ext = model:GetExtentsSize().Magnitude
-	h.FillTransparency = if ext > 14 then 0.82 elseif ext > 8 then 0.62 else 0.4
+	h.FillTransparency = (if ext > 14 then 0.82 elseif ext > 8 then 0.62 else 0.4) + thin
 	h.OutlineTransparency = 1
 	h.DepthMode = Enum.HighlightDepthMode.Occluded
 	h.Adornee = model

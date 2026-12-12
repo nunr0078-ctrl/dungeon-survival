@@ -18,10 +18,10 @@ Anims.basic = {
 	-- 12-12 밤 도적 v4(tools/anim/rogue.py): 오른손 무기 하나(사용자: 양손이면 장비 제한) — 베기 → 손등 베기 → 찌르기 → 뛰어들어 내리긋기
 	--   이펙트는 가는 칼금(Vfx.cut, §11.9). 예전 쌍단검판 id: 138046199431883 · 113279515498048 · 136960398990569 · 92513310349363
 	Rogue = {
-		{ up = "rbxassetid://71634941542568", legs = "rbxassetid://111355226098427", hit = 0.08, fx = "cut_r2l", trailAt = 0.03, trail = 0.13, stop = 0.035, shake = 0.04 },
-		{ up = "rbxassetid://135100337579033", legs = "rbxassetid://130812425329653", hit = 0.08, fx = "cut_l2r", trailAt = 0.03, trail = 0.13, stop = 0.035, shake = 0.04 },
-		{ up = "rbxassetid://113278357712268", legs = "rbxassetid://79981668500792", hit = 0.08, fx = "stab", trailAt = 0.04, trail = 0.1, stop = 0.045, shake = 0.05 },
-		{ up = "rbxassetid://131546777276691", legs = "rbxassetid://125601477898882", hit = 0.14, fx = "cut_fin", trailAt = 0.08, trail = 0.12, stop = 0.08, shake = 0.14, legsAlways = true },
+		{ up = "rbxassetid://120412744361093", legs = "rbxassetid://83279847590799", hit = 0.09, fx = "cut_r2l", trailAt = 0.05, trail = 0.12, stop = 0.035, shake = 0.04 },
+		{ up = "rbxassetid://123795591423825", legs = "rbxassetid://100574756687418", hit = 0.09, fx = "cut_l2r", trailAt = 0.05, trail = 0.12, stop = 0.035, shake = 0.04 },
+		{ up = "rbxassetid://132454131304088", legs = "rbxassetid://134950901280901", hit = 0.09, fx = "stab", trailAt = 0.06, trail = 0.1, stop = 0.045, shake = 0.05 },
+		{ up = "rbxassetid://128087371542977", legs = "rbxassetid://110926944648755", hit = 0.14, fx = "cut_fin", trailAt = 0.08, trail = 0.12, stop = 0.08, shake = 0.14, legsAlways = true },
 	},
 }
 
