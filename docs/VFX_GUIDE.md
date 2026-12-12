@@ -234,7 +234,7 @@
 | 틈 벌어진 바위 가시 | `quake_rock_a/b/c` + `quake_core` | 블렌더 `tools/vfx_meshes.py build_quake()` → 에셋 125689269320392 → `VFX.Meshes`(크기 ÷100) |
 | 그 밖 | `flare` `burst_star` `glow` `spark` `windline` … | 2차 재료(`tools/vfx_textures.py`) |
 - IlluGen 조작·내보내기 요령은 `docs/VFX_PLAN.md` 12-12 밤 항목. 새 재료는 `tools/vfx_illugen.py` 에 함수로 남겨 다시 뽑을 수 있게.
-- 새 텍스처는 처음 쓸 때 아직 안 받아져 안 보일 수 있다 → `VfxAssets.tex` 에 넣으면 시작할 때 자동으로 미리 받는다.
+- 새 텍스처는 처음 쓸 때 아직 안 받아져 안 보일 수 있다(12-12 밤 실제로 접속 직후 전열 정비 판이 다 안 보임) → `VfxAssets.tex` 에 넣으면 시작할 때 미리 받고, **자주 쓰는 재료는 `VfxAssets.FIRST` 에 이름을 넣어 먼저** 받게 한다. 3D 조각(`VFX.Meshes`)도 같이 미리 받는다(Kit.preload).
 
 ### 11.4 등급별 필수 층
 | 등급 | 대상 | ① | ② | ③ | ④ | ⑤ | 기타 |

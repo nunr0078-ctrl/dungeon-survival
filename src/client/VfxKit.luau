@@ -696,6 +696,10 @@ function Kit.preload()
 	task.spawn(function()
 		pcall(function()
 			ContentProvider:PreloadAsync(Assets.ids())
+			local mf = meshes() -- 3D 조각(바위 가시 등)도
+			if mf then
+				ContentProvider:PreloadAsync({ mf })
+			end
 		end)
 	end)
 end

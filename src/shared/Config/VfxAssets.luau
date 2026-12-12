@@ -110,10 +110,21 @@ VfxAssets.pivot = {
 	tornado_b = Vector3.new(-0.020, -0.995, 0.020),
 }
 
+-- 미리 받을 순서(12-12 밤): 자주 쓰는 §11 재료부터 — 접속 직후 첫 스킬에서 판이 안 보이던 문제(아직 못 받음)
+VfxAssets.FIRST = { "ig_slash_body", "ig_slash_core", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
 function VfxAssets.ids(): { string }
-	local list = {}
-	for _, t in VfxAssets.tex do
-		table.insert(list, t.id)
+	local list, seen = {}, {}
+	for _, k in VfxAssets.FIRST do
+		local t = VfxAssets.tex[k]
+		if t then
+			table.insert(list, t.id)
+			seen[k] = true
+		end
+	end
+	for k, t in VfxAssets.tex do
+		if not seen[k] then
+			table.insert(list, t.id)
+		end
 	end
 	return list
 end
