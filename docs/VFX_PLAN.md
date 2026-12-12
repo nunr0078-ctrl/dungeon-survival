@@ -472,3 +472,7 @@
   - VFX Editor(GitHub 무료): Downloads\build.rbxm 받음 — 플러그인 폴더에 넣는 건 자동 모드가 막아 사용자가 넣어야 함.
   - ForgeGUI MCP(사용자가 보낸 zemblo7 릴스 = 「claude + forgegui mcp」): AI 그림 서비스(이펙트 스튜디오 포함), 무료 시작 크레딧, claude.ai 사용자 지정 커넥터 https://forgegui.dev/mcp — 연결은 사용자가 해야 함.
   - 12-13 03:06 정리: ForgeGUI 는 유료 크레딧이 들어 **쓰지 않기로**(사용자). VFX Editor 는 플러그인 폴더에 설치 완료(스튜디오가 불러와 설정 저장 확인). Effect Designer Suite 는 인벤토리에만 있고 아직 미설치.
+
+### 12-13 새벽 — v9 도적 하얀빛 줄임
+- 사용자 「도적 것 너무 밝았어, 하얀빛이」 → shadow 팔레트 hot 흰빛 → 연보라, glow 0.65(GUIDE §11.10). 번쩍·섬광·점광·절정 flare·맞은 몬스터 번쩍 모두 보랏빛으로. 영상 도적_v9_빛줄임.mp4 · 스튜디오 v468.
+- 참고: 이 스튜디오에서는 플레이 중 카메라가 가끔 Fixed 로 바뀜(우리 코드엔 없음 — 새로 깐 플러그인이나 스튜디오 쪽 의심). 녹화 땐 Custom 으로 되돌리며 찍음.

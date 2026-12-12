@@ -287,6 +287,10 @@ local function flashModel(model: Model, crit: boolean)
 	activeFlash += 1
 	local h = Instance.new("Highlight")
 	h.FillColor = if crit then Color3.fromRGB(255, 236, 170) else WHITE
+	local MP = Layers.mine()
+	if MP.glow and MP.glow < 1 then -- 그림자(도적): 맞은 몬스터도 하얗게가 아니라 보랏빛으로(12-13 「하얀빛이 너무 밝다」)
+		h.FillColor = MP.main
+	end
 	-- v6: 큰 몬스터(정예 트롤 등)가 통째로 하얘져 화면을 덮던 문제 → 클수록 옅게
 	local ext = model:GetExtentsSize().Magnitude
 	h.FillTransparency = if ext > 14 then 0.82 elseif ext > 8 then 0.62 else 0.4
