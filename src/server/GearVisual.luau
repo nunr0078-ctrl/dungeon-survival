@@ -143,9 +143,8 @@ function GearVisual.refresh(player: Player, force: boolean?)
 	local function sig(it)
 		return if it then string.format("%s:%s:%s:%s", it.uid, tostring(it.kind), tostring(it.tier), tostring(it.numbers)) else "-"
 	end
-	-- 도적 + 단검 = 쌍단검(12-12 밤): 왼손에도 같은 단검(보이기만, 직업 기본 공격 「쌍단검 4연타」 동작이 두 손을 번갈아 씀)
-	local dual = weapon ~= nil and weapon.kind == "dagger" and d.job == "Rogue" and shield == nil
-	local s = sig(weapon) .. "|" .. sig(shield) .. (if dual then "|dual" else "")
+	-- (12-12 밤 쌍단검 시험 → 사용자: 「양손으로 하면 장비 제한이 생긴다, 다 들 수 있게」 → 되돌림. 도적 평타는 오른손 하나로)
+	local s = sig(weapon) .. "|" .. sig(shield)
 	if not force and signatures[player] == s and (weapon == nil or char:FindFirstChild("HeldWeapon")) and (shield == nil or char:FindFirstChild("HeldShield")) then
 		return
 	end
@@ -158,9 +157,6 @@ function GearVisual.refresh(player: Player, force: boolean?)
 	end
 	if weapon then
 		attach(char, build(weapon), weapon, "HeldWeapon")
-		if dual then
-			attach(char, build(weapon), weapon, "HeldOffhand", true)
-		end
 	end
 	if shield then
 		attach(char, build(shield), shield, "HeldShield")

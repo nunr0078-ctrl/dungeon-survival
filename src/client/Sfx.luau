@@ -230,8 +230,8 @@ end
 -- 휘두름: 휙 소리의 가장 큰 곳(잘라 낸 부분 0.15초 뒤)이 칼이 닿는 순간에 오게 hitIn 초 뒤 타격이면 그만큼 미리 튼다
 -- (§11.1 「이펙트·소리가 동작보다 먼저 나가지 않게」 — 12-12 밤까지는 서버 이벤트 받는 순간 바로 나서 칼보다 빨랐음)
 local SWING_PEAK = 0.15
-function Sfx.swing(pos: Vector3, big: boolean, hitIn: number, mine: boolean?)
-	local pitch = if big then 0.9 else 1
+function Sfx.swing(pos: Vector3, big: boolean, hitIn: number, mine: boolean?, pitchMul: number?)
+	local pitch = (if big then 0.9 else 1) * (pitchMul or 1) -- 도적은 가볍고 날카롭게 높여서(§11.9)
 	local lead = SWING_PEAK / (PITCH * pitch)
 	task.delay(math.max(0, hitIn - lead), function()
 		Sfx.layer("swing", pos, { vol = if big then 1.15 else 0.9, pitch = pitch, mine = mine })

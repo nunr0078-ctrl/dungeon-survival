@@ -13,6 +13,7 @@ local Assets = require(game:GetService("ReplicatedStorage").Shared.Config.VfxAss
 local Kit = require(script.Parent.VfxKit)
 local Fx = require(script.Parent.VfxFx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 베기·타격도 §11 색 묶음으로
+local Sfx = require(script.Parent.Sfx)
 
 local Vfx = {}
 Vfx.Fx = Fx
@@ -83,15 +84,137 @@ end
 -- style(12-11, 애니메이션 방향에 맞춤): "r2l" 오른쪽→왼쪽 · "l2r" 왼쪽→오른쪽 · "chop" 위→아래 내려찍기 · 없으면 번갈아
 -- pal: 색 묶음(없으면 color 에 가장 가까운 묶음)
 local sweepFlip = false
+---------------------------------------------------------------- 도적 손맛(12-12 밤 v4, 사용자: 「도적 베기가 전사랑 겹친다」)
+-- 전사 = 넓은 초승달 결 + 땅 충격(무겁게). 도적 = 가는 칼금 + 그림자 잔상 + 뒤늦게 갈라지는 칼금(빠르고 날카롭게). §11.9
+-- 칼금: 카메라를 보는 판에 가는 선이 그어졌다 가늘어지며 사라짐. along = 선이 그어지는 방향(월드), 머리가 그쪽으로 감
+local CUT_SIGN = 1
+function Vfx.cut(center: Vector3, along: Vector3, len: number, P, o)
+	o = o or {}
+	if along.Magnitude < 0.01 then
+		return
+	end
+	local function go()
+		local cam = Workspace.CurrentCamera
+		local d = if cam then cam.CFrame:VectorToObjectSpace(along.Unit) else along.Unit
+		local rot = math.deg(math.atan2(-d.Y, d.X)) * CUT_SIGN
+		local life = o.life or 0.24
+		local size = len * 1.09 -- 그림 속 선이 칸의 92%
+		Kit.board("ig_cut_glow", center, size, o.glow or P.main, { life = life * 1.2, flip = true, rot = rot, bright = o.gb or 2.2, double = true })
+		Kit.board("ig_cut", center, size, P.hot, { life = life, flip = true, rot = rot, bright = 3.2, double = true, z = 1 })
+	end
+	if o.delay and o.delay > 0 then
+		Kit.after(o.delay, go)
+	else
+		go()
+	end
+end
+
+-- 찌르기 번쩍: 날 끝 자리에 세로로 선 고리(앞으로 퍼짐) + 앞으로 짧은 칼금 + 앞으로 튀는 불티
+function Vfx.stab(at: Vector3, dir: Vector3, P, k: number)
+	local perp = CFrame.lookAt(at, at + dir) * CFrame.Angles(math.rad(-90), 0, 0)
+	Kit.plane("ig_ring", perp, 5 * k, P.hot, { life = 0.18, from = 0.15, grow = 1, fadeOut = 0.11, bright = 3, double = true })
+	Kit.plane("ig_ring", perp * CFrame.new(0, 0.5, 0), 3.8 * k, P.main, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.18, bright = 2.4, double = true, t0 = 0.15 })
+	Kit.board("flare", at, 3 * k, P.hot, { life = 0.07, fadeOut = 0.05, bright = 3, double = true })
+	Vfx.cut(at - dir * 1.2 * k, dir + Vector3.new(0, 0.12, 0), 3.2 * k, P, { life = 0.18 })
+	Layers.sparks(at, P, math.floor(8 * k), 30 * k, { dir = "Front", spread = { 22, 22 }, acc = Vector3.new(0, -30, 0), life = { 0.15, 0.32 } })
+end
+
+-- 뒤늦게 갈라지는 칼금: 칼이 지나간 뒤 그 자리에 n 줄이 차례로 「쫙」 — 도적 마무리·큰 기술의 표시
+function Vfx.lateCuts(center: Vector3, n: number, size: number, P, o)
+	o = o or {}
+	local base = o.delay or 0.1
+	local step = o.step or 0.045
+	for i = 1, n do
+		Kit.after(base + (i - 1) * step, function()
+			local a = rng:NextNumber(0, math.pi * 2)
+			local along = Vector3.new(math.cos(a), math.sin(a) * 0.8, math.sin(a + 1.3) * 0.4)
+			local c = center + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.5, 0.5)) * size * 0.25
+			Vfx.cut(c, along, size * rng:NextNumber(0.75, 1.05), P, { life = 0.2 })
+			Kit.board("flare", c, size * 0.35, P.hot, { life = 0.06, fadeOut = 0.05, bright = 2.6, double = true })
+			Layers.sparks(c, P, 3, 18, { spread = { 80, 80 }, life = { 0.12, 0.25 } })
+			if o.sfx ~= false then
+				Sfx.layer("metal", c, { vol = 0.22, pitch = 1.7 + i * 0.08, gap = 0.02, mine = o.mine })
+			end
+		end)
+	end
+end
+
+-- 그림자 잔상: 캐릭터 겉모습을 짙은 빛 덩어리로 한 장 떠서 life 초 동안 사라지게. at = 다른 자리에 뜰 때(그 자리의 몸 기준 CFrame)
+local ghostCount = 0
+function Vfx.ghost(ch: Model?, color: Color3, life: number, at: CFrame?, o)
+	if not ch or not ch.Parent or ghostCount >= 6 or Settings.get("lowFx") then
+		return
+	end
+	o = o or {}
+	local pivot = ch:GetPivot()
+	local m = Instance.new("Model")
+	m.Name = "Ghost"
+	local col = Kit.tone(color)
+	for _, p in ch:GetDescendants() do
+		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 0.9 and p.Size.Magnitude < 12 then
+			local ok, c = pcall(function()
+				return p:Clone()
+			end)
+			if ok and c then
+				for _, k in c:GetChildren() do
+					if not k:IsA("DataModelMesh") then
+						k:Destroy()
+					end
+				end
+				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow, c.Massless = true, false, false, false, false, true
+				c.Material = Enum.Material.Neon
+				c.Color = col
+				c.Transparency = o.t0 or 0.55
+				if c:IsA("MeshPart") then
+					c.TextureID = ""
+				end
+				c.CFrame = if at then at * pivot:ToObjectSpace(p.CFrame) else p.CFrame
+				c.Parent = m
+				Kit.tween(c, life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end
+		end
+	end
+	m.Parent = Kit.folder()
+	ghostCount += 1
+	task.delay(life + 0.05, function()
+		ghostCount -= 1
+		m:Destroy()
+	end)
+	return m
+end
+
+-- 도적 평타 모양(Anims.basic.Rogue 의 fx): cut_r2l · cut_l2r · stab · cut_fin
+local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boolean, style: string, P)
+	local right = flat:Cross(Vector3.yAxis).Unit
+	local up = Vector3.yAxis
+	local c = pos + flat * math.clamp(range * 0.42, 2, 4) + up * 0.5
+	local len = math.clamp(range * 0.95, 4, 8)
+	if style == "cut_r2l" or style == "cut_l2r" then
+		local s = if style == "cut_r2l" then -1 else 1
+		local along = right * s + up * (if s < 0 then -0.28 else 0.22)
+		Vfx.cut(c, along, len, P)
+		Vfx.cut(c + up * 0.35 - flat * 0.3, along, len * 0.7, P, { delay = 0.03, life = 0.18, gb = 1.4 }) -- 겹선(빠른 두 번 그음)
+		Layers.sparks(c + right * s * len * 0.45, P, 4, 20, { spread = { 50, 50 }, life = { 0.12, 0.28 } })
+	elseif style == "stab" then
+		Vfx.stab(c + flat * 0.8, flat, P, 1)
+	else -- cut_fin: 크게 내리그은 뒤 그 자리가 뒤늦게 세 줄 갈라짐 + 작은 절정
+		local along = -right - up * 0.85
+		Vfx.cut(c + up * 0.4, along, len * 1.35, P, { life = 0.3, gb = 2.6 })
+		Vfx.cut(c + up * 0.1 + right * 0.4, along, len * 1.0, P, { delay = 0.035, life = 0.24, gb = 1.6 })
+		Kit.flash(c, P.main, len * 1.6, 0.09, 1.5)
+		Vfx.lateCuts(c, 3, len * 0.8, P, { delay = 0.12, step = 0.05 })
+		Kit.after(0.12 + 0.1, function()
+			Layers.core(c - Vector3.new(0, 1.2, 0), P, 0.45, true, { stop = 0, screen = false, ground = false, h = 1.2 })
+		end)
+	end
+end
+
 function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?, pal: any?, rollDeg: number?)
 	local P = pal or Layers.palFor(nil, color)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude < 0.01 then Vector3.new(0, 0, -1) else flat.Unit
-	if style == "x" then -- 도적 마무리(12-12 밤): 두 단검이 엇갈려 X — 대각선 두 줄 + 엇갈린 자리에 작은 절정(②)
-		Vfx.slash(pos, dir, range, big, color, "r2l", rich, P, 48)
-		Vfx.slash(pos, dir, range, big, color, "l2r", rich, P, -48)
-		local c = pos + Vector3.new(0, 0.4, 0) + flat * math.clamp(range * 0.62, 3, 13) * 0.55
-		Layers.core(c - Vector3.new(0, 1.2, 0), P, 0.42, true, { stop = 0, screen = false, ground = false, h = 1.2 })
+	if style and (string.sub(style, 1, 4) == "cut_" or style == "stab") then -- 도적(§11.9)
+		rogueBasic(pos, flat, range, big, style, P)
 		return
 	end
 	sweepFlip = not sweepFlip

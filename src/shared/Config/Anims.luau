@@ -15,13 +15,13 @@ Anims.basic = {
 		{ up = "rbxassetid://139457603182416", legs = "rbxassetid://84877811842809", hit = 0.12, fx = "l2r", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
 		{ up = "rbxassetid://98442566758752", legs = "rbxassetid://115876653333622", hit = 0.20, fx = "chop", trailAt = 0.13, trail = 0.17, stop = 0.09, shake = 0.2, legsAlways = true, slam = true },
 	},
-	-- 12-12 밤 도적 「쌍단검 4연타」(tools/anim/rogue.py): 오른손 가로 → 왼손 되베기 → 오른손 올려 베기(작게 뜀) → 덮치며 두 손 X(마무리)
-	--   두 손 단검은 서버 GearVisual(도적 + 단검 = 왼손 HeldOffhand). x = Vfx.slash 의 엇갈린 두 줄
+	-- 12-12 밤 도적 v4(tools/anim/rogue.py): 오른손 무기 하나(사용자: 양손이면 장비 제한) — 베기 → 손등 베기 → 찌르기 → 뛰어들어 내리긋기
+	--   이펙트는 가는 칼금(Vfx.cut, §11.9). 예전 쌍단검판 id: 138046199431883 · 113279515498048 · 136960398990569 · 92513310349363
 	Rogue = {
-		{ up = "rbxassetid://138046199431883", legs = "rbxassetid://74625105906788", hit = 0.08, fx = "r2l", trailAt = 0.03, trail = 0.13, stop = 0.035, shake = 0.04 },
-		{ up = "rbxassetid://113279515498048", legs = "rbxassetid://85786964499573", hit = 0.08, fx = "l2r", trailAt = 0.03, trail = 0.13, stop = 0.035, shake = 0.04 },
-		{ up = "rbxassetid://136960398990569", legs = "rbxassetid://84033609141636", hit = 0.09, fx = "l2r", trailAt = 0.04, trail = 0.13, stop = 0.04, shake = 0.05 },
-		{ up = "rbxassetid://92513310349363", legs = "rbxassetid://136521939769475", hit = 0.16, fx = "x", trailAt = 0.08, trail = 0.14, stop = 0.08, shake = 0.14, legsAlways = true },
+		{ up = "rbxassetid://71634941542568", legs = "rbxassetid://111355226098427", hit = 0.08, fx = "cut_r2l", trailAt = 0.03, trail = 0.13, stop = 0.035, shake = 0.04 },
+		{ up = "rbxassetid://135100337579033", legs = "rbxassetid://130812425329653", hit = 0.08, fx = "cut_l2r", trailAt = 0.03, trail = 0.13, stop = 0.035, shake = 0.04 },
+		{ up = "rbxassetid://113278357712268", legs = "rbxassetid://79981668500792", hit = 0.08, fx = "stab", trailAt = 0.04, trail = 0.1, stop = 0.045, shake = 0.05 },
+		{ up = "rbxassetid://131546777276691", legs = "rbxassetid://125601477898882", hit = 0.14, fx = "cut_fin", trailAt = 0.08, trail = 0.12, stop = 0.08, shake = 0.14, legsAlways = true },
 	},
 }
 
@@ -60,13 +60,13 @@ Anims.skill = {
 	W_Unyield = { id = "rbxassetid://105354836676915", at = 0.2, wind = 0.6 },
 	-- 도적(12-12 밤, tools/anim/rogue_skills.py) — 전사보다 짧게. 그림자 습격은 at 의 2/3 에 등 뒤로 옮김(Skills.luau)
 	R_Shadow = { id = "rbxassetid://135054992446339", at = 0.18, wind = 0.75 },
-	R_Poison = { id = "rbxassetid://87153848991966", at = 0.25 },
+	R_Poison = { id = "rbxassetid://96531423035211", at = 0.25 }, -- v4 한 손: 왼손으로 날 훑기
 	R_Shuriken = { id = "rbxassetid://95541577725120", at = 0.14, wind = 0.8 },
 	R_Smoke = { id = "rbxassetid://134445151598256", at = 0.16, wind = 0.8 },
 	R_Stealth = { id = "rbxassetid://101567231776368", at = 0.18 },
 	R_Hamstring = { id = "rbxassetid://115516865101264", at = 0.12, wind = 0.7 },
-	R_Blades = { id = "rbxassetid://101440009571609", at = 0 },
-	R_Clone = { id = "rbxassetid://80328869585236", at = 0.1 },
+	R_Blades = { id = "rbxassetid://133571933444289", at = 0 }, -- v4 회전 없이 제자리 난도질(1.05초)
+	R_Clone = { id = "rbxassetid://117432885365811", at = 0.1 }, -- v4 왼손 수인
 	R_Vital = { id = "rbxassetid://90273755067313", at = 0.24, wind = 0.6 },
 }
 local SKILL_PREFIX = { Warrior = "W_", Mage = "M_", Archer = "A_", Rogue = "R_" }

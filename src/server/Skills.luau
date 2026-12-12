@@ -821,7 +821,7 @@ return function(api)
 		ctx.st.poisonUntil = os.clock() + 10
 		ctx.st.poisonMax = if awakened(ctx) then 5 else 3
 		api.notify(ctx.player, "독 바르기")
-		api.fx({ t = "cast", id = "R_Poison", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx) })
+		api.fx({ t = "cast", id = "R_Poison", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx), dur = 10 })
 	end
 
 	S.R_Shuriken = function(ctx) -- 표창 투척: 3방향 표창 각 90%, 사거리 15m / 각성: 표창에 독 1중첩
@@ -899,8 +899,9 @@ return function(api)
 
 	S.R_Blades = function(ctx) -- 칼날 폭풍: 0.8초간 주변 5m 6번 베기(각 70%) / 각성: 끝나면 회피 쿨 초기화
 		local aw = awakened(ctx)
-		api.fx({ t = "cast", id = "R_Blades", who = ctx.player, pos = ctx.root.Position, dur = 0.8 }) -- 12-12 밤: 결 잔상은 클라이언트 SkillFx.R_Blades
+		api.fx({ t = "cast", id = "R_Blades", who = ctx.player, pos = ctx.root.Position, dur = 0.8 }) -- 12-12 밤: 칼금·잔상은 클라이언트 SkillFx.R_Blades
 		task.spawn(function()
+			task.wait(0.065) -- 첫 난도질이 닿는 순간(동작 rogue_skills.blades: 0.065 + 0.13·i)
 			for i = 1, 6 do
 				local _, _, root = api.getChar(ctx.player)
 				if not root then
@@ -909,7 +910,7 @@ return function(api)
 				for _, rec in api.inRadius(root.Position, 5) do
 					api.hit(ctx, rec, 0.7)
 				end
-				task.wait(0.8 / 6)
+				task.wait(0.13)
 			end
 			if aw then
 				api.resetDodge(ctx.player)
