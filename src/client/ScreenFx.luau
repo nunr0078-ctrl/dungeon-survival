@@ -120,6 +120,42 @@ function ScreenFx.shake(amount: number)
 	trauma = math.min(1, trauma + amount)
 end
 
+-- 타격 순간(12-12 대지 가르기 v3): 화면이 한 번 밝게 튀고(색 보정) 카메라가 살짝 당겼다 돌아온다
+--   strength 0~1 · tint: 번쩍 색. 흔들림 설정을 끄면 카메라 당김도 끈다(번쩍은 아주 짧아 유지)
+local punchOn = false
+function ScreenFx.impact(strength: number, tint: Color3?)
+	local Lighting = game:GetService("Lighting")
+	local cc = Lighting:FindFirstChild("DS_ImpactFlash") :: ColorCorrectionEffect?
+	if not cc then
+		local n = Instance.new("ColorCorrectionEffect")
+		n.Name = "DS_ImpactFlash"
+		n.Parent = Lighting
+		cc = n
+	end
+	local c = cc :: ColorCorrectionEffect
+	c.Enabled = true
+	c.TintColor = Color3.new(1, 1, 1):Lerp(tint or Color3.new(1, 1, 1), 0.35)
+	c.Brightness = 0.22 * strength
+	c.Contrast = 0.35 * strength
+	c.Saturation = 0.25 * strength
+	TweenService:Create(c, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+	if Settings.get("shake") == false or punchOn then
+		return
+	end
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	punchOn = true
+	local base = cam.FieldOfView
+	cam.FieldOfView = base - 5 * strength
+	local tw = TweenService:Create(cam, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = base })
+	tw.Completed:Once(function()
+		punchOn = false
+	end)
+	tw:Play()
+end
+
 -- 계속 흔들림(계층군주 등장·운석 등): duration 동안 power 아래로 안 떨어짐
 function ScreenFx.rumble(power: number, duration: number)
 	if Settings.get("shake") == false then

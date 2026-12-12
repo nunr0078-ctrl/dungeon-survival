@@ -428,3 +428,126 @@ def build_all(fbx_path=None):
         bpy.context.view_layer.objects.active = obs[0]
         bpy.ops.export_scene.fbx(filepath=fbx_path, use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", bake_space_transform=True, axis_forward="-Z", axis_up="Y")
     return info
+
+
+# ---------------------------------------------------------------- 12-12 대지 가르기 v3: 틈이 벌어진 바위 가시(껍질 조각) + 속 심지
+#   껍질 = 높이 3토막(맨 아래 토막은 세로로 3쪽) 사이에 틈을 두고 살짝 비튼 것 → 속 심지(Neon 주황)가 틈으로 새어 나와 빛나는 금처럼 보인다
+#   원점: 밑동 가운데(z=0), 높이 2.0
+def _qprofile(z, rng_r):
+    return 0.58 * max(0.0, 1 - z / 2.05) ** 0.85 * rng_r
+
+
+def _frustum(g, z0, z1, a0, a1, sides, rad, jag, rng, tilt, shrink=0.0):
+    """z0~z1, 각 a0~a1(라디안) 부채꼴 기둥(닫힌 덩어리). a1-a0 == tau 이면 통짜."""
+    full = abs((a1 - a0) - math.tau) < 1e-6
+    n = sides if full else max(2, sides)
+    angs = [a0 + (a1 - a0) * k / (n if full else n - 1) for k in range(n)]
+    ring = []
+    for z in (z0, z1):
+        row = []
+        for a in angs:
+            r = rad(z) * rng.uniform(1 - jag, 1 + jag) - shrink
+            row.append(Vector((math.cos(a) * r, math.sin(a) * r, z)))
+        ring.append(row)
+    verts = ring[0] + ring[1]
+    faces = []
+    m = len(angs)
+    if full:
+        for i in range(m):
+            a, b = i, (i + 1) % m
+            faces.append((a, b, b + m, a + m))
+        faces.append(tuple(reversed(range(m))))
+        faces.append(tuple(range(m, 2 * m)))
+    else:
+        c0 = Vector((0, 0, z0))
+        c1 = Vector((0, 0, z1))
+        verts += [c0, c1]
+        ci0, ci1 = 2 * m, 2 * m + 1
+        for i in range(m - 1):
+            faces.append((i, i + 1, i + 1 + m, i + m))
+            faces.append((ci0, i + 1, i))
+            faces.append((ci1, i + m, i + 1 + m))
+        faces.append((ci0, 0, m, ci1))
+        faces.append((ci0, ci1, 2 * m - 1, m - 1))
+    rot = Matrix.Rotation(tilt[0], 4, "X") @ Matrix.Rotation(tilt[1], 4, "Y")
+    pivot = Vector((0, 0, z0))
+    verts = [pivot + (rot @ (v - pivot)) for v in verts]
+    g.add(verts, faces)
+
+
+def quake_rock(name, seed):
+    rng = random.Random(seed)
+    g = Geo()
+    sides = 7
+    rr = rng.uniform(0.92, 1.08)
+    bend = Vector((rng.uniform(-0.18, 0.18), rng.uniform(-0.18, 0.18)))
+
+    def rad(z):
+        return _qprofile(z, rr)
+
+    gap = 0.07
+    # 맨 아래 토막: 세로로 3쪽(각 사이 틈)
+    off = rng.uniform(0, math.tau)
+    for k in range(3):
+        a0 = off + k * math.tau / 3 + 0.09
+        a1 = off + (k + 1) * math.tau / 3 - 0.09
+        sub = Geo()
+        _frustum(sub, 0.0, 0.72, a0, a1, 4, rad, 0.12, rng, (rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05)))
+        mid = (a0 + a1) / 2
+        push = Vector((math.cos(mid) * 0.05, math.sin(mid) * 0.05, 0))
+        g.add([v + push for v in sub.v], sub.f)
+    # 가운데 토막
+    z1 = 0.72 + gap
+    sub = Geo()
+    _frustum(sub, z1, 1.38, 0, math.tau, sides, rad, 0.14, rng, (rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08)))
+    g.add([v + Vector((bend.x * 0.4, bend.y * 0.4, 0)) for v in sub.v], sub.f)
+    # 꼭대기(뾰족)
+    z2 = 1.38 + gap
+    n = 5
+    base = []
+    for i in range(n):
+        a = i / n * math.tau + rng.uniform(-0.25, 0.25)
+        r = rad(z2) * rng.uniform(0.85, 1.15)
+        base.append(Vector((math.cos(a) * r + bend.x, math.sin(a) * r + bend.y, z2)))
+    tip = Vector((bend.x * 1.6 + rng.uniform(-0.06, 0.06), bend.y * 1.6 + rng.uniform(-0.06, 0.06), 2.0))
+    faces = [(i, (i + 1) % n, n) for i in range(n)] + [tuple(reversed(range(n)))]
+    g.add(base + [tip], faces)
+    return g.build(name)
+
+
+def quake_core(name, seed):
+    """속 심지: 껍질보다 조금 가는 매끈한 뿔(틈으로 보이는 빛)."""
+    rng = random.Random(seed)
+    sides = 6
+    verts, faces = [], []
+    lv = [(0.0, 0.43), (0.7, 0.34), (1.4, 0.18)]
+    for z, r in lv:
+        for i in range(sides):
+            a = i / sides * math.tau
+            verts.append(Vector((math.cos(a) * r, math.sin(a) * r, z)))
+    verts.append(Vector((0, 0, 1.92)))
+    for l in range(2):
+        for i in range(sides):
+            a, b = l * sides + i, l * sides + (i + 1) % sides
+            faces.append((a, b, b + sides, a + sides))
+    for i in range(sides):
+        faces.append((2 * sides + i, 2 * sides + (i + 1) % sides, 3 * sides))
+    faces.append(tuple(reversed(range(sides))))
+    return make(name, verts, faces)
+
+
+def build_quake(fbx_path=None):
+    collection()
+    obs = [quake_rock("quake_rock_a", 1101), quake_rock("quake_rock_b", 1102), quake_rock("quake_rock_c", 1103), quake_core("quake_core", 1200)]
+    info = []
+    for k, o in enumerate(obs):
+        me = o.data
+        xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]; zs = [v.co.z for v in me.vertices]
+        info.append("%s tris=%d size=(%.2f,%.2f,%.2f) min=(%.2f,%.2f,%.2f)" % (o.name, sum(len(p.vertices) - 2 for p in me.polygons), max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs), min(xs), min(ys), min(zs)))
+        o.location = (k * 2.0, 0, 0)
+    if fbx_path:
+        for o in bpy.data.objects:
+            o.select_set(o.name in _col.objects)
+        bpy.context.view_layer.objects.active = obs[0]
+        bpy.ops.export_scene.fbx(filepath=fbx_path, use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", bake_space_transform=True, axis_forward="-Z", axis_up="Y")
+    return info

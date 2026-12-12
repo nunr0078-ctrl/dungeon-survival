@@ -62,7 +62,7 @@ end
 function VfxShow.handle(e)
 	if e.tone then -- /vfxtone 채도 색밝기 빛(비우면 기본값)
 		local T = Vfx.Kit.TONE
-		T.sat, T.val, T.bright, T.size = e.tone[1] or 0.88, e.tone[2] or 0.95, e.tone[3] or 0.95, e.tone[4] or 1.25
+		T.sat, T.val, T.bright, T.size = e.tone[1] or 1, e.tone[2] or 1, e.tone[3] or 1, e.tone[4] or 1.25
 		Toast.show(string.format("이펙트 톤 · 채도 %.2f · 색 밝기 %.2f · 빛 %.2f · 크기 %.2f", T.sat, T.val, T.bright, T.size), "info")
 		return
 	end

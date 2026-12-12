@@ -24,7 +24,7 @@ Kit.WHITE = Color3.new(1, 1, 1)
 --   sat = 채도 배율 · val = 진한 색의 밝기 배율(흰빛·회색은 거의 그대로) · bright = 입자·평면·빛의 밝기 배율
 --   모든 이펙트가 거치는 가장 아래 재료(part · emit · plane · mesh · flash · tween 의 Color)에서 한 번만 입힌다. /vfxtone 으로 바꿔 볼 수 있다.
 -- 12-11 밤 사용자 「이펙트가 더 크고 좀 더 튀게, 너무 화려하진 않게」 → size(크기 배율) 추가 1.25, 채도·밝기 조금 되돌림
-Kit.TONE = { sat = 0.88, val = 0.95, bright = 0.95, size = 1.25 }
+Kit.TONE = { sat = 1, val = 1, bright = 1, size = 1.25 } -- 12-12: 채도·색 밝기 낮추던 것 끔(사용자 「3번 상관없어」 — 흰 심지 + 진한 색으로)
 function Kit.tone(c: Color3): Color3
 	local t = Kit.TONE
 	local h, s, v = c:ToHSV()
