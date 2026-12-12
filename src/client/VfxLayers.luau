@@ -143,15 +143,28 @@ end
 
 ---------------------------------------------------------------- 애니풍 타격 별(12-12 밤 v5, 사용자 참고 릴스: 손으로 그린 4겹 별 + 집중선)
 -- 먹선이 있어 밝은 바닥(던전 주황 조명)에서도 또렷하다. 모든 타격·절정에 같은 별을 쓴다(색만 직업 색)
+local HIT_TEX = { star = "ig_hit_", cross = "ig_hitx_", burst = "ig_hitb_" }
+local HIT_CYCLE = { "star", "cross", "burst", "cross" }
+local hitTurn = 0
+-- o.kind: "star"(큰 별) · "cross"(십자 번쩍, 가벼운 타격) · "burst"(둥근 터짐 + 깨진 고리, 무거운 타격·절정) · 없으면 돌아가며
+-- 12-12 밤 v6 사용자 「너무 같은 것만 반복」: 모양을 돌려 쓰고 크기·각도도 매번 흔든다. 집중선은 o.lines 가 true 일 때만(무거운 타격)
 function L.hitStar(pos: Vector3, pal, size: number, o)
 	o = o or {}
 	local name = PAL_NAME[pal] or "ember"
-	local life = o.life or 0.26
-	Kit.board("ig_hit_" .. name, pos, size, Color3.new(1, 1, 1), { life = life, flip = true, bright = o.bright or 1.35, rot = o.rot or rng:NextNumber(0, 360), double = true, z = 2 })
-	if o.lines ~= false then
-		Kit.board("ig_burstlines", pos, size * 1.7, pal.hot, { life = life * 0.8, flip = true, bright = 2.2, rot = rng:NextNumber(0, 360), z = 1 })
+	local kind = o.kind
+	if not kind then
+		hitTurn = hitTurn % #HIT_CYCLE + 1
+		kind = HIT_CYCLE[hitTurn]
 	end
-	Kit.board("flare", pos, size * 0.7, pal.hot, { life = 0.06, fadeOut = 0.05, bright = 3, double = true, z = 3 })
+	local life = o.life or 0.26
+	local s = size * rng:NextNumber(0.85, 1.15) * (if kind == "cross" then 1.15 else 1)
+	Kit.board(HIT_TEX[kind] .. name, pos, s, Color3.new(1, 1, 1), { life = life, flip = true, bright = o.bright or 1.35, rot = o.rot or rng:NextNumber(0, 360), double = true, z = 2 })
+	if o.lines then
+		Kit.board("ig_burstlines", pos, s * 1.7, pal.hot, { life = life * 0.8, flip = true, bright = 2.2, rot = rng:NextNumber(0, 360), z = 1 })
+	end
+	if kind ~= "cross" then
+		Kit.board("flare", pos, s * 0.6, pal.hot, { life = 0.06, fadeOut = 0.05, bright = 3, double = true, z = 3 })
+	end
 end
 
 ---------------------------------------------------------------- ② 절정: 멈칫 + 흰 심지 번쩍 + 화면 튐
@@ -171,7 +184,8 @@ function L.core(g: Vector3, pal, power: number, mine: boolean, o)
 	end
 	local h = o.h or 1.3
 	Kit.board("flare", g + V3(0, h, 0), 13 * power, pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2, double = true })
-	L.hitStar(g + V3(0, h * 0.85, 0), pal, 12 * power, { life = 0.3 })
+	L.hitStar(g + V3(0, h * 0.85, 0), pal, 12 * power, { life = 0.32, kind = "burst", lines = true })
+	L.hitStar(g + V3(0, h * 0.9, 0), pal, 8 * power, { life = 0.24, kind = "star" })
 	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9)
 	if o.sfx ~= false then -- 쿵 + 색 묶음 음색 + 땅을 치면 바위 깨짐(o.ground = false 면 뺌: 함성·방패·하늘 쪽)
 		Sfx.core(g, PAL_NAME[pal], power, mine, o.ground)

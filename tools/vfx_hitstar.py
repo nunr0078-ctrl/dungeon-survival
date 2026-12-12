@@ -1,6 +1,7 @@
 # 애니풍 「타격 별」 + 「집중선」 텍스처 (12-12 밤, 사용자 참고 릴스: 손으로 그린 4겹 타격 별 · 아케인 아틀리에 타격 고리·방사선)
 #   ig_hit_<색> : 4겹(먹선 → 본색 → 밝은 결 → 흰 심지)으로 그린 뾰족한 타격 별. 색을 구워 넣음(엔진에서 흰색으로 칠함)
 #                 0~5칸 튀어나옴 → 6~11칸 가시가 가늘어지며 파편이 날아감 → 12~15칸 사라짐
+#   ig_hitx_<색> : 십자 번쩍(가벼운 타격) · ig_hitb_<색> : 둥근 터짐 + 깨진 고리(무거운 타격·절정)
 #   ig_burstlines : 흰 집중선(가운데서 바깥으로 쭉 뻗는 선들) — 엔진에서 색을 칠함
 #   python3 tools/vfx_hitstar.py → assets/vfx_ig/
 import os, math, random, numpy as np
@@ -38,6 +39,30 @@ def spikes_spec(seed=7):
     chips = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.5, 1.0), rnd.uniform(0.02, 0.04)) for _ in range(10)]
     return out, chips
 
+def spec_cross(seed=11):
+    # B 「십자 번쩍」: 길고 가는 가시 넷 + 짧은 가시 넷 — 가벼운 타격용(평타 1·2·3)
+    rnd = random.Random(seed)
+    base = math.radians(18)
+    out = []
+    for k in range(4):
+        a = base + k * math.pi / 2 + rnd.uniform(-0.08, 0.08)
+        out.append((a, rnd.uniform(0.92, 1.0) if k % 2 == 0 else rnd.uniform(0.7, 0.8), 0.075))
+        out.append((a + math.pi / 4, rnd.uniform(0.32, 0.42), 0.06))
+    chips = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.6, 1.0), rnd.uniform(0.015, 0.03)) for _ in range(6)]
+    return out, chips
+
+def spec_burst(seed=5):
+    # C 「둥근 터짐」: 짧고 굵은 가시 열여덟 + 깨진 고리 — 무거운 타격·스킬 절정용
+    rnd = random.Random(seed)
+    n = 18
+    out = []
+    for k in range(n):
+        a = 2 * math.pi * k / n + rnd.uniform(-0.1, 0.1)
+        L = rnd.uniform(0.42, 0.62) if k % 3 else rnd.uniform(0.7, 0.82)
+        out.append((a, L, rnd.uniform(0.1, 0.15)))
+    chips = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.5, 1.0), rnd.uniform(0.025, 0.045)) for _ in range(14)]
+    return out, chips
+
 def poly_spike(cx, cy, a, r0, L, w, R):
     ca, sa = math.cos(a), math.sin(a)
     px, py = -sa, ca
@@ -47,7 +72,7 @@ def poly_spike(cx, cy, a, r0, L, w, R):
     tip = (cx + ca * L * R, cy + sa * L * R)
     return [b1, mid, tip, b2]
 
-def star_frame(f, pal, spec):
+def star_frame(f, pal, spec, ring=False):
     hot, main, deep, dark = pal
     S = C * SS
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
@@ -78,6 +103,14 @@ def star_frame(f, pal, spec):
             d.polygon(poly_spike(cx, cy, a, core * 0.4, max(core, L * g * lm), ww, R), fill=col)
         rr = core * cm * R
         d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=col)
+    if ring and f >= 1:  # 깨진 고리(C): 바깥으로 커지며 가늘어짐
+        rk = min(1.0, (f - 1) / 9)
+        rr = (0.45 + 0.5 * rk ** 0.6) * R
+        wdt = max(1, int(R * 0.06 * (1 - rk) + 1))
+        for i in range(7):
+            a0 = i * 360 / 7 + 8
+            for col, ww in ((dark + (int(A * 0.85),), wdt + int(R * 0.02)), (main + (A,), wdt), (hot + (A,), max(1, wdt // 2))):
+                d.arc([cx - rr, cy - rr, cx + rr, cy + rr], a0, a0 + 360 / 7 * 0.62, fill=col, width=ww)
     if f >= 4:  # 파편
         k = (f - 4) / 11
         for a, sp, sz in chips:
@@ -122,8 +155,11 @@ def sheet(frames, mode):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     spec = spikes_spec()
+    sb, sc = spec_cross(), spec_burst()
     for name, pal in PAL.items():
         sheet([star_frame(f, pal, spec) for f in range(16)], "RGBA").save(os.path.join(OUT, "ig_hit_%s.png" % name))
+        sheet([star_frame(f, pal, sb) for f in range(16)], "RGBA").save(os.path.join(OUT, "ig_hitx_%s.png" % name))
+        sheet([star_frame(f, pal, sc, ring=True) for f in range(16)], "RGBA").save(os.path.join(OUT, "ig_hitb_%s.png" % name))
     rnd = random.Random(3)
     lines = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.18, 0.32), rnd.uniform(0.15, 0.32), rnd.uniform(0.006, 0.016)) for _ in range(34)]
     L = sheet([lines_frame(f, lines) for f in range(16)], "L")

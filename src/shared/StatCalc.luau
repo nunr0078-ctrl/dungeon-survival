@@ -360,7 +360,7 @@ function StatCalc.derive(d, extra)
 		regenIdle = 0.015 * restoreMult, -- 전투 밖 최대 체력 비율(초당)
 		restoreMult = restoreMult,
 
-		moveSpeed = 13 * clamp(1 + (v("agi") - 10) * 0.004, 0.75, 1.5) * (1 + (b.moveSpeed or 0)) * (1 + gear.move) * weightMult, -- 무게가 넘치면 느려짐 · 12-12: 기본 16 → 13(사용자 「속도 좀 낮추자」, 달리기 동작이 덜 미끄러지게)
+		moveSpeed = 15 * clamp(1 + (v("agi") - 10) * 0.004, 0.75, 1.5) * (1 + (b.moveSpeed or 0)) * (1 + gear.move) * weightMult, -- 무게가 넘치면 느려짐 · 12-12: 기본 16 → 13(사용자 「속도 좀 낮추자」, 달리기 동작이 덜 미끄러지게) → 12-12 밤 15(「이동 속도 답답」, 달리기 동작 재생 상한을 올려 발이 안 미끄러지게)
 		numbersFx = nfx,
 		weight = carried,
 		weightCap = carryCap,

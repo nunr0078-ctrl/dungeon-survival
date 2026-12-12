@@ -130,7 +130,7 @@ function Vfx.lateCuts(center: Vector3, n: number, size: number, P, o)
 			local along = Vector3.new(math.cos(a), math.sin(a) * 0.8, math.sin(a + 1.3) * 0.4)
 			local c = center + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.5, 0.5)) * size * 0.25
 			Vfx.cut(c, along, size * rng:NextNumber(0.75, 1.05), P, { life = 0.2 })
-			Layers.hitStar(c, P, size * 0.45, { life = 0.2, lines = false })
+			Layers.hitStar(c, P, size * 0.45, { life = 0.2, kind = "cross" })
 			Layers.sparks(c, P, 3, 18, { spread = { 80, 80 }, life = { 0.12, 0.25 } })
 			if o.sfx ~= false then
 				Sfx.layer("metal", c, { vol = 0.22, pitch = 1.7 + i * 0.08, gap = 0.02, mine = o.mine })
@@ -197,16 +197,16 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 		Vfx.cut(c - up * 0.3 + flat * 0.2, along, len * 0.5, P, { delay = 0.05, life = 0.16, gb = 1.2 })
 		Layers.sparks(c + right * s * len * 0.45, P, 6, 24, { spread = { 50, 50 }, life = { 0.12, 0.28 } })
 		-- v5: 칼이 닿는 자리마다 타격 별(작게) — 「휘두를 때마다 손맛」(참고 릴스: 모든 타격에 별+집중선)
-		Layers.hitStar(pos + flat * math.clamp(range * 0.8, 3, 6) + up * 0.6, P, 6.5, { life = 0.24 })
+		Layers.hitStar(pos + flat * math.clamp(range * 0.8, 3, 6) + up * 0.6, P, 5.5, { life = 0.18, kind = "cross" })
 	elseif style == "stab" then
 		Vfx.stab(c + flat * 0.8, flat, P, 1.3)
-		Layers.hitStar(c + flat * 1.6, P, 7, { life = 0.26 })
+		Layers.hitStar(c + flat * 1.6, P, 6, { life = 0.2, kind = "cross" })
 	else -- cut_fin: 크게 내리그은 뒤 그 자리가 뒤늦게 세 줄 갈라짐 + 작은 절정
 		local along = -right - up * 0.85
 		Vfx.cut(c + up * 0.4, along, len * 1.35, P, { life = 0.3, gb = 2.6 })
 		Vfx.cut(c + up * 0.1 + right * 0.4, along, len * 1.0, P, { delay = 0.035, life = 0.24, gb = 1.6 })
 		Kit.flash(c, P.main, len * 1.6, 0.09, 1.5)
-		Layers.hitStar(c, P, len * 0.7, { life = 0.28 })
+		Layers.hitStar(c, P, len * 0.65, { life = 0.3, kind = "star", lines = true })
 		Vfx.lateCuts(c, 3, len * 0.8, P, { delay = 0.12, step = 0.05 })
 		Kit.after(0.12 + 0.1, function()
 			Layers.core(c - Vector3.new(0, 1.2, 0), P, 0.45, true, { stop = 0, screen = false, ground = false, h = 1.2 })
@@ -277,7 +277,9 @@ local function flashModel(model: Model, crit: boolean)
 	activeFlash += 1
 	local h = Instance.new("Highlight")
 	h.FillColor = if crit then Color3.fromRGB(255, 236, 170) else WHITE
-	h.FillTransparency = 0.35
+	-- v6: 큰 몬스터(정예 트롤 등)가 통째로 하얘져 화면을 덮던 문제 → 클수록 옅게
+	local ext = model:GetExtentsSize().Magnitude
+	h.FillTransparency = if ext > 14 then 0.82 elseif ext > 8 then 0.62 else 0.4
 	h.OutlineTransparency = 1
 	h.DepthMode = Enum.HighlightDepthMode.Occluded
 	h.Adornee = model
@@ -307,8 +309,8 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	end
 	local p0 = pos + toCam.Unit * math.min(pull, toCam.Magnitude * 0.6)
 	local P = Layers.mine()
-	local L = if crit then 10 else 7
-	Layers.hitStar(p0, P, L, { life = if crit then 0.3 else 0.22 }) -- 12-12 밤 v5: 애니풍 4겹 타격 별 + 집중선(참고 릴스)
+	local L = if crit then 10 else 6
+	Layers.hitStar(p0, P, L, { life = if crit then 0.3 else 0.22, kind = if crit then "burst" else nil, lines = crit }) -- v6: 모양 돌려 쓰기(별·십자·둥근 터짐), 치명은 둥근 터짐 + 집중선
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if crit then
 		Kit.board("ig_ring", p0, 8, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })

@@ -35,7 +35,7 @@ Anims.basic = {
 -- runRef/walkRef: 이 속도(칸/초)일 때 원래 빠르기로 재생. 더 빠르면 빨리 돌리되 rateMin~rateMax 안에서
 --   runRef·walkRef = 그 동작이 원래 속도일 때의 이동 속도(칸/초). walkMax 아래는 걷기만, runMin 위는 달리기만, 사이는 섞음
 Anims.common = {
-	runRef = 10, walkRef = 2.5, walkMax = 7, runMin = 11, rateMin = 0.8, rateMax = 1.45,
+	runRef = 10, walkRef = 2.5, walkMax = 7, runMin = 11, rateMin = 0.8, rateMax = 1.75, -- 12-12 밤: 1.45 → 1.75(이동 속도 15에서도 발이 땅에 붙게)
 	-- 동작마다 원래 이동 속도(칸/초, tools/anim/mixamo.py 가 출력) — 지금 속도 ÷ 이 값 = 재생 빠르기
 	ref = { run_f = 9.2, run_b = 7.5, run_l = 6.0, run_r = 5.8, walk_f = 2.6, walk_b = 1.9, walk_l = 1.9, walk_r = 2.1 },
 	idle = "rbxassetid://85459616529523",

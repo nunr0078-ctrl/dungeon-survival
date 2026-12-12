@@ -286,6 +286,16 @@ local function regenLoop()
 					if now < (st.painUntil or 0) then -- 회복 물약 고통(바르면 아프다, 원작)
 						speedMult *= Consumables.PAIN_SLOW
 					end
+					do -- 12-12 밤: 뒷걸음질(몸은 앞, 움직임은 뒤)은 조금 느리게 — 뒷걸음 동작과 발이 맞고 자연스럽다
+						local md = hum.MoveDirection
+						local rootP = hum.RootPart
+						if rootP and md.Magnitude > 0.1 then
+							local lk = rootP.CFrame.LookVector
+							if (md.X * lk.X + md.Z * lk.Z) < -0.3 then
+								speedMult *= 0.85
+							end
+						end
+					end
 					if now < (st.castHoldUntil or 0) then -- 스킬 준비 동작 중(12-12)
 						speedMult *= 0.12
 					end

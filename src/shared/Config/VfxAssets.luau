@@ -49,6 +49,27 @@ VfxAssets.tex = {
 	ig_hit_storm = { id = "rbxassetid://72102209415544", px = 1024, grid = 4, mode = "OneShot" },
 	ig_hit_venom = { id = "rbxassetid://99527575810474", px = 1024, grid = 4, mode = "OneShot" },
 	ig_hit_wind = { id = "rbxassetid://137921588762196", px = 1024, grid = 4, mode = "OneShot" },
+	-- 12-12 밤 v6 「같은 별만 반복」 → 모양 셋: ig_hit(큰 별) · ig_hitx(십자 번쩍, 가벼운 타격) · ig_hitb(둥근 터짐 + 깨진 고리, 무거운 타격·절정)
+	ig_hitb_arcane = { id = "rbxassetid://84807835947021", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_blood = { id = "rbxassetid://121395848639365", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_ember = { id = "rbxassetid://87233810513082", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_frost = { id = "rbxassetid://94883795285099", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_holy = { id = "rbxassetid://109232937791127", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_shadow = { id = "rbxassetid://70743666058410", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_steel = { id = "rbxassetid://77801041596639", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_storm = { id = "rbxassetid://77205303004110", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_venom = { id = "rbxassetid://71156887678434", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitb_wind = { id = "rbxassetid://71592872818186", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_arcane = { id = "rbxassetid://83152809018507", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_blood = { id = "rbxassetid://138083572870041", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_ember = { id = "rbxassetid://110617179599539", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_frost = { id = "rbxassetid://97855438456938", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_holy = { id = "rbxassetid://114068464292817", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_shadow = { id = "rbxassetid://113078837409274", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_steel = { id = "rbxassetid://105358187891584", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_storm = { id = "rbxassetid://98007064999777", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_venom = { id = "rbxassetid://105568979070803", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hitx_wind = { id = "rbxassetid://106389735207091", px = 1024, grid = 4, mode = "OneShot" },
 	ig_burstlines = { id = "rbxassetid://90083127709454", px = 1024, grid = 4, mode = "OneShot" }, -- 흰 집중선(가운데서 바깥으로 뻗는 선) — 타격 순간 테두리
 	windline = { id = "rbxassetid://108258135572145", px = 256 }, -- 바람선(호 세 가닥)
 	rays = { id = "rbxassetid://76312785952446", px = 512 }, -- 사방으로 뻗는 빛살
@@ -126,7 +147,7 @@ VfxAssets.pivot = {
 }
 
 -- 미리 받을 순서(12-12 밤): 자주 쓰는 §11 재료부터 — 접속 직후 첫 스킬에서 판이 안 보이던 문제(아직 못 받음)
-VfxAssets.FIRST = { "ig_hit_ember", "ig_hit_shadow", "ig_burstlines", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
+VfxAssets.FIRST = { "ig_hit_ember", "ig_hit_shadow", "ig_hitx_ember", "ig_hitx_shadow", "ig_hitb_ember", "ig_hitb_shadow", "ig_burstlines", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
 function VfxAssets.ids(): { string }
 	local list, seen = {}, {}
 	for _, k in VfxAssets.FIRST do
