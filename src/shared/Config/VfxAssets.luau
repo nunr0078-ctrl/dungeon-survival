@@ -33,6 +33,8 @@ VfxAssets.tex = {
 	ig_dust = { id = "rbxassetid://104429066917497", px = 1024, grid = 4, mode = "OneShot" }, -- 만화풍 흙먼지 덩어리(윗면 밝은 2단)
 	ig_streak = { id = "rbxassetid://140142124397710", px = 1024 }, -- 바닥에서 솟는 세로 빛줄기 묶음(아래 진함)
 	ig_ring = { id = "rbxassetid://71114818082410", px = 1024 }, -- 부드러운 충격파 고리(밝은 바깥 테 + 옅은 안쪽)
+	ig_slash_body = { id = "rbxassetid://121089082177319", px = 1024, grid = 4, mode = "OneShot" }, -- 평타 베기 잔상 몸통(결 있는 호, 바깥 테 밝음, 꼬리부터 흩어짐) — 위로 볼록·왼→오른 쓸림
+	ig_slash_core = { id = "rbxassetid://94021535959690", px = 1024, grid = 4, mode = "OneShot" }, -- 같은 호의 흰 심지(바깥 가는 선 + 머리 빛)
 	windline = { id = "rbxassetid://108258135572145", px = 256 }, -- 바람선(호 세 가닥)
 	rays = { id = "rbxassetid://76312785952446", px = 512 }, -- 사방으로 뻗는 빛살
 	swirl = { id = "rbxassetid://76632584478707", px = 512 }, -- 소용돌이 팔

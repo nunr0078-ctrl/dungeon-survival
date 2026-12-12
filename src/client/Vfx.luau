@@ -12,6 +12,7 @@ local Settings = require(script.Parent.Settings)
 local Assets = require(game:GetService("ReplicatedStorage").Shared.Config.VfxAssets)
 local Kit = require(script.Parent.VfxKit)
 local Fx = require(script.Parent.VfxFx)
+local Layers = require(script.Parent.VfxLayers) -- 12-12: 베기·타격도 §11 색 묶음으로
 
 local Vfx = {}
 Vfx.Fx = Fx
@@ -78,92 +79,55 @@ local function flash(pos: Vector3, color: Color3, range: number, dur: number)
 end
 
 ---------------------------------------------------------------- 베기
--- 초승달 모양 호를 조각 여러 개로 — 한쪽 끝에서 반대쪽으로 쓸고 지나간 뒤 뚝 끊긴다
+-- 12-12 밤 v2(스타일 바이블 §11): 네온 조각 호 → IlluGen 결 텍스처 잔상 두 겹(본색 몸통 + 흰 심지) + 불티. 색은 VfxLayers 묶음
 -- style(12-11, 애니메이션 방향에 맞춤): "r2l" 오른쪽→왼쪽 · "l2r" 왼쪽→오른쪽 · "chop" 위→아래 내려찍기 · 없으면 번갈아
+-- pal: 색 묶음(없으면 color 에 가장 가까운 묶음)
 local sweepFlip = false
-function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?)
+function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?, pal: any?)
+	local P = pal or Layers.palFor(nil, color)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude < 0.01 then Vector3.new(0, 0, -1) else flat.Unit
 	sweepFlip = not sweepFlip
 	local sign = if style == "l2r" or style == "chop" then 1 elseif style == "r2l" then -1 elseif sweepFlip then 1 else -1
 	local chop = style == "chop"
 	local R = math.clamp(range * 0.62, 3, 13) * Kit.TONE.size
-	local span = math.rad(if chop then 150 elseif big then 185 else 140)
-	local W = (if big then 0.34 else 0.2) * R -- 가운데 폭
-	local thick = if big then 0.22 else 0.14
 	local center = pos + Vector3.new(0, if chop then 1.0 else 0.4, 0)
 	-- 내려찍기: 호를 세워서(왼쪽 끝이 위로) 위에서 앞·아래로 쓸게 한다
 	local roll = if chop then -90 + rng:NextNumber(-8, 8) else sign * rng:NextNumber(8, 26)
 	local base = CFrame.lookAt(center, center + flat) * CFrame.Angles(0, 0, math.rad(roll))
-	local N = if big then 11 else 9
-	local segLen = (span * R / N) * 1.2
-	local hot = color:Lerp(WHITE, 0.8)
-	local dark = darker(color, 0.45)
-	local hold = 0.05
-	for i = 1, N do
-		local f = (i - 0.5) / N
-		local theta = (f - 0.5) * span * sign
-		local w = W * (math.sin(math.pi * f) ^ 0.7) + 0.06
-		local r = R - w / 2
-		local cf = base * CFrame.new(math.sin(theta) * r, 0, -math.cos(theta) * r) * CFrame.Angles(0, -theta, 0)
-		task.delay(f * 0.05, function()
-			local p = part({ Color = hot, Size = Vector3.new(segLen, thick, w), CFrame = cf })
-			task.delay(0.03, function()
-				p.Color = Kit.tone(color)
-			end)
-			tween(p, 0.13, {
-				Color = dark, Size = Vector3.new(segLen * 0.9, 0.02, 0.03),
-				CFrame = cf * CFrame.new(0, 0, -w * 0.6), Transparency = 0.6,
-			}, Enum.EasingStyle.Quad, Enum.EasingDirection.In, hold)
-			Debris:AddItem(p, hold + 0.15)
-		end)
+	-- 그림은 왼쪽→오른쪽으로 쓸린다(그림 위쪽 = 볼록한 쪽 = 판의 +Z). 반대 방향은 판을 뒤집어 거울상으로
+	local cf2 = base * CFrame.new(0, 0, -R * 0.5) * CFrame.Angles(0, math.pi, 0)
+	if sign < 0 then
+		cf2 = cf2 * CFrame.Angles(0, 0, math.pi)
 	end
-	-- 튀는 불티
-	for _ = 1, if big then 6 else 3 do
-		local theta = (rng:NextNumber(0.25, 0.75) - 0.5) * span * sign
-		local cf0 = base * CFrame.Angles(0, -theta, 0) * CFrame.new(0, 0, -R)
-		local len = rng:NextNumber(0.7, 1.5)
-		local p = part({ Color = hot, Size = Vector3.new(0.11, 0.11, len), CFrame = cf0 })
-		tween(p, rng:NextNumber(0.14, 0.22), {
-			CFrame = cf0 * CFrame.new(0, rng:NextNumber(-0.6, 0.9), -rng:NextNumber(1.8, 4.5)),
-			Size = Vector3.new(0.03, 0.03, len * 0.3), Color = color,
-		})
-		Debris:AddItem(p, 0.25)
+	local life = if big then 0.27 else 0.21
+	local size = R * 2.7
+	Kit.plane("ig_slash_body", cf2, size, P.main, { life = life, flip = true, bright = 2.6, double = true, color2 = P.deep })
+	Kit.plane("ig_slash_core", cf2 * CFrame.new(0, 0.03, 0), size, P.hot, { life = life * 0.85, flip = true, bright = 3, double = true })
+	if big or rich then -- 한 겹 더 넓고 옅게(두께감)
+		Kit.plane("ig_slash_body", cf2 * CFrame.new(0, -0.08, R * 0.06), size * 1.12, P.deep, { life = life * 1.15, flip = true, bright = 1.5, double = true, t0 = 0.35 })
 	end
-	if big then
-		flash(center + flat * R * 0.6, color, R * 2.2, 0.09)
-	end
-	if rich then -- 12-11 밤 「더 화려하게」: 그림 호(플립북) 두 겹 + 바람 줄기 + 불티
-		-- 그림은 왼쪽→오른쪽으로 쓸린다(그림 위쪽 = 볼록한 쪽 = 판의 +Z). 반대 방향은 판을 뒤집어 거울상으로
-		local cf2 = base * CFrame.new(0, 0, -R * 0.5) * CFrame.Angles(0, math.pi, 0)
-		if sign < 0 then
-			cf2 = cf2 * CFrame.Angles(0, 0, math.pi)
-		end
-		local hotc = color:Lerp(WHITE, 0.55)
-		Kit.plane("slash_arc", cf2, R * 2.7, hotc, { life = if big then 0.26 else 0.2, flip = true, bright = 2.4, double = true })
-		Kit.plane("slash_arc", cf2 * CFrame.new(0, 0.05, -R * 0.12), R * 3.1, darker(color, 0.7), { life = if big then 0.32 else 0.25, flip = true, bright = 1.3, double = true, t0 = 0.35 })
+	if rich then
 		Kit.emit(center + flat * R * 0.7, {
-			tex = "windline", n = if big then 4 else 2, box = Vector3.new(R * 1.2, 0.6, R * 0.6), life = { 0.1, 0.16 }, size = { R * 0.4, R * 0.7 },
-			color = WHITE, bright = 1.5, le = 0.5, transp = { 0.5, 1 }, rot = { -25, 25 }, speed = { 6, 14 }, spread = 25, orient = "FacingCamera",
+			tex = "windline", n = if big then 3 else 2, box = Vector3.new(R * 1.2, 0.6, R * 0.6), life = { 0.1, 0.16 }, size = { R * 0.4, R * 0.7 },
+			color = P.hot, bright = 1.4, le = 0.5, transp = { 0.5, 1 }, rot = { -25, 25 }, speed = { 6, 14 }, spread = 25, orient = "FacingCamera",
 		})
-		Kit.sparks(center + flat * R * 0.85, color, if big then 12 else 6, if big then 26 else 18, { life = { 0.14, 0.3 } })
 	end
-	if chop then -- 칼끝이 닿는 바닥: 먼지 + 금 + 불티
+	Layers.sparks(center + flat * R * 0.85, P, if big then 10 else 5, if big then 26 else 18, { life = { 0.14, 0.3 }, spread = { 50, 50 } })
+	if big then
+		Kit.flash(center + flat * R * 0.6, P.main, R * 2, 0.09, 1.6)
+	end
+	if chop then -- 칼끝이 닿는 바닥: §11 층 그대로 작게(번쩍 · 균열 → 흉터 · 충격 테 · 낮은 흙먼지 · 불티 · 돌)
 		local g = Kit.ground(pos + flat * R * 0.9 + Vector3.new(0, 2, 0), 9)
 		if g then
-			Kit.dustRing(g, 3.0, Color3.fromRGB(128, 114, 96), 8, { life = 0.55 })
-			Kit.floor("crack", g, 7, Color3.fromRGB(12, 10, 14), { life = 2.6, fadeOut = 1, t0 = 0.15, li = 1 })
-			Kit.floor("shock", g, 9, color:Lerp(WHITE, 0.6), { life = 0.3, flip = true, from = 0.35, grow = 1.15, bright = 1.6, z = 2 })
-			Kit.floor("ring", g, 11, color:Lerp(WHITE, 0.35), { life = 0.22, from = 0.3, grow = 1, fadeOut = 0.14, bright = 1.4, z = 3 })
-			Kit.sparks(g + Vector3.new(0, 0.5, 0), color, 16, 28)
-			if rich then -- 번쩍(가시 별이 두 번 바뀜) + 튀어 오르는 돌 + 위로 솟는 먼지 기둥
-				Kit.flicker(Assets.sets.spike, CFrame.new(g + Vector3.new(0, 0.9, 0)), 1.5, { WHITE, color:Lerp(WHITE, 0.5) }, 0.09, 0.045, { tumble = true })
-				Kit.rocks(g, 2.6, 6, Color3.fromRGB(96, 88, 80))
-				Kit.emit(g + Vector3.new(0, 0.6, 0), {
-					tex = "smoke_b", n = 4, box = Vector3.new(2.4, 0.4, 2.4), life = { 0.4, 0.7 }, size = { 2.0, 3.6 }, color = Color3.fromRGB(128, 114, 96), li = 0.4,
-					speed = { 3, 8 }, spread = 35, rotSpeed = { -40, 40 }, transp = { 0.25, 1 }, z = -0.5,
-				})
-				flash(g + Vector3.new(0, 1.5, 0), color:Lerp(WHITE, 0.5), 16, 0.1)
+			Kit.board("flare", g + Vector3.new(0, 1, 0), 6, P.hot, { life = 0.1, fadeOut = 0.07, bright = 3, double = true })
+			Kit.board("burst_star", g + Vector3.new(0, 0.9, 0), 5.5, P.main, { life = 0.18, flip = true, bright = 3, double = true })
+			Layers.crack(g, P, 7.5, nil, { grow = 0.16, life = 0.75, bright = 3.4, scarLife = 2 })
+			Layers.shock(g, P, 5.5)
+			Layers.dustSkirt(g, P, 0.6, if rich then 6 else 4, { r0 = 1 })
+			Layers.sparks(g + Vector3.new(0, 0.5, 0), P, 14, 28)
+			if rich then
+				Kit.rocks(g, 2.6, 5, P.rock)
 			end
 		end
 	end
@@ -190,7 +154,7 @@ local function flashModel(model: Model, crit: boolean)
 	end)
 end
 
--- 내 공격이 맞은 자리: 별 모양 불꽃 + 흰 속 + 튀는 조각, 맞은 몬스터가 한순간 하얗게
+-- 내 공격이 맞은 자리(12-12 밤 v2, §11): 본색 가시 별 + 흰 번쩍 + 불티, 치명타는 흰 고리·빛 더. 맞은 몬스터는 한순간 하얗게
 function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	local cam = Workspace.CurrentCamera
 	if not cam then
@@ -207,40 +171,14 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 		return
 	end
 	local p0 = pos + toCam.Unit * math.min(pull, toCam.Magnitude * 0.6)
-	local facing = CFrame.lookAt(p0, cam.CFrame.Position)
-	local col = if crit then Color3.fromRGB(255, 214, 120) else Color3.fromRGB(255, 240, 212)
-	local L = if crit then 6.5 else 3.8
-	local n = if crit then 4 else 3
-	local a0 = rng:NextNumber(0, math.pi)
-	for i = 1, n do
-		local cf = facing * CFrame.Angles(0, 0, a0 + (i - 1) * math.pi / n + rng:NextNumber(-0.2, 0.2))
-		local len = L * rng:NextNumber(0.75, 1.1)
-		local s = ellipsoid({ Color = col, Size = Vector3.new(len, 0.4, 0.12), CFrame = cf })
-		tween(s, 0.12, { Size = Vector3.new(len * 1.35, 0.02, 0.05), Transparency = 0.5 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.03)
-		Debris:AddItem(s, 0.16)
-	end
-	local c0 = if crit then 2.4 else 1.5
-	local core = ellipsoid({ Color = WHITE, Size = Vector3.new(c0, c0, 0.3), CFrame = facing })
-	tween(core, 0.07, { Size = Vector3.new(0.1, 0.1, 0.1) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.03)
-	Debris:AddItem(core, 0.11)
-	for _ = 1, if crit then 7 else 4 do
-		local out = facing * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi * 2))
-		local s = rng:NextNumber(0.16, 0.3)
-		local chip = part({ Color = col, Size = Vector3.new(s, s, s), CFrame = out * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0) })
-		tween(chip, rng:NextNumber(0.18, 0.28), {
-			Position = (out * CFrame.new(rng:NextNumber(1.6, if crit then 5 else 3.4), 0, 0)).Position - Vector3.new(0, 0.5, 0),
-			Size = Vector3.new(0.04, 0.04, 0.04),
-		})
-		Debris:AddItem(chip, 0.3)
-	end
+	local P = Layers.mine()
+	local L = if crit then 7 else 4.2
+	Kit.board("burst_star", p0, L, P.main, { life = if crit then 0.18 else 0.14, flip = true, bright = 3, rot = rng:NextNumber(0, 360) })
+	Kit.board("flare", p0, L * 0.85, P.hot, { life = 0.07, fadeOut = 0.05, bright = 3, rot = rng:NextNumber(-30, 30) })
+	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if crit then
-		local ring = part({
-			Shape = Enum.PartType.Cylinder, Color = col, Transparency = 0.7,
-			Size = Vector3.new(0.06, 1.4, 1.4), CFrame = facing * CFrame.Angles(0, math.pi / 2, 0),
-		})
-		tween(ring, 0.2, { Size = Vector3.new(0.03, 6, 6), Transparency = 1 })
-		Debris:AddItem(ring, 0.22)
-		flash(p0, col, 14, 0.07)
+		Kit.board("ig_ring", p0, 8, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })
+		flash(p0, P.main, 14, 0.07)
 	end
 end
 

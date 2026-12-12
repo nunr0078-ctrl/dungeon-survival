@@ -8,11 +8,12 @@ local Anims = {}
 
 Anims.BASE_INTERVAL = 0.55 -- 이 간격(초)으로 칠 때가 원래 속도. 공격 속도가 빠르면 그만큼 빨리 튼다
 
+-- 12-12 밤 v3: 머리·방패 팔 오버랩(늦게 따라옴) + 1·2타 준비 동작 더 깊게(tools/anim/warrior.py LAG). 예전 id: 71059024939254 · 126212658197581 · 101136326748528 (+legs)
 Anims.basic = {
 	Warrior = {
-		{ up = "rbxassetid://71059024939254", legs = "rbxassetid://128575122016090", hit = 0.12, fx = "r2l", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
-		{ up = "rbxassetid://126212658197581", legs = "rbxassetid://96549802326042", hit = 0.12, fx = "l2r", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
-		{ up = "rbxassetid://101136326748528", legs = "rbxassetid://119861364934138", hit = 0.20, fx = "chop", trailAt = 0.13, trail = 0.17, stop = 0.09, shake = 0.2, legsAlways = true, slam = true },
+		{ up = "rbxassetid://130427675573262", legs = "rbxassetid://75961701592228", hit = 0.12, fx = "r2l", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
+		{ up = "rbxassetid://139457603182416", legs = "rbxassetid://84877811842809", hit = 0.12, fx = "l2r", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
+		{ up = "rbxassetid://98442566758752", legs = "rbxassetid://115876653333622", hit = 0.20, fx = "chop", trailAt = 0.13, trail = 0.17, stop = 0.09, shake = 0.2, legsAlways = true, slam = true },
 	},
 }
 

@@ -26,6 +26,7 @@ local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
 local Vfx = require(script.Parent.Vfx)
+local Layers = require(script.Parent.VfxLayers)
 local AnimPlay = require(script.Parent.AnimPlay)
 local Locomotion = require(script.Parent.Locomotion)
 local SkillFx = require(script.Parent.SkillFx)
@@ -42,6 +43,7 @@ local SOUL_COLOR = Color3.fromRGB(90, 150, 255)
 local STAMINA_COLOR = Color3.fromRGB(235, 200, 80)
 local SLOTS = Progression.SKILL_BAR_SLOTS
 local lastDmgAt = 0 -- 내 공격이 마지막으로 뭔가 맞힌 때(타격 정지·흔들림 판단, 12-11)
+local slamAt: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- 평타 마무리가 땅에 닿는 시각(사람별)
 
 local function new(className: string, props: { [string]: any }, children: { Instance }?)
 	local inst = Instance.new(className)
@@ -571,7 +573,19 @@ function CombatClient.start()
 		elseif t == "reward" then
 			say(string.format("+%d EXP", e.exp), "reward")
 		elseif t == "disc" then
-			Vfx.disc(e.pos, e.r, e.color, e.dur, e.el)
+			if e.fin then -- 평타 마무리 충격파(철퇴 등): 붉은 원판 대신 §11 충격파 + 낮은 흙먼지(12-12 밤 「일관된 느낌」)
+				local who = e.who
+				local job = if typeof(who) == "Instance" and who:IsA("Player") then (who:GetAttribute("Job") or "") else ""
+				local P = Layers.palFor(job, e.color)
+				local at = slamAt[who]
+				task.delay(if at then math.max(0, at - os.clock()) else 0, function() -- 동작보다 먼저 나가지 않게(§11.1)
+					local g = Vfx.Kit.ground(e.pos + Vector3.new(0, 3, 0)) or e.pos
+					Layers.shock(g, P, e.r)
+					Layers.dustSkirt(g, P, 0.75, 6, { r0 = 1.5 })
+				end)
+			else
+				Vfx.disc(e.pos, e.r, e.color, e.dur, e.el)
+			end
 		elseif t == "burst" then
 			Vfx.burst(e.pos, e.r, e.color, e.dur, e.el)
 		elseif t == "slash" then
@@ -596,7 +610,7 @@ function CombatClient.start()
 					local v = r.AssemblyLinearVelocity
 					pos += Vector3.new(v.X, 0, v.Z) * 0.1
 				end
-				Vfx.slash(pos, dir, e.range or 7, e.big == true, color, entry and entry.fx, entry ~= nil)
+				Vfx.slash(pos, dir, e.range or 7, e.big == true, color, entry and entry.fx, entry ~= nil, Layers.palFor(job, color))
 				if entry and mine then
 					local landed = lastDmgAt >= startedAt - 0.05 -- 이번 공격이 뭔가 맞혔다(피해 이벤트가 같이 옴)
 					if landed then
@@ -610,8 +624,11 @@ function CombatClient.start()
 			if entry then
 				local ch = isPlayer and who.Character
 				local speed = AnimPlay.speedFor(e.gap)
+				if entry.slam and isPlayer then -- 마무리 충격파(disc fin)를 칼이 땅에 닿는 순간에 맞추려고 그 시각을 적어 둔다
+					slamAt[who] = os.clock() + (entry.hit or 0) / speed
+				end
 				if ch then
-					AnimPlay.trail(ch, color, (entry.trail or 0.25) / speed, (entry.trailAt or 0) / speed)
+					AnimPlay.trail(ch, Layers.palFor(job, color).main, (entry.trail or 0.25) / speed, (entry.trailAt or 0) / speed) -- 잔상도 §11 본색
 				end
 				if mine then
 					if not AnimPlay.basic(job, e.n, e.gap, fx) then

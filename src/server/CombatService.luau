@@ -1877,7 +1877,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		local shock = finisher and wb.finisherShock
 		if shock then -- 철퇴 마무리: 앞쪽 땅을 내리쳐 둘레까지 충격파(이미 맞은 적은 제외)
 			local center = root.Position + look * (range * 0.6)
-			toAll({ t = "disc", pos = center - Vector3.new(0, 2.5, 0), r = shock.radius, color = job.color, dur = 0.35 })
+			toAll({ t = "disc", pos = center - Vector3.new(0, 2.5, 0), r = shock.radius, color = job.color, dur = 0.35, fin = true, who = player }) -- fin: 클라가 §11 충격파로 그림(12-12 밤)
 			for _, rec in monstersInCone(center, look, shock.radius, 180) do
 				if not hitSet[rec] then
 					local dealt = hitMonster(player, st, rec, mult * shock.mult, nil)

@@ -53,6 +53,37 @@ L.PAL = {
 	},
 }
 
+-- 직업 → 색 묶음. 전사만 확정(12-12). 다른 직업은 그 직업 작업 때 정하고 여기 적는다(그 전엔 직업 색에 가장 가까운 묶음)
+L.JOB = { Warrior = "ember" }
+local HUES = { ember = 24, holy = 42, venom = 100, frost = 200, storm = 262, shadow = 278, blood = 356 }
+function L.palFor(job: string?, color: Color3?)
+	local key = job and L.JOB[job]
+	if key then
+		return L.PAL[key]
+	end
+	if color then
+		local h, sat = color:ToHSV()
+		if sat < 0.2 then
+			return L.PAL.steel
+		end
+		local best, bd = "ember", 999
+		for k, deg in HUES do
+			local d = math.abs(((h * 360 - deg) + 180) % 360 - 180)
+			if d < bd then
+				best, bd = k, d
+			end
+		end
+		return L.PAL[best]
+	end
+	return L.PAL.ember
+end
+
+-- 내 직업 색 묶음(내가 때린 자리 불꽃 등)
+function L.mine()
+	local p = Players.LocalPlayer
+	return L.palFor(p and p:GetAttribute("Job") or nil, nil)
+end
+
 ---------------------------------------------------------------- 상세도
 -- 내 기술이거나(가까운) 남의 기술: 전부 / 남의 기술·「효과 줄이기」: 잔 장식(갈래마다 균열 판·불티)을 뺀다
 function L.full(mine: boolean, pos: Vector3): boolean

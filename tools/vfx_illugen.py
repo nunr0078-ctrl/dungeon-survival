@@ -138,8 +138,72 @@ def soft_ring():
     save("ig_ring_soft", np.dstack([rgb, (a * 255).astype(np.uint8)]))
 
 
+# ---------------------------------------------------------------- 12-12 밤: 평타 베기 잔상 (IlluGen 결 마스크를 호를 따라 휘어 씀)
+#   칸 배치는 예전 slash_arc 와 같다: 호의 중심이 칸 (0.5, 0.62), 반지름 0.45, 위로 볼록, 왼쪽 → 오른쪽으로 쓸림
+#   두 장: ig_slash_body_4x4(본색 몸통: 바깥 테가 밝고 안쪽으로 결 따라 흩어짐) · ig_slash_core_4x4(흰 심지: 바깥 테 가는 선 + 머리 빛)
+#   16칸: 머리는 0~5칸에 끝까지(빨리), 꼬리는 2~15칸에 따라감(늦게) → 쓸고 지나간 자리가 결 따라 사라짐
+def _smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def slash():
+    pack = np.array(Image.open("/mnt/user-data/uploads/DungeonAssets/vfx_illugen/sword_slash_3D_pack_1.png")).astype(np.float32) / 255
+    streak_src = cv2.GaussianBlur(pack[..., 2], (0, 0), 1.2)
+    noise_src = pack[..., 1]
+    n = 512
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
+    cx, cy, R = 0.5, 0.62, 0.45
+    dx, dy = xx - cx, cy - yy
+    r = np.hypot(dx, dy) / R
+    ang = np.degrees(np.arctan2(dy, dx))
+    aL, aR = 172.0, 8.0
+    s = (aL - ang) / (aL - aR)  # 0 왼쪽 끝 → 1 오른쪽 끝
+    rin, rout = 0.55, 1.0
+    q = (r - rin) / (rout - rin)  # 0 안쪽 → 1 바깥 테
+    inside = (ang > -5) & (s > -0.05) & (s < 1.05)
+    H, W = streak_src.shape
+    sx = np.clip(q, 0, 1) * (W - 1)
+    sy = np.clip(s, 0, 1) * (H - 1)
+    streak = cv2.remap(streak_src, sx.astype(np.float32), sy.astype(np.float32), cv2.INTER_LINEAR)
+    noise = cv2.remap(noise_src, (np.clip(s, 0, 1) * (W - 1)).astype(np.float32), (np.clip(q, 0, 1) * (H - 1) * 0.5).astype(np.float32), cv2.INTER_LINEAR)
+    noise = (noise - noise.min()) / (noise.max() - noise.min() + 1e-6)
+    bodies, cores = [], []
+    for f in range(16):
+        u = f / 15
+        head = 1 - (1 - min(1.0, f / 5)) ** 2.2  # 빨리 끝까지
+        tail = max(0.0, (f - 2) / 13) ** 1.6  # 늦게 따라감
+        span = max(head - tail, 1e-3)
+        p = (s - tail) / span  # 0 꼬리 → 1 머리
+        vis = (p >= 0) & (p <= 1.02) & inside
+        pc = np.clip(p, 0, 1)
+        th = (pc ** 0.6) * (1 - 0.55 * _smooth(0.9, 1.02, p))  # 머리 바로 뒤가 가장 두껍고 꼬리로 가늘게
+        th *= 0.95 - 0.35 * u  # 시간이 갈수록 얇아짐
+        thn = th * (0.65 + 0.7 * noise)  # 안쪽 가장자리를 결 따라 들쭉날쭉하게
+        band = _smooth(1 - thn - 0.02, 1 - thn + 0.12, q) * _smooth(1.0, 0.955, q)
+        grain = 0.28 + 0.72 * np.clip(streak * 1.8, 0, 1)
+        diss = 0.15 + 0.85 * u  # 흩어짐: 시간과 꼬리 쪽일수록
+        keep = _smooth(diss - 0.25, diss + 0.05, noise * 0.7 + pc * 0.6)
+        a_body = band * grain * keep * vis * (0.55 + 0.45 * np.clip(q, 0, 1)) * (1 - _smooth(0.82, 1.0, u))
+        v_body = 0.55 + 0.45 * np.clip(q, 0, 1) ** 2
+        # 흰 심지: 바깥 테 가는 선(머리 쪽 진함) + 머리 빛
+        line = _smooth(0.86, 0.95, q) * _smooth(1.0, 0.965, q) * (pc ** 1.4) * vis
+        ha = np.radians(aL - head * (aL - aR))
+        hx, hy = cx + np.cos(ha) * R * 0.96, cy - np.sin(ha) * R * 0.96
+        hd = np.hypot(xx - hx, yy - hy) / 0.06
+        glow = np.exp(-hd ** 2) * (1 - _smooth(0.25, 0.5, u))
+        a_core = np.clip(line * (1 - _smooth(0.45, 0.85, u)) * 1.2 + glow * 0.9, 0, 1)
+        for arr, v, lst in ((a_body, v_body, bodies), (a_core, np.ones_like(a_core), cores)):
+            a = np.clip(arr, 0, 1)
+            rgb = (np.dstack([v, v, v]) * 255).astype(np.uint8)
+            rgba = np.dstack([rgb, (a * 255).astype(np.uint8)])
+            lst.append(cv2.resize(rgba, (256, 256), interpolation=cv2.INTER_AREA))
+    save("ig_slash_body_4x4", sheet(bodies, 4))
+    save("ig_slash_core_4x4", sheet(cores, 4))
+
+
 if __name__ == "__main__":
-    cracks()
-    dust()
-    streak()
-    soft_ring()
+    import sys
+    names = sys.argv[1:] or ["cracks", "dust", "streak", "soft_ring", "slash"]
+    for nm in names:
+        globals()[nm]()
