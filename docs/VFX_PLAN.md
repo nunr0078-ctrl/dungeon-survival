@@ -471,3 +471,4 @@
   - Effect Designer Suite(무료 플러그인): 인벤토리에 받음 — 스튜디오 도구 상자 → 인벤토리 → 내 플러그인에서 설치 필요. 그 안의 텍스처 목록 5,817개(id)는 tools/eds_library.txt 로 따로 받아 둠(GPL v3 코드, 텍스처는 여러 제작자 공개 자산).
   - VFX Editor(GitHub 무료): Downloads\build.rbxm 받음 — 플러그인 폴더에 넣는 건 자동 모드가 막아 사용자가 넣어야 함.
   - ForgeGUI MCP(사용자가 보낸 zemblo7 릴스 = 「claude + forgegui mcp」): AI 그림 서비스(이펙트 스튜디오 포함), 무료 시작 크레딧, claude.ai 사용자 지정 커넥터 https://forgegui.dev/mcp — 연결은 사용자가 해야 함.
+  - 12-13 03:06 정리: ForgeGUI 는 유료 크레딧이 들어 **쓰지 않기로**(사용자). VFX Editor 는 플러그인 폴더에 설치 완료(스튜디오가 불러와 설정 저장 확인). Effect Designer Suite 는 인벤토리에만 있고 아직 미설치.
