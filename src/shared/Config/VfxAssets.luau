@@ -36,8 +36,20 @@ VfxAssets.tex = {
 	ig_slash_body = { id = "rbxassetid://121089082177319", px = 1024, grid = 4, mode = "OneShot" }, -- 평타 베기 잔상 몸통(결 있는 호, 바깥 테 밝음, 꼬리부터 흩어짐) — 위로 볼록·왼→오른 쓸림
 	ig_slash_core = { id = "rbxassetid://94021535959690", px = 1024, grid = 4, mode = "OneShot" }, -- 같은 호의 흰 심지(바깥 가는 선 + 머리 빛)
 	-- 12-12 밤 도적 「칼금」(tools/vfx_cut.py): 넓은 초승달(전사) 대신 가늘고 날카로운 선이 왼→오른 그어졌다 가늘어지며 사라짐. 카메라를 보는 판 + 회전(Vfx.cut)
-	ig_cut = { id = "rbxassetid://107442171142297", px = 1024, grid = 4, mode = "OneShot" }, -- 가는 흰 심지(끝 뾰족·머리 밝음) → P.hot
-	ig_cut_glow = { id = "rbxassetid://136096018742073", px = 1024, grid = 4, mode = "OneShot" }, -- 같은 선의 넓은 번짐 → P.main
+	ig_cut = { id = "rbxassetid://112268469275362", px = 1024, grid = 4, mode = "OneShot" }, -- 가는 흰 심지(끝 뾰족·머리 밝음) → P.hot
+	ig_cut_glow = { id = "rbxassetid://106048090173181", px = 1024, grid = 4, mode = "OneShot" }, -- 같은 선의 넓은 번짐 → P.main
+	-- 12-12 밤 v5 「애니풍 타격 별」(tools/vfx_hitstar.py): 4겹(먹선 → 본색 → 밝은 결 → 흰 심지)으로 그린 뾰족한 별, 색을 구워 넣음 → 흰색으로 칠한다(Layers.hitStar)
+	ig_hit_arcane = { id = "rbxassetid://121145015275663", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_blood = { id = "rbxassetid://74627095438317", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_ember = { id = "rbxassetid://126243640342793", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_frost = { id = "rbxassetid://128971300360723", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_holy = { id = "rbxassetid://106477128128744", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_shadow = { id = "rbxassetid://77344068768094", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_steel = { id = "rbxassetid://112339223659590", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_storm = { id = "rbxassetid://72102209415544", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_venom = { id = "rbxassetid://99527575810474", px = 1024, grid = 4, mode = "OneShot" },
+	ig_hit_wind = { id = "rbxassetid://137921588762196", px = 1024, grid = 4, mode = "OneShot" },
+	ig_burstlines = { id = "rbxassetid://90083127709454", px = 1024, grid = 4, mode = "OneShot" }, -- 흰 집중선(가운데서 바깥으로 뻗는 선) — 타격 순간 테두리
 	windline = { id = "rbxassetid://108258135572145", px = 256 }, -- 바람선(호 세 가닥)
 	rays = { id = "rbxassetid://76312785952446", px = 512 }, -- 사방으로 뻗는 빛살
 	swirl = { id = "rbxassetid://76632584478707", px = 512 }, -- 소용돌이 팔
@@ -114,7 +126,7 @@ VfxAssets.pivot = {
 }
 
 -- 미리 받을 순서(12-12 밤): 자주 쓰는 §11 재료부터 — 접속 직후 첫 스킬에서 판이 안 보이던 문제(아직 못 받음)
-VfxAssets.FIRST = { "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
+VfxAssets.FIRST = { "ig_hit_ember", "ig_hit_shadow", "ig_burstlines", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
 function VfxAssets.ids(): { string }
 	local list, seen = {}, {}
 	for _, k in VfxAssets.FIRST do

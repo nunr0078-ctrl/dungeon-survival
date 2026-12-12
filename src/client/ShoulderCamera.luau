@@ -135,6 +135,12 @@ function ShoulderCamera.start()
 			want, rate = flatUnit(camera.CFrame.LookVector), TURN_AIM
 		elseif humanoid.MoveDirection.Magnitude > 0.1 then
 			want = flatUnit(humanoid.MoveDirection)
+			-- 12-12 밤 사용자: 「뒤로 갈 때 휙 돌아 버리지 말고 뒷걸음질」 → 카메라 반대쪽(뒤·뒤 대각)으로 가면 몸은 앞(카메라 쪽)을 본 채
+			--   물러난다(Locomotion 이 run_b/walk_b 뒷걸음 동작을 고름). 옆으로 가는 건 예전처럼 그쪽으로 돈다
+			local camF = flatUnit(camera.CFrame.LookVector)
+			if want and camF and want:Dot(camF) < -0.3 then
+				want = camF
+			end
 		end
 		if not want then
 			return -- 서 있으면 그대로(카메라를 돌려도 몸은 안 돎)

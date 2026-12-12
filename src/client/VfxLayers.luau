@@ -141,6 +141,19 @@ function L.anticipate(g: Vector3, pal, o)
 	end
 end
 
+---------------------------------------------------------------- 애니풍 타격 별(12-12 밤 v5, 사용자 참고 릴스: 손으로 그린 4겹 별 + 집중선)
+-- 먹선이 있어 밝은 바닥(던전 주황 조명)에서도 또렷하다. 모든 타격·절정에 같은 별을 쓴다(색만 직업 색)
+function L.hitStar(pos: Vector3, pal, size: number, o)
+	o = o or {}
+	local name = PAL_NAME[pal] or "ember"
+	local life = o.life or 0.26
+	Kit.board("ig_hit_" .. name, pos, size, Color3.new(1, 1, 1), { life = life, flip = true, bright = o.bright or 1.35, rot = o.rot or rng:NextNumber(0, 360), double = true, z = 2 })
+	if o.lines ~= false then
+		Kit.board("ig_burstlines", pos, size * 1.7, pal.hot, { life = life * 0.8, flip = true, bright = 2.2, rot = rng:NextNumber(0, 360), z = 1 })
+	end
+	Kit.board("flare", pos, size * 0.7, pal.hot, { life = 0.06, fadeOut = 0.05, bright = 3, double = true, z = 3 })
+end
+
 ---------------------------------------------------------------- ② 절정: 멈칫 + 흰 심지 번쩍 + 화면 튐
 -- power 0~1.2 · mine 이면 내 동작 멈칫(hitStop)과 카메라 당김을 크게
 function L.core(g: Vector3, pal, power: number, mine: boolean, o)
@@ -152,10 +165,13 @@ function L.core(g: Vector3, pal, power: number, mine: boolean, o)
 	end
 	if o.screen ~= false then
 		ScreenFx.impact(if mine then 0.9 * power else 0.35 * power, pal.main)
+		if mine and power >= 0.8 then
+			ScreenFx.impactFrame(pal.main) -- 큰 절정: 흑백 만화 한 컷(0.05초) — 릴스의 「임팩트 프레임」
+		end
 	end
 	local h = o.h or 1.3
 	Kit.board("flare", g + V3(0, h, 0), 13 * power, pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2, double = true })
-	Kit.board("burst_star", g + V3(0, h * 0.85, 0), 10 * power, pal.main, { life = 0.2, flip = true, bright = 3, double = true })
+	L.hitStar(g + V3(0, h * 0.85, 0), pal, 12 * power, { life = 0.3 })
 	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9)
 	if o.sfx ~= false then -- 쿵 + 색 묶음 음색 + 땅을 치면 바위 깨짐(o.ground = false 면 뺌: 함성·방패·하늘 쪽)
 		Sfx.core(g, PAL_NAME[pal], power, mine, o.ground)

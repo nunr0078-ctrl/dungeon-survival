@@ -97,10 +97,10 @@ function Vfx.cut(center: Vector3, along: Vector3, len: number, P, o)
 		local cam = Workspace.CurrentCamera
 		local d = if cam then cam.CFrame:VectorToObjectSpace(along.Unit) else along.Unit
 		local rot = math.deg(math.atan2(-d.Y, d.X)) * CUT_SIGN
-		local life = o.life or 0.24
+		local life = o.life or 0.3
 		local size = len * 1.09 -- 그림 속 선이 칸의 92%
 		Kit.board("ig_cut_glow", center, size, o.glow or P.main, { life = life * 1.2, flip = true, rot = rot, bright = o.gb or 2.2, double = true })
-		Kit.board("ig_cut", center, size, P.hot, { life = life, flip = true, rot = rot, bright = 3.2, double = true, z = 1 })
+		Kit.board("ig_cut", center, size, P.hot, { life = life, flip = true, rot = rot, bright = 4, double = true, z = 1 })
 	end
 	if o.delay and o.delay > 0 then
 		Kit.after(o.delay, go)
@@ -130,7 +130,7 @@ function Vfx.lateCuts(center: Vector3, n: number, size: number, P, o)
 			local along = Vector3.new(math.cos(a), math.sin(a) * 0.8, math.sin(a + 1.3) * 0.4)
 			local c = center + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.5, 0.5)) * size * 0.25
 			Vfx.cut(c, along, size * rng:NextNumber(0.75, 1.05), P, { life = 0.2 })
-			Kit.board("flare", c, size * 0.35, P.hot, { life = 0.06, fadeOut = 0.05, bright = 2.6, double = true })
+			Layers.hitStar(c, P, size * 0.45, { life = 0.2, lines = false })
 			Layers.sparks(c, P, 3, 18, { spread = { 80, 80 }, life = { 0.12, 0.25 } })
 			if o.sfx ~= false then
 				Sfx.layer("metal", c, { vol = 0.22, pitch = 1.7 + i * 0.08, gap = 0.02, mine = o.mine })
@@ -162,7 +162,7 @@ function Vfx.ghost(ch: Model?, color: Color3, life: number, at: CFrame?, o)
 					end
 				end
 				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow, c.Massless = true, false, false, false, false, true
-				c.Material = Enum.Material.Neon
+				c.Material = Enum.Material.ForceField -- v5: 분홍 덩어리처럼 보이던 Neon 대신 일렁이는 막(잔상답게)
 				c.Color = col
 				c.Transparency = o.t0 or 0.55
 				if c:IsA("MeshPart") then
@@ -188,20 +188,25 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 	local right = flat:Cross(Vector3.yAxis).Unit
 	local up = Vector3.yAxis
 	local c = pos + flat * math.clamp(range * 0.42, 2, 4) + up * 0.5
-	local len = math.clamp(range * 0.95, 4, 8)
+	local len = math.clamp(range * 2, 10, 15) -- v5: 몸보다 훨씬 길게(참고 릴스: 화면을 가로지르는 칼금)
 	if style == "cut_r2l" or style == "cut_l2r" then
 		local s = if style == "cut_r2l" then -1 else 1
 		local along = right * s + up * (if s < 0 then -0.28 else 0.22)
-		Vfx.cut(c, along, len, P)
-		Vfx.cut(c + up * 0.35 - flat * 0.3, along, len * 0.7, P, { delay = 0.03, life = 0.18, gb = 1.4 }) -- 겹선(빠른 두 번 그음)
-		Layers.sparks(c + right * s * len * 0.45, P, 4, 20, { spread = { 50, 50 }, life = { 0.12, 0.28 } })
+		Vfx.cut(c, along, len, P, { gb = 2.6 })
+		Vfx.cut(c + up * 0.35 - flat * 0.3, along, len * 0.75, P, { delay = 0.03, life = 0.2, gb = 1.6 }) -- 겹선(빠른 두 번 그음)
+		Vfx.cut(c - up * 0.3 + flat * 0.2, along, len * 0.5, P, { delay = 0.05, life = 0.16, gb = 1.2 })
+		Layers.sparks(c + right * s * len * 0.45, P, 6, 24, { spread = { 50, 50 }, life = { 0.12, 0.28 } })
+		-- v5: 칼이 닿는 자리마다 타격 별(작게) — 「휘두를 때마다 손맛」(참고 릴스: 모든 타격에 별+집중선)
+		Layers.hitStar(pos + flat * math.clamp(range * 0.8, 3, 6) + up * 0.6, P, 6.5, { life = 0.24 })
 	elseif style == "stab" then
-		Vfx.stab(c + flat * 0.8, flat, P, 1)
+		Vfx.stab(c + flat * 0.8, flat, P, 1.3)
+		Layers.hitStar(c + flat * 1.6, P, 7, { life = 0.26 })
 	else -- cut_fin: 크게 내리그은 뒤 그 자리가 뒤늦게 세 줄 갈라짐 + 작은 절정
 		local along = -right - up * 0.85
 		Vfx.cut(c + up * 0.4, along, len * 1.35, P, { life = 0.3, gb = 2.6 })
 		Vfx.cut(c + up * 0.1 + right * 0.4, along, len * 1.0, P, { delay = 0.035, life = 0.24, gb = 1.6 })
 		Kit.flash(c, P.main, len * 1.6, 0.09, 1.5)
+		Layers.hitStar(c, P, len * 0.7, { life = 0.28 })
 		Vfx.lateCuts(c, 3, len * 0.8, P, { delay = 0.12, step = 0.05 })
 		Kit.after(0.12 + 0.1, function()
 			Layers.core(c - Vector3.new(0, 1.2, 0), P, 0.45, true, { stop = 0, screen = false, ground = false, h = 1.2 })
@@ -302,9 +307,8 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	end
 	local p0 = pos + toCam.Unit * math.min(pull, toCam.Magnitude * 0.6)
 	local P = Layers.mine()
-	local L = if crit then 7 else 4.2
-	Kit.board("burst_star", p0, L, P.main, { life = if crit then 0.18 else 0.14, flip = true, bright = 3, rot = rng:NextNumber(0, 360) })
-	Kit.board("flare", p0, L * 0.85, P.hot, { life = 0.07, fadeOut = 0.05, bright = 3, rot = rng:NextNumber(-30, 30) })
+	local L = if crit then 10 else 7
+	Layers.hitStar(p0, P, L, { life = if crit then 0.3 else 0.22 }) -- 12-12 밤 v5: 애니풍 4겹 타격 별 + 집중선(참고 릴스)
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if crit then
 		Kit.board("ig_ring", p0, 8, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })

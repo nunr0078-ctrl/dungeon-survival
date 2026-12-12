@@ -156,6 +156,28 @@ function ScreenFx.impact(strength: number, tint: Color3?)
 	tw:Play()
 end
 
+-- 임팩트 프레임(12-12 밤 v5, 참고 릴스의 「흑백 만화 한 컷」): 0.045초 흑백·강한 대비 → 0.04초 직업 색 → 원래대로. 내 큰 타격에만
+local frameOn = false
+function ScreenFx.impactFrame(tint: Color3?)
+	if frameOn or Settings.get("shake") == false then
+		return
+	end
+	frameOn = true
+	local Lighting = game:GetService("Lighting")
+	local c = Instance.new("ColorCorrectionEffect")
+	c.Name = "DS_ImpactFrame"
+	c.Saturation, c.Contrast, c.Brightness = -1, 1.6, 0.22
+	c.Parent = Lighting
+	task.delay(0.045, function()
+		c.Saturation, c.Contrast, c.Brightness = 0.4, 0.5, 0.05
+		c.TintColor = Color3.new(1, 1, 1):Lerp(tint or Color3.new(1, 1, 1), 0.6)
+		task.delay(0.04, function()
+			c:Destroy()
+			frameOn = false
+		end)
+	end)
+end
+
 -- 계속 흔들림(계층군주 등장·운석 등): duration 동안 power 아래로 안 떨어짐
 function ScreenFx.rumble(power: number, duration: number)
 	if Settings.get("shake") == false then

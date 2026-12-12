@@ -29,11 +29,11 @@ def frame(f, glow):
         bright = (1.0 - k) ** 1.4
     d = np.abs(y - yc)
     if glow:
-        w = 0.05 * prof * (0.6 + 0.4 * thick) + 1e-4
+        w = 0.075 * prof * (0.6 + 0.4 * thick) + 1e-4
         a = np.exp(-(d / w) ** 2) * 0.75 * bright
         a += headglow * np.exp(-(d / 0.08) ** 2) * 0.6
     else:
-        w = 0.010 * prof * thick + 1e-4
+        w = 0.019 * prof * thick + 1e-4
         a = np.clip(1.4 - d / w, 0, 1) * bright
         a = np.maximum(a, np.exp(-(d / (w * 2.2)) ** 2) * 0.55 * bright)
         a += headglow * np.exp(-(d / 0.02) ** 2) * 0.9
