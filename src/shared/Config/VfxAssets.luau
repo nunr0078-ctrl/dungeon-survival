@@ -70,6 +70,15 @@ VfxAssets.tex = {
 	ig_hitx_storm = { id = "rbxassetid://98007064999777", px = 1024, grid = 4, mode = "OneShot" },
 	ig_hitx_venom = { id = "rbxassetid://105568979070803", px = 1024, grid = 4, mode = "OneShot" },
 	ig_hitx_wind = { id = "rbxassetid://106389735207091", px = 1024, grid = 4, mode = "OneShot" },
+	-- 12-13 새벽 B안(사용자 「만화풍이 들어가는 순간 이펙트가 튄다」): 타격 별도 휘두르기처럼 흑백 「심지 + 번짐」 두 장, 색은 엔진에서(§11.3)
+	--   s 큰 별 · x 십자 번쩍 · b 둥근 터짐 + 빛 고리 (tools/vfx_hitglow.py). 먹선 들어간 ig_hit*_<색> 은 더 쓰지 않음
+	ig_burstlines_soft = { id = "rbxassetid://91521097011206", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glowb_core = { id = "rbxassetid://130151699740476", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glowb_glow = { id = "rbxassetid://112381872663238", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glows_core = { id = "rbxassetid://133232822737793", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glows_glow = { id = "rbxassetid://115164666163016", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glowx_core = { id = "rbxassetid://123233913046049", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glowx_glow = { id = "rbxassetid://71332011280627", px = 1024, grid = 4, mode = "OneShot" },
 	ig_burstlines = { id = "rbxassetid://90083127709454", px = 1024, grid = 4, mode = "OneShot" }, -- 흰 집중선(가운데서 바깥으로 뻗는 선) — 타격 순간 테두리
 	windline = { id = "rbxassetid://108258135572145", px = 256 }, -- 바람선(호 세 가닥)
 	rays = { id = "rbxassetid://76312785952446", px = 512 }, -- 사방으로 뻗는 빛살
@@ -147,7 +156,7 @@ VfxAssets.pivot = {
 }
 
 -- 미리 받을 순서(12-12 밤): 자주 쓰는 §11 재료부터 — 접속 직후 첫 스킬에서 판이 안 보이던 문제(아직 못 받음)
-VfxAssets.FIRST = { "ig_hit_ember", "ig_hit_shadow", "ig_hitx_ember", "ig_hitx_shadow", "ig_hitb_ember", "ig_hitb_shadow", "ig_burstlines", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
+VfxAssets.FIRST = { "ig_glows_core", "ig_glows_glow", "ig_glowx_core", "ig_glowx_glow", "ig_glowb_core", "ig_glowb_glow", "ig_burstlines_soft", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
 function VfxAssets.ids(): { string }
 	local list, seen = {}, {}
 	for _, k in VfxAssets.FIRST do

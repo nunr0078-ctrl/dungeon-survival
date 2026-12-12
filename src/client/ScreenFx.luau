@@ -166,11 +166,12 @@ function ScreenFx.impactFrame(tint: Color3?)
 	local Lighting = game:GetService("Lighting")
 	local c = Instance.new("ColorCorrectionEffect")
 	c.Name = "DS_ImpactFrame"
-	c.Saturation, c.Contrast, c.Brightness = -1, 1.6, 0.22
+	-- 12-13 새벽 B안: 흑백 만화 한 컷은 튄다 → 빛이 확 번지는 쪽(색 살짝 빠지고 밝게)
+	c.Saturation, c.Contrast, c.Brightness = -0.35, 0.25, 0.28
 	c.Parent = Lighting
 	task.delay(0.045, function()
-		c.Saturation, c.Contrast, c.Brightness = 0.4, 0.5, 0.05
-		c.TintColor = Color3.new(1, 1, 1):Lerp(tint or Color3.new(1, 1, 1), 0.6)
+		c.Saturation, c.Contrast, c.Brightness = 0.15, 0.1, 0.1
+		c.TintColor = Color3.new(1, 1, 1):Lerp(tint or Color3.new(1, 1, 1), 0.35)
 		task.delay(0.04, function()
 			c:Destroy()
 			frameOn = false
