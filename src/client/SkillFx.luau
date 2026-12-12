@@ -68,7 +68,7 @@ H.W_Charge = function(e, mine, ch)
 	if ch then
 		AnimPlay.trail(ch, P.main, 0.36, 0.02)
 	end
-	Sfx.play("whoosh", a, 0.8, 1)
+	Sfx.layer("dash", a, { mine = mine })
 	local g0 = Kit.ground(a + V3(0, 1, 0)) or (a + FEET)
 	Layers.dustPuff(g0, P, 3.2, 2) -- 박차는 흙먼지
 	Layers.crack(g0, P, 4.5, math.deg(math.atan2(-dir.X, -dir.Z)), { grow = 0.12, life = 0.6, bright = 3, scarLife = 1.6 })
@@ -90,7 +90,7 @@ H.W_Charge = function(e, mine, ch)
 		Vfx.slash(b - dir * 2.5, dir, 10, true, P.main, "l2r", true, P)
 		Layers.shock(gb + dir * 2, P, 6, { wind = true })
 		Layers.dustSkirt(gb + dir * 2, P, 0.6, 6, { r0 = 1.2 })
-		Sfx.play("heavy", b, 0.95, 0.8)
+		Sfx.layer("swing", b, { vol = 1.15, pitch = 0.9, mine = mine })
 		shake(mine, b, 0.14)
 	end)
 end
@@ -110,7 +110,8 @@ H.W_Taunt = function(e, mine)
 	end)
 	Kit.after(T, function()
 		local head = pos + V3(0, 1.6, 0)
-		Layers.core(head - V3(0, 1.1, 0), P, 0.5, mine, { stop = 0, h = 1.2 })
+		Layers.core(head - V3(0, 1.1, 0), P, 0.5, mine, { stop = 0, h = 1.2, ground = false })
+		Sfx.layer("growl", head, { mine = mine }) -- 함성 밑에 짐승 같은 그르렁(사람 목소리는 안 씀 — 캐릭터 성별·종족이 제각각)
 		for k = 0, 2 do -- 소리 결: 얼굴 앞에서 퍼지는 고리 셋(시간차)
 			Kit.after(k * 0.07, function()
 				Kit.board("ig_ring", head, r * 0.9, if k == 0 then P.hot else P.main, { life = 0.32, from = 0.12, grow = 1, fadeOut = 0.2, bright = 2.6 - k * 0.4, t0 = 0.1 + k * 0.15 })
@@ -122,8 +123,6 @@ H.W_Taunt = function(e, mine)
 		})
 		Layers.shock(g, P, r * 0.8)
 		Layers.dustSkirt(g, P, 0.7, 8, { r0 = 1.4 })
-		Sfx.play("heavy", pos, 0.6, 1)
-		Sfx.play("whoosh", pos, 0.5, 0.8)
 		shake(mine, pos, 0.16)
 	end)
 end
@@ -143,7 +142,8 @@ H.W_Bash = function(e, mine)
 	Kit.after(T, function()
 		local hitAt = tp - dir * 1.2
 		local perp = CFrame.lookAt(hitAt, hitAt + dir) * CFrame.Angles(math.rad(-90), 0, 0)
-		Layers.core(hitAt - V3(0, 1.2, 0), P, 0.6, mine, { stop = 0.07, h = 1.2 })
+		Layers.core(hitAt - V3(0, 1.2, 0), P, 0.6, mine, { stop = 0.07, h = 1.2, ground = false })
+		Sfx.layer("metal", hitAt, { mine = mine }) -- 방패가 닿는 쇳소리
 		Kit.plane("ig_ring", perp, 9, P.hot, { life = 0.24, from = 0.15, grow = 1, fadeOut = 0.14, bright = 3, double = true })
 		Kit.plane("ig_ring", perp * CFrame.new(0, 0.6, 0), 7, P.main, { life = 0.38, from = 0.2, grow = 1, fadeOut = 0.24, bright = 2.4, double = true, t0 = 0.15 })
 		Layers.sparks(hitAt, P, 16, 32, { spread = { 60, 60 } })
@@ -151,9 +151,9 @@ H.W_Bash = function(e, mine)
 		if g then
 			Layers.crack(g, P, 6, nil, { grow = 0.14, life = 0.7, bright = 3.2, scarLife = 2 })
 			Layers.dustPuff(g, P, 3, 2)
+			Sfx.layer("crack", g, { vol = 0.6, mine = mine })
 		end
 		Vfx.play("stun", tp - V3(0, 2.5, 0), dir, 1.5)
-		Sfx.play("heavy", hitAt, 0.9, 1)
 		shake(mine, hitAt, 0.2)
 	end)
 end
@@ -184,12 +184,15 @@ H.W_Whirl = function(e, mine, ch, root)
 				if g then
 					Kit.floor("ig_ring", g, 11, P.main, { life = 0.3, from = 0.3, grow = 1, fadeOut = 0.18, bright = 2.2, t0 = 0.2, z = 5 })
 					if full then
-						Layers.dustSkirt(g, P, 0.45, 4, { r0 = 1.2 })
+						Layers.dustSkirt(g, P, 0.45, 4, { r0 = 1.2, sfx = false })
 					end
 				end
 			end
-			if i % 3 == 0 then
-				Sfx.play("swing", p, 0.85, 0.9)
+			if i % 2 == 0 then -- 휙 소리는 두 번에 한 번(0.36초), 높낮이를 조금씩 바꿔 같은 소리 반복처럼 안 들리게
+				Sfx.layer("swing", p, { vol = 0.75, pitch = 0.92 + (i % 4) * 0.04, mine = mine, gap = 0.1 })
+			end
+			if i % 4 == 0 then
+				Sfx.layer("fireS", p, { vol = 0.7, mine = mine })
 			end
 		end)
 	end
@@ -214,8 +217,9 @@ H.W_Chain = function(e, mine, _, root)
 			Kit.board("flare", tp, 4.5, P.hot, { life = 0.08, fadeOut = 0.06, bright = 3, double = true })
 			Kit.board("burst_star", tp, 4.2, P.main, { life = 0.16, flip = true, bright = 3, double = true })
 			Layers.sparks(tp, P, 12, 24, { spread = { 80, 80 } })
+			Sfx.layer("metal", tp, { vol = 0.55, pitch = 1.1, mine = mine })
 		end)
-		Sfx.play("whoosh", from, 1.2, 0.9)
+		Sfx.layer("chain", from, { mine = mine })
 	end)
 end
 
@@ -245,7 +249,8 @@ H.W_Block = function(e, mine, _, root)
 				end
 			end)
 		end
-		Sfx.play("hit", e.pos, 0.7, 0.8)
+		Sfx.layer("metal", e.pos, { vol = 0.5, pitch = 0.8, mine = mine }) -- 방패 세우는 쇳소리 + 솟는 바람
+		Sfx.layer("rise", e.pos, { vol = 0.8, mine = mine })
 	end)
 end
 
@@ -264,7 +269,7 @@ H.W_Quake = function(e, mine, ch)
 	local g = Kit.ground(hit0 + V3(0, 2, 0)) or hit0
 	local full = Layers.full(mine, g)
 	Kit.after(math.max(0, T - 0.38), function()
-		Layers.anticipate(g, P, { r = 7, lead = 0.38, ch = ch })
+		Layers.anticipate(g, P, { r = 7, lead = 0.38, ch = ch, power = 1 })
 	end)
 	local function wave(power: number)
 		Layers.core(g, P, power, mine)
@@ -287,6 +292,9 @@ H.W_Quake = function(e, mine, ch)
 					local pt = Kit.ground(p0 + V3(0, 3, 0)) or p0
 					local k = (1.0 + i * 0.16) * (if center then 1.12 else 0.86) * power
 					Layers.rockSpike(pt, d, k, 0.85 - i * 0.03, P)
+					if center then -- 가시가 솟는 소리: 가운데 갈래만(소리 수 예산), 멀어질수록 조금 높게
+						Sfx.layer("crack", pt, { vol = 0.3, pitch = 1.15 + i * 0.03, gap = 0.03, mine = mine })
+					end
 					local mark = i == 2 or i == count - 1 -- 갈래마다 두 곳만 장식(성능 예산)
 					if mark then
 						Layers.crack(pt, P, k * 5.5, yaw + qrng:NextNumber(-40, 40), { grow = 0.18, life = 0.9, bright = 3.4, scarLife = 2.8 })
@@ -309,8 +317,7 @@ H.W_Quake = function(e, mine, ch)
 			end
 		end
 		Layers.embers(g + dir * 7, P, V3(12 * power, 0.3, 14 * power))
-		Sfx.play("boom", e.pos + dir * 5, 0.8, 1.2)
-		Sfx.play("heavy", g, 0.75, 1)
+		Sfx.layer("rumble", g + dir * 6, { vol = power, mine = mine }) -- ⑤ 땅 울림 꼬리
 		shake(mine, e.pos, 0.55 * power)
 	end
 	Kit.after(T, function()
@@ -337,13 +344,12 @@ H.W_Rally = function(e, mine)
 		Layers.anticipate(g, P, { r = 6, lead = 0.3, n = 16 })
 	end)
 	Kit.after(T, function()
-		Layers.core(g, P, 0.5, mine, { stop = 0, h = 5 }) -- 번쩍은 치켜든 칼끝 높이
+		Layers.core(g, P, 0.5, mine, { stop = 0, h = 5, ground = false }) -- 번쩍은 치켜든 칼끝 높이
 		Layers.shock(g, P, r)
 		-- 솟는 빛줄기 둘(크기 다르게) — 예전 「buff」 빛기둥(네모 기둥)은 싸 보여서 뺌
 		Kit.board("ig_streak", g + V3(0, 3.4, 0), 8, P.main, { life = 0.5, from = 0.6, grow = 1.25, fadeOut = 0.32, bright = 3 })
 		Kit.board("ig_streak", g + V3(0, 2.6, 0), 5.5, P.hot, { life = 0.35, from = 0.7, grow = 1.2, fadeOut = 0.22, bright = 3, rot = 8 })
 		Layers.embers(g, P, V3(r * 1.4, 0.3, r * 1.4), { delay = 0.1, dur = 0.8, rate = 30 })
-		Sfx.play("whoosh", pos, 0.55, 0.9)
 	end)
 end
 
@@ -368,7 +374,6 @@ H.W_Unyield = function(e, mine, _, root)
 		if root and root.Parent then
 			Fx.aura(root, "unyield", (e.dur or 6) - T)
 		end
-		Sfx.play("heavy", pos, 0.7, 0.9)
 		shake(mine, pos, 0.12)
 	end)
 end

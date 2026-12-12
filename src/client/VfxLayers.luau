@@ -3,12 +3,14 @@
 --   규칙 문서: docs/VFX_GUIDE.md §11 (5박자 · 색 5단 · 등급별 층 · 성능 예산)
 --
 --   5박자: ① anticipate(기 모으기) → ② core(멈칫·번쩍·화면 튐) → ③ 주 모양(기술마다 다름) → ④ shock·dustSkirt·sparks(퍼짐) → ⑤ crack 흉터·embers(식음)
+--   소리(§12, 12-12 밤): ①②④ 층 함수가 소리까지 같이 낸다(Sfx.KIT) — o.sfx = false 면 그 층은 조용히. ③ 주 모양 소리만 기술에서 직접.
 local Players = game:GetService("Players")
 
 local Kit = require(script.Parent.VfxKit)
 local AnimPlay = require(script.Parent.AnimPlay)
 local ScreenFx = require(script.Parent.ScreenFx)
 local Settings = require(script.Parent.Settings)
+local Sfx = require(script.Parent.Sfx)
 
 local L = {}
 local V3 = Vector3.new
@@ -52,6 +54,15 @@ L.PAL = {
 		dust = rgb(150, 110, 105), rock = rgb(70, 40, 40),
 	},
 }
+
+-- 색 묶음 표 → 이름(소리 음색 고를 때)
+local PAL_NAME = {}
+for k, v in L.PAL do
+	PAL_NAME[v] = k
+end
+function L.palName(pal): string?
+	return PAL_NAME[pal]
+end
 
 -- 직업 → 색 묶음. 전사만 확정(12-12). 다른 직업은 그 직업 작업 때 정하고 여기 적는다(그 전엔 직업 색에 가장 가까운 묶음)
 L.JOB = { Warrior = "ember" }
@@ -112,6 +123,12 @@ function L.anticipate(g: Vector3, pal, o)
 	if o.ch then
 		AnimPlay.trail(o.ch, pal.main, lead + 0.05, 0)
 	end
+	if o.sfx ~= false then -- 끝이 절정 순간에 딱 끊기는 빨려 드는 바람(센 기술은 낮은 바람 한 겹 더)
+		Sfx.layer("antic", g, { lead = lead })
+		if (o.power or 0) >= 0.9 then
+			Sfx.layer("anticDeep", g, { lead = lead })
+		end
+	end
 end
 
 ---------------------------------------------------------------- ② 절정: 멈칫 + 흰 심지 번쩍 + 화면 튐
@@ -130,6 +147,9 @@ function L.core(g: Vector3, pal, power: number, mine: boolean, o)
 	Kit.board("flare", g + V3(0, h, 0), 13 * power, pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2, double = true })
 	Kit.board("burst_star", g + V3(0, h * 0.85, 0), 10 * power, pal.main, { life = 0.2, flip = true, bright = 3, double = true })
 	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9)
+	if o.sfx ~= false then -- 쿵 + 색 묶음 음색 + 땅을 치면 바위 깨짐(o.ground = false 면 뺌: 함성·방패·하늘 쪽)
+		Sfx.core(g, PAL_NAME[pal], power, mine, o.ground)
+	end
 end
 
 ---------------------------------------------------------------- ③ 바닥 균열(자람 → 식음 → 흉터)
@@ -157,6 +177,9 @@ function L.shock(g: Vector3, pal, r: number, o)
 			Kit.floor("windline", g + V3(0, 0.3, 0), r * 1.05, pal.hot, { life = 0.34, from = 0.25, grow = 1.1, spin = 260, rot = k * 120, fadeOut = 0.2, t0 = 0.25, bright = 2, z = 6 })
 		end
 	end
+	if o.sfx ~= false then
+		Sfx.layer("shock", g, { vol = math.clamp(r / 10, 0.45, 1.2) })
+	end
 end
 
 -- 낮게 깔리며 바깥으로 밀려나는 흙먼지(크기 제각각) — n 개를 고리로
@@ -172,6 +195,13 @@ function L.dustSkirt(g: Vector3, pal, power: number, n: number?, o)
 			tex = "ig_dust", n = 1, life = { 0.5, 0.8 }, size = { 2.2 * big * power, 4.2 * big * power }, color = pal.dust, li = 0.45, bright = 1.2, transp = { 0.05, 0.1, 1 },
 			dir = "Front", speed = { 14 * power, 22 * power }, spread = 8, drag = 5, acc = V3(0, 3, 0), rot = { 0, 360 }, rotSpeed = { -40, 40 }, fps = 20, z = -0.5,
 		})
+	end
+	if o.sfx ~= false then -- 센 타격은 돌무더기 무너지는 소리, 약하면 돌 조금 흩어짐
+		if power >= 0.8 then
+			Sfx.layer("debris", g, { vol = power * 0.9 })
+		else
+			Sfx.layer("rubble", g, { vol = power + 0.3 })
+		end
 	end
 end
 

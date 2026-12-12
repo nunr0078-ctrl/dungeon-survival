@@ -630,6 +630,7 @@ function CombatClient.start()
 				if ch then
 					AnimPlay.trail(ch, Layers.palFor(job, color).main, (entry.trail or 0.25) / speed, (entry.trailAt or 0) / speed) -- 잔상도 §11 본색
 				end
+				Sfx.swing(e.pos, e.big == true, (entry.hit or 0) / speed, mine) -- 휙 소리의 꼭대기를 칼이 닿는 순간에(§12)
 				if mine then
 					if not AnimPlay.basic(job, e.n, e.gap, fx) then
 						fx()
@@ -638,6 +639,9 @@ function CombatClient.start()
 					task.delay(entry.hit / speed, fx)
 				end
 			else
+				if e.n ~= nil then
+					Sfx.swing(e.pos, e.big == true, 0, mine)
+				end
 				fx()
 			end
 		elseif t == "beam" then
