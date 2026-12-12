@@ -1592,6 +1592,22 @@ function CombatService.resetDodge(player: Player, st)
 	st.nextDodge = 0
 	toPlayer(player, { t = "cd", id = "DODGE", dur = 0 })
 end
+-- 남은 쿨타임을 frac 만큼 돌려준다(급소 찌르기 각성: 처치하면 절반 — 피해가 동작의 찌르는 순간에 나가서 시전 뒤에 판정, 12-12 밤)
+api.refundCd = function(player: Player, id: string, frac: number)
+	local st = states[player]
+	if not st or not st.cds[id] then
+		return
+	end
+	local now = os.clock()
+	local left = st.cds[id] - now
+	if left <= 0 then
+		return
+	end
+	left *= 1 - frac
+	st.cds[id] = now + left
+	toPlayer(player, { t = "cd", id = id, dur = left, reset = true })
+end
+
 api.resetDodge = function(player: Player)
 	local st = states[player]
 	if st then

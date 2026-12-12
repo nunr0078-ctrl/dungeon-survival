@@ -58,6 +58,16 @@ Anims.skill = {
 	W_Quake = { id = "rbxassetid://132331380520248", at = 0.26, wind = 0.6 },
 	W_Rally = { id = "rbxassetid://136915298206516", at = 0.15, wind = 0.6 },
 	W_Unyield = { id = "rbxassetid://105354836676915", at = 0.2, wind = 0.6 },
+	-- 도적(12-12 밤, tools/anim/rogue_skills.py) — 전사보다 짧게. 그림자 습격은 at 의 2/3 에 등 뒤로 옮김(Skills.luau)
+	R_Shadow = { id = "rbxassetid://135054992446339", at = 0.18, wind = 0.75 },
+	R_Poison = { id = "rbxassetid://87153848991966", at = 0.25 },
+	R_Shuriken = { id = "rbxassetid://95541577725120", at = 0.14, wind = 0.8 },
+	R_Smoke = { id = "rbxassetid://134445151598256", at = 0.16, wind = 0.8 },
+	R_Stealth = { id = "rbxassetid://101567231776368", at = 0.18 },
+	R_Hamstring = { id = "rbxassetid://115516865101264", at = 0.12, wind = 0.7 },
+	R_Blades = { id = "rbxassetid://101440009571609", at = 0 },
+	R_Clone = { id = "rbxassetid://80328869585236", at = 0.1 },
+	R_Vital = { id = "rbxassetid://90273755067313", at = 0.24, wind = 0.6 },
 }
 local SKILL_PREFIX = { Warrior = "W_", Mage = "M_", Archer = "A_", Rogue = "R_" }
 

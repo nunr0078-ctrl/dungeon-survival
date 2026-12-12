@@ -797,25 +797,39 @@ return function(api)
 		local y = ctx.root.Position.Y
 		local behind = tp - rec.root.CFrame.LookVector * (rec.def.radius + 2)
 		local dest = Vector3.new(behind.X, y, behind.Z)
-		elementFx(ctx.root.Position, 2.5, SHADOW, 0.3)
-		ctx.char:PivotTo(CFrame.lookAt(dest, Vector3.new(tp.X, y, tp.Z)))
-		elementFx(dest, 2.5, SHADOW, 0.3)
-		if awakened(ctx) then
-			ctx.st.backCritUntil = os.clock() + 2
-		end
-		api.hit(ctx, rec, 2.0, { crit = true })
+		-- 12-12 밤: 웅크렸다(동작) 사라지는 순간 옮기고, 찌르는 순간 피해 — 이펙트는 클라이언트 SkillFx.R_Shadow
+		api.fx({ t = "cast", id = "R_Shadow", who = ctx.player, pos = ctx.root.Position, dir = api.flat(tp - ctx.root.Position), dest = dest, target = tp })
+		local T = Anims.impact("R_Shadow")
+		local char = ctx.char
+		task.delay(T * 0.66, function()
+			if char.Parent then
+				char:PivotTo(CFrame.lookAt(dest, Vector3.new(tp.X, y, tp.Z)))
+			end
+		end)
+		local aw = awakened(ctx)
+		task.delay(T, function()
+			if aw then
+				ctx.st.backCritUntil = os.clock() + 2
+			end
+			if not rec.dead then
+				api.hit(ctx, rec, 2.0, { crit = true })
+			end
+		end)
 	end
 
 	S.R_Poison = function(ctx) -- 독 바르기: 10초간 기본 공격에 독(초당 20%, 3중첩) / 각성: 5중첩
 		ctx.st.poisonUntil = os.clock() + 10
 		ctx.st.poisonMax = if awakened(ctx) then 5 else 3
 		api.notify(ctx.player, "독 바르기")
-		elementFx(ctx.root.Position, 2, VENOM, 0.4)
+		api.fx({ t = "cast", id = "R_Poison", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx) })
 	end
 
 	S.R_Shuriken = function(ctx) -- 표창 투척: 3방향 표창 각 90%, 사거리 15m / 각성: 표창에 독 1중첩
 		local dir = aimDir(ctx)
-		local from = ctx.root.Position + Vector3.new(0, 1, 0)
+		api.fx({ t = "cast", id = "R_Shuriken", who = ctx.player, pos = ctx.root.Position, dir = dir })
+		task.wait(Anims.impact("R_Shuriken")) -- 손을 뿌리는 순간에 날린다
+		local _, _, r2 = api.getChar(ctx.player)
+		local from = (if r2 then r2.Position else ctx.root.Position) + Vector3.new(0, 1, 0)
 		for _, deg in { -15, 0, 15 } do
 			api.launch(from, turn(dir, deg), {
 				speed = 110, range = 15, radius = 1,
@@ -834,9 +848,9 @@ return function(api)
 	S.R_Smoke = function(ctx) -- 연막탄: 반경 6m 연막 4초, 아군 회피 +40%, 적은 대상을 놓침 / 각성: 연막 안 아군 이동속도 +20%
 		local pos = ctx.root.Position
 		local aw = awakened(ctx)
-		api.fx({ t = "zone", pos = pos, r = 6, color = Color3.fromRGB(150, 150, 160), hold = 3.7, dur = 0.3 })
-		api.fx({ t = "disc", pos = pos, r = 6, color = Color3.fromRGB(150, 150, 160), dur = 1 })
+		api.fx({ t = "cast", id = "R_Smoke", who = ctx.player, pos = pos, r = 6, dur = 3.7 }) -- 12-12 밤: 연기는 클라이언트 SkillFx.R_Smoke
 		task.spawn(function()
+			task.wait(Anims.impact("R_Smoke"))
 			for _ = 1, 8 do
 				for _, p in api.playersNear(pos, 6) do
 					local st = api.states[p]
@@ -853,8 +867,11 @@ return function(api)
 	end
 
 	S.R_Stealth = function(ctx) -- 은신: 6초, 첫 공격 치명타 + 피해 50% / 각성: 은신 중 이동속도 감소 없음
-		api.stealth(ctx.player, 6, awakened(ctx))
-		elementFx(ctx.root.Position, 3, SHADOW, 0.4)
+		api.fx({ t = "cast", id = "R_Stealth", who = ctx.player, pos = ctx.root.Position })
+		local aw = awakened(ctx)
+		task.delay(Anims.impact("R_Stealth"), function() -- 몸을 감추는 동작이 끝나는 순간 사라짐
+			api.stealth(ctx.player, 6, aw)
+		end)
 		api.notify(ctx.player, "은신")
 	end
 
@@ -864,26 +881,30 @@ return function(api)
 			api.notify(ctx.player, "대상 없음")
 			return false
 		end
-		api.fx({ t = "slash", pos = ctx.root.Position, dir = api.flat(rec.root.Position - ctx.root.Position), color = SHADOW, range = 6 })
-		api.hit(ctx, rec, 1.6)
-		api.applyRoot(rec, 2)
-		if awakened(ctx) then
-			api.applyBleed(rec, ctx.player, ctx.stats.atk * 0.25, 4)
-		end
+		api.fx({ t = "cast", id = "R_Hamstring", who = ctx.player, pos = ctx.root.Position, dir = api.flat(rec.root.Position - ctx.root.Position), target = rec.root.Position, root = 2 })
+		local aw = awakened(ctx)
+		task.delay(Anims.impact("R_Hamstring"), function()
+			if rec.dead then
+				return
+			end
+			api.hit(ctx, rec, 1.6)
+			if not rec.dead then
+				api.applyRoot(rec, 2)
+				if aw then
+					api.applyBleed(rec, ctx.player, ctx.stats.atk * 0.25, 4)
+				end
+			end
+		end)
 	end
 
 	S.R_Blades = function(ctx) -- 칼날 폭풍: 0.8초간 주변 5m 6번 베기(각 70%) / 각성: 끝나면 회피 쿨 초기화
 		local aw = awakened(ctx)
+		api.fx({ t = "cast", id = "R_Blades", who = ctx.player, pos = ctx.root.Position, dur = 0.8 }) -- 12-12 밤: 결 잔상은 클라이언트 SkillFx.R_Blades
 		task.spawn(function()
 			for i = 1, 6 do
 				local _, _, root = api.getChar(ctx.player)
 				if not root then
 					return
-				end
-				local ang = i * math.pi / 3
-				api.fx({ t = "slash", pos = root.Position, dir = Vector3.new(math.cos(ang), 0, math.sin(ang)), color = SHADOW, range = 5 })
-				if i == 1 or i == 4 then
-					api.fx({ t = "disc", pos = root.Position, r = 5, color = SHADOW, dur = 0.3 })
 				end
 				for _, rec in api.inRadius(root.Position, 5) do
 					api.hit(ctx, rec, 0.7)
@@ -907,7 +928,7 @@ return function(api)
 			return nil
 		end
 		for _, d in c:GetDescendants() do
-			if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d.Name == "MagicShield" then
+			if d:IsA("LuaSourceContainer") or d:IsA("Sound") or d:IsA("BillboardGui") or d.Name == "MagicShield" then -- 이름표도 빼기(12-12 밤: 분신 머리 위에 이름이 두 번 보였음)
 				d:Destroy()
 			elseif d:IsA("BasePart") then
 				d.Anchored = true
@@ -948,11 +969,16 @@ return function(api)
 				table.insert(clones, c)
 			end
 		end
+		local spots = {}
+		for _, c in clones do
+			table.insert(spots, c:GetPivot().Position)
+		end
+		api.fx({ t = "cast", id = "R_Clone", who = ctx.player, pos = ctx.root.Position, spots = spots })
 		api.stealth(ctx.player, 4, true)
 		task.delay(2, function()
 			for _, c in clones do
 				local pos = c:GetPivot().Position
-				elementFx(pos, 4, SHADOW, 0.45)
+				api.fx({ t = "cast", id = "R_CloneBoom", who = ctx.player, pos = pos, r = 4 })
 				for _, rec in api.inRadius(pos, 4) do
 					api.hit(ctx, rec, 1.5, { keepStealth = true })
 				end
@@ -968,12 +994,19 @@ return function(api)
 			return false
 		end
 		local low = rec.hp / rec.def.hp <= 0.3
-		api.fx({ t = "slash", pos = ctx.root.Position, dir = api.flat(rec.root.Position - ctx.root.Position), big = true, color = Color3.fromRGB(230, 60, 80), range = 6 })
-		api.hit(ctx, rec, 5.0 * (if low then 1.5 else 1))
-		if awakened(ctx) and rec.dead then
-			ctx.cdMult = 0.5
-			api.notify(ctx.player, "급소 · 쿨타임 절반")
-		end
+		api.fx({ t = "cast", id = "R_Vital", who = ctx.player, pos = ctx.root.Position, dir = api.flat(rec.root.Position - ctx.root.Position), target = rec.root.Position })
+		-- 찌르는 순간에 피해(동작 준비가 길어 0.4초쯤). 각성: 처치하면 그때 남은 쿨 절반을 돌려받음(api.refundCd)
+		local aw = awakened(ctx)
+		task.delay(Anims.impact("R_Vital"), function()
+			if rec.dead then
+				return
+			end
+			api.hit(ctx, rec, 5.0 * (if low then 1.5 else 1))
+			if aw and rec.dead then
+				api.refundCd(ctx.player, "R_Vital", 0.5)
+				api.notify(ctx.player, "급소 · 쿨타임 절반")
+			end
+		end)
 	end
 
 	return S

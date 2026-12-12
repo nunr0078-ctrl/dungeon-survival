@@ -378,6 +378,256 @@ H.W_Unyield = function(e, mine, _, root)
 	end)
 end
 
+---------------------------------------------------------------- 도적 (12-12 밤, shadow — 독 바르기 venom · 급소 찌르기 blood)
+-- 도적 손맛: 전사보다 작고 짧고 날카롭게. 큰 바닥 충격 대신 「사라짐 → 나타남」 그림자 연기와 찌르기 번쩍이 중심
+
+-- 그림자 연기 한 덩이(사라지고 나타나는 자리) — 짙은 보라 연기 + 흰 심지 번쩍 작게
+local function shadowPuff(p: Vector3, P, size: number)
+	Kit.emit(p + V3(0, 0.4, 0), {
+		tex = "ig_dust", n = 4, box = V3(1.2, 1.6, 1.2), life = { 0.4, 0.65 }, size = { size * 0.6, size }, color = P.deep, li = 0.3, bright = 1.1,
+		transp = { 0.15, 0.2, 1 }, speed = { 3, 7 }, spread = 180, drag = 3, acc = V3(0, 2, 0), rotSpeed = { -60, 60 }, fps = 22, z = 0.2,
+	})
+	Kit.board("burst_star", p + V3(0, 0.3, 0), size * 0.9, P.main, { life = 0.16, flip = true, bright = 2.6, double = true })
+	Kit.board("flare", p + V3(0, 0.3, 0), size * 1.1, P.hot, { life = 0.08, fadeOut = 0.06, bright = 2.8, double = true })
+end
+
+-- 찌르기 번쩍: 날 끝이 닿는 자리에 세로로 선 고리(앞쪽으로 퍼짐) + 앞으로 튀는 불티
+local function stabFlash(at: Vector3, dir: Vector3, P, k: number)
+	local perp = CFrame.lookAt(at, at + dir) * CFrame.Angles(math.rad(-90), 0, 0)
+	Kit.plane("ig_ring", perp, 6 * k, P.hot, { life = 0.2, from = 0.15, grow = 1, fadeOut = 0.12, bright = 3, double = true })
+	Kit.plane("ig_ring", perp * CFrame.new(0, 0.5, 0), 4.5 * k, P.main, { life = 0.32, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.4, double = true, t0 = 0.15 })
+	Layers.sparks(at, P, math.floor(10 * k), 30 * k, { dir = "Front", spread = { 25, 25 }, acc = V3(0, -30, 0) })
+end
+
+-- 그림자 습격: 웅크렸다 사라지고(연기) → 대상 등 뒤에 나타나 찌른다. 지나간 길에 바람 결
+H.R_Shadow = function(e, mine, ch)
+	local P = Layers.PAL.shadow
+	local dir = flatDir(e)
+	local a = e.pos
+	local dest = if typeof(e.dest) == "Vector3" then e.dest else a + dir * 6
+	local tp = if typeof(e.target) == "Vector3" then e.target else dest + dir * 2
+	if mine then
+		AnimPlay.skill("R_Shadow")
+	end
+	local T = at("R_Shadow")
+	local tv = T * 0.66 -- 사라지는 순간(서버가 등 뒤로 옮기는 때와 같음)
+	local g0 = Kit.ground(a + V3(0, 1, 0)) or (a + FEET)
+	Kit.after(math.max(0, tv - 0.16), function()
+		Layers.anticipate(g0, P, { r = 3.5, lead = 0.16, n = 10, ch = ch })
+	end)
+	Kit.after(tv, function()
+		shadowPuff(g0 + V3(0, 1.4, 0), P, 4)
+		local gd = Kit.ground(dest + V3(0, 1, 0)) or (dest + FEET)
+		shadowPuff(gd + V3(0, 1.4, 0), P, 3.4)
+		Kit.emit(CFrame.lookAt(a, dest), { -- 지나간 길(바람 결)
+			tex = "windline", n = 6, box = V3(1.5, 1.5, (dest - a).Magnitude), life = { 0.12, 0.2 }, size = { 2, 3.5 }, color = P.hot, bright = 1.6, le = 0.6,
+			transp = { 0.4, 1 }, speed = { 1, 3 }, orient = "VelocityParallel", rot = { 90, 90 },
+		})
+		Sfx.layer("dash", a, { pitch = 1.25, vol = 0.8, mine = mine })
+	end)
+	Kit.after(T, function()
+		local d2 = V3(tp.X - dest.X, 0, tp.Z - dest.Z)
+		d2 = if d2.Magnitude > 0.01 then d2.Unit else dir
+		local hit = dest + d2 * 1.6 + V3(0, 0.3, 0)
+		Layers.core(hit - V3(0, 1.3, 0), P, 0.6, mine, { stop = 0.07, h = 1.3, ground = false })
+		stabFlash(hit, d2, P, 1)
+		Layers.shock(Kit.ground(hit + V3(0, 1, 0)) or (hit + FEET), P, 3.5, { wind = false })
+		Sfx.layer("swing", hit, { pitch = 1.2, vol = 0.9, mine = mine })
+		shake(mine, hit, 0.12)
+	end)
+end
+
+-- 독 바르기(venom): 두 날을 긁어 내리면 날에서 초록 독이 번쩍이고 방울이 떨어진다
+H.R_Poison = function(e, mine, ch, root)
+	local P = Layers.PAL.venom
+	if mine then
+		AnimPlay.skill("R_Poison")
+	end
+	local T = at("R_Poison")
+	local g = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+	Kit.after(math.max(0, T - 0.2), function()
+		Layers.anticipate(g, P, { r = 3, lead = 0.2, n = 10 })
+	end)
+	Kit.after(T, function()
+		local c = (if root and root.Parent then root.Position else e.pos) + flatDir(e) * 1 + V3(0, -0.2, 0)
+		Layers.core(c - V3(0, 1.1, 0), P, 0.35, mine, { stop = 0, screen = false, ground = false, h = 1.1 })
+		Layers.sparks(c, P, 12, 10, { dir = "Bottom", spread = { 40, 40 }, acc = V3(0, -40, 0), life = { 0.4, 0.7 } })
+		if ch then
+			AnimPlay.trail(ch, P.main, 0.6, 0)
+		end
+		Layers.embers(g, P, V3(3, 0.3, 3), { delay = 0.05, dur = 0.6, rate = 18 })
+	end)
+end
+
+-- 표창 투척: 손을 뿌리는 순간 작은 번쩍 + 세 갈래 바람 결(표창 자체는 서버 투사체)
+H.R_Shuriken = function(e, mine, _, root)
+	local P = Layers.PAL.shadow
+	local dir = flatDir(e)
+	if mine then
+		AnimPlay.skill("R_Shuriken")
+	end
+	Kit.after(at("R_Shuriken"), function()
+		local from = (if root and root.Parent then root.Position else e.pos) + dir * 1.4 + V3(0, 0.4, 0)
+		Kit.board("flare", from, 3.5, P.hot, { life = 0.07, fadeOut = 0.05, bright = 3, double = true })
+		Kit.board("burst_star", from, 3.2, P.main, { life = 0.14, flip = true, bright = 2.6, double = true })
+		for _, deg in { -15, 0, 15 } do
+			local d = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(dir)
+			Kit.emit(CFrame.lookAt(from, from + d), {
+				tex = "windline", n = 2, box = V3(0.4, 0.4, 0.4), life = { 0.12, 0.18 }, size = { 2.5, 3.5 }, color = P.hot, bright = 1.6, le = 0.6,
+				transp = { 0.3, 1 }, speed = { 50, 70 }, dir = "Front", spread = 2, orient = "VelocityParallel", rot = { 90, 90 },
+			})
+		end
+		Sfx.layer("swing", from, { pitch = 1.35, vol = 0.8, mine = mine })
+		Sfx.layer("metal", from, { pitch = 1.6, vol = 0.3, mine = mine })
+	end)
+end
+
+-- 연막탄: 발밑에 내리꽂으면 쿵 + 충격 테, 그 자리에 짙은 보라 연기가 4초 깔려 있다
+H.R_Smoke = function(e, mine)
+	local P = Layers.PAL.shadow
+	local r = e.r or 6
+	local hold = e.dur or 3.7
+	if mine then
+		AnimPlay.skill("R_Smoke")
+	end
+	Kit.after(at("R_Smoke"), function()
+		local g = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+		Layers.core(g, P, 0.5, mine, { stop = 0, h = 0.8, ground = false })
+		Layers.shock(g, P, r * 0.8)
+		Layers.dustSkirt(g, P, 0.9, 10, { r0 = 1.2, sfx = false })
+		Kit.emit(g + V3(0, 1.2, 0), { -- 깔린 연기(구름) — 크고 옅게, 천천히 돈다
+			tex = "ig_dust", rate = 7, dur = hold - 0.6, box = V3(r * 1.5, 1.6, r * 1.5), life = { 1.2, 1.8 }, size = { 5, 8.5 }, color = P.dust:Lerp(P.dark, 0.35),
+			li = 0.25, bright = 1, transp = { 0.35, 0.45, 1 }, speed = { 0.3, 1 }, spread = 180, drag = 1, acc = V3(0, 0.4, 0), rotSpeed = { -15, 15 }, fps = 10, z = -0.5,
+		})
+		Kit.floor("glow", g, r * 2, P.deep, { life = hold, from = 0.9, grow = 1, fadeIn = 0.2, fadeOut = 0.8, bright = 0.8, z = 1 })
+		shake(mine, g, 0.1)
+	end)
+end
+
+-- 은신: 몸을 감추듯 웅크리면 그림자가 빨려 들었다가 연기로 흩어진다(몸 투명은 서버)
+H.R_Stealth = function(e, mine, ch, root)
+	local P = Layers.PAL.shadow
+	if mine then
+		AnimPlay.skill("R_Stealth")
+	end
+	local T = at("R_Stealth")
+	local g = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+	Kit.after(math.max(0, T - 0.18), function()
+		Layers.anticipate(g, P, { r = 3.5, lead = 0.18, n = 12 })
+	end)
+	Kit.after(T, function()
+		local c = if root and root.Parent then root.Position else e.pos
+		shadowPuff(c, P, 4.2)
+		Layers.shock(Kit.ground(c + V3(0, 1, 0)) or g, P, 3, { wind = false })
+		Sfx.core(c, "shadow", 0.35, mine, false)
+	end)
+end
+
+-- 다리 베기: 낮게 떨어지며 무릎 높이를 쓸어 벤다 → 맞은 자리 균열 + 발이 묶인 동안 발밑에 조이는 고리
+H.R_Hamstring = function(e, mine)
+	local P = Layers.PAL.shadow
+	local dir = flatDir(e)
+	local tp = if typeof(e.target) == "Vector3" then e.target else e.pos + dir * 4
+	if mine then
+		AnimPlay.skill("R_Hamstring")
+	end
+	Kit.after(at("R_Hamstring"), function()
+		Vfx.slash(e.pos - V3(0, 1.7, 0), dir, 6, false, P.main, "r2l", true, P, -6) -- 낮고 납작하게
+		local g = Kit.ground(tp + V3(0, 1, 0)) or (tp + FEET)
+		Layers.core(g, P, 0.5, mine, { stop = 0.06, h = 0.6 })
+		Layers.crack(g, P, 4.5, nil, { grow = 0.12, life = 0.6, bright = 3, scarLife = 2 })
+		Kit.floor("ig_ring", g, 4.2, P.main, { life = e.root or 2, from = 1.6, grow = 0.55, fadeIn = 0.1, fadeOut = 0.5, bright = 2.2, t0 = 0.3, z = 5 }) -- 묶임
+		Layers.sparks(g + V3(0, 0.5, 0), P, 8, 18)
+		Sfx.layer("swing", e.pos, { pitch = 1.1, mine = mine })
+		shake(mine, g, 0.1)
+	end)
+end
+
+-- 칼날 폭풍: 두 날을 뻗고 빠르게 돌며 0.13초마다 결 잔상이 둘레를 감고, 끝에 충격파
+H.R_Blades = function(e, mine, ch, root)
+	local P = Layers.PAL.shadow
+	local dur = e.dur or 0.8
+	if mine then
+		AnimPlay.skill("R_Blades", { loopFor = dur })
+	end
+	if ch then
+		AnimPlay.trail(ch, P.main, dur, 0)
+	end
+	local STEP = dur / 6
+	for i = 0, 5 do
+		Kit.after(i * STEP, function()
+			local p = (if root and root.Parent then root.Position else e.pos) + V3(0, -0.5 + (i % 2) * 0.5, 0)
+			local d = CFrame.Angles(0, i * 2.1, 0):VectorToWorldSpace(V3(0, 0, -1))
+			local style = if i % 2 == 0 then "l2r" else "r2l"
+			Vfx.slash(p, d, 6.5, false, P.main, style, false, P)
+			Vfx.slash(p, -d, 6.5, false, P.main, style, false, P)
+			Sfx.layer("swing", p, { vol = 0.7, pitch = 1.1 + (i % 3) * 0.05, mine = mine, gap = 0.08 })
+		end)
+	end
+	Kit.after(dur, function()
+		local p = if root and root.Parent then root.Position else e.pos
+		local g = Kit.ground(p + V3(0, 1, 0)) or (p + FEET)
+		Layers.shock(g, P, 5)
+		Layers.dustSkirt(g, P, 0.6, 8, { r0 = 1.2 })
+		Layers.sparks(g + V3(0, 0.6, 0), P, 14, 24)
+	end)
+end
+
+-- 그림자 분신: 두 날을 X 로 겹치면 그 자리에 연기가 피며 분신이 남는다(분신 몸은 서버)
+H.R_Clone = function(e, mine)
+	local P = Layers.PAL.shadow
+	if mine then
+		AnimPlay.skill("R_Clone")
+	end
+	Kit.after(at("R_Clone"), function()
+		for _, p in (if typeof(e.spots) == "table" then e.spots else { e.pos }) do
+			if typeof(p) == "Vector3" then
+				shadowPuff(p, P, 4.5)
+			end
+		end
+		Sfx.core(e.pos, "shadow", 0.4, mine, false)
+	end)
+end
+
+-- 분신이 터짐(2초 뒤 서버가 보냄): 짧은 기 모음 없이 바로 절정 — 쿵 + 충격파 + 연기 + 불티
+H.R_CloneBoom = function(e, mine)
+	local P = Layers.PAL.shadow
+	local g = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+	Layers.core(g, P, 0.8, mine, { stop = 0, h = 1.4, ground = false })
+	Layers.shock(g, P, e.r or 4)
+	Layers.dustSkirt(g, P, 0.8, 9, { r0 = 1.4 })
+	shadowPuff(g + V3(0, 1.4, 0), P, 5)
+	Layers.sparks(g + V3(0, 1, 0), P, 18, 30)
+	Layers.embers(g, P, V3(4, 0.3, 4), { delay = 0.15, dur = 0.5, rate = 20 })
+	shake(mine, g, 0.18)
+end
+
+-- 급소 찌르기(blood): 단검을 뒤로 깊게 당겼다가(기 모음 길게) 뛰어들며 찌른다 — 도적 기술 중 가장 큰 절정
+H.R_Vital = function(e, mine, ch)
+	local P = Layers.PAL.blood
+	local dir = flatDir(e)
+	local tp = if typeof(e.target) == "Vector3" then e.target else e.pos + dir * 4
+	if mine then
+		AnimPlay.skill("R_Vital")
+	end
+	local T = at("R_Vital")
+	local g0 = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+	Kit.after(math.max(0, T - 0.32), function()
+		Layers.anticipate(g0, P, { r = 4.5, lead = 0.32, n = 16, ch = ch })
+	end)
+	Kit.after(T, function()
+		local hit = tp - dir * 1 + V3(0, 0.2, 0)
+		Layers.core(hit - V3(0, 1.3, 0), P, 0.95, mine, { stop = 0.1, h = 1.3, ground = false })
+		stabFlash(hit, dir, P, 1.5)
+		Kit.board("ig_streak", hit + dir * 1.5, 7, P.main, { life = 0.3, from = 0.6, grow = 1.25, fadeOut = 0.2, bright = 3, rot = 90 })
+		local g = Kit.ground(hit + V3(0, 1, 0)) or (hit + FEET)
+		Layers.shock(g, P, 5)
+		Layers.embers(g, P, V3(3, 0.3, 3), { delay = 0.1, dur = 0.5, rate = 20 })
+		Sfx.layer("swing", hit, { pitch = 0.95, vol = 1.1, mine = mine })
+		shake(mine, hit, 0.3)
+	end)
+end
+
 ---------------------------------------------------------------- 받기
 function SkillFx.cast(e)
 	local h = H[e.id]
