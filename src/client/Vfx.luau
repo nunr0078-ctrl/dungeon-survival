@@ -196,17 +196,27 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 		Vfx.cut(c + up * 0.35 - flat * 0.3, along, len * 0.75, P, { delay = 0.03, life = 0.2, gb = 1.6 }) -- 겹선(빠른 두 번 그음)
 		Vfx.cut(c - up * 0.3 + flat * 0.2, along, len * 0.5, P, { delay = 0.05, life = 0.16, gb = 1.2 })
 		Layers.sparks(c + right * s * len * 0.45, P, 6, 24, { spread = { 50, 50 }, life = { 0.12, 0.28 } })
-		-- v5: 칼이 닿는 자리마다 타격 별(작게) — 「휘두를 때마다 손맛」(참고 릴스: 모든 타격에 별+집중선)
-		Layers.hitStar(pos + flat * math.clamp(range * 0.8, 3, 6) + up * 0.6, P, 5.5, { life = 0.18, kind = "cross" })
+		-- v8 여러 겹: 칼금 방향으로 빛줄기가 쭉 흩날림(칼금 한 줄이 아니라 「결」이 생기게) + 칼이 닿는 자리 작은 번쩍
+		-- (진짜 타격 겹은 맞았을 때 Vfx.hit → Layers.impact 가 깐다. 여기서 또 깔면 같은 자리에 두 벌이 겹침)
+		local dirA = along.Unit
+		Kit.emit(CFrame.lookAt(c - dirA * len * 0.3, c + dirA), {
+			tex = "spark", n = 10, life = { 0.12, 0.24 }, size = { 0.55, 0.3, 0 }, color = { P.hot, P.main }, le = 1, bright = 2.6, box = Vector3.new(0.6, 0.6, len * 0.4),
+			dir = "Front", speed = { 45, 90 }, spread = { 10, 10 }, drag = 9, orient = "VelocityParallel", squash = { 2.4, 1, 0.4 }, rot = { 0, 0 }, z = 2,
+		})
+		Layers.hitStar(pos + flat * math.clamp(range * 0.8, 3, 6) + up * 0.6, P, 4, { life = 0.16, kind = "cross" })
 	elseif style == "stab" then
 		Vfx.stab(c + flat * 0.8, flat, P, 1.3)
-		Layers.hitStar(c + flat * 1.6, P, 6, { life = 0.2, kind = "cross" })
+		Kit.emit(CFrame.lookAt(c, c + flat), {
+			tex = "spark", n = 8, life = { 0.12, 0.22 }, size = { 0.5, 0.28, 0 }, color = { P.hot, P.main }, le = 1, bright = 2.6,
+			dir = "Front", speed = { 50, 90 }, spread = { 14, 14 }, drag = 9, orient = "VelocityParallel", squash = { 2.4, 1, 0.4 }, rot = { 0, 0 }, z = 2,
+		})
+		Layers.hitStar(c + flat * 1.6, P, 4.5, { life = 0.18, kind = "cross" })
 	else -- cut_fin: 크게 내리그은 뒤 그 자리가 뒤늦게 세 줄 갈라짐 + 작은 절정
 		local along = -right - up * 0.85
 		Vfx.cut(c + up * 0.4, along, len * 1.35, P, { life = 0.3, gb = 2.6 })
 		Vfx.cut(c + up * 0.1 + right * 0.4, along, len * 1.0, P, { delay = 0.035, life = 0.24, gb = 1.6 })
 		Kit.flash(c, P.main, len * 1.6, 0.09, 1.5)
-		Layers.hitStar(c, P, len * 0.65, { life = 0.3, kind = "star", lines = true })
+		Layers.impact(c, P, 2.8, 2)
 		Vfx.lateCuts(c, 3, len * 0.8, P, { delay = 0.12, step = 0.05 })
 		Kit.after(0.12 + 0.1, function()
 			Layers.core(c - Vector3.new(0, 1.2, 0), P, 0.45, true, { stop = 0, screen = false, ground = false, h = 1.2 })
@@ -310,7 +320,7 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	local p0 = pos + toCam.Unit * math.min(pull, toCam.Magnitude * 0.6)
 	local P = Layers.mine()
 	local L = if crit then 10 else 6
-	Layers.hitStar(p0, P, L, { life = if crit then 0.3 else 0.22, kind = if crit then "burst" else nil, lines = crit }) -- v6: 모양 돌려 쓰기(별·십자·둥근 터짐), 치명은 둥근 터짐 + 집중선
+	Layers.impact(p0, P, if crit then 2.8 else 1.7, if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if crit then
 		Kit.board("ig_ring", p0, 8, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })

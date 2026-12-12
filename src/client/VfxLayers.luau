@@ -170,6 +170,64 @@ function L.hitStar(pos: Vector3, pal, size: number, o)
 	end
 end
 
+---------------------------------------------------------------- 타격 「여러 겹」 (12-13 새벽, 사용자 「너무 가볍다·한 겹이다 — 영상들은 여러 겹으로 깐다」)
+-- 근거: 공개된 로블록스 타격 레시피(roclicks impact-recipe·vfx-particles, flipfx 베기 해부) — 좋은 한 방은 8~12겹을
+--   0 / 0.01 / 0.03 / 0.05초로 엇갈려 쌓고, 번쩍은 0.1초 안에 끝나도 「몸통」(연기·불씨·고리)은 0.5~1.5초 남는다. 세기는 내려가기만 한다.
+-- 겹(모두 B안 결: 흰 심지 + 색 번짐, 먹선 없음):
+--   ① 번쩍(0초)  : flare 판 0 → 2.5R, 0.08초 + 점광(빛이 주변을 물들임)
+--   ② 그림자 받침 : 별 번짐 모양의 어두운 판(옅게) — 밝은 바닥에서도 빛이 떠 보이게(외곽선 아님, 부드러운 어둠)
+--   ③ 타격 별 여러 개(0.03초) : 별·십자·터짐 중 2~4개를 크기·각도 다르게 입자로 한 번에
+--   ④ 빗살(0.05초) : 속도 방향으로 늘어난 빛줄기가 60~160 속도로 튀고 금방 멈춤
+--   ⑤ 고리(0.05초) : 부드러운 빛 고리가 0.3초 동안 2.5R 까지 퍼짐
+--   ⑥ 몸통 연기(0.05초) : 팔레트 어두운 색 연기가 천천히 커지며 0.6~1초 남음
+--   ⑦ 불씨(0.05초) : 작은 빛 점이 흩어져 천천히 떨어짐(0.5~1.2초)
+--   ⑧ 집중선 · ⑨ 두 번째 고리 : 무거운 타격 이상
+-- w: 1 = 가벼운 타격(평타 1~3타) · 2 = 무거운 타격(마무리·치명) · 3 = 절정(스킬 핵심)
+local STAR_KINDS = { "ig_glows_", "ig_glowx_", "ig_glowb_" }
+function L.impact(pos: Vector3, pal, R: number, w: number, o)
+	o = o or {}
+	w = w or 1
+	local camF = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.LookVector or V3(0, 0, -1)
+	local p = pos - camF * 0.6 -- 몸에 반쯤 가리지 않게 카메라 쪽으로 조금
+	-- ① 번쩍 + 점광
+	Kit.board("flare", p, R * 2.5, pal.hot, { life = 0.08, from = 0.2, grow = 1, fadeOut = 0.06, bright = 3.2, double = true, z = 4 })
+	Kit.flash(p, pal.hot, R * (1.6 + w * 0.8), 0.1 + w * 0.06, 0.8 + w * 0.7) -- 주변을 살짝만(여러 번 겹치면 화면이 통째로 물듦)
+	-- ② 부드러운 그림자 받침(빛이 떠 보이게)
+	Kit.board("ig_glows_glow", p + camF * 0.4, R * (2.1 + w * 0.3), pal.dark, { life = 0.16 + w * 0.05, flip = true, t0 = 0.62, rot = rng:NextNumber(0, 360), z = 0 })
+	-- ③ 타격 별 여러 개(입자, 한 번에)
+	local stars = if w >= 3 then 4 elseif w == 2 then 3 else 2
+	for i = 1, stars do
+		local kind = STAR_KINDS[(i + rng:NextInteger(0, 2)) % 3 + 1]
+		local sz = R * (if i == 1 then 2.2 else rng:NextNumber(1.1, 1.7)) * (0.8 + w * 0.2)
+		local off = if i == 1 then V3() else V3(rng:NextNumber(-0.45, 0.45), rng:NextNumber(-0.45, 0.45), rng:NextNumber(-0.45, 0.45)) * R
+		Kit.emit(p + off, { tex = kind .. "glow", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz * 1.1, color = pal.main, le = 1, bright = 2.2, rot = { 0, 360 }, z = 2, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
+		Kit.emit(p + off, { tex = kind .. "core", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz, color = pal.hot, le = 1, bright = 2.8, rot = { 0, 360 }, z = 3, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
+	end
+	-- ④ 빗살
+	Kit.emit(p, {
+		tex = "spark", n = 6 + w * 6, delay = 0.03, life = { 0.12, 0.26 }, size = { R * 0.5, R * 0.25, 0 }, color = { pal.hot, pal.main }, le = 1, bright = 2.6,
+		speed = { 60, 100 + w * 30 }, drag = 10, spread = 180, orient = "VelocityParallel", squash = { 2.2, 1, 0.4 }, rot = { 0, 0 }, z = 2,
+	})
+	-- ⑤ 고리
+	Kit.board("ig_ring", p, R * 2.2 * (0.75 + w * 0.25), pal.main, { life = 0.28, from = 0.15, grow = 1, fadeOut = 0.2, bright = 2.2, t0 = 0.3, rot = rng:NextNumber(0, 360), z = 1 })
+	-- ⑥ 몸통 연기(남는 것)
+	Kit.emit(p, {
+		tex = "ig_dust", n = w, delay = 0.04, box = V3(R * 0.4, R * 0.4, R * 0.4), life = { 0.45, 0.6 + w * 0.12 }, size = { R * 0.6, R * (1.0 + w * 0.25) },
+		color = pal.deep:Lerp(pal.dark, 0.3), li = 0.3, bright = 1.4, transp = { 0.55, 0.65, 1 }, speed = { 3, 6 + w * 2 }, spread = 180, drag = 3, rotSpeed = { -40, 40 }, fps = 14, z = -0.5,
+	})
+	-- ⑦ 불씨
+	Kit.emit(p, {
+		tex = "spark", n = 3 + w * 4, delay = 0.05, life = { 0.5, 0.9 + w * 0.15 }, size = { R * 0.16, R * 0.1, 0 }, color = { pal.hot, pal.main }, le = 1, bright = 2.6,
+		speed = { 10, 30 + w * 12 }, drag = 5, spread = 180, acc = V3(0, -8, 0), z = 1,
+	})
+	if w >= 2 then -- ⑧ 집중선 · ⑨ 두 번째 고리
+		Kit.board("ig_burstlines_soft", p, R * 3.6, pal.hot, { life = 0.2, flip = true, bright = 1.8, rot = rng:NextNumber(0, 360), z = 1 })
+		Kit.after(0.07, function()
+			Kit.board("ig_ring", p, R * 3.6, pal.hot, { life = 0.36, from = 0.1, grow = 1, fadeOut = 0.26, bright = 2.6, t0 = 0.25, rot = rng:NextNumber(0, 360), z = 1 })
+		end)
+	end
+end
+
 ---------------------------------------------------------------- ② 절정: 멈칫 + 흰 심지 번쩍 + 화면 튐
 -- power 0~1.2 · mine 이면 내 동작 멈칫(hitStop)과 카메라 당김을 크게
 function L.core(g: Vector3, pal, power: number, mine: boolean, o)
@@ -187,8 +245,7 @@ function L.core(g: Vector3, pal, power: number, mine: boolean, o)
 	end
 	local h = o.h or 1.3
 	Kit.board("flare", g + V3(0, h, 0), 13 * power, pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2, double = true })
-	L.hitStar(g + V3(0, h * 0.85, 0), pal, 12 * power, { life = 0.32, kind = "burst", lines = true })
-	L.hitStar(g + V3(0, h * 0.9, 0), pal, 8 * power, { life = 0.24, kind = "star" })
+	L.impact(g + V3(0, h * 0.85, 0), pal, 4.2 * power, 3)
 	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9)
 	if o.sfx ~= false then -- 쿵 + 색 묶음 음색 + 땅을 치면 바위 깨짐(o.ground = false 면 뺌: 함성·방패·하늘 쪽)
 		Sfx.core(g, PAL_NAME[pal], power, mine, o.ground)
