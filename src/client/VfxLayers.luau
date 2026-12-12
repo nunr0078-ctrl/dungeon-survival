@@ -1,0 +1,182 @@
+-- 이펙트 층 재료 (12-12 밤, 대지 가르기 v3 = 사용자 확정 「최소 품질」)
+--   모든 직업 스킬·평타·정수 스킬은 여기 있는 「색 묶음(PAL)」과 「층 함수」로만 짠다 → 어느 기술을 봐도 같은 손맛·같은 색 규칙
+--   규칙 문서: docs/VFX_GUIDE.md §11 (5박자 · 색 5단 · 등급별 층 · 성능 예산)
+--
+--   5박자: ① anticipate(기 모으기) → ② core(멈칫·번쩍·화면 튐) → ③ 주 모양(기술마다 다름) → ④ shock·dustSkirt·sparks(퍼짐) → ⑤ crack 흉터·embers(식음)
+local Players = game:GetService("Players")
+
+local Kit = require(script.Parent.VfxKit)
+local AnimPlay = require(script.Parent.AnimPlay)
+local ScreenFx = require(script.Parent.ScreenFx)
+local Settings = require(script.Parent.Settings)
+
+local L = {}
+local V3 = Vector3.new
+local rng = Random.new()
+local rgb = Color3.fromRGB
+
+---------------------------------------------------------------- 색 5단(+먼지·돌)
+-- hot: 흰 심지(0.12초 이하만) · main: 본색(채도 높게) · deep: 식어 가는 색 · dark: 흉터·잔해 · dust: 흙먼지(조명 받음) · rock: 돌 껍질
+-- 새 색 묶음을 만들 땐 이 여섯 칸을 다 채운다(빈칸이면 기술마다 제각각 색을 고르게 되어 분위기가 틀어진다)
+L.PAL = {
+	ember = { -- 전사 기본·대지·불꽃 계열(전사 직업 색)
+		hot = rgb(255, 240, 210), main = rgb(255, 120, 34), deep = rgb(240, 88, 24), dark = rgb(30, 21, 16),
+		dust = rgb(196, 176, 150), rock = rgb(78, 68, 62),
+	},
+	steel = { -- 칼날 베기(쇠빛) — 전사 평타의 칼끝 잔상 테두리
+		hot = rgb(255, 250, 240), main = rgb(255, 170, 90), deep = rgb(230, 100, 50), dark = rgb(40, 30, 26),
+		dust = rgb(196, 176, 150), rock = rgb(78, 68, 62),
+	},
+	frost = {
+		hot = rgb(240, 252, 255), main = rgb(110, 200, 255), deep = rgb(60, 120, 230), dark = rgb(22, 34, 52),
+		dust = rgb(200, 220, 235), rock = rgb(120, 150, 175),
+	},
+	storm = {
+		hot = rgb(250, 245, 255), main = rgb(180, 140, 255), deep = rgb(110, 70, 240), dark = rgb(26, 20, 44),
+		dust = rgb(180, 175, 200), rock = rgb(70, 66, 84),
+	},
+	venom = {
+		hot = rgb(240, 255, 220), main = rgb(120, 220, 70), deep = rgb(60, 150, 40), dark = rgb(20, 34, 16),
+		dust = rgb(160, 175, 130), rock = rgb(66, 76, 58),
+	},
+	shadow = {
+		hot = rgb(245, 225, 255), main = rgb(160, 70, 240), deep = rgb(90, 30, 170), dark = rgb(14, 8, 24),
+		dust = rgb(120, 100, 140), rock = rgb(44, 36, 56),
+	},
+	holy = {
+		hot = rgb(255, 252, 235), main = rgb(255, 215, 110), deep = rgb(235, 160, 60), dark = rgb(60, 46, 24),
+		dust = rgb(230, 215, 180), rock = rgb(150, 132, 100),
+	},
+	blood = {
+		hot = rgb(255, 230, 225), main = rgb(235, 40, 50), deep = rgb(150, 15, 25), dark = rgb(30, 6, 8),
+		dust = rgb(150, 110, 105), rock = rgb(70, 40, 40),
+	},
+}
+
+---------------------------------------------------------------- 상세도
+-- 내 기술이거나(가까운) 남의 기술: 전부 / 남의 기술·「효과 줄이기」: 잔 장식(갈래마다 균열 판·불티)을 뺀다
+function L.full(mine: boolean, pos: Vector3): boolean
+	if Settings.get("lowFx") then
+		return false
+	end
+	if mine then
+		return true
+	end
+	return Kit.lod(pos) >= 2 and #Players:GetPlayers() <= 6
+end
+
+---------------------------------------------------------------- ① 기 모으기 (타격 lead 초 전에 부른다, 보통 0.3~0.4)
+-- 불씨가 한 점으로 빨려 들고, 바닥 고리가 조여 들고, 무기에 잔상
+function L.anticipate(g: Vector3, pal, o)
+	o = o or {}
+	local r = o.r or 7
+	local lead = o.lead or 0.38
+	Kit.emit(g + V3(0, 1.2, 0), {
+		tex = "spark", n = o.n or 22, shape = "Sphere", inout = "Inward", style = "Surface", box = V3(r, r * 0.45, r),
+		life = { lead * 0.75, lead * 0.95 }, size = { 0.5, 0.35, 0 }, color = { pal.hot, pal.main }, bright = 3, le = 1, speed = { r * 2, r * 2.8 },
+		orient = "VelocityParallel", z = 1,
+	})
+	Kit.floor("ig_ring", g, r * 1.3, pal.main, { life = lead, from = 1, grow = 0.18, fadeIn = 0.1, t0 = 0.25, bright = 2.4, z = 5 })
+	Kit.floor("glow", g, r * 0.85, pal.main, { life = lead, from = 0.4, grow = 1, fadeIn = lead * 0.65, t0 = 0.35, bright = 2, z = 2 })
+	if o.ch then
+		AnimPlay.trail(o.ch, pal.main, lead + 0.05, 0)
+	end
+end
+
+---------------------------------------------------------------- ② 절정: 멈칫 + 흰 심지 번쩍 + 화면 튐
+-- power 0~1.2 · mine 이면 내 동작 멈칫(hitStop)과 카메라 당김을 크게
+function L.core(g: Vector3, pal, power: number, mine: boolean, o)
+	o = o or {}
+	if mine and (o.stop or 0.07) > 0 then
+		task.delay(0.02, function() -- 동작이 「타격 뒤 빠르게」로 바뀐 뒤에 멈춰야 그 빠르기로 이어진다
+			AnimPlay.hitStop(o.stop or 0.07)
+		end)
+	end
+	if o.screen ~= false then
+		ScreenFx.impact(if mine then 0.9 * power else 0.35 * power, pal.main)
+	end
+	local h = o.h or 1.3
+	Kit.board("flare", g + V3(0, h, 0), 13 * power, pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2, double = true })
+	Kit.board("burst_star", g + V3(0, h * 0.85, 0), 10 * power, pal.main, { life = 0.2, flip = true, bright = 3, double = true })
+	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9)
+end
+
+---------------------------------------------------------------- ③ 바닥 균열(자람 → 식음 → 흉터)
+-- size: 칸 · yaw: 도(nil 이면 무작위) · o.hotLayer: 흰 심지 겹(큰 타격에만) · o.grow: 뻗는 시간
+function L.crack(g: Vector3, pal, size: number, yaw: number?, o)
+	o = o or {}
+	local grow = o.grow or 0.24
+	local y = yaw or rng:NextNumber(0, 360)
+	if o.hotLayer then
+		Kit.floor("ig_crack_grow", g, size, pal.hot, { life = grow + 0.06, flipT = grow, yaw = y, bright = 2.8, fadeOut = 0.12, z = 4 })
+	end
+	Kit.floor("ig_crack_grow", g, size, pal.main, { life = o.life or 1.2, flipT = grow, yaw = y, bright = o.bright or 4, fadeOut = 0.75, z = 3, color2 = pal.deep })
+	if o.scar ~= false then
+		Kit.floor("ig_crack_scar", g, size, pal.dark, { life = o.scarLife or 3, fadeIn = 0.3, fadeOut = 1.1, yaw = y, t0 = 0.05, li = 1, z = 1 })
+	end
+end
+
+---------------------------------------------------------------- ④ 충격파: 흰 테(빠름) → 본색 테 → 바닥 바람선
+function L.shock(g: Vector3, pal, r: number, o)
+	o = o or {}
+	Kit.floor("ig_ring", g, r * 2, pal.hot, { life = 0.28, from = 0.08, grow = 1, fadeOut = 0.18, bright = 3, z = 5 })
+	Kit.floor("ig_ring", g, r * 1.45, pal.main, { life = 0.5, from = 0.12, grow = 1, fadeOut = 0.32, bright = 2.4, t0 = 0.15, z = 5 })
+	if o.wind ~= false then
+		for k = 0, 2 do
+			Kit.floor("windline", g + V3(0, 0.3, 0), r * 1.05, pal.hot, { life = 0.34, from = 0.25, grow = 1.1, spin = 260, rot = k * 120, fadeOut = 0.2, t0 = 0.25, bright = 2, z = 6 })
+		end
+	end
+end
+
+-- 낮게 깔리며 바깥으로 밀려나는 흙먼지(크기 제각각) — n 개를 고리로
+function L.dustSkirt(g: Vector3, pal, power: number, n: number?, o)
+	o = o or {}
+	n = n or 12
+	local r0 = o.r0 or 1.8
+	for i = 1, n do
+		local a = (i / n + rng:NextNumber(-0.03, 0.03)) * math.pi * 2
+		local d = V3(math.cos(a), 0, math.sin(a))
+		local big = rng:NextNumber(0.7, 1.4)
+		Kit.emit(CFrame.lookAt(g + d * r0 + V3(0, 0.5, 0), g + d * (r0 + 2) + V3(0, 0.9, 0)), {
+			tex = "ig_dust", n = 1, life = { 0.5, 0.8 }, size = { 2.2 * big * power, 4.2 * big * power }, color = pal.dust, li = 0.45, bright = 1.2, transp = { 0.05, 0.1, 1 },
+			dir = "Front", speed = { 14 * power, 22 * power }, spread = 8, drag = 5, acc = V3(0, 3, 0), rot = { 0, 360 }, rotSpeed = { -40, 40 }, fps = 20, z = -0.5,
+		})
+	end
+end
+
+-- 흙먼지 한 덩이(위로 솟음) — 갈래 끝·착지 등
+function L.dustPuff(p: Vector3, pal, size: number, n: number?)
+	Kit.emit(p + V3(0, 0.6, 0), {
+		tex = "ig_dust", n = n or 2, box = V3(1.5, 0.4, 1.5), life = { 0.55, 0.85 }, size = { size * 0.55, size }, color = pal.dust, li = 0.45, bright = 1.2, transp = { 0.05, 0.12, 1 },
+		speed = { 6, 11 }, spread = 22, drag = 2.5, rotSpeed = { -30, 30 }, fps = 18, z = -0.5,
+	})
+end
+
+-- 튀는 불티(본색, 끝이 흰빛)
+function L.sparks(p: Vector3, pal, n: number, speed: number, o)
+	o = o or {}
+	Kit.sparks(p, pal.main, n, speed, { dir = o.dir or "Top", spread = o.spread or { 70, 70 }, acc = o.acc or V3(0, -60, 0), drag = 0.5, life = o.life or { 0.3, 0.6 }, bright = 3 })
+end
+
+---------------------------------------------------------------- ⑤ 식음: 바닥에서 피어오르는 불씨
+function L.embers(center: Vector3, pal, box: Vector3, o)
+	o = o or {}
+	Kit.after(o.delay or 0.35, function()
+		Kit.emit(center + V3(0, 0.4, 0), {
+			tex = "spark", rate = o.rate or 26, dur = o.dur or 0.7, box = box, life = { 0.6, 1.1 }, size = { 0.35, 0.25, 0 }, color = { pal.hot, pal.main },
+			bright = 2.6, le = 1, speed = { 2, 5 }, spread = 20, acc = V3(0, 3, 0), drag = 0.5, orient = "VelocityParallel",
+		})
+	end)
+end
+
+---------------------------------------------------------------- 주 모양 재료: 틈이 벌어진 바위 가시(껍질 + 속 심지)
+-- k: 크기 · hold: 서 있는 시간 · d: 기울 방향(앞)
+function L.rockSpike(at: Vector3, d: Vector3, k: number, hold: number, pal)
+	local lean = CFrame.lookAt(Vector3.zero, d) * CFrame.Angles(math.rad(-rng:NextNumber(14, 32)), 0, math.rad(rng:NextNumber(-12, 12)))
+	local rot = lean * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local set = { "quake_rock_a", "quake_rock_b", "quake_rock_c" }
+	Kit.rise(set[rng:NextInteger(1, 3)], at, rot, k * 1.15, k * 1.45, pal.rock, { material = Enum.Material.Slate, up = 0.08, hold = hold, down = 0.35, t1 = 0 })
+	Kit.rise("quake_core", at, rot, k * 0.96, k * 1.34, pal.main, { material = Enum.Material.Neon, up = 0.08, hold = hold, down = 0.35, t1 = 0, color2 = pal.deep:Lerp(pal.dark, 0.55) }) -- 서 있는 동안 식어 어두운 숯빛으로(12-12 「바위가 너무 빨갛게 남음」)
+end
+
+return L
