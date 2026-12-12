@@ -97,8 +97,8 @@ local function build(item): Model
 end
 
 -- 손에 붙이기: 오른손 무기는 앞쪽으로(+Y → 손의 앞), 활은 왼손에 세워서, 지팡이는 오른손에 세워서, 방패는 왼팔 바깥
-local function attach(char: Model, model: Model, item, name: string)
-	local left = item.slot == "shield" or item.kind == "bow"
+local function attach(char: Model, model: Model, item, name: string, offhand: boolean?)
+	local left = offhand == true or item.slot == "shield" or item.kind == "bow"
 	local hand = char:FindFirstChild(if left then "LeftHand" else "RightHand") or char:FindFirstChild(if left then "Left Arm" else "Right Arm")
 	if not hand or not hand:IsA("BasePart") then
 		model:Destroy()
@@ -143,12 +143,14 @@ function GearVisual.refresh(player: Player, force: boolean?)
 	local function sig(it)
 		return if it then string.format("%s:%s:%s:%s", it.uid, tostring(it.kind), tostring(it.tier), tostring(it.numbers)) else "-"
 	end
-	local s = sig(weapon) .. "|" .. sig(shield)
+	-- 도적 + 단검 = 쌍단검(12-12 밤): 왼손에도 같은 단검(보이기만, 직업 기본 공격 「쌍단검 4연타」 동작이 두 손을 번갈아 씀)
+	local dual = weapon ~= nil and weapon.kind == "dagger" and d.job == "Rogue" and shield == nil
+	local s = sig(weapon) .. "|" .. sig(shield) .. (if dual then "|dual" else "")
 	if not force and signatures[player] == s and (weapon == nil or char:FindFirstChild("HeldWeapon")) and (shield == nil or char:FindFirstChild("HeldShield")) then
 		return
 	end
 	signatures[player] = s
-	for _, n in { "HeldWeapon", "HeldShield" } do
+	for _, n in { "HeldWeapon", "HeldShield", "HeldOffhand" } do
 		local old = char:FindFirstChild(n)
 		if old then
 			old:Destroy()
@@ -156,6 +158,9 @@ function GearVisual.refresh(player: Player, force: boolean?)
 	end
 	if weapon then
 		attach(char, build(weapon), weapon, "HeldWeapon")
+		if dual then
+			attach(char, build(weapon), weapon, "HeldOffhand", true)
+		end
 	end
 	if shield then
 		attach(char, build(shield), shield, "HeldShield")

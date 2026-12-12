@@ -222,8 +222,7 @@ end
 -- 캐릭터(누구든)의 손에 든 무기에 잔상 띠를 dur 초 동안 켠다. 무기 모델은 서버 GearVisual 이 만든 HeldWeapon(손잡이가 기준, +Y 가 날 쪽)
 local trailToken: { [Instance]: number } = {}
 -- at 초 뒤부터 dur 초 동안 켠다(3타처럼 도는 동안은 끄고 내려칠 때만 긋게)
-function AnimPlay.trail(ch: Model, color: Color3, dur: number, at: number?)
-	local held = ch:FindFirstChild("HeldWeapon")
+local function trailOne(held: Instance?, color: Color3, dur: number, at: number?)
 	local root = held and held:IsA("Model") and held.PrimaryPart
 	if not root then
 		return
@@ -285,6 +284,15 @@ function AnimPlay.trail(ch: Model, color: Color3, dur: number, at: number?)
 			trail.Enabled = false
 		end
 	end)
+end
+
+-- 오른손 무기 + (도적 쌍단검이면) 왼손 단검(HeldOffhand) 둘 다
+function AnimPlay.trail(ch: Model, color: Color3, dur: number, at: number?)
+	trailOne(ch:FindFirstChild("HeldWeapon"), color, dur, at)
+	local off = ch:FindFirstChild("HeldOffhand")
+	if off then
+		trailOne(off, color, dur, at)
+	end
 end
 
 return AnimPlay

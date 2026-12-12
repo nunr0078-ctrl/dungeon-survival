@@ -83,17 +83,24 @@ end
 -- style(12-11, 애니메이션 방향에 맞춤): "r2l" 오른쪽→왼쪽 · "l2r" 왼쪽→오른쪽 · "chop" 위→아래 내려찍기 · 없으면 번갈아
 -- pal: 색 묶음(없으면 color 에 가장 가까운 묶음)
 local sweepFlip = false
-function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?, pal: any?)
+function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?, pal: any?, rollDeg: number?)
 	local P = pal or Layers.palFor(nil, color)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude < 0.01 then Vector3.new(0, 0, -1) else flat.Unit
+	if style == "x" then -- 도적 마무리(12-12 밤): 두 단검이 엇갈려 X — 대각선 두 줄 + 엇갈린 자리에 작은 절정(②)
+		Vfx.slash(pos, dir, range, big, color, "r2l", rich, P, 48)
+		Vfx.slash(pos, dir, range, big, color, "l2r", rich, P, -48)
+		local c = pos + Vector3.new(0, 0.4, 0) + flat * math.clamp(range * 0.62, 3, 13) * 0.55
+		Layers.core(c - Vector3.new(0, 1.2, 0), P, 0.42, true, { stop = 0, screen = false, ground = false, h = 1.2 })
+		return
+	end
 	sweepFlip = not sweepFlip
 	local sign = if style == "l2r" or style == "chop" then 1 elseif style == "r2l" then -1 elseif sweepFlip then 1 else -1
 	local chop = style == "chop"
 	local R = math.clamp(range * 0.62, 3, 13) * Kit.TONE.size
 	local center = pos + Vector3.new(0, if chop then 1.0 else 0.4, 0)
 	-- 내려찍기: 호를 세워서(왼쪽 끝이 위로) 위에서 앞·아래로 쓸게 한다
-	local roll = if chop then -90 + rng:NextNumber(-8, 8) else sign * rng:NextNumber(8, 26)
+	local roll = if rollDeg then rollDeg elseif chop then -90 + rng:NextNumber(-8, 8) else sign * rng:NextNumber(8, 26)
 	local base = CFrame.lookAt(center, center + flat) * CFrame.Angles(0, 0, math.rad(roll))
 	-- 그림은 왼쪽→오른쪽으로 쓸린다(그림 위쪽 = 볼록한 쪽 = 판의 +Z). 반대 방향은 판을 뒤집어 거울상으로
 	local cf2 = base * CFrame.new(0, 0, -R * 0.5) * CFrame.Angles(0, math.pi, 0)

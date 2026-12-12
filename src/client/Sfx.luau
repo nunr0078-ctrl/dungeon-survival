@@ -107,6 +107,7 @@ Sfx.KIT = {
 	fireS = { id = 9114444125, from = 0.12, to = 0.50, pk = -11.9, role = "body" }, -- 짧은 불꽃
 	shimmer = { id = 1841209502, from = 0, to = 1.8, pk = -12.2, role = "body", fade = 0.6, pitch = 0.85 }, -- APM 맑은 울림(holy)
 	heart = { id = 9043365842, from = 0.05, to = 0.85, pk = -3.6, role = "body" }, -- APM 낮은 심장 박동 두 번(blood)
+	shadowB = { id = 9114344093, from = 1.70, to = 2.70, pk = -15, role = "body", fade = 0.4 }, -- PSE 낮게 웅 지나가는 기운(shadow)
 	growl = { id = 9113971531, from = 0, to = 1.45, pk = -19, role = "body", fade = 0.35, pitch = 0.85 }, -- PSE 짐승 그르렁(도발의 함성 밑)
 	-- ④ 퍼짐
 	shock = { id = 9126234246, from = 0.85, to = 1.85, pk = -11.4, role = "shock", fade = 0.3 }, -- PSE 묵직한 바람 지나감
@@ -121,7 +122,7 @@ Sfx.KIT = {
 	rise = { id = 9120734010, from = 0.34, to = 1.2, pk = -13, role = "antic", fade = 0.3 }, -- PSE 솟는 바람(방패 세움)
 }
 -- 색 묶음 → ③ 음색 (VfxLayers.core 가 저절로 붙인다). 다른 직업 색은 그 직업 작업 때 정해 여기 적는다.
-Sfx.PAL_BODY = { ember = "fire", steel = "metal", holy = "shimmer", blood = "heart" }
+Sfx.PAL_BODY = { ember = "fire", steel = "metal", holy = "shimmer", blood = "heart", shadow = "shadowB" }
 
 local MAX_VOICES = 28 -- 한꺼번에 나는 층 소리 상한(넘으면 퍼짐·식음 층부터 버림)
 local LOW = { spread = true, cool = true, antic = true }

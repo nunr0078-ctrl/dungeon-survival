@@ -15,6 +15,14 @@ Anims.basic = {
 		{ up = "rbxassetid://139457603182416", legs = "rbxassetid://84877811842809", hit = 0.12, fx = "l2r", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
 		{ up = "rbxassetid://98442566758752", legs = "rbxassetid://115876653333622", hit = 0.20, fx = "chop", trailAt = 0.13, trail = 0.17, stop = 0.09, shake = 0.2, legsAlways = true, slam = true },
 	},
+	-- 12-12 밤 도적 「쌍단검 4연타」(tools/anim/rogue.py): 오른손 가로 → 왼손 되베기 → 오른손 올려 베기(작게 뜀) → 덮치며 두 손 X(마무리)
+	--   두 손 단검은 서버 GearVisual(도적 + 단검 = 왼손 HeldOffhand). x = Vfx.slash 의 엇갈린 두 줄
+	Rogue = {
+		{ up = "rbxassetid://138046199431883", legs = "rbxassetid://74625105906788", hit = 0.08, fx = "r2l", trailAt = 0.03, trail = 0.13, stop = 0.035, shake = 0.04 },
+		{ up = "rbxassetid://113279515498048", legs = "rbxassetid://85786964499573", hit = 0.08, fx = "l2r", trailAt = 0.03, trail = 0.13, stop = 0.035, shake = 0.04 },
+		{ up = "rbxassetid://136960398990569", legs = "rbxassetid://84033609141636", hit = 0.09, fx = "l2r", trailAt = 0.04, trail = 0.13, stop = 0.04, shake = 0.05 },
+		{ up = "rbxassetid://92513310349363", legs = "rbxassetid://136521939769475", hit = 0.16, fx = "x", trailAt = 0.08, trail = 0.14, stop = 0.08, shake = 0.14, legsAlways = true },
+	},
 }
 
 -- 공통 동작 — 온몸 한 벌. 재생: client/Locomotion

@@ -53,6 +53,14 @@ L.PAL = {
 		hot = rgb(255, 230, 225), main = rgb(235, 40, 50), deep = rgb(150, 15, 25), dark = rgb(30, 6, 8),
 		dust = rgb(150, 110, 105), rock = rgb(70, 40, 40),
 	},
+	wind = { -- 궁수 기본(12-12 밤 사용자 확정): 연두~청록 바람. 직업 색(초록)과 이어지되 독(venom)처럼 보이지 않게 푸른 쪽으로
+		hot = rgb(245, 255, 240), main = rgb(140, 235, 160), deep = rgb(50, 170, 140), dark = rgb(16, 36, 32),
+		dust = rgb(200, 215, 190), rock = rgb(90, 104, 92),
+	},
+	arcane = { -- 마법사 마력탄·점멸·보호막·중력장(12-12 밤 확정): 비전 파랑. 원소 기술은 ember·frost·storm
+		hot = rgb(240, 246, 255), main = rgb(100, 150, 255), deep = rgb(60, 70, 225), dark = rgb(14, 18, 48),
+		dust = rgb(180, 190, 220), rock = rgb(70, 76, 100),
+	},
 }
 
 -- 색 묶음 표 → 이름(소리 음색 고를 때)
@@ -64,9 +72,11 @@ function L.palName(pal): string?
 	return PAL_NAME[pal]
 end
 
--- 직업 → 색 묶음. 전사만 확정(12-12). 다른 직업은 그 직업 작업 때 정하고 여기 적는다(그 전엔 직업 색에 가장 가까운 묶음)
-L.JOB = { Warrior = "ember" }
-local HUES = { ember = 24, holy = 42, venom = 100, frost = 200, storm = 262, shadow = 278, blood = 356 }
+-- 직업 → 기본 색 묶음(12-12 밤 사용자 확정: 전사 ember · 도적 shadow · 궁수 wind · 마법사 arcane)
+--   마법사는 기술마다 원소 색: 화염구·화염 벽·운석 = ember · 서리 고리 = frost · 연쇄 번개·비전 광선 = storm · 나머지 = arcane
+--   궁수 빙결 화살 = frost · 도적 독 바르기 = venom (기술 쪽 SkillFx 에서 고른다)
+L.JOB = { Warrior = "ember", Rogue = "shadow", Archer = "wind", Mage = "arcane" }
+local HUES = { ember = 24, holy = 42, venom = 100, wind = 140, frost = 200, arcane = 222, storm = 262, shadow = 278, blood = 356 }
 function L.palFor(job: string?, color: Color3?)
 	local key = job and L.JOB[job]
 	if key then
