@@ -465,3 +465,9 @@
 - `Layers.impact` 새로(9겹) → `Vfx.hit`·도적 마무리·`Layers.core` 가 사용. 도적 칼금에 방향 빛줄기 입자.
 - 첫 녹화: 너무 과함(점광이 화면을 보랏빛으로, 연기가 트롤을 덮음) → 점광·연기·받침 낮춤. **조정 뒤 녹화는 PC 잠금(스튜디오 화면 안 그려짐)으로 못 함 — 다음에 확인.**
 - 찾은 도구(무료 우선): Effect Designer Suite(무료·오픈소스 플러그인, 텍스처·플립북 약 5,800장 — GitHub MiaGobble/Effect-Design-Suite, 라이선스 확인 필요) · VFX Editor(GitHub 무료) · Beziers 플러그인(오픈소스 자산 약 1만) · Sine VFX($7, 1.4만 자산) · VFX Forge($16.67, 메시 플립북) · roclicks VFX 텍스처 팩(무료 1,936장).
+
+- **받은 무료 자료(12-13 새벽, 사용자 「공짜인 거 다 받아, 로그인은 내가」)**
+  - roclicks VFX 텍스처 팩: 스프라이트(942장)·플립북(800장) 받음, 빔·트레일은 받는 중. 스프라이트에서 B안 결(흰빛)만 65장 골라 올림 → VfxAssets rc_*(터짐 16·섬광 14·반짝 7·고리 16·베기 호 12). `Layers.impact` 가 매 타격 무작위로 골라 씀.
+  - Effect Designer Suite(무료 플러그인): 인벤토리에 받음 — 스튜디오 도구 상자 → 인벤토리 → 내 플러그인에서 설치 필요. 그 안의 텍스처 목록 5,817개(id)는 tools/eds_library.txt 로 따로 받아 둠(GPL v3 코드, 텍스처는 여러 제작자 공개 자산).
+  - VFX Editor(GitHub 무료): Downloads\build.rbxm 받음 — 플러그인 폴더에 넣는 건 자동 모드가 막아 사용자가 넣어야 함.
+  - ForgeGUI MCP(사용자가 보낸 zemblo7 릴스 = 「claude + forgegui mcp」): AI 그림 서비스(이펙트 스튜디오 포함), 무료 시작 크레딧, claude.ai 사용자 지정 커넥터 https://forgegui.dev/mcp — 연결은 사용자가 해야 함.

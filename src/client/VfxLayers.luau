@@ -184,6 +184,13 @@ end
 --   ⑧ 집중선 · ⑨ 두 번째 고리 : 무거운 타격 이상
 -- w: 1 = 가벼운 타격(평타 1~3타) · 2 = 무거운 타격(마무리·치명) · 3 = 절정(스킬 핵심)
 local STAR_KINDS = { "ig_glows_", "ig_glowx_", "ig_glowb_" }
+-- roclicks 팩에서 고른 재료 묶음(VfxAssets rc_*) — 매번 무작위로 골라 같은 그림이 반복돼 보이지 않게
+local RC = { burst = 16, flare = 14, glint = 7, ring = 16, arc = 12 }
+L.RC = RC
+local function rc(kind: string): string
+	return string.format("rc_%s_%02d", kind, rng:NextInteger(0, RC[kind] - 1))
+end
+L.rc = rc
 function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	o = o or {}
 	w = w or 1
@@ -196,7 +203,11 @@ function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	Kit.board("ig_glows_glow", p + camF * 0.4, R * (2.1 + w * 0.3), pal.dark, { life = 0.16 + w * 0.05, flip = true, t0 = 0.62, rot = rng:NextNumber(0, 360), z = 0 })
 	-- ③ 타격 별 여러 개(입자, 한 번에)
 	local stars = if w >= 3 then 4 elseif w == 2 then 3 else 2
-	for i = 1, stars do
+	-- ③-1 팩 재료: 터짐 1장 + 섬광 1장 + 네 갈래 반짝(무거우면 더) — 크기·각도·회전 제각각, 금방 커졌다 사라짐
+	Kit.emit(p, { tex = rc("burst"), n = 1, life = 0.16 + w * 0.04, size = { R * 1.2, R * (2.6 + w * 0.5), R * (2.9 + w * 0.5) }, transp = { 0, 0.1, 1 }, color = pal.main, le = 1, bright = 2.4, rot = { 0, 360 }, rotSpeed = { -60, 60 }, z = 2 })
+	Kit.emit(p, { tex = rc("flare"), n = 1, life = 0.1 + w * 0.03, size = { R * 2.2, R * (3 + w * 0.4) }, transp = { 0, 1 }, color = pal.hot, le = 1, bright = 3, rot = { 0, 360 }, z = 3 })
+	Kit.emit(p, { tex = rc("glint"), n = w, delay = 0.03, box = V3(R * 0.8, R * 0.8, R * 0.8), life = { 0.12, 0.22 }, size = { R * 0.4, R * 1.6, 0 }, color = pal.hot, le = 1, bright = 3, rot = { -20, 20 }, z = 3 })
+	for i = 1, stars - 1 do
 		local kind = STAR_KINDS[(i + rng:NextInteger(0, 2)) % 3 + 1]
 		local sz = R * (if i == 1 then 2.2 else rng:NextNumber(1.1, 1.7)) * (0.8 + w * 0.2)
 		local off = if i == 1 then V3() else V3(rng:NextNumber(-0.45, 0.45), rng:NextNumber(-0.45, 0.45), rng:NextNumber(-0.45, 0.45)) * R
@@ -209,7 +220,7 @@ function L.impact(pos: Vector3, pal, R: number, w: number, o)
 		speed = { 60, 100 + w * 30 }, drag = 10, spread = 180, orient = "VelocityParallel", squash = { 2.2, 1, 0.4 }, rot = { 0, 0 }, z = 2,
 	})
 	-- ⑤ 고리
-	Kit.board("ig_ring", p, R * 2.2 * (0.75 + w * 0.25), pal.main, { life = 0.28, from = 0.15, grow = 1, fadeOut = 0.2, bright = 2.2, t0 = 0.3, rot = rng:NextNumber(0, 360), z = 1 })
+	Kit.board(rc("ring"), p, R * 2.4 * (0.75 + w * 0.25), pal.main, { life = 0.28, from = 0.15, grow = 1, fadeOut = 0.2, bright = 2.2, t0 = 0.3, rot = rng:NextNumber(0, 360), z = 1 })
 	-- ⑥ 몸통 연기(남는 것)
 	Kit.emit(p, {
 		tex = "ig_dust", n = w, delay = 0.04, box = V3(R * 0.4, R * 0.4, R * 0.4), life = { 0.45, 0.6 + w * 0.12 }, size = { R * 0.6, R * (1.0 + w * 0.25) },
@@ -223,7 +234,7 @@ function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	if w >= 2 then -- ⑧ 집중선 · ⑨ 두 번째 고리
 		Kit.board("ig_burstlines_soft", p, R * 3.6, pal.hot, { life = 0.2, flip = true, bright = 1.8, rot = rng:NextNumber(0, 360), z = 1 })
 		Kit.after(0.07, function()
-			Kit.board("ig_ring", p, R * 3.6, pal.hot, { life = 0.36, from = 0.1, grow = 1, fadeOut = 0.26, bright = 2.6, t0 = 0.25, rot = rng:NextNumber(0, 360), z = 1 })
+			Kit.board(rc("ring"), p, R * 3.8, pal.hot, { life = 0.36, from = 0.1, grow = 1, fadeOut = 0.26, bright = 2.6, t0 = 0.25, rot = rng:NextNumber(0, 360), z = 1 })
 		end)
 	end
 end
