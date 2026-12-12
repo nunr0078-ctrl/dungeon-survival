@@ -27,6 +27,12 @@ VfxAssets.tex = {
 	glow = { id = "rbxassetid://93430779332959", px = 256 }, -- 부드러운 빛 점
 	spark = { id = "rbxassetid://86028243236988", px = 128 }, -- 불티(위가 머리)
 	twinkle = { id = "rbxassetid://139309037001328", px = 128 }, -- 네 갈래 반짝임
+	-- 12-12 IlluGen 출력으로 만든 것(tools/vfx_illugen.py, 원본 문서/DungeonAssets/vfx_illugen) — 릴스 수준 시험(대지 가르기)
+	ig_crack_grow = { id = "rbxassetid://70794072167827", px = 1024, grid = 4, mode = "OneShot" }, -- 가운데서 뻗어 나가는 균열(흰 심지 + 빛 번짐)
+	ig_crack_scar = { id = "rbxassetid://96510858811488", px = 1024 }, -- 다 자란 균열 흉터(어두운 색으로)
+	ig_dust = { id = "rbxassetid://104429066917497", px = 1024, grid = 4, mode = "OneShot" }, -- 만화풍 흙먼지 덩어리(윗면 밝은 2단)
+	ig_streak = { id = "rbxassetid://140142124397710", px = 1024 }, -- 바닥에서 솟는 세로 빛줄기 묶음(아래 진함)
+	ig_ring = { id = "rbxassetid://71114818082410", px = 1024 }, -- 부드러운 충격파 고리(밝은 바깥 테 + 옅은 안쪽)
 	windline = { id = "rbxassetid://108258135572145", px = 256 }, -- 바람선(호 세 가닥)
 	rays = { id = "rbxassetid://76312785952446", px = 512 }, -- 사방으로 뻗는 빛살
 	swirl = { id = "rbxassetid://76632584478707", px = 512 }, -- 소용돌이 팔

@@ -332,3 +332,12 @@
 - Anims.impact(id) = at / wind 를 클라 이펙트(SkillFx)·서버 피해(Skills: 강타·대지 가르기·사슬)가 같이 씀 → 동작·이펙트·피해가 한 순간에
 - 서버: 준비 동작 동안 이동 속도 12%(castHoldUntil) — 멈춰 서서 내려치고 이펙트가 그 자리에서 터짐. 돌진·회전 베기·막기는 제외
 - 확인: 대지 가르기 시전 → 0.1초 안에 감속, 0.43초 동안 0.6배로 준비, 타격 순간 1.15배·이동 복구 · 저장 v438
+
+## 12-12 밤 — 릴스 수준 시험: IlluGen 텍스처로 대지 가르기 v2 (사용자 확인 대기)
+- JangaFX EmberGen 1.2.14 · IlluGen 2.1.2 설치(체험판, 사용자 PC). 12-04 EmberGen 폐기 이유는 「사실풍 불·연기가 그림체와 안 맞음」 → 이번엔 IlluGen 만화풍(stylized) 프리셋에서 **흑백 재료만** 뽑고 색은 로블록스에서 입힘.
+- IlluGen 조작 요령: 프리셋 열기 = Ctrl+O 후 파일 이름 칸에 전체 경로 · 노드 추가 = 그래프 빈 곳 우클릭 → 검색 → Enter · 선 잇기 = mouse_down 후 0.2초씩 쉬며 여러 번 이동 → mouse_up · 회색(Grayscale) 출력은 Export: Color 에 바로 못 꽂음 → Color Ramp 를 사이에 · Export 노드 선택 → Sequence 체크 · Directory → 오른쪽 위 Export.
+- 뽑은 것(문서\DungeonAssets\vfx_illugen): floodfill_animated_cracks 64장 · cartoonhit_01 85장 · sword_slash_3D 마스크 팩 → `tools/vfx_illugen.py` 로 `assets/vfx_ig/` 5장(균열 자람 4x4 · 균열 흉터 · 만화 흙먼지 4x4 · 세로 빛줄기 · 부드러운 충격파 고리) → VfxAssets `ig_*`.
+- 대지 가르기 v2 층: 흰 번쩍 + 가시 별 → 발밑 균열이 0.26초에 뻗으며 흰→주황으로 빛남(→ 어두운 흉터 3초) → 충격파 고리 둘 → 다섯 갈래 돌 가시 + 갈래마다 빛나는 균열 3개·솟는 빛줄기 → 만화 흙먼지(발밑 8 + 갈래 끝) → 돌 조각·불티.
+- Kit.plane 에 `flipT`(그 초 동안 플립북 한 번 → 마지막 칸 유지) 추가.
+- 주의: 새 그림은 첫 사용 때 아직 안 받아져서 안 보일 수 있음(시작 직후 한 번) → 미리 받기 목록엔 자동으로 들어감.
+- 시험 영상: 회색 바닥(정상 속도) · 밤 마을 광장 · 3배 느리게.

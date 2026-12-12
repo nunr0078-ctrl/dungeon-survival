@@ -363,7 +363,7 @@ end
 --   (로블록스는 윗면 SurfaceGui 의 그림 위쪽을 부품의 −X 로 그린다 — 12-11 부채꼴 예고로 확인 → 여기서 90도 돌려 맞춘다)
 -- o: bright · t0(처음 투명도) · life · grow(끝 크기 배율) · from(처음 크기 배율) · spin(초당 도) · rot(처음 각도)
 --    fadeIn · fadeOut(끝에서 사라지는 시간) · flip(true 면 수명 동안 플립북 한 번) · loop(초당 칸 수로 반복) · double(양면)
---    canvas · li · z · ease("out"|"lin") · color2(끝 색)
+--    canvas · li · z · ease("out"|"lin") · color2(끝 색) · flipT(그 초 동안 플립북 한 번 → 마지막 칸 유지)
 local PLANE_FIX = CFrame.Angles(0, math.rad(90), 0)
 -- 이미 만든 판을 직접 옮길 때: 같은 규칙(그림 위쪽 = cf 의 +Z)으로 부품 CFrame 을 돌려 준다
 function Kit.planeCF(cf: CFrame): CFrame
@@ -434,7 +434,9 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 		end
 		local fr = 0
 		if a.grid then
-			if o.flip then
+			if o.flipT then -- flipT 초 동안 한 번 돌고 마지막 칸 유지(뻗어 나간 뒤 남는 균열)
+				fr = math.min(frames - 1, math.floor(t / o.flipT * frames))
+			elseif o.flip then
 				fr = math.min(frames - 1, math.floor(alpha * frames))
 			elseif o.loop then
 				fr = math.floor(t * o.loop) % frames

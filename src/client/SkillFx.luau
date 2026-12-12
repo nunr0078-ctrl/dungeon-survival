@@ -212,32 +212,73 @@ H.W_Quake = function(e, mine)
 	if mine then
 		AnimPlay.skill("W_Quake")
 	end
+	-- 12-12 v2(릴스 수준 시험): IlluGen 균열·만화 먼지·빛줄기 + 흰 심지 → 진한 주황 테 + 어두운 흉터를 겹겹이
+	--   층: ① 흰 번쩍·빛 ② 발밑 균열이 뻗으며 빛남(→ 흉터로 남음) ③ 부드러운 충격파 고리 둘 ④ 다섯 갈래 돌 가시 + 갈래마다 빛나는 균열
+	--       ⑤ 갈래를 따라 솟는 빛줄기 ⑥ 만화풍 흙먼지(발밑 고리 + 갈래 끝 기둥) ⑦ 튀는 돌 조각·불티
+	local HOT = Color3.fromRGB(255, 236, 200)
+	local EMBER = Color3.fromRGB(255, 132, 48)
+	local SCAR = Color3.fromRGB(34, 24, 18)
+	local DUST = Color3.fromRGB(206, 186, 158)
 	local function wave(power: number)
 		local hit = feet + dir * 2.2
-		Vfx.play("ground_slam", hit, dir, 6.5 * power)
-		Fx.explosion(hit + V3(0, 1, 0), 3.2 * power, Fx.COLORS.earth, 0.5, "earth")
-		Kit.board("flare", hit + V3(0, 1.5, 0), 10, Color3.fromRGB(255, 220, 170), { life = 0.12, fadeOut = 0.08, bright = 2.2, double = true })
+		local g = Kit.ground(hit + V3(0, 2, 0)) or hit
+		-- ① 흰 심지 번쩍(짧게) + 주황 빛
+		Kit.board("flare", g + V3(0, 1.6, 0), 12 * power, HOT, { life = 0.14, fadeOut = 0.1, bright = 3, double = true })
+		Kit.board("burst_star", g + V3(0, 1.2, 0), 9 * power, EMBER, { life = 0.22, flip = true, bright = 2.6, double = true })
+		Kit.flash(g + V3(0, 2, 0), EMBER, 14, 0.2, 2.2)
+		-- ② 발밑 균열: 0.28초에 뻗고 → 빛이 식으며 흉터로 남음
+		local yaw0 = math.deg(math.atan2(-dir.X, -dir.Z))
+		Kit.floor("ig_crack_grow", g, 15 * power, HOT, { life = 0.32, flipT = 0.26, yaw = yaw0, bright = 2.6, fadeOut = 0.12, z = 4 })
+		Kit.floor("ig_crack_grow", g, 15 * power, EMBER, { life = 1.0, flipT = 0.26, yaw = yaw0, bright = 4, fadeOut = 0.6, z = 3 })
+		Kit.floor("ig_crack_scar", g, 15 * power, SCAR, { life = 3.2, fadeIn = 0.25, fadeOut = 1.2, yaw = yaw0, t0 = 0.05, li = 1, z = 1 })
+		-- ③ 충격파 고리 둘(빠른 흰 테 → 느린 주황 테)
+		Kit.floor("ig_ring", g, 30 * power, HOT, { life = 0.32, from = 0.08, grow = 1, fadeOut = 0.2, bright = 3, z = 5 })
+		Kit.floor("ig_ring", g, 22 * power, EMBER, { life = 0.55, from = 0.12, grow = 1, fadeOut = 0.35, bright = 2.2, t0 = 0.2, z = 5 })
+		-- ⑥ 발밑 흙먼지 고리(바깥으로 밀려남)
+		for i = 1, 8 do
+			local a = (i / 8 + math.random() * 0.06) * math.pi * 2
+			local d = V3(math.cos(a), 0, math.sin(a))
+			Kit.emit(CFrame.lookAt(g + d * 2.2 + V3(0, 0.9, 0), g + d * 4 + V3(0, 1.4, 0)), {
+				tex = "ig_dust", n = 1, life = { 0.6, 0.9 }, size = { 2.4 * power, 4.4 * power }, color = DUST, li = 0.5, bright = 1.15, transp = { 0.05, 0.05, 1 },
+				dir = "Front", speed = { 9, 14 }, spread = 10, drag = 3.5, rot = { 0, 360 }, rotSpeed = { -30, 30 }, fps = 17, z = -0.5,
+			})
+		end
+		-- ⑦ 돌 조각·불티
+		Kit.rocks(g + dir * 4, 9 * power, 10, Color3.fromRGB(96, 82, 70), { size = 1.1 })
+		Kit.sparks(g + V3(0, 0.8, 0), EMBER, 26, 34, { dir = "Top", spread = { 70, 70 }, acc = V3(0, -55, 0), drag = 0.5, life = { 0.35, 0.7 }, bright = 2.5 })
+		-- ④⑤ 다섯 갈래: 돌 가시 + 갈래를 따라 빛나는 균열 + 솟는 빛줄기 + 끝 흙먼지 기둥
 		for _, deg in { -38, -19, 0, 19, 38 } do
 			local d = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(dir)
 			local center = deg == 0
+			local lag = math.abs(deg) / 19 * 0.035
 			Vfx.play("earth_line", hit + d * 0.5, d, {
 				count = if center then 7 else 5, step = if center then 2.6 else 2.4, scale = (if center then 1.15 else 0.85) * power,
-				delay = math.abs(deg) / 19 * 0.035,
+				delay = lag,
 			})
-		end
-		Kit.after(0.12, function() -- 갈래 끝에서 먼지가 높이 솟음
-			for _, deg in { -38, 0, 38 } do
-				local d = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(dir)
-				local tip = hit + d * 15
-				Kit.emit(tip + V3(0, 0.8, 0), {
-					tex = "smoke_b", n = 3, box = V3(2, 0.5, 2), life = { 0.6, 0.9 }, size = { 2.6, 4.4 }, color = Color3.fromRGB(128, 114, 96), li = 0.35,
-					speed = { 5, 10 }, spread = 25, rotSpeed = { -40, 40 }, transp = { 0.2, 1 }, z = -0.5,
-				})
+			local len = (if center then 18 else 13) * power
+			local yaw = math.deg(math.atan2(-d.X, -d.Z))
+			for k = 1, 3 do
+				Kit.after(lag + k * 0.07, function()
+					local pt = Kit.ground(g + d * (len * k / 3.4) + V3(0, 2, 0)) or (g + d * (len * k / 3.4))
+					Kit.floor("ig_crack_grow", pt, 8 * power, EMBER, { life = 0.8, flipT = 0.2, yaw = yaw + 90, bright = 3.2, fadeOut = 0.45, z = 3 })
+					Kit.floor("ig_crack_scar", pt, 8 * power, SCAR, { life = 2.8, fadeIn = 0.2, fadeOut = 1, yaw = yaw + 90, t0 = 0.1, li = 1, z = 1 })
+					Kit.board("ig_streak", pt + V3(0, 3.8 * power, 0), 8 * power, EMBER, { life = 0.45, from = 0.6, grow = 1.2, fadeOut = 0.3, bright = 3 })
+				end)
 			end
-		end)
+			if deg % 38 == 0 then
+				Kit.after(lag + 0.24, function()
+					local tip = Kit.ground(g + d * len + V3(0, 2, 0)) or (g + d * len)
+					Kit.emit(tip + V3(0, 1, 0), {
+						tex = "ig_dust", n = 2, box = V3(1.5, 0.5, 1.5), life = { 0.7, 1.0 }, size = { 2.6 * power, 4.6 * power }, color = DUST, li = 0.5, bright = 1.15, transp = { 0.05, 0.05, 1 },
+						speed = { 6, 11 }, spread = 22, drag = 2, rotSpeed = { -30, 30 }, fps = 16, z = -0.5,
+					})
+					Kit.flash(tip + V3(0, 1.5, 0), EMBER, 8, 0.15, 1.2)
+				end)
+			end
+		end
 		Sfx.play("boom", e.pos + dir * 5, 0.75, 1.2)
 		Sfx.play("heavy", hit, 0.7, 1)
-		shake(mine, e.pos, 0.45 * power)
+		shake(mine, e.pos, 0.5 * power)
 	end
 	Kit.after(at("W_Quake"), function()
 		wave(1)
