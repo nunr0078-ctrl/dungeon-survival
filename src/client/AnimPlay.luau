@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Anims = require(ReplicatedStorage.Shared.Config.Anims)
 local VfxAssets = require(ReplicatedStorage.Shared.Config.VfxAssets)
+local WeaponMarks = require(ReplicatedStorage.Shared.WeaponMarks)
 local Kit = require(script.Parent.VfxKit)
 
 local AnimPlay = {}
@@ -230,20 +231,27 @@ local function trailOne(held: Instance?, color: Color3, dur: number, at: number?
 	end
 	local tr = root:FindFirstChild("SwingTrail") :: Trail?
 	if not tr then
+		-- 12-14 무기 규격: 표시점 Base·Tip 이 있으면 그걸로(진짜 모델로 바뀌어도 날을 따라감), 없으면 옛 방식(가장 높은 부품 끝)
+		local tipP, baseP = WeaponMarks.local_(held :: Model, "Tip"), WeaponMarks.local_(held :: Model, "Base")
 		local top = 0.8
-		for _, p in held:GetChildren() do
-			if p:IsA("BasePart") and p ~= root then
-				local c = root.CFrame:PointToObjectSpace(p.Position)
-				top = math.max(top, c.Y + p.Size.Y / 2)
+		if not tipP then
+			for _, p in held:GetChildren() do
+				if p:IsA("BasePart") and p ~= root then
+					local c = root.CFrame:PointToObjectSpace(p.Position)
+					top = math.max(top, c.Y + p.Size.Y / 2)
+				end
 			end
 		end
+		local tipAt = tipP or Vector3.new(0, top, 0)
+		-- 날 바깥쪽 65%만(전체 폭이면 큰 판처럼 보였다 — 12-11 플레이)
+		local baseAt = if tipP and baseP then baseP:Lerp(tipP, 0.35) else Vector3.new(0, math.max(0.45, top * 0.48), 0)
 		local a0 = Instance.new("Attachment")
 		a0.Name = "TrailTip"
-		a0.Position = Vector3.new(0, top, 0)
+		a0.Position = tipAt
 		a0.Parent = root
 		local a1 = Instance.new("Attachment")
 		a1.Name = "TrailBase"
-		a1.Position = Vector3.new(0, math.max(0.45, top * 0.48), 0) -- 칼날 바깥쪽 절반만(전체 폭이면 큰 판처럼 보였다 — 12-11 플레이)
+		a1.Position = baseAt
 		a1.Parent = root
 		local t = Instance.new("Trail")
 		t.Name = "SwingTrail"

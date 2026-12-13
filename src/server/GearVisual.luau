@@ -1,6 +1,9 @@
 -- 장비가 캐릭터에 보이게(12-04, 5단계 범위): 착용한 무기를 손에, 방패를 왼손에 든다
 --   지금은 블록으로 만든 임시 모양(종류별 실루엣 + 소재 단계 색, 넘버스는 붉은 빛). 갑옷 모양·진짜 모델은 6.5단계 그래픽 개편
 --   캐릭터 안에 넣어서 은신(투명) 처리·다른 플레이어 화면에도 같이 따라간다
+--   12-14 무기 규격(docs/WEAPON_SPEC.md): PrimaryPart 이름 Grip(= 쥐는 점·원점), +Y = 날·머리 쪽, 활은 −Z = 시위(몸 쪽).
+--     무기 안에 표시점(Attachment) Base·Tip·Nock·Rest·TopTip·BottomTip·Muzzle·Center — 이펙트는 이걸 읽는다(Shared/WeaponMarks).
+--     ReplicatedStorage.Weapons 에 「종류_단계」(넘버스는 「종류_numbers」, 없으면 「종류」) 모델이 있으면 그걸 복제해 쓴다 = 진짜 모델 자리.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -41,41 +44,108 @@ local function piece(model: Model, size: Vector3, cf: CFrame, color: Color3, mat
 	return p
 end
 
+-- 표시점(무기 모델 좌표, Grip 기준) — WEAPON_SPEC 2장
+local function mark(root: BasePart, name: string, pos: Vector3)
+	local a = Instance.new("Attachment")
+	a.Name = name
+	a.Position = pos
+	a.Parent = root
+end
+
+-- 진짜 모델(있으면): ReplicatedStorage.Weapons.<종류>_<단계> · <종류>_numbers · <종류> · shield_<단계> …
+local function realModel(item): Model?
+	local lib = ReplicatedStorage:FindFirstChild("Weapons")
+	if not lib then
+		return nil
+	end
+	local kind = if item.slot == "shield" then "shield" else (item.kind or "sword")
+	local src = (item.numbers and lib:FindFirstChild(kind .. "_numbers")) or lib:FindFirstChild(kind .. "_" .. tostring(item.tier or 1)) or lib:FindFirstChild(kind)
+	if not (src and src:IsA("Model")) then
+		return nil
+	end
+	local m = src:Clone()
+	local root = m.PrimaryPart or m:FindFirstChild("Grip", true)
+	if not (root and root:IsA("BasePart")) then
+		m:Destroy()
+		return nil
+	end
+	m.PrimaryPart = root
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Massless = true
+			p.CastShadow = false
+			if p ~= root and not p:FindFirstChildWhichIsA("WeldConstraint") then
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = root
+				w.Part1 = p
+				w.Parent = p
+			end
+		end
+	end
+	return m
+end
+
 local function build(item): Model
+	local real = realModel(item)
+	if real then
+		return real
+	end
 	local m = Instance.new("Model")
 	local c = colorOf(item)
 	local O = CFrame.new()
-	local root = piece(m, Vector3.new(0.22, 0.22, 0.22), O, GRIP, Enum.Material.Wood) -- 손잡이(기준)
+	local root = piece(m, Vector3.new(0.22, 0.22, 0.22), O, GRIP, Enum.Material.Wood) -- 손잡이(기준 = 쥐는 점)
+	root.Name = "Grip"
 	root.Transparency = 1
 	m.PrimaryPart = root
 	local kind = item.kind or "sword"
 	if item.slot == "shield" then
 		piece(m, Vector3.new(0.25, 2.4, 2), O, c)
 		piece(m, Vector3.new(0.3, 0.6, 0.6), O * CFrame.new(-0.05, 0, 0), GRIP, Enum.Material.Wood)
+		mark(root, "Center", Vector3.new(-0.13, 0, 0)) -- 앞면(팔 바깥 = −X)
 	elseif kind == "sword" then
 		piece(m, Vector3.new(0.22, 0.8, 0.22), O, GRIP, Enum.Material.Wood) -- 손잡이
 		piece(m, Vector3.new(0.9, 0.16, 0.25), O * CFrame.new(0, 0.48, 0), c) -- 가드
 		piece(m, Vector3.new(0.12, 2.9, 0.32), O * CFrame.new(0, 2.0, 0), c) -- 날
+		mark(root, "Base", Vector3.new(0, 0.56, 0))
+		mark(root, "Tip", Vector3.new(0, 3.45, 0))
 	elseif kind == "mace" then
 		piece(m, Vector3.new(0.24, 2.2, 0.24), O * CFrame.new(0, 0.7, 0), GRIP, Enum.Material.Wood)
 		piece(m, Vector3.new(0.8, 0.8, 0.8), O * CFrame.new(0, 1.95, 0), c, nil, Enum.PartType.Ball)
+		mark(root, "Base", Vector3.new(0, 1.55, 0))
+		mark(root, "Tip", Vector3.new(0, 2.35, 0))
 	elseif kind == "spear" then
 		piece(m, Vector3.new(0.18, 5.4, 0.18), O * CFrame.new(0, 1.4, 0), WOOD, Enum.Material.Wood)
 		piece(m, Vector3.new(0.1, 0.9, 0.36), O * CFrame.new(0, 4.5, 0), c)
+		mark(root, "Base", Vector3.new(0, 4.05, 0))
+		mark(root, "Tip", Vector3.new(0, 4.95, 0))
 	elseif kind == "dagger" then
 		piece(m, Vector3.new(0.2, 0.55, 0.2), O, GRIP, Enum.Material.Wood)
 		piece(m, Vector3.new(0.5, 0.12, 0.2), O * CFrame.new(0, 0.33, 0), c)
 		piece(m, Vector3.new(0.1, 1.2, 0.26), O * CFrame.new(0, 0.98, 0), c)
+		mark(root, "Base", Vector3.new(0, 0.39, 0))
+		mark(root, "Tip", Vector3.new(0, 1.58, 0))
 	elseif kind == "bow" then -- 가운데를 쥔다(위아래로 뻗음)
 		piece(m, Vector3.new(0.2, 0.6, 0.2), O, GRIP, Enum.Material.Wood)
 		piece(m, Vector3.new(0.18, 1.7, 0.18), O * CFrame.new(0, 1.05, -0.25) * CFrame.Angles(math.rad(-15), 0, 0), c, Enum.Material.Wood)
 		piece(m, Vector3.new(0.18, 1.7, 0.18), O * CFrame.new(0, -1.05, -0.25) * CFrame.Angles(math.rad(15), 0, 0), c, Enum.Material.Wood)
 		local s = piece(m, Vector3.new(0.04, 3.6, 0.04), O * CFrame.new(0, 0, -0.55), Color3.fromRGB(220, 214, 196), Enum.Material.Fabric)
+		s.Name = "String" -- 당기는 동안은 클라이언트가 숨기고 손까지 꺾인 시위를 그린다(Vfx.nock)
 		s.Transparency = 0.2
+		mark(root, "Nock", Vector3.new(0, 0, -0.55)) -- 시위 가운데(몸 쪽)
+		mark(root, "Rest", Vector3.new(0, 0.12, 0.1)) -- 화살이 얹히는 곳(과녁 쪽)
+		mark(root, "TopTip", Vector3.new(0, 1.87, -0.47))
+		mark(root, "BottomTip", Vector3.new(0, -1.87, -0.47))
 	elseif kind == "staff" then -- 아래 1/3을 쥔다
 		piece(m, Vector3.new(0.2, 5, 0.2), O * CFrame.new(0, 1.2, 0), c, Enum.Material.Wood)
 		local orb = piece(m, Vector3.new(0.6, 0.6, 0.6), O * CFrame.new(0, 3.9, 0), Color3.fromRGB(170, 150, 255), Enum.Material.Neon, Enum.PartType.Ball)
 		orb.Transparency = 0.15
+		mark(root, "Base", Vector3.new(0, 3.3, 0))
+		mark(root, "Tip", Vector3.new(0, 3.9, 0))
+		mark(root, "Muzzle", Vector3.new(0, 4.3, 0))
 	end
 	if item.numbers then -- 넘버스: 은은한 붉은 빛
 		local l = Instance.new("PointLight")

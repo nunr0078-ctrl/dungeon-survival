@@ -15,6 +15,7 @@ local Fx = require(script.Parent.VfxFx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 베기·타격도 §11 색 묶음으로
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
+local WeaponMarks = require(game:GetService("ReplicatedStorage").Shared.WeaponMarks) -- 12-14 무기 표시점(docs/WEAPON_SPEC.md)
 
 local Vfx = {}
 Vfx.Fx = Fx
@@ -358,23 +359,79 @@ local function grip(ch: Model, side: string): Vector3?
 	return nil
 end
 
--- 당기는 동안 오른손(시위)에서 활(왼손)까지 화살 한 대. dur 뒤 사라짐(놓는 순간)
+-- 화살이 얹히는 곳: 활의 Rest 표시점(12-14 무기 규격), 없으면 왼손
+local function bowRest(ch: Model): Vector3?
+	return WeaponMarks.pos(ch, "Rest") or grip(ch, "Left")
+end
+
+-- 당기는 동안 시위가 손까지 꺾여 따라온다: 활 모델의 곧은 시위(String)를 내 화면에서만 숨기고 위 활끝 → 손 → 아래 활끝 두 줄을 그린다.
+--   손이 시위보다 몸 쪽(활 좌표 z < 시위)에 있고 활 높이 안일 때만 꺾는다(그 밖엔 곧은 시위 그대로)
+local STRING_C = Color3.fromRGB(220, 214, 196)
+local function stringPull(ch: Model)
+	local m = WeaponMarks.model(ch)
+	local str = m and m:FindFirstChild("String", true)
+	local nockA = WeaponMarks.att(ch, "Nock")
+	local topA, botA = WeaponMarks.att(ch, "TopTip"), WeaponMarks.att(ch, "BottomTip")
+	if not (m and str and str:IsA("BasePart") and nockA and topA and botA) then
+		return function(_h: Vector3?) end, function() end
+	end
+	local function seg(): Part
+		local q = part({ Color = STRING_C, Material = Enum.Material.Fabric, Size = Vector3.new(0.04, 0.04, 1), Transparency = 1 })
+		return q
+	end
+	local s1, s2 = seg(), seg()
+	local function line(q: Part, a: Vector3, b: Vector3)
+		local d = (b - a).Magnitude
+		q.Size = Vector3.new(0.04, 0.04, math.max(d, 0.05))
+		q.CFrame = CFrame.lookAt((a + b) * 0.5, b)
+	end
+	local update = function(h: Vector3?)
+		local root = m.PrimaryPart
+		if not (h and root and str.Parent) then
+			return
+		end
+		local lp = root.CFrame:PointToObjectSpace(h)
+		local nz = nockA.Position.Z
+		if lp.Z < nz - 0.05 and math.abs(lp.Y) < 1.4 and math.abs(lp.X) < 1.2 then
+			str.LocalTransparencyModifier = 1
+			s1.Transparency, s2.Transparency = 0.2, 0.2
+			line(s1, topA.WorldPosition, h)
+			line(s2, h, botA.WorldPosition)
+		else
+			str.LocalTransparencyModifier = 0
+			s1.Transparency, s2.Transparency = 1, 1
+		end
+	end
+	local done = function()
+		if str.Parent then
+			str.LocalTransparencyModifier = 0
+		end
+		s1:Destroy()
+		s2:Destroy()
+	end
+	return update, done
+end
+
+-- 당기는 동안 시위(오른손)에서 활(Rest)까지 화살 한 대 + 꺾인 시위. dur 뒤 사라짐(놓는 순간 — 시위는 곧게 돌아감)
 function Vfx.nock(ch: Model?, P, dur: number)
 	if not ch or not ch.Parent then
 		return
 	end
 	local shaft = part({ Color = Color3.fromRGB(120, 92, 64), Material = Enum.Material.Wood, Size = Vector3.new(0.07, 0.07, 2), Transparency = 0 })
 	local tip = part({ Color = P.main, Size = Vector3.new(0.12, 0.12, 0.3), Transparency = 0.1 })
+	local pull, pullDone = stringPull(ch)
 	local t0 = os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
-		local a, b = grip(ch, "Right"), grip(ch, "Left")
+		local a, b = grip(ch, "Right"), bowRest(ch)
 		if os.clock() - t0 > dur or not a or not b or not ch.Parent then
 			conn:Disconnect()
 			shaft:Destroy()
 			tip:Destroy()
+			pullDone()
 			return
 		end
+		pull(a)
 		local d = b - a
 		if d.Magnitude < 0.05 then
 			return
@@ -392,7 +449,7 @@ function Vfx.bowRelease(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean
 	if not ch or not ch.Parent then
 		return
 	end
-	local at = grip(ch, "Left")
+	local at = bowRest(ch)
 	local r = ch:FindFirstChild("HumanoidRootPart")
 	if not at or not (r and r:IsA("BasePart")) then
 		return
@@ -429,7 +486,7 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 		return
 	end
 	dir = dir.Unit
-	local g = ch and grip(ch, "Left") -- 모양은 활에서 나가게(판정 위치와 0.5칸 안쪽 차이)
+	local g = ch and bowRest(ch) -- 모양은 활(Rest)에서 나가게(판정 위치와 0.5칸 안쪽 차이)
 	if g and (g - a).Magnitude < 3 then
 		a = g + dir * 0.4
 	end

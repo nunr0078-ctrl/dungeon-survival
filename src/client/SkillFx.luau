@@ -13,6 +13,7 @@ local ScreenFx = require(script.Parent.ScreenFx)
 local Sfx = require(script.Parent.Sfx)
 local Vfx = require(script.Parent.Vfx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 모든 기술은 이 층 재료로(일관성)
+local WeaponMarks = require(game:GetService("ReplicatedStorage").Shared.WeaponMarks)
 
 local Kit, Fx = Vfx.Kit, Vfx.Fx
 local qrng = Random.new()
@@ -462,7 +463,7 @@ end
 local function weaponDrip(ch: Model?, P, dur: number)
 	local held = ch and ch:FindFirstChild("HeldWeapon")
 	local root = held and held:IsA("Model") and held.PrimaryPart
-	local tip = root and root:FindFirstChild("TrailTip")
+	local tip = WeaponMarks.att(ch, "Tip") or (root and root:FindFirstChild("TrailTip")) -- 12-14: 무기 표시점 Tip 먼저
 	if not tip then
 		return
 	end
