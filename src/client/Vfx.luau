@@ -99,6 +99,12 @@ function Vfx.cut(center: Vector3, along: Vector3, len: number, P, o)
 		local rot = math.deg(math.atan2(-d.Y, d.X)) * CUT_SIGN
 		local life = o.life or 0.3
 		local size = len * 1.09 -- 그림 속 선이 칸의 92%
+		if P.style == "clean" or o.fg then -- 12-13 밤: ForgeGUI 결(꼬리→머리로 그어짐 + 잔가시) — 담백 짜임 전용
+			local tex = (o.fg or "fg_cut") .. "_" .. rng:NextInteger(1, 3)
+			Kit.board(tex, center, size * 1.12, o.glow or P.main, { life = life * 1.15, flip = true, rot = rot, bright = o.gb or 1.6, double = true })
+			Kit.board(tex, center, size, P.hot, { life = life, flip = true, rot = rot, bright = o.cb or 2.4, double = true, z = 1, t0 = 0.1 })
+			return
+		end
 		Kit.board("ig_cut_glow", center, size, o.glow or P.main, { life = life * 1.2, flip = true, rot = rot, bright = o.gb or 2.2, double = true })
 		Kit.board("ig_cut", center, size, P.hot, { life = life, flip = true, rot = rot, bright = o.cb or 4, double = true, z = 1 })
 	end
@@ -208,12 +214,19 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 	elseif style == "stab" then
 		local at = c + flat * 0.8
 		local perp = CFrame.lookAt(at, at + flat) * CFrame.Angles(math.rad(-90), 0, 0)
-		Kit.plane("ig_ring", perp, 3.6, P.main, { life = 0.2, from = 0.2, grow = 1, fadeOut = 0.13, bright = 1.8, double = true })
-		Vfx.cut(at - flat * 1.4, flat + Vector3.new(0, 0.1, 0), 4.6, P, { gb = 1.5, cb = 2.4, life = 0.2 })
+		Vfx.cut(at - flat * 1.2, flat + Vector3.new(0, 0.06, 0), 6.5, P, { gb = 1.5, cb = 2.4, life = 0.22, fg = "fg_thrust" })
+		local _ = perp
 		streaks(at, flat, 4)
 	else -- cut_fin: 크게 내리그은 한 줄 + 뒤늦게 갈라지는 두 줄 + 그림자 번쩍(빛보다 어둠)
 		local along = -right - up * 0.85
 		Vfx.cut(c + up * 0.4, along, len * 1.25, P, { life = 0.3, gb = 1.8, cb = 2.8 })
+		do -- 내리그은 자리에 초승달 결 한 장(ForgeGUI) + 그림자 연기 — 마무리만
+			local cam = Workspace.CurrentCamera
+			local d = if cam then cam.CFrame:VectorToObjectSpace(along.Unit) else along.Unit
+			local rot = math.deg(math.atan2(-d.Y, d.X))
+			Kit.board("fg_arc_" .. rng:NextInteger(1, 3), c + up * 0.3, len * 1.1, P.main, { life = 0.32, flip = true, rot = rot + 200, bright = 1.6, double = true })
+			Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), c, len * 0.6, P.deep:Lerp(P.dark, 0.55), { life = 0.55, from = 0.55, grow = 1.05, t0 = 0.35, fadeOut = 0.35, rot = rng:NextNumber(0, 360), z = -1 })
+		end
 		Kit.flash(c, P.main, len * 1.2, 0.08, 1)
 		Layers.impact(c, P, 2.4, 2)
 		Vfx.lateCuts(c, 2, len * 0.7, P, { delay = 0.12, step = 0.06 })

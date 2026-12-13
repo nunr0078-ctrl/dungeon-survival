@@ -364,3 +364,10 @@
 - **팔레트 style = "clean"** → `Layers.impact` 가 담백 짜임으로: 작은 번쩍 1 + 빗살 3~7 + 옅은 그림자 연기 1 (+무거우면 얇은 고리 1, 절정이면 rc burst 1). 별·글린트·집중선·덤 별 없음.
 - **도적 평타(Vfx rogueBasic)**: 칼금 한 줄(길이 6.5~9, 겹선 없음, 심지 밝기 2.6) + 칼 방향 빗살 3~4. 찌르기 = 고리 1 + 짧은 칼금. 마무리 = 큰 칼금 1 + 뒤늦은 칼금 2(번쩍·불티 없이) + 담백 impact. `Layers.core` 절정 빛 뺌.
 - 맞은 몸 물들이기(flashModel)도 clean 이면 0.15 더 옅게.
+
+### 11.10.v11 ForgeGUI 결 그림 (12-13 밤)
+- ForgeGUI(MCP 커넥터 연결됨, 무료 크레딧)로 흰색 투명 이펙트 그림을 뽑아 엔진에서 물들인다. 프롬프트 틀: "single isolated … VFX sprite for a Roblox anime action game … pure white and light grey only (will be tinted in engine), fully transparent background".
+- 받은 그림은 초록 키잉 테두리가 있어 `tools/forge/proc.py` 로 회색화(초록 번짐 제거) → 선은 주축을 가로로 돌려 92% 폭 정사각 칸, `tools/forge/flip.py` 로 4x4 플립북(0~30% 꼬리→머리 그어짐, 이후 꼬리부터 가늘어지며 사라짐).
+- 다운로드는 작업 환경 네트워크가 막혀 있어 Blender(사용자 PC)의 urllib 로 받아 DungeonAssets\forge 에 저장 → 스테이징.
+- 도입: fg_cut_1~3(칼금) · fg_thrust_1~3(찌르기) · fg_arc_1~3(마무리 초승달) — 플립북 / fg_hit_1~3(타격 번쩍) · fg_smoke_1~3(그림자 연기) — 정지 그림.
+- 쓰는 곳: 팔레트 style="clean"(도적)일 때 Vfx.cut 이 ig_cut 대신 fg_cut(두 겹: main 1.12배 + hot 1배), 찌르기 = fg_thrust, 마무리 = fg_arc + fg_smoke, Layers.impact 담백 짜임 = fg_hit 한 장 + fg_smoke 한 장.

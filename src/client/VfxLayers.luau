@@ -195,15 +195,17 @@ L.rc = rc
 -- 「담백」 타격(도적): 별·반짝이·집중선 없이 — 짧은 번쩍 하나 + 칼 방향 빗살 + 진한 그림자 연기(남음) + 무거우면 얇은 고리 하나
 local function impactClean(p: Vector3, pal, R: number, w: number)
 	local G = pal.glow or 1
-	Kit.board("flare", p, R * 1.5, pal.main, { life = 0.06, from = 0.3, grow = 1, fadeOut = 0.05, bright = 2 * G, double = true, z = 4 })
+	local hit = "fg_hit_" .. rng:NextInteger(1, 3) -- 12-13 밤 ForgeGUI 타격 번쩍(바늘 빛살) — 한 장만, 짧게
+	local hr = rng:NextNumber(0, 360)
+	Kit.board(hit, p, R * 1.6, pal.main, { life = 0.09, from = 0.55, grow = 1.1, fadeOut = 0.06, bright = 1.8 * G, double = true, rot = hr, z = 4 })
+	Kit.board(hit, p, R * 0.9, pal.hot, { life = 0.07, from = 0.6, grow = 1, fadeOut = 0.05, bright = 2.2 * G, double = true, rot = hr, z = 5 })
 	Kit.flash(p, pal.main, R * (1.4 + w * 0.6), 0.08 + w * 0.05, (0.6 + w * 0.5) * G)
 	Kit.emit(p, {
 		tex = "spark", n = 1 + w * 2, delay = 0.02, life = { 0.08, 0.16 }, size = { R * 0.3, R * 0.16, 0 }, color = { pal.hot, pal.main }, le = 1, bright = 1.6 * G,
 		speed = { 25, 45 + w * 10 }, drag = 12, spread = 180, orient = "VelocityParallel", squash = { 2.2, 1, 0.4 }, rot = { 0, 0 }, z = 2,
 	})
-	Kit.emit(p, { -- 그림자 연기: 빛이 아니라 어두운 보랏빛 덩어리(도적다운 무게)
-		tex = "ig_dust", n = 1, delay = 0.03, box = V3(R * 0.3, R * 0.2, R * 0.3), life = { 0.35, 0.5 + w * 0.08 }, size = { R * 0.5, R * (0.8 + w * 0.2) },
-		color = pal.dark:Lerp(pal.deep, 0.5), li = 0.2, le = 0, bright = 1, transp = { 0.5, 0.62, 1 }, speed = { 0.5, 1.5 }, spread = 180, drag = 4, rotSpeed = { -30, 30 }, fps = 14, z = 0,
+	Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), p, R * (0.9 + w * 0.25), pal.deep:Lerp(pal.dark, 0.55), { -- 그림자 연기(ForgeGUI 결 연기): 빛이 아니라 어두운 보랏빛
+		life = 0.4 + w * 0.06, from = 0.5, grow = 1.05, t0 = 0.45, fadeOut = 0.28, rot = rng:NextNumber(0, 360), z = 0,
 	})
 	if w >= 2 then
 		Kit.board(rc("ring"), p, R * 2.2, pal.main, { life = 0.22, from = 0.2, grow = 1, fadeOut = 0.16, bright = 1.4 * G, t0 = 0.4, rot = rng:NextNumber(0, 360), z = 1 })
