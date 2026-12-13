@@ -103,6 +103,51 @@ local function popNumber(pos: Vector3, text: string, color: Color3, size: number
 	Debris:AddItem(anchor, 0.8)
 end
 
+-- 12-13 밤 평타 파고들기(도적): 칠 때마다 앞으로 짧게 미끄러진다. 바로 앞에 몬스터가 있으면 거기서 멈춘다(관통·밀치기 없음)
+local function lungeStep(dir: Vector3, dist: number, dur: number)
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or hum.FloorMaterial == Enum.Material.Air then
+		return
+	end
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	if flat.Magnitude < 0.01 then
+		return
+	end
+	flat = flat.Unit
+	local mf = Workspace:FindFirstChild("Monsters")
+	if mf then -- 앞쪽 가장 가까운 몬스터와 2.6칸 거리를 남긴다
+		for _, m in mf:GetChildren() do
+			local mr = m:IsA("Model") and (m.PrimaryPart or m:FindFirstChild("HumanoidRootPart"))
+			if mr and mr:IsA("BasePart") then
+				local d = mr.Position - root.Position
+				local fwd = d:Dot(flat)
+				local side = (Vector3.new(d.X, 0, d.Z) - flat * fwd).Magnitude
+				if fwd > 0 and side < 3 then
+					dist = math.min(dist, math.max(0, fwd - 2.6 - mr.Size.X * 0.25))
+				end
+			end
+		end
+	end
+	if dist < 0.2 then
+		return
+	end
+	local att = Instance.new("Attachment")
+	att.Parent = root
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+	lv.MaxAxesForce = Vector3.new(1e6, 0, 1e6)
+	lv.VectorVelocity = flat * (dist / dur)
+	lv.Parent = root
+	task.delay(dur, function()
+		lv:Destroy()
+		att:Destroy()
+	end)
+end
+
 local function applyDash(dir: Vector3, dist: number, dur: number)
 	local ch = player.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -623,7 +668,10 @@ function CombatClient.start()
 			end
 			if entry then
 				local ch = isPlayer and who.Character
-				local speed = AnimPlay.speedFor(e.gap)
+				local speed = AnimPlay.speedFor(e.gap, job)
+				if mine and entry.lunge then -- 칼이 닿기 직전까지 파고든다
+					lungeStep(e.dir or Vector3.new(0, 0, -1), entry.lunge, math.max(0.05, (entry.hit or 0.06) / speed + 0.02))
+				end
 				if entry.slam and isPlayer then -- 마무리 충격파(disc fin)를 칼이 땅에 닿는 순간에 맞추려고 그 시각을 적어 둔다
 					slamAt[who] = os.clock() + (entry.hit or 0) / speed
 				end

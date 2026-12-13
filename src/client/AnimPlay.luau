@@ -138,8 +138,9 @@ function AnimPlay.entry(job: string, n: number?)
 end
 
 -- 이번 공격의 재생 속도(공격 간격이 짧으면 빨리)
-function AnimPlay.speedFor(gap: number?): number
-	return math.clamp(Anims.BASE_INTERVAL / math.max(gap or Anims.BASE_INTERVAL, 0.05), 0.85, 2.2)
+function AnimPlay.speedFor(gap: number?, job: string?): number
+	local hi = (job and Anims.RATE_MAX and Anims.RATE_MAX[job]) or 2.2 -- 12-13 밤: 도적은 동작을 제 속도로 짜 두어 거의 안 빠르게(쪼그라듦 방지)
+	return math.clamp(Anims.BASE_INTERVAL / math.max(gap or Anims.BASE_INTERVAL, 0.05), 0.85, hi)
 end
 
 -- 내 캐릭터에 기본 공격 동작을 튼다. gap = 이번 공격 간격(초). 틀었으면 true
@@ -153,7 +154,7 @@ function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?
 	if not up or up.Length <= 0 then -- 아직 못 받았으면 이번엔 동작 없이
 		return false
 	end
-	local speed = AnimPlay.speedFor(gap)
+	local speed = AnimPlay.speedFor(gap, job)
 	if AnimPlay.beforeAction then
 		AnimPlay.beforeAction()
 	end

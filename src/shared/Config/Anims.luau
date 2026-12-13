@@ -6,6 +6,7 @@
 --   trailAt 무기 잔상을 켜는 시점 · trail 켜 두는 시간(초) · stop 맞혔을 때 타격 정지(초) · shake 맞혔을 때 화면 흔들림
 local Anims = {}
 
+Anims.RATE_MAX = { Rogue = 1.15 } -- 12-13 밤: 도적 평타는 0.32초 간격에 맞춰 짠 「제 속도」 동작이라 더 빨리 틀지 않는다(예전엔 1.7배 이상 빨라져 동작이 쪼그라들었다)
 Anims.BASE_INTERVAL = 0.55 -- 이 간격(초)으로 칠 때가 원래 속도. 공격 속도가 빠르면 그만큼 빨리 튼다
 
 -- 12-12 밤 v3: 머리·방패 팔 오버랩(늦게 따라옴) + 1·2타 준비 동작 더 깊게(tools/anim/warrior.py LAG). 예전 id: 71059024939254 · 126212658197581 · 101136326748528 (+legs)
@@ -18,10 +19,10 @@ Anims.basic = {
 	-- 12-12 밤 도적 v4(tools/anim/rogue.py): 오른손 무기 하나(사용자: 양손이면 장비 제한) — 베기 → 손등 베기 → 찌르기 → 뛰어들어 내리긋기
 	--   이펙트는 가는 칼금(Vfx.cut, §11.9). 예전 쌍단검판 id: 138046199431883 · 113279515498048 · 136960398990569 · 92513310349363
 	Rogue = {
-		{ up = "rbxassetid://120412744361093", legs = "rbxassetid://83279847590799", hit = 0.09, fx = "cut_r2l", trailAt = 0.05, trail = 0.12, stop = 0.035, shake = 0.04 },
-		{ up = "rbxassetid://123795591423825", legs = "rbxassetid://100574756687418", hit = 0.09, fx = "cut_l2r", trailAt = 0.05, trail = 0.12, stop = 0.035, shake = 0.04 },
-		{ up = "rbxassetid://132454131304088", legs = "rbxassetid://134950901280901", hit = 0.09, fx = "stab", trailAt = 0.06, trail = 0.1, stop = 0.045, shake = 0.05 },
-		{ up = "rbxassetid://128087371542977", legs = "rbxassetid://110926944648755", hit = 0.14, fx = "cut_fin", trailAt = 0.08, trail = 0.12, stop = 0.08, shake = 0.14, legsAlways = true },
+		{ up = "rbxassetid://128862983588876", legs = "rbxassetid://98789469132168", hit = 0.058, fx = "cut_r2l", trailAt = 0.03, trail = 0.09, lunge = 1.3, stop = 0.035, shake = 0.04 },
+		{ up = "rbxassetid://83833097525935", legs = "rbxassetid://113323616661362", hit = 0.058, fx = "cut_l2r", trailAt = 0.03, trail = 0.09, lunge = 1.3, stop = 0.035, shake = 0.04 },
+		{ up = "rbxassetid://109478948415072", legs = "rbxassetid://117646235624681", hit = 0.058, fx = "stab", trailAt = 0.035, trail = 0.07, lunge = 2, stop = 0.045, shake = 0.05 },
+		{ up = "rbxassetid://71090434418309", legs = "rbxassetid://116868107817422", hit = 0.091, fx = "cut_fin", trailAt = 0.05, trail = 0.1, lunge = 2.6, stop = 0.08, shake = 0.14, legsAlways = true },
 	},
 }
 
