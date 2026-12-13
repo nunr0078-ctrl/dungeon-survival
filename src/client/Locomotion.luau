@@ -82,12 +82,24 @@ local function ease(cur: number, want: number, rate: number, dt: number): number
 end
 
 
+-- 12-14 직업마다 이동 동작(궁수 = 활 든 대기·걷기·달리기, 믹사모 Pro Longbow Pack) — 없으면 공통 동작
+local LOCO_NAMES = { "idle", "walk_f", "walk_b", "walk_l", "walk_r", "run_f", "run_b", "run_l", "run_r" }
+local function jobSet(): { [string]: any }?
+	local J = Anims.jobLoco
+	return J and J[player:GetAttribute("Job") or ""] or nil
+end
+local function refOf(name: string): number?
+	local J = jobSet()
+	return (J and J.ref and J.ref[name]) or C.ref[name]
+end
+
 local function load(name: string): AnimationTrack?
 	local t = tracks[name]
 	if t then
 		return t
 	end
-	local id = C[name]
+	local J = jobSet()
+	local id = (J and J[name]) or C[name]
 	if not id or not animator then
 		return nil
 	end
@@ -270,11 +282,11 @@ local function update()
 		local share = lastDir[d]
 		if run then
 			run:AdjustWeight(math.max(0.001, moveAmt * share * k), 0.1)
-			run:AdjustSpeed(math.clamp(speed / (C.ref["run_" .. d] or C.runRef), C.rateMin, C.rateMax))
+			run:AdjustSpeed(math.clamp(speed / (refOf("run_" .. d) or C.runRef), C.rateMin, C.rateMax))
 		end
 		if walk then
 			walk:AdjustWeight(math.max(0.001, moveAmt * share * (1 - k)), 0.1)
-			walk:AdjustSpeed(math.clamp(speed / (C.ref["walk_" .. d] or C.walkRef), C.rateMin, C.rateMax))
+			walk:AdjustSpeed(math.clamp(speed / (refOf("walk_" .. d) or C.walkRef), C.rateMin, C.rateMax))
 		end
 	end
 end
@@ -428,10 +440,26 @@ detail = function(dt: number)
 	seatSet(motors.neck, CFrame.Angles(lean.headPitch, lean.headYaw, 0))
 end
 
+-- 직업이 바뀌면(전직·/setjob) 이동 동작을 그 직업 것으로 다시 싣는다
+local function onJobChanged()
+	for _, n in LOCO_NAMES do
+		local t = tracks[n]
+		if t then
+			t:Stop(0.25)
+			tracks[n] = nil
+		end
+	end
+	if state == "ground" then
+		groundOn = false
+		groundStart(0.25)
+	end
+end
+
 function Loco.start()
 	if not C then
 		return
 	end
+	player:GetAttributeChangedSignal("Job"):Connect(onJobChanged)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end

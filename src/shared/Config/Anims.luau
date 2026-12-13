@@ -16,11 +16,13 @@ Anims.basic = {
 		{ up = "rbxassetid://139457603182416", legs = "rbxassetid://84877811842809", hit = 0.12, fx = "l2r", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
 		{ up = "rbxassetid://98442566758752", legs = "rbxassetid://115876653333622", hit = 0.20, fx = "chop", trailAt = 0.13, trail = 0.17, stop = 0.09, shake = 0.2, legsAlways = true, slam = true },
 	},
-	-- 12-13 밤 궁수 v1(tools/anim/archer.py): 활은 왼손, 윗몸을 틀어 왼어깨가 과녁 쪽 · hit = 시위를 놓는 순간(서버가 그때 화살을 쏨)
+	-- 12-14 궁수 v2 = 믹사모 모션 캡처(Pro Longbow Pack, tools/anim/archer_mixamo.py): 손을 시위에 걸고 당겨 → 놓음(hit) → 손이 뒤로 튐 → 활을 든 채 다음 화살
+	--   3타는 끝까지 당겨 잠깐 겨눴다 놓음. hit = 시위를 놓는 순간(서버가 그때 화살을 쏨)
+	--   v1(손으로 짠 것, tools/anim/archer.py) id: 108633583848281·105117325713185 / 135063247861079·134552549594655 / 131835044092733·110490241780075
 	Archer = {
-		{ up = "rbxassetid://108633583848281", legs = "rbxassetid://105117325713185", hit = 0.12, fx = "shot", stop = 0, shake = 0 },
-		{ up = "rbxassetid://135063247861079", legs = "rbxassetid://134552549594655", hit = 0.11, fx = "shot", stop = 0, shake = 0 },
-		{ up = "rbxassetid://131835044092733", legs = "rbxassetid://110490241780075", hit = 0.21, fx = "shot_big", stop = 0, shake = 0 },
+		{ up = "rbxassetid://88466713551382", legs = "rbxassetid://82383989282220", hit = 0.233, fx = "shot", stop = 0, shake = 0 },
+		{ up = "rbxassetid://105210477265092", legs = "rbxassetid://87207078995129", hit = 0.217, fx = "shot", stop = 0, shake = 0 },
+		{ up = "rbxassetid://116351502684249", legs = "rbxassetid://128941252730158", hit = 0.40, fx = "shot_big", stop = 0, shake = 0 },
 	},
 	-- 12-12 밤 도적 v4(tools/anim/rogue.py): 오른손 무기 하나(사용자: 양손이면 장비 제한) — 베기 → 손등 베기 → 찌르기 → 뛰어들어 내리긋기
 	--   이펙트는 가는 칼금(Vfx.cut, §11.9). 예전 쌍단검판 id: 138046199431883 · 113279515498048 · 136960398990569 · 92513310349363
@@ -52,6 +54,17 @@ Anims.common = {
 	roll_f = "rbxassetid://95624618907885", roll_b = "rbxassetid://110804180115906", roll_l = "rbxassetid://95962732061769", roll_r = "rbxassetid://124632423152741",
 	flinch = "rbxassetid://85019252064615", potion = "rbxassetid://78752096224611",
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
+}
+
+-- 12-14 직업별 이동 동작(있으면 공통 동작 대신 — client/Locomotion). 궁수 = 믹사모 Pro Longbow Pack(활 든 대기·걷기·달리기, 몸을 옆으로 세운 궁수 자세)
+--   ref = 원래 이동 속도(칸/초, archer_mixamo.py 출력)
+Anims.jobLoco = {
+	Archer = {
+		idle = "rbxassetid://98798990691288",
+		walk_f = "rbxassetid://95400624612684", walk_b = "rbxassetid://134192996405647", walk_l = "rbxassetid://91366674501219", walk_r = "rbxassetid://138501181989929",
+		run_f = "rbxassetid://118082471418606", run_b = "rbxassetid://119604574100320", run_l = "rbxassetid://108004865731259", run_r = "rbxassetid://89526323928150",
+		ref = { walk_f = 2.0, walk_b = 1.6, walk_l = 2.6, walk_r = 2.7, run_f = 6.2, run_b = 5.0, run_l = 5.5, run_r = 5.6 },
+	},
 }
 
 -- 직업 스킬 동작(12-11 4단계). at = 이펙트·타격이 나오는 시점(초) · 만드는 곳: tools/anim/<직업>_skills.py · 이펙트: client/SkillFx

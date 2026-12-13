@@ -179,7 +179,10 @@ local function attach(char: Model, model: Model, item, name: string, offhand: bo
 	local rot
 	if item.slot == "shield" then
 		rot = CFrame.new(-0.45, 0.3, 0) * CFrame.Angles(0, 0, 0)
-	elseif item.kind == "bow" or item.kind == "staff" then
+	elseif item.kind == "bow" then
+		-- 12-14 궁수 동작 = 믹사모 모션 캡처: 활을 쥔 주먹의 −Z(엄지 쪽)가 활 위, 손 +Y(팔꿈치 쪽)가 시위(몸 쪽) — docs/WEAPON_SPEC.md 1장
+		rot = CFrame.fromMatrix(Vector3.zero, Vector3.new(-1, 0, 0), Vector3.new(0, 0, -1), Vector3.new(0, -1, 0))
+	elseif item.kind == "staff" then
 		rot = CFrame.new(0, 0, -0.1)
 	else
 		rot = CFrame.Angles(math.rad(-90), 0, 0) -- 날이 앞으로
