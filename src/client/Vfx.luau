@@ -14,6 +14,7 @@ local Kit = require(script.Parent.VfxKit)
 local Fx = require(script.Parent.VfxFx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 베기·타격도 §11 색 묶음으로
 local Sfx = require(script.Parent.Sfx)
+local ScreenFx = require(script.Parent.ScreenFx)
 
 local Vfx = {}
 Vfx.Fx = Fx
@@ -336,11 +337,157 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	local P = Layers.mine()
 	local L = if crit then 10 else 6
 	Layers.impact(p0, P, if crit then 2.8 else 1.7, if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
+	if P.style == "clean" then -- 담백(도적·궁수): 불티·치명 고리 없이 impact 한 벌만
+		return
+	end
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if crit then
 		Kit.board("ig_ring", p0, 8, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })
 		flash(p0, P.main, 14, 0.07)
 	end
+end
+
+---------------------------------------------------------------- 궁수 (12-13 밤 v1): 시위에 건 화살 · 시위 놓기 · 날아가는 바람 화살
+-- 원칙(도적에서 배운 것): 동작과 이펙트가 한 몸 — 당기는 동안 손 사이에 화살이 보이고, 놓는 순간 활에서 바람이 튀고, 그 자리에서 화살이 나간다.
+local RunService = game:GetService("RunService")
+local function grip(ch: Model, side: string): Vector3?
+	local h = ch:FindFirstChild(side .. "Hand")
+	if h and h:IsA("BasePart") then
+		return (h.CFrame * CFrame.new(0, -0.15, 0)).Position
+	end
+	return nil
+end
+
+-- 당기는 동안 오른손(시위)에서 활(왼손)까지 화살 한 대. dur 뒤 사라짐(놓는 순간)
+function Vfx.nock(ch: Model?, P, dur: number)
+	if not ch or not ch.Parent then
+		return
+	end
+	local shaft = part({ Color = Color3.fromRGB(120, 92, 64), Material = Enum.Material.Wood, Size = Vector3.new(0.07, 0.07, 2), Transparency = 0 })
+	local tip = part({ Color = P.main, Size = Vector3.new(0.12, 0.12, 0.3), Transparency = 0.1 })
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local a, b = grip(ch, "Right"), grip(ch, "Left")
+		if os.clock() - t0 > dur or not a or not b or not ch.Parent then
+			conn:Disconnect()
+			shaft:Destroy()
+			tip:Destroy()
+			return
+		end
+		local d = b - a
+		if d.Magnitude < 0.05 then
+			return
+		end
+		local u = d.Unit
+		local len = math.max(d.Magnitude + 0.5, 1.2) -- 활 앞으로 살촉이 조금 나온다
+		shaft.Size = Vector3.new(0.07, 0.07, len)
+		shaft.CFrame = CFrame.lookAt(a + u * len * 0.5, a + u * len)
+		tip.CFrame = CFrame.lookAt(a + u * (len + 0.1), a + u * (len + 1))
+	end)
+end
+
+-- 시위를 놓는 순간: 활 앞에 바람 고리가 「탁」 터지고 바람선이 앞으로 쓸려 나간다. big = 3타(끝까지 당긴 한 발)
+function Vfx.bowRelease(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean)
+	if not ch or not ch.Parent then
+		return
+	end
+	local at = grip(ch, "Left")
+	local r = ch:FindFirstChild("HumanoidRootPart")
+	if not at or not (r and r:IsA("BasePart")) then
+		return
+	end
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	flat = if flat.Magnitude > 0.01 then flat.Unit else r.CFrame.LookVector
+	local front = at + flat * 0.6
+	local G = P.glow or 1
+	local perp = CFrame.lookAt(front, front + flat) * CFrame.Angles(math.rad(-90), 0, 0) -- 고리가 화살 방향을 향해 선다
+	Kit.plane("ig_ring", perp, if big then 3.4 else 2.0, P.main, { life = if big then 0.24 else 0.16, from = 0.2, grow = 1, fadeOut = 0.12, bright = 1.8 * G, double = true })
+	Kit.board("fg_hit_" .. rng:NextInteger(1, 3), front, if big then 2.6 else 1.5, P.hot, { life = 0.06, from = 0.6, grow = 1, fadeOut = 0.04, bright = 1.6 * G, double = true, rot = rng:NextNumber(0, 360) })
+	Kit.emit(CFrame.lookAt(front, front + flat), { -- 앞으로 쓸려 나가는 바람선 몇 가닥
+		tex = "spark", n = if big then 6 else 3, life = { 0.1, 0.18 }, size = { 0.32, 0.18, 0 }, color = { P.hot, P.main }, le = 1, bright = 1.6 * G,
+		dir = "Front", speed = { 40, 70 }, spread = { 14, 14 }, drag = 10, orient = "VelocityParallel", squash = { 2.6, 1, 0.4 }, rot = { 0, 0 }, z = 2,
+	})
+	if big then -- 끝까지 당긴 한 발: 발밑 바람 회오리 + 뒤로 밀리는 흙먼지 + 화면 살짝
+		local g = Kit.ground(r.Position, 6)
+		if g then
+			Kit.floor("windline", g + Vector3.new(0, 0.2, 0), 6, P.main, { life = 0.34, from = 0.3, grow = 1.1, spin = 300, fadeOut = 0.2, t0 = 0.3, bright = 1.6 * G })
+			Kit.floor("windline", g + Vector3.new(0, 0.25, 0), 4, P.hot, { life = 0.26, from = 0.4, grow = 1.2, spin = -420, rot = 60, fadeOut = 0.16, t0 = 0.4, bright = 1.4 * G, z = 1 }) -- (흙먼지는 바위 덩어리처럼 보여 뺌 — 바람 두 겹만)
+		end
+		if mine then
+			ScreenFx.shake(0.06)
+		end
+	end
+	Sfx.play("bow", at, if big then 0.86 else 1 + rng:NextNumber(-0.04, 0.06), if big then 0.5 else 0.38)
+end
+
+-- 날아가는 화살(모양만 — 판정은 서버): 연두 꼬리 두 겹, 3타는 회오리 바람이 감긴다. 벽·몬스터에 닿으면 그 자리에 바람 한 줌
+local arrowParams = RaycastParams.new()
+arrowParams.FilterType = Enum.RaycastFilterType.Exclude
+function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, big: boolean, ch: Model?)
+	if dir.Magnitude < 0.01 or Kit.lod(a) == 0 then
+		return
+	end
+	dir = dir.Unit
+	local g = ch and grip(ch, "Left") -- 모양은 활에서 나가게(판정 위치와 0.5칸 안쪽 차이)
+	if g and (g - a).Magnitude < 3 then
+		a = g + dir * 0.4
+	end
+	local G = P.glow or 1
+	local len = if big then 2.6 else 2.0
+	local body = part({ Color = P.main, Size = Vector3.new(0.1, 0.1, len), Transparency = 0.15, CFrame = CFrame.lookAt(a, a + dir) }) -- 흰빛으로 타지 않게 본색(도적에서 배운 것)
+	local function trail(w: number, c0: Color3, c1: Color3, life: number, t0: number, le: number)
+		local x0 = Instance.new("Attachment")
+		x0.Position = Vector3.new(0, w, len * 0.3)
+		x0.Parent = body
+		local x1 = Instance.new("Attachment")
+		x1.Position = Vector3.new(0, -w, len * 0.3)
+		x1.Parent = body
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = x0, x1
+		tr.FaceCamera = true
+		tr.Lifetime = life
+		tr.Color = ColorSequence.new(Kit.tone(c0), Kit.tone(c1))
+		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, 1) })
+		tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
+		tr.LightEmission = le
+		tr.LightInfluence = 0
+		tr.Brightness = Kit.gain(c1, 1.1 * G) * Kit.TONE.bright
+		tr.Parent = body
+		return tr
+	end
+	trail(if big then 0.16 else 0.1, P.hot, P.main, if big then 0.2 else 0.14, 0.05, 0.8) -- 가는 심지
+	trail(if big then 0.34 else 0.2, P.main, P.deep, if big then 0.28 else 0.18, 0.7, 0.4) -- 옅은 바람 칼집(가까이서 넓은 띠로 보이지 않게 가늘게)
+	local ex = { fxFolder(), Workspace:FindFirstChild("CombatFX") }
+	for _, pl in Players:GetPlayers() do
+		if pl.Character then
+			table.insert(ex, pl.Character)
+		end
+	end
+	arrowParams.FilterDescendantsInstances = ex
+	local pos, gone, nextRing = a, 0, 0
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		local step = math.min(speed * dt, range - gone)
+		local hit = Workspace:Raycast(pos, dir * step, arrowParams)
+		local np = if hit then hit.Position else pos + dir * step
+		gone += (np - pos).Magnitude
+		pos = np
+		body.CFrame = CFrame.lookAt(pos - dir * len * 0.5, pos + dir)
+		if big and gone >= nextRing then -- 회오리: 일정 간격마다 화살을 감는 바람 고리
+			nextRing = gone + 3.2
+			local cf = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(math.rad(-90), 0, 0)
+			Kit.plane("windline", cf, 2.4, P.main, { life = 0.3, from = 0.5, grow = 1.25, spin = 500, rot = rng:NextNumber(0, 360), fadeOut = 0.2, t0 = 0.25, bright = 1.6 * G, double = true })
+		end
+		if hit or gone >= range - 0.01 then
+			conn:Disconnect()
+			body.Transparency = 1
+			if hit then -- 닿은 자리: 바람 한 줌(타격 이펙트는 피해가 들어가면 Vfx.hit 이 따로)
+				Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), pos - dir * 0.4, if big then 2.6 else 1.6, P.smoke or P.main, { life = 0.32, from = 0.45, grow = 1.1, t0 = 0.55, fadeOut = 0.22, rot = rng:NextNumber(0, 360) })
+			end
+			Debris:AddItem(body, 0.35)
+		end
+	end)
 end
 
 ---------------------------------------------------------------- 폭발 · 바닥 충격파 · 광선 · 장판 (2차: VfxFx)

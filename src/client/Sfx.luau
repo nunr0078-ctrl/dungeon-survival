@@ -350,6 +350,9 @@ end
 -- 기본 공격을 눌렀을 때: 누르고 있으면 계속 보내므로, 실제 공격 간격쯤으로만
 local lastBasic = 0
 function Sfx.forBasic(job: string, gap: number)
+	if job == "Archer" then -- 12-13 밤: 궁수는 시위를 놓는 순간 Vfx.bowRelease 가 낸다
+		return
+	end
 	local now = os.clock()
 	if now - lastBasic < gap then
 		return

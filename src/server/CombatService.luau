@@ -1207,6 +1207,9 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 	part.Size = opts.size or Vector3.new(1, 1, 1)
 	part.Material = Enum.Material.Neon
 	part.Color = opts.color or Color3.new(1, 1, 1)
+	if opts.invisible then -- 모양은 클라이언트가 그림(궁수 화살 12-13 밤)
+		part.Transparency = 1
+	end
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -1914,22 +1917,45 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			end
 		end
 	else -- 원거리: 투사체 (마법사는 약한 유도)
-		local origin = root.Position + Vector3.new(0, 1, 0) + look * 1.5
 		local isMage = jobId == "Mage"
-		launch(origin, aimDir, {
-			owner = player,
-			speed = Combat.BASIC_PROJECTILE_SPEED, range = job.basic.range * st.stats.rangeMult, radius = 0.8, -- 시각: 사거리
-			homing = isMage, light = isMage, color = job.color,
-			size = if isMage then Vector3.new(1, 1, 1) else Vector3.new(0.25, 0.25, 2.2),
-			shape = if isMage then Enum.PartType.Ball else Enum.PartType.Block,
-			onHit = function(rec)
-				hitMonster(player, st, rec, mult, { magic = isMage }) -- 마력탄: 마나 감응도
-				local bp = st.stats.passives.bowPoison -- 정수 패시브 「독화살」(고블린 궁수): 활 공격에 독
-				if bp and not isMage and not rec.dead and not rec.def.dummy then
-					api.applyPoison(rec, player, st.stats.atk * bp.ratio, bp.dur)
-				end
-			end,
-		})
+		local range = job.basic.range * st.stats.rangeMult
+		local function fire()
+			local _, _, r2 = getChar(player)
+			local rt = r2 or root
+			local origin = rt.Position + Vector3.new(0, 1, 0) + look * 1.5
+			if jobId == "Archer" then -- 12-13 밤: 화살 모양은 클라이언트가 매끄럽게 그린다(서버 부품은 판정만, 안 보이게)
+				toAll({ t = "arrow", a = origin, dir = aimDir, speed = Combat.BASIC_PROJECTILE_SPEED, range = range, big = finisher, who = player })
+			end
+			launch(origin, aimDir, {
+				owner = player,
+				speed = Combat.BASIC_PROJECTILE_SPEED, range = range, radius = 0.8, -- 시각: 사거리
+				homing = isMage, light = isMage, color = job.color, invisible = jobId == "Archer",
+				size = if isMage then Vector3.new(1, 1, 1) else Vector3.new(0.25, 0.25, 2.2),
+				shape = if isMage then Enum.PartType.Ball else Enum.PartType.Block,
+				onHit = function(rec)
+					hitMonster(player, st, rec, mult, { magic = isMage }) -- 마력탄: 마나 감응도
+					local bp = st.stats.passives.bowPoison -- 정수 패시브 「독화살」(고블린 궁수): 활 공격에 독
+					if bp and not isMage and not rec.dead and not rec.def.dummy then
+						api.applyPoison(rec, player, st.stats.atk * bp.ratio, bp.dur)
+					end
+				end,
+			})
+		end
+		local entry = AnimsCfg.basic[jobId] and AnimsCfg.basic[jobId][st.combo]
+		if entry then -- 12-13 밤 궁수: 시위를 놓는 순간(동작의 Hit)에 화살이 나간다. 동작은 클라이언트가 shot 이벤트로 튼다
+			local gap = st.nextBasic - now
+			local hi = (AnimsCfg.RATE_MAX and AnimsCfg.RATE_MAX[jobId]) or 2.2
+			local speed = math.clamp(AnimsCfg.BASE_INTERVAL / math.max(gap, 0.05), 0.85, hi)
+			toAll({ t = "shot", who = player, n = st.combo, gap = gap, dir = look, big = finisher })
+			local b0, b1 = hitOwner, basicOwner
+			task.delay((entry.hit or 0) / speed, function()
+				hitOwner, basicOwner = b0, b1
+				fire()
+				hitOwner, basicOwner = nil, nil
+			end)
+		else
+			fire()
+		end
 	end
 	hitOwner, basicOwner = nil, nil
 end

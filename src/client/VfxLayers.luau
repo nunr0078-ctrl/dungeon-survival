@@ -55,8 +55,9 @@ L.PAL = {
 		dust = rgb(150, 110, 105), rock = rgb(70, 40, 40),
 	},
 	wind = { -- 궁수 기본(12-12 밤 사용자 확정): 연두~청록 바람. 직업 색(초록)과 이어지되 독(venom)처럼 보이지 않게 푸른 쪽으로
-		hot = rgb(245, 255, 240), main = rgb(140, 235, 160), deep = rgb(50, 170, 140), dark = rgb(16, 36, 32),
-		dust = rgb(200, 215, 190), rock = rgb(90, 104, 92),
+		-- 12-13 밤(도적에서 배운 것 「흰빛 너무 밝고 연하다」): 심지를 흰빛 → 연두로, 빛 0.75배, 담백 짜임. 연기는 어둡지 않게 옅은 박하빛 바람
+		hot = rgb(196, 255, 200), main = rgb(110, 225, 150), deep = rgb(40, 160, 130), dark = rgb(16, 36, 32),
+		dust = rgb(200, 215, 190), rock = rgb(90, 104, 92), glow = 0.75, style = "clean", smoke = rgb(170, 235, 205), smokeT0 = 0.62,
 	},
 	arcane = { -- 마법사 마력탄·점멸·보호막·중력장(12-12 밤 확정): 비전 파랑. 원소 기술은 ember·frost·storm
 		hot = rgb(240, 246, 255), main = rgb(100, 150, 255), deep = rgb(60, 70, 225), dark = rgb(14, 18, 48),
@@ -204,8 +205,8 @@ local function impactClean(p: Vector3, pal, R: number, w: number)
 		tex = "spark", n = 1 + w * 2, delay = 0.02, life = { 0.08, 0.16 }, size = { R * 0.3, R * 0.16, 0 }, color = { pal.hot, pal.main }, le = 1, bright = 1.6 * G,
 		speed = { 25, 45 + w * 10 }, drag = 12, spread = 180, orient = "VelocityParallel", squash = { 2.2, 1, 0.4 }, rot = { 0, 0 }, z = 2,
 	})
-	Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), p, R * (0.9 + w * 0.25), pal.deep:Lerp(pal.dark, 0.55), { -- 그림자 연기(ForgeGUI 결 연기): 빛이 아니라 어두운 보랏빛
-		life = 0.4 + w * 0.06, from = 0.5, grow = 1.05, t0 = 0.45, fadeOut = 0.28, rot = rng:NextNumber(0, 360), z = 0,
+	Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), p, R * (0.9 + w * 0.25), pal.smoke or pal.deep:Lerp(pal.dark, 0.55), { -- 연기(ForgeGUI 결 연기): 도적 = 어두운 보랏빛 · 궁수 = 옅은 바람(pal.smoke)
+		life = 0.4 + w * 0.06, from = 0.5, grow = 1.05, t0 = pal.smokeT0 or 0.45, fadeOut = 0.28, rot = rng:NextNumber(0, 360), z = 0,
 	})
 	if w >= 2 then
 		Kit.board(rc("ring"), p, R * 2.2, pal.main, { life = 0.22, from = 0.2, grow = 1, fadeOut = 0.16, bright = 1.4 * G, t0 = 0.4, rot = rng:NextNumber(0, 360), z = 1 })
