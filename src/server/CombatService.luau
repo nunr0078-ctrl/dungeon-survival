@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local BowCarry = require(ReplicatedStorage.Shared.BowCarry)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -2324,6 +2325,9 @@ local function onAction(player: Player, kind: any, arg: any, aim: any, point: an
 		aimDir = (pt - root.Position).Unit
 	end
 
+	if kind == "basic" or kind == "skill" then -- 12-14 활 메기: 쏘거나 스킬을 쓰면 등의 활을 손으로
+		BowCarry.draw(player.Character)
+	end
 	if kind == "basic" then
 		doBasic(player, st, data, aimDir)
 	elseif kind == "dodge" then

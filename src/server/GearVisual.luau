@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
+local BowCarry = require(ReplicatedStorage.Shared.BowCarry)
 local PlayerData = require(script.Parent.PlayerData)
 
 local GearVisual = {}
@@ -188,13 +189,19 @@ local function attach(char: Model, model: Model, item, name: string, offhand: bo
 		rot = CFrame.Angles(math.rad(-90), 0, 0) -- 날이 앞으로
 	end
 	model.Name = name
+	model:SetAttribute("Kind", item.kind)
+	model:SetAttribute("HandC0", grip * rot) -- 12-14 활 메기: 손에 쥘 때의 자리(BowCarry 가 등 ↔ 손을 오갈 때 씀)
 	model:PivotTo(hand.CFrame * grip * rot)
 	local w = Instance.new("Weld")
+	w.Name = "GripWeld"
 	w.Part0 = hand
 	w.Part1 = model.PrimaryPart
 	w.C0 = grip * rot
 	w.Parent = model.PrimaryPart
 	model.Parent = char
+	if item.kind == "bow" and name == "HeldWeapon" then
+		BowCarry.set(char, false) -- 평소엔 등에(사용자 12-14 「등에 메는걸로」)
+	end
 end
 
 local signatures: { [Player]: string } = {}
@@ -253,6 +260,14 @@ function GearVisual.start()
 	Players.PlayerAdded:Connect(onPlayer)
 	Players.PlayerRemoving:Connect(function(p)
 		signatures[p] = nil
+	end)
+	task.spawn(function() -- 활: 마지막 공격 뒤 BowCarry.HOLD 초 지나면 등으로
+		while true do
+			task.wait(0.2)
+			for _, p in Players:GetPlayers() do
+				BowCarry.tick(p.Character)
+			end
+		end
 	end)
 end
 
