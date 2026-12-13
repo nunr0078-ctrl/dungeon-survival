@@ -74,10 +74,20 @@ end
 function HUD.start(camera)
 	local gui = new("ScreenGui", { Name = "HUD", ResetOnSpawn = false, IgnoreGuiInset = true, Parent = player:WaitForChild("PlayerGui") })
 
+	-- 조준점: 에임 고정일 때만 화면 가운데에 보인다(12-14 — 풀렸을 땐 마우스 포인터가 조준점). crosshair = 창이 열리면 감추는 틀
 	local crosshair = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(6, 6),
-		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, Parent = gui,
+		BackgroundTransparency = 1, Parent = gui,
+	})
+	local crossDot = new("Frame", {
+		Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, Parent = crosshair,
 	}, { corner(3) })
+	game:GetService("RunService").RenderStepped:Connect(function()
+		local on = camera.aimLocked == nil or camera.aimLocked()
+		if crossDot.Visible ~= on then
+			crossDot.Visible = on
+		end
+	end)
 
 	-- 상태 패널(왼쪽 위): 큰 레벨 칸 · 종족·직업 · 경험치 막대
 	local K = UIKit.C

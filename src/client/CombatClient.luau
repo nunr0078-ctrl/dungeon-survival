@@ -374,14 +374,15 @@ function CombatClient.start()
 		return (player:GetAttribute("Job") or "") ~= "" and player:GetAttribute("DataLoaded") == true and player.Character ~= nil
 	end
 
+	-- 12-14 조준: 에임 고정 = 화면 가운데 · 풀림 = 마우스 포인터가 가리키는 곳(ShoulderCamera.aimRay)
 	local function aimInfo()
-		local cam = Workspace.CurrentCamera
-		local look = cam.CFrame.LookVector
+		local ray = ShoulderCamera.aimRay()
+		local look = ray.Direction.Unit
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
 		params.FilterDescendantsInstances = { player.Character, fxFolder, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
-		local res = Workspace:Raycast(cam.CFrame.Position, look * 120, params)
-		local point = if res then res.Position else cam.CFrame.Position + look * 60
+		local res = Workspace:Raycast(ray.Origin, look * 120, params)
+		local point = if res then res.Position else ray.Origin + look * 60
 		return look, point
 	end
 
@@ -400,7 +401,11 @@ function CombatClient.start()
 		end
 		local look, point = aimInfo()
 		if kind == "basic" or kind == "skill" then
-			ShoulderCamera.faceAim(if kind == "skill" then 0.9 else 0.55) -- 12-11 밤: 평소엔 가는 쪽을 보다가 칠 때만 조준 쪽으로
+			-- 12-11 밤: 평소엔 가는 쪽을 보다가 칠 때만 조준 쪽으로(12-14: 조준점 쪽 — 에임 풀림이면 마우스 포인터 쪽)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local dir = if root then point - root.Position else look
+			ShoulderCamera.faceAim(if kind == "skill" then 0.9 else 0.55, dir)
+			ShoulderCamera.setAimPoint(point)
 		end
 		Remotes.CombatAction:FireServer(kind, arg, look, point)
 		if kind == "basic" then

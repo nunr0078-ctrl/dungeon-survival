@@ -1,28 +1,49 @@
--- 3인칭 숄더뷰: 카메라를 오른쪽 어깨 위로 옮긴다.
--- 12-11 밤(사용자 결정 「몸이 이동 방향을 봄」): 예전엔 몸이 늘 카메라 쪽을 봐서 옆·뒤로 갈 때 게걸음을 하고
---   카메라를 돌리면 몸이 통째로 홱 돌았다 → 이제 몸은 가는 쪽으로 부드럽게 돌고, 공격·스킬을 쓰는 동안만 조준 쪽을 본다.
---   faceAim(초): 그동안 조준 쪽을 봄 · faceDir(방향, 초): 그동안 그 쪽을 봄(구르기)
--- PC: 마우스를 화면 가운데에 고정 (Shift로 고정 ↔ 풀기 전환). 모바일: 화면 드래그로 회전.
--- 12-05: 게임 시작은 에임 고정 풀린 상태. 풀린 상태에서는 다른 게임처럼 마우스 오른쪽 버튼을 누른 채 끌면 화면이 돈다
+-- 3인칭 숄더뷰 카메라 (12-14 다시 짬 — 사용자 「시점 전환 방식이 거지 같다」)
+--   PC(마우스): 카메라를 우리가 직접 움직인다(Scriptable). 두 가지 모드 — Shift 로 전환
+--     · 에임 고정(Shift): 다른 게임의 시프트 락처럼 마우스가 화면 가운데에 묶이고, 마우스를 움직이면 화면이 돌고, 캐릭터는 늘 카메라가 보는 쪽을 본다
+--       (옆·뒤로 가면 게걸음·뒷걸음). 조준 = 화면 가운데
+--     · 에임 풀림(처음): 마우스 포인터가 자유롭게 움직이고 「조준 = 마우스 포인터가 가리키는 곳」. 캐릭터는 가는 쪽을 보다가
+--       칠 때만 포인터 쪽으로 돈다. 마우스 오른쪽을 꾹 누른 채 끌면 화면이 돈다(GUI 위에서 눌러도 됨 — 기본 카메라는 GUI가 먹으면 안 돌았다)
+--     · 휠 = 가까이/멀리(7~14), 벽에 막히면 카메라가 앞으로 당겨진다
+--   터치(모바일): 예전처럼 기본 카메라(드래그로 회전) + 어깨 오프셋
+--   다른 코드가 카메라를 쓰는 법: lookAlong(방향) = 그쪽을 보게 돌림 · setEnabled(false) = 잠시 손 뗌(종족 방 등) · aimRay() = 조준 광선
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
-local camera = workspace.CurrentCamera
+local camera = Workspace.CurrentCamera
 
 local SHOULDER_OFFSET = Vector3.new(1.75, 0.6, 0)
 local MIN_ZOOM, MAX_ZOOM = 7, 14
+local PIVOT_Y = 1.6 -- 뿌리(HumanoidRootPart)에서 카메라가 도는 중심 높이(머리쯤)
+local PITCH_MIN, PITCH_MAX = math.rad(-75), math.rad(65)
+local MOUSE_RAD = math.rad(0.32) -- 마우스 1픽셀당 회전(감도는 설정의 MouseDeltaSensitivity 가 곱해져 옴)
 
 local ShoulderCamera = {}
 local uiLocks = 0 -- 팝업 같은 UI가 마우스를 쓰는 중이면 1 이상
-local aimFree = true -- Shift로 에임 고정을 풀어둔 상태(12-05: 처음엔 풀려 있음)
+local aimFree = true -- 에임 풀림(처음) ↔ 고정(Shift)
 local enabled = true
 local faceAimUntil = 0
 local faceDirUntil = 0
 local faceDirV = Vector3.new(0, 0, -1)
-local TURN_MOVE = 8 -- 가는 쪽으로 도는 빠르기(클수록 빨리) — 너무 빠르면 발이 미끄러져 보임(12-11 밤 3차 11 → 8)
-local TURN_AIM = 30 -- 공격할 때 조준 쪽으로 도는 빠르기(거의 즉시)
+local aimDirV: Vector3? = nil -- 칠 때 돌아볼 쪽(에임 풀림: 포인터 쪽)
+local TURN_MOVE = 8 -- 가는 쪽으로 도는 빠르기(클수록 빨리)
+local TURN_AIM = 30 -- 조준 쪽으로 도는 빠르기(거의 즉시)
+local TURN_LOCK = 22 -- 에임 고정: 카메라 쪽으로 도는 빠르기
+
+-- 우리가 직접 움직이는 카메라의 상태
+local yaw, pitch = 0, math.rad(-12)
+local zoom, zoomWant = 10, 10
+local pivotY: number? = nil
+local custom = false -- 이번 기기에서 직접 카메라를 쓰는가(마우스 있는 PC)
+local camParams = RaycastParams.new()
+camParams.FilterType = Enum.RaycastFilterType.Exclude
+camParams.IgnoreWater = true
+pcall(function()
+	(camParams :: any).RespectCanCollide = true -- 효과·장식(안 부딪히는 것)엔 안 막힘
+end)
 
 local function flatUnit(v: Vector3): Vector3?
 	local f = Vector3.new(v.X, 0, v.Z)
@@ -32,12 +53,56 @@ local function flatUnit(v: Vector3): Vector3?
 	return f.Unit
 end
 
--- 공격·스킬: 지금 바로 조준 쪽을 보고, dur 초 동안 유지
-function ShoulderCamera.faceAim(dur: number)
+local function useCustom(): boolean
+	return UserInputService.MouseEnabled or not UserInputService.TouchEnabled
+end
+
+-- 조준 광선: 에임 고정 = 화면 가운데 · 풀림 = 마우스 포인터
+function ShoulderCamera.aimRay(): Ray
+	local vs = camera.ViewportSize
+	if custom and aimFree and uiLocks == 0 and enabled then
+		local m = UserInputService:GetMouseLocation()
+		if m.X > 0 and m.Y > 0 and m.X < vs.X and m.Y < vs.Y then
+			return camera:ViewportPointToRay(m.X, m.Y)
+		end
+	end
+	return camera:ViewportPointToRay(vs.X * 0.5, vs.Y * 0.5)
+end
+
+-- 칠 때 조준점(CombatClient 가 알려 줌) — 몸(허리·활)이 그 높이를 겨누는 데 씀(Locomotion)
+local aimPointV: Vector3? = nil
+function ShoulderCamera.setAimPoint(p: Vector3)
+	aimPointV = p
+end
+
+-- 지금 몸이 겨눌 곳: 에임 고정 = 화면 가운데 광선 위 · 풀림 = 치는 동안만(포인터 광선 위, 마지막 조준점 거리만큼)
+function ShoulderCamera.aimPoint(): Vector3?
+	if not enabled or uiLocks > 0 then
+		return nil
+	end
+	local r = ShoulderCamera.aimRay()
+	if not aimFree then
+		return r.Origin + r.Direction.Unit * 60
+	end
+	if os.clock() < faceAimUntil and aimPointV then
+		local d = math.clamp((aimPointV - r.Origin).Magnitude, 8, 120)
+		return r.Origin + r.Direction.Unit * d
+	end
+	return nil
+end
+
+-- 에임 고정인가(조준점이 화면 가운데)
+function ShoulderCamera.aimLocked(): boolean
+	return not aimFree
+end
+
+-- 공격·스킬: 조준 쪽을 보고 dur 초 동안 유지. dir = 조준 방향(없으면 카메라 앞)
+function ShoulderCamera.faceAim(dur: number, dir: Vector3?)
 	faceAimUntil = math.max(faceAimUntil, os.clock() + dur)
+	local f = (dir and flatUnit(dir)) or flatUnit(camera.CFrame.LookVector)
+	aimDirV = f
 	local ch = player.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local f = flatUnit(camera.CFrame.LookVector)
 	if root and f then
 		root.CFrame = CFrame.lookAt(root.Position, root.Position + f)
 	end
@@ -60,7 +125,24 @@ function ShoulderCamera.faceDir(dir: Vector3, dur: number)
 end
 
 function ShoulderCamera.aimingNow(): boolean
-	return os.clock() < faceAimUntil
+	return os.clock() < faceAimUntil or not aimFree
+end
+
+-- 카메라를 그 방향으로 돌린다(던전 입장 등). pitchDeg = 아래로 볼 각도(기본 −18°)
+function ShoulderCamera.lookAlong(dir: Vector3, pitchDeg: number?)
+	local f = flatUnit(dir)
+	if not f then
+		return
+	end
+	yaw = math.atan2(-f.X, -f.Z)
+	pitch = math.rad(pitchDeg or -18)
+	if not custom then
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			camera.CFrame = CFrame.lookAt(root.Position - f * 13 + Vector3.new(0, 6, 0), root.Position + f * 4 + Vector3.new(0, 1.5, 0))
+		end
+	end
 end
 
 function ShoulderCamera.pushUI()
@@ -72,20 +154,82 @@ function ShoulderCamera.popUI()
 end
 
 function ShoulderCamera.isMouseLocked(): boolean
-	return enabled and uiLocks == 0 and not aimFree and not UserInputService.TouchEnabled
+	return enabled and uiLocks == 0 and not aimFree and not (UserInputService.TouchEnabled and not UserInputService.MouseEnabled)
 end
 
 function ShoulderCamera.setEnabled(on: boolean)
 	enabled = on
 end
 
+-- 시험용: 지금 카메라 상태
+function ShoulderCamera.debugState()
+	return { yaw = math.deg(yaw), pitch = math.deg(pitch), zoom = zoom, free = aimFree, custom = custom, ui = uiLocks, enabled = enabled }
+end
+function ShoulderCamera.debugSet(o)
+	if o.yaw then
+		yaw = math.rad(o.yaw)
+	end
+	if o.pitch then
+		pitch = math.rad(o.pitch)
+	end
+	if o.free ~= nil then
+		aimFree = o.free
+	end
+	if o.zoom then
+		zoom, zoomWant = o.zoom, o.zoom
+	end
+end
+
 local function onCharacter(character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	humanoid.CameraOffset = SHOULDER_OFFSET
 	humanoid.AutoRotate = false
+	humanoid.CameraOffset = if custom then Vector3.zero else SHOULDER_OFFSET
+	pivotY = nil
+	-- 새 캐릭터: 몸이 보는 쪽 뒤에서 시작
+	local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
+	if root and custom then
+		local f = flatUnit(root.CFrame.LookVector)
+		if f then
+			yaw = math.atan2(-f.X, -f.Z)
+		end
+	end
+end
+
+-- 몸 돌리기(캐릭터가 어느 쪽을 볼지)
+local function turnBody(dt: number, root: BasePart, humanoid: Humanoid)
+	if humanoid.Sit or humanoid.PlatformStand then
+		return
+	end
+	local now = os.clock()
+	local camF = flatUnit(camera.CFrame.LookVector)
+	local want: Vector3?, rate = nil, TURN_MOVE
+	if now < faceDirUntil then
+		want, rate = faceDirV, TURN_AIM
+	elseif not aimFree and uiLocks == 0 then
+		want, rate = camF, TURN_LOCK -- 에임 고정: 늘 카메라 쪽(게걸음·뒷걸음)
+	elseif now < faceAimUntil then
+		want, rate = aimDirV or camF, TURN_AIM
+	elseif humanoid.MoveDirection.Magnitude > 0.1 then
+		want = flatUnit(humanoid.MoveDirection)
+		-- 12-12 밤 사용자: 「뒤로 갈 때 휙 돌아 버리지 말고 뒷걸음질」 → 카메라 반대쪽으로 가면 몸은 카메라 쪽을 본 채 물러난다
+		if want and camF and want:Dot(camF) < -0.3 then
+			want = camF
+		end
+	end
+	if not want then
+		return -- 서 있으면 그대로(카메라를 돌려도 몸은 안 돎 — 고개·허리는 Locomotion 이 조준 쪽으로)
+	end
+	local cur = flatUnit(root.CFrame.LookVector) or want
+	local a = math.atan2(-cur.X, -cur.Z)
+	local b = math.atan2(-want.X, -want.Z)
+	local d = (b - a + math.pi) % (2 * math.pi) - math.pi
+	local k = 1 - math.exp(-rate * math.min(dt, 0.1))
+	root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, a + d * k, 0)
 end
 
 function ShoulderCamera.start()
+	custom = useCustom()
+	_G.DS_Cam = ShoulderCamera -- 시험 도구(스튜디오 execute 에서 같은 모듈을 쓰려고)
 	player.CameraMinZoomDistance = MIN_ZOOM
 	player.CameraMaxZoomDistance = MAX_ZOOM
 
@@ -102,18 +246,35 @@ function ShoulderCamera.start()
 			aimFree = not aimFree
 		end
 	end)
+	-- 휠: 가까이·멀리(GUI 위에서 굴린 건 창 스크롤이므로 무시)
+	UserInputService.InputChanged:Connect(function(input, processed)
+		if not custom or processed or not enabled or uiLocks > 0 then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseWheel then
+			zoomWant = math.clamp(zoomWant - input.Position.Z * 1.2, MIN_ZOOM, MAX_ZOOM)
+		end
+	end)
 
-	-- 기본 카메라 스크립트가 끝난 뒤에 덮어쓴다
 	RunService:BindToRenderStep("ShoulderCamera", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+		dt = math.min(dt, 0.1)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 
+		---------------------------------------------------------------- 마우스
+		local rmb = UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+		local rotating = false
 		if ShoulderCamera.isMouseLocked() then
 			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 			UserInputService.MouseIconEnabled = false
-		elseif enabled and uiLocks == 0 and not UserInputService.TouchEnabled and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
-			-- 풀린 상태 + 오른쪽 버튼 꾹: 마우스를 그 자리에 붙잡고 끄는 만큼 화면을 돌린다(기본 카메라가 돌림)
+			rotating = true
+		elseif enabled and uiLocks == 0 and custom and rmb then
+			-- 풀린 상태 + 오른쪽 꾹: 포인터를 그 자리에 붙잡고 끄는 만큼 화면을 돌린다
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+			UserInputService.MouseIconEnabled = true
+			rotating = true
+		elseif enabled and uiLocks == 0 and not custom and rmb then
 			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
 			UserInputService.MouseIconEnabled = true
 		else
@@ -121,37 +282,67 @@ function ShoulderCamera.start()
 			UserInputService.MouseIconEnabled = true
 		end
 
-		if not (enabled and root and humanoid and humanoid.Health > 0) then
-			return
+		if not enabled then
+			return -- 다른 화면(종족 방 등)이 카메라를 쓰는 중
 		end
-		if humanoid.Sit or humanoid.PlatformStand then
-			return
-		end
-		local now = os.clock()
-		local want: Vector3?, rate = nil, TURN_MOVE
-		if now < faceDirUntil then
-			want, rate = faceDirV, TURN_AIM
-		elseif now < faceAimUntil then
-			want, rate = flatUnit(camera.CFrame.LookVector), TURN_AIM
-		elseif humanoid.MoveDirection.Magnitude > 0.1 then
-			want = flatUnit(humanoid.MoveDirection)
-			-- 12-12 밤 사용자: 「뒤로 갈 때 휙 돌아 버리지 말고 뒷걸음질」 → 카메라 반대쪽(뒤·뒤 대각)으로 가면 몸은 앞(카메라 쪽)을 본 채
-			--   물러난다(Locomotion 이 run_b/walk_b 뒷걸음 동작을 고름). 옆으로 가는 건 예전처럼 그쪽으로 돈다
-			local camF = flatUnit(camera.CFrame.LookVector)
-			if want and camF and want:Dot(camF) < -0.3 then
-				want = camF
+
+		if custom then
+			if rotating then
+				local d = UserInputService:GetMouseDelta()
+				yaw -= d.X * MOUSE_RAD
+				pitch = math.clamp(pitch - d.Y * MOUSE_RAD, PITCH_MIN, PITCH_MAX)
+			end
+			-- 게임패드 오른쪽 스틱
+			for _, st in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+				if st.KeyCode == Enum.KeyCode.Thumbstick2 and st.Position.Magnitude > 0.15 then
+					yaw -= st.Position.X * 3.2 * dt
+					pitch = math.clamp(pitch + st.Position.Y * 2.2 * dt, PITCH_MIN, PITCH_MAX)
+				end
 			end
 		end
-		if not want then
-			return -- 서 있으면 그대로(카메라를 돌려도 몸은 안 돎)
+
+		if not (root and humanoid and humanoid.Health > 0) then
+			return
 		end
-		local cur = flatUnit(root.CFrame.LookVector) or want
-		local a = math.atan2(-cur.X, -cur.Z)
-		local b = math.atan2(-want.X, -want.Z)
-		local d = (b - a + math.pi) % (2 * math.pi) - math.pi
-		local k = 1 - math.exp(-rate * math.min(dt, 0.1))
-		local yaw = a + d * k
-		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+		turnBody(dt, root, humanoid)
+
+		if not custom then
+			return -- 터치: 기본 카메라가 위치를 잡는다
+		end
+		---------------------------------------------------------------- 카메라 놓기
+		camera.CameraType = Enum.CameraType.Scriptable
+		zoom += (zoomWant - zoom) * (1 - math.exp(-12 * dt))
+		local py = root.Position.Y + PIVOT_Y
+		pivotY = if pivotY then pivotY + (py - pivotY) * (1 - math.exp(-20 * dt)) else py
+		local pivot = Vector3.new(root.Position.X, pivotY :: number, root.Position.Z)
+		local rot = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+		local offset = rot:VectorToWorldSpace(Vector3.new(SHOULDER_OFFSET.X, SHOULDER_OFFSET.Y, zoom))
+		-- 벽에 막히면 앞으로 당김(캐릭터·몬스터·효과는 무시)
+		local ex = { character }
+		local mons = Workspace:FindFirstChild("Monsters")
+		if mons then
+			table.insert(ex, mons)
+		end
+		for _, n in { "VfxFX", "CombatFX" } do
+			local f = Workspace:FindFirstChild(n)
+			if f then
+				table.insert(ex, f)
+			end
+		end
+		for _, pl in Players:GetPlayers() do
+			if pl.Character then
+				table.insert(ex, pl.Character)
+			end
+		end
+		camParams.FilterDescendantsInstances = ex
+		local dist = offset.Magnitude
+		local hit = Workspace:Spherecast(pivot, 0.45, offset, camParams)
+		if hit then
+			dist = math.max(0.6, hit.Distance - 0.1)
+		end
+		local camPos = pivot + offset.Unit * dist
+		camera.CFrame = CFrame.new(camPos) * rot
+		camera.Focus = CFrame.new(pivot)
 	end)
 end
 

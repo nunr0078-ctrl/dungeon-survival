@@ -23,6 +23,7 @@ local Floor10 = require(ReplicatedStorage.Shared.Config.Floor10)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
+local ShoulderCamera = require(script.Parent.ShoulderCamera)
 
 local player = Players.LocalPlayer
 local DungeonClient = {}
@@ -59,7 +60,7 @@ local function enterDungeon(z: string)
 		local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 		if look.Magnitude > 0.1 then
 			look = look.Unit
-			Workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position - look * 13 + Vector3.new(0, 6, 0), root.Position + Vector3.new(0, 1.5, 0))
+			ShoulderCamera.lookAlong(look, -22) -- 12-14: 카메라를 직접 움직이게 바뀌어 CFrame 대신 방향으로
 		end
 	end
 	saved = {}
@@ -341,7 +342,7 @@ function DungeonClient.start()
 			task.wait(0.1)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
-				Workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position - look * 13 + Vector3.new(0, 6, 0), root.Position + look * 4 + Vector3.new(0, 1.5, 0))
+				ShoulderCamera.lookAlong(look, -18)
 				root.CFrame = CFrame.lookAt(root.Position, root.Position + look)
 			end
 		end

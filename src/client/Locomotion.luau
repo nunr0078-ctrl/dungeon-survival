@@ -33,7 +33,7 @@ local detail: (number) -> ()
 local base: { [Instance]: CFrame } = {}
 local motors: { root: Instance?, waist: Instance?, neck: Instance? } = {}
 local lastYaw, lastSpeed = nil :: number?, 0
-local lean = { roll = 0, pitch = 0, headYaw = 0, headPitch = 0, waistYaw = 0 }
+local lean = { roll = 0, pitch = 0, headYaw = 0, headPitch = 0, waistYaw = 0, aimPitch = 0 }
 
 local function seat(j: Instance?): Instance?
 	if not j then
@@ -432,11 +432,29 @@ detail = function(dt: number)
 			hp = math.clamp(math.asin(math.clamp(loc.Y, -1, 1)) * 0.6, -math.rad(30), math.rad(25))
 		end
 	end
+	-- 12-14 궁수 「위·아래를 봐도 활이 늘 같은 각도」 → 조준점 높이만큼 윗몸을 굽혀 왼팔·활이 그쪽을 겨눈다
+	--   (믹사모 궁수 자세는 가슴이 옆을 보고 왼팔이 앞을 겨눔 → 몸 기준 오른쪽 축으로 허리를 돌리면 활이 위아래로)
+	--   에임 고정이면 늘(화면 가운데), 풀렸으면 치는 동안만(마우스 포인터). 그만큼 고개를 덜 숙인다
+	local aimWant = 0
+	if (player:GetAttribute("Job") or "") == "Archer" and state ~= "downed" and state ~= "sit" then
+		local ap = ShoulderCamera.aimPoint()
+		if ap then
+			local d = ap - (r.Position + Vector3.new(0, 1.3, 0))
+			aimWant = math.clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -math.rad(55), math.rad(50))
+		end
+	end
+	lean.aimPitch = ease(lean.aimPitch, aimWant, 12, dt)
 	lean.headYaw = ease(lean.headYaw, hy - wy, 7, dt)
 	lean.waistYaw = ease(lean.waistYaw, wy, 6, dt)
-	lean.headPitch = ease(lean.headPitch, hp, 7, dt)
+	lean.headPitch = ease(lean.headPitch, math.clamp(hp - lean.aimPitch, -math.rad(30), math.rad(25)), 7, dt)
 	seatSet(motors.root, CFrame.Angles(lean.pitch, 0, lean.roll))
-	seatSet(motors.waist, CFrame.Angles(0, lean.waistYaw, 0))
+	local waistRot = CFrame.Angles(0, lean.waistYaw, 0)
+	local lt = char and char:FindFirstChild("LowerTorso")
+	if math.abs(lean.aimPitch) > 0.002 and lt and lt:IsA("BasePart") then
+		local axis = lt.CFrame:VectorToObjectSpace(r.CFrame.RightVector)
+		waistRot = CFrame.fromAxisAngle(axis, lean.aimPitch) * waistRot
+	end
+	seatSet(motors.waist, waistRot)
 	seatSet(motors.neck, CFrame.Angles(lean.headPitch, lean.headYaw, 0))
 end
 
