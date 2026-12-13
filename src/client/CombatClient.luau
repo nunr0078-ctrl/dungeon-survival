@@ -43,6 +43,8 @@ local SOUL_COLOR = Color3.fromRGB(90, 150, 255)
 local STAMINA_COLOR = Color3.fromRGB(235, 200, 80)
 local SLOTS = Progression.SKILL_BAR_SLOTS
 local lastDmgAt = 0 -- 내 공격이 마지막으로 뭔가 맞힌 때(타격 정지·흔들림 판단, 12-11)
+-- 12-14 새벽: 서버가 피해를 칼이 닿는 순간에 주므로(통신 지연만큼 늦게 옴) 타격 정지는 「피해가 오면」 건다
+local pendingStop: { stop: number, shake: number, untilT: number }? = nil
 local slamAt: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- 평타 마무리가 땅에 닿는 시각(사람별)
 
 local function new(className: string, props: { [string]: any }, children: { Instance }?)
@@ -599,6 +601,12 @@ function CombatClient.start()
 			end
 		elseif t == "dmg" then
 			lastDmgAt = os.clock()
+			local ps = pendingStop
+			if ps and os.clock() <= ps.untilT then
+				pendingStop = nil
+				AnimPlay.hitStop(ps.stop)
+				ScreenFx.shake(ps.shake)
+			end
 			popNumber(e.pos, tostring(e.a) .. (e.c and "!" or ""), if e.c then Color3.fromRGB(255, 220, 70) else Color3.new(1, 1, 1), if e.c then 26 else 19)
 			Vfx.hit(e.p or e.pos, e.c == true, e.m) -- 맞은 자리 불꽃 + 몬스터 번쩍
 		elseif t == "hurt" then
@@ -645,7 +653,6 @@ function CombatClient.start()
 			local job = if isPlayer then (who:GetAttribute("Job") or "") else ""
 			local entry = AnimPlay.entry(job, e.n)
 			local color = e.color or Color3.new(1, 1, 1)
-			local startedAt = os.clock()
 			local mine = who == player
 			local function fx()
 				local pos, dir = e.pos, e.dir
@@ -662,11 +669,14 @@ function CombatClient.start()
 				end
 				Vfx.slash(pos, dir, e.range or 7, e.big == true, color, entry and entry.fx, entry ~= nil, Layers.palFor(job, color))
 				if entry and mine then
-					local landed = lastDmgAt >= startedAt - 0.05 -- 이번 공격이 뭔가 맞혔다(피해 이벤트가 같이 옴)
+					local landed = lastDmgAt >= os.clock() - 0.03 -- 이번 공격이 벌써 뭔가 맞혔다
 					if landed then
 						AnimPlay.hitStop(entry.stop or 0)
 						ScreenFx.shake(entry.shake or 0.05)
-					elseif entry.slam then
+					else -- 피해가 곧 온다(서버 Hit 시점 + 통신 지연) — 0.25초 안에 오면 그때 멈칫
+						pendingStop = { stop = entry.stop or 0, shake = entry.shake or 0.05, untilT = os.clock() + 0.25 }
+					end
+					if not landed and entry.slam then
 						ScreenFx.shake(0.08) -- 헛쳐도 땅은 찍는다
 					end
 				end

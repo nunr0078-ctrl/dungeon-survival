@@ -83,7 +83,7 @@ end
 
 ---------------------------------------------------------------- 베기
 -- 12-12 밤 v2(스타일 바이블 §11): 네온 조각 호 → IlluGen 결 텍스처 잔상 두 겹(본색 몸통 + 흰 심지) + 불티. 색은 VfxLayers 묶음
--- style(12-11, 애니메이션 방향에 맞춤): "r2l" 오른쪽→왼쪽 · "l2r" 왼쪽→오른쪽 · "chop" 위→아래 내려찍기 · 없으면 번갈아
+-- style(12-11, 애니메이션 방향에 맞춤): "r2l" 오른쪽→왼쪽 · "l2r" 왼쪽→오른쪽 · "diag" 왼 위→오른 아래 사선 · "chop" 위→아래 내려찍기 · 없으면 번갈아
 -- pal: 색 묶음(없으면 color 에 가장 가까운 묶음)
 local sweepFlip = false
 ---------------------------------------------------------------- 도적 손맛(12-12 밤 v4, 사용자: 「도적 베기가 전사랑 겹친다」)
@@ -245,8 +245,12 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 		return
 	end
 	sweepFlip = not sweepFlip
-	local sign = if style == "l2r" or style == "chop" then 1 elseif style == "r2l" then -1 elseif sweepFlip then 1 else -1
+	local sign = if style == "l2r" or style == "chop" or style == "diag" then 1 elseif style == "r2l" then -1 elseif sweepFlip then 1 else -1
 	local chop = style == "chop"
+	-- 12-14 새벽 「diag」(전사 2타): 왼 어깨 위 → 오른 아래 사선 내리베기 = 왼쪽 끝이 들린 호(음수 기울기)
+	if style == "diag" and not rollDeg then
+		rollDeg = -38 + rng:NextNumber(-6, 6)
+	end
 	local R = math.clamp(range * 0.62, 3, 13) * Kit.TONE.size
 	local center = pos + Vector3.new(0, if chop then 1.0 else 0.4, 0)
 	-- 내려찍기: 호를 세워서(왼쪽 끝이 위로) 위에서 앞·아래로 쓸게 한다
@@ -497,13 +501,14 @@ function Vfx.bowRelease(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean
 	end
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude > 0.01 then flat.Unit else r.CFrame.LookVector
-	local front = at + flat * 0.6
-	local G = P.glow or 1
+	-- 12-14 새벽(영상: 놓는 순간 흰 빛이 머리를 덮음): 활 앞 1.8칸으로 내보내고 작게·어둡게
+	local front = at + flat * 1.8
+	local G = (P.glow or 1) * 0.7
 	local perp = CFrame.lookAt(front, front + flat) * CFrame.Angles(math.rad(-90), 0, 0) -- 고리가 화살 방향을 향해 선다
-	Kit.plane("ig_ring", perp, if big then 3.6 else 2.4, P.main, { life = if big then 0.24 else 0.16, from = 0.2, grow = 1, fadeOut = 0.12, bright = 1.8 * G, double = true })
+	Kit.plane("ig_ring", perp, if big then 2.6 else 1.6, P.main, { life = if big then 0.24 else 0.16, from = 0.2, grow = 1, fadeOut = 0.12, bright = 1.8 * G, double = true })
 	-- 12-14 「펑」: 시위를 놓는 순간 활 앞에서 바람 덩어리가 소용돌이치며 터진다(전사 충격파의 바람판 — 크고 하나)
-	Kit.plane("windline", perp * CFrame.new(0, 0, 0), if big then 3.0 else 2.0, P.hot, { life = if big then 0.26 else 0.18, from = 0.35, grow = 1.15, spin = if big then 720 else 540, rot = rng:NextNumber(0, 360), fadeOut = 0.14, t0 = 0.2, bright = 1.6 * G, double = true })
-	Kit.board("fg_hit_" .. rng:NextInteger(1, 3), front, if big then 2.6 else 1.5, P.hot, { life = 0.06, from = 0.6, grow = 1, fadeOut = 0.04, bright = 1.6 * G, double = true, rot = rng:NextNumber(0, 360) })
+	Kit.plane("windline", perp * CFrame.new(0, 0, 0), if big then 2.2 else 1.4, P.hot, { life = if big then 0.26 else 0.18, from = 0.35, grow = 1.15, spin = if big then 720 else 540, rot = rng:NextNumber(0, 360), fadeOut = 0.14, t0 = 0.2, bright = 1.6 * G, double = true })
+	Kit.board("fg_hit_" .. rng:NextInteger(1, 3), front, if big then 1.4 else 0.8, P.hot, { life = 0.06, from = 0.6, grow = 1, fadeOut = 0.04, bright = 1.6 * G, double = true, rot = rng:NextNumber(0, 360) })
 	Kit.emit(CFrame.lookAt(front, front + flat), { -- 앞으로 쓸려 나가는 바람선 몇 가닥
 		tex = "spark", n = if big then 6 else 3, life = { 0.1, 0.18 }, size = { 0.32, 0.18, 0 }, color = { P.hot, P.main }, le = 1, bright = 1.6 * G,
 		dir = "Front", speed = { 40, 70 }, spread = { 14, 14 }, drag = 10, orient = "VelocityParallel", squash = { 2.6, 1, 0.4 }, rot = { 0, 0 }, z = 2,

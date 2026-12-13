@@ -89,7 +89,8 @@
 7. 옆 모습은 Scriptable 카메라를 RenderStepped 로
 8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` 를 `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
 - 개발 명령(`src/server/DevCommands.luau` 맨 위 목록): `/setjob Warrior|Rogue|Archer|Mage`(스킬 초기화) · `/loadout`(Lv34 + 스킬 전부 3랭크) · `/gearset 1~6 [dagger 등]`(장비 주고 바로 착용) · `/god` · `/spawn 이름` · `/vfx 이름|all|list` · `/vfxslow n` · `/killnear n` · `/gold n` 등
-- **지금 시험 캐릭터 = 궁수**(loadout · gearset 3). 도적으로 되돌리려면 `/setjob Rogue` → `/loadout` → `/gearset 3 dagger`
+- **지금 시험 캐릭터 = 전사**(loadout · gearset 3 sword, 방패 있음). 궁수로 되돌리려면 `/setjob Archer` → `/loadout` → `/gearset 3`
+- 동작 구조(12-14 새벽~): 이동·점프·구르기·맞음 = 모두 같은 `Anims.common`(Movement/Idle) · 손에 든 무기 종류 → `Anims.hold`(팔만, Action) · 평타·스킬·감정표현 = Action2(AnimPlay 가 실을 때 정함). 새 동작은 `tools/anim/*.py` 로 짜고 **흰 방 6방향 영상 → 게임 화면 영상** 둘 다 본 뒤 보고
 
 ### 꼭 알아둘 것
 - 플레이 중에는 편집 모델이 없음 → 고치려면 플레이를 멈춤(사용자 규칙 8).

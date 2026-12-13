@@ -2,13 +2,15 @@
 --   이 게임은 캐릭터가 늘 카메라 쪽을 본다(ShoulderCamera) → 옆걸음·뒷걸음이 흔하다.
 --   로블록스 기본 Animate 는 어느 쪽으로 가든 「앞으로 달리기」만 틀어서 뒷걸음이 문워크가 됐다
 --   → 기본 Animate 를 끄고, 움직이는 방향(몸 기준)에 따라 앞·뒤·왼·오른 달리기를 섞어 튼다. 속도가 느리면 걷기와 섞는다.
---   내 캐릭터에만 튼다(다른 사람 화면에는 로블록스가 복제). 동작 만드는 곳: tools/anim/common.py · id: Config/Anims.common
+--   내 캐릭터에만 튼다(다른 사람 화면에는 로블록스가 복제). 동작 만드는 곳: tools/anim/loco_v2.py · id: Config/Anims.common
+--   12-14 새벽: 무기 든 자세(Anims.hold)를 팔에만 겹쳐 튼다 — 이동·점프·구르기는 모두 같고, 손에 든 무기 종류에 따라 드는 자세만 다르다
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Anims = require(ReplicatedStorage.Shared.Config.Anims)
+local BowCarry = require(ReplicatedStorage.Shared.BowCarry)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
 local AnimPlay = require(script.Parent.AnimPlay)
 
@@ -154,6 +156,68 @@ local function stopMove(fade: number)
 	stop("sprint_f", fade)
 end
 
+---------------------------------------------------------------- 무기 든 자세(12-14 새벽, 사용자 「무기마다 드는 자세를 다르게」)
+-- 팔만 덮는 반복 동작(우선순위 Action). 공격·스킬·구르기·맞음(Action2)이 그 위를 덮고, 끝나면 다시 이 자세로 돌아온다
+--   오른팔 = HeldWeapon 의 Kind(Anims.holdFor) · 왼팔 = HeldShield 가 있으면 방패 자세 · 앉음·쓰러짐 땐 끔
+local holdTracks: { [string]: AnimationTrack } = {}
+local curHold: { main: string?, off: string? } = { main = nil, off = nil }
+
+local function holdTrack(key: string): AnimationTrack?
+	local t = holdTracks[key]
+	if t then
+		return t
+	end
+	local id = Anims.hold and Anims.hold[key]
+	if not id or not animator then
+		return nil
+	end
+	local a = Instance.new("Animation")
+	a.AnimationId = id
+	local ok, res = pcall(animator.LoadAnimation, animator, a)
+	if not ok or not res then
+		return nil
+	end
+	res.Priority = Enum.AnimationPriority.Action
+	res.Looped = true
+	holdTracks[key] = res
+	return res
+end
+
+local function setHold(slot: "main" | "off", key: string?)
+	if curHold[slot] == key then
+		return
+	end
+	local old = curHold[slot]
+	if old then
+		local t = holdTracks[old]
+		if t and t.IsPlaying then
+			t:Stop(0.25)
+		end
+	end
+	curHold[slot] = nil
+	if key then
+		local t = holdTrack(key)
+		if not t then
+			return -- 아직 못 실었으면 다음 프레임에 다시
+		end
+		t:Play(0.25, 1, 1)
+		curHold[slot] = key
+	end
+end
+
+local function updateHolds()
+	local ch = char
+	local main, off = nil, nil
+	if ch and state ~= "sit" and state ~= "downed" and state ~= "none" then
+		local w = ch:FindFirstChild("HeldWeapon")
+		local kind = w and w:GetAttribute("Kind")
+		main = if typeof(kind) == "string" and Anims.holdFor then Anims.holdFor[kind] else nil
+		off = if ch:FindFirstChild("HeldShield") then "shield" else nil
+	end
+	setHold("main", main)
+	setHold("off", off)
+end
+
 -- 12-12 「동작 사이 버벅거림」: 대기·걷기·달리기를 상태로 나눠 껐다 켜면 그때마다 동작이 처음(0프레임)부터 다시 시작해 툭 튀었다
 --   → 땅 위에 있는 동안엔 아홉 개(대기 + 네 방향 걷기·달리기)를 계속 틀어 두고 무게만 부드럽게 바꾼다(블렌드 트리 방식)
 local groundOn = false
@@ -257,6 +321,7 @@ local function update()
 	if target ~= state then
 		switch(target)
 	end
+	updateHolds()
 	if state ~= "ground" then
 		return
 	end
@@ -310,6 +375,8 @@ end
 local function onCharacter(ch: Model)
 	char = ch
 	tracks = {}
+	holdTracks = {}
+	curHold = { main = nil, off = nil }
 	state = "none"
 	groundOn = false
 	moveAmt = 0
@@ -407,7 +474,7 @@ function Loco.potion()
 	if os.clock() < busyUntil or state == "downed" or state == "sit" then
 		return
 	end
-	play("potion", 0.1)
+	play("potion", 0.1, 1, Enum.AnimationPriority.Action2) -- 무기 든 자세(Action)보다 위
 end
 
 ---------------------------------------------------------------- 덧붙이는 움직임(12-11 밤 2차 「딱딱하다·로봇 같다」)
@@ -455,7 +522,8 @@ detail = function(dt: number)
 	--   가운데 ±8° 는 안 굽힘(카메라가 살짝 내려다보는 것만으로 늘 숙여 있었음) · 치거나 에임 고정이면 다 따라가고,
 	--   풀린 채 그냥 있을 땐 포인터 쪽을 은근히(35%) 따라봄
 	local aimWant = 0
-	local isArcher = (player:GetAttribute("Job") or "") == "Archer"
+	-- 12-14 새벽: 활을 등에 멘 동안은 겨누지 않는다(손에 들었을 때만 — BowCarry)
+	local isArcher = (player:GetAttribute("Job") or "") == "Archer" and char ~= nil and BowCarry.drawn(char)
 	if isArcher and state ~= "downed" and state ~= "sit" then
 		local full = ShoulderCamera.shooting() or ShoulderCamera.aimLocked()
 		local ap = if full then ShoulderCamera.aimPoint() else ShoulderCamera.lookPoint(40)

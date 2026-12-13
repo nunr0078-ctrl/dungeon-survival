@@ -9,12 +9,16 @@ local Anims = {}
 Anims.RATE_MAX = { Rogue = 1.15, Archer = 1.15 } -- 12-13 밤: 도적 평타는 0.32초 간격에 맞춰 짠 「제 속도」 동작이라 더 빨리 틀지 않는다(예전엔 1.7배 이상 빨라져 동작이 쪼그라들었다)
 Anims.BASE_INTERVAL = 0.55 -- 이 간격(초)으로 칠 때가 원래 속도. 공격 속도가 빠르면 그만큼 빨리 튼다
 
--- 12-12 밤 v3: 머리·방패 팔 오버랩(늦게 따라옴) + 1·2타 준비 동작 더 깊게(tools/anim/warrior.py LAG). 예전 id: 71059024939254 · 126212658197581 · 101136326748528 (+legs)
+-- 12-14 새벽 v3(tools/anim/warrior_v3.py, 사용자 「직접 짜 넣은 게 낫다 · 역동적인 느낌 부족」): 몸이 앞으로 파고들며
+--   1타 가로베기(허리 90°+ 비틀기, 왼발 크게 내딛음) → 2타 왼 어깨 위에서 오른 아래로 사선 내리베기 → 3타 웅크렸다 뛰어 한 바퀴 돌며 내려찍기
+--   hit = 칼이 닿는 프레임(서버 피해·베기 이펙트·소리·타격 정지가 모두 이 순간). lunge = 칠 때 앞으로 파고드는 거리(칸)
+--   v2 id: 92858812755542·127082648230432 / 136922263213306·71690478871100 / 120117505482055·120787313110802
+--   12-12 밤 v3(옛) id: 130427675573262·75961701592228 / 139457603182416·84877811842809 / 98442566758752·115876653333622
 Anims.basic = {
 	Warrior = {
-		{ up = "rbxassetid://130427675573262", legs = "rbxassetid://75961701592228", hit = 0.12, fx = "r2l", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
-		{ up = "rbxassetid://139457603182416", legs = "rbxassetid://84877811842809", hit = 0.12, fx = "l2r", trailAt = 0.04, trail = 0.2, stop = 0.045, shake = 0.06 },
-		{ up = "rbxassetid://98442566758752", legs = "rbxassetid://115876653333622", hit = 0.20, fx = "chop", trailAt = 0.13, trail = 0.17, stop = 0.09, shake = 0.2, legsAlways = true, slam = true },
+		{ up = "rbxassetid://79648771859390", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.17, trail = 0.12, lunge = 1.8, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://73768824769580", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.14, trail = 0.1, lunge = 1.6, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://97625824276491", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.36, trail = 0.08, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
 	},
 	-- 12-14 궁수 v2 = 믹사모 모션 캡처(Pro Longbow Pack, tools/anim/archer_mixamo.py): 손을 시위에 걸고 당겨 → 놓음(hit) → 손이 뒤로 튐 → 활을 든 채 다음 화살
 	--   3타는 끝까지 당겨 잠깐 겨눴다 놓음. hit = 시위를 놓는 순간(서버가 그때 화살을 쏨)
@@ -35,41 +39,38 @@ Anims.basic = {
 }
 
 -- 공통 동작 — 온몸 한 벌. 재생: client/Locomotion
--- 12-11 밤: 대기·걷기·달리기(4방향)·회피(4방향)·맞음은 믹사모 모션 캡처(검과 방패 팩)를 블렌더로 뽑아 R15 로 옮김(tools/anim/mixamo.py)
---   점프·낙하·착지·물약·쓰러짐·앉기는 예전 것(tools/anim/common.py)
---   12-11 밤 3차: 앞 달리기는 다시 칼방패 달리기(사용자 「걷는 모션은 아까가 나았다」)에 보폭만 키운 판(m_run_big, 원본 114860084453251),
---     재생 빠르기 최대 1.45배로 되돌림
---     (2배로 돌리니 다리가 허둥대 로봇 같았다 — 업계 기준은 ±15~20%, 넘으면 차라리 발이 조금 미끄러지는 게 낫다)
---   12-11 밤 2차: (앞 달리기 = 스프린트였음), roll_f = 앞구르기(Quick Roll), roll_b = 뒤로 물러나기(방향키 없이 회피). roll_l/r 는 안 씀
--- runRef/walkRef: 이 속도(칸/초)일 때 원래 빠르기로 재생. 더 빠르면 빨리 돌리되 rateMin~rateMax 안에서
---   runRef·walkRef = 그 동작이 원래 속도일 때의 이동 속도(칸/초). walkMax 아래는 걷기만, runMin 위는 달리기만, 사이는 섞음
+-- 12-14 새벽 v2(tools/anim/loco_v2.py, 사용자 「믹사모 빼 · 로블 게임에서 왜 현실적인 움직임 · 기본 움직임·구르기·점프는 똑같이, 무기마다 드는 자세만 다르게」):
+--   손으로 짠 만화풍 동작. 발이 땅에 붙은 채 몸 기준 그 속도로 밀려 나가게 짬(발 미끄러짐 검사 통과) — ref = 그 동작이 제 속도일 때 이동 속도(칸/초)
+--   팔은 비워 두고(가볍게 흔듦) 무기 든 자세는 Anims.hold(무기 종류별 팔 겹침)가 덮는다
+--   옛 믹사모판 id: idle 85459616529523 · run_f 132264681443245 · walk_f 140100269290809 · roll_f 95624618907885 · roll_b 110804180115906 · sprint_f 84568703701011
+--   점프·낙하·착지·구르기·맞음도 v2. 물약·쓰러짐·앉기는 예전 것(tools/anim/common.py)
+-- walkMax 아래는 걷기만, runMin 위는 달리기만, 사이는 섞음. 재생 빠르기 = 지금 속도 ÷ ref, rateMin~rateMax 안에서
 Anims.common = {
-	runRef = 10, walkRef = 2.5, walkMax = 7, runMin = 11, rateMin = 0.8, rateMax = 1.75, -- 12-12 밤: 1.45 → 1.75(이동 속도 15에서도 발이 땅에 붙게)
-	-- 동작마다 원래 이동 속도(칸/초, tools/anim/mixamo.py 가 출력) — 지금 속도 ÷ 이 값 = 재생 빠르기
-	ref = { run_f = 9.2, run_b = 7.5, run_l = 6.0, run_r = 5.8, walk_f = 2.6, walk_b = 1.9, walk_l = 1.9, walk_r = 2.1, sprint_f = 10.6 },
-	idle = "rbxassetid://85459616529523",
-	run_f = "rbxassetid://132264681443245", run_b = "rbxassetid://88856115141783", run_l = "rbxassetid://138195088694074", run_r = "rbxassetid://133580382285775",
-	walk_f = "rbxassetid://140100269290809", walk_b = "rbxassetid://137818072163522", walk_l = "rbxassetid://119959763742809", walk_r = "rbxassetid://119620824051353",
-	jump = "rbxassetid://94709976636763", fall = "rbxassetid://110025252401155", land = "rbxassetid://79910657036041",
-	roll_f = "rbxassetid://95624618907885", roll_b = "rbxassetid://110804180115906", roll_l = "rbxassetid://95962732061769", roll_r = "rbxassetid://124632423152741",
-	flinch = "rbxassetid://85019252064615", potion = "rbxassetid://78752096224611",
-	sprint_f = "rbxassetid://84568703701011", -- 12-14 Ctrl 전력 질주(믹사모 Sprint, 보폭 큼) — Locomotion 이 앞으로 달릴 때 섞음
+	runRef = 14.4, walkRef = 3.7, walkMax = 5, runMin = 10, rateMin = 0.75, rateMax = 1.5, -- 옆 달리기(10.1)를 기본 속도 15에서 돌리면 1.49배
+	ref = { run_f = 14.4, run_b = 10.8, run_l = 10.1, run_r = 10.1, walk_f = 3.7, walk_b = 2.8, walk_l = 2.6, walk_r = 2.6, sprint_f = 20.0 },
+	idle = "rbxassetid://97688832485200",
+	run_f = "rbxassetid://127648721130158", run_b = "rbxassetid://89301634274534", run_l = "rbxassetid://73532477165851", run_r = "rbxassetid://92704615990036",
+	walk_f = "rbxassetid://88056290004966", walk_b = "rbxassetid://104560006502400", walk_l = "rbxassetid://103655069218954", walk_r = "rbxassetid://137686220692279",
+	jump = "rbxassetid://120833982963341", fall = "rbxassetid://101455826975527", land = "rbxassetid://104551116389208",
+	roll_f = "rbxassetid://90658495044209", roll_b = "rbxassetid://71942473991982",
+	flinch = "rbxassetid://80836253071088", potion = "rbxassetid://78752096224611",
+	sprint_f = "rbxassetid://118193380079206", -- Ctrl 전력 질주(몸을 숙이고 보폭 크게) — Locomotion 이 앞으로 달릴 때 섞음
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
 }
 
--- 12-14 직업별 이동 동작(있으면 공통 동작 대신 — client/Locomotion). 궁수 = 믹사모 Pro Longbow Pack(활 든 대기·걷기·달리기, 몸을 옆으로 세운 궁수 자세)
---   ref = 원래 이동 속도(칸/초, archer_mixamo.py 출력)
-Anims.jobLoco = {
-	-- 12-14 v3(사용자 「어정쩡하게 숙인 자세」「걷기·뛰기 차이」): 윗몸을 세우고 골반을 올려 다리를 폄(archer_mixamo.py straighten)
-	--   달리기 = 꼿꼿한 달리기 · sprint_f = Ctrl 전력 질주(몸을 숙이고 보폭 크게). v2 id: idle 98798990691288 …
-	Archer = {
-		idle = "rbxassetid://137806001973669",
-		walk_f = "rbxassetid://100000693209698", walk_b = "rbxassetid://132748924005753", walk_l = "rbxassetid://88488311109364", walk_r = "rbxassetid://108896549885837",
-		run_f = "rbxassetid://95862634807870", run_b = "rbxassetid://105643838891000", run_l = "rbxassetid://91691271270278", run_r = "rbxassetid://98421144627625",
-		sprint_f = "rbxassetid://136678587969799",
-		ref = { walk_f = 2.0, walk_b = 1.6, walk_l = 2.6, walk_r = 2.7, run_f = 7.6, run_b = 5.0, run_l = 5.5, run_r = 5.6, sprint_f = 9.0 },
-	},
+-- 12-14 새벽 무기 든 자세(팔만 덮는 반복 동작, 우선순위 Action — 공격·스킬·구르기(Action2)가 위에서 덮는다)
+--   오른팔: 손에 든 무기 종류(HeldWeapon 의 Kind)로 · 왼팔: 방패(HeldShield)가 있으면 방패 자세. 활은 등에 메므로 없음
+Anims.hold = {
+	["1h"] = "rbxassetid://95080415063081", -- 한손 무기(장검·철퇴·단검): 칼끝을 앞으로 세운 전사 기본 자세
+	staff = "rbxassetid://138396270391328", -- 지팡이: 오른손에 세워 듦(12-14 검수 뒤 고침 — 처음 판 104425925352757 은 앞으로 누워 창처럼 보였음)
+	spear = "rbxassetid://87984224036027", -- 창: 낮게 앞으로 겨눔
+	shield = "rbxassetid://94966896704862", -- 방패: 왼팔을 앞으로
 }
+Anims.holdFor = { sword = "1h", mace = "1h", dagger = "1h", staff = "staff", spear = "spear" }
+
+-- 직업별 이동 동작(있으면 공통 동작 대신 — client/Locomotion). 12-14 새벽: 궁수 믹사모판 뺌(사용자 「믹사모 빼」) → 모두 공통 동작
+--   옛 궁수 v3 id: idle 137806001973669 · run_f 95862634807870 …
+Anims.jobLoco = {}
 
 -- 직업 스킬 동작(12-11 4단계). at = 이펙트·타격이 나오는 시점(초) · 만드는 곳: tools/anim/<직업>_skills.py · 이펙트: client/SkillFx
 Anims.skill = {

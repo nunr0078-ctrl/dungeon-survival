@@ -47,6 +47,8 @@ local function track(id: string): AnimationTrack?
 			return nil
 		end
 		t = res
+		-- 12-14 새벽: 무기 든 자세(Anims.hold, 우선순위 Action)가 팔을 늘 잡고 있으므로 공격·스킬은 한 단계 위(Action2)에서 덮는다
+		t.Priority = Enum.AnimationPriority.Action2
 		tracks[id] = t
 	end
 	return t

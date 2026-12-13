@@ -1886,42 +1886,64 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		else
 			toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = range, who = player, n = st.combo, gap = st.nextBasic - now }) -- who·n·gap: 클라이언트가 기본 공격 동작을 맞춰 튼다(12-11)
 		end
-		local hitSet = {}
-		for _, rec in monstersInCone(root.Position, look, range, wb.half) do
-			hitSet[rec] = true
-			local m = mult
-			if wb.backstab and rec.root and rec.root.CFrame.LookVector:Dot(look) > 0.3 then -- 단검: 등 뒤에서 찌르면 더 아프다
-				m *= wb.backstab
+		-- 12-14 새벽(사용자 지시 「애니메이션·이펙트·소리·타격을 칼이 닿는 프레임에 맞춰라」): 피해를 동작의 Hit 시점에 준다
+		--   예전엔 누르는 순간 피해 숫자가 먼저 뜨고 칼은 0.1~0.2초 뒤에 닿았다. 동작이 없는 찌르기(창)는 그대로 바로
+		local entry = (not wb.thrust) and AnimsCfg.basic[jobId] and AnimsCfg.basic[jobId][st.combo] or nil
+		local function applyHits()
+			local _, _, r2 = getChar(player)
+			local rt = r2 or root
+			if not rt.Parent then
+				return
 			end
-			local dealt = hitMonster(player, st, rec, m, nil)
-			if dealt and wb.push and not rec.dead then
-				MonsterService.knockback(rec, rec.root.Position - root.Position, wb.push, 0.12)
-			end
-			if dealt then
-				local bl = st.jobPassives.W_Bloodlust -- 피의 갈증: 준 피해의 랭크당 1% 회복
-				if bl then
-					CombatService.heal(player, dealt * 0.01 * bl)
+			local hitSet = {}
+			for _, rec in monstersInCone(rt.Position, look, range, wb.half) do
+				hitSet[rec] = true
+				local m = mult
+				if wb.backstab and rec.root and rec.root.CFrame.LookVector:Dot(look) > 0.3 then -- 단검: 등 뒤에서 찌르면 더 아프다
+					m *= wb.backstab
 				end
-				if jobId == "Warrior" and finisher then
-					MonsterService.knockback(rec, rec.root.Position - root.Position, 5, 0.2)
+				local dealt = hitMonster(player, st, rec, m, nil)
+				if dealt and wb.push and not rec.dead then
+					MonsterService.knockback(rec, rec.root.Position - rt.Position, wb.push, 0.12)
 				end
-				if jobId == "Rogue" and st.poisonUntil > now then
-					api.applyPoison(rec, player, st.stats.atk * 0.2, 4, st.poisonMax)
-				end
-			end
-		end
-		local shock = finisher and wb.finisherShock
-		if shock then -- 철퇴 마무리: 앞쪽 땅을 내리쳐 둘레까지 충격파(이미 맞은 적은 제외)
-			local center = root.Position + look * (range * 0.6)
-			toAll({ t = "disc", pos = center - Vector3.new(0, 2.5, 0), r = shock.radius, color = job.color, dur = 0.35, fin = true, who = player }) -- fin: 클라가 §11 충격파로 그림(12-12 밤)
-			for _, rec in monstersInCone(center, look, shock.radius, 180) do
-				if not hitSet[rec] then
-					local dealt = hitMonster(player, st, rec, mult * shock.mult, nil)
-					if dealt and not rec.dead then
-						MonsterService.knockback(rec, rec.root.Position - center, shock.push, 0.2)
+				if dealt then
+					local bl = st.jobPassives.W_Bloodlust -- 피의 갈증: 준 피해의 랭크당 1% 회복
+					if bl then
+						CombatService.heal(player, dealt * 0.01 * bl)
+					end
+					if jobId == "Warrior" and finisher then
+						MonsterService.knockback(rec, rec.root.Position - rt.Position, 5, 0.2)
+					end
+					if jobId == "Rogue" and st.poisonUntil > now then
+						api.applyPoison(rec, player, st.stats.atk * 0.2, 4, st.poisonMax)
 					end
 				end
 			end
+			local shock = finisher and wb.finisherShock
+			if shock then -- 철퇴 마무리: 앞쪽 땅을 내리쳐 둘레까지 충격파(이미 맞은 적은 제외)
+				local center = rt.Position + look * (range * 0.6)
+				toAll({ t = "disc", pos = center - Vector3.new(0, 2.5, 0), r = shock.radius, color = job.color, dur = 0.35, fin = true, who = player }) -- fin: 클라가 §11 충격파로 그림(12-12 밤)
+				for _, rec in monstersInCone(center, look, shock.radius, 180) do
+					if not hitSet[rec] then
+						local dealt = hitMonster(player, st, rec, mult * shock.mult, nil)
+						if dealt and not rec.dead then
+							MonsterService.knockback(rec, rec.root.Position - center, shock.push, 0.2)
+						end
+					end
+				end
+			end
+		end
+		if entry and (entry.hit or 0) > 0 then
+			local gap = st.nextBasic - now
+			local hi = (AnimsCfg.RATE_MAX and AnimsCfg.RATE_MAX[jobId]) or 2.2
+			local speed = math.clamp(AnimsCfg.BASE_INTERVAL / math.max(gap, 0.05), 0.85, hi)
+			task.delay(entry.hit / speed, function()
+				hitOwner, basicOwner = player, player
+				applyHits()
+				hitOwner, basicOwner = nil, nil
+			end)
+		else
+			applyHits()
 		end
 	else -- 원거리: 투사체 (마법사는 약한 유도)
 		local isMage = jobId == "Mage"

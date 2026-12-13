@@ -80,7 +80,7 @@ local function playEmote(e)
 	if not ok or not t then
 		return
 	end
-	t.Priority = Enum.AnimationPriority.Action
+	t.Priority = Enum.AnimationPriority.Action2 -- 12-14: 무기 든 자세(Action)보다 위
 	t.Looped = e.loop == true
 	t:Play(0.2)
 	t:AdjustSpeed(e.tempo or 1)

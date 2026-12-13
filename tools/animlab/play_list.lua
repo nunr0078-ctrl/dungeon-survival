@@ -24,7 +24,7 @@ for _, item in LIST do
 		local a = Instance.new("Animation")
 		a.AnimationId = id
 		local t = an:LoadAnimation(a)
-		t.Priority = Enum.AnimationPriority.Action4
+		-- 12-14 새벽: 동작에 구워 둔 우선순위 그대로(무기 든 자세 Action 이 대기·달리기 위에 겹치는지 보려고)
 		table.insert(tracks, t)
 	end
 	local t0 = os.clock()

@@ -389,7 +389,7 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 		local g = Instance.new("SurfaceGui")
 		g.Face = f
 		g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-		local cv = o.canvas or (if a.grid then cell else math.min(a.px, 512))
+		local cv = o.canvas or (if a.grid then cell else math.min(a.px or 512, 512)) -- 12-14: rc_* 그림엔 px 가 없어 타격 이펙트가 여기서 멈췄다
 		g.CanvasSize = Vector2.new(cv, cv)
 		g.LightInfluence = o.li or 0
 		g.Brightness = Kit.gain(color, o.bright or 1) * (if (o.li or 0) >= 0.3 then 1 else Kit.TONE.bright)
