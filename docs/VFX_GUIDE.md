@@ -114,7 +114,8 @@
 6. 재생 빠르기로 이동 속도를 메우지 말 것(±15~20%, 최대 1.45~1.75배). 로블록스는 과장이 기본. R15 는 프레임마다 가장 낮은 점을 땅 위로.
 7. **확인은 게임 화면 영상으로.** 막대 인형 미리보기(`python3 tools/anim/<직업>.py preview`)는 방향만 본다.
 8. 사용자가 좋다고 한 건 지키고, 바꿀 땐 하나씩.
-- 만드는 방법: 공격·스킬은 `tools/anim/rig.py` 의 `Body`(손·발·골반 목표점 → 관절 계산) → `.rbxmx` → Open Cloud 업로드 → `Config/Anims`. 이동·대기·구르기는 믹사모 모션 캡처(`tools/anim/mixamo.py`). **공격도 믹사모 실제 모션으로 바꿀지는 사용자 결정 대기**(VFX_PLAN 2장).
+- 만드는 방법(12-14 사용자 결정 「공격도 믹사모로」): **믹사모 모션 캡처가 기본** — 블렌더로 뼈 회전을 뽑아(`tools/anim/blender_dump.py`) R15 로 옮긴다(`tools/anim/mixamo.py` 의 `Clip`). 공격은 원본 구간을 이어 붙이고 공격 간격 안에 들어가게 압축(`tools/anim/archer_mixamo.py` 의 `Seq` — 구간·버팀·섞기·Hit 마커) → `.rbxmx` → Open Cloud → `Config/Anims`. 직업 이동 동작이 따로 있으면 `Anims.jobLoco`. 전사는 손으로 짠 것(`tools/anim/rig.py` 의 `Body`) 그대로.
+- 믹사모 받기: 사용자가 로그인 → 내장 브라우저로 팩 Download(FBX Binary · T-pose · 30fps · 키 줄이기 없음) → 내장 브라우저가 파일을 안 남기면 그 팩 링크를 블렌더로 받아 `DungeonAssets\anim\mixamo\` 에
 - 마커: `Hit`(타격) · `Fx:<이름>` · `Sfx:<이름>` · `Step`.
 
 ---
