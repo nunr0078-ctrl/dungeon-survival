@@ -1,6 +1,6 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-14** · 플레이스 저장 버전 **478** · 마지막 커밋은 `git log -1`
+> 갱신: **2026-12-14** · 플레이스 저장 버전 **482** · 마지막 커밋은 `git log -1`
 > **읽는 순서:** 이 파일 → `docs/STATUS.md`(전체 진행·남은 것) → 지금 하는 일이 이펙트·애니메이션이면 `docs/VFX_GUIDE.md`(기준) → `docs/VFX_PLAN.md`(어디까지·순서) → 무기를 건드리면 `docs/WEAPON_SPEC.md`. 그래픽 수치 기록은 `docs/ART_STYLE.md`, 지난 이펙트 기록 원문은 `docs/VFX_HISTORY.md`(참고만).
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
@@ -13,7 +13,7 @@
 | 게임 | 로블록스 『던전에서 살아남기』 — 웹소설 『게임 속 바바리안으로 살아남기』 팬게임 |
 | 저장소 | `nunr0078-ctrl/dungeon-survival` (작업 폴더 `/home/claude/dungeon-survival`, 없으면 add_repo → clone) |
 | 로블록스 | placeId 118303083161025 · universeId 10780262797 · 만든이 userId 2336826165 · Team Create(저장 = 로블록스에 새 버전) |
-| 스튜디오 id | `7171c1b8-6bbb-4c3e-afc6-ad724541ad46` (12-13~) — 안 되면 `list_roblox_studios` 로 다시 확인 |
+| 스튜디오 id | `393234d1-9b4d-4135-8249-67e070cf6c6f` (12-14~, 스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인 |
 | 기획서 | Claude 아티팩트 「기획서 v0.2」(로드맵 탭) |
 | 내 컴퓨터 자료 | `문서\DungeonAssets\` — `tools\sync\`(동기화 묶음) · `anim\`(동작 파일) · `vfx_illugen\out\`(올릴 그림) · `forge\`(웹에서 받은 것) · 컨셉 그림·3D·FBX 원본 |
 | 폴더 구조 | `src/shared`→ReplicatedStorage.Shared · `src/server`→ServerScriptService.Server · `src/client`→StarterPlayer.StarterPlayerScripts.Client · `src/first`→ReplicatedFirst |

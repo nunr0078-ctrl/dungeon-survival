@@ -412,13 +412,43 @@ local function stringPull(ch: Model)
 	return update, done
 end
 
+-- 진짜 화살 모델(12-14, ReplicatedStorage.VFX.Arrow — 원점 = 가운데, −Z = 촉, 길이 2.4, 표시점 Head·Tail · docs/WEAPON_SPEC.md 5장)
+--   나무 화살대 · 쇠 촉 · 깃 3장(깃은 직업 색으로 살짝 물듦). 3타 큰 화살은 1.3배. 모델이 없으면 nil(옛 막대 화살로)
+local ARROW_LEN = 2.4
+local function arrowModel(P, big: boolean): (Model?, number)
+	local lib = game:GetService("ReplicatedStorage"):FindFirstChild("VFX")
+	local src = lib and lib:FindFirstChild("Arrow")
+	if not (src and src:IsA("Model")) then
+		return nil, 0
+	end
+	local m = src:Clone()
+	local k = if big then 1.3 else 1
+	if k ~= 1 then
+		m:ScaleTo(k)
+	end
+	local fl = m:FindFirstChild("Fletch")
+	if fl and fl:IsA("BasePart") then
+		fl.Color = Kit.tone(P.hot:Lerp(P.main, 0.3))
+	end
+	m.Parent = fxFolder()
+	return m, ARROW_LEN * k
+end
+local function arrowHide(m: Model)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Transparency = 1
+		end
+	end
+end
+
 -- 당기는 동안 시위(오른손)에서 활(Rest)까지 화살 한 대 + 꺾인 시위. dur 뒤 사라짐(놓는 순간 — 시위는 곧게 돌아감)
 function Vfx.nock(ch: Model?, P, dur: number)
 	if not ch or not ch.Parent then
 		return
 	end
-	local shaft = part({ Color = Color3.fromRGB(120, 92, 64), Material = Enum.Material.Wood, Size = Vector3.new(0.07, 0.07, 2), Transparency = 0 })
-	local tip = part({ Color = P.main, Size = Vector3.new(0.12, 0.12, 0.3), Transparency = 0.1 })
+	local am, alen = arrowModel(P, false)
+	local shaft = (not am) and part({ Color = Color3.fromRGB(120, 92, 64), Material = Enum.Material.Wood, Size = Vector3.new(0.07, 0.07, 2), Transparency = 0 })
+	local tip = (not am) and part({ Color = P.main, Size = Vector3.new(0.12, 0.12, 0.3), Transparency = 0.1 })
 	local pull, pullDone = stringPull(ch)
 	local t0 = os.clock()
 	local conn
@@ -426,8 +456,15 @@ function Vfx.nock(ch: Model?, P, dur: number)
 		local a, b = grip(ch, "Right"), bowRest(ch)
 		if os.clock() - t0 > dur or not a or not b or not ch.Parent then
 			conn:Disconnect()
-			shaft:Destroy()
-			tip:Destroy()
+			if am then
+				am:Destroy()
+			end
+			if shaft then
+				shaft:Destroy()
+			end
+			if tip then
+				tip:Destroy()
+			end
 			pullDone()
 			return
 		end
@@ -437,6 +474,10 @@ function Vfx.nock(ch: Model?, P, dur: number)
 			return
 		end
 		local u = d.Unit
+		if am then -- 오늬(꼬리)가 시위 손에, 활(Rest)을 지나 촉이 앞으로
+			am:PivotTo(CFrame.lookAt(a + u * alen * 0.5, a + u * alen))
+			return
+		end
 		local len = math.max(d.Magnitude + 0.5, 1.2) -- 활 앞으로 살촉이 조금 나온다
 		shaft.Size = Vector3.new(0.07, 0.07, len)
 		shaft.CFrame = CFrame.lookAt(a + u * len * 0.5, a + u * len)
@@ -491,8 +532,17 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 		a = g + dir * 0.4
 	end
 	local G = P.glow or 1
-	local len = if big then 2.6 else 2.0
-	local body = part({ Color = P.main, Size = Vector3.new(0.1, 0.1, len), Transparency = 0.15, CFrame = CFrame.lookAt(a, a + dir) }) -- 흰빛으로 타지 않게 본색(도적에서 배운 것)
+	local am, alen = arrowModel(P, big) -- 12-14 진짜 화살 모델(없으면 옛 막대)
+	local len = if am then alen else (if big then 2.6 else 2.0)
+	local body: BasePart = if am then (am.PrimaryPart :: BasePart) else part({ Color = P.main, Size = Vector3.new(0.1, 0.1, len), Transparency = 0.15, CFrame = CFrame.lookAt(a, a + dir) }) -- 흰빛으로 타지 않게 본색(도적에서 배운 것)
+	local function place(cf: CFrame)
+		if am then
+			am:PivotTo(cf)
+		else
+			body.CFrame = cf
+		end
+	end
+	place(CFrame.lookAt(a - dir * len * 0.5, a + dir))
 	local function trail(w: number, c0: Color3, c1: Color3, life: number, t0: number, le: number)
 		local x0 = Instance.new("Attachment")
 		x0.Position = Vector3.new(0, w, len * 0.3)
@@ -530,7 +580,7 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 		local np = if hit then hit.Position else pos + dir * step
 		gone += (np - pos).Magnitude
 		pos = np
-		body.CFrame = CFrame.lookAt(pos - dir * len * 0.5, pos + dir)
+		place(CFrame.lookAt(pos - dir * len * 0.5, pos + dir))
 		if big and gone >= nextRing then -- 회오리: 일정 간격마다 화살을 감는 바람 고리
 			nextRing = gone + 3.2
 			local cf = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(math.rad(-90), 0, 0)
@@ -538,11 +588,25 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 		end
 		if hit or gone >= range - 0.01 then
 			conn:Disconnect()
-			body.Transparency = 1
 			if hit then -- 닿은 자리: 바람 한 줌(타격 이펙트는 피해가 들어가면 Vfx.hit 이 따로)
 				Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), pos - dir * 0.4, if big then 2.6 else 1.6, P.smoke or P.main, { life = 0.32, from = 0.45, grow = 1.1, t0 = 0.55, fadeOut = 0.22, rot = rng:NextNumber(0, 360) })
 			end
-			Debris:AddItem(body, 0.35)
+			if am then
+				if hit then -- 박힌 화살이 잠깐 남는다(촉이 0.35칸 들어간 채)
+					place(CFrame.lookAt(pos + dir * 0.35 - dir * len * 0.5, pos + dir))
+					task.delay(0.22, function()
+						if am.Parent then
+							arrowHide(am)
+						end
+					end)
+				else
+					arrowHide(am)
+				end
+				Debris:AddItem(am, 0.6)
+			else
+				body.Transparency = 1
+				Debris:AddItem(body, 0.35)
+			end
 		end
 	end)
 end
