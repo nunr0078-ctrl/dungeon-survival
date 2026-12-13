@@ -18,7 +18,7 @@ local camera = Workspace.CurrentCamera
 local SHOULDER_OFFSET = Vector3.new(1.75, 0.6, 0)
 local MIN_ZOOM, MAX_ZOOM = 7, 14
 local PIVOT_Y = 1.6 -- 뿌리(HumanoidRootPart)에서 카메라가 도는 중심 높이(머리쯤)
-local PITCH_MIN, PITCH_MAX = math.rad(-75), math.rad(65)
+local PITCH_MIN, PITCH_MAX = math.rad(-72), math.rad(42) -- 위를 볼 땐 카메라가 땅에 닿아 몸에 붙으므로 40°쯤까지
 local MOUSE_RAD = math.rad(0.32) -- 마우스 1픽셀당 회전(감도는 설정의 MouseDeltaSensitivity 가 곱해져 옴)
 
 local ShoulderCamera = {}
@@ -38,6 +38,8 @@ local yaw, pitch = 0, math.rad(-12)
 local zoom, zoomWant = 10, 10
 local pivotY: number? = nil
 local custom = false -- 이번 기기에서 직접 카메라를 쓰는가(마우스 있는 PC)
+local seeThrough: { [BasePart]: boolean } = {} -- 카메라가 뚫고 지나가는 안 보이는 벽
+local lastFade = 0
 local camParams = RaycastParams.new()
 camParams.FilterType = Enum.RaycastFilterType.Exclude
 camParams.IgnoreWater = true
@@ -229,7 +231,11 @@ end
 
 function ShoulderCamera.start()
 	custom = useCustom()
-	_G.DS_Cam = ShoulderCamera -- 시험 도구(스튜디오 execute 에서 같은 모듈을 쓰려고)
+	-- 시험 도구: 스튜디오에서 LocalPlayer 속성 DevCam = "yaw,pitch,free(1/0),zoom" 을 넣으면 카메라를 그렇게 둔다
+	player:GetAttributeChangedSignal("DevCam"):Connect(function()
+		local v = string.split(tostring(player:GetAttribute("DevCam") or ""), ",")
+		ShoulderCamera.debugSet({ yaw = tonumber(v[1]), pitch = tonumber(v[2]), free = if v[3] then v[3] == "1" else nil, zoom = tonumber(v[4]) })
+	end)
 	player.CameraMinZoomDistance = MIN_ZOOM
 	player.CameraMaxZoomDistance = MAX_ZOOM
 
@@ -334,15 +340,39 @@ function ShoulderCamera.start()
 				table.insert(ex, pl.Character)
 			end
 		end
+		for p in seeThrough do
+			table.insert(ex, p)
+		end
 		camParams.FilterDescendantsInstances = ex
 		local dist = offset.Magnitude
-		local hit = Workspace:Spherecast(pivot, 0.45, offset, camParams)
-		if hit then
-			dist = math.max(0.6, hit.Distance - 0.1)
+		for _ = 1, 4 do -- 안 보이는 벽(플레이 경계 등)·거의 투명한 것엔 안 막힘(로블록스 기본 카메라와 같게)
+			local hit = Workspace:Spherecast(pivot, 0.45, offset, camParams)
+			if not hit then
+				break
+			end
+			local inst = hit.Instance
+			if inst:IsA("BasePart") and (inst.Transparency > 0.9 or inst.LocalTransparencyModifier > 0.9) then
+				seeThrough[inst] = true
+				table.insert(ex, inst)
+				camParams.FilterDescendantsInstances = ex
+			else
+				dist = math.max(0.6, hit.Distance - 0.1)
+				break
+			end
 		end
 		local camPos = pivot + offset.Unit * dist
 		camera.CFrame = CFrame.new(camPos) * rot
 		camera.Focus = CFrame.new(pivot)
+		-- 카메라가 몸에 너무 붙으면(벽·위를 볼 때) 내 캐릭터를 흐리게
+		local fade = math.clamp((3.2 - dist) / 1.6, 0, 0.85)
+		if math.abs(fade - lastFade) > 0.01 then
+			lastFade = fade
+			for _, d in character:GetDescendants() do
+				if (d:IsA("BasePart") or d:IsA("Decal")) and d.Name ~= "String" then -- 활 시위는 Vfx 가 당기는 동안 따로 숨김
+					(d :: any).LocalTransparencyModifier = fade
+				end
+			end
+		end
 	end)
 end
 
