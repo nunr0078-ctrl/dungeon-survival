@@ -1,6 +1,6 @@
 -- 전투 애니메이션 재생 (12-11)
 --   서버가 인정한 공격(이벤트)에 맞춰 내 캐릭터에 튼다 → 다른 사람 화면에는 로블록스가 알아서 복제해 준다
---   타격 표시(Hit 마커) 시점에 onHit 을 부른다 = 이펙트·소리·흔들림이 칼이 닿는 순간에 맞음 (VFX_GUIDE 4번)
+--   타격 표시(Hit 마커) 시점에 onHit 을 부른다 = 이펙트·소리·흔들림이 칼이 닿는 순간에 맞음 (VFX_GUIDE §2 7번)
 --   12-11 밤: 무기 잔상(trail) · 타격 정지(hitStop) 추가 — 「좀 더 화려하고 역동적」
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
