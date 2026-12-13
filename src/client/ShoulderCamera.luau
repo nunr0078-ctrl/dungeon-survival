@@ -93,6 +93,20 @@ function ShoulderCamera.aimPoint(): Vector3?
 	return nil
 end
 
+-- 지금 보는 곳(조준 광선 위 dist 칸): 고정 = 화면 가운데 · 풀림 = 마우스 포인터 — 몸이 은근히 따라 보는 데 씀
+function ShoulderCamera.lookPoint(dist: number): Vector3?
+	if not enabled or uiLocks > 0 then
+		return nil
+	end
+	local r = ShoulderCamera.aimRay()
+	return r.Origin + r.Direction.Unit * dist
+end
+
+-- 지금 치는 중인가(조준 쪽을 봐야 하는 시간)
+function ShoulderCamera.shooting(): boolean
+	return os.clock() < faceAimUntil
+end
+
 -- 에임 고정인가(조준점이 화면 가운데)
 function ShoulderCamera.aimLocked(): boolean
 	return not aimFree

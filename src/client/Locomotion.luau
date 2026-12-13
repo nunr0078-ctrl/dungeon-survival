@@ -31,9 +31,9 @@ local detail: (number) -> ()
 -- 덧붙이는 움직임(아래 detail)이 쓰는 관절
 -- 관절은 Motor6D(C0) 이거나, 새 아바타 관절이면 AnimationConstraint(Attachment0 의 CFrame) — 둘 다 「부모 쪽 붙는 자리」를 돌린다
 local base: { [Instance]: CFrame } = {}
-local motors: { root: Instance?, waist: Instance?, neck: Instance? } = {}
+local motors: { root: Instance?, waist: Instance?, neck: Instance?, lshoulder: Instance? } = {}
 local lastYaw, lastSpeed = nil :: number?, 0
-local lean = { roll = 0, pitch = 0, headYaw = 0, headPitch = 0, waistYaw = 0, aimPitch = 0 }
+local lean = { roll = 0, pitch = 0, headYaw = 0, headPitch = 0, waistYaw = 0, aimPitch = 0, bowP = 0, bowY = 0 }
 
 local function seat(j: Instance?): Instance?
 	if not j then
@@ -70,7 +70,9 @@ local function grabMotors(ch: Model)
 	motors.root = seat(lt and lt:FindFirstChild("Root"))
 	motors.waist = seat(ut and ut:FindFirstChild("Waist"))
 	motors.neck = seat(hd and hd:FindFirstChild("Neck"))
-	for _, m in { motors.root, motors.waist, motors.neck } do
+	local lua = ch:FindFirstChild("LeftUpperArm")
+	motors.lshoulder = seat(lua and lua:FindFirstChild("LeftShoulder"))
+	for _, m in { motors.root, motors.waist, motors.neck, motors.lshoulder } do
 		if m then
 			base[m] = seatGet(m)
 		end
@@ -83,7 +85,7 @@ end
 
 
 -- 12-14 직업마다 이동 동작(궁수 = 활 든 대기·걷기·달리기, 믹사모 Pro Longbow Pack) — 없으면 공통 동작
-local LOCO_NAMES = { "idle", "walk_f", "walk_b", "walk_l", "walk_r", "run_f", "run_b", "run_l", "run_r" }
+local LOCO_NAMES = { "idle", "walk_f", "walk_b", "walk_l", "walk_r", "run_f", "run_b", "run_l", "run_r", "sprint_f" }
 local function jobSet(): { [string]: any }?
 	local J = Anims.jobLoco
 	return J and J[player:GetAttribute("Job") or ""] or nil
@@ -149,12 +151,14 @@ local function stopMove(fade: number)
 		stop("run_" .. d, fade)
 		stop("walk_" .. d, fade)
 	end
+	stop("sprint_f", fade)
 end
 
 -- 12-12 「동작 사이 버벅거림」: 대기·걷기·달리기를 상태로 나눠 껐다 켜면 그때마다 동작이 처음(0프레임)부터 다시 시작해 툭 튀었다
 --   → 땅 위에 있는 동안엔 아홉 개(대기 + 네 방향 걷기·달리기)를 계속 틀어 두고 무게만 부드럽게 바꾼다(블렌드 트리 방식)
 local groundOn = false
 local moveAmt = 0 -- 0 = 서 있음, 1 = 움직임(부드럽게 변함)
+local sprintAmt = 0 -- 0 = 보통 달리기, 1 = 전력 질주(서버가 달리기를 켜 둔 동안 — 속성 Sprinting)
 local lastDir = { f = 1, b = 0, l = 0, r = 0 }
 local freefallSince: number? = nil
 
@@ -174,6 +178,10 @@ local function groundStart(fade: number)
 				t:Play(fade, 0.001, 1)
 			end
 		end
+	end
+	local sp = load("sprint_f") -- 12-14 전력 질주(Ctrl) — 앞으로 달릴 때만 섞임
+	if sp and not sp.IsPlaying then
+		sp:Play(fade, 0.001, 1)
 	end
 end
 
@@ -277,12 +285,20 @@ local function update()
 	if idle then
 		idle:AdjustWeight(math.max(0.001, 1 - moveAmt), 0.1)
 	end
+	-- 12-14 사용자 「걷기·뛰기 차이를 둬야지」: 보통 이동 = 꼿꼿한 달리기 · Ctrl 전력 질주 = 몸을 숙이고 보폭 큰 질주(앞으로 갈 때)
+	local sprintTr = tracks.sprint_f
+	sprintAmt += (((if player:GetAttribute("Sprinting") == true and sprintTr then 1 else 0)) - sprintAmt) * (1 - math.exp(-8 * dt))
 	for _, d in DIRS do
 		local run, walk = tracks["run_" .. d], tracks["walk_" .. d]
 		local share = lastDir[d]
 		if run then
-			run:AdjustWeight(math.max(0.001, moveAmt * share * k), 0.1)
+			local runShare = if d == "f" then 1 - sprintAmt else 1
+			run:AdjustWeight(math.max(0.001, moveAmt * share * k * runShare), 0.1)
 			run:AdjustSpeed(math.clamp(speed / (refOf("run_" .. d) or C.runRef), C.rateMin, C.rateMax))
+		end
+		if d == "f" and sprintTr then
+			sprintTr:AdjustWeight(math.max(0.001, moveAmt * share * k * sprintAmt), 0.1)
+			sprintTr:AdjustSpeed(math.clamp(speed / (refOf("sprint_f") or 10), C.rateMin, C.rateMax))
 		end
 		if walk then
 			walk:AdjustWeight(math.max(0.001, moveAmt * share * (1 - k)), 0.1)
@@ -435,15 +451,37 @@ detail = function(dt: number)
 	-- 12-14 궁수 「위·아래를 봐도 활이 늘 같은 각도」 → 조준점 높이만큼 윗몸을 굽혀 왼팔·활이 그쪽을 겨눈다
 	--   (믹사모 궁수 자세는 가슴이 옆을 보고 왼팔이 앞을 겨눔 → 몸 기준 오른쪽 축으로 허리를 돌리면 활이 위아래로)
 	--   에임 고정이면 늘(화면 가운데), 풀렸으면 치는 동안만(마우스 포인터). 그만큼 고개를 덜 숙인다
+	-- 12-14 2차(사용자 「애매하게 숙인 자세」「활이 고정 — 위치에 따라 미묘하게 움직여야」):
+	--   가운데 ±8° 는 안 굽힘(카메라가 살짝 내려다보는 것만으로 늘 숙여 있었음) · 치거나 에임 고정이면 다 따라가고,
+	--   풀린 채 그냥 있을 땐 포인터 쪽을 은근히(35%) 따라봄
 	local aimWant = 0
-	if (player:GetAttribute("Job") or "") == "Archer" and state ~= "downed" and state ~= "sit" then
-		local ap = ShoulderCamera.aimPoint()
+	local isArcher = (player:GetAttribute("Job") or "") == "Archer"
+	if isArcher and state ~= "downed" and state ~= "sit" then
+		local full = ShoulderCamera.shooting() or ShoulderCamera.aimLocked()
+		local ap = if full then ShoulderCamera.aimPoint() else ShoulderCamera.lookPoint(40)
 		if ap then
 			local d = ap - (r.Position + Vector3.new(0, 1.3, 0))
-			aimWant = math.clamp(math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude), -math.rad(55), math.rad(50))
+			local a = math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude)
+			local dz = math.rad(8)
+			a = if a > dz then a - dz elseif a < -dz then a + dz else 0
+			aimWant = math.clamp(a * (if full then 1 else 0.35), -math.rad(50), math.rad(46))
+			-- 풀린 채 그냥 있을 때: 허리도 포인터 좌우 쪽을 조금(카메라 대신)
+			if not full and math.abs(wy) < math.rad(40) then
+				local loc = r.CFrame:VectorToObjectSpace(Vector3.new(d.X, 0, d.Z).Unit)
+				local py = math.atan2(-loc.X, -loc.Z)
+				if math.abs(py) < math.rad(120) then
+					wy = math.clamp(py * 0.3, -math.rad(22), math.rad(22))
+				end
+			end
 		end
 	end
 	lean.aimPitch = ease(lean.aimPitch, aimWant, 12, dt)
+	-- 활 든 팔이 살아 있게: 숨쉬기(아주 작게) + 몸을 돌릴 때 활이 반 박자 늦게 따라옴 + 움직일 때 출렁임
+	local tnow = os.clock()
+	local swayP = math.sin(tnow * 1.9) * math.rad(1.1) + math.sin(tnow * 7.3) * math.rad(0.6) * math.clamp(speed / 15, 0, 1.3)
+	local swayY = math.clamp(-turn * 0.045, -math.rad(9), math.rad(9))
+	lean.bowP = ease(lean.bowP, if isArcher then swayP else 0, 10, dt)
+	lean.bowY = ease(lean.bowY, if isArcher then swayY else 0, 6, dt)
 	lean.headYaw = ease(lean.headYaw, hy - wy, 7, dt)
 	lean.waistYaw = ease(lean.waistYaw, wy, 6, dt)
 	lean.headPitch = ease(lean.headPitch, math.clamp(hp - lean.aimPitch, -math.rad(30), math.rad(25)), 7, dt)
@@ -456,6 +494,9 @@ detail = function(dt: number)
 	end
 	seatSet(motors.waist, waistRot)
 	seatSet(motors.neck, CFrame.Angles(lean.headPitch, lean.headYaw, 0))
+	if motors.lshoulder then
+		seatSet(motors.lshoulder, CFrame.Angles(lean.bowP, lean.bowY, 0))
+	end
 end
 
 -- 직업이 바뀌면(전직·/setjob) 이동 동작을 그 직업 것으로 다시 싣는다

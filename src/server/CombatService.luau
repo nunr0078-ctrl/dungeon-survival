@@ -266,15 +266,21 @@ local function regenLoop()
 					end
 					-- 달리기: 움직이는 동안 기력을 쓰며 빨라짐 (기력이 바닥나면 보통 속도)
 					local speedMult = 1
+					local sprintOn = false
 					if st.sprinting and hum.MoveDirection.Magnitude > 0.1 then
 						if mode.sprintDrain <= 0 then
 							speedMult = mode.sprintMult
+							sprintOn = true
 						elseif st.stamina >= 1 and now >= st.exhaustedUntil then
 							speedMult = mode.sprintMult
+							sprintOn = true
 							st.stamina = math.max(0, st.stamina - mode.sprintDrain * (st.stats.staminaCost or 1) * dt)
 							st.lastStaminaUse = now
 							CombatService.afterStaminaUse(player, st)
 						end
+					end
+					if (player:GetAttribute("Sprinting") == true) ~= sprintOn then -- 12-14: 전력 질주 동작(Locomotion sprint_f)을 이걸로 튼다
+						player:SetAttribute("Sprinting", sprintOn)
 					end
 					-- 몬스터가 건 상태 이상: 묶임·둔화·중독
 					if now < st.speedBuffUntil then

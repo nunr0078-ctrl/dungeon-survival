@@ -46,24 +46,28 @@ Anims.basic = {
 Anims.common = {
 	runRef = 10, walkRef = 2.5, walkMax = 7, runMin = 11, rateMin = 0.8, rateMax = 1.75, -- 12-12 밤: 1.45 → 1.75(이동 속도 15에서도 발이 땅에 붙게)
 	-- 동작마다 원래 이동 속도(칸/초, tools/anim/mixamo.py 가 출력) — 지금 속도 ÷ 이 값 = 재생 빠르기
-	ref = { run_f = 9.2, run_b = 7.5, run_l = 6.0, run_r = 5.8, walk_f = 2.6, walk_b = 1.9, walk_l = 1.9, walk_r = 2.1 },
+	ref = { run_f = 9.2, run_b = 7.5, run_l = 6.0, run_r = 5.8, walk_f = 2.6, walk_b = 1.9, walk_l = 1.9, walk_r = 2.1, sprint_f = 10.6 },
 	idle = "rbxassetid://85459616529523",
 	run_f = "rbxassetid://132264681443245", run_b = "rbxassetid://88856115141783", run_l = "rbxassetid://138195088694074", run_r = "rbxassetid://133580382285775",
 	walk_f = "rbxassetid://140100269290809", walk_b = "rbxassetid://137818072163522", walk_l = "rbxassetid://119959763742809", walk_r = "rbxassetid://119620824051353",
 	jump = "rbxassetid://94709976636763", fall = "rbxassetid://110025252401155", land = "rbxassetid://79910657036041",
 	roll_f = "rbxassetid://95624618907885", roll_b = "rbxassetid://110804180115906", roll_l = "rbxassetid://95962732061769", roll_r = "rbxassetid://124632423152741",
 	flinch = "rbxassetid://85019252064615", potion = "rbxassetid://78752096224611",
+	sprint_f = "rbxassetid://84568703701011", -- 12-14 Ctrl 전력 질주(믹사모 Sprint, 보폭 큼) — Locomotion 이 앞으로 달릴 때 섞음
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
 }
 
 -- 12-14 직업별 이동 동작(있으면 공통 동작 대신 — client/Locomotion). 궁수 = 믹사모 Pro Longbow Pack(활 든 대기·걷기·달리기, 몸을 옆으로 세운 궁수 자세)
 --   ref = 원래 이동 속도(칸/초, archer_mixamo.py 출력)
 Anims.jobLoco = {
+	-- 12-14 v3(사용자 「어정쩡하게 숙인 자세」「걷기·뛰기 차이」): 윗몸을 세우고 골반을 올려 다리를 폄(archer_mixamo.py straighten)
+	--   달리기 = 꼿꼿한 달리기 · sprint_f = Ctrl 전력 질주(몸을 숙이고 보폭 크게). v2 id: idle 98798990691288 …
 	Archer = {
-		idle = "rbxassetid://98798990691288",
-		walk_f = "rbxassetid://95400624612684", walk_b = "rbxassetid://134192996405647", walk_l = "rbxassetid://91366674501219", walk_r = "rbxassetid://138501181989929",
-		run_f = "rbxassetid://118082471418606", run_b = "rbxassetid://119604574100320", run_l = "rbxassetid://108004865731259", run_r = "rbxassetid://89526323928150",
-		ref = { walk_f = 2.0, walk_b = 1.6, walk_l = 2.6, walk_r = 2.7, run_f = 6.2, run_b = 5.0, run_l = 5.5, run_r = 5.6 },
+		idle = "rbxassetid://137806001973669",
+		walk_f = "rbxassetid://100000693209698", walk_b = "rbxassetid://132748924005753", walk_l = "rbxassetid://88488311109364", walk_r = "rbxassetid://108896549885837",
+		run_f = "rbxassetid://95862634807870", run_b = "rbxassetid://105643838891000", run_l = "rbxassetid://91691271270278", run_r = "rbxassetid://98421144627625",
+		sprint_f = "rbxassetid://136678587969799",
+		ref = { walk_f = 2.0, walk_b = 1.6, walk_l = 2.6, walk_r = 2.7, run_f = 7.6, run_b = 5.0, run_l = 5.5, run_r = 5.6, sprint_f = 9.0 },
 	},
 }
 

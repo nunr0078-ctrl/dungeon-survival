@@ -16,17 +16,89 @@ from rig import ORDER, PARENT, UPPER_PARTS, LOWER_PARTS, fk, BONES
 
 FPS = 60
 
-LOCO = [  # 이름, 원본, 우선순위
-    ("a_idle", "lb_standing_idle_01", "Idle"),
-    ("a_walk_f", "lb_standing_walk_forward", "Movement"),
-    ("a_walk_b", "lb_standing_walk_back", "Movement"),
-    ("a_walk_l", "lb_standing_walk_left", "Movement"),
-    ("a_walk_r", "lb_standing_walk_right", "Movement"),
-    ("a_run_f", "lb_standing_run_forward", "Movement"),
-    ("a_run_b", "lb_standing_run_back", "Movement"),
-    ("a_run_l", "lb_standing_run_left", "Movement"),
-    ("a_run_r", "lb_standing_run_right", "Movement"),
+# 12-14 v3(사용자 「자세가 어정쩡하게 숙인 자세」「걷기·뛰기 차이」): 믹사모 활 팩은 몸을 25~70° 숙이고 무릎을 굽힌 「살금살금」 자세라
+#   윗몸을 세우고(앞·옆 기울기를 목표 각도로 — 프레임마다의 흔들림은 그대로) 골반을 올려 다리를 편다(발은 제자리, 다리 IK).
+#   달리기(보통 이동) = 꼿꼿한 달리기 · 전력 질주(Ctrl) = 몸을 앞으로 숙이고 보폭을 크게 → 둘이 확실히 다르게
+#   이름, 원본, 우선순위, {fwd 앞 기울기° · side 옆 기울기°(가슴이 옆을 봐서 과녁 쪽) · hip 골반 올림 · stride 보폭}
+LOCO = [
+    ("a_idle", "lb_standing_idle_01", "Idle", {"fwd": 6, "side": 10, "hip": 0.12}),
+    ("a_walk_f", "lb_standing_walk_forward", "Movement", {"fwd": 8, "side": 10, "hip": 0.12}),
+    ("a_walk_b", "lb_standing_walk_back", "Movement", {"fwd": 6, "side": 10, "hip": 0.12}),
+    ("a_walk_l", "lb_standing_walk_left", "Movement", {"fwd": 8, "side": 10, "hip": 0.12}),
+    ("a_walk_r", "lb_standing_walk_right", "Movement", {"fwd": 8, "side": 10, "hip": 0.12}),
+    ("a_run_f", "lb_standing_run_forward", "Movement", {"fwd": 16, "side": 8, "hip": 0.1, "stride": {"RightUpperLeg": 1.25, "LeftUpperLeg": 1.25, "RightLowerLeg": 1.15, "LeftLowerLeg": 1.15, "bob": 1.15}}),
+    ("a_run_b", "lb_standing_run_back", "Movement", {"fwd": 8, "side": 8, "hip": 0.1}),
+    ("a_run_l", "lb_standing_run_left", "Movement", {"fwd": 12, "side": 8, "hip": 0.1}),
+    ("a_run_r", "lb_standing_run_right", "Movement", {"fwd": 12, "side": 8, "hip": 0.1}),
+    ("a_sprint_f", "lb_standing_run_forward", "Movement", {"fwd": 34, "side": 4, "hip": 0.04, "stride": {"RightUpperLeg": 1.5, "LeftUpperLeg": 1.5, "RightLowerLeg": 1.3, "LeftLowerLeg": 1.3, "RightUpperArm": 1.35, "bob": 1.4}}),
 ]
+
+
+def _world(P):
+    rot, pos = {}, {}
+    for p in ORDER:
+        par = PARENT[p]
+        R = P[p][1]
+        rot[p] = R if par is None else rot[par] @ R
+    return rot
+
+
+def _between(a, b):
+    """a → b 로 돌리는 가장 짧은 회전"""
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+    v = np.cross(a, b)
+    c = float(np.clip(a @ b, -1, 1))
+    if np.linalg.norm(v) < 1e-8:
+        return np.eye(3)
+    return Rot.from_rotvec(v / np.linalg.norm(v) * np.arccos(c)).as_matrix()
+
+
+def straighten(c, fwd, side, hip):
+    """클립 c 의 윗몸 기울기를 평균이 (fwd, side)° 가 되게 고정 회전 · 골반을 hip 만큼 올리고 다리 IK 로 발목 제자리"""
+    from rig import fk, OFFSET, L1, L2
+    ups = [_world(P)["UpperTorso"][:, 1] for P in c.poses]
+    mf = np.mean([np.degrees(np.arctan2(-u[2], u[1])) for u in ups])
+    ms = np.mean([np.degrees(np.arctan2(u[0], u[1])) for u in ups])
+    Rc = Rot.from_euler("z", np.radians(ms - side)).as_matrix() @ Rot.from_euler("x", np.radians(mf - fwd)).as_matrix()
+    LMAX = L1 + L2 - 0.03
+    for i, P in enumerate(c.poses):
+        W = _world(P)
+        pts0 = fk(P)
+        # ① 윗몸: 세계 회전에 고정 보정 → 지역 회전으로. 머리는 원래 보던 쪽 그대로
+        Wut = Rc @ W["UpperTorso"]
+        P["UpperTorso"] = (P["UpperTorso"][0], W["LowerTorso"].T @ Wut)
+        P["Head"] = (P["Head"][0], Wut.T @ W["Head"])
+        # ② 골반 올림(다리가 다 펴지지 않는 만큼만)
+        t, R = P["LowerTorso"]
+        dy = hip
+        for s in ("Left", "Right"):
+            A = pts0[s + "Foot"]
+            H = pts0[s + "UpperLeg"]
+            horiz = np.hypot(A[0] - H[0], A[2] - H[2])
+            if horiz < LMAX:
+                ymax = np.sqrt(LMAX ** 2 - horiz ** 2) - (H[1] - A[1])
+                dy = min(dy, max(0.0, ymax))
+        P["LowerTorso"] = (t + np.array([0, dy, 0]), R)
+        # ③ 다리 IK: 새 엉덩이 → 원래 발목, 무릎은 원래 굽는 쪽
+        W1 = _world(P)
+        pts1 = fk(P)
+        for s in ("Left", "Right"):
+            H, A, K0 = pts1[s + "UpperLeg"], pts0[s + "Foot"], pts0[s + "LowerLeg"]
+            d = A - H
+            dist = min(np.linalg.norm(d), L1 + L2 - 0.005)
+            u = d / np.linalg.norm(d)
+            pole = (K0 - pts0[s + "UpperLeg"]) - ((K0 - pts0[s + "UpperLeg"]) @ u) * u
+            n = pole / np.linalg.norm(pole) if np.linalg.norm(pole) > 1e-5 else np.array([0, 0, -1.0])
+            a = (L1 ** 2 - L2 ** 2 + dist ** 2) / (2 * dist)
+            h = np.sqrt(max(L1 ** 2 - a ** 2, 0))
+            K = H + u * a + n * h
+            Wul0, Wll0, Wft0 = W[s + "UpperLeg"], W[s + "LowerLeg"], W[s + "Foot"]
+            Wul = _between(Wul0 @ np.array([0, -1.0, 0]), K - H) @ Wul0
+            Wll = _between(Wll0 @ np.array([0, -1.0, 0]), H + u * dist - K) @ Wll0
+            P[s + "UpperLeg"] = (P[s + "UpperLeg"][0], W1["LowerTorso"].T @ Wul)
+            P[s + "LowerLeg"] = (P[s + "LowerLeg"][0], Wul.T @ Wll)
+            P[s + "Foot"] = (P[s + "Foot"][0], Wll.T @ Wft0)
+    return mf, ms
 
 
 def lerp_pose(A, B, a):
@@ -184,11 +256,18 @@ if __name__ == "__main__":
         print("preview /tmp/animprev/archer_shots.png")
     else:
         refs = {}
-        for nm, src, pri in LOCO:
-            c = Clip(nm, src, loop=True)
+        only = sys.argv[1:]
+        for nm, src, pri, o in LOCO:
+            if only and nm not in only:
+                continue
+            c = Clip(nm, src, loop=True, stride=o.get("stride"))
+            mf, ms = straighten(c, o["fwd"], o["side"], o["hip"])
             c.save(OUT, priority=pri)
             refs[nm[2:]] = round(c.travel, 1)
+            print("   %s 기울기 앞 %.0f→%d 옆 %.0f→%d" % (nm, mf, o["fwd"], ms, o["side"]))
         print("ref", refs)
+        if only:
+            sys.exit(0)
         for s in seqs:
             s.save(OUT, "", UPPER_PARTS, "Action")
             s.save(OUT, "_legs", LOWER_PARTS, "Action")
