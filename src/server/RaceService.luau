@@ -70,6 +70,7 @@ local function makeNameTag(player: Player, head: BasePart)
 	gui.MaxDistance = 80
 	gui.AlwaysOnTop = false
 	gui.Adornee = head
+	gui.PlayerToHideFrom = player -- 12-16 사용자: 내 이름표가 내 화면 가운데(몬스터 정면)를 가림 → 내 화면에서만 숨김
 
 	local top = Instance.new("TextLabel")
 	top.Name = "Top"

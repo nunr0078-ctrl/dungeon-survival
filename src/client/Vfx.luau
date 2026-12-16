@@ -311,7 +311,7 @@ local function flashModel(model: Model, crit: boolean)
 	local thin = if MP.style == "clean" then 0.15 else 0 -- 담백: 맞은 몸 물들이기도 한 단계 옅게
 	-- v6: 큰 몬스터(정예 트롤 등)가 통째로 하얘져 화면을 덮던 문제 → 클수록 옅게
 	local ext = model:GetExtentsSize().Magnitude
-	h.FillTransparency = (if ext > 14 then 0.82 elseif ext > 8 then 0.62 else 0.4) + thin
+	h.FillTransparency = (if ext > 14 then 0.9 elseif ext > 8 then 0.7 else 0.4) + thin -- 12-16: 큰 몬스터 더 옅게
 	h.OutlineTransparency = 1
 	h.DepthMode = Enum.HighlightDepthMode.Occluded
 	h.Adornee = model
@@ -342,14 +342,16 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	local p0 = pos + toCam.Unit * math.min(pull, toCam.Magnitude * 0.6)
 	local P = Layers.mine()
 	local L = if crit then 10 else 6
-	Layers.impact(p0, P, if crit then 2.8 else 1.7, if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
+	-- 12-16 사용자 영상: 큰 몬스터에 붙어 때리면 타격 별이 카메라 코앞에서 터져 화면이 하얗게 탐 → 카메라에 가까울수록 작게
+	local near = math.clamp((cam.CFrame.Position - p0).Magnitude / 9, 0.35, 1)
+	Layers.impact(p0, P, (if crit then 2.8 else 1.7) * near, if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
 	if P.style == "clean" then -- 담백(도적·궁수): 불티·치명 고리 없이 impact 한 벌만
 		return
 	end
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if crit then
-		Kit.board("ig_ring", p0, 8, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })
-		flash(p0, P.main, 14, 0.07)
+		Kit.board("ig_ring", p0, 8 * near, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })
+		flash(p0, P.main, 14 * near, 0.07)
 	end
 end
 

@@ -40,6 +40,66 @@ local pivotY: number? = nil
 local custom = false -- 이번 기기에서 직접 카메라를 쓰는가(마우스 있는 PC)
 local seeThrough: { [BasePart]: boolean } = {} -- 카메라가 뚫고 지나가는 안 보이는 벽
 local lastFade = 0
+-- 12-16 사용자 영상: 큰 몬스터(정예 트롤)에 붙어 싸우면 카메라가 몬스터 몸 속·뒤로 들어가 화면이 몸통으로 꽉 참
+--   → 카메라와 내 머리 사이를 가리는 몬스터는 내 화면에서만 반투명(카메라는 몬스터에 안 막힘 — 그대로)
+local MON_FADE = 0.72
+local monFaded: { [Model]: { BasePart | Decal } } = {}
+local monOverlap = OverlapParams.new()
+monOverlap.FilterType = Enum.RaycastFilterType.Include
+local function monRoot(inst: Instance, mons: Instance): Model?
+	local cur = inst
+	while cur and cur.Parent ~= mons do
+		cur = cur.Parent
+	end
+	return if cur and cur:IsA("Model") then cur else nil
+end
+local function setMonFade(m: Model, on: boolean)
+	if on then
+		local list = {}
+		for _, d in m:GetDescendants() do
+			if (d:IsA("BasePart") or d:IsA("Decal")) and (d :: any).LocalTransparencyModifier < MON_FADE then
+				(d :: any).LocalTransparencyModifier = MON_FADE
+				table.insert(list, d)
+			end
+		end
+		monFaded[m] = list
+	else
+		for _, d in monFaded[m] or {} do
+			if d.Parent and math.abs((d :: any).LocalTransparencyModifier - MON_FADE) < 0.01 then
+				(d :: any).LocalTransparencyModifier = 0 -- 멀어서 MonsterCull 이 숨긴(1) 건 건드리지 않음
+			end
+		end
+		monFaded[m] = nil
+	end
+end
+local function fadeBlockingMonsters(camPos: Vector3, pivot: Vector3)
+	local mons = Workspace:FindFirstChild("Monsters")
+	local hitSet: { [Model]: boolean } = {}
+	if mons then
+		monOverlap.FilterDescendantsInstances = { mons }
+		local seg = pivot - camPos
+		local n = 6
+		for i = 0, n - 1 do -- 카메라에서 머리 바로 앞까지 구슬 6개로 훑음(카메라가 몸 속에 있는 경우 포함)
+			local at = camPos + seg * (i / n)
+			for _, part in Workspace:GetPartBoundsInRadius(at, 0.9, monOverlap) do
+				local m = monRoot(part, mons)
+				if m then
+					hitSet[m] = true
+				end
+			end
+		end
+	end
+	for m in hitSet do
+		if not monFaded[m] then
+			setMonFade(m, true)
+		end
+	end
+	for m in monFaded do
+		if not hitSet[m] or not m.Parent then
+			setMonFade(m, false)
+		end
+	end
+end
 local camParams = RaycastParams.new()
 camParams.FilterType = Enum.RaycastFilterType.Exclude
 camParams.IgnoreWater = true
@@ -377,6 +437,7 @@ function ShoulderCamera.start()
 		local camPos = pivot + offset.Unit * dist
 		camera.CFrame = CFrame.new(camPos) * rot
 		camera.Focus = CFrame.new(pivot)
+		fadeBlockingMonsters(camPos, pivot)
 		-- 카메라가 몸에 너무 붙으면(벽·위를 볼 때) 내 캐릭터를 흐리게
 		local fade = math.clamp((3.2 - dist) / 1.6, 0, 0.85)
 		if math.abs(fade - lastFade) > 0.01 then
