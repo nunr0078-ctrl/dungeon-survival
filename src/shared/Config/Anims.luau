@@ -20,13 +20,14 @@ Anims.basic = {
 		{ up = "rbxassetid://73768824769580", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
 		{ up = "rbxassetid://97625824276491", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.2, trail = 0.3, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
 	},
-	-- 12-14 궁수 v2 = 믹사모 모션 캡처(Pro Longbow Pack, tools/anim/archer_mixamo.py): 손을 시위에 걸고 당겨 → 놓음(hit) → 손이 뒤로 튐 → 활을 든 채 다음 화살
-	--   3타는 끝까지 당겨 잠깐 겨눴다 놓음. hit = 시위를 놓는 순간(서버가 그때 화살을 쏨)
-	--   v1(손으로 짠 것, tools/anim/archer.py) id: 108633583848281·105117325713185 / 135063247861079·134552549594655 / 131835044092733·110490241780075
+	-- 12-16 궁수 v4(tools/anim/archer_v4.py, 손작업 — 전사 v3·도적 v7 방식): 어깨 뒤 화살통에서 뽑아 → 턱까지 당겨 멈칫 → 놓음(hit) → 손이 뒤로 크게 튀고 몸이 반동
+	--   2타는 무릎을 낮추며 · 3타는 웅크려 귀까지 당겨 버티다 놓으며 뒤로 깡충 물러남. (스튜디오 generate_animation 은 시험해 보고 못 씀)
+	--   v2(믹사모 Pro Longbow) id: 88466713551382·82383989282220 / 105210477265092·87207078995129 / 116351502684249·128941252730158
+	--   v1(손으로, tools/anim/archer.py) id: 108633583848281·105117325713185 / 135063247861079·134552549594655 / 131835044092733·110490241780075
 	Archer = {
-		{ up = "rbxassetid://88466713551382", legs = "rbxassetid://82383989282220", hit = 0.233, fx = "shot", stop = 0, shake = 0 },
-		{ up = "rbxassetid://105210477265092", legs = "rbxassetid://87207078995129", hit = 0.217, fx = "shot", stop = 0, shake = 0 },
-		{ up = "rbxassetid://116351502684249", legs = "rbxassetid://128941252730158", hit = 0.40, fx = "shot_big", stop = 0, shake = 0 },
+		{ up = "rbxassetid://104535199565072", legs = "rbxassetid://74159572420095", hit = 0.15, fx = "shot", stop = 0, shake = 0 },
+		{ up = "rbxassetid://124640962406007", legs = "rbxassetid://122535675608413", hit = 0.14, fx = "shot", stop = 0, shake = 0 },
+		{ up = "rbxassetid://80943088692349", legs = "rbxassetid://94571603195503", hit = 0.27, fx = "shot_big", stop = 0, shake = 0, legsAlways = true },
 	},
 	-- 12-16 도적 v7(tools/anim/rogue_v7.py, 전사 v3 방식): 한손 무기 자세에서 시작·끝(이동과 이어짐) · 감고 0.025초 멈칫 → 한 프레임에 통과 → 낮게 버팀
 	--   1타 사선 베기 → 2타 되올려 베기 → 3타 미끄러지며 찌르기 → 4타 뛰어올라 착지하며 낮게 내리긋기
