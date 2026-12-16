@@ -20,37 +20,40 @@ def roll(name, sgn):
     · 다 돌면 깊은 런지로 낮게 미끄러지듯 받았다가 튕기듯 일어남"""
     b = Body(name, fps=FPS, priority="Action2", full=True)
     b.local = True
-    T = 0.62
+    # 3판(12-16 사용자 「앞·뒤 구르기를 좀 부드럽게」): 이미 초당 60장으로 굽지만, 가운데에서 한 장에 45°씩 돌아 뚝뚝 끊겨 보였다
+    #   → 도는 구간을 0.31 → 0.40초로 늘리고 가감속을 완만하게(한 장에 최대 22°), 들어가고 나오는 자세도 길게 이어지게
+    T = 0.70
     n = int(round(T * FPS))
 
     def ang(t):
-        if t < 0.05:
-            return sgn * 38 * _smooth(t / 0.05)
-        if t < 0.36:
-            return sgn * (38 + 322 * _ease((t - 0.05) / 0.31))
+        if t < 0.06:
+            return sgn * 30 * _smooth(t / 0.06) * 0.5
+        if t < 0.46:
+            q = (t - 0.06) / 0.40
+            return sgn * (15 + 345 * (0.35 * q + 0.65 * _smooth(q)))
         return sgn * 360
 
     def tuckw(t):
-        if t < 0.05:
-            return _smooth(t / 0.05)
-        if t < 0.33:
-            return 1.0
-        return max(0.0, 1 - _smooth(min(1.0, (t - 0.33) / 0.07)))
-
-    def crouch(t):  # 받은 뒤 낮은 런지(0.36~0.46 유지) → 일어남
-        if t < 0.33:
-            return 0.0
+        if t < 0.08:
+            return _smooth(t / 0.08)
         if t < 0.40:
-            return _smooth((t - 0.33) / 0.07)
-        if t < 0.46:
             return 1.0
-        return 1 - _smooth((t - 0.46) / (T - 0.46))
+        return max(0.0, 1 - _smooth(min(1.0, (t - 0.40) / 0.10)))
+
+    def crouch(t):  # 받은 뒤 낮은 런지 → 일어남
+        if t < 0.40:
+            return 0.0
+        if t < 0.50:
+            return _smooth((t - 0.40) / 0.10)
+        if t < 0.54:
+            return 1.0
+        return 1 - _smooth((t - 0.54) / (T - 0.54))
 
     for i in range(n + 1):
         t = i / FPS
         a, w, c = ang(t), tuckw(t), crouch(t)
-        air = w if 0.06 < t < 0.37 else 0.0
-        tilt = 24 * math.sin(math.pi * min(1.0, t / 0.36)) if t < 0.36 else 0.0  # 어깨로 비스듬히
+        air = w if 0.07 < t < 0.47 else 0.0
+        tilt = 24 * math.sin(math.pi * min(1.0, t / 0.46)) ** 2 if t < 0.46 else 0.0  # 어깨로 비스듬히(들어가고 나올 때 완만하게)
         fz = -sgn  # 런지에서 앞에 놓이는 발 방향(앞구르기면 +Z 가 뒤)
         kw = dict(ut=(-8 - 60 * w - 26 * c, 10 * w, 0), look=(0, -34 * w + 10 * c),
                   rhand=(0.34 - 0.2 * w + 0.25 * c, -1.1 + 0.6 * w + 0.15 * c, -0.2 - 0.5 * w - 0.35 * c),

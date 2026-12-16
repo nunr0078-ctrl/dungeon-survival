@@ -16,9 +16,9 @@ Anims.BASE_INTERVAL = 0.55 -- 이 간격(초)으로 칠 때가 원래 속도. �
 --   12-12 밤 v3(옛) id: 130427675573262·75961701592228 / 139457603182416·84877811842809 / 98442566758752·115876653333622
 Anims.basic = {
 	Warrior = {
-		{ up = "rbxassetid://79648771859390", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.17, trail = 0.12, lunge = 1.8, stop = 0.055, shake = 0.07 },
-		{ up = "rbxassetid://73768824769580", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.14, trail = 0.1, lunge = 1.6, stop = 0.055, shake = 0.07 },
-		{ up = "rbxassetid://97625824276491", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.36, trail = 0.08, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
+		{ up = "rbxassetid://79648771859390", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.14, trail = 0.2, lunge = 1.8, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://73768824769580", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://97625824276491", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.2, trail = 0.3, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
 	},
 	-- 12-14 궁수 v2 = 믹사모 모션 캡처(Pro Longbow Pack, tools/anim/archer_mixamo.py): 손을 시위에 걸고 당겨 → 놓음(hit) → 손이 뒤로 튐 → 활을 든 채 다음 화살
 	--   3타는 끝까지 당겨 잠깐 겨눴다 놓음. hit = 시위를 놓는 순간(서버가 그때 화살을 쏨)
@@ -62,7 +62,8 @@ Anims.common = {
 	-- 12-16 방향별 회피(사용자 「앞구르기·옆으로 피하기·뒤구르기, 캐릭터가 돌아버리지 말고」) — 몸은 보던 쪽 그대로, 가는 방향에 맞는 동작(tools/anim/dodge_v3.py)
 	--   2판(12-16 「너무 정직해 보인다 — 더 역동적으로」): 빠르게 몸을 던져 어깨로 비스듬히 구르고 낮은 런지로 받음 / 옆은 몸을 눕히듯 던져 미끄러지며 받음
 	--   1판 번호: roll_f 90658495044209 · roll_b 70509847429241 · roll_l 87555223341036 · roll_r 107958427824882
-	roll_f = "rbxassetid://129526412970760", roll_b = "rbxassetid://127394730844588", roll_l = "rbxassetid://135095389854909", roll_r = "rbxassetid://132496413271661",
+	roll_f = "rbxassetid://114288121376729", roll_b = "rbxassetid://118432899219420", -- 3판(부드럽게: 한 장에 도는 각 45° → 19°, 0.70초). 2판: 129526412970760 · 127394730844588
+	 roll_l = "rbxassetid://135095389854909", roll_r = "rbxassetid://132496413271661",
 	backstep = "rbxassetid://71942473991982", -- 방향키 없이 회피: 뒤로 깡충 물러남(예전 roll_b)
 	flinch = "rbxassetid://80836253071088", potion = "rbxassetid://78752096224611",
 	sprint_f = "rbxassetid://845386501", -- 12-16 사용자: 질주도 엘더 달리기로 맞춤(같은 동작을 더 빠르게). 예전 = 닌자 656118852

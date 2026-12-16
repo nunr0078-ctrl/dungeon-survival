@@ -246,7 +246,8 @@ local function trailOne(held: Instance?, color: Color3, dur: number, at: number?
 		end
 		local tipAt = tipP or Vector3.new(0, top, 0)
 		-- 날 바깥쪽 65%만(전체 폭이면 큰 판처럼 보였다 — 12-11 플레이)
-		local baseAt = if tipP and baseP then baseP:Lerp(tipP, 0.35) else Vector3.new(0, math.max(0.45, top * 0.48), 0)
+		-- 12-16 사용자 「이펙트가 따로 논다 — 검 휘두르는 대로 나가게」: 잔상을 주인공으로(날 바깥쪽 82%, 더 오래 남게)
+		local baseAt = if tipP and baseP then baseP:Lerp(tipP, 0.18) else Vector3.new(0, math.max(0.3, top * 0.3), 0)
 		local a0 = Instance.new("Attachment")
 		a0.Name = "TrailTip"
 		a0.Position = tipAt
@@ -262,13 +263,13 @@ local function trailOne(held: Instance?, color: Color3, dur: number, at: number?
 		t.Texture = VfxAssets.tex.trail.id -- 칼끝 쪽이 하얗고 안쪽으로 어두워지는 3톤 띠(12-11 플레이에서 확인: 그림 왼쪽 = 첫 붙임점, 세로 = 길이)
 		t.TextureMode = Enum.TextureMode.Stretch
 		t.TextureLength = 1
-		t.Lifetime = 0.2
+		t.Lifetime = 0.3
 		t.MinLength = 0.02
 		t.FaceCamera = false
 		t.LightEmission = 0.45
 		t.LightInfluence = 0
-		t.Brightness = 1.6
-		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.35), NumberSequenceKeypoint.new(1, 1) })
+		t.Brightness = 2.2
+		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.25), NumberSequenceKeypoint.new(1, 1) })
 		t.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.6) })
 		t.Enabled = false
 		t.Parent = root
@@ -276,7 +277,7 @@ local function trailOne(held: Instance?, color: Color3, dur: number, at: number?
 	end
 	local trail = tr :: Trail
 	color = Kit.tone(color)
-	trail.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.5), color:Lerp(Color3.new(1, 1, 1), 0.2))
+	trail.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.18), color) -- 12-16 「직업별 색을 더 진하게」: 흰빛 섞기 0.5/0.2 → 0.18/0
 	local token = (trailToken[trail] or 0) + 1
 	trailToken[trail] = token
 	local wait0 = at or 0
