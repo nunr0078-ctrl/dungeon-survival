@@ -1487,13 +1487,10 @@ function CombatService.stealth(player: Player, duration: number, noSlow: boolean
 		return
 	end
 	if not st.stealthSaved then
+		-- 12-16: 투명하게 만드는 건 클라이언트(StealthLook)가 한다 — 서버가 부품 Transparency 를 바꾸면 몸만 사라지고 옷 무늬·무기가 떠 보였다
 		local saved = {}
-		for _, d in ch:GetDescendants() do
-			if (d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal") then
-				saved[d] = d.Transparency
-				d.Transparency = math.max(d.Transparency, 0.8)
-			end
-		end
+		ch:SetAttribute("Stealthed", true)
+		saved[ch] = "Stealthed"
 		local hum = ch:FindFirstChildOfClass("Humanoid")
 		if hum then
 			saved[hum] = hum.DisplayDistanceType
@@ -1522,6 +1519,8 @@ function CombatService.endStealth(player: Player, st)
 			if d.Parent then
 				if d:IsA("Humanoid") then
 					d.DisplayDistanceType = v
+				elseif d:IsA("Model") then
+					d:SetAttribute("Stealthed", nil)
 				else
 					d.Transparency = v
 				end

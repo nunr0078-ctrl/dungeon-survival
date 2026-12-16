@@ -461,18 +461,23 @@ end
 -- 도적 손맛(§11.9): 넓은 초승달·회전 금지(전사와 겹침). 「가는 칼금(Vfx.cut) + 그림자 잔상(Vfx.ghost) + 뒤늦게 갈라지는 칼금(Vfx.lateCuts)
 --   + 찌르기 번쩍(Vfx.stab) + 그림자 연기(shadowPuff)」 다섯 재료로만 짠다. 작고 짧고 날카롭게, 대신 여러 겹으로 촘촘하게
 
--- 그림자 연기 한 덩이(사라지고 나타나는 자리) — 짙은 보라 연기 + 흰 심지 번쩍 작게
+-- 그림자 흩어짐(사라지고 나타나는 자리) — 12-16 사용자 「싼티 나는 안개」 → 연기 덩어리(ig_dust)를 뺐다.
+--   대신 몸 모양이 조각나 흩어지는 느낌: 진보라 조각(빛 더하기 0 + 밝기 크게 = 진한 색, §2-1)이 사방으로 튀고 + 위로 빨려 올라가는 그림자 결 + 짧은 번쩍 하나
 local function shadowPuff(p: Vector3, P, size: number)
-	Kit.emit(p + V3(0, 0.4, 0), {
-		tex = "ig_dust", n = 5, box = V3(1.2, 1.6, 1.2), life = { 0.4, 0.7 }, size = { size * 0.6, size }, color = P.deep, li = 0.3, bright = 1.1,
-		transp = { 0.15, 0.2, 1 }, speed = { 3, 7 }, spread = 180, drag = 3, acc = V3(0, 2, 0), rotSpeed = { -60, 60 }, fps = 22, z = 0.2,
+	Kit.board("flare", p + V3(0, 0.3, 0), size * 0.9, P.main, { life = 0.06, fadeOut = 0.05, bright = 2.6, double = true })
+	Kit.board("burst_star", p + V3(0, 0.3, 0), size * 0.8, P.main, { life = 0.14, flip = true, bright = 2.4, double = true })
+	Kit.emit(p, { -- 흩어지는 그림자 조각(몸이 깨져 흩어지듯)
+		tex = "spark", n = 22, shape = "Box", box = V3(1.6, 2.6, 1.6), life = { 0.25, 0.5 }, size = { 0.55, 0.3, 0 }, color = { P.main, P.deep },
+		bright = 4, le = 0, speed = { 10, 22 }, spread = 180, acc = V3(0, 10, 0), drag = 5, orient = "VelocityParallel", squash = { 1.6, 1, 0.5 },
 	})
-	Kit.board("burst_star", p + V3(0, 0.3, 0), size * 0.9, P.main, { life = 0.16, flip = true, bright = 2.6, double = true })
-	Kit.board("flare", p + V3(0, 0.3, 0), size * 1.1, P.hot, { life = 0.08, fadeOut = 0.06, bright = 2.8, double = true })
-	Kit.emit(p, { -- 흩어지는 그림자 조각(위로 사라짐)
-		tex = "spark", n = 10, shape = "Sphere", box = V3(1.4, 1.8, 1.4), life = { 0.3, 0.6 }, size = { 0.35, 0.2, 0 }, color = { P.main, P.deep },
-		bright = 2, le = 0.8, speed = { 4, 9 }, spread = 180, acc = V3(0, 6, 0), drag = 2, orient = "VelocityParallel",
+	Kit.emit(p - V3(0, 0.6, 0), { -- 위로 빨려 올라가는 그림자 결(짧고 빠르게 — 연기처럼 머물지 않음)
+		tex = "windline", n = 7, box = V3(1.4, 1.4, 1.4), life = { 0.18, 0.3 }, size = { size * 0.5, size * 0.85 }, color = P.main, bright = 3, le = 0,
+		transp = { 0.15, 1 }, dir = "Top", speed = { 9, 15 }, spread = 12, orient = "VelocityParallel", rot = { 90, 90 },
 	})
+	local g = Kit.ground(p + V3(0, 1, 0))
+	if g then -- 발밑에 그림자 고리 한 번
+		Kit.floor("ig_ring", g, size * 1.4, P.main, { life = 0.3, from = 0.3, grow = 1, fadeOut = 0.2, bright = 2.2, z = 5 })
+	end
 end
 
 -- 몸 기준 CFrame(발이 땅에 닿는 높이로) — 잔상을 다른 자리에 세울 때
@@ -636,15 +641,23 @@ H.R_Smoke = function(e, mine)
 		Layers.core(g, P, 0.5, mine, { stop = 0, h = 0.8, ground = false })
 		Layers.shock(g, P, r * 0.8)
 		Layers.dustSkirt(g, P, 0.9, 12, { r0 = 1.2, sfx = false })
-		Kit.emit(g + V3(0, 1.4, 0), { -- 깔린 연기(구름) — 크고 옅게, 천천히 돈다
-			tex = "ig_dust", rate = 12, dur = hold - 0.6, box = V3(r * 1.6, 2.2, r * 1.6), life = { 1.2, 1.9 }, size = { 5, 9 }, color = P.dust:Lerp(P.dark, 0.35),
-			li = 0.25, bright = 1, transp = { 0.3, 0.42, 1 }, speed = { 0.3, 1 }, spread = 180, drag = 1, acc = V3(0, 0.4, 0), rotSpeed = { -15, 15 }, fps = 10, z = -0.5,
+		-- 12-16 사용자 「싼티 나는 안개」 → 깔린 연기 구름(ig_dust)을 뺐다. 대신 「그림자 장막」: 범위 가장자리에서 그림자 결이 위로 솟아 벽처럼 둘러싸고
+		--   (바깥에서 범위가 한눈에 보임), 안쪽은 바닥만 어둡게 + 피어오르는 조각
+		Kit.emit(CFrame.new(g + V3(0, 0.3, 0)), {
+			tex = "windline", rate = 44, dur = hold - 0.5, shape = "Cylinder", style = "Surface", box = V3(r * 2, 0.4, r * 2),
+			life = { 0.6, 0.9 }, size = { 4, 6 }, color = P.main, bright = 2.6, le = 0, transp = { 0.25, 0.15, 1 },
+			dir = "Top", speed = { 6, 9 }, spread = 4, orient = "VelocityParallel", rot = { 90, 90 },
+		})
+		Kit.emit(CFrame.new(g + V3(0, 0.5, 0)), { -- 안쪽에서 피어오르는 그림자 조각(진한 색, 연기 대신)
+			tex = "spark", rate = 18, dur = hold - 0.6, shape = "Cylinder", box = V3(r * 1.7, 0.4, r * 1.7), life = { 0.7, 1.2 },
+			size = { 0.4, 0.25, 0 }, color = { P.main, P.deep }, bright = 3, le = 0, dir = "Top", speed = { 2, 4 }, spread = 10,
+			orient = "VelocityParallel", squash = { 1.8, 1.2 },
 		})
 		Kit.emit(g + V3(0, 0.6, 0), { -- 그림자 조각이 피어오름
 			tex = "spark", rate = 10, dur = hold - 0.5, box = V3(r * 1.4, 0.4, r * 1.4), life = { 0.8, 1.3 }, size = { 0.3, 0.2, 0 }, color = { P.main, P.deep },
 			bright = 1.8, le = 0.7, speed = { 1, 3 }, spread = 15, acc = V3(0, 3, 0), drag = 0.6, orient = "VelocityParallel",
 		})
-		Kit.floor("glow", g, r * 2, P.deep, { life = hold, from = 0.9, grow = 1, fadeIn = 0.2, fadeOut = 0.8, bright = 0.8, z = 1 })
+		Kit.floor("glow", g, r * 2, P.dark, { life = hold, from = 0.9, grow = 1, fadeIn = 0.2, fadeOut = 0.8, bright = 0.5, z = 1 })
 		Kit.floor("ig_ring", g, r * 2.05, P.main, { life = hold, from = 0.92, grow = 1, fadeIn = 0.3, fadeOut = 0.8, t0 = 0.55, bright = 1.6, z = 2 })
 		shake(mine, g, 0.1)
 	end)
