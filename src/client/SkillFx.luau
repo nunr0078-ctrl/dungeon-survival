@@ -1431,6 +1431,29 @@ H.M_Fireball = function(e, mine, ch)
 	end)
 end
 
+-- 12-16 밤 사용자 「터지는 효과가 ForgeGUI 같다 — 이질적」: 뭉게 폭발 그림(boom·boom_b)을 빼고 3D 조각으로 —
+--   부풀어 찢어지는 불 껍질 두 겹 + 사방으로 눕혀 뻗는 불꽃 혀 + 가운데 치솟는 불기둥 + 왕관 불꽃(전사 짜임)
+local function fireBurst(g: Vector3, r: number, P, n: number)
+	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, r * 0.2, 0)), r * 0.3, { P.hot, P.main, P.main, P.deep }, 0.24, 0.06, { tumble = true, grow = 1.6 })
+	Kit.after(0.06, function() -- 바깥 껍질은 옅게(속이 비쳐 보이게) · 검은 끝색 없음
+		Kit.flicker(SETS.shell, CFrame.new(g + V3(0, r * 0.15, 0)), r * 0.38, { P.main, P.deep, P.deep }, 0.27, 0.09, { tumble = true, grow = 1.4, t0 = 0.3 })
+	end)
+	for i = 1, n do -- 사방으로 눕혀 뻗는 불꽃 혀(밑동이 가운데, 끝이 바깥)
+		local ang = i / n * math.pi * 2 + qrng:NextNumber(-0.2, 0.2)
+		local tilt = qrng:NextNumber(-72, -48)
+		local k = qrng:NextNumber(0.85, 1.15)
+		Kit.flicker(SETS.flame, CFrame.new(g + V3(0, 0.2, 0)) * CFrame.Angles(0, ang, 0) * CFrame.Angles(math.rad(tilt), 0, 0), V3(r * 0.24 * k, r * 0.36 * k, r * 0.24 * k),
+			{ P.hot, P.main, P.main, P.deep, P.deep }, 0.36, 0.072, { origin = true, spin = false, grow = 1.5 })
+	end
+	Kit.flicker(SETS.flame, CFrame.new(g), V3(r * 0.42, r * 0.95, r * 0.42), { P.hot, P.main, P.main, P.deep, P.deep, P.deep }, 0.46, 0.077, { origin = true, grow = 0.6 })
+	Kit.flicker(SETS.crown, CFrame.new(g), V3(r * 0.5, r * 0.7, r * 0.5), { P.hot, P.main, P.main, P.deep, P.deep }, 0.38, 0.076, { origin = true, grow = 1.4 })
+	Kit.emit(g + V3(0, r * 0.3, 0), { -- 불꽃 결(그림 입자 — 전사 불꽃 재료) 사방으로
+		tex = "flame", n = 10, shape = "Sphere", box = V3(r * 0.4, r * 0.4, r * 0.4), life = { 0.35, 0.5 }, size = { r * 0.5, r * 0.8, r * 0.2 }, color = { P.hot, P.main, P.deep },
+		bright = 2.2, le = 0.7, speed = { r * 2, r * 3 }, drag = 4, transp = { 0.1, 0.4, 1 },
+	})
+	Kit.emit(g + V3(0, 0.5, 0), { tex = "spark", n = 24, life = { 0.4, 0.7 }, size = { 0.6, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { r * 3, r * 5 }, spread = 70, acc = V3(0, -20, 0), orient = "VelocityParallel", squash = { 2, 1 } })
+end
+
 -- 터짐: 불 폭발 그림 두 겹 + 불꽃 왕관(메시)이 솟음 + 여러 겹 타격 + 충격 테 + 그을린 균열 + 돌 부스러기 + 흙먼지 + 피어오르는 불씨 + 공기 일그러짐
 H.M_FireballBoom = function(e, mine)
 	local P = Layers.PAL.ember
@@ -1438,17 +1461,9 @@ H.M_FireballBoom = function(e, mine)
 	local pos = e.pos
 	local g = Kit.ground(pos + V3(0, 1, 0)) or (pos + FEET * 0.5)
 	Layers.impact(pos, P, r * 0.5, 3)
-	Kit.board("boom", pos + V3(0, r * 0.25, 0), r * 2.2, P.main, { life = 0.5, flip = true, bright = 2.2, fadeOut = 0.15 })
-	Kit.board("boom_b", pos + V3(0, r * 0.15, 0), r * 2.8, P.deep, { life = 0.55, flip = true, bright = 1.8, fadeOut = 0.2 })
-	Kit.flicker(SETS.crown, CFrame.new(g), V3(r * 0.45, r * 0.6, r * 0.45), { P.hot, P.main, P.main, P.deep, P.deep }, 0.34, 0.068, { origin = true, grow = 1.35 })
 	Layers.shock(g, P, r * 1.15)
-	-- v5 웅장: 부풀어 터지는 불덩이 껍질 + 하늘로 솟는 불기둥 + 위로 피어오르는 버섯 불덩이 + 빛기둥
-	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, r * 0.3, 0)), r * 0.55, { P.hot, P.main, P.deep }, 0.24, 0.06, { tumble = true, grow = 1.7 })
-	Kit.flicker(SETS.flame, CFrame.new(g), V3(r * 0.35, r * 1.1, r * 0.35), { P.hot, P.main, P.main, P.deep, P.deep }, 0.4, 0.08, { origin = true, grow = 0.6 })
+	fireBurst(g, r, P, 8) -- v6: 뭉게 그림 대신 3D 조각 터짐
 	Kit.board("ig_streak", g + V3(0, r * 0.6, 0), r * 2, P.main, { life = 0.45, from = 0.6, grow = 1.2, fadeOut = 0.3, bright = 3 })
-	Kit.after(0.08, function()
-		Kit.board("boom_b", g + V3(0, r * 0.9, 0), r * 2, P.deep, { life = 0.7, flip = true, bright = 1.6, fadeOut = 0.25 })
-	end)
 	Layers.crack(g, P, r * 1.3, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.8 })
 	for i = 1, 6 do -- 튀는 돌 부스러기(조명 받는 돌 메시)
 		local ang = i / 6 * math.pi * 2 + qrng:NextNumber(-0.3, 0.3)
@@ -2433,9 +2448,10 @@ H.M_MeteorHit = function(e, mine)
 	local pos = e.pos
 	local g = Kit.ground(pos + V3(0, 3, 0)) or pos
 	Layers.impact(g + V3(0, 1, 0), P, r * 0.45, if small then 2 else 3)
-	Kit.board("boom", g + V3(0, r * 0.35, 0), r * 2.4, P.main, { life = 0.55, flip = true, bright = 2.2, fadeOut = 0.15 })
-	Kit.board("boom_b", g + V3(0, r * 0.2, 0), r * 3, P.deep, { life = 0.6, flip = true, bright = 1.8, fadeOut = 0.2 })
-	Kit.flicker(SETS.crown, CFrame.new(g), V3(r * 0.5, r * 0.75, r * 0.5), { P.hot, P.main, P.main, P.deep, P.deep, P.deep }, 0.42, 0.07, { origin = true, grow = 1.4 })
+	fireBurst(g, r, P, if small then 6 else 12) -- v6: 뭉게 그림 대신 3D 조각 터짐
+	if not small then
+		Kit.board("ig_streak", g + V3(0, r * 0.7, 0), r * 2.4, P.main, { life = 0.5, from = 0.6, grow = 1.2, fadeOut = 0.32, bright = 3 })
+	end
 	Layers.shock(g, P, r * 1.2)
 	Layers.crack(g, P, r * 1.6, nil, { grow = 0.12, life = 0.7, bright = 2.6, scarLife = 2.4, hotLayer = not small })
 	if not small then -- 바깥으로 기울어 솟는 바위 가시(틈으로 빛이 샘)
@@ -2461,9 +2477,6 @@ H.M_MeteorHit = function(e, mine)
 			tex = "smoke_a", rate = 14, dur = 1.2, box = V3(r * 0.6, 1, r * 0.6), life = { 1.3, 1.8 }, size = { r * 0.8, r * 1.6 }, color = P.dark, bright = 1, li = 0.5,
 			transp = { 0.55, 1 }, speed = { 4, 7 }, acc = V3(0, 4, 0), spread = 20,
 		})
-		Kit.after(0.1, function()
-			Kit.board("boom_b", g + V3(0, r * 0.9, 0), r * 2.2, P.deep, { life = 0.7, flip = true, bright = 1.6, fadeOut = 0.25 })
-		end)
 		for i = 1, 8 do -- 높이 튀는 돌덩이
 			local ang = i / 8 * math.pi * 2
 			local d = V3(math.cos(ang), qrng:NextNumber(1.2, 2), math.sin(ang)).Unit
