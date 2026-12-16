@@ -35,7 +35,9 @@ local ChatBubble = require(script.Parent.ChatBubble)
 local EmoteWheel = require(script.Parent.EmoteWheel)
 local Locomotion = require(script.Parent.Locomotion)
 local StealthLook = require(script.Parent.StealthLook)
+local TextScale = require(script.Parent.TextScale)
 
+TextScale.start() -- 12-16 밤 모든 UI 글자 1.35배
 Settings.start() -- 설정(소리·감도·흔들림·그래픽·피해 숫자) 먼저 적용(12-10)
 ShoulderCamera.start()
 StealthLook.start() -- 12-16 은신 모습(옷·무기까지 같은 반투명 + 그림자 막)

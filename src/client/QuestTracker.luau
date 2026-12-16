@@ -78,28 +78,28 @@ local function redraw()
 	local y = 0
 	for _, q in quests do
 		local tracked = q.id == trackedId
-		local h = if q.progress then 62 else 44
-		local f = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(320, h), BackgroundTransparency = 1, Parent = list })
-		diamond(f, UDim2.fromOffset(6, 10), 8, if tracked then K.GOLD else K.DIM)
+		local h = if q.progress then 80 else 58 -- 12-16 밤 글자 1.35배에 맞춰 줄 높이·너비 늘림
+		local f = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(440, h), BackgroundTransparency = 1, Parent = list })
+		diamond(f, UDim2.fromOffset(6, 12), 9, if tracked then K.GOLD else K.DIM)
 		txt({
-			Position = UDim2.fromOffset(18, 0), Size = UDim2.fromOffset(300, 20),
+			Position = UDim2.fromOffset(20, 0), Size = UDim2.fromOffset(400, 26),
 			Text = q.group .. (if q.step then "  " .. q.step else ""), TextSize = 16,
 			TextColor3 = if tracked then K.GOLD else K.DIM, TextXAlignment = L, Parent = f,
 		})
 		local title = txt({
-			Position = UDim2.fromOffset(0, 20), Size = UDim2.fromOffset(320, 24), Text = q.title, TextSize = 21,
+			Position = UDim2.fromOffset(0, 26), Size = UDim2.fromOffset(440, 32), Text = q.title, TextSize = 21,
 			TextColor3 = if tracked then K.TEXT else K.DIM, TextXAlignment = L, Parent = f,
 		})
 		local dist = nil
 		if tracked and targetPos(q) then
-			dist = txt({ Position = UDim2.fromOffset(0, 20), Size = UDim2.fromOffset(80, 24), Text = "", TextSize = 17, TextColor3 = K.DIM, TextXAlignment = L, Parent = f })
+			dist = txt({ Position = UDim2.fromOffset(0, 28), Size = UDim2.fromOffset(100, 30), Text = "", TextSize = 17, TextColor3 = K.DIM, TextXAlignment = L, Parent = f })
 		end
 		if q.progress then
 			local cur, max = q.progress[1], q.progress[2]
-			local bar = new("Frame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.fromOffset(180, 8), BackgroundColor3 = K.WELL, BorderSizePixel = 0, Parent = f })
+			local bar = new("Frame", { Position = UDim2.fromOffset(0, 66), Size = UDim2.fromOffset(200, 9), BackgroundColor3 = K.WELL, BorderSizePixel = 0, Parent = f })
 			new("UIStroke", { Color = K.EDGE, Thickness = 2, Parent = bar })
 			new("Frame", { Size = UDim2.fromScale(math.clamp(cur / math.max(max, 1), 0, 1), 1), BackgroundColor3 = if tracked then K.GOLD else K.DIM, BorderSizePixel = 0, Parent = bar })
-			txt({ Position = UDim2.fromOffset(190, 42), Size = UDim2.fromOffset(80, 20), Text = cur .. " / " .. max, TextSize = 16, TextColor3 = if tracked then K.TEXT else K.DIM, TextXAlignment = L, Parent = f })
+			txt({ Position = UDim2.fromOffset(212, 58), Size = UDim2.fromOffset(100, 26), Text = cur .. " / " .. max, TextSize = 16, TextColor3 = if tracked then K.TEXT else K.DIM, TextXAlignment = L, Parent = f })
 		end
 		-- 누르면 이 퀘스트를 추적
 		local b = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Parent = f })
@@ -157,7 +157,7 @@ local function build()
 		Name = "QuestTracker", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 8,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui"),
 	})
-	list = new("Frame", { Name = "List", Position = UDim2.fromOffset(LEFT, TOP), Size = UDim2.fromOffset(320, 400), BackgroundTransparency = 1, Parent = gui })
+	list = new("Frame", { Name = "List", Position = UDim2.fromOffset(LEFT, TOP), Size = UDim2.fromOffset(440, 400), BackgroundTransparency = 1, Parent = gui })
 
 	-- 목표 지점 표식(화면 위에 그려서 따라다님)
 	marker = new("Frame", { Name = "Marker", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(150, 56), BackgroundTransparency = 1, Visible = false, Parent = gui })
@@ -194,7 +194,8 @@ local function step()
 	local r = rows[q.id]
 	if r and r.dist then
 		r.dist.Text = d .. "m"
-		r.dist.Position = UDim2.fromOffset(r.title.TextBounds.X + 10, 22)
+		local k = r.title.AbsoluteSize.X / 440 -- 창 열 때 HUD 가 살짝 작아져도(UIZoom) 어긋나지 않게
+		r.dist.Position = UDim2.fromOffset(r.title.TextBounds.X / math.max(k, 0.01) + 10, 29)
 	end
 	local cam = workspace.CurrentCamera
 	local vs = cam.ViewportSize

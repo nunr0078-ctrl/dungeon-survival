@@ -207,6 +207,107 @@ function UIKit.bar(props: { Position: UDim2, Size: UDim2, Color: Color3, TextSiz
 	}
 end
 
+-- 12-16 밤 사용자 시안 B(살짝 둥근 모서리) — 살아 있는 바: 깎이면 밝은 잔상이 0.35초 뒤 따라 줄고,
+--   위로 광택이 천천히 지나가고, 크게 차오르면 반짝, 낮으면(LowAt 아래) 깜빡. 왼쪽 이름 · 오른쪽 숫자
+local function shade(c: Color3, k: number): Color3
+	return if k >= 0 then c:Lerp(Color3.new(1, 1, 1), k) else c:Lerp(Color3.new(0, 0, 0), -k)
+end
+function UIKit.liveBar(props: { Position: UDim2, Size: UDim2, Color: Color3, Trail: Color3?, Edge: Color3?, Label: string, TextSize: number?, ValueSize: number?, Ticks: number?, LowAt: number?, Parent: Instance, ZIndex: number? })
+	local TweenService = game:GetService("TweenService")
+	local RunService = game:GetService("RunService")
+	local z = props.ZIndex or 1
+	local back = new("Frame", { Position = props.Position, Size = props.Size, BackgroundColor3 = rgb(10, 9, 10), BackgroundTransparency = 0.08, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = z, Parent = props.Parent })
+	new("UICorner", { CornerRadius = UDim.new(0, 7), Parent = back })
+	new("UIStroke", { Color = props.Edge or C.INNER, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = back })
+	local trail = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = props.Trail or rgb(255, 226, 204), BorderSizePixel = 0, ZIndex = z, Parent = back })
+	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = trail })
+	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z + 1, Parent = back })
+	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = fill })
+	local col = props.Color
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, shade(col, 0.22)), ColorSequenceKeypoint.new(0.55, col), ColorSequenceKeypoint.new(1, shade(col, -0.32)) }), Parent = fill })
+	local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z + 2, Parent = fill })
+	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = flash })
+	local ticks = props.Ticks or 0
+	for i = 1, ticks - 1 do
+		new("Frame", { Position = UDim2.new(i / ticks, -1, 0, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = z + 2, Parent = back })
+	end
+	local gloss = new("Frame", { Position = UDim2.fromScale(-0.2, 0), Size = UDim2.fromScale(0.13, 1), BackgroundColor3 = rgb(255, 246, 232), BorderSizePixel = 0, ZIndex = z + 3, Parent = back })
+	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 1) }), Parent = gloss })
+	new("Frame", { Size = UDim2.new(1, 0, 0.42, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = z + 3, Parent = back })
+	local nameL = UIKit.outline(UIKit.text({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.5, -14, 1, 0), Text = props.Label, TextSize = props.TextSize or 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = back }))
+	local valL = UIKit.outline(UIKit.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0.6, -14, 1, 0), Text = "", TextSize = props.ValueSize or 16, FontFace = UIKit.FontHeavy, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 4, Parent = back }))
+	local cur = 1
+	local trailFrac = 1
+	local pending = false
+	local lowAt = props.LowAt or 0
+	local t0 = os.clock() + math.random() * 3
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		if not back.Parent then
+			conn:Disconnect()
+			return
+		end
+		local t = (os.clock() - t0) % 3.4 / 3.4 -- 광택: 앞 55% 동안 지나가고 쉼
+		gloss.Position = UDim2.fromScale(if t < 0.55 then -0.2 + 1.25 * (t / 0.55) else -0.2, 0)
+		if cur < lowAt and cur > 0 then -- 낮으면 깜빡
+			flash.BackgroundTransparency = 1 - 0.38 * (0.5 + 0.5 * math.sin(os.clock() * 9))
+		elseif flash:GetAttribute("Pulse") ~= true then
+			flash.BackgroundTransparency = 1
+		end
+	end)
+	local function setTrail(f: number, tween: boolean)
+		trailFrac = f
+		if tween then
+			TweenService:Create(trail, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromScale(f, 1) }):Play()
+		else
+			trail.Size = UDim2.fromScale(f, 1)
+		end
+	end
+	return {
+		frame = back,
+		fill = fill,
+		label = valL,
+		set = function(frac: number, text: string?)
+			frac = math.clamp(frac, 0, 1)
+			valL.Text = text or ""
+			local d = frac - cur
+			if math.abs(d) < 1e-4 then
+				return
+			end
+			if math.abs(d) < 0.03 then
+				fill.Size = UDim2.fromScale(frac, 1)
+			else
+				TweenService:Create(fill, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(frac, 1) }):Play()
+			end
+			if d < 0 then -- 깎임: 잔상은 남았다가 0.35초 뒤 따라 줄어듦(계속 깎이면 0.9초마다 따라잡음)
+				if not pending then
+					pending = true
+					task.delay(0.35, function()
+						pending = false
+						if cur < trailFrac then
+							setTrail(cur, true)
+						end
+					end)
+				end
+			else
+				if frac > trailFrac then
+					setTrail(frac, false)
+				end
+				if d > 0.08 then -- 크게 차오르면 반짝
+					flash:SetAttribute("Pulse", true)
+					flash.BackgroundTransparency = 0.45
+					local tw = TweenService:Create(flash, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
+					tw.Completed:Connect(function()
+						flash:SetAttribute("Pulse", false)
+					end)
+					tw:Play()
+				end
+			end
+			cur = frac
+		end,
+	}
+end
+
 -- 판 바탕 지형도 무늬 (포지 한글판처럼 은은하게). assets/ui/contour.png
 UIKit.TEXTURE = "rbxassetid://111530698777797"
 function UIKit.texture(panel: GuiObject, transparency: number?)
@@ -396,8 +497,9 @@ end
 -- 마우스를 올리면 칸 위로 연한 광택 + 아주 살짝 커짐, 누르면 살짝 눌림(버튼·메뉴·탭·선택지·칸 공통)
 local HOVER_IN = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PRESS = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-function UIKit.hover(frame: GuiObject, button: GuiButton)
+function UIKit.hover(frame: GuiObject, button: GuiButton, o: { scale: number? }?)
 	local TweenService = game:GetService("TweenService")
+	local up = (o and o.scale) or 1.02 -- 12-16 밤: 오른쪽 메뉴 칸은 1.08(사용자 「올린 창이 조금 커지게」)
 	local play = nil
 	local scale = frame:FindFirstChild("HoverScale") :: UIScale?
 	if not scale then
@@ -409,7 +511,7 @@ function UIKit.hover(frame: GuiObject, button: GuiButton)
 	end
 	button.MouseEnter:Connect(function()
 		over = true
-		size(1.02, HOVER_IN)
+		size(up, HOVER_IN)
 		if not play then
 			play = UIKit.shine(frame, { width = 0.6, strength = 0.95, time = 1.0, z = 4 })
 		end
@@ -423,7 +525,7 @@ function UIKit.hover(frame: GuiObject, button: GuiButton)
 		size(0.97, PRESS)
 	end)
 	button.MouseButton1Up:Connect(function()
-		size(if over then 1.02 else 1, HOVER_IN)
+		size(if over then up else 1, HOVER_IN)
 	end)
 end
 

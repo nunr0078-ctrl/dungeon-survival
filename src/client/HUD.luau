@@ -646,7 +646,7 @@ function HUD.start(camera)
 		hit.Activated:Connect(function()
 			openMenu(item)
 		end)
-		UIKit.hover(cell, hit)
+		UIKit.hover(cell, hit, { scale = 1.08 }) -- 12-16 밤 사용자 「올린 창이 조금 커지게 — 약간의 모션만」
 		menuCells[i] = { cell = cell, name = nameLbl }
 	end
 	-- 화면 높이에 맞춰 칸 높이 조절: 아래쪽 공격 버튼 위까지만 쓰고, 좁으면(폰) 칸과 간격을 줄임

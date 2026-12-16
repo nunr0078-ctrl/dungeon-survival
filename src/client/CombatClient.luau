@@ -184,9 +184,10 @@ function CombatClient.start()
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(width, 76 + 14 + SLOT_SIZE),
 		BackgroundTransparency = 1, Parent = gui,
 	})
-	local hpBar = UIKit.bar({ Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 24), Color = K.HP, TextSize = 16, Parent = bottom })
-	local soulBar = UIKit.bar({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 19), Color = K.SOUL, TextSize = 14, Parent = bottom })
-	local stBar = UIKit.bar({ Position = UDim2.fromOffset(0, 55), Size = UDim2.new(1, 0, 0, 19), Color = K.STAMINA, TextSize = 14, Parent = bottom })
+	-- 12-16 밤 사용자 시안 B(살짝 둥글게): 체력은 위에 굵게 한 줄, 영혼력·기력은 아래 반반. 잔상·광택·반짝·깜빡(UIKit.liveBar)
+	local hpBar = UIKit.liveBar({ Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 36), Color = Color3.fromRGB(196, 58, 48), Trail = Color3.fromRGB(255, 224, 200), Edge = Color3.fromRGB(110, 95, 62), Label = "체력", TextSize = 14, ValueSize = 17, Ticks = 10, LowAt = 0.25, Parent = bottom })
+	local soulBar = UIKit.liveBar({ Position = UDim2.fromOffset(0, 44), Size = UDim2.new(0.5, -5, 0, 27), Color = Color3.fromRGB(120, 92, 214), Trail = Color3.fromRGB(228, 220, 255), Edge = Color3.fromRGB(94, 82, 114), Label = "영혼력", TextSize = 12, ValueSize = 14, Parent = bottom })
+	local stBar = UIKit.liveBar({ Position = UDim2.new(0.5, 5, 0, 44), Size = UDim2.new(0.5, -5, 0, 27), Color = Color3.fromRGB(212, 180, 84), Trail = Color3.fromRGB(255, 242, 196), Edge = Color3.fromRGB(110, 98, 54), Label = "기력", TextSize = 12, ValueSize = 14, LowAt = 0.2, Parent = bottom })
 
 	-- 스킬 바 9칸(1~6 + Z·X·C): 번호(왼쪽 위) · 영혼력 소모(오른쪽 위) · 이름(아래), 쿨타임이면 칸 전체가 어두워지고 남은 시간이 가운데
 	local row = new("Frame", { Position = UDim2.fromOffset(0, 76 + 14), Size = UDim2.new(1, 0, 0, SLOT_SIZE), BackgroundTransparency = 1, Parent = bottom })
@@ -280,12 +281,13 @@ function CombatClient.start()
 		local hp, maxHp = hum and hum.Health or 0, hum and hum.MaxHealth or 1
 		hpBar.set(hp / math.max(maxHp, 1), string.format("%d / %d", math.ceil(hp), math.ceil(maxHp)))
 		local soul, soulMax = player:GetAttribute("Soul") or 0, player:GetAttribute("SoulMax") or 1
-		soulBar.set(soul / math.max(soulMax, 1), string.format("영혼력 %d", soul))
+		soulBar.set(soul / math.max(soulMax, 1), string.format("%d / %d", soul, soulMax))
 		local stMax = player:GetAttribute("StaminaMax") or 0
 		stBar.frame.Visible = stMax > 0
+		soulBar.frame.Size = if stMax > 0 then UDim2.new(0.5, -5, 0, 27) else UDim2.new(1, 0, 0, 27) -- 기력이 없는 방식이면 영혼력이 한 줄 다 씀
 		if stMax > 0 then
 			local st = player:GetAttribute("Stamina") or 0
-			stBar.set(st / stMax, string.format("기력 %d", math.floor(st)))
+			stBar.set(st / stMax, string.format("%d / %d", math.floor(st), stMax))
 		end
 	end
 
