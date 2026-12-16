@@ -2146,6 +2146,14 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		notify(player, "폭풍의 제사장 · 스킬 봉인")
 		return
 	end
+	-- 12-16 양손 자유 장착: 방패 스킬(방패 강타·방패 막기)은 어느 손이든 방패를 들어야 쓴다
+	if skill.needShield then
+		local g = st.stats and st.stats.gear and st.stats.gear.grip
+		if g ~= "ws" and g ~= "s1" and g ~= "s2" then
+			notify(player, "방패를 들어야 쓸 수 있다")
+			return
+		end
+	end
 	-- 충전식(점멸 각성 등): 쓴 충전이 차례로 돌아온다
 	local maxCh = if skill.awakenCharges and rank >= 5 then skill.awakenCharges else 1
 	if maxCh > 1 then

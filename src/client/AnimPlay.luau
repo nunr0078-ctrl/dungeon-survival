@@ -77,7 +77,11 @@ AnimPlay.beforeAction = nil :: (() -> ())?
 
 -- 스킬 동작을 내 캐릭터에 튼다. o.loopFor = 반복 동작을 이만큼(초) 틀고 멈춤
 function AnimPlay.skill(id: string, o: { loopFor: number?, speed: number?, fade: number? }?): AnimationTrack?
-	local a = Anims.skill[id]
+	-- 12-16 무기마다 스킬 동작이 따로 있으면 그것(예: W_Whirl_spear) — 오른손 무기 종류로 고른다
+	local hum0 = humanoid()
+	local held = hum0 and hum0.Parent and hum0.Parent:FindFirstChild("HeldWeapon")
+	local kind = held and held:GetAttribute("Kind")
+	local a = (typeof(kind) == "string" and Anims.skill[id .. "_" .. kind]) or Anims.skill[id]
 	if not a or not humanoid() then
 		return nil
 	end

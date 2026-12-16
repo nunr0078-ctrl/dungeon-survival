@@ -162,6 +162,7 @@ end
 --     walkForwardLeft 10404251500 · walkForwardRight 10404269576 · walkBackwardLeft 10382771806 · walkBackwardRight 10382635795)은 아직 안 씀 — 네 방향을 섞어 씀
 --   구르기·착지·맞음·물약·쓰러짐·앉기는 기본 세트에 없어 우리 것 그대로. 직접 짠 v2(loco_v2.py) 번호는 assets/anim/v2_ids.txt
 Anims.common = {
+	runLean = 0.2, runRateMul = 1.3, -- 12-16 질주 때만: 앞으로 약 11° 숙임(뿌리 40%·허리 60%) · 엘더 달리기 1.3배 빠르게(비교 영상 2번, 사용자 선택)
 	runRef = 12.8, walkRef = 6.4, walkMax = 6.4, runMin = 11, rateMin = 0.6, rateMax = 1.7,
 	ref = { run_f = 16, run_b = 12.8, run_l = 12.8, run_r = 12.8, walk_f = 6.4, walk_b = 6.4, walk_l = 6.4, walk_r = 6.4, sprint_f = 16 }, -- 팩 달리기는 16칸/초 기준(비교로 띄워 본 속도 그대로 나오게)
 	-- 12-16 사용자 결정: 모든 직업 이동 동작 = 로블록스 「엘더(elder)」 팩으로 고정(앞으로 걷기·달리기·대기·점프·낙하). 직업마다 다른 건 무기 공격·스킬뿐
@@ -227,6 +228,7 @@ Anims.skill = {
 	W_Taunt = { id = "rbxassetid://119917565462365", at = 0.2, wind = 0.6 },
 	W_Bash = { id = "rbxassetid://129164191204950", at = 0.12, wind = 0.5 },
 	W_Whirl = { id = "rbxassetid://88943115145405", at = 0 },
+	W_Whirl_spear = { id = "rbxassetid://127178068418498", at = 0 }, -- 12-16 창 판: 두 손으로 가슴 앞에 가로로 쥐고 창끝을 바깥으로 뻗어 돈다(칼 판은 창 자루가 몸을 뚫고 한 팔로 질질 끄는 듯했음)
 	W_Chain = { id = "rbxassetid://112107813722029", at = 0.18, wind = 0.65 },
 	W_Block = { id = "rbxassetid://76741550323379", at = 0.08 },
 	W_Quake = { id = "rbxassetid://132331380520248", at = 0.26, wind = 0.6 },

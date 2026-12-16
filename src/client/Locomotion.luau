@@ -97,7 +97,7 @@ local function jobSet(): { [string]: any }?
 	local J = Anims.jobLoco
 	return J and J[player:GetAttribute("Job") or ""] or nil
 end
--- 달리기 빠르기·앞 숙임(라디안). 개발 비교용으로 플레이어 속성 DevRunRate·DevRunLean 이 있으면 그 값
+-- 질주(Ctrl) 동작 빠르기 배수·앞 숙임(라디안) — 12-16 사용자 「평소 움직임은 그대로, 달릴 때만 2번(엘더 빠르게 + 앞숙임)」. 개발 비교용으로 플레이어 속성 DevRunRate·DevRunLean 이 있으면 그 값
 local function runRateMul(): number
 	local v = player:GetAttribute("DevRunRate")
 	return if typeof(v) == "number" then v else (C.runRateMul or 1)
@@ -390,11 +390,11 @@ local function update()
 		if run then
 			local runShare = if d == "f" then 1 - sprintAmt else 1
 			run:AdjustWeight(math.max(0.001, moveAmt * share * k * runShare), 0.1)
-			run:AdjustSpeed(math.clamp(speed / (refOf("run_" .. d) or C.runRef) * runRateMul(), C.rateMin, C.rateMax))
+			run:AdjustSpeed(math.clamp(speed / (refOf("run_" .. d) or C.runRef), C.rateMin, C.rateMax))
 		end
 		if d == "f" and sprintTr then
 			sprintTr:AdjustWeight(math.max(0.001, moveAmt * share * k * sprintAmt), 0.1)
-			sprintTr:AdjustSpeed(math.clamp(speed / (refOf("sprint_f") or 10), C.rateMin, C.rateMax))
+			sprintTr:AdjustSpeed(math.clamp(speed / (refOf("sprint_f") or 10) * runRateMul(), C.rateMin, C.rateMax)) -- 12-16 사용자: 달릴 때(질주)만 엘더를 빠르게 + 앞숙임
 		end
 		if walk then
 			walk:AdjustWeight(math.max(0.001, moveAmt * share * (1 - k)), 0.1)
@@ -554,7 +554,7 @@ detail = function(dt: number)
 	local wantPitch = if onGround and os.clock() > busyUntil then math.clamp(-accel * 0.004, -0.08, 0.1) else 0
 	-- 12-16 사용자 「움직일 때 너무 잔잔하게 깡패처럼 걷는다」: 달릴 때 앞으로 숙여 내달리는 느낌(속도 4→14 칸/초에서 0→runLean)
 	--   몸 전체(뿌리) 40% + 허리 60%로 나눠 숙이고, 고개는 반쯤 들어 앞을 본다
-	local wantRun = if onGround and os.clock() > busyUntil then runLean() * math.clamp((speed - 4) / 10, 0, 1) else 0
+	local wantRun = if onGround and os.clock() > busyUntil then runLean() * sprintAmt * math.clamp((speed - 4) / 10, 0, 1) else 0 -- 질주(Ctrl)일 때만
 	lean.run = ease(lean.run or 0, wantRun, 6, dt)
 	lean.roll = ease(lean.roll, wantRoll, 8, dt)
 	lean.pitch = ease(lean.pitch, wantPitch, 6, dt)
