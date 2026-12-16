@@ -432,8 +432,10 @@ local function onCharacter(ch: Model)
 end
 
 ---------------------------------------------------------------- 한 번짜리 동작
--- 회피(12-11 밤 2차, 사용자 결정 「진짜 구르기」): 방향키를 누르고 있었으면 몸을 그쪽으로 돌려 앞구르기,
---   안 누르고 있었으면(서버가 뒤쪽으로 보냄) 몸 방향 그대로 뒤로 뛰어 물러나기. dur = 실제로 미끄러지는 시간
+-- 회피(12-16 사용자 「앞구르기 · 왼쪽·오른쪽으로 피하기 · 뒤구르기. 캐릭터가 돌아버리지 말고」):
+--   몸은 보던 쪽 그대로 두고, 가는 방향(몸 기준)에 맞는 동작을 튼다 — 앞 = 앞구르기 · 옆 = 옆 회피 · 뒤 = 뒤구르기
+--   방향키를 안 누르고 있었으면(서버가 뒤쪽으로 보냄) 뒤로 깡충 물러나기. dur = 실제로 미끄러지는 시간
+local ROLLS = { "roll_f", "roll_b", "roll_l", "roll_r", "backstep" }
 local rollToken = 0
 function Loco.roll(dir: Vector3?, dur: number?)
 	local r, h = root, hum
@@ -441,17 +443,34 @@ function Loco.roll(dir: Vector3?, dur: number?)
 		return
 	end
 	local moving = h.MoveDirection.Magnitude > 0.1
-	local name = "roll_b"
+	local name = "backstep"
 	if dir and dir.Magnitude > 0.01 and moving then
+		-- 방향은 카메라 기준으로 본다(에임을 풀어 둔 땐 몸이 가는 쪽으로 돌아 있어 몸 기준으론 늘 「앞」이 된다)
+		--   → 구르는 동안 몸을 카메라 앞쪽으로 고정하고, 왼쪽 키면 왼쪽 회피 · 뒤 키면 뒤구르기
+		local cam = Workspace.CurrentCamera
+		local cf = cam and cam.CFrame.LookVector or r.CFrame.LookVector
+		local fwd = Vector3.new(cf.X, 0, cf.Z)
+		fwd = if fwd.Magnitude > 0.01 then fwd.Unit else r.CFrame.LookVector
+		local right = Vector3.new(-fwd.Z, 0, fwd.X)
+		local d = Vector3.new(dir.X, 0, dir.Z).Unit
+		local fx, rx = d:Dot(fwd), d:Dot(right)
+		if math.abs(rx) > math.abs(fx) then
+			name = if rx < 0 then "roll_l" else "roll_r"
+		else
+			name = if fx > 0 then "roll_f" else "roll_b"
+		end
+		ShoulderCamera.faceDir(fwd, (dur or 0.35) + 0.15)
+	end
+	if not C[name] then
 		name = "roll_f"
-		ShoulderCamera.faceDir(dir, (dur or 0.35) + 0.12)
 	end
 	rollToken += 1
 	busyUntil = os.clock() + 0.45
 	stop("flinch", 0.08)
 	stop("potion", 0.08)
-	stop("roll_f", 0.05)
-	stop("roll_b", 0.05)
+	for _, n in ROLLS do
+		stop(n, 0.05)
+	end
 	play(name, 0.06, 1, Enum.AnimationPriority.Action2)
 end
 
@@ -468,8 +487,9 @@ end
 -- 공격·스킬을 시작하면 구르기 동작을 바로 끊는다(예전엔 구르기(우선순위 높음)가 0.7초 동안 공격 동작을 덮어 「씹혔다」)
 local function cancelRoll()
 	if os.clock() < busyUntil + 0.4 then
-		stop("roll_f", 0.08)
-		stop("roll_b", 0.08)
+		for _, n in ROLLS do
+			stop(n, 0.08)
+		end
 		busyUntil = 0
 	end
 end

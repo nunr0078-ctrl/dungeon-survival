@@ -52,14 +52,16 @@ Anims.basic = {
 --   구르기·착지·맞음·물약·쓰러짐·앉기는 기본 세트에 없어 우리 것 그대로. 직접 짠 v2(loco_v2.py) 번호는 assets/anim/v2_ids.txt
 Anims.common = {
 	runRef = 12.8, walkRef = 6.4, walkMax = 6.4, runMin = 11, rateMin = 0.6, rateMax = 1.7,
-	ref = { run_f = 12.8, run_b = 12.8, run_l = 12.8, run_r = 12.8, walk_f = 6.4, walk_b = 6.4, walk_l = 6.4, walk_r = 6.4, sprint_f = 12.8 },
+	ref = { run_f = 12.8, run_b = 12.8, run_l = 12.8, run_r = 12.8, walk_f = 6.4, walk_b = 6.4, walk_l = 6.4, walk_r = 6.4, sprint_f = 17 },
 	idle = "rbxassetid://507766388",
 	run_f = "rbxassetid://10899968825", run_b = "rbxassetid://10358526981", run_l = "rbxassetid://10404604071", run_r = "rbxassetid://10404627994",
 	walk_f = "rbxassetid://10921541949", walk_b = "rbxassetid://10358505520", walk_l = "rbxassetid://10404377900", walk_r = "rbxassetid://10404404615",
 	jump = "rbxassetid://507765000", fall = "rbxassetid://507767968", land = "rbxassetid://104551116389208",
-	roll_f = "rbxassetid://90658495044209", roll_b = "rbxassetid://71942473991982",
+	-- 12-16 방향별 회피(사용자 「앞구르기·옆으로 피하기·뒤구르기, 캐릭터가 돌아버리지 말고」) — 몸은 보던 쪽 그대로, 가는 방향에 맞는 동작(tools/anim/dodge_v3.py)
+	roll_f = "rbxassetid://90658495044209", roll_b = "rbxassetid://70509847429241", roll_l = "rbxassetid://87555223341036", roll_r = "rbxassetid://107958427824882",
+	backstep = "rbxassetid://71942473991982", -- 방향키 없이 회피: 뒤로 깡충 물러남(예전 roll_b)
 	flinch = "rbxassetid://80836253071088", potion = "rbxassetid://78752096224611",
-	sprint_f = "rbxassetid://10899968825", -- 전력 질주: 따로 없어 같은 달리기를 더 빠르게(몸 숙임은 Locomotion 이 덧붙임)
+	sprint_f = "rbxassetid://656118852", -- 전력 질주 = 로블록스 「닌자」 팩 달리기(몸을 숙이고 팔을 뒤로) — 12-16 사용자 「뛰는 모션은 팩에서 추가」. 후보: 기사 657564596 · 스타일리시 616140816 · 슈퍼히어로 616117076
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
 	holdMoveWeight = 0.55, -- 움직일 때 무기 든 자세 세기(1 = 팔이 얼어붙음). 낮출수록 아래 달리기의 팔 흔들림이 비친다
 }
