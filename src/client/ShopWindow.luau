@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local TutorTag = require(script.Parent.TutorTag)
+local QtyBox = require(script.Parent.QtyBox)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
@@ -120,6 +121,7 @@ function ShopWindow.open(camera, onClose, only: string?)
 	-- 12-10 사용자 시안 B(줄 목록형): 왼쪽 종류 · 가운데 한 줄에 이름·효과·값·개수·사기 · 아래 가진 골드
 	local tab, kind = only or "buy", "all"
 	local qtys: { [string]: number } = {}
+	local sellQtys: { [string]: number } = {} -- 팔기 줄마다 고른 개수(12-16)
 	local render
 
 	local function gold(): number
@@ -137,8 +139,9 @@ function ShopWindow.open(camera, onClose, only: string?)
 		new("UIStroke", { Color = Color3.fromRGB(58, 53, 44), Thickness = 1, Parent = r })
 		new("Frame", { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = e.color, BorderSizePixel = 0, Parent = r })
 		GearUI.icon(r, e.icon, e.color, 36, UDim2.fromOffset(34, 27), 3)
-		txt({ Position = UDim2.fromOffset(62, 5), Size = UDim2.new(1, -420, 0, 24), Text = e.name, TextSize = 17, TextColor3 = C.TEXT, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
-		txt({ Position = UDim2.fromOffset(62, 28), Size = UDim2.new(1, -420, 0, 20), Text = e.desc, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
+		local nameW = if e.kind == "buy" then -420 else -470
+		txt({ Position = UDim2.fromOffset(62, 5), Size = UDim2.new(1, nameW, 0, 24), Text = e.name, TextSize = 17, TextColor3 = C.TEXT, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
+		txt({ Position = UDim2.fromOffset(62, 28), Size = UDim2.new(1, nameW, 0, 20), Text = e.desc, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 1, Parent = r }) -- 12-16 밤: ZIndex 2 이던 이 줄 전체 판이 「산다」·「판다」 버튼을 덮어 눌리지 않던 것 — 1로(뒤에 만드는 버튼이 위)
 		UIKit.hover(r, hit)
 		if e.kind == "buy" then
@@ -165,16 +168,24 @@ function ShopWindow.open(camera, onClose, only: string?)
 				txt({ Position = UDim2.fromOffset(22, 36), Size = UDim2.fromOffset(30, 14), Text = "×" .. e.have, TextSize = 11, TextColor3 = C.GOLD, ZIndex = 4, Parent = r })
 			end
 		else
-			txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -196, 0.5, 0), Size = UDim2.fromOffset(170, 24), Text = string.format('×%s  <font color="#A09A8E">·</font>  %s G', comma(e.count), comma(e.price)), TextSize = 16, TextColor3 = C.GOLD, TextXAlignment = R, Parent = r })
-			local sb = button(r, UDim2.new(1, -184, 0, 8), UDim2.fromOffset(176, 38), string.format("판다 (%s G)", comma(e.count * e.price)), true, true, function()
+			-- 12-16 밤 사용자 「팔 때 몇 개 팔지 숫자로」: 가진 수 · 개당 값 | [−][개수][+] | 판다 (합계)
+			local key = e.kind .. ":" .. tostring(e.grade or e.id)
+			local q = math.clamp(sellQtys[key] or e.count, 1, math.max(1, e.count)) -- 처음엔 전부(그대로 누르면 예전처럼 다 판다)
+			txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -296, 0.5, 0), Size = UDim2.fromOffset(150, 24), Text = string.format('×%s  <font color="#A09A8E">· 개당</font> %s G', comma(e.count), comma(e.price)), TextSize = 15, TextColor3 = C.GOLD, TextXAlignment = R, Parent = r })
+			QtyBox.create(r, UDim2.new(1, -158 - 8 - QtyBox.W, 0, 10), q, e.count, function(v)
+				sellQtys[key] = v
+				render()
+			end)
+			local sb = button(r, UDim2.new(1, -158, 0, 8), UDim2.fromOffset(150, 38), string.format("판다 (%s G)", comma(q * e.price)), true, true, function()
+				sellQtys[key] = nil
 				if e.kind == "stone" then
-					Remotes.SellManastone:FireServer(e.grade)
+					Remotes.SellManastone:FireServer(e.grade, q)
 				elseif e.kind == "mat" then
-					Remotes.SellMaterials:FireServer(e.id)
+					Remotes.SellMaterials:FireServer(e.id, q)
 				else
-					Remotes.SellTreasures:FireServer(e.id)
+					Remotes.SellTreasures:FireServer(e.id, q)
 				end
-			end, 15)
+			end, 14)
 			TutorTag.set(sb, "shop_sell_" .. e.kind) -- 튜토리얼 안내: 마석 「판다」
 		end
 	end

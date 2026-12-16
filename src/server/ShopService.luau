@@ -59,8 +59,13 @@ local function vipGold(player: Player, gold: number): number
 	return gold
 end
 
--- 마석 팔기(12-05 등급별): grade = 등급(1~9) 그 등급 전부, 0 = 모든 등급 전부
-function ShopService.sellManastone(player: Player, grade: any)
+-- 몇 개 팔지(12-16 밤 사용자 「숫자로」): 숫자가 아니거나 1보다 작으면 전부
+local function want(n: any): number
+	return if type(n) == "number" and n == n and n >= 1 then math.floor(n) else math.huge
+end
+
+-- 마석 팔기(12-05 등급별): grade = 등급(1~9) 그 등급(count 개, 없으면 전부), 0 = 모든 등급 전부
+function ShopService.sellManastone(player: Player, grade: any, count: any)
 	local d = PlayerData.get(player)
 	if not d or type(grade) ~= "number" or grade ~= grade then
 		return
@@ -76,7 +81,7 @@ function ShopService.sellManastone(player: Player, grade: any)
 	for _, g in Manastones.GRADES do
 		local c = Manastones.count(d, g)
 		if c > 0 and (grade == 0 or grade == g) then
-			sell[tostring(g)] = c
+			sell[tostring(g)] = if grade == 0 then c else math.min(c, want(count))
 		end
 	end
 	local count, gold = Manastones.sum(sell)
@@ -98,7 +103,7 @@ end
 
 -- 희귀 보물 팔기(기획서 본문 표의 상점 판매가). which = 보물 id 면 그것만 전부, 비우면 모든 보물 전부(12-10 상점 창).
 -- 종족 강화 6단계 재료로 쓰는 보물도 있어서 하나씩 고를 수 있게 했다
-function ShopService.sellTreasures(player: Player, which: any)
+function ShopService.sellTreasures(player: Player, which: any, count: any)
 	local d = PlayerData.get(player)
 	if not d or not nearShop(player) then
 		return
@@ -107,7 +112,7 @@ function ShopService.sellTreasures(player: Player, which: any)
 	local sell = {}
 	for id, c in d.items do
 		if Treasures.list[id] and c > 0 and (only == nil or id == only) then
-			sell[id] = c
+			sell[id] = if only then math.min(c, want(count)) else c
 		end
 	end
 	local n, gold = Treasures.count(sell)
@@ -116,8 +121,9 @@ function ShopService.sellTreasures(player: Player, which: any)
 	end
 	gold = vipGold(player, gold)
 	PlayerData.update(player, function(data)
-		for id in sell do
-			data.items[id] = nil
+		for id, n in sell do
+			local left = (data.items[id] or 0) - n
+			data.items[id] = if left > 0 then left else nil
 		end
 		data.gold += gold
 	end)
@@ -131,7 +137,7 @@ function ShopService.sellTreasures(player: Player, which: any)
 end
 
 -- 장비 소재 팔기(12-16 밤 사용자 「소재는 상점에 팔 수 있게」): which = 소재 id 면 그것만 전부, 비우면 모든 소재 전부
-function ShopService.sellMaterials(player: Player, which: any)
+function ShopService.sellMaterials(player: Player, which: any, count: any)
 	local d = PlayerData.get(player)
 	if not d or not nearShop(player) then
 		return
@@ -141,9 +147,10 @@ function ShopService.sellMaterials(player: Player, which: any)
 	for itemId, c in d.items do
 		local id = Materials.fromItemId(itemId)
 		if id and c > 0 and (only == nil or id == only) then
-			sell[itemId] = c
-			n += c
-			gold += c * Materials.price(id)
+			local k = if only then math.min(c, want(count)) else c
+			sell[itemId] = k
+			n += k
+			gold += k * Materials.price(id)
 		end
 	end
 	if n <= 0 then
@@ -151,8 +158,9 @@ function ShopService.sellMaterials(player: Player, which: any)
 	end
 	gold = vipGold(player, gold)
 	PlayerData.update(player, function(data)
-		for itemId in sell do
-			data.items[itemId] = nil
+		for itemId, k in sell do
+			local left = (data.items[itemId] or 0) - k
+			data.items[itemId] = if left > 0 then left else nil
 		end
 		data.gold += gold
 	end)

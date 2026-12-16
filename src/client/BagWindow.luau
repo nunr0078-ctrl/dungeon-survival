@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local TutorTag = require(script.Parent.TutorTag)
+local QtyBox = require(script.Parent.QtyBox)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
@@ -153,15 +154,24 @@ function BagWindow.open(camera, onClose)
 		return f
 	end
 
-	-- 12-16 밤 사용자 「마석·소재도 버릴 수 있게」: 자세히 칸 아래 「1개 버리기」·「전부 버리기」(두 번 눌러 확정)
+	-- 12-16 밤 사용자 「마석·소재도 버릴 수 있게 — 몇 개 버릴지 숫자로」: 자세히 칸 아래 [−][개수][+] 「버리기」 · 「전부」(두 번 눌러 확정)
+	local dropQty: { [string]: number } = {}
 	local function stackDrop(parent, kind: string, key: any, count: number, entryKey: string)
 		local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Parent = parent })
-		button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.new(0.5, -4, 1, 0), textSize = 15, color = C.TEXT }, "1개 버리기", false, function()
+		local q = math.clamp(dropQty[entryKey] or 1, 1, math.max(1, count))
+		QtyBox.create(bar, UDim2.fromOffset(0, 0), q, count, function(v)
+			dropQty[entryKey] = v
 			dropConfirm = nil
-			Remotes.EquipAction:FireServer("discardStack", kind, { key, 1 })
-		end)
+			render()
+		end, 44)
 		local sure = dropConfirm == entryKey
-		button(bar, { pos = UDim2.new(0.5, 4, 0, 0), size = UDim2.new(0.5, -4, 1, 0), textSize = 15, color = C.TEXT }, if sure then string.format('<font color="#E2685C">정말 %s개 버리기</font>', comma(count)) else "전부 버리기", false, function()
+		local bx = QtyBox.W + 8
+		button(bar, { pos = UDim2.fromOffset(bx, 0), size = UDim2.new(0.5, -bx / 2 - 4, 1, 0), textSize = 15, color = C.TEXT }, string.format("%s개 버리기", comma(q)), false, function()
+			dropConfirm = nil
+			dropQty[entryKey] = 1
+			Remotes.EquipAction:FireServer("discardStack", kind, { key, q })
+		end)
+		button(bar, { pos = UDim2.new(0.5, bx / 2 + 4, 0, 0), size = UDim2.new(0.5, -bx / 2 - 4, 1, 0), textSize = 15, color = C.TEXT }, if sure then string.format('<font color="#E2685C">정말 %s개 전부</font>', comma(count)) else "전부 버리기", false, function()
 			if dropConfirm == entryKey then
 				dropConfirm = nil
 				Remotes.EquipAction:FireServer("discardStack", kind, { key, count })

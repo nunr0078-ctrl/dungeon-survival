@@ -116,6 +116,7 @@ local VISIT = {
 }
 
 local gui, dims, ring, glow, panel, nameL, titleL, stepL, lineL, hintL
+local GLOW_T = { 0.8, 0.84, 0.87, 0.9, 0.92, 0.94, 0.96, 0.975 }
 local function build()
 	gui = new("ScreenGui", {
 		Name = "TutorCoach", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 50, Enabled = false,
@@ -125,12 +126,17 @@ local function build()
 	for i = 1, 4 do
 		dims[i] = new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.32, BorderSizePixel = 0, Active = false, Parent = gui })
 	end
-	ring = new("Frame", { BackgroundTransparency = 1, Active = false, ZIndex = 3, Parent = gui })
-	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = ring })
-	new("UIStroke", { Color = C.GOLD, Thickness = 3, Parent = ring })
+	-- 12-16 밤 사용자 「금테 빡 말고 은은한 금빛 — 블러처럼」: 얇고 옅은 테 + 바깥으로 갈수록 옅어지는 빛 여러 겹 + 안쪽 옅은 빛막
+	local SOFT = Color3.fromRGB(246, 220, 160)
+	ring = new("Frame", { BackgroundColor3 = SOFT, BackgroundTransparency = 0.92, Active = false, ZIndex = 3, Parent = gui })
+	new("UICorner", { CornerRadius = UDim.new(0, 8), Parent = ring })
+	new("UIStroke", { Color = SOFT, Thickness = 1.2, Transparency = 0.5, Parent = ring })
 	glow = new("Frame", { BackgroundTransparency = 1, Active = false, ZIndex = 2, Parent = gui })
-	new("UICorner", { CornerRadius = UDim.new(0, 10), Parent = glow })
-	new("UIStroke", { Color = Color3.fromRGB(255, 214, 130), Thickness = 9, Transparency = 0.6, Parent = glow })
+	for i, t in GLOW_T do -- 번짐: 안쪽 진하게 → 바깥 옅게(2칸 간격 여러 겹이라 띠가 안 보이고 부드럽게 퍼짐)
+		local layer = new("Frame", { Name = "L" .. i, BackgroundTransparency = 1, Active = false, Position = UDim2.fromOffset(-i * 2, -i * 2), Size = UDim2.new(1, i * 4, 1, i * 4), Parent = glow })
+		new("UICorner", { CornerRadius = UDim.new(0, 8 + i * 2), Parent = layer })
+		new("UIStroke", { Color = SOFT, Thickness = 2.5, Transparency = t, Parent = layer })
+	end
 
 	panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -28), Size = UDim2.fromOffset(760, 120),
@@ -214,12 +220,12 @@ local function show(who: { string }, stepText: string, line: string, hint: strin
 	local cam = Workspace.CurrentCamera
 	local vs = cam.ViewportSize
 	local fit = panel:FindFirstChild("Fit") :: UIScale
-	fit.Scale = math.min(1, (vs.X - 40) / 760)
+	fit.Scale = math.min(1, (vs.X - 40) / 680)
 	-- 판 높이는 대사 줄 수에 맞춘다(한 줄이면 낮게)
 	local k = if fit.Scale > 0 then fit.Scale else 1
 	local textH = math.max(24, lineL.TextBounds.Y / k)
 	lineL.Size = UDim2.new(1, -56, 0, textH + 4)
-	panel.Size = UDim2.fromOffset(760, 50 + textH + (if hint ~= "" then 34 else 16))
+	panel.Size = UDim2.fromOffset(680, 50 + textH + (if hint ~= "" then 34 else 16))
 	if target then
 		-- 굴려 보는 목록 안에서 화면 밖에 있으면 목록을 굴려 보이게
 		local sf = target:FindFirstAncestorWhichIsA("ScrollingFrame")
@@ -235,10 +241,17 @@ local function show(who: { string }, stepText: string, line: string, hint: strin
 		local x, y, w, h = p.X - pad, p.Y - pad, s.X + pad * 2, s.Y + pad * 2
 		ring.Visible, glow.Visible = true, true
 		ring.Position, ring.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
-		glow.Position, glow.Size = UDim2.fromOffset(x - 4, y - 4), UDim2.fromOffset(w + 8, h + 8)
-		local pulse = 0.5 + 0.5 * math.sin(os.clock() * 5)
-		local gs = glow:FindFirstChildOfClass("UIStroke") :: UIStroke
-		gs.Transparency = 0.35 + 0.45 * pulse
+		glow.Position, glow.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+		-- 천천히 숨 쉬듯(번짐 전체가 아주 조금 밝아졌다 어두워짐)
+		local pulse = 0.5 + 0.5 * math.sin(os.clock() * 2.4)
+		for i, t in GLOW_T do
+			local layer = glow:FindFirstChild("L" .. i)
+			local st = layer and layer:FindFirstChildOfClass("UIStroke")
+			if st then
+				st.Transparency = math.min(0.98, t + 0.06 * pulse)
+			end
+		end
+		ring.BackgroundTransparency = 0.9 + 0.05 * pulse
 		for _, d in dims do
 			d.Visible = dim
 		end
@@ -251,14 +264,14 @@ local function show(who: { string }, stepText: string, line: string, hint: strin
 		-- 가리키는 곳이 아래쪽이면 대사 판은 위로
 		local low = y + h / 2 > (vs.Y - 58) * 0.5
 		panel.AnchorPoint = if low then Vector2.new(0.5, 0) else Vector2.new(0.5, 1)
-		panel.Position = if low then UDim2.new(0.46, 0, 0, 30) else UDim2.new(0.5, 0, 1, -28)
+		panel.Position = if low then UDim2.new(0.5, 0, 0, 24) else UDim2.new(0.5, 0, 1, -28)
 	else
 		ring.Visible, glow.Visible = false, false
 		for _, d in dims do
 			d.Visible = false
 		end
 		panel.AnchorPoint = Vector2.new(0.5, 0)
-		panel.Position = UDim2.new(0.46, 0, 0, 30) -- 걸어 다니는 단계: 위쪽(체력바·스킬 바를 가리지 않게) · 오른쪽 조작 안내판과 안 겹치게 조금 왼쪽
+		panel.Position = UDim2.new(0.5, 0, 0, 24) -- 걸어 다니는 단계: 위쪽 가운데(체력바·스킬 바를 가리지 않게) — 12-16 사용자 「더 가운데로」
 	end
 end
 
