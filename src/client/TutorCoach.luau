@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local TextService = game:GetService("TextService")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
@@ -88,6 +89,7 @@ local COACH = {
 	enter = { who = "ins", intro = "준비됐다. 광장 끝 던전 입구 포탈로 가서 1층에 들어가라. 금빛 표시를 따라가면 된다." },
 	hunt = { who = "ins", intro = "몬스터 다섯을 쓰러뜨려라. 쓰러뜨리면 마석이 떨어진다. 그게 이 도시의 돈이다." },
 	sell = {
+		pre = "tutorReturn", -- 12-16 밤: 먼저 교관이 「이번만 내가 귀환시켜 줬다」(Instructors.tutorReturn, 교관마다 말투) → 그다음 하르만
 		who = "Merchant",
 		intro = "살아 돌아왔군. 던전에서 가져온 마석은 나한테 팔면 골드가 되네. 광장으로 와서 말을 걸게.",
 		subs = {
@@ -153,7 +155,7 @@ local function build()
 	nameL = t({ Position = UDim2.fromOffset(28, 12), Size = UDim2.fromOffset(10, 30), AutomaticSize = Enum.AutomaticSize.X, TextSize = 21, TextColor3 = Color3.fromRGB(232, 196, 122), TextXAlignment = Enum.TextXAlignment.Left })
 	titleL = t({ Position = UDim2.fromOffset(140, 16), Size = UDim2.fromOffset(200, 24), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = Enum.TextXAlignment.Left })
 	stepL = t({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -28, 0, 16), Size = UDim2.fromOffset(360, 24), TextSize = 12, TextColor3 = C.DIM, TextXAlignment = Enum.TextXAlignment.Right })
-	lineL = t({ Position = UDim2.fromOffset(28, 48), Size = UDim2.new(1, -56, 0, 64), TextSize = 17, TextColor3 = C.TEXT, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
+	lineL = t({ Position = UDim2.fromOffset(28, 48), Size = UDim2.new(1, -56, 0, 24), TextSize = 17, TextColor3 = C.TEXT, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true })
 	hintL = t({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -28, 1, -10), Size = UDim2.fromOffset(360, 20), TextSize = 12, TextColor3 = C.DIM, TextXAlignment = Enum.TextXAlignment.Right })
 	nameL:GetPropertyChangedSignal("TextBounds"):Connect(function()
 		local fit = panel:FindFirstChild("Fit") :: UIScale
@@ -209,12 +211,55 @@ local function speaker(who: string): { string }
 	return NPC[who] or { "", "" }
 end
 
+-- 12-16 밤: 엔진 자동 줄바꿈이 한글(대체 글꼴) 폭을 좁게 재서 두 줄째가 잘렸다 → 실제 글꼴 폭으로 재서 직접 줄을 나눈다(글마다 한 번, 캐시)
+local wrapCache: { [string]: string } = {}
+local wrapBusy: { [string]: boolean } = {}
+local function measureW(text: string, font: Font, size: number): number
+	local params = Instance.new("GetTextBoundsParams")
+	params.Text = text
+	params.Font = font
+	params.Size = size
+	params.Width = 100000
+	local ok, v = pcall(TextService.GetTextBoundsAsync, TextService, params)
+	return if ok then v.X else #text * size * 0.6
+end
+local function wrapped(label: TextLabel, text: string, width: number): string
+	local key = text .. "|" .. label.TextSize .. "|" .. math.floor(width)
+	if wrapCache[key] then
+		return wrapCache[key]
+	end
+	if not wrapBusy[key] then
+		wrapBusy[key] = true
+		task.spawn(function()
+			local words = string.split(text, " ")
+			local lines, cur = {}, ""
+			for _, w in words do
+				local test = if cur == "" then w else cur .. " " .. w
+				if cur ~= "" and measureW(test, label.FontFace, label.TextSize) * 1.12 > width then -- 한글은 실제로 그려지는 폭이 잰 값보다 약 6~10% 넓음
+					table.insert(lines, cur)
+					cur = w
+				else
+					cur = test
+				end
+			end
+			if cur ~= "" then
+				table.insert(lines, cur)
+			end
+			wrapCache[key] = table.concat(lines, "\n")
+			if label.Text == text then
+				label:SetAttribute("WrapReady", key) -- 다음 그리기 때 나눈 글로 바뀜
+			end
+		end)
+	end
+	return text
+end
+
 local function show(who: { string }, stepText: string, line: string, hint: string, target: GuiObject?, dim: boolean)
 	gui.Enabled = true
 	nameL.Text = who[1]
 	titleL.Text = who[2]
 	stepL.Text = stepText
-	lineL.Text = line
+	lineL.Text = wrapped(lineL, line, 680 - 56 - 8) -- 판 폭 680(Fit 배율 전) 기준
 	hintL.Text = hint
 	local cam = Workspace.CurrentCamera
 	local vs = cam.ViewportSize
@@ -222,8 +267,10 @@ local function show(who: { string }, stepText: string, line: string, hint: strin
 	fit.Scale = math.min(1, (vs.X - 40) / 680)
 	-- 판 높이는 대사 줄 수에 맞춘다(한 줄이면 낮게)
 	local k = if fit.Scale > 0 then fit.Scale else 1
-	local textH = math.max(24, lineL.TextBounds.Y / k)
-	lineL.Size = UDim2.new(1, -56, 0, textH + 4)
+	-- 12-16 밤: 엔진이 한글 줄 수를 1줄로 잘못 재서(칸 높이가 한 줄) 둘째 줄이 사라졌다 → 직접 나눈 줄 수 × 글자 크기로 칸·판 높이를 정한다
+	local nLines = select(2, string.gsub(lineL.Text, "\n", "")) + 1
+	local textH = math.max(24, nLines * lineL.TextSize * 1.3)
+	lineL.Size = UDim2.new(1, -56, 0, textH)
 	panel.Size = UDim2.fromOffset(680, 50 + textH + (if hint ~= "" then 34 else 16))
 	if target then
 		-- 굴려 보는 목록 안에서 화면 밖에 있으면 목록을 굴려 보이게
@@ -279,6 +326,8 @@ function TutorCoach.start()
 	local steps = Quests.beginner.steps
 	local lastStep = -1
 	local introUntil = 0
+	local preUntil = 0
+	local lastFrame = os.clock()
 	local visitLine: { who: string, text: string, untilT: number }? = nil
 	local lastVisitSent = 0
 	local quickChecked = -1
@@ -299,11 +348,25 @@ function TutorCoach.start()
 		if n ~= lastStep then
 			lastStep = n
 			introUntil = os.clock() + 7
+			preUntil = 0
+			local d0 = step and COACH[step.id]
+			if d0 and d0.pre then -- 교관 한마디 7초 → 그다음 그 단계 대사 7초
+				preUntil = os.clock() + 7
+				introUntil = preUntil + 7
+			end
 		end
 		if not step or blocked() then
+			-- 결산창·이동 막 같은 게 덮고 있는 동안은 대사 시간이 흐르지 않게(덮개가 걷힌 뒤에 보이도록)
+			local dt = os.clock() - lastFrame
+			if preUntil > 0 then
+				preUntil += dt
+			end
+			introUntil += dt
+			lastFrame = os.clock()
 			hideAll()
 			return
 		end
+		lastFrame = os.clock()
 		local def = COACH[step.id]
 		if not def then
 			hideAll()
@@ -338,6 +401,15 @@ function TutorCoach.start()
 			local obj = resolve(sub.tag)
 			if obj then
 				show(speaker(def.who), stepText, sub.line, if sub.dim == false then "" else "밝게 빛나는 곳을 눌러 보세요", obj, sub.dim ~= false)
+				return
+			end
+		end
+		-- 교관의 앞 한마디(자동 귀환 등)
+		if def.pre and now < preUntil and not dialogueOpen then
+			local ins = Instructors.list[player:GetAttribute("Job") or ""]
+			local line = ins and ins[def.pre]
+			if line then
+				show(instructor(), stepText, line, "", nil, false)
 				return
 			end
 		end
