@@ -129,6 +129,17 @@ function QuestService.progress(player: Player, event: string, amount: number?)
 	if nextStep and nextStep.id == "enhance" then
 		QuestService.enhanceGift(player)
 	end
+	if step.id == "hunt" then -- 12-16 밤 사용자: 튜토리얼 사냥 다섯 마리를 잡으면 자동 귀환 → 하르만 앞으로
+		local DungeonRun = require(script.Parent.DungeonRunService)
+		if DungeonRun.inRun(player) then
+			notify(player, "다섯 마리 처치 · 잠시 뒤 광장으로 돌아간다", "info")
+			task.delay(3, function()
+				if player.Parent and DungeonRun.inRun(player) then
+					DungeonRun.finish(player, "tutorial")
+				end
+			end)
+		end
+	end
 	QuestService.skipDone(player)
 end
 
@@ -243,6 +254,29 @@ function QuestService.start()
 	for _, p in game:GetService("Players"):GetPlayers() do
 		migrate(p)
 		QuestService.skipDone(p)
+	end
+	-- 12-16 밤: 튜토리얼 「하르만에게 마석 팔기」 단계에 마을에 나타나면(던전 서버에서 돌아왔을 때) 하르만 앞에 세운다
+	local function onCharacter(player: Player, ch: Model)
+		task.wait(1)
+		local step = QuestService.currentStep(player)
+		local DungeonRun = require(script.Parent.DungeonRunService)
+		if not step or step.id ~= "sell" or DungeonRun.inRun(player) or not ch.Parent then
+			return
+		end
+		local cf = DungeonRun.merchantCFrame()
+		if cf then
+			pcall(player.RequestStreamAroundAsync, player, cf.Position, 2)
+			ch:PivotTo(cf)
+		end
+	end
+	local function watch(player: Player)
+		player.CharacterAdded:Connect(function(ch)
+			onCharacter(player, ch)
+		end)
+	end
+	game:GetService("Players").PlayerAdded:Connect(watch)
+	for _, p in game:GetService("Players"):GetPlayers() do
+		watch(p)
 	end
 	Remotes.QuestEvent.OnServerEvent:Connect(function(player: Player, kind: any, arg: any)
 		local step = QuestService.currentStep(player)

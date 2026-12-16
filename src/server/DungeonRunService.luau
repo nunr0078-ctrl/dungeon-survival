@@ -51,6 +51,20 @@ local function plazaCFrame(): CFrame
 	return CFrame.new(0, 6, 0)
 end
 
+-- 12-16 밤 사용자: 튜토리얼 사냥(5마리)을 마치면 자동 귀환 → 바로 하르만 앞으로(다음 단계가 「하르만에게 마석 팔기」)
+local function merchantCFrame(): CFrame?
+	local pos = Workspace:GetAttribute("TownNpc_Merchant")
+	if typeof(pos) ~= "Vector3" then
+		return nil
+	end
+	local plaza = plazaCFrame().Position
+	local dir = Vector3.new(plaza.X - pos.X, 0, plaza.Z - pos.Z)
+	dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.new(0, 0, 1)
+	local at = pos + dir * 7 + Vector3.new(0, 3, 0)
+	return CFrame.lookAt(at, Vector3.new(pos.X, at.Y, pos.Z))
+end
+DungeonRun.merchantCFrame = merchantCFrame
+
 function DungeonRun.get(player: Player)
 	return runs[player]
 end
@@ -548,7 +562,7 @@ local function summaryOf(player: Player, run, reason: string)
 end
 
 -- reason: "leave"(포탈로 나감, 손실 없음·이동은 부른 쪽) / "clear" / "wait"(포탈 근처에서 끝날 때까지 기다리기)
---   / "timeout"(1시간 끝, 손실 없음) / "death"(전부 떨굼)
+--   / "timeout"(1시간 끝, 손실 없음) / "death"(전부 떨굼) / "tutorial"(튜토리얼 사냥 끝 자동 귀환, 손실 없음 → 하르만 앞)
 function DungeonRun.finish(player: Player, reason: string)
 	local run = runs[player]
 	if not run then
@@ -595,8 +609,9 @@ function DungeonRun.finish(player: Player, reason: string)
 		local ch = player.Character
 		if ch then
 			-- 12-10 사용자: 던전에서 나오면 마을이 밝아지기까지 오래 걸림 → 옮기기 전에 광장 둘레를 미리 받아 둔다
-			pcall(player.RequestStreamAroundAsync, player, plazaCFrame().Position, 2)
-			ch:PivotTo(plazaCFrame())
+			local dest = (reason == "tutorial" and merchantCFrame()) or plazaCFrame()
+			pcall(player.RequestStreamAroundAsync, player, dest.Position, 2)
+			ch:PivotTo(dest)
 		end
 		if hum and hum.Health > 0 then
 			hum.Health = hum.MaxHealth
