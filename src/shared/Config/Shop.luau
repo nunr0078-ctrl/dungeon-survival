@@ -1,6 +1,6 @@
 -- 영혼석 상점(8단계 과금, 12-11 사용자 확정) — 가격·혜택 표
 --   게임패스(한 번 사면 영구): VIP 999R · 경험치 2배 375R · 정수 드롭률 2배 399R  (정수 프리셋은 12-11 사용자: 없앰)
---   개발자 상품(살 때마다): 영혼석 묶음 4단계 · 강화 확률 상승권 39R · 강화 보호권 49R · 종족 변경권 35R · 직업 초기화권 99R
+--   개발자 상품(살 때마다): 영혼석 묶음 4단계 · 강화 확률 상승권 39R · 강화 보호권 49R · 정수 강화 확률 상승권 99R · 정수 강화 보호권 199R · 종족 변경권 35R · 직업 초기화권 99R
 --   영혼석 = 다른 게임의 「다이아」 같은 재화(12-11 사용자): 강화·편의 상품은 영혼석으로도(1R = 영혼석 5개) · 골드 사기(영혼석 100 = 20만 G, 임시)
 --   상품 번호는 12-11 Open Cloud 로 만든 것(크리에이터 허브 「던전에서 살아남기」 · 유니버스 10780262797)
 --   그림(icon)은 지금 선 아이콘 — 그래픽 작업 때 트리포 그림으로(12-11 사용자)
@@ -39,9 +39,9 @@ Shop.list = {
 
 	{ key = "EnhanceUp", kind = "product", id = 3742643829, price = 39, stonePrice = 195, name = "강화 확률 상승권", desc = "다음 강화 성공 +10% · 1회", icon = "equip", tabs = { "pick", "util" }, grant = { item = { "enhance_up_ticket", 1 } } },
 	{ key = "EnhanceGuard", kind = "product", id = 3742643839, price = 49, stonePrice = 245, name = "강화 보호권", desc = "실패해도 파괴만 막음 · 1회", icon = "equip", tabs = { "pick", "util" }, grant = { item = { "enhance_guard_ticket", 1 } } },
-	-- 정수 강화권(12-16 밤): 영혼석으로만(값 임시 — 로벅스 상품은 사용자 컨펌 뒤에)
-	{ key = "EssEnhUp", kind = "stone", stonePrice = 300, name = "정수 강화 확률 상승권", desc = "신전 정수 강화 확률 ×1.5 · 1회", icon = "essence", tabs = { "pick", "util" }, grant = { item = { "ess_enh_up_ticket", 1 } } },
-	{ key = "EssEnhGuard", kind = "stone", stonePrice = 600, name = "정수 강화 보호권", desc = "실패해도 정수가 부서지지 않음 · 1회", icon = "essence", tabs = { "pick", "util" }, grant = { item = { "ess_enh_guard_ticket", 1 } } },
+	-- 정수 강화권(12-16 밤 사용자: 로벅스 또는 영혼석 · 상승권 99R · 보호권 199R, 상품 번호는 Open Cloud 로 만든 것)
+	{ key = "EssEnhUp", kind = "product", id = 3746748130, price = 99, stonePrice = 495, name = "정수 강화 확률 상승권", desc = "신전 정수 강화 확률 ×1.5 · 1회", icon = "essence", tabs = { "pick", "util" }, grant = { item = { "ess_enh_up_ticket", 1 } } },
+	{ key = "EssEnhGuard", kind = "product", id = 3746748318, price = 199, stonePrice = 995, name = "정수 강화 보호권", desc = "실패해도 정수가 부서지지 않음 · 1회", icon = "essence", tabs = { "pick", "util" }, grant = { item = { "ess_enh_guard_ticket", 1 } } },
 	{ key = "RaceTicket", kind = "product", id = 3742643847, price = 35, stonePrice = 175, name = "종족 변경권", desc = "종족 다시 뽑기 1회", icon = "race", tabs = { "pick", "util" }, grant = { raceRerolls = 1 } },
 	{ key = "JobReset", kind = "product", id = 3742643857, price = 99, stonePrice = 495, name = "직업 초기화권", desc = "직업을 다시 고름 · 교관에게", icon = "skill", tabs = { "util" }, grant = { item = { "job_reset_ticket", 1 } } },
 
