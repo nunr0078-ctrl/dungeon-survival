@@ -168,8 +168,8 @@ local function build(item): Model
 end
 
 -- 손에 붙이기: 오른손 무기는 앞쪽으로(+Y → 손의 앞), 활은 왼손에 세워서, 지팡이는 오른손에 세워서, 방패는 왼팔 바깥
-local function attach(char: Model, model: Model, item, name: string, offhand: boolean?)
-	local left = offhand == true or item.slot == "shield" or item.kind == "bow"
+local function attach(char: Model, model: Model, item, name: string, offhand: boolean?, rightShield: boolean?)
+	local left = offhand == true or (item.slot == "shield" and not rightShield) or item.kind == "bow"
 	local hand = char:FindFirstChild(if left then "LeftHand" else "RightHand") or char:FindFirstChild(if left then "Left Arm" else "Right Arm")
 	if not hand or not hand:IsA("BasePart") then
 		model:Destroy()
@@ -178,7 +178,9 @@ local function attach(char: Model, model: Model, item, name: string, offhand: bo
 	local r6 = hand.Name == "Left Arm" or hand.Name == "Right Arm"
 	local grip = CFrame.new(0, if r6 then -1 else -0.15, 0)
 	local rot
-	if item.slot == "shield" then
+	if item.slot == "shield" and rightShield then
+		rot = CFrame.new(0.45, 0.3, 0) * CFrame.Angles(0, math.pi, 0) -- 12-16 방패 둘: 오른팔 바깥(왼팔 것을 좌우로 뒤집음)
+	elseif item.slot == "shield" then
 		rot = CFrame.new(-0.45, 0.3, 0) * CFrame.Angles(0, 0, 0)
 	elseif item.kind == "bow" then
 		-- 12-14 궁수 동작 = 믹사모 모션 캡처: 활을 쥔 주먹의 −Z(엄지 쪽)가 활 위, 손 +Y(팔꿈치 쪽)가 시위(몸 쪽) — docs/WEAPON_SPEC.md 1장
@@ -212,24 +214,25 @@ function GearVisual.refresh(player: Player, force: boolean?)
 	if not char or not d then
 		return
 	end
-	local weapon, shield
-	for _, it in StatCalc.equippedItems(d) do -- 직업이 못 쓰는 무기·방패는 빠진 목록
-		if it.slot == "weapon" then
-			weapon = it
-		elseif it.slot == "shield" then
-			shield = it
-		end
-	end
+	-- 12-16 양손 자유 장착: 오른손·왼손에 든 것(StatCalc.hands — 직업이 못 쓰는 것은 빠짐). 이름으로 클라이언트가 구분한다
+	--   HeldWeapon = 오른손 무기 · HeldShield = 왼팔 방패 · HeldOffhand = 왼손 무기(쌍수) · HeldShieldR = 오른팔 방패(방패 둘)
+	local right, left, grip = StatCalc.hands(d)
+	local weapon = if right and right.slot == "weapon" then right else nil
+	local shieldR = if right and right.slot == "shield" then right else nil
+	local shield = if left and left.slot == "shield" then left else nil
+	local offhand = if left and left.slot == "weapon" then left else nil
 	local function sig(it)
 		return if it then string.format("%s:%s:%s:%s", it.uid, tostring(it.kind), tostring(it.tier), tostring(it.numbers)) else "-"
 	end
 	-- (12-12 밤 쌍단검 시험 → 사용자: 「양손으로 하면 장비 제한이 생긴다, 다 들 수 있게」 → 되돌림. 도적 평타는 오른손 하나로)
-	local s = sig(weapon) .. "|" .. sig(shield)
-	if not force and signatures[player] == s and (weapon == nil or char:FindFirstChild("HeldWeapon")) and (shield == nil or char:FindFirstChild("HeldShield")) then
+	local s = sig(weapon) .. "|" .. sig(shield) .. "|" .. sig(offhand) .. "|" .. sig(shieldR)
+	char:SetAttribute("Grip", grip) -- 드는 방식(2h·1h·ws·dual·s1·s2·none) — 클라이언트 동작 고르기
+	if not force and signatures[player] == s and (weapon == nil or char:FindFirstChild("HeldWeapon")) and (shield == nil or char:FindFirstChild("HeldShield"))
+		and (offhand == nil or char:FindFirstChild("HeldOffhand")) and (shieldR == nil or char:FindFirstChild("HeldShieldR")) then
 		return
 	end
 	signatures[player] = s
-	for _, n in { "HeldWeapon", "HeldShield", "HeldOffhand" } do
+	for _, n in { "HeldWeapon", "HeldShield", "HeldOffhand", "HeldShieldR" } do
 		local old = char:FindFirstChild(n)
 		if old then
 			old:Destroy()
@@ -240,6 +243,12 @@ function GearVisual.refresh(player: Player, force: boolean?)
 	end
 	if shield then
 		attach(char, build(shield), shield, "HeldShield")
+	end
+	if offhand then
+		attach(char, build(offhand), offhand, "HeldOffhand", true)
+	end
+	if shieldR then
+		attach(char, build(shieldR), shieldR, "HeldShieldR", false, true)
 	end
 end
 

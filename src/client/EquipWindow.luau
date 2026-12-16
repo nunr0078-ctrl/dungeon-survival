@@ -96,6 +96,17 @@ function EquipWindow.open(camera, onClose)
 					s[k] = if k == "block" then math.max(s[k], st[k]) else s[k] + st[k]
 				end
 			end
+			-- 12-16 양손 자유 장착: 무기·방패 공격력·방어력은 드는 방식(두 손·쌍수·방패만…)이 반영된 값으로
+			local okG, derived = pcall(StatCalc.derive, dataView())
+			local g = if okG and derived then derived.gear else nil
+			if g then
+				s.atk, s.def = g.atk, g.def
+				local desc = Equipment.gripDesc(g.grip)
+				if desc then
+					local f = new("Frame", { LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Parent = list })
+					txt({ Size = UDim2.fromScale(1, 1), Text = desc, TextSize = 14, TextColor3 = C.GOLD, TextXAlignment = L, TextWrapped = true, Parent = f })
+				end
+			end
 			row(1, "공격력", "+" .. fmt(s.atk))
 			row(2, "방어력", "+" .. fmt(s.def))
 			row(3, "체력", "+" .. fmt(s.hp))
@@ -148,16 +159,53 @@ function EquipWindow.open(camera, onClose)
 	-- 오른쪽: 고른 부위의 후보
 	local function pickPanel(parent, slot: string)
 		local cur = SmithClient.data.equipped[slot] and findItem(SmithClient.data.equipped[slot])
-		txt({ Size = UDim2.new(1, 0, 0, 22), Text = Equipment.SLOT_NAMES[slot] .. " 칸 · 지금 " .. (if cur then GearUI.name(cur) else "비어 있음"), TextSize = 14, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = parent })
+		local isHand = slot == "weapon" or slot == "shield" -- 12-16 양손 자유 장착: 손 칸에는 무기·방패 둘 다
+		txt({ Size = UDim2.new(1, 0, 0, 22), Text = (Equipment.HAND_NAMES[slot] or Equipment.SLOT_NAMES[slot]) .. " 칸 · 지금 " .. (if cur then GearUI.name(cur) else "비어 있음"), TextSize = 14, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = parent })
 		local job = player:GetAttribute("Job") or ""
+		-- 손 칸: 그 손에 들었을 때의 실제 합계(드는 방식 반영 — 두 손 +35%가 사라지거나 쌍수가 되는 것까지)로 비교한다. 서버 정리(Equipment.hands)를 그대로 흉내
+		local function gearIf(it)
+			local eq = table.clone(SmithClient.data.equipped)
+			if it then
+				local other = if slot == "weapon" then "shield" else "weapon"
+				if eq[other] == it.uid then
+					eq[other] = nil
+				end
+				eq[slot] = it.uid
+				local r, l = Equipment.hands(job, eq.weapon and findItem(eq.weapon), eq.shield and findItem(eq.shield), slot)
+				eq.weapon, eq.shield = r and r.uid or nil, l and l.uid or nil
+			end
+			local ok, st = pcall(StatCalc.derive, { equipment = SmithClient.data.equipment, equipped = eq, job = job })
+			return if ok and st then st.gear else nil
+		end
+		local gear0 = if isHand then gearIf(nil) else nil
 		local cands = {}
 		for _, it in SmithClient.data.equipment do
-			if it.slot == slot and (not cur or it.uid ~= cur.uid) then
-				local ok = not (slot == "weapon" and not (Equipment.JOB_WEAPONS[job] or {})[it.kind]) and not (slot == "shield" and not Equipment.JOB_SHIELD[job])
+			local fits = if isHand then (it.slot == "weapon" or it.slot == "shield") else it.slot == slot
+			local otherUid = if isHand then SmithClient.data.equipped[if slot == "weapon" then "shield" else "weapon"] else nil -- 다른 손에 이미 든 것은 후보에서 뺀다
+			if fits and (not cur or it.uid ~= cur.uid) and it.uid ~= otherUid then
+				local ok = if isHand then Equipment.canHold(job, slot, it) else true
 				local a, b = Equipment.statsOf(it), if cur then Equipment.statsOf(cur) else nil
-				local key = if slot == "weapon" then "atk" elseif slot == "ring" then nil else "def"
+				local key = if it.slot == "weapon" then "atk" elseif it.slot == "ring" then nil else "def"
 				local delta = if key then a[key] - (if b then b[key] else 0) else 0
-				table.insert(cands, { it = it, ok = ok, delta = delta, key = key })
+				local note = nil
+				local gear1 = if isHand and ok and gear0 then gearIf(it) else nil
+				if gear0 and gear1 and key then
+					delta = gear1[key] - gear0[key]
+					local okey = if key == "atk" then "def" else "atk" -- 다른 쪽도 바뀌면 같이 알려 준다(방패를 들면 두 손 공격력이 빠지는 것 등)
+					local od = gear1[okey] - gear0[okey]
+					local parts = {}
+					local sp = (gear1.speed / math.max(0.01, gear0.speed) - 1) * 100 -- 공격 간격(작을수록 빠름) — 쌍수는 한 방이 약해지는 대신 빨라진다
+					if math.abs(sp) >= 1 then
+						table.insert(parts, "간격 " .. (if sp < 0 then "−" else "+") .. fmt(math.abs(sp)) .. "%")
+					end
+					if math.abs(od) >= 0.5 then
+						table.insert(parts, (if okey == "atk" then "공 " else "방 ") .. (if od >= 0 then "▲" else "▼") .. fmt(math.abs(od)))
+					end
+					if #parts > 0 then
+						note = table.concat(parts, " · ")
+					end
+				end
+				table.insert(cands, { it = it, ok = ok, delta = delta, key = key, note = note })
 			end
 		end
 		table.sort(cands, function(x, y)
@@ -186,14 +234,14 @@ function EquipWindow.open(camera, onClose)
 			if not c.ok then
 				cell.BackgroundTransparency = 0.45
 			end
-			txt({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0.66, -10, 1, 0), Text = GearUI.name(c.it), TextSize = 14, TextColor3 = GearUI.color(c.it), TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell })
-			local dText = if not c.ok then "직업 불가" elseif not c.key then "" else (if c.delta >= 0 then "▲" else "▼") .. fmt(math.abs(c.delta))
-			txt({ Position = UDim2.fromScale(0.66, 0), Size = UDim2.new(0.34, -10, 1, 0), Text = dText, TextSize = 13, TextColor3 = if not c.ok then C.DIM elseif c.delta >= 0 then GearUI.GOOD else GearUI.BAD, TextXAlignment = R, Parent = cell })
+			txt({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(if isHand then 0.5 else 0.66, -10, 1, 0), Text = GearUI.name(c.it), TextSize = 14, TextColor3 = GearUI.color(c.it), TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell })
+			local dText = if not c.ok then (if isHand and Equipment.jobCanHold(job, c.it) then "이 손 불가" else "직업 불가") elseif not c.key then "" else (if c.note then c.note .. " · " else "") .. (if isHand then (if c.key == "atk" then "공 " else "방 ") else "") .. (if c.delta >= 0 then "▲" else "▼") .. fmt(math.abs(c.delta))
+			txt({ Position = UDim2.fromScale(if isHand then 0.5 else 0.66, 0), Size = UDim2.new(if isHand then 0.5 else 0.34, -10, 1, 0), Text = dText, TextSize = 13, TextColor3 = if not c.ok then C.DIM elseif c.delta >= 0 then GearUI.GOOD else GearUI.BAD, TextXAlignment = R, Parent = cell })
 			if c.ok then
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 				UIKit.hover(cell, hit)
 				hit.Activated:Connect(function()
-					Remotes.EquipAction:FireServer("equip", c.it.uid)
+					Remotes.EquipAction:FireServer("equip", c.it.uid, if isHand then slot else nil)
 				end)
 			end
 		end
@@ -311,7 +359,9 @@ function EquipWindow.open(camera, onClose)
 		candKeepY = keepY
 		local race = Races.list[player:GetAttribute("Race") or ""]
 		local job = Jobs.list[player:GetAttribute("Job") or ""]
-		win.setSub(string.format("%s · %s · Lv %d", race and race.name or "", job and job.name or "무직", player:GetAttribute("Level") or 1))
+		local _, _, grip = StatCalc.hands(dataView()) -- 12-16 양손 자유 장착: 지금 드는 방식(두 손·쌍수·무기 + 방패·방패…)
+		local gripName = Equipment.GRIP_NAMES[grip]
+		win.setSub(string.format("%s · %s · Lv %d%s", race and race.name or "", job and job.name or "무직", player:GetAttribute("Level") or 1, if gripName then " · " .. gripName else ""))
 		-- 왼쪽: 몸 + 부위 칸
 		local doll = new("Frame", { Size = UDim2.new(0, 580, 1, 0), BackgroundColor3 = C.WELL, BorderSizePixel = 0, ClipsDescendants = true, Parent = body })
 		new("UIStroke", { Color = C.INNER, Thickness = 1, Parent = doll })
@@ -324,13 +374,13 @@ function EquipWindow.open(camera, onClose)
 			local x = if side == "L" then 18 else 580 - 18 - TILE
 			local tile = new("Frame", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = if it then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = doll })
 			new("UIStroke", { Color = if pickSlot == slot then C.GOLD else color, Thickness = if pickSlot == slot then 3 else 2, Parent = tile })
-			GearUI.icon(tile, slot, color, 42)
+			GearUI.icon(tile, if it then it.slot else slot, color, 42) -- 손 칸엔 무기·방패 어느 쪽이든 들어가므로 든 것의 그림으로
 			if it and (it.level or 0) > 0 then
 				txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 1), Size = UDim2.fromOffset(40, 14), Text = "+" .. it.level, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = tile })
 			end
 			local labX = if side == "L" then x + TILE + 10 else x - 10 - 170
 			local align = if side == "L" then L else R
-			txt({ Position = UDim2.fromOffset(labX, y + 14), Size = UDim2.fromOffset(170, 16), Text = Equipment.SLOT_NAMES[slot], TextSize = 12, TextColor3 = C.DIM, TextXAlignment = align, ZIndex = 4, Parent = doll })
+			txt({ Position = UDim2.fromOffset(labX, y + 14), Size = UDim2.fromOffset(170, 16), Text = Equipment.HAND_NAMES[slot] or Equipment.SLOT_NAMES[slot], TextSize = 12, TextColor3 = C.DIM, TextXAlignment = align, ZIndex = 4, Parent = doll })
 			txt({ Position = UDim2.fromOffset(labX, y + 32), Size = UDim2.fromOffset(170, 20), Text = if it then GearUI.name(it) else "비어 있음", TextSize = 14, TextColor3 = color, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = doll })
 			local hit = new("TextButton", { Position = UDim2.fromOffset(math.min(x, labX), y), Size = UDim2.fromOffset(TILE + 180, TILE), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = doll })
 			hit.Activated:Connect(function()

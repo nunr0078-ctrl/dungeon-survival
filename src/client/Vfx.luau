@@ -236,10 +236,41 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 	end
 end
 
+-- 12-16 방패로 치기: 베는 호 대신 방패 면이 닿는 자리에 둔탁한 충격(앞을 보고 선 충격 테 + 번쩍 + 불티). slam = 마무리 내려찍기(바닥 균열·흙먼지 — 충격파는 서버 disc fin 이 따로 옴)
+local function shieldBash(pos: Vector3, flat: Vector3, range: number, big: boolean, slam: boolean, P, rich: boolean?)
+	local reach = math.clamp(range * 0.42, 2.2, 4)
+	if slam then
+		local g = Kit.ground(pos + flat * reach + Vector3.new(0, 2, 0), 9)
+		if g then
+			Kit.board("flare", g + Vector3.new(0, 1, 0), 6.5, P.hot, { life = 0.1, fadeOut = 0.07, bright = 3, double = true })
+			Kit.board("burst_star", g + Vector3.new(0, 0.9, 0), 6, P.main, { life = 0.18, flip = true, bright = 3, double = true })
+			Layers.crack(g, P, 7, nil, { grow = 0.16, life = 0.75, bright = 3.4, scarLife = 2 })
+			Layers.dustSkirt(g, P, 0.7, if rich then 6 else 4, { r0 = 1 })
+			Layers.sparks(g + Vector3.new(0, 0.5, 0), P, 14, 28)
+			if rich then
+				Kit.rocks(g, 2.6, 5, P.rock)
+			end
+		end
+		return
+	end
+	local c = pos + Vector3.new(0, 0.7, 0) + flat * reach
+	local ringCf = CFrame.lookAt(c, c + flat) * CFrame.Angles(math.rad(-90), 0, 0) -- 판의 법선(+Y)이 앞을 보게 세움
+	local s = if big then 5.6 else 4.4
+	Kit.plane("ig_ring", ringCf, s, P.hot, { life = 0.2, from = 0.25, grow = 1, fadeOut = 0.13, bright = 3, double = true })
+	Kit.plane("ig_ring", ringCf * CFrame.new(0, -0.35, 0), s * 0.7, P.main, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.4, double = true, t0 = 0.1 })
+	Kit.board("burst_star", c, s * 0.9, P.main, { life = 0.14, flip = true, bright = 3, double = true })
+	Kit.board("flare", c, s * 1.1, P.hot, { life = 0.07, fadeOut = 0.05, bright = 3, double = true })
+	Layers.sparks(c, P, if big then 9 else 5, 20, { life = { 0.14, 0.3 }, spread = { 50, 50 } })
+end
+
 function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?, pal: any?, rollDeg: number?)
 	local P = pal or Layers.palFor(nil, color)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude < 0.01 then Vector3.new(0, 0, -1) else flat.Unit
+	if style == "bash" or style == "bash_slam" then
+		shieldBash(pos, flat, range, big, style == "bash_slam", P, rich)
+		return
+	end
 	if style and (string.sub(style, 1, 4) == "cut_" or style == "stab") then -- 도적(§11.9)
 		rogueBasic(pos, flat, range, big, style, P)
 		return

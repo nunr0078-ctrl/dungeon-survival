@@ -1879,20 +1879,19 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	if job.basic.range <= 10 then -- 근접: 무기 종류에 따라 모양이 다르다(장검 부채꼴 · 철퇴 넓게 · 창 길게 찌르기 · 단검 뒤치기)
 		local gear = st.stats.gear
 		local wk = gear and gear.kind
-		local wb = Combat.WEAPON_BASIC[wk or ""] or Combat.WEAPON_BASIC.sword
+		local grip, wkL = gear and gear.grip, gear and gear.kindL
+		-- 12-16 양손 자유 장착: 이번 타의 동작 항목(드는 방식까지). 쌍수 왼손 타·방패로 치는 타는 그 무기 종류의 판정을 쓴다
+		local set = AnimsCfg.setFor(jobId, wk, grip, wkL)
+		local entry = set and set[st.combo] or nil
+		local wb = Combat.WEAPON_BASIC[(entry and entry.kindHit) or wk or ""] or Combat.WEAPON_BASIC.sword
 		local range = job.basic.range * (gear and gear.reach or 1) * (if finisher and wb.finisherReach then wb.finisherReach else 1)
 		if wb.thrust and not (AnimsCfg.basic[jobId .. "_" .. (wk or "")]) then
 			toAll({ t = "beam", a = root.Position + look * 1.2, b = root.Position + look * range, w = if finisher then 0.7 else 0.45, h = 0.45, color = job.color, dur = 0.18 })
 		else
-			toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = range, who = player, n = st.combo, gap = st.nextBasic - now, kind = wk }) -- who·n·gap: 클라이언트가 기본 공격 동작을 맞춰 튼다(12-11)
+			toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = range, who = player, n = st.combo, gap = st.nextBasic - now, kind = wk, grip = grip, kindL = wkL }) -- who·n·gap: 클라이언트가 기본 공격 동작을 맞춰 튼다(12-11)
 		end
 		-- 12-14 새벽(사용자 지시 「애니메이션·이펙트·소리·타격을 칼이 닿는 프레임에 맞춰라」): 피해를 동작의 Hit 시점에 준다
 		--   예전엔 누르는 순간 피해 숫자가 먼저 뜨고 칼은 0.1~0.2초 뒤에 닿았다. 동작이 없는 찌르기(창)는 그대로 바로
-		local set = AnimsCfg.basicFor(jobId, wk) -- 12-16 무기마다 동작
-		local entry = set and set[st.combo] or nil
-		if wb.thrust and not (set and set ~= AnimsCfg.basic[jobId]) then
-			entry = nil -- 창 전용 동작이 아직 없으면 예전처럼 바로(검 동작을 돌려쓰지 않게)
-		end
 		local function applyHits()
 			local _, _, r2 = getChar(player)
 			local rt = r2 or root
@@ -1909,6 +1908,8 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 				local dealt = hitMonster(player, st, rec, m, nil)
 				if dealt and wb.push and not rec.dead then
 					MonsterService.knockback(rec, rec.root.Position - rt.Position, wb.push, 0.12)
+				elseif dealt and grip == "2h" and not rec.dead then
+					MonsterService.knockback(rec, rec.root.Position - rt.Position, 2.5, 0.1) -- 12-16 한 자루를 두 손으로: 맞으면 조금 밀려난다
 				end
 				if dealt then
 					local bl = st.jobPassives.W_Bloodlust -- 피의 갈증: 준 피해의 랭크당 1% 회복

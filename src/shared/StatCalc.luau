@@ -14,6 +14,23 @@ local RaceEnh = require(Shared.Config.RaceEnh)
 
 local StatCalc = {}
 
+-- 12-16 양손 자유 장착: 오른손("weapon" 칸)·왼손("shield" 칸)에 든 것과 드는 방식. 규칙은 Equipment.hands
+function StatCalc.hands(d)
+	local byUid = {}
+	for _, it in d.equipment or {} do
+		byUid[it.uid] = it
+	end
+	local eq = d.equipped or {}
+	local r, l = eq.weapon and byUid[eq.weapon], eq.shield and byUid[eq.shield]
+	if r and r.slot ~= "weapon" and r.slot ~= "shield" then
+		r = nil
+	end
+	if l and l.slot ~= "weapon" and l.slot ~= "shield" then
+		l = nil
+	end
+	return Equipment.hands(d.job, r, l)
+end
+
 -- 착용 중인 장비 목록(d.equipped = { 부위 = uid }, d.equipment = { 장비... }). 직업에 안 맞는 무기·방패는 무시
 function StatCalc.equippedItems(d)
 	local out = {}
@@ -21,18 +38,17 @@ function StatCalc.equippedItems(d)
 	for _, it in d.equipment or {} do
 		byUid[it.uid] = it
 	end
+	local r, l = StatCalc.hands(d)
+	if r then
+		table.insert(out, r)
+	end
+	if l then
+		table.insert(out, l)
+	end
 	for slot, uid in d.equipped or {} do
 		local it = byUid[uid]
-		if it and it.slot == slot then
-			local ok = true
-			if slot == "weapon" then
-				ok = (Equipment.JOB_WEAPONS[d.job or ""] or {})[it.kind] == true
-			elseif slot == "shield" then
-				ok = Equipment.JOB_SHIELD[d.job or ""] == true
-			end
-			if ok then
-				table.insert(out, it)
-			end
+		if it and it.slot == slot and slot ~= "weapon" and slot ~= "shield" then
+			table.insert(out, it)
 		end
 	end
 	return out
@@ -256,21 +272,46 @@ function StatCalc.derive(d, extra)
 		atk += w * (if id == "str" then strEff else v(id))
 	end
 	-- 장비 기본 능력치(공격력·방어력·체력·이동·회피·막기)
-	local gear = { atk = 0, def = 0, hp = 0, move = 0, dodge = 0, block = 0, speed = 1, reach = 1, kind = nil :: string? }
+	local gear = { atk = 0, def = 0, hp = 0, move = 0, dodge = 0, block = 0, speed = 1, reach = 1, kind = nil :: string?, kindL = nil :: string?, grip = "none" }
+	local handR, handL, grip = StatCalc.hands(d)
+	local G = Equipment.GRIP
+	gear.grip = grip -- 12-16 드는 방식(두 손·쌍수·무기+방패·방패만) — 동작과 역할이 갈린다
 	for _, it in StatCalc.equippedItems(d) do
 		local s = Equipment.statsOf(it)
-		gear.atk += s.atk
-		gear.def += s.def
+		local atk, def = s.atk, s.def
+		if it == handR and grip == "2h" then
+			atk *= G.TWO_HAND -- 한 자루를 두 손으로: 한 방이 세다
+		elseif it == handL and grip == "dual" then
+			atk *= G.DUAL_OFF -- 쌍수 왼손 무기는 힘이 덜 실린다(대신 빨리 친다)
+		elseif grip == "s1" or grip == "s2" then
+			if it == handL then
+				atk = Equipment.shieldAtk(it) -- 방패로 친다
+			elseif it == handR then
+				atk = Equipment.shieldAtk(it) * G.SHIELD_SECOND
+				def *= G.SHIELD_SECOND
+			end
+		end
+		gear.atk += atk
+		gear.def += def
 		gear.hp += s.hp
 		gear.move += s.move
 		gear.dodge += s.dodge
 		gear.block = math.max(gear.block, s.block)
-		if it.slot == "weapon" then
-			local w = Equipment.WEAPONS[it.kind]
-			gear.speed = w and w.speed or 1
-			gear.reach = w and w.reach or 1
-			gear.kind = it.kind -- 기본 공격 모양(창 찌르기·철퇴 휩쓸기 등)
+	end
+	if handR and handR.slot == "weapon" then
+		local w = Equipment.WEAPONS[handR.kind]
+		gear.speed = w and w.speed or 1
+		gear.reach = w and w.reach or 1
+		gear.kind = handR.kind -- 기본 공격 모양(창·철퇴·장검·단검)
+		if grip == "dual" and handL then
+			local wl = Equipment.WEAPONS[handL.kind]
+			gear.kindL = handL.kind
+			gear.speed = (gear.speed + (wl and wl.speed or 1)) / 2 * G.DUAL_SPEED
 		end
+	elseif grip == "s1" or grip == "s2" then
+		gear.kind = "shield"
+		gear.speed = Equipment.SHIELD_WEAPON.speed
+		gear.reach = Equipment.SHIELD_WEAPON.reach
 	end
 	-- 종족 강화(12-10): 바바리안 「무구의 혼」 장비 기본 능력치 +, 드워프 「장비 룬」(룬을 새긴 장비를 끼고 있을 때)
 	local rfx = RaceEnh.fx(d)

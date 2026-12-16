@@ -388,6 +388,46 @@ local function handle(player: Player, message: string)
 	elseif cmd == "droprate" then
 		Workspace:SetAttribute("EssenceDropMult", tonumber(rest) or 1)
 		say(player, "정수 드롭률 ×" .. (tonumber(rest) or 1))
+	elseif cmd == "hands" then -- /hands 오른손 왼손 [단계]  예: /hands sword sword · /hands mace shield · /hands shield shield · /hands shield - · /hands sword -  (12-16 양손 자유 장착 시험)
+		local EquipmentService = require(script.Parent.EquipmentService)
+		local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+		local a, b, c = string.match(rest or "", "^(%S*)%s*(%S*)%s*(%S*)")
+		local tier = math.clamp(tonumber(c) or 3, 1, 6)
+		local rng = Random.new()
+		PlayerData.update(player, function(d)
+			d.equipped = d.equipped or {}
+			d.equipped.weapon, d.equipped.shield = nil, nil
+			local keep = {}
+			for _, it in d.equipment or {} do
+				if not (it.dev and (it.slot == "weapon" or it.slot == "shield")) then
+					table.insert(keep, it)
+				end
+			end
+			d.equipment = keep
+		end)
+		local made = {}
+		for _, pair in { { a, "weapon" }, { b, "shield" } } do
+			local what = pair[1]
+			if what and what ~= "" and what ~= "-" then
+				local item = if what == "shield" then Equipment.roll(rng, "shield", tier) else Equipment.roll(rng, "weapon", tier, what)
+				item.dev = true
+				EquipmentService.give(player, item, true)
+				table.insert(made, { item = item, hand = pair[2] })
+			end
+		end
+		-- 두 손 칸에 바로 적어 넣고(하나씩 착용하면 「하나뿐이면 무기 = 오른손 · 방패 = 왼팔」 정리 때문에 순서에 따라 자리가 바뀐다) 마지막 것만 착용 절차로 정리·반영
+		PlayerData.update(player, function(d)
+			d.equipped = d.equipped or {}
+			for _, m in made do
+				d.equipped[m.hand] = m.item.uid
+			end
+		end)
+		if #made > 0 then
+			EquipmentService.equipUid(player, made[#made].item.uid, made[#made].hand)
+		end
+		local d2 = PlayerData.get(player)
+		local _, _, grip = StatCalc.hands(d2)
+		say(player, "드는 방식 → " .. (Equipment.GRIP_NAMES[grip] or grip))
 	elseif cmd == "gear" or cmd == "gearset" or cmd == "mats" or cmd == "numbers" then
 		local EquipmentService = require(script.Parent.EquipmentService)
 		local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)

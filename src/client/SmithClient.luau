@@ -358,7 +358,7 @@ local function gearTab(left, right)
 	local eq = {}
 	for _, slot in Equipment.SLOTS do
 		local it = SmithClient.data.equipped[slot] and findItem(SmithClient.data.equipped[slot])
-		table.insert(eq, string.format("%s: %s", Equipment.SLOT_NAMES[slot], if it then string.format('<font color="#%s">%s</font>', tierColor(it):ToHex(), itemName(it)) else '<font color="#A09A8E">비어 있음</font>'))
+		table.insert(eq, string.format("%s: %s", Equipment.HAND_NAMES[slot] or Equipment.SLOT_NAMES[slot], if it then string.format('<font color="#%s">%s</font>', tierColor(it):ToHex(), itemName(it)) else '<font color="#A09A8E">비어 있음</font>'))
 	end
 	local lines = { { text = table.concat(eq, "\n"), h = 8 * 22, size = 15 } }
 	local it = selItem and findItem(selItem)

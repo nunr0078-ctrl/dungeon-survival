@@ -224,7 +224,10 @@ local function updateHolds()
 		local w = ch:FindFirstChild("HeldWeapon")
 		local kind = w and w:GetAttribute("Kind")
 		main = if typeof(kind) == "string" and Anims.holdFor then Anims.holdFor[kind] else nil
-		off = if ch:FindFirstChild("HeldShield") then "shield" else nil
+		if not main and ch:FindFirstChild("HeldShieldR") then
+			main = "shieldR" -- 12-16 방패 둘: 오른팔도 방패 자세(왼팔 것을 뒤집은 것)
+		end
+		off = if ch:FindFirstChild("HeldShield") then "shield" elseif ch:FindFirstChild("HeldOffhand") then "offL" else nil -- offL = 왼손 무기(쌍수)
 	end
 	setHold("main", main)
 	setHold("off", off)

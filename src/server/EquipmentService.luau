@@ -230,7 +230,20 @@ local function canWear(d, it): (boolean, string?)
 	return true, nil
 end
 
-local function equip(player: Player, uid: any)
+-- 두 손 칸을 규칙대로 정리해 저장한다(Equipment.hands): 무기 하나 = 오른손, 방패 하나 = 왼팔, 창+왼손 무기 안 됨 …
+local function settleHands(data, prefer: string?)
+	local byUid = {}
+	for _, x in data.equipment or {} do
+		byUid[x.uid] = x
+	end
+	local eq = data.equipped or {}
+	local r, l = Equipment.hands(data.job, eq.weapon and byUid[eq.weapon], eq.shield and byUid[eq.shield], prefer)
+	eq.weapon = r and r.uid or nil
+	eq.shield = l and l.uid or nil
+	data.equipped = eq
+end
+
+local function equip(player: Player, uid: any, hand: any)
 	local d = PlayerData.get(player)
 	local it = d and findItem(d, uid)
 	if not it then
@@ -241,16 +254,36 @@ local function equip(player: Player, uid: any)
 		notify(player, why or "착용할 수 없다", "warn")
 		return
 	end
+	-- 12-16 양손 자유 장착: 무기·방패는 오른손("weapon")·왼손("shield") 어느 칸에나. hand 를 안 주면 무기 = 오른손, 방패 = 왼손
+	local target = it.slot
+	if it.slot == "weapon" or it.slot == "shield" then
+		if hand == "weapon" or hand == "shield" then
+			target = hand
+		end
+		if not Equipment.canHold(d.job, target, it) then
+			notify(player, "그 손에는 들 수 없다(창·활·지팡이는 오른손에만)", "warn")
+			return
+		end
+	end
 	PlayerData.update(player, function(data)
 		data.equipped = data.equipped or {}
-		data.equipped[it.slot] = it.uid
+		if it.slot == "weapon" or it.slot == "shield" then
+			local other = if target == "weapon" then "shield" else "weapon"
+			if data.equipped[other] == it.uid then
+				data.equipped[other] = nil -- 다른 손에서 옮겨 옴
+			end
+			data.equipped[target] = it.uid
+			settleHands(data, target)
+		else
+			data.equipped[target] = it.uid
+		end
 	end)
 	statsChanged(player)
 end
 
 -- 다른 서버 모듈이 바로 착용시킬 때(튜토리얼 첫 무기 등)
-function EquipmentService.equipUid(player: Player, uid: string)
-	equip(player, uid)
+function EquipmentService.equipUid(player: Player, uid: string, hand: string?)
+	equip(player, uid, hand)
 end
 
 local function unequip(player: Player, slot: any)
@@ -260,6 +293,9 @@ local function unequip(player: Player, slot: any)
 	end
 	PlayerData.update(player, function(data)
 		data.equipped[slot] = nil
+		if slot == "weapon" or slot == "shield" then
+			settleHands(data, nil) -- 오른손을 빼면 왼손 무기가 오른손으로 온다 등
+		end
 	end)
 	statsChanged(player)
 end
@@ -539,7 +575,7 @@ function EquipmentService.start(MonsterService)
 	table.insert(MonsterService.killListeners, onKill)
 	Remotes.EquipAction.OnServerEvent:Connect(function(player: Player, action: any, a: any, b: any)
 		if action == "equip" then
-			equip(player, a)
+			equip(player, a, b) -- b = 손 칸("weapon" 오른손 | "shield" 왼손, 없으면 기본)
 		elseif action == "unequip" then
 			unequip(player, a)
 		elseif action == "craft" then

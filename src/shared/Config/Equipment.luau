@@ -25,7 +25,7 @@ Equipment.NUMBERS_COLOR = Color3.fromRGB(240, 110, 90)
 Equipment.FLOOR_TIER = { 1, 1, 1, 2, 2, 3, 3, 4, 5, 5 }
 
 ---------------------------------------------------------------- 부위·무기
-Equipment.SLOTS = { "weapon", "shield", "helm", "armor", "gloves", "legs", "boots", "ring" }
+Equipment.SLOTS = { "weapon", "shield", "helm", "armor", "gloves", "legs", "boots", "ring" } -- weapon·shield 는 12-16부터 오른손·왼손 칸(둘 다 무기·방패를 넣을 수 있음, 아래 「양손 자유 장착」)
 Equipment.SLOT_NAMES = {
 	weapon = "무기", shield = "방패", helm = "투구", armor = "갑옷", gloves = "장갑", legs = "하의", boots = "신발", ring = "반지",
 }
@@ -47,6 +47,117 @@ Equipment.JOB_WEAPONS = {
 	Mage = { staff = true },
 }
 Equipment.JOB_SHIELD = { Warrior = true, Rogue = true }
+
+-- 12-16 양손 자유 장착(사용자 「방패도 주무기에, 장검 두 개도, 자유롭게 — 오른손이 주손, 하나만 들면 두 손으로, 둘이면 양손에」)
+--   저장 칸 이름은 그대로 쓴다: "weapon" = 오른손 · "shield" = 왼손. 두 칸 모두 무기·방패를 넣을 수 있다(직업별 무기 제한은 그대로 — 사용자 확인)
+--   드는 방식(grip): 2h 한 자루 두 손(전사) · 1h 한 손(도적·궁수·마법사) · ws 무기+방패 · dual 쌍수 · s1 방패 하나 · s2 방패 둘 · none
+--   역할(사용자 확인 「역할이 갈리게」): 두 손 = 무기 공격력 ×TWO_HAND · 쌍수 = 왼손 무기 공격력 ×DUAL_OFF 를 더하고 공격 간격 ×DUAL_SPEED · 방패 = 막기·방어
+--     방패로 치기 = 같은 단계 무기 공격력 ×SHIELD_ATK(둘째 방패는 ×SHIELD_SECOND 더, 방어력도 ×SHIELD_SECOND)
+Equipment.HAND_NAMES = { weapon = "오른손", shield = "왼손" }
+Equipment.ONE_HAND = { sword = true, mace = true, dagger = true } -- 왼손에도 들 수 있는 무기(창·활·지팡이는 오른손만)
+Equipment.NO_OFFHAND = { bow = true, staff = true } -- 왼손을 비워야 하는 무기
+Equipment.TWO_HAND_JOBS = { Warrior = true } -- 한 자루만 들면 두 손으로 쥐는 직업(도적은 날랜 한 손)
+-- 12-16 드는 방식별 성능(사용자 「역할이 갈리게」, 수치는 Claude 가 정해 보고): 3단계 장검(공격 36) 기준
+--   두 손 = 한 방 48.6(×1.35) + 맞은 적이 조금 밀림 · 쌍수 = 한 방 43.2(오른손 + 왼손의 20%)에 간격 ×0.85(초당 피해는 두 손보다 4%쯤 위, 대신 무기 두 자루 값)
+--   무기 + 방패 = 한 방 36 + 방패 방어 · 방패만 = 공격은 무기의 45%, 밀쳐 냄 · 방패 둘 = 둘째 방패의 공격·방어 40%가 더해짐
+Equipment.GRIP = { TWO_HAND = 1.35, DUAL_OFF = 0.2, DUAL_SPEED = 0.85, SHIELD_ATK = 0.45, SHIELD_SECOND = 0.4 }
+Equipment.SHIELD_WEAPON = { name = "방패", speed = 1.05, reach = 0.8 } -- 방패로 칠 때의 무기 성질
+Equipment.GRIP_NAMES = { ["2h"] = "두 손", ["1h"] = "한 손", ws = "무기 + 방패", dual = "쌍수", s1 = "방패", s2 = "방패 둘" }
+-- 장비 창에 보여 줄 한 줄 설명(수치는 Equipment.GRIP 에서)
+function Equipment.gripDesc(grip: string?): string?
+	local G = Equipment.GRIP
+	if grip == "2h" then
+		return string.format("두 손으로 쥠 · 무기 공격력 +%d%% · 맞은 적이 밀려남", math.floor((G.TWO_HAND - 1) * 100 + 0.5))
+	elseif grip == "dual" then
+		return string.format("쌍수 · 왼손 무기 공격력의 %d%% 더함 · 공격 간격 −%d%%", math.floor(G.DUAL_OFF * 100 + 0.5), math.floor((1 - G.DUAL_SPEED) * 100 + 0.5))
+	elseif grip == "ws" then
+		return "무기 + 방패 · 방패 방어력과 막기"
+	elseif grip == "s1" then
+		return string.format("방패로 침 · 공격력은 무기의 %d%% · 적을 밀쳐 냄", math.floor(G.SHIELD_ATK * 100 + 0.5))
+	elseif grip == "s2" then
+		return string.format("방패 둘 · 둘째 방패의 공격·방어 %d%% 더함 · 적을 밀쳐 냄", math.floor(G.SHIELD_SECOND * 100 + 0.5))
+	end
+	return nil
+end
+
+-- 이 직업이 이 장비를 손에 들 수 있나
+function Equipment.jobCanHold(job: string?, it): boolean
+	if not it then
+		return false
+	elseif it.slot == "weapon" then
+		return (Equipment.JOB_WEAPONS[job or ""] or {})[it.kind] == true
+	elseif it.slot == "shield" then
+		return Equipment.JOB_SHIELD[job or ""] == true
+	end
+	return false
+end
+
+-- 손 칸(hand = "weapon" 오른손 | "shield" 왼손)에 이 장비를 넣을 수 있나
+function Equipment.canHold(job: string?, hand: string, it): boolean
+	if not Equipment.jobCanHold(job, it) then
+		return false
+	end
+	if hand == "shield" and it.slot == "weapon" then
+		return Equipment.ONE_HAND[it.kind] == true
+	end
+	return hand == "weapon" or hand == "shield"
+end
+
+-- 두 손에 든 것을 규칙에 맞게 정리한다. prefer = 방금 넣은 칸(부딪히면 그쪽을 남김). 돌려줌: 오른손, 왼손, 드는 방식
+--   · 방패 하나만 = 왼팔 · 무기 하나만 = 오른손 · 오른손 방패 + 왼손 무기 = 서로 바꿈 · 창 = 왼손엔 방패만 · 활·지팡이 = 왼손 비움
+function Equipment.hands(job: string?, right, left, prefer: string?)
+	if right and not Equipment.jobCanHold(job, right) then
+		right = nil
+	end
+	if left and not Equipment.jobCanHold(job, left) then
+		left = nil
+	end
+	if right and left and right.uid == left.uid then
+		if prefer == "shield" then
+			right = nil
+		else
+			left = nil
+		end
+	end
+	if right and left then
+		local rw, lw = right.slot == "weapon", left.slot == "weapon"
+		if rw and Equipment.NO_OFFHAND[right.kind] then -- 활·지팡이
+			if prefer == "shield" then
+				right = nil
+			else
+				left = nil
+			end
+		elseif rw and lw and not (Equipment.ONE_HAND[left.kind] and right.kind ~= "spear") then -- 창 + 왼손 무기는 안 됨
+			if prefer == "shield" and Equipment.ONE_HAND[left.kind] then
+				right = nil
+			else
+				left = nil
+			end
+		elseif lw and not Equipment.ONE_HAND[left.kind] then
+			left = nil
+		end
+	end
+	if right and left and right.slot == "shield" and left.slot == "weapon" then
+		right, left = left, right -- 무기는 오른손
+	end
+	if left and not right and left.slot == "weapon" then
+		right, left = left, nil -- 무기 하나 = 오른손
+	end
+	if right and not left and right.slot == "shield" then
+		right, left = nil, right -- 방패 하나 = 왼팔
+	end
+	local grip = "none"
+	if right and right.slot == "weapon" then
+		if not left then
+			grip = if Equipment.TWO_HAND_JOBS[job or ""] and not Equipment.NO_OFFHAND[right.kind] then "2h" else "1h"
+		else
+			grip = if left.slot == "shield" then "ws" else "dual"
+		end
+	elseif left then
+		grip = if right then "s2" else "s1"
+	end
+	return right, left, grip
+end
 
 -- 방어구 이름(중갑·경갑)
 Equipment.ARMOR_NAMES = {
@@ -391,6 +502,15 @@ function Equipment.itemLevel(item): number
 		tier, extra = numbersTier(item.numbers)
 	end
 	return math.floor(Equipment.ITEM_LEVEL[tier] * extra * Equipment.enhanceMult(item.level or 0, item.numbers ~= nil) + 0.5)
+end
+
+-- 방패로 칠 때의 공격력(같은 단계·강화 무기의 SHIELD_ATK 배) — 12-16 양손 자유 장착
+function Equipment.shieldAtk(item): number
+	local tier, extra = item.tier or 1, 1
+	if item.numbers then
+		tier, extra = numbersTier(item.numbers)
+	end
+	return Equipment.BASE.weaponAtk[tier] * Equipment.GRIP.SHIELD_ATK * Equipment.enhanceMult(item.level or 0, item.numbers ~= nil) * extra
 end
 
 function Equipment.statsOf(item)

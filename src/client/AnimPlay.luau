@@ -135,8 +135,8 @@ function AnimPlay.preload(job: string)
 end
 
 -- 그 직업 n 번째 기본 공격의 표 항목(없으면 nil)
-function AnimPlay.entry(job: string, n: number?, kind: string?)
-	local set = Anims.basicFor(job, kind) -- 12-16 무기마다 동작
+function AnimPlay.entry(job: string, n: number?, kind: string?, grip: string?, kindL: string?)
+	local set = Anims.setFor(job, kind, grip, kindL) -- 12-16 무기마다 · 드는 방식마다(두 손·쌍수·방패·방패로 치기)
 	return set and n and set[n] or nil
 end
 
@@ -147,19 +147,13 @@ function AnimPlay.speedFor(gap: number?, job: string?): number
 end
 
 -- 내 캐릭터에 기본 공격 동작을 튼다. gap = 이번 공격 간격(초). 틀었으면 true
-function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?, kind: string?): boolean
-	local a = AnimPlay.entry(job, n, kind)
+function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?, kind: string?, grip: string?, kindL: string?): boolean
+	local a = AnimPlay.entry(job, n, kind, grip, kindL)
 	local hum = humanoid()
 	if not a or not hum then
 		return false
 	end
-	-- 12-16 방패를 들었으면 방패 든 판(윗몸): 왼팔이 방패를 앞에 세운 채 한 손으로 친다
-	local ch = hum.Parent
-	local upId = if a.upS and ch and ch:FindFirstChild("HeldShield") then a.upS else a.up
-	local up = track(upId)
-	if (not up or up.Length <= 0) and upId ~= a.up then
-		up = track(a.up)
-	end
+	local up = track(a.up) -- 드는 방식에 맞는 윗몸은 Anims.setFor 가 이미 골라 둠(방패 든 판 upS · 뒤집은 판 upM)
 	if not up or up.Length <= 0 then -- 아직 못 받았으면 이번엔 동작 없이
 		return false
 	end
@@ -304,12 +298,11 @@ local function trailOne(held: Instance?, color: Color3, dur: number, at: number?
 	end)
 end
 
--- 오른손 무기 + (도적 쌍단검이면) 왼손 단검(HeldOffhand) 둘 다
-function AnimPlay.trail(ch: Model, color: Color3, dur: number, at: number?)
-	trailOne(ch:FindFirstChild("HeldWeapon"), color, dur, at)
-	local off = ch:FindFirstChild("HeldOffhand")
-	if off then
-		trailOne(off, color, dur, at)
+-- 이번 타를 치는 손의 무기에 잔상(12-16 쌍수: hand = "L" 이면 왼손 무기 HeldOffhand, 아니면 오른손 HeldWeapon). 방패로 치는 타는 잔상 없음
+function AnimPlay.trail(ch: Model, color: Color3, dur: number, at: number?, hand: string?)
+	local model = ch:FindFirstChild(if hand == "L" then "HeldOffhand" else "HeldWeapon")
+	if model then
+		trailOne(model, color, dur, at)
 	end
 end
 

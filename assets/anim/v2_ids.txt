@@ -107,3 +107,22 @@ wm_basic2_2h 118544996986069
 # 도적 장검 방패 든 판 b(TUCK 자세 추가) — rs_basic2_s·3_s 대신
 rs_basic2_sb 138228869423111
 rs_basic3_sb 139702301717339
+# 12-16 양손 자유 장착 — 뒤집은 것(mirror.py) · 방패로 치는 평타(shield_attack.py)
+hold_shield_m 106962147106090
+hold_1h_m 70540544950634
+w3_basic1_s_m 138114525002349
+w3_basic1_legs_m 135245102319532
+wm_basic1_s_m 73361624923738
+wm_basic1_legs_m 96918588837096
+r7_basic1_s_m 94250279177717
+r7_basic1_legs_m 121671021744296
+rs_basic1_s_m 106949451520336
+rs_basic1_legs_m 85882595185972
+sh_basic1 113198434880639
+sh_basic1_legs 89095284145846
+sh_basic2 74323359384527
+sh_basic2_legs 127277084575462
+sh_basic3 140650306258017
+sh_basic3_legs 78179156958097
+sh_basic1_m 98275393424918
+sh_basic1_legs_m 84871533986346

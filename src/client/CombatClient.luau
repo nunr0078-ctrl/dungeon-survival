@@ -651,7 +651,7 @@ function CombatClient.start()
 			local who = e.who
 			local isPlayer = typeof(who) == "Instance" and who:IsA("Player")
 			local job = if isPlayer then (who:GetAttribute("Job") or "") else ""
-			local entry = AnimPlay.entry(job, e.n, e.kind)
+			local entry = AnimPlay.entry(job, e.n, e.kind, e.grip, e.kindL)
 			local color = e.color or Color3.new(1, 1, 1)
 			local mine = who == player
 			local function fx()
@@ -691,11 +691,11 @@ function CombatClient.start()
 					slamAt[who] = os.clock() + (entry.hit or 0) / speed
 				end
 				if ch then
-					AnimPlay.trail(ch, Layers.palFor(job, color).main, (entry.trail or 0.25) / speed, (entry.trailAt or 0) / speed) -- 잔상도 §11 본색
+					AnimPlay.trail(ch, Layers.palFor(job, color).main, (entry.trail or 0.25) / speed, (entry.trailAt or 0) / speed, entry.hand) -- 잔상도 §11 본색
 				end
 				Sfx.swing(e.pos, e.big == true, (entry.hit or 0) / speed, mine, if job == "Rogue" then 1.18 else 1) -- 휙 소리의 꼭대기를 칼이 닿는 순간에(§12)
 				if mine then
-					if not AnimPlay.basic(job, e.n, e.gap, fx, e.kind) then
+					if not AnimPlay.basic(job, e.n, e.gap, fx, e.kind, e.grip, e.kindL) then
 						fx()
 					end
 				else -- 다른 사람: 동작은 복제돼 오므로 이펙트만 타격 시점만큼 늦춘다

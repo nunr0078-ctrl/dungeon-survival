@@ -199,13 +199,26 @@ function BagWindow.open(camera, onClose)
 			end
 			-- 버튼
 			local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = parent })
-			button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.new(1, -96, 1, 0), textSize = 17 }, if on then "해제" else "착용", true, function()
+			-- 12-16 양손 자유 장착: 한손 무기는 「왼손에」, 방패는 「오른손에」도 들 수 있다(기본 착용 = 무기 오른손 · 방패 왼손)
+			local otherHand = if on then nil elseif it.slot == "weapon" and Equipment.canHold(job, "shield", it) then "shield" elseif it.slot == "shield" and Equipment.canHold(job, "weapon", it) then "weapon" else nil
+			button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.new(1, if otherHand then -190 else -96, 1, 0), textSize = 17 }, if on then "해제" else "착용", true, function()
 				if on then
-					Remotes.EquipAction:FireServer("unequip", it.slot)
+					local at = it.slot -- 12-16 양손 자유 장착: 무기·방패는 든 손 칸에서 뺀다
+					for s, u in SmithClient.data.equipped do
+						if u == it.uid then
+							at = s
+						end
+					end
+					Remotes.EquipAction:FireServer("unequip", at)
 				else
 					Remotes.EquipAction:FireServer("equip", it.uid)
 				end
 			end)
+			if otherHand then
+				button(bar, { pos = UDim2.new(1, -182, 0, 0), size = UDim2.new(0, 86, 1, 0), textSize = 14 }, if otherHand == "shield" then "왼손에" else "오른손에", false, function()
+					Remotes.EquipAction:FireServer("equip", it.uid, otherHand)
+				end)
+			end
 			if not on then
 				button(bar, { pos = UDim2.new(1, -88, 0, 0), size = UDim2.new(0, 88, 1, 0), textSize = 14 }, "버리기", false, function()
 					Remotes.EquipAction:FireServer("discard", it.uid)
