@@ -42,6 +42,7 @@ Shop.list = {
 	-- 정수 강화권(12-16 밤 사용자: 로벅스 또는 영혼석 · 상승권 99R · 보호권 199R, 상품 번호는 Open Cloud 로 만든 것)
 	{ key = "EssEnhUp", kind = "product", id = 3746748130, price = 99, stonePrice = 495, name = "정수 강화 확률 상승권", desc = "신전 정수 강화 확률 ×1.5 · 1회", icon = "essence", tabs = { "pick", "util" }, grant = { item = { "ess_enh_up_ticket", 1 } } },
 	{ key = "EssEnhGuard", kind = "product", id = 3746748318, price = 199, stonePrice = 995, name = "정수 강화 보호권", desc = "실패해도 정수가 부서지지 않음 · 1회", icon = "essence", tabs = { "pick", "util" }, grant = { item = { "ess_enh_guard_ticket", 1 } } },
+	{ key = "EssEnhGuard5", kind = "product", id = 3746749611, price = 899, stonePrice = 4495, name = "정수 강화 보호권 5장", desc = "1장씩보다 약 10% 저렴 · 5회", icon = "essence", tabs = { "util" }, grant = { item = { "ess_enh_guard_ticket", 5 } } },
 	{ key = "RaceTicket", kind = "product", id = 3742643847, price = 35, stonePrice = 175, name = "종족 변경권", desc = "종족 다시 뽑기 1회", icon = "race", tabs = { "pick", "util" }, grant = { raceRerolls = 1 } },
 	{ key = "JobReset", kind = "product", id = 3742643857, price = 99, stonePrice = 495, name = "직업 초기화권", desc = "직업을 다시 고름 · 교관에게", icon = "skill", tabs = { "util" }, grant = { item = { "job_reset_ticket", 1 } } },
 

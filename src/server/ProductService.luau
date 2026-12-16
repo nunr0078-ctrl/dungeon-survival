@@ -53,6 +53,9 @@ local function grantText(item): string
 	elseif g.gold then
 		return "골드 +" .. comma(g.gold)
 	end
+	if g.item and (g.item[2] or 1) > 1 then -- 묶음(12-16): 이름에 개수가 들어 있음(「정수 강화 보호권 5장」)
+		return item.name
+	end
 	return item.name .. " +1"
 end
 
