@@ -903,21 +903,29 @@ H.A_Rain = function(e, mine, ch)
 	Kit.after(t0, function()
 		Kit.floor("ig_ring", g, r * 2.05, P.main, { life = dur, from = 0.95, grow = 1, fadeIn = 0.15, fadeOut = 0.5, t0 = 0.45, bright = 1.8, z = 4 })
 		Kit.floor("glow", g, r * 2, P.deep, { life = dur, from = 0.95, grow = 1, fadeIn = 0.2, fadeOut = 0.6, t0 = 0.55, bright = 0.9, z = 1 })
-		local n = math.floor(dur * 18)
+		-- 12-16 v2(사용자 「피해는 같아도 더 화살이 쏟아지는 느낌」): 진짜 화살 모델 초당 18 → 40발, 한쪽으로 쏠린 비(같은 기울기) +
+		--   하늘에서 내리꽂는 가는 화살 빛줄기(입자)가 범위 전체에 촘촘히 + 땅에 박히는 자리마다 작은 흙 튐
+		local slant = V3(qrng:NextNumber(-0.22, 0.22), -1, qrng:NextNumber(-0.22, 0.22)).Unit -- 비 전체가 한 방향으로 기울어 쏟아짐
+		local n = math.floor(dur * 40)
 		for i = 1, n do
-			Kit.after((i - 1) * dur / n + qrng:NextNumber(0, 0.04), function()
+			Kit.after((i - 1) * dur / n + qrng:NextNumber(0, 0.03), function()
 				local ang = qrng:NextNumber(0, math.pi * 2)
 				local d = math.sqrt(qrng:NextNumber()) * r
 				local land = g + V3(math.cos(ang) * d, 0, math.sin(ang) * d)
-				local tilt = V3(qrng:NextNumber(-0.18, 0.18), -1, qrng:NextNumber(-0.18, 0.18)).Unit
-				Vfx.arrow(land - tilt * 22, tilt, 120, 24, P, false, nil)
-				if i % 4 == 0 then
-					Kit.after(0.18, function()
-						Layers.dustPuff(land, P, 1.6, 1)
+				local tilt = (slant + V3(qrng:NextNumber(-0.06, 0.06), 0, qrng:NextNumber(-0.06, 0.06))).Unit
+				Vfx.arrow(land - tilt * 24, tilt, 150, 26, P, false, nil)
+				if i % 3 == 0 then
+					Kit.after(0.16, function()
+						Layers.dustPuff(land, P, 1.2, 1)
 					end)
 				end
 			end)
 		end
+		Kit.emit(CFrame.lookAt(g + V3(0, 16, 0) - slant * 2, g + V3(0, 16, 0) + slant), { -- 내리꽂는 빛줄기(화살 결)
+			tex = "spark", rate = 90, dur = dur, shape = "Cylinder", box = V3(r * 2, r * 2, 0.5), life = { 0.16, 0.22 },
+			size = { 0.35, 0.2 }, color = { P.hot, P.main }, bright = 1.8, le = 0.5, transp = { 0.25, 0.6 },
+			dir = "Front", speed = { 80, 95 }, spread = 2, orient = "VelocityParallel", squash = { 6, 4 }, rot = { 0, 0 },
+		})
 		for k = 0, 2 do -- 1초마다(피해 순간) 바닥 충격 테 + 흙먼지
 			Kit.after(k, function()
 				Layers.shock(g, P, r * 0.55, { wind = false, sfx = k == 0 })
@@ -1101,7 +1109,7 @@ H.A_Mark = function(e, mine, ch)
 	Kit.after(a.charge, function()
 		local tr = typeof(tgt) == "Instance" and tgt:FindFirstChild("HumanoidRootPart")
 		if tr and tr:IsA("BasePart") then
-			Kit.board("ig_ring", tr.Position, 7, P.main, { life = at("A_Mark") - a.charge, from = 1, grow = 0.3, fadeIn = 0.08, t0 = 0.2, bright = 2.4, double = true })
+			Kit.board("hunt_mark", tr.Position, 7, Color3.new(1, 1, 1), { life = at("A_Mark") - a.charge, from = 1, grow = 0.45, fadeIn = 0.08, t0 = 0.15, bright = 1.6, double = true })
 		end
 	end)
 	Kit.after(at("A_Mark"), function()
@@ -1124,52 +1132,48 @@ H.A_MarkOn = function(e)
 	if old then
 		old:Destroy()
 	end
+	-- 12-16 v2(사용자 「표식이 너무 밤티 — 혼자 동떨어진 느낌, 대충 코드로 찌끄리지 말고 만들어 와서 어울리게」):
+	--   Higgsfield 로 그린 과녁 문양(VfxAssets.hunt_mark)을 머리 위에 — 처음엔 크게 → 조여 들며 자리 잡고, 천천히 돌며 뒤의 빛이 숨 쉬듯 밝기가 오감
 	local ext = if tgt:IsA("Model") then tgt:GetExtentsSize() else V3(4, 6, 4)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "HuntMark"
-	bb.Size = UDim2.fromScale(3, 3)
-	bb.StudsOffsetWorldSpace = V3(0, ext.Y * 0.5 + 2, 0)
-	bb.AlwaysOnTop = true
+	bb.Size = UDim2.fromScale(3.4, 3.4)
+	bb.StudsOffsetWorldSpace = V3(0, ext.Y * 0.5 + 2.2, 0)
+	bb.AlwaysOnTop = false -- 화면 위에 덧붙인 UI 처럼 뜨지 않고 장면 안(머리 위 공중)에 있는 것처럼 — 몸·벽 뒤로는 가려짐
 	bb.LightInfluence = 0
+	bb.Brightness = 1.6
 	bb.Adornee = tr
+	local glow = Instance.new("ImageLabel")
+	glow.BackgroundTransparency = 1
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(1.5, 1.5)
+	glow.Image = VfxAssets.tex.glow.id
+	glow.ImageColor3 = Kit.tone(P.main)
+	glow.ImageTransparency = 0.55
+	glow.Parent = bb
 	local ring = Instance.new("ImageLabel")
 	ring.BackgroundTransparency = 1
-	ring.Size = UDim2.fromScale(1, 1)
-	ring.Image = VfxAssets.tex.ig_ring.id
-	ring.ImageColor3 = Kit.tone(P.main)
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(0.5, 0.5)
+	ring.Size = UDim2.fromScale(2.2, 2.2)
+	ring.Image = VfxAssets.tex.hunt_mark.id
+	ring.ImageTransparency = 1
 	ring.Parent = bb
-	local dot = Instance.new("Frame") -- 가운데 점 + 십자(과녁)
-	dot.AnchorPoint = Vector2.new(0.5, 0.5)
-	dot.Position = UDim2.fromScale(0.5, 0.5)
-	dot.Size = UDim2.fromScale(0.14, 0.14)
-	dot.BackgroundColor3 = Kit.tone(P.hot)
-	dot.BorderSizePixel = 0
-	local uc = Instance.new("UICorner")
-	uc.CornerRadius = UDim.new(1, 0)
-	uc.Parent = dot
-	dot.Parent = bb
-	for k = 0, 3 do
-		local bar = Instance.new("Frame")
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		local horiz = k % 2 == 0
-		bar.Size = if horiz then UDim2.fromScale(0.22, 0.05) else UDim2.fromScale(0.05, 0.22)
-		local off = ({ V3(-0.36, 0, 0), V3(0, -0.36, 0), V3(0.36, 0, 0), V3(0, 0.36, 0) })[k + 1]
-		bar.Position = UDim2.fromScale(0.5 + off.X, 0.5 + off.Y)
-		bar.BackgroundColor3 = Kit.tone(P.main)
-		bar.BorderSizePixel = 0
-		bar.Parent = bb
-	end
 	bb.Parent = Kit.folder()
 	markGuis[tgt] = bb
-	-- 처음엔 크게 → 조여 들며 자리 잡음, 천천히 돎
-	ring.Size = UDim2.fromScale(2, 2)
-	ring.Position = UDim2.fromScale(-0.5, -0.5)
-	Kit.tween(ring, 0.18, { Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0) })
+	Kit.tween(ring, 0.2, { Size = UDim2.fromScale(1, 1), ImageTransparency = 0 })
 	local t0 = os.clock()
 	local dur = e.dur or 8
 	task.spawn(function()
 		while bb.Parent and os.clock() - t0 < dur and tgt.Parent do
-			ring.Rotation = (os.clock() - t0) * 60
+			local t = os.clock() - t0
+			ring.Rotation = t * 35
+			glow.ImageTransparency = 0.5 + 0.15 * math.sin(t * 4)
+			if t > dur - 0.4 then -- 끝날 때 옅어짐
+				ring.ImageTransparency = math.clamp((t - (dur - 0.4)) / 0.4, 0, 1)
+				glow.ImageTransparency = 0.5 + 0.5 * ring.ImageTransparency
+			end
 			task.wait()
 		end
 		if markGuis[tgt] == bb then
@@ -1292,29 +1296,7 @@ H.A_Storm = function(e, mine, ch, root)
 	if mine then
 		AnimPlay.skill("A_Storm", { loopFor = dur + 0.15 })
 	end
-	if root and root.Parent then
-		local att = Instance.new("Attachment")
-		att.Parent = root
-		local pe = Instance.new("ParticleEmitter") -- 몸을 감는 바람 결
-		pe.Texture = VfxAssets.tex.windline.id
-		pe.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
-		pe.LightEmission = 0.5
-		pe.Size = NumberSequence.new(2.2, 1)
-		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 1) })
-		pe.Lifetime = NumberRange.new(0.25, 0.4)
-		pe.Rate = 18
-		pe.Shape = Enum.ParticleEmitterShape.Cylinder
-		pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
-		pe.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
-		pe.ShapePartial = 1
-		pe.Speed = NumberRange.new(1, 2)
-		pe.RotSpeed = NumberRange.new(-180, 180)
-		pe.Parent = att
-		Kit.after(dur, function()
-			pe.Enabled = false
-		end)
-		Kit.kill(att, dur + 0.6)
-	end
+	-- 12-16 사용자 「쏘면서 뒤에 갈기처럼 은은하게 계속 나오는 효과가 정신없다」 → 몸을 감는 바람 결(계속 나오던 입자) 뺌. 매 발 활 앞 「펑」만
 	for i = 1, n do
 		Kit.after(at("A_Storm") + (i - 1) * dur / n, function()
 			if ch and ch.Parent then

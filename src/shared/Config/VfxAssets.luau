@@ -33,6 +33,7 @@ VfxAssets.tex = {
 	ig_dust = { id = "rbxassetid://104429066917497", px = 1024, grid = 4, mode = "OneShot" }, -- 만화풍 흙먼지 덩어리(윗면 밝은 2단)
 	ig_streak = { id = "rbxassetid://140142124397710", px = 1024 }, -- 바닥에서 솟는 세로 빛줄기 묶음(아래 진함)
 	ig_ring = { id = "rbxassetid://71114818082410", px = 1024 }, -- 부드러운 충격파 고리(밝은 바깥 테 + 옅은 안쪽)
+	hunt_mark = { id = "rbxassetid://104540591735376", px = 512 }, -- 12-16 궁수 표식 사격 과녁 문양(Higgsfield Seedream 5.5 생성 → 어두운 가장자리 알파 정리, DungeonAssets\vfx\hunt_mark_v1c.png)
 	ig_slash_body = { id = "rbxassetid://121089082177319", px = 1024, grid = 4, mode = "OneShot" }, -- 평타 베기 잔상 몸통(결 있는 호, 바깥 테 밝음, 꼬리부터 흩어짐) — 위로 볼록·왼→오른 쓸림
 	ig_slash_core = { id = "rbxassetid://94021535959690", px = 1024, grid = 4, mode = "OneShot" }, -- 같은 호의 흰 심지(바깥 가는 선 + 머리 빛)
 	-- 12-12 밤 도적 「칼금」(tools/vfx_cut.py): 넓은 초승달(전사) 대신 가늘고 날카로운 선이 왼→오른 그어졌다 가늘어지며 사라짐. 카메라를 보는 판 + 회전(Vfx.cut)

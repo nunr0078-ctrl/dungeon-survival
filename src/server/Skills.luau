@@ -589,39 +589,38 @@ return function(api)
 		end)
 	end
 
-	-- 덫 모양(12-16): 예전 초록 네온 원판 → 쇠 덫(바닥 판 + 테두리 고리 + 톱니 8개 + 가운데 발판). 가볍게 부품으로(모델 에셋 없이)
-	local function trapModel(pos: Vector3): Model
-		local m = Instance.new("Model")
-		m.Name = "HunterTrap"
-		local iron, dark = Color3.fromRGB(92, 88, 84), Color3.fromRGB(54, 50, 48)
-		local function part(size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?)
-			local p = Instance.new("Part")
-			p.Size = size
-			p.CFrame = cf
-			p.Color = color
-			p.Material = Enum.Material.Metal
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-			if shape then
-				p.Shape = shape
-			end
-			p.Parent = m
-			return p
+	-- 덫 모양(12-16 v2, 사용자 「덫이 좀 별로 — 퀄리티 있게」): 블렌더 곰덫(tools/trap_model.py → ReplicatedStorage.VFX.HunterTrap)
+	--   바닥 판·경첩·용수철·사슬 + 톱니 달린 반원 턱 둘(열린 채 바닥에 누움). 물면 턱이 경첩 축(Root X)을 중심으로 「철컥」 닫힘
+	local function trapModel(pos: Vector3): Model?
+		local lib = game:GetService("ReplicatedStorage"):FindFirstChild("VFX")
+		local src = lib and lib:FindFirstChild("HunterTrap")
+		if not (src and src:IsA("Model")) then
+			return nil
 		end
-		local base = CFrame.new(pos + Vector3.new(0, 0.06, 0))
-		part(Vector3.new(0.1, 2.6, 2.6), base * CFrame.Angles(0, 0, math.pi / 2), dark, Enum.PartType.Cylinder)
-		part(Vector3.new(0.08, 1, 1), base * CFrame.new(0, 0.07, 0) * CFrame.Angles(0, 0, math.pi / 2), iron, Enum.PartType.Cylinder) -- 발판
-		for i = 0, 7 do -- 톱니: 테두리에서 안쪽 위로 비스듬히 선 쐐기
-			local a = i * math.pi / 4
-			local cf = base * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.28, -1.05) * CFrame.Angles(math.rad(-28), 0, 0)
-			local w = part(Vector3.new(0.34, 0.5, 0.08), cf, iron)
-			w.Name = "Tooth"
-		end
-		for i = 0, 11 do -- 테두리 고리(짧은 판 열두 개)
-			local a = i * math.pi / 6
-			part(Vector3.new(0.6, 0.12, 0.1), base * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.08, -1.25), iron)
-		end
+		local m = src:Clone()
+		m:PivotTo(CFrame.new(pos + Vector3.new(0, 0.02, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 		m.Parent = Workspace:FindFirstChild("CombatFX") or Workspace
 		return m
+	end
+	local function trapSnap(m: Model)
+		local root = m.PrimaryPart
+		if not root then
+			return
+		end
+		local jaws = {}
+		for _, j in m:GetChildren() do
+			if j:IsA("BasePart") and j:GetAttribute("HingeY") then
+				table.insert(jaws, { part = j, rel = root.CFrame:ToObjectSpace(j.CFrame), hy = j:GetAttribute("HingeY"), sign = j:GetAttribute("CloseSign") or 1 })
+			end
+		end
+		for step = 1, 5 do -- 0.08초에 닫힘(빠르게 — 끝에서 살짝 되튐)
+			local a = math.rad(({ 22, 48, 70, 84, 80 })[step])
+			for _, jw in jaws do
+				local hinge = CFrame.new(0, jw.hy, 0)
+				jw.part.CFrame = root.CFrame * hinge * CFrame.Angles(a * jw.sign, 0, 0) * hinge:Inverse() * jw.rel
+			end
+			task.wait(1 / 60)
+		end
 	end
 
 	S.A_Trap = function(ctx) -- 덫 설치: 밟은 적 2초 속박 + 120%, 최대 2개 / 각성: 최대 3개, 터질 때 반경 3m
@@ -646,6 +645,9 @@ return function(api)
 				old.done = true
 			end
 			local model = trapModel(pos)
+			if not model then
+				return
+			end
 			local trap = { part = model, done = false }
 			table.insert(st.traps, trap)
 			api.fx({ t = "cast", id = "A_TrapSet", pos = pos })
@@ -664,12 +666,8 @@ return function(api)
 							api.hit(ctx, rec, 1.2)
 						end
 						api.fx({ t = "cast", id = "A_TrapSnap", pos = pos, r = if aw then 3 else 1.6 })
-						for _, w in model:GetChildren() do -- 톱니가 「철컥」 닫힘(가운데로 넘어짐)
-							if w.Name == "Tooth" and w:IsA("BasePart") then
-								w.CFrame = w.CFrame * CFrame.new(0, 0, 0.35) * CFrame.Angles(math.rad(-50), 0, 0)
-							end
-						end
-						task.wait(0.6)
+						trapSnap(model) -- 턱이 「철컥」 닫힘
+						task.wait(0.9)
 						break
 					end
 					task.wait(0.1)

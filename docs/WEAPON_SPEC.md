@@ -76,3 +76,11 @@
 ## 표창(12-16)
 - 모양: `tools/shuriken_model.py`(블렌더, 네 갈래·마름모 단면·가운데 구멍) → FBX → 모델 에셋 75735376247046 → `ReplicatedStorage.VFX.Shuriken`(MeshPart Star, 평면 XZ·두께 Y, 지름 1.375, Metal 170·172·186)
 - 날리기: `Vfx.shuriken(a, dir, speed, range, P)` — 눕혀서 초당 34라디안 회전, 보라 테두리 Highlight, 가는 꼬리, 박히면 0.25칸 들어간 채 0.3초. 판정은 서버 `R_Shuriken` 의 보이지 않는 투사체(속도 60·사거리 15·±15°)
+
+## 사냥꾼 덫(12-16, 궁수 「덫 설치」)
+- 모양: `tools/trap_model.py`(블렌더 곰덫: 바닥 십자판·경첩 기둥·스프링 고리·발판·사슬 4고리 + 반원 턱 둘(반지름 1.0, 이빨 9개)) → FBX `ds_trap_v1.fbx` → 모델 에셋 104871189478276 → `ReplicatedStorage.VFX.HunterTrap`(Root·Base·JawA·JawB, 배율 0.0125)
+- 색: 바닥 녹슨 쇠 128·112·96, 턱 쇠날 176·172·166(반사 0.08) — 어두운 바닥에서도 보이게
+- 닫힘: 턱마다 속성 `HingeY`(경첩 높이)·`CloseSign`(JawA +1, JawB −1). 서버 `trapSnap` 이 Root X 축으로 22→48→70→84→80° 5단계로 돌려 닫고 0.9초 뒤 치움
+
+## 표식 과녁 문양(12-16, 궁수 「표식 사격」)
+- Higgsfield Seedream 5.5 로 그림(붉은 고리 + 화살촉 홈 4개 + 가운데 마름모) → 어두운 가장자리 알파 정리 `DungeonAssets\\vfx\\hunt_mark_v1c.png`(512px) → 이미지 에셋 104540591735376 → `VfxAssets.tex.hunt_mark`
