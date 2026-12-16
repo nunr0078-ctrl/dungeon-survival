@@ -545,3 +545,10 @@
   - 12-16(v520): 사용자 「평소 움직임은 그대로, 달릴 때만 2번」 → 질주(Ctrl) 때만 엘더 달리기 1.3배 + 앞숙임 0.2(`Anims.common.runRateMul`·`runLean`) · 방패 스킬(방패 강타·방패 막기)은 방패를 들어야 씀(`needShield`, 서버에서 막고 「방패를 들어야 쓸 수 있다」) · 창 판 스킬 3개(회전 베기 `W_Whirl_spear` · 돌진 베기 `W_Charge_spear` · 대지 가르기 `W_Quake_spear`, `tools/anim/warrior_spear_skills.py` — 두 손으로 가슴 앞에 가로로 쥐고 돎; 칼 판은 창을 한 팔로 옆에 뻗어 질질 끄는 듯했음). 스킬 동작은 `Anims.skill[id.."_"..무기]` 가 있으면 그것(`AnimPlay.skill`)
   - 남은 것: 스킬은 아직 드는 방식을 모름(오른손 무기 기준 동작) — 스킬을 새 기준으로 다시 만들 때 같이 · 사용자 플레이 확인
 - 자세한 것: `docs/VFX_PLAN.md` 0·4장 · 커밋 846356c ~ 93c4155
+
+## 12-16 오후~저녁 — 도적·궁수 스킬 확정 (스튜디오 v523 → v543)
+- 도적: 은신 때 옷·무기까지 반투명(`StealthLook`, 속성 `Stealthed`) · 타격 때 보라 연기 뺌 · 연막탄 예전 판으로 · **블렌더 표창**(`tools/shuriken_model.py`) · 사용자 「전사랑 그림체 안 맞음 → 전사 느낌으로 통일, ForgeGUI 것 다 빼고」 → 도적 이펙트 전사 짜임(초승달 베기·보라 진하게, `pal.soft` 로 번쩍임 줄임) · 은신 이동속도 +30%(각성 +50%)·분신 +30% → 사용자 확인
+- 궁수 스킬 9개 v1(동작 9 `tools/anim/archer_skills.py` + 이펙트 + 블렌더 매 `tools/hawk_model.py`) → v2(화살비 초당 40발·한 방향으로 쏟아짐 · **블렌더 곰덫** `tools/trap_model.py` 밟으면 턱이 닫힘 · 폭풍 연사 몸에 감기던 바람 뺌) → 표식: 코드 고리(밤티) → Higgsfield 그림(별로) → **블렌더 과녁**(`tools/mark_model.py`) v3 빨강+연두 화살촉 → v4 검은 테두리 대신 가장자리로 검정이 번지는 그라데이션 텍스처 → 사용자 「오케이」
+- 서버 스킬 규칙: 스킬 함수 안에서 기다리지 않음(`task.delay(Anims.impact(id), …)` + 지연 발사는 `owner = ctx.player`) — 기다리면 비용·쿨·시전자가 묶임
+- **시연 규칙**: 스킬·모션 영상은 무조건 흰 방(`tools/animlab/skillroom_*.lua`) · 스튜디오 녹화는 AlwaysOnTop 빌보드를 안 찍음
+- 다음: 마법사 평타·스킬 9개 — 자세한 건 `docs/VFX_PLAN.md` 0·1·4장
