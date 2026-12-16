@@ -1094,6 +1094,75 @@ H.A_Scatter = function(e, mine, ch)
 	end)
 end
 
+-- 12-16 v3(사용자 「표식 별로 — 차라리 블렌더에서 깔끔하게 뽑고 색칠해라」 → 「좀 더 쨍하게 · 바깥 눈금 넷 빼고 · 가운데는 동그라미」):
+--   블렌더 과녁 모델(tools/mark_model.py → ReplicatedStorage.VFX.HuntMark: 진홍 고리 · 안쪽 가는 고리 · 금빛 화살촉 넷 · 빨간 둥근 점, 전부 Neon)
+--   늘 카메라를 보고(면이 ±Z), 면 방향 축으로 천천히 돎. aim = 겨눌 때(몸 가운데, 크게 시작해서 조여 듦) / 아니면 머리 위(8초)
+local markModels: { [Instance]: Model } = {}
+local function markReticle(tr: BasePart, tgt: Instance?, life: number, aim: boolean?)
+	local lib = ReplicatedStorage:FindFirstChild("VFX")
+	local src = lib and lib:FindFirstChild("HuntMark")
+	if not (src and src:IsA("Model")) then
+		return nil
+	end
+	local m = src:Clone()
+	local parts = {}
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and p.Name ~= "Root" then
+			parts[p] = p.Transparency
+			p.Transparency = 1
+		end
+	end
+	local core = m:FindFirstChild("core")
+	-- 12-16 사용자 「테두리에 검정 선처럼 딴 느낌 있으면 어울릴 듯」 → 검은 외곽선(만화풍 테두리). 채움 없음, 몸·벽 뒤로는 가려짐
+	local hl = Instance.new("Highlight")
+	hl.FillTransparency = 1
+	hl.OutlineColor = Color3.fromRGB(12, 10, 10)
+	hl.OutlineTransparency = 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Adornee = m
+	hl.Parent = m
+	m.Parent = Kit.folder()
+	local ext = if tgt and tgt:IsA("Model") then tgt:GetExtentsSize() else V3(4, 6, 4)
+	local base = if aim then 1.35 else 0.85 -- 머리 위는 지름 약 2.4, 겨눌 때는 몸 앞에 크게
+	local t0 = os.clock()
+	local conn
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if not m.Parent or not tr.Parent or t > life then
+			conn:Disconnect()
+			m:Destroy()
+			return
+		end
+		local cam = workspace.CurrentCamera
+		local pos = if aim then tr.Position else tr.Position + V3(0, ext.Y * 0.5 + 1.9 + math.sin(t * 2.2) * 0.12, 0)
+		local camPos = cam and cam.CFrame.Position or pos + V3(0, 0, 10)
+		local k
+		if aim then
+			k = base * (1.9 - 0.9 * math.clamp(t / life, 0, 1) ^ 0.6) -- 크게 → 조여 듦
+		else
+			local u = math.clamp(t / 0.22, 0, 1)
+			k = base * (1.6 - 0.6 * (1 - (1 - u) ^ 3)) -- 처음엔 크게 → 툭 자리 잡음
+		end
+		m:ScaleTo(k)
+		if aim then
+			pos += (camPos - pos).Unit * 1.4 -- 몸 앞쪽(카메라 쪽)으로 빼서 몸에 묻히지 않게
+		end
+		m:PivotTo(CFrame.lookAt(pos, camPos) * CFrame.Angles(0, 0, t * (if aim then 2.4 else 0.6)))
+		local fade = if aim then math.clamp(t / 0.08, 0, 1) else math.clamp(t / 0.15, 0, 1)
+		if t > life - 0.35 then
+			fade = math.min(fade, (life - t) / 0.35)
+		end
+		for p, tr0 in parts do
+			p.Transparency = 1 - fade * (1 - tr0)
+		end
+		hl.OutlineTransparency = 1 - fade
+		if core and not aim then -- 가운데 점이 숨 쉬듯
+			core.Transparency = 1 - fade * (0.85 + 0.15 * math.sin(t * 5))
+		end
+	end)
+	return m
+end
+
 -- 표식 사격: 천천히 겨누는 동안 과녁 몸에 붉은 조준 고리가 조여 들고(겨눔) → 붉은 화살 → 맞으면 A_MarkOn(머리 위 과녁 8초)
 H.A_Mark = function(e, mine, ch)
 	local P = Layers.PAL.blood
@@ -1109,7 +1178,7 @@ H.A_Mark = function(e, mine, ch)
 	Kit.after(a.charge, function()
 		local tr = typeof(tgt) == "Instance" and tgt:FindFirstChild("HumanoidRootPart")
 		if tr and tr:IsA("BasePart") then
-			Kit.board("hunt_mark", tr.Position, 7, Color3.new(1, 1, 1), { life = at("A_Mark") - a.charge, from = 1, grow = 0.45, fadeIn = 0.08, t0 = 0.15, bright = 1.6, double = true })
+			markReticle(tr, nil, at("A_Mark") - a.charge + 0.08, true) -- 겨누는 동안 몸 앞에 크게 → 조여 듦
 		end
 	end)
 	Kit.after(at("A_Mark"), function()
@@ -1117,7 +1186,6 @@ H.A_Mark = function(e, mine, ch)
 	end)
 end
 
-local markGuis: { [Instance]: BillboardGui } = {}
 H.A_MarkOn = function(e)
 	local tgt = e.target
 	if typeof(tgt) ~= "Instance" or not tgt.Parent then
@@ -1128,59 +1196,14 @@ H.A_MarkOn = function(e)
 	if not (tr and tr:IsA("BasePart")) then
 		return
 	end
-	local old = markGuis[tgt]
+	local old = markModels[tgt]
 	if old then
 		old:Destroy()
 	end
-	-- 12-16 v2(사용자 「표식이 너무 밤티 — 혼자 동떨어진 느낌, 대충 코드로 찌끄리지 말고 만들어 와서 어울리게」):
-	--   Higgsfield 로 그린 과녁 문양(VfxAssets.hunt_mark)을 머리 위에 — 처음엔 크게 → 조여 들며 자리 잡고, 천천히 돌며 뒤의 빛이 숨 쉬듯 밝기가 오감
-	local ext = if tgt:IsA("Model") then tgt:GetExtentsSize() else V3(4, 6, 4)
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "HuntMark"
-	bb.Size = UDim2.fromScale(3.4, 3.4)
-	bb.StudsOffsetWorldSpace = V3(0, ext.Y * 0.5 + 2.2, 0)
-	bb.AlwaysOnTop = false -- 화면 위에 덧붙인 UI 처럼 뜨지 않고 장면 안(머리 위 공중)에 있는 것처럼 — 몸·벽 뒤로는 가려짐
-	bb.LightInfluence = 0
-	bb.Brightness = 1.6
-	bb.Adornee = tr
-	local glow = Instance.new("ImageLabel")
-	glow.BackgroundTransparency = 1
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.5, 0.5)
-	glow.Size = UDim2.fromScale(1.5, 1.5)
-	glow.Image = VfxAssets.tex.glow.id
-	glow.ImageColor3 = Kit.tone(P.main)
-	glow.ImageTransparency = 0.55
-	glow.Parent = bb
-	local ring = Instance.new("ImageLabel")
-	ring.BackgroundTransparency = 1
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.Size = UDim2.fromScale(2.2, 2.2)
-	ring.Image = VfxAssets.tex.hunt_mark.id
-	ring.ImageTransparency = 1
-	ring.Parent = bb
-	bb.Parent = Kit.folder()
-	markGuis[tgt] = bb
-	Kit.tween(ring, 0.2, { Size = UDim2.fromScale(1, 1), ImageTransparency = 0 })
-	local t0 = os.clock()
-	local dur = e.dur or 8
-	task.spawn(function()
-		while bb.Parent and os.clock() - t0 < dur and tgt.Parent do
-			local t = os.clock() - t0
-			ring.Rotation = t * 35
-			glow.ImageTransparency = 0.5 + 0.15 * math.sin(t * 4)
-			if t > dur - 0.4 then -- 끝날 때 옅어짐
-				ring.ImageTransparency = math.clamp((t - (dur - 0.4)) / 0.4, 0, 1)
-				glow.ImageTransparency = 0.5 + 0.5 * ring.ImageTransparency
-			end
-			task.wait()
-		end
-		if markGuis[tgt] == bb then
-			markGuis[tgt] = nil
-		end
-		bb:Destroy()
-	end)
+	local m = markReticle(tr, tgt, e.dur or 8, false)
+	if m then
+		markModels[tgt] = m
+	end
 	Kit.board("burst_star", tr.Position, 4, P.main, { life = 0.16, flip = true, bright = 2.4, double = true })
 end
 

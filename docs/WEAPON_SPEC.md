@@ -82,5 +82,10 @@
 - 색: 바닥 녹슨 쇠 128·112·96, 턱 쇠날 176·172·166(반사 0.08) — 어두운 바닥에서도 보이게
 - 닫힘: 턱마다 속성 `HingeY`(경첩 높이)·`CloseSign`(JawA +1, JawB −1). 서버 `trapSnap` 이 Root X 축으로 22→48→70→84→80° 5단계로 돌려 닫고 0.9초 뒤 치움
 
-## 표식 과녁 문양(12-16, 궁수 「표식 사격」)
-- Higgsfield Seedream 5.5 로 그림(붉은 고리 + 화살촉 홈 4개 + 가운데 마름모) → 어두운 가장자리 알파 정리 `DungeonAssets\\vfx\\hunt_mark_v1c.png`(512px) → 이미지 에셋 104540591735376 → `VfxAssets.tex.hunt_mark`
+## 표식 과녁(12-16, 궁수 「표식 사격」)
+- 모양: `tools/mark_model.py`(블렌더: 바깥 고리 R0.9 납작한 관 · 안쪽 가는 고리 R0.56 · 안쪽을 겨누는 V 화살촉 넷 · 가운데 납작한 공) → FBX `ds_mark_v2.fbx`(모양은 v3 와 같음) → 모델 에셋 134719416639054 → `ReplicatedStorage.VFX.HuntMark`(Root + ring·inner·arrows·core, 배율 0.0145 → 지름 약 3, 면은 ±Z)
+- 색(전부 Neon): 고리 205·32·32 · 안쪽 고리 225·64·56 · 화살촉 56·214·120(궁수 연두 PAL.wind.main) · 점 215·36·36. 검은 외곽선 = 클라이언트가 붙이는 Highlight(채움 없음, OutlineColor 12·10·10, Occluded)
+- 예전 판(코드 고리·Higgsfield 이미지)은 사용자 「밤티」「별로」로 폐기
+
+## 덫 재사용 메모
+- 사용자(12-16): 「덫은 잘 만든 듯 — 나중에 고블린 덫도 이걸로」 → 고블린 함정을 만들 때 `VFX.HunterTrap` 을 그대로 쓰거나 색만 바꿔 씀
