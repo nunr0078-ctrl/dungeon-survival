@@ -34,7 +34,7 @@ Equipment.SLOT_NAMES = {
 Equipment.WEAPONS = {
 	sword = { name = "장검", mat = "metal", atk = 1.0, speed = 1.0, style = "앞쪽을 고르게 벤다" },
 	mace = { name = "철퇴", mat = "metal", atk = 1.15, speed = 1.15, style = "느리지만 넓게 휩쓸어 밀쳐 내고, 마무리 일격은 땅을 울린다" }, -- 무겁고 느림
-	spear = { name = "창", mat = "metal", atk = 1.05, speed = 1.05, reach = 1.3, style = "멀리 찔러 한 줄의 적을 꿰뚫는다" }, -- 원작 비중이 커서 추가(12-04)
+	spear = { name = "창", mat = "metal", atk = 1.05, speed = 1.05, reach = 1.3, style = "길게 휩쓸고, 마무리 일격은 멀리 찔러 한 줄의 적을 꿰뚫는다" }, -- 원작 비중이 커서 추가(12-04)
 	dagger = { name = "단검", mat = "metal", atk = 0.8, speed = 0.85, style = "빠르게 찌르고, 등 뒤를 노리면 더 아프다" },
 	bow = { name = "장궁", mat = "wood", atk = 1.0, speed = 1.0 },
 	staff = { name = "지팡이", mat = "wood", atk = 1.0, speed = 1.0 },

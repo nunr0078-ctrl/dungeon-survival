@@ -16,51 +16,53 @@ Anims.BASE_INTERVAL = 0.55 -- 이 간격(초)으로 칠 때가 원래 속도. �
 --   12-12 밤 v3(옛) id: 130427675573262·75961701592228 / 139457603182416·84877811842809 / 98442566758752·115876653333622
 Anims.basic = {
 	Warrior = {
-		{ up = "rbxassetid://79648771859390", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.14, trail = 0.2, lunge = 1.8, stop = 0.055, shake = 0.07 },
-		{ up = "rbxassetid://73768824769580", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
-		{ up = "rbxassetid://97625824276491", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.2, trail = 0.3, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
+		{ up = "rbxassetid://79648771859390", upS = "rbxassetid://106919979466048", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.14, trail = 0.2, lunge = 1.8, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://73768824769580", upS = "rbxassetid://125738568530376", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://97625824276491", upS = "rbxassetid://132415142195554", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.2, trail = 0.3, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
 	},
 	-- 12-16 궁수 v4(tools/anim/archer_v4.py, 손작업 — 전사 v3·도적 v7 방식): 어깨 뒤 화살통에서 뽑아 → 턱까지 당겨 멈칫 → 놓음(hit) → 손이 뒤로 크게 튀고 몸이 반동
 	--   2타는 무릎을 낮추며 · 3타는 웅크려 귀까지 당겨 버티다 놓으며 뒤로 깡충 물러남. (스튜디오 generate_animation 은 시험해 보고 못 씀)
 	--   v2(믹사모 Pro Longbow) id: 88466713551382·82383989282220 / 105210477265092·87207078995129 / 116351502684249·128941252730158
 	--   v1(손으로, tools/anim/archer.py) id: 108633583848281·105117325713185 / 135063247861079·134552549594655 / 131835044092733·110490241780075
 	Archer = {
+		-- v5(12-16 사용자 「시위 당기는 오른팔이 이상」): 옆으로 서서(윗몸 −78°→−86°) 가슴 앞을 따라 곧게 당김 — 손이 몸에 묻히던 것·팔꿈치가 머리 위로 솟던 것 고침(tools/anim/archer_v5.py)
 		-- v4c(12-16 사용자 「손 모양 이상함 · 뒤로 폴짝은 빼고 화면 흔들림·효과로」): 시위 손이 팔뚝 쪽으로 접혀 있던 것 폄(rig rfree) · 3타는 제자리 반동 + 흔들림
-		{ up = "rbxassetid://91770680877883", legs = "rbxassetid://74159572420095", hit = 0.15, fx = "shot", stop = 0, shake = 0.05 },
-		{ up = "rbxassetid://85220715076562", legs = "rbxassetid://122535675608413", hit = 0.14, fx = "shot", stop = 0, shake = 0.05 },
-		{ up = "rbxassetid://136253242174932", legs = "rbxassetid://129653702168381", hit = 0.27, fx = "shot_big", stop = 0.05, shake = 0.24, legsAlways = true },
+		{ up = "rbxassetid://120755429036425", legs = "rbxassetid://131734922955469", hit = 0.15, fx = "shot", stop = 0, shake = 0.05 },
+		{ up = "rbxassetid://129499500810790", legs = "rbxassetid://74678283398804", hit = 0.14, fx = "shot", stop = 0, shake = 0.05 },
+		{ up = "rbxassetid://128376164528976", legs = "rbxassetid://114350480990416", hit = 0.27, fx = "shot_big", stop = 0.05, shake = 0.24, legsAlways = true },
 	},
 	-- 12-16 도적 v7(tools/anim/rogue_v7.py, 전사 v3 방식): 한손 무기 자세에서 시작·끝(이동과 이어짐) · 감고 0.025초 멈칫 → 한 프레임에 통과 → 낮게 버팀
 	--   1타 사선 베기 → 2타 되올려 베기 → 3타 미끄러지며 찌르기 → 4타 뛰어올라 착지하며 낮게 내리긋기
 	--   v6(12-13, tools/anim/rogue.py) id: 128862983588876·98789469132168 / 83833097525935·113323616661362 / 109478948415072·117646235624681 / 71090434418309·116868107817422
 	Rogue = {
-		{ up = "rbxassetid://112092381100531", legs = "rbxassetid://80657253492022", hit = 0.09, fx = "cut_r2l", trailAt = 0.07, trail = 0.11, lunge = 1.4, stop = 0.04, shake = 0.04 },
-		{ up = "rbxassetid://94841302514189", legs = "rbxassetid://84460831242388", hit = 0.085, fx = "cut_l2r", trailAt = 0.065, trail = 0.11, lunge = 1.4, stop = 0.04, shake = 0.04 },
-		{ up = "rbxassetid://95813707478790", legs = "rbxassetid://108725786669239", hit = 0.09, fx = "stab", trailAt = 0.07, trail = 0.08, lunge = 2.2, stop = 0.05, shake = 0.05 },
-		{ up = "rbxassetid://128482146139744", legs = "rbxassetid://127736654843276", hit = 0.155, fx = "cut_fin", trailAt = 0.13, trail = 0.12, lunge = 2.6, stop = 0.09, shake = 0.16, legsAlways = true },
+		{ up = "rbxassetid://112092381100531", upS = "rbxassetid://140628713496811", legs = "rbxassetid://80657253492022", hit = 0.09, fx = "cut_r2l", trailAt = 0.07, trail = 0.11, lunge = 1.4, stop = 0.04, shake = 0.04 },
+		{ up = "rbxassetid://94841302514189", upS = "rbxassetid://85181676252195", legs = "rbxassetid://84460831242388", hit = 0.085, fx = "cut_l2r", trailAt = 0.065, trail = 0.11, lunge = 1.4, stop = 0.04, shake = 0.04 },
+		{ up = "rbxassetid://95813707478790", upS = "rbxassetid://79595414818612", legs = "rbxassetid://108725786669239", hit = 0.09, fx = "stab", trailAt = 0.07, trail = 0.08, lunge = 2.2, stop = 0.05, shake = 0.05 },
+		{ up = "rbxassetid://128482146139744", upS = "rbxassetid://122521583393796", legs = "rbxassetid://127736654843276", hit = 0.155, fx = "cut_fin", trailAt = 0.13, trail = 0.12, lunge = 2.6, stop = 0.09, shake = 0.16, legsAlways = true },
 	},
 	-- 12-16 무기별 평타(손으로 짠 동작: tools/anim/warrior_mace.py · warrior_spear.py · rogue_sword.py)
 	Warrior_mace = { -- 철퇴: 길게 감고 낮고 넓게 휩쓸기 → 되감아 올려치기 → 머리 위에서 땅 내려찍기(묵직하게 멈칫·흔들림 크게)
-		{ up = "rbxassetid://90333505330406", legs = "rbxassetid://99272775980376", hit = 0.27, fx = "r2l", trailAt = 0.22, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
-		{ up = "rbxassetid://104249942683500", legs = "rbxassetid://90294730305316", hit = 0.24, fx = "l2r", trailAt = 0.2, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
-		{ up = "rbxassetid://90021259395465", legs = "rbxassetid://76135356864149", hit = 0.36, fx = "chop", trailAt = 0.3, trail = 0.28, lunge = 1.8, stop = 0.12, shake = 0.28, legsAlways = true, slam = true },
+		{ up = "rbxassetid://90333505330406", upS = "rbxassetid://76015834155105", legs = "rbxassetid://99272775980376", hit = 0.27, fx = "r2l", trailAt = 0.22, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
+		{ up = "rbxassetid://104249942683500", upS = "rbxassetid://128298980336318", legs = "rbxassetid://90294730305316", hit = 0.24, fx = "l2r", trailAt = 0.2, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
+		{ up = "rbxassetid://125273217803990", upS = "rbxassetid://90860163089951", legs = "rbxassetid://76135356864149", hit = 0.36, fx = "chop", trailAt = 0.3, trail = 0.28, lunge = 1.8, stop = 0.12, shake = 0.28, legsAlways = true, slam = true },
 	},
-	Warrior_spear = { -- (b: 당길 때 팔꿈치를 뒤로 — 손목이 덜 꺾여 동작이 섞일 때 창이 들리지 않게) 창: 짧은 잽 → 허리 비틀어 밀어 넣기 → 물러섰다 미끄러지는 깊은 돌진 찌르기(휘두르지 않음)
-		{ up = "rbxassetid://107965262026093", legs = "rbxassetid://85133783345572", hit = 0.15, fx = "stab", trailAt = 0.12, trail = 0.1, lunge = 1.6, stop = 0.045, shake = 0.06 },
-		{ up = "rbxassetid://83057804760841", legs = "rbxassetid://122669275541438", hit = 0.17, fx = "stab", trailAt = 0.13, trail = 0.1, lunge = 1.8, stop = 0.05, shake = 0.07 },
-		{ up = "rbxassetid://75363091622546", legs = "rbxassetid://102096756603041", hit = 0.28, fx = "stab", trailAt = 0.24, trail = 0.14, lunge = 3.0, stop = 0.1, shake = 0.2, legsAlways = true },
+	Warrior_spear = { -- 2판(12-16 사용자 「관우마냥 휘두르는 건 어떰」 → 휘두르기 2 + 찌르기 마무리): 크게 휩쓸기 → 걷어 올리기 → 깊게 꿰뚫기. 방패 없으면 두 손
+		{ up = "rbxassetid://70379225912896", upS = "rbxassetid://79512434924992", legs = "rbxassetid://132816392739036", hit = 0.25, fx = "r2l", trailAt = 0.2, trail = 0.22, lunge = 1.4, stop = 0.06, shake = 0.09 },
+		{ up = "rbxassetid://96225378840706", upS = "rbxassetid://139348714921985", legs = "rbxassetid://110206546373939", hit = 0.23, fx = "l2r", trailAt = 0.18, trail = 0.22, lunge = 1.4, stop = 0.06, shake = 0.09 },
+		{ up = "rbxassetid://137718615597181", upS = "rbxassetid://104234557865685", legs = "rbxassetid://84206265893296", hit = 0.30, fx = "stab", trailAt = 0.26, trail = 0.14, lunge = 3.0, stop = 0.1, shake = 0.22, legsAlways = true },
 	},
 	Rogue_sword = { -- 도적 장검: 수평 베기 → 되돌려 가로 베기 → 사선 내려 베기 → 솟구쳐 올려 베기(단검보다 큰 호, 찌르기 없음)
-		{ up = "rbxassetid://116625177159208", legs = "rbxassetid://135685500541345", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
-		{ up = "rbxassetid://140041741703490", legs = "rbxassetid://103954282988580", hit = 0.095, fx = "cut_l2r", trailAt = 0.07, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
-		{ up = "rbxassetid://88205906259010", legs = "rbxassetid://77859785023143", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.8, stop = 0.05, shake = 0.05 },
-		{ up = "rbxassetid://85660858541222", legs = "rbxassetid://75249016161329", hit = 0.135, fx = "cut_fin", trailAt = 0.11, trail = 0.14, lunge = 2.2, stop = 0.09, shake = 0.16, legsAlways = true },
+		{ up = "rbxassetid://116625177159208", upS = "rbxassetid://127911927112390", legs = "rbxassetid://135685500541345", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
+		{ up = "rbxassetid://140041741703490", upS = "rbxassetid://83316646178811", legs = "rbxassetid://103954282988580", hit = 0.095, fx = "cut_l2r", trailAt = 0.07, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
+		{ up = "rbxassetid://88205906259010", upS = "rbxassetid://104761254695316", legs = "rbxassetid://77859785023143", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.8, stop = 0.05, shake = 0.05 },
+		{ up = "rbxassetid://85660858541222", upS = "rbxassetid://137918454616040", legs = "rbxassetid://75249016161329", hit = 0.135, fx = "cut_fin", trailAt = 0.11, trail = 0.14, lunge = 2.2, stop = 0.09, shake = 0.16, legsAlways = true },
 	},
 }
 
 -- 12-16 무기마다 평타 동작을 따로(사용자 「무기마다 모션이 조금씩 다르게 — 하나로 돌려쓰면 어색」)
 --   Anims.basic["직업_무기"] 가 있으면 그걸, 없으면 Anims.basic[직업]. 무기 = Equipment.WEAPONS 의 kind(sword·mace·spear·dagger·bow·staff)
 --   전사: 장검(기본) · 철퇴(Warrior_mace) · 창(Warrior_spear) / 도적: 단검(기본) · 장검(Rogue_sword) / 궁수: 장궁 / 마법사: 지팡이
+--   12-16 방패: 항목에 upS 가 있으면 방패를 들었을 때(HeldShield) 윗몸은 그걸 튼다(왼팔이 방패를 앞에 세우고, 무기가 지나갈 때만 비킴 — tools/anim/shield.py). 다리는 같은 것
 function Anims.basicFor(job: string?, kind: string?)
 	if not job then
 		return nil
@@ -187,6 +189,9 @@ function Anims.ids(job: string): { string }
 		if key == job or string.sub(key, 1, #job + 1) == job .. "_" then
 			for _, a in set do
 				table.insert(out, a.up)
+				if a.upS then
+					table.insert(out, a.upS)
+				end
 				if a.legs then
 					table.insert(out, a.legs)
 				end

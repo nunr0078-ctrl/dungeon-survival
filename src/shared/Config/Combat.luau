@@ -49,7 +49,7 @@ Combat.MELEE_HALF_ANGLE = 65
 Combat.WEAPON_BASIC = {
 	sword = { half = 65 },
 	mace = { half = 85, push = 2, finisherShock = { radius = 6, mult = 0.6, push = 6 } },
-	spear = { half = 18, thrust = true, finisherReach = 1.25 },
+	spear = { half = 46, finisherHalf = 18, finisherReach = 1.25 }, -- 12-16: 1·2타는 크게 휩쓸기(장검보다 좁고 길게), 마무리만 좁고 길게 꿰뚫기(사용자 확인)
 	dagger = { half = 55, backstab = 1.3 },
 }
 Combat.BASIC_PROJECTILE_SPEED = 90

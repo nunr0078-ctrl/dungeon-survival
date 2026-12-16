@@ -153,7 +153,13 @@ function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?
 	if not a or not hum then
 		return false
 	end
-	local up = track(a.up)
+	-- 12-16 방패를 들었으면 방패 든 판(윗몸): 왼팔이 방패를 앞에 세운 채 한 손으로 친다
+	local ch = hum.Parent
+	local upId = if a.upS and ch and ch:FindFirstChild("HeldShield") then a.upS else a.up
+	local up = track(upId)
+	if (not up or up.Length <= 0) and upId ~= a.up then
+		up = track(a.up)
+	end
 	if not up or up.Length <= 0 then -- 아직 못 받았으면 이번엔 동작 없이
 		return false
 	end

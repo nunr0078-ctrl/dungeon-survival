@@ -1900,7 +1900,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 				return
 			end
 			local hitSet = {}
-			for _, rec in monstersInCone(rt.Position, look, range, wb.half) do
+			for _, rec in monstersInCone(rt.Position, look, range, if finisher and wb.finisherHalf then wb.finisherHalf else wb.half) do
 				hitSet[rec] = true
 				local m = mult
 				if wb.backstab and rec.root and rec.root.CFrame.LookVector:Dot(look) > 0.3 then -- 단검: 등 뒤에서 찌르면 더 아프다
