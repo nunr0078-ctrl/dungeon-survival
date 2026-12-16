@@ -25,9 +25,10 @@ Anims.basic = {
 	--   v2(믹사모 Pro Longbow) id: 88466713551382·82383989282220 / 105210477265092·87207078995129 / 116351502684249·128941252730158
 	--   v1(손으로, tools/anim/archer.py) id: 108633583848281·105117325713185 / 135063247861079·134552549594655 / 131835044092733·110490241780075
 	Archer = {
-		{ up = "rbxassetid://104535199565072", legs = "rbxassetid://74159572420095", hit = 0.15, fx = "shot", stop = 0, shake = 0 },
-		{ up = "rbxassetid://124640962406007", legs = "rbxassetid://122535675608413", hit = 0.14, fx = "shot", stop = 0, shake = 0 },
-		{ up = "rbxassetid://80943088692349", legs = "rbxassetid://94571603195503", hit = 0.27, fx = "shot_big", stop = 0, shake = 0, legsAlways = true },
+		-- v4c(12-16 사용자 「손 모양 이상함 · 뒤로 폴짝은 빼고 화면 흔들림·효과로」): 시위 손이 팔뚝 쪽으로 접혀 있던 것 폄(rig rfree) · 3타는 제자리 반동 + 흔들림
+		{ up = "rbxassetid://91770680877883", legs = "rbxassetid://74159572420095", hit = 0.15, fx = "shot", stop = 0, shake = 0.05 },
+		{ up = "rbxassetid://85220715076562", legs = "rbxassetid://122535675608413", hit = 0.14, fx = "shot", stop = 0, shake = 0.05 },
+		{ up = "rbxassetid://136253242174932", legs = "rbxassetid://129653702168381", hit = 0.27, fx = "shot_big", stop = 0.05, shake = 0.24, legsAlways = true },
 	},
 	-- 12-16 도적 v7(tools/anim/rogue_v7.py, 전사 v3 방식): 한손 무기 자세에서 시작·끝(이동과 이어짐) · 감고 0.025초 멈칫 → 한 프레임에 통과 → 낮게 버팀
 	--   1타 사선 베기 → 2타 되올려 베기 → 3타 미끄러지며 찌르기 → 4타 뛰어올라 착지하며 낮게 내리긋기
@@ -38,7 +39,34 @@ Anims.basic = {
 		{ up = "rbxassetid://95813707478790", legs = "rbxassetid://108725786669239", hit = 0.09, fx = "stab", trailAt = 0.07, trail = 0.08, lunge = 2.2, stop = 0.05, shake = 0.05 },
 		{ up = "rbxassetid://128482146139744", legs = "rbxassetid://127736654843276", hit = 0.155, fx = "cut_fin", trailAt = 0.13, trail = 0.12, lunge = 2.6, stop = 0.09, shake = 0.16, legsAlways = true },
 	},
+	-- 12-16 무기별 평타(손으로 짠 동작: tools/anim/warrior_mace.py · warrior_spear.py · rogue_sword.py)
+	Warrior_mace = { -- 철퇴: 길게 감고 낮고 넓게 휩쓸기 → 되감아 올려치기 → 머리 위에서 땅 내려찍기(묵직하게 멈칫·흔들림 크게)
+		{ up = "rbxassetid://90333505330406", legs = "rbxassetid://99272775980376", hit = 0.27, fx = "r2l", trailAt = 0.22, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
+		{ up = "rbxassetid://104249942683500", legs = "rbxassetid://90294730305316", hit = 0.24, fx = "l2r", trailAt = 0.2, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
+		{ up = "rbxassetid://90021259395465", legs = "rbxassetid://76135356864149", hit = 0.36, fx = "chop", trailAt = 0.3, trail = 0.28, lunge = 1.8, stop = 0.12, shake = 0.28, legsAlways = true, slam = true },
+	},
+	Warrior_spear = { -- (b: 당길 때 팔꿈치를 뒤로 — 손목이 덜 꺾여 동작이 섞일 때 창이 들리지 않게) 창: 짧은 잽 → 허리 비틀어 밀어 넣기 → 물러섰다 미끄러지는 깊은 돌진 찌르기(휘두르지 않음)
+		{ up = "rbxassetid://107965262026093", legs = "rbxassetid://85133783345572", hit = 0.15, fx = "stab", trailAt = 0.12, trail = 0.1, lunge = 1.6, stop = 0.045, shake = 0.06 },
+		{ up = "rbxassetid://83057804760841", legs = "rbxassetid://122669275541438", hit = 0.17, fx = "stab", trailAt = 0.13, trail = 0.1, lunge = 1.8, stop = 0.05, shake = 0.07 },
+		{ up = "rbxassetid://75363091622546", legs = "rbxassetid://102096756603041", hit = 0.28, fx = "stab", trailAt = 0.24, trail = 0.14, lunge = 3.0, stop = 0.1, shake = 0.2, legsAlways = true },
+	},
+	Rogue_sword = { -- 도적 장검: 수평 베기 → 되돌려 가로 베기 → 사선 내려 베기 → 솟구쳐 올려 베기(단검보다 큰 호, 찌르기 없음)
+		{ up = "rbxassetid://116625177159208", legs = "rbxassetid://135685500541345", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
+		{ up = "rbxassetid://140041741703490", legs = "rbxassetid://103954282988580", hit = 0.095, fx = "cut_l2r", trailAt = 0.07, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
+		{ up = "rbxassetid://88205906259010", legs = "rbxassetid://77859785023143", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.8, stop = 0.05, shake = 0.05 },
+		{ up = "rbxassetid://85660858541222", legs = "rbxassetid://75249016161329", hit = 0.135, fx = "cut_fin", trailAt = 0.11, trail = 0.14, lunge = 2.2, stop = 0.09, shake = 0.16, legsAlways = true },
+	},
 }
+
+-- 12-16 무기마다 평타 동작을 따로(사용자 「무기마다 모션이 조금씩 다르게 — 하나로 돌려쓰면 어색」)
+--   Anims.basic["직업_무기"] 가 있으면 그걸, 없으면 Anims.basic[직업]. 무기 = Equipment.WEAPONS 의 kind(sword·mace·spear·dagger·bow·staff)
+--   전사: 장검(기본) · 철퇴(Warrior_mace) · 창(Warrior_spear) / 도적: 단검(기본) · 장검(Rogue_sword) / 궁수: 장궁 / 마법사: 지팡이
+function Anims.basicFor(job: string?, kind: string?)
+	if not job then
+		return nil
+	end
+	return (kind and Anims.basic[job .. "_" .. kind]) or Anims.basic[job]
+end
 
 -- 공통 동작 — 온몸 한 벌. 재생: client/Locomotion
 -- 12-14 새벽 v2(tools/anim/loco_v2.py, 사용자 「믹사모 빼 · 로블 게임에서 왜 현실적인 움직임 · 기본 움직임·구르기·점프는 똑같이, 무기마다 드는 자세만 다르게」):
@@ -155,10 +183,14 @@ function Anims.ids(job: string): { string }
 			table.insert(out, a.id)
 		end
 	end
-	for _, a in Anims.basic[job] or {} do
-		table.insert(out, a.up)
-		if a.legs then
-			table.insert(out, a.legs)
+	for key, set in Anims.basic do -- 12-16 무기별 세트(직업_무기)도 같이
+		if key == job or string.sub(key, 1, #job + 1) == job .. "_" then
+			for _, a in set do
+				table.insert(out, a.up)
+				if a.legs then
+					table.insert(out, a.legs)
+				end
+			end
 		end
 	end
 	return out

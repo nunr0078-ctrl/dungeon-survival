@@ -651,7 +651,7 @@ function CombatClient.start()
 			local who = e.who
 			local isPlayer = typeof(who) == "Instance" and who:IsA("Player")
 			local job = if isPlayer then (who:GetAttribute("Job") or "") else ""
-			local entry = AnimPlay.entry(job, e.n)
+			local entry = AnimPlay.entry(job, e.n, e.kind)
 			local color = e.color or Color3.new(1, 1, 1)
 			local mine = who == player
 			local function fx()
@@ -695,7 +695,7 @@ function CombatClient.start()
 				end
 				Sfx.swing(e.pos, e.big == true, (entry.hit or 0) / speed, mine, if job == "Rogue" then 1.18 else 1) -- 휙 소리의 꼭대기를 칼이 닿는 순간에(§12)
 				if mine then
-					if not AnimPlay.basic(job, e.n, e.gap, fx) then
+					if not AnimPlay.basic(job, e.n, e.gap, fx, e.kind) then
 						fx()
 					end
 				else -- 다른 사람: 동작은 복제돼 오므로 이펙트만 타격 시점만큼 늦춘다
@@ -711,7 +711,7 @@ function CombatClient.start()
 			local who = e.who
 			local isPlayer = typeof(who) == "Instance" and who:IsA("Player")
 			local job = if isPlayer then (who:GetAttribute("Job") or "") else ""
-			local entry = AnimPlay.entry(job, e.n)
+			local entry = AnimPlay.entry(job, e.n, e.kind)
 			local ch = isPlayer and who.Character
 			if entry and ch then
 				local mine = who == player
@@ -721,9 +721,15 @@ function CombatClient.start()
 				Vfx.nock(ch, P, rel)
 				local function release()
 					Vfx.bowRelease(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
+					if mine and (entry.shake or 0) > 0 then -- 12-16 궁수 3타: 뒤로 뛰는 대신 놓는 순간 화면 흔들림·멈칫
+						ScreenFx.shake(entry.shake)
+						if (entry.stop or 0) > 0 then
+							AnimPlay.hitStop(entry.stop)
+						end
+					end
 				end
 				if mine then
-					if not AnimPlay.basic(job, e.n, e.gap, release) then
+					if not AnimPlay.basic(job, e.n, e.gap, release, e.kind) then
 						task.delay(rel, release)
 					end
 				else

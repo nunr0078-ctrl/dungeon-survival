@@ -232,9 +232,9 @@ ARM = {"R": dict(side=1, u0=np.array([0.34, -0.65, 0.0])), "L": dict(side=-1, u0
 F0 = np.array([0, -0.68, 0.0])
 REACH = 1.36
 BODY_CH = {"pelvis": 6, "lfoot": 5, "rfoot": 5, "lair": 4, "rair": 4, "ut": 3, "look": 2,
-           "rhand": 3, "blade": 3, "relbow": 3, "lhand": 3, "lelbow": 3, "lgrip": 1, "lblade": 3, "lup": 3}
+           "rhand": 3, "blade": 3, "relbow": 3, "lhand": 3, "lelbow": 3, "lgrip": 1, "lblade": 3, "lup": 3, "rfree": 1}
 BODY_DEFAULT = dict(CONTROL_DEFAULT, ut=(0, 0, 0), look=(0, 0), rhand=(0.3, -1.25, -0.2), blade=(0, -0.15, -1),
-                    relbow=(0.5, -0.8, 0.45), lhand=(-0.3, -1.25, -0.2), lelbow=(-0.5, -0.8, 0.45), lgrip=(0,), lblade=(0, -0.15, -1), lup=(0, 1, 0))
+                    relbow=(0.5, -0.8, 0.45), lhand=(-0.3, -1.25, -0.2), lelbow=(-0.5, -0.8, 0.45), lgrip=(0,), lblade=(0, -0.15, -1), lup=(0, 1, 0), rfree=(0,))
 ARC = {"rhand", "lhand"}
 UNIT = {"blade", "lblade", "lup"}
 UPPER_PARTS = ["UpperTorso", "Head", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand"]
@@ -349,6 +349,11 @@ class Body:
                 Rh = np.column_stack([np.cross(Yh, Zh), Yh, Zh])
             else:
                 Rh = hand_rot(Rfore, F @ c[bl]) if (side == "R" or "lblade" in self.ch) else Rfore
+                # 12-16 rfree: 오른손이 팔뚝을 그대로 따라감(손목 안 꺾음) — 궁수 시위 손(blade 로 방향을 주면 손이 팔뚝 쪽으로 접혔다)
+                if side == "R" and c["rfree"][0] > 0:
+                    w = min(1.0, float(c["rfree"][0]))
+                    Rh = Rfore if w >= 0.999 else Rh
+
             out[name + "UpperArm"] = (np.zeros(3), Rs)
             out[name + "LowerArm"] = (np.zeros(3), _rx(th))
             out[name + "Hand"] = (np.zeros(3), Rfore.T @ Rh)

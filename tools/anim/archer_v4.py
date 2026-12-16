@@ -13,14 +13,20 @@ from rig import Body, preview
 from archer import BOW, BOWDIR, BOWUP, BOWELB, NOCK, ANCHOR, ANCHOR_DEEP, RELB, UT, STANCE, LAG
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "anim")
-QUIVER = (0.35, 0.75, 0.45)        # 오른 어깨 뒤 화살통(어깨 기준)
+QUIVER = (0.32, 0.5, 0.3)          # 오른 어깨 뒤 화살통(어깨 기준) — 12-16 머리 위로 너무 높던 것 낮춤
 FLICK = (-0.12, 0.42, 0.05)        # 놓은 뒤 손이 뒤·바깥·위로 크게 튐(v1 보다 크게)
 
 
 # 12-14 믹사모 때 활 붙이는 방향이 바뀜(BowCarry HandC0: 활 긴 축 = 손 −Z, 활 앞뒤 = 손 −Y)
 #   → 손 −Z(lblade) 가 위(활 끝), 손 +Y(lup) 가 몸 쪽(+Z) 이어야 활이 세로로 서고 시위가 몸 쪽
+RB = (0.0, 1.0, 0.15)              # 오른손 손등 쪽(−Z) = 위(시위 당기는 손)
+RB_Q = (0.0, 0.35, 1.0)            # 화살통으로 손을 뻗을 때(팔이 위·뒤로)
+RB_F = (0.25, 1.0, -0.2)           # 놓은 뒤 튄 손
+
+
 def ready(**over):
-    d = dict(ut=UT, look=(0, 0), lhand=BOW, lblade=BOWUP, lup=(0, 0, 1), lelbow=BOWELB, rhand=NOCK, blade=(0.2, -0.3, -0.9), relbow=RELB)
+    # 12-16 사용자 「손 모양이 이상함」: 오른손이 팔뚝 쪽으로 140~180° 접혀 있었음 → rfree=1 로 손이 팔뚝을 그대로 따라감(꺾임 0°)
+    d = dict(ut=UT, look=(0, 0), lhand=BOW, lblade=BOWUP, lup=(0, 0, 1), lelbow=BOWELB, rhand=NOCK, blade=RB, relbow=RELB, rfree=(1,))
     d.update(over)
     return d
 
@@ -32,15 +38,15 @@ def quick(name, rel, low=False):
     dip = -0.22 if low else -0.08
     b.key(0.00, "lin", **ready(), **STANCE)
     # 화살통에서 뽑기(손이 어깨 뒤로)
-    b.key(rel * 0.3, "out", rhand=QUIVER, blade=(0.1, 0.9, 0.3), relbow=(0.7, 0.9, 0.6), ut=(2, -56, -2))
+    b.key(rel * 0.3, "out", rhand=QUIVER, blade=RB_Q, relbow=(0.7, 0.9, 0.6), ut=(2, -56, -2))
     # 시위에 걸고 당기기 시작
-    b.key(rel * 0.55, "inout", rhand=NOCK, relbow=RELB, ut=(1, -60, -2),
+    b.key(rel * 0.55, "inout", rhand=NOCK, blade=RB, relbow=RELB, ut=(1, -60, -2),
           pelvis=(0, dip, 0, 0, 0, 0))
     # 다 당김(턱) — 활 팔을 과녁 쪽으로 밀어냄
     b.key(rel * 0.85, "out", ut=(3, -64, -4), look=(0, -2), rhand=ANCHOR, lhand=(0.04, 0.06, -1.36), relbow=(0.55, 0.6, 1.0))
     b.key(rel - 0.008, "lin", rhand=(ANCHOR[0], ANCHOR[1], ANCHOR[2] + 0.03))
     # 놓기 + 반동
-    b.key(rel + 0.04, "out", ut=(9, -56, -2), look=(0, 2), rhand=FLICK, blade=(0.6, 0.5, 0.6), lhand=(0.08, -0.04, -1.24), relbow=(0.9, 0.5, 0.5),
+    b.key(rel + 0.04, "out", ut=(9, -56, -2), look=(0, 2), rhand=FLICK, blade=RB_F, lhand=(0.08, -0.04, -1.24), relbow=(0.9, 0.5, 0.5),
           pelvis=(0, dip + 0.02, 0.22, -3, 0, 0), lfoot=(-0.06, 0, -0.38, -18, 0), rfoot=(0.12, 0, 0.5, -44, 0))
     b.key(rel + 0.14, "lin", ut=(7, -57, -2), rhand=(FLICK[0] - 0.04, FLICK[1] - 0.1, FLICK[2] + 0.06), lhand=(0.06, 0, -1.25),
           pelvis=(0, dip + 0.02, 0.18, -2, 0, 0))
@@ -63,21 +69,18 @@ def a3():
     b = Body("a4_basic3", fps=60)
     b.lag.update(LAG)
     b.key(0.00, "lin", **ready(), **STANCE)
-    b.key(0.06, "out", rhand=QUIVER, blade=(0.1, 0.9, 0.3), relbow=(0.7, 0.9, 0.6), ut=(4, -56, -2),
+    b.key(0.06, "out", rhand=QUIVER, blade=RB_Q, relbow=(0.7, 0.9, 0.6), ut=(4, -56, -2),
           pelvis=(0, -0.2, 0.02, -2, 0, 0), lfoot=(-0.08, 0, -0.5, -18, 0), rfoot=(0.14, 0, 0.42, -46, 0))
-    b.key(0.11, "inout", rhand=NOCK, relbow=RELB, ut=(4, -62, -3), pelvis=(0, -0.38, 0.05, -5, 0, 0))
+    b.key(0.11, "inout", rhand=NOCK, blade=RB, relbow=RELB, ut=(4, -62, -3), pelvis=(0, -0.38, 0.05, -5, 0, 0))
     b.key(0.20, "out", ut=(7, -68, -4), look=(0, -3), rhand=ANCHOR_DEEP, lhand=(0.04, 0.08, -1.4), relbow=(0.5, 0.7, 1.05),
           pelvis=(0, -0.46, 0.08, -7, 0, 0), lfoot=(-0.1, 0, -0.62, -18, 0), rfoot=(0.16, 0, 0.5, -48, 0))
     b.key(0.255, "lin", rhand=(ANCHOR_DEEP[0], ANCHOR_DEEP[1], ANCHOR_DEEP[2] + 0.03), lhand=(0.04, 0.08, -1.42))
-    # 놓으며 뒤로 깡충
-    b.key(0.30, "out", ut=(16, -54, -2), look=(0, 4), rhand=(-0.05, 0.55, 0.15), blade=(0.6, 0.6, 0.5), lhand=(0.1, 0.0, -1.26), relbow=(1.0, 0.6, 0.4),
-          pelvis=(0, 0.25, 0.4, -4, 0, 0), lair=(1, 0, -0.35, -0.3), rair=(1, 0.05, 0.25, 0.3))
-    b.key(0.36, "lin", ut=(14, -55, -2), pelvis=(0, 0.3, 0.6, -3, 0, 0))
-    # 낮게 착지
-    b.key(0.41, "in", ut=(4, -58, -3), rhand=(-0.2, 0.35, 0.2), pelvis=(0, -0.42, 0.68, -8, 0, 0),
-          lfoot=(-0.08, 0, -0.05, -18, 0), rfoot=(0.16, 0, 0.95, -46, 0), lair=(0, 0, 0, 0), rair=(0, 0, 0, 0))
-    b.key(0.52, "out", pelvis=(0, -0.34, 0.62, -6, 0, 0))
-    b.key(0.62, "inout", lfoot=(-0.08, 0.14, -0.3, -18, 0))
+    # 놓기(12-16 사용자 「뒤로 폴짝 뛰는 건 없는 게 낫다 — 화면 흔들림·효과로」): 제자리에서 크게 젖혀지는 반동 + 뒷발로 반 걸음 미끄러짐
+    b.key(0.30, "out", ut=(18, -52, -2), look=(0, 5), rhand=(-0.05, 0.5, 0.12), blade=RB_F, lhand=(0.12, 0.04, -1.3), relbow=(1.0, 0.6, 0.4),
+          pelvis=(0, -0.36, 0.3, -1, 0, 0), lfoot=(-0.1, 0, -0.5, -18, 0), rfoot=(0.16, 0, 0.62, -48, 0))
+    b.key(0.40, "lin", ut=(15, -54, -2), rhand=(-0.1, 0.42, 0.16), pelvis=(0, -0.38, 0.34, -2, 0, 0))
+    b.key(0.52, "out", ut=(10, -57, -2), pelvis=(0, -0.3, 0.3, -3, 0, 0))
+    b.key(0.62, "inout", lfoot=(-0.08, 0.12, -0.35, -18, 0))
     b.key(0.72, "inout", **ready(), **STANCE)
     b.key(0.86, "lin", **ready(), **STANCE)
     b.mark(0.27, "Hit", "heavy").mark(0.15, "Sfx", "draw")

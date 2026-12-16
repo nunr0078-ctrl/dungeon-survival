@@ -1881,14 +1881,18 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 		local wk = gear and gear.kind
 		local wb = Combat.WEAPON_BASIC[wk or ""] or Combat.WEAPON_BASIC.sword
 		local range = job.basic.range * (gear and gear.reach or 1) * (if finisher and wb.finisherReach then wb.finisherReach else 1)
-		if wb.thrust then
+		if wb.thrust and not (AnimsCfg.basic[jobId .. "_" .. (wk or "")]) then
 			toAll({ t = "beam", a = root.Position + look * 1.2, b = root.Position + look * range, w = if finisher then 0.7 else 0.45, h = 0.45, color = job.color, dur = 0.18 })
 		else
-			toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = range, who = player, n = st.combo, gap = st.nextBasic - now }) -- who·n·gap: 클라이언트가 기본 공격 동작을 맞춰 튼다(12-11)
+			toAll({ t = "slash", pos = root.Position, dir = look, big = finisher, color = job.color, range = range, who = player, n = st.combo, gap = st.nextBasic - now, kind = wk }) -- who·n·gap: 클라이언트가 기본 공격 동작을 맞춰 튼다(12-11)
 		end
 		-- 12-14 새벽(사용자 지시 「애니메이션·이펙트·소리·타격을 칼이 닿는 프레임에 맞춰라」): 피해를 동작의 Hit 시점에 준다
 		--   예전엔 누르는 순간 피해 숫자가 먼저 뜨고 칼은 0.1~0.2초 뒤에 닿았다. 동작이 없는 찌르기(창)는 그대로 바로
-		local entry = (not wb.thrust) and AnimsCfg.basic[jobId] and AnimsCfg.basic[jobId][st.combo] or nil
+		local set = AnimsCfg.basicFor(jobId, wk) -- 12-16 무기마다 동작
+		local entry = set and set[st.combo] or nil
+		if wb.thrust and not (set and set ~= AnimsCfg.basic[jobId]) then
+			entry = nil -- 창 전용 동작이 아직 없으면 예전처럼 바로(검 동작을 돌려쓰지 않게)
+		end
 		local function applyHits()
 			local _, _, r2 = getChar(player)
 			local rt = r2 or root
@@ -1970,12 +1974,14 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 				end,
 			})
 		end
-		local entry = AnimsCfg.basic[jobId] and AnimsCfg.basic[jobId][st.combo]
+		local gk = st.stats.gear and st.stats.gear.kind
+		local bset = AnimsCfg.basicFor(jobId, gk)
+		local entry = bset and bset[st.combo]
 		if entry then -- 12-13 밤 궁수: 시위를 놓는 순간(동작의 Hit)에 화살이 나간다. 동작은 클라이언트가 shot 이벤트로 튼다
 			local gap = st.nextBasic - now
 			local hi = (AnimsCfg.RATE_MAX and AnimsCfg.RATE_MAX[jobId]) or 2.2
 			local speed = math.clamp(AnimsCfg.BASE_INTERVAL / math.max(gap, 0.05), 0.85, hi)
-			toAll({ t = "shot", who = player, n = st.combo, gap = gap, dir = look, big = finisher })
+			toAll({ t = "shot", who = player, n = st.combo, gap = gap, dir = look, big = finisher, kind = gk })
 			local b0, b1 = hitOwner, basicOwner
 			task.delay((entry.hit or 0) / speed, function()
 				hitOwner, basicOwner = b0, b1

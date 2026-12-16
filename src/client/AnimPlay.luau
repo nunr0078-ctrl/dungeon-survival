@@ -135,8 +135,8 @@ function AnimPlay.preload(job: string)
 end
 
 -- 그 직업 n 번째 기본 공격의 표 항목(없으면 nil)
-function AnimPlay.entry(job: string, n: number?)
-	local set = Anims.basic[job]
+function AnimPlay.entry(job: string, n: number?, kind: string?)
+	local set = Anims.basicFor(job, kind) -- 12-16 무기마다 동작
 	return set and n and set[n] or nil
 end
 
@@ -147,8 +147,8 @@ function AnimPlay.speedFor(gap: number?, job: string?): number
 end
 
 -- 내 캐릭터에 기본 공격 동작을 튼다. gap = 이번 공격 간격(초). 틀었으면 true
-function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?): boolean
-	local a = AnimPlay.entry(job, n)
+function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?, kind: string?): boolean
+	local a = AnimPlay.entry(job, n, kind)
 	local hum = humanoid()
 	if not a or not hum then
 		return false
