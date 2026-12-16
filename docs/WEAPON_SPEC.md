@@ -103,3 +103,9 @@
 - **컨셉 v3(C) 21종 뽑음(12-16 자정 무렵)** — 위 규칙대로(동일 스타일 파생 + C 시안) 종류별 한 판씩 7장: `assets/weapons/concepts_v3C_all.jpg`, 원본 `DungeonAssets\weapons\concepts\weapon_<종류>_v3C.png`, 트리포 이미지 id 장검 c63a9118 · 철퇴 38b6c71d · 단검 03a70839 · 방패 7c41479b · 창 3d5c6c74 · 장궁 a7761099 · 지팡이 94d1110b. 1~4단계는 사용자 오케이, **5~6단계는 「너무 느끼함 · 방패 독수리 별로」**(12-17 0시).
 - **5~6단계 다시(12-17 0시)**: 금장식·문양·보석 빼고 「어두운 보라빛 미스릴 강철, 묵직한 옛 전쟁 유물」로 — 종류마다 3가지 안을 한 판에(`assets/weapons/concepts_v3C_top_options.jpg`, 원본 `top3_<종류>.png`, 프롬프트 `assets/weapons/concept_prompts_v3C_top.json`). 방패는 문양 없이 리벳 판·가운데 능선·돌기. 사용자 고르기 기다리는 중.
 - 메모: 「동일 스타일 파생」 템플릿은 무기 **하나만** 달라고 해도 여러 종류를 섞은 묶음 그림을 낸다(12-17 시험, 도끼·망치가 섞여 나옴) → 한 판에 **같은 종류 3개**를 달라고 하고 「Only <종류> - no other weapon types」를 넣어야 함.
+- **3D 21종 생성 완료(12-17 0시 반)** — 사용자 고른 5~6단계: 장검 2 · 철퇴 1 · 단검 2 · 방패 1 · 창 2 · 장궁 1 · 지팡이 1. 사용자 「무기당 여러 방향으로 뽑아서」 →
+  - 확정 시안에서 무기 하나씩 잘라 정사각 1024(`DungeonAssets\weapons\crops\<종류>_t1~3.png`) → 트리포 `generate_multiview_images`(앞·왼·뒤·옆 4장) → **정면 = 시안 크롭, 옆 = 생성된 right 뷰(방패는 back 뷰도)** 로 `multiview_to_model` HD v3.5 · standard · face 20000 · 2K · delight · PBR 끔 → glb 1024 텍스처로 내보내 `DungeonAssets\weapons\raw\<이름>.glb`
+  - 왼쪽(left) 생성 뷰는 정면과 거의 같게 나와(납작한 칼이라 옆이 안 보임) 쓰지 않음
+  - 작업 id 전부: `assets/weapons/tripo_tasks_v3C.json` · 미리보기 `assets/weapons/models_v3C_preview.jpg`
+  - 업로드·다운로드 요령(컨테이너는 트리포 저장소 접속 불가): 블렌더 파이썬이 PUT/GET(서명 URL은 Policy를 경로+만료로 직접 만들어 Signature만 받아 씀)
+  - 다음: 블렌더 정리(1~3장 좌표·Grip 원점·표시점·크기) → 로블록스 업로드 → 손에 붙여 평타·스킬 흰 방 영상 확인
