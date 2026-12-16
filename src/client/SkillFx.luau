@@ -1423,7 +1423,7 @@ H.M_Fireball = function(e, mine, ch)
 	end)
 	Kit.after(T, function()
 		local lh = partPos(ch, "LeftHand", e.pos + V3(0, 1, 0))
-		castCircle(lh + dir * 0.3, dir, P, 3)
+		castCircle(lh + dir * 0.3, dir, P, 3 * (e.fxk or 1))
 		Layers.sparks(lh + dir * 0.6, P, 10, 22, { dir = "Front", spread = { 35, 35 } })
 		Kit.emit(lh + dir * 0.4, { tex = "flame", n = 4, life = { 0.25, 0.35 }, size = { 1.6, 2.4 }, color = { P.hot, P.main, P.deep }, bright = 2.2, le = 0.7, speed = { 4, 8 }, spread = 40, transp = { 0.1, 1 } })
 		Kit.flash(lh, P.main, 10, 0.14, 1.2)
@@ -1434,7 +1434,7 @@ end
 -- 터짐: 불 폭발 그림 두 겹 + 불꽃 왕관(메시)이 솟음 + 여러 겹 타격 + 충격 테 + 그을린 균열 + 돌 부스러기 + 흙먼지 + 피어오르는 불씨 + 공기 일그러짐
 H.M_FireballBoom = function(e, mine)
 	local P = Layers.PAL.ember
-	local r = e.r or 4
+	local r = (e.r or 4) * (e.fxk or 1)
 	local pos = e.pos
 	local g = Kit.ground(pos + V3(0, 1, 0)) or (pos + FEET * 0.5)
 	Layers.impact(pos, P, r * 0.5, 3)
@@ -1478,7 +1478,8 @@ end
 -- 내리꽂는 순간: 발밑부터 바깥으로 얼음 가시(수정 메시, 유리 재질)가 두 물결로 솟았다 부서짐 + 서리 장판·고리 + 낮게 깔리는 냉기
 H.M_FrostRing = function(e, mine, ch)
 	local P = Layers.PAL.frost
-	local r = e.r or 8
+	local S = e.fxk or 1
+	local r = (e.r or 8) * S
 	if mine then
 		AnimPlay.skill("M_FrostRing")
 	end
@@ -1521,7 +1522,8 @@ H.M_FrostRing = function(e, mine, ch)
 		end
 		Layers.shock(g, P, r, { wind = true })
 		-- 얼음 가시 세 물결(안 8 · 가운데 14 · 바깥 22) — 가운데서 바깥으로 차례로 솟음. 한 자리 = 큰 가시 + 옆으로 벌어진 곁가시
-		local waves = { { n = 8, rad = 0.28, k = 1.3, side = 2 }, { n = 14, rad = 0.57, k = 1.05, side = 1 }, { n = 22, rad = 0.86, k = 0.85, side = 1 } }
+		-- v4(「가시가 너무 빈약」): 네 물결 · 더 굵고 길게 · 자리마다 곁가시 2~3 + 밑동 얼음 무더기 · 바깥 테는 크게 눕는 왕관 가시
+		local waves = { { n = 10, rad = 0.24, k = 1.55, side = 3 }, { n = 16, rad = 0.48, k = 1.35, side = 2 }, { n = 22, rad = 0.72, k = 1.15, side = 2 }, { n = 14, rad = 0.95, k = 1.6, side = 1, crown = true } }
 		local frag = {}
 		for wi, w in waves do
 			for i = 1, w.n do
@@ -1529,20 +1531,29 @@ H.M_FrostRing = function(e, mine, ch)
 				local d = V3(math.cos(ang), 0, math.sin(ang))
 				local sd = d:Cross(Vector3.yAxis)
 				local p = g + d * (r * w.rad * qrng:NextNumber(0.92, 1.08))
-				local delay = w.rad * 0.22 + qrng:NextNumber(0, 0.03)
-				local hold = math.max(0.3, 0.62 - delay) -- 다 같이 부서지도록
-				local k = w.k * qrng:NextNumber(0.85, 1.2)
-				local rot = CFrame.lookAt(V3(), d) * CFrame.Angles(math.rad(qrng:NextNumber(-34, -18)), 0, math.rad(qrng:NextNumber(-8, 8)))
-				Kit.rise(SETS.shard[qrng:NextInteger(1, 2)], p, rot, k * 0.85, k * 1.5, P.main, {
+				local delay = w.rad * 0.24 + qrng:NextNumber(0, 0.03)
+				local hold = math.max(0.35, 0.7 - delay) -- 다 같이 부서지도록
+				local k = w.k * qrng:NextNumber(0.85, 1.2) * S
+				local tilt = if w.crown then qrng:NextNumber(-48, -36) else qrng:NextNumber(-34, -16)
+				local rot = CFrame.lookAt(V3(), d) * CFrame.Angles(math.rad(tilt), 0, math.rad(qrng:NextNumber(-8, 8)))
+				Kit.rise(SETS.shard[qrng:NextInteger(1, 2)], p, rot, k * 1.15, k * 1.75, P.main, {
 					material = Enum.Material.Glass, t0 = 0.1, up = 0.08, hold = hold, down = 0.1, t1 = 1, delay = delay, color2 = P.deep,
 				})
 				for s = 1, w.side do
 					local sgn = if s == 1 then 1 else -1
-					local sp = p + sd * sgn * qrng:NextNumber(0.35, 0.6) * k - d * 0.2
+					if s == 3 then
+						sgn = 0
+					end
+					local sp = p + sd * sgn * qrng:NextNumber(0.35, 0.6) * k - d * (if s == 3 then 0.6 * k else 0.2)
 					local srot = CFrame.lookAt(V3(), (d + sd * sgn * 0.6).Unit) * CFrame.Angles(math.rad(qrng:NextNumber(-55, -40)), 0, 0)
-					local sk = k * qrng:NextNumber(0.45, 0.6)
+					local sk = k * qrng:NextNumber(0.5, 0.68)
 					Kit.rise(SETS.shard[1], sp, srot, sk * 0.85, sk * 1.5, P.hot, {
-						material = Enum.Material.Ice, t0 = 0.15, up = 0.08, hold = hold, down = 0.1, t1 = 1, delay = delay + 0.03, color2 = P.main,
+						material = Enum.Material.Glass, t0 = 0.15, up = 0.08, hold = hold, down = 0.1, t1 = 1, delay = delay + 0.03, color2 = P.main,
+					})
+				end
+				if not w.crown and i % 2 == 0 then -- 밑동을 덮는 얼음 무더기
+					Kit.rise(SETS.shard[3], p - d * 0.3 * k, CFrame.Angles(0, qrng:NextNumber(0, 6), 0), k * 0.9, k * 0.7, P.hot, {
+						material = Enum.Material.Ice, t0 = 0.05, up = 0.06, hold = hold + 0.05, down = 0.1, t1 = 1, delay = delay, color2 = P.main,
 					})
 				end
 				if wi >= 2 and i % 2 == 0 then
@@ -1558,7 +1569,7 @@ H.M_FrostRing = function(e, mine, ch)
 		Kit.after(0.74, function() -- 한꺼번에 부서짐: 유리 조각이 튀어 떨어지고 반짝이·서리 가루
 			for _, f in frag do
 				for _ = 1, 3 do
-					local m = Kit.mesh(SETS.shard[1], CFrame.new(f.p) * CFrame.Angles(qrng:NextNumber(0, 6), qrng:NextNumber(0, 6), 0), f.k * qrng:NextNumber(0.2, 0.32), P.main, { material = Enum.Material.Ice, t0 = 0.12 })
+					local m = Kit.mesh(SETS.shard[1], CFrame.new(f.p) * CFrame.Angles(qrng:NextNumber(0, 6), qrng:NextNumber(0, 6), 0), f.k * qrng:NextNumber(0.2, 0.32), P.main, { material = Enum.Material.Glass, t0 = 0.12 })
 					if m then
 						local far = f.p + f.d * qrng:NextNumber(1.5, 3.2) + V3(qrng:NextNumber(-1, 1), 0, qrng:NextNumber(-1, 1))
 						Kit.tween(m, 0.5, { CFrame = CFrame.new(V3(far.X, g.Y + 0.15, far.Z)) * CFrame.Angles(qrng:NextNumber(0, 6), qrng:NextNumber(0, 6), 0), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -1669,6 +1680,7 @@ H.M_FireWall = function(e, mine, ch)
 	if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" then
 		return
 	end
+	local S = e.fxk or 1
 	local dur = e.dur or 4
 	local T = at("M_FireWall")
 	if ch then
@@ -1677,79 +1689,86 @@ H.M_FireWall = function(e, mine, ch)
 	Kit.after(0.08, function()
 		gather(ch, "muzzle", P, T - 0.08, 1.4)
 	end)
-	Kit.after(T - 0.1, function() -- 긋는 줄을 따라 먼저 불씨 줄 + 달궈지는 바닥이 달려감
-		Kit.emit(CFrame.lookAt((a + b) / 2, b), { tex = "spark", n = 30, box = V3(0.4, 0.3, (b - a).Magnitude), life = { 0.2, 0.35 }, size = { 0.5, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { 4, 8 }, dir = "Top", spread = 30 })
+	Kit.after(T - 0.1, function() -- 긋는 줄을 따라 먼저 불씨 줄이 달려감
+		Kit.emit(CFrame.lookAt((a + b) / 2, b), { tex = "spark", n = 40, box = V3(0.6, 0.3, (b - a).Magnitude), life = { 0.2, 0.35 }, size = { 0.6, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { 5, 10 }, dir = "Top", spread = 30 })
 	end)
 	Kit.after(T, function()
 		local d = b - a
 		local len = d.Magnitude
 		local side = if len > 0.1 then d.Unit:Cross(Vector3.yAxis) else Vector3.xAxis
-		local n = math.max(6, math.floor(len / 1.1))
+		local n = math.max(8, math.floor(len / 0.8))
 		for i = 0, n do
 			local t = i / n
 			Kit.after(t * 0.24, function()
 				local p0 = a + d * t
 				local g = Kit.ground(p0 + V3(0, 2, 0)) or p0
-				local k = qrng:NextNumber(0.85, 1.2)
-				-- ① 솟구침: 키 3배 불기둥이 땅에서 치솟았다가 → ② 앞뒤 두 줄로 일렁이며 탐 → ③ 끝에 사그라듦
-				Kit.flicker(SETS.flame, CFrame.new(g), V3(1.0 * k, 3.0 * k, 1.0 * k), { P.main, P.main, P.main, P.deep, P.deep }, 0.34, 0.068, { origin = true, grow = 0.55 })
+				local k = qrng:NextNumber(0.85, 1.2) * S
+				local edge = math.min(t, 1 - t) < 0.08 -- 양 끝은 조금 낮게
+				local kk = if edge then k * 0.75 else k
+				-- ① 솟구침: 키 4배 불기둥이 땅을 뚫고 치솟음
+				Kit.flicker(SETS.flame, CFrame.new(g), V3(1.15 * kk, 4.0 * kk, 1.15 * kk), { P.main, P.main, P.main, P.deep, P.deep }, 0.36, 0.072, { origin = true, grow = 0.55 })
+				-- ② 세 줄로 탐(가운데 높고 굵게 · 앞뒤 낮게) — 사이사이 키가 들쭉날쭉
 				Kit.after(0.3, function()
-					Kit.flicker(SETS.flame, CFrame.new(g), V3(0.85 * k, 1.7 * k, 0.85 * k), { P.hot, P.main }, dur - 0.75, 0.07, { origin = true })
-					Kit.flicker(SETS.flame, CFrame.new(g + side * (if i % 2 == 0 then 0.5 else -0.5)), V3(0.6 * k, 1.15 * k, 0.6 * k), { P.main, P.deep }, dur - 0.75, 0.08, { origin = true })
+					Kit.flicker(SETS.flame, CFrame.new(g), V3(1.1 * kk, 2.4 * kk * qrng:NextNumber(0.85, 1.15), 1.1 * kk), { P.hot, P.main }, dur - 0.75, 0.07, { origin = true })
+					Kit.flicker(SETS.flame, CFrame.new(g + side * 0.7 * S), V3(0.75 * kk, 1.5 * kk, 0.75 * kk), { P.main, P.deep }, dur - 0.75, 0.08, { origin = true })
+					Kit.flicker(SETS.flame, CFrame.new(g - side * 0.7 * S), V3(0.75 * kk, 1.5 * kk, 0.75 * kk), { P.main, P.deep }, dur - 0.75, 0.08, { origin = true })
 				end)
 				Kit.after(dur - 0.45, function()
-					Kit.flicker(SETS.flame, CFrame.new(g), V3(0.55 * k, 0.7 * k, 0.55 * k), { P.main, P.deep, P.deep }, 0.4, 0.08, { origin = true, grow = 0.4 })
+					Kit.flicker(SETS.flame, CFrame.new(g), V3(0.7 * kk, 0.9 * kk, 0.7 * kk), { P.main, P.deep, P.deep }, 0.4, 0.08, { origin = true, grow = 0.4 })
 				end)
-				if i % 3 == 0 then
-					Kit.flicker(SETS.crown, CFrame.new(g), V3(0.55, 0.85, 0.55), { P.hot, P.main, P.deep }, 0.3, 0.07, { origin = true, grow = 1.3 })
+				if i % 2 == 0 then
+					Kit.flicker(SETS.crown, CFrame.new(g), V3(0.7, 1.1, 0.7) * S, { P.hot, P.main, P.deep }, 0.3, 0.07, { origin = true, grow = 1.3 })
 				end
-				Kit.emit(g + V3(0, 0.5, 0), { tex = "spark", n = 6, box = V3(0.8, 0.3, 0.8), life = { 0.3, 0.5 }, size = { 0.45, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { 14, 22 }, dir = "Top", spread = 15, orient = "VelocityParallel", squash = { 2, 1 } })
-				Kit.emit(g + V3(0, 1.4, 0), {
-					tex = "flame", rate = 9, dur = dur - 0.3, box = V3(1.2, 0.4, 1.2), life = { 0.5, 0.8 }, size = { 2.6, 3.4, 1.2 }, color = { P.hot, P.main, P.deep },
-					bright = 2, le = 0.7, speed = { 3, 6 }, spread = 10, acc = V3(0, 8, 0), transp = { 0.2, 0.5, 1 }, rot = { -10, 10 },
+				Kit.emit(g + V3(0, 0.5, 0), { tex = "spark", n = 8, box = V3(0.8, 0.3, 0.8), life = { 0.35, 0.55 }, size = { 0.5, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { 18, 28 }, dir = "Top", spread = 15, orient = "VelocityParallel", squash = { 2, 1 } })
+				Kit.emit(g + V3(0, 1.6 * S, 0), { -- 불꽃 결(그림) — 높이 치솟아 흩어짐
+					tex = "flame", rate = 10, dur = dur - 0.3, box = V3(1.4 * S, 0.4, 1.4 * S), life = { 0.55, 0.85 }, size = { 3.2 * S, 4.2 * S, 1.4 * S }, color = { P.hot, P.main, P.deep },
+					bright = 2, le = 0.7, speed = { 4, 7 }, spread = 10, acc = V3(0, 10, 0), transp = { 0.2, 0.5, 1 }, rot = { -10, 10 },
 				})
-				Kit.emit(g + V3(0, 0.6, 0), {
-					tex = "spark", rate = 6, dur = dur - 0.3, box = V3(1.4, 0.4, 1.4), life = { 0.7, 1.2 }, size = { 0.35, 0 }, color = { P.hot, P.main },
-					bright = 2.4, le = 1, speed = { 5, 10 }, spread = 25, acc = V3(0, 4, 0), drag = 0.5, orient = "VelocityParallel",
+				Kit.emit(g + V3(0, 0.6, 0), { -- 위로 휘말려 오르는 불티
+					tex = "spark", rate = 8, dur = dur - 0.3, box = V3(1.6, 0.4, 1.6), life = { 0.8, 1.4 }, size = { 0.4, 0 }, color = { P.hot, P.main },
+					bright = 2.4, le = 1, speed = { 6, 12 }, spread = 30, acc = V3(qrng:NextNumber(-2, 2), 5, qrng:NextNumber(-2, 2)), drag = 0.5, orient = "VelocityParallel",
 				})
-				if i % 2 == 0 then -- 위로 피어오르는 그을음
-					Kit.emit(g + V3(0, 3.4, 0), {
-						tex = "smoke_a", rate = 1.6, dur = dur - 0.5, box = V3(1, 0.5, 1), life = { 1.2, 1.6 }, size = { 2, 4 }, color = P.dark, bright = 1, li = 0.5,
-						transp = { 0.55, 1 }, speed = { 2, 3 }, acc = V3(0, 2, 0), spread = 20,
+				if i % 2 == 0 then
+					Kit.emit(g + V3(0, 4.5 * S, 0), { -- 위로 피어오르는 그을음
+						tex = "smoke_a", rate = 1.8, dur = dur - 0.5, box = V3(1.2, 0.5, 1.2), life = { 1.3, 1.8 }, size = { 2.5 * S, 5 * S }, color = P.dark, bright = 1, li = 0.5,
+						transp = { 0.6, 1 }, speed = { 2, 3 }, acc = V3(0, 2, 0), spread = 20,
 					})
-					Layers.dustPuff(g, P, 1.4, 1)
+					Layers.dustPuff(g, P, 1.6, 1)
 				end
-				Kit.floor("glow", g, 3.4, P.main, { life = dur, fadeIn = 0.1, fadeOut = 0.6, bright = 1.6, t0 = 0.3, z = 2 })
-				Kit.floor("ig_crack_scar", g, 2.8, P.dark, { life = dur + 1, fadeIn = 0.1, fadeOut = 0.9, t0 = 0.25, li = 1, z = 1 })
+				if i % 3 == 1 then -- 달아오른 땅 틈(용암빛 균열)
+					Layers.crack(g, P, 3.2 * S, math.deg(math.atan2(d.X, d.Z)), { grow = 0.1, life = 0.4, bright = 2.4, scarLife = dur + 0.6 })
+				end
+				Kit.floor("glow", g, 4.2 * S, P.main, { life = dur, fadeIn = 0.1, fadeOut = 0.6, bright = 1.8, t0 = 0.25, z = 2 })
+				Kit.floor("ig_crack_scar", g, 3.2 * S, P.dark, { life = dur + 1, fadeIn = 0.1, fadeOut = 0.9, t0 = 0.25, li = 1, z = 1 })
 			end)
 		end
-		-- 타는 동안 아무 자리에서나 불기둥이 치솟음(0.22초마다)
-		for k = 0, math.floor((dur - 0.9) / 0.22) do
-			Kit.after(0.45 + k * 0.22, function()
+		-- 타는 동안 아무 자리에서나 큰 불기둥이 치솟음(0.15초마다)
+		for k = 0, math.floor((dur - 0.9) / 0.15) do
+			Kit.after(0.45 + k * 0.15, function()
 				local g = Kit.ground(a + d * qrng:NextNumber(0.05, 0.95) + V3(0, 2, 0)) or a
-				local h = qrng:NextNumber(2.4, 3.4)
-				Kit.flicker(SETS.flame, CFrame.new(g), V3(0.85, h, 0.85), { P.hot, P.hot, P.main, P.deep }, 0.28, 0.07, { origin = true, grow = 0.7 })
-				Kit.emit(g + V3(0, 1, 0), { tex = "flame", n = 2, life = { 0.4, 0.55 }, size = { 3, 4, 1.5 }, color = { P.hot, P.main, P.deep }, bright = 2.2, le = 0.7, speed = { 6, 9 }, dir = "Top", spread = 8, acc = V3(0, 10, 0), transp = { 0.1, 0.4, 1 } })
-				Kit.emit(g + V3(0, 1.2, 0), { tex = "spark", n = 6, box = V3(0.6, 0.3, 0.6), life = { 0.35, 0.55 }, size = { 0.4, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { 16, 24 }, dir = "Top", spread = 12, orient = "VelocityParallel", squash = { 2, 1 } })
+				local h = qrng:NextNumber(3.6, 5.2) * S
+				Kit.flicker(SETS.flame, CFrame.new(g), V3(1.0 * S, h, 1.0 * S), { P.hot, P.main, P.main, P.deep }, 0.3, 0.075, { origin = true, grow = 0.7 })
+				Kit.emit(g + V3(0, 1.4, 0), { tex = "flame", n = 2, life = { 0.45, 0.6 }, size = { 3.6 * S, 4.8 * S, 1.8 * S }, color = { P.hot, P.main, P.deep }, bright = 2.2, le = 0.7, speed = { 8, 12 }, dir = "Top", spread = 8, acc = V3(0, 12, 0), transp = { 0.1, 0.4, 1 } })
+				Kit.emit(g + V3(0, 1.2, 0), { tex = "spark", n = 8, box = V3(0.6, 0.3, 0.6), life = { 0.35, 0.6 }, size = { 0.45, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { 20, 30 }, dir = "Top", spread = 12, orient = "VelocityParallel", squash = { 2, 1 } })
 			end)
 		end
 		local mid = (a + b) / 2
-		local lp = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(mid + V3(0, 2, 0)) })
+		local lp = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(mid + V3(0, 2.5, 0)) })
 		local l = Instance.new("PointLight")
 		l.Color = Kit.tone(P.main)
-		l.Range = len * 0.9 + 4
-		l.Brightness = 2
+		l.Range = len * 0.9 + 8
+		l.Brightness = 2.2
 		l.Shadows = false
 		l.Parent = lp
 		Kit.run(dur, function(alpha, t) -- 불빛이 일렁임
-			l.Brightness = (1.8 + 0.6 * math.noise(t * 7, 0.5)) * (if alpha > 0.88 then (1 - alpha) / 0.12 else 1)
+			l.Brightness = (2 + 0.7 * math.noise(t * 7, 0.5)) * (if alpha > 0.88 then (1 - alpha) / 0.12 else 1)
 		end)
 		Kit.kill(lp, dur + 0.1)
-		Layers.distort(mid + V3(0, 1.5, 0), P, len * 0.6, dur * 0.8)
-		Kit.floor("ig_ring", Kit.ground(mid + V3(0, 2, 0)) or mid, len * 0.9, P.main, { life = 0.3, from = 0.3, grow = 1, fadeOut = 0.16, bright = 1.8, z = 3 })
+		Layers.distort(mid + V3(0, 2, 0), P, len * 0.7, dur * 0.8)
+		Kit.floor("ig_ring", Kit.ground(mid + V3(0, 2, 0)) or mid, len * 1.1, P.main, { life = 0.3, from = 0.3, grow = 1, fadeOut = 0.16, bright = 1.8, z = 3 })
 		Sfx.layer("rise", mid, { vol = 0.9, mine = mine })
 		Sfx.layer("boom", mid, { pitch = 1.3, vol = 0.5, mine = mine })
-		shake(mine, mid, 0.12)
+		shake(mine, mid, 0.14)
 	end)
 end
 
@@ -1798,20 +1817,21 @@ H.M_ChainHop = function(e, mine)
 	if len < 0.5 then
 		return
 	end
+	local S = e.fxk or 1
 	-- 번개 메시(높이 4 → 길이 맞춤): 세 모양을 바꿔 끼우며 깜빡임
 	local base = CFrame.lookAt(a, b) * CFrame.Angles(math.rad(-90), 0, 0)
 	Kit.flicker(SETS.bolt, function()
 		return base * CFrame.Angles(0, qrng:NextNumber(0, 6), 0)
-	end, V3(0.55, len / 4, 0.55), { P.hot, P.main, P.deep }, 0.2, 0.05, { origin = true, spin = false })
-	Kit.bolt(a, b, P.deep, 0.16, 1.0, 0.24, 3)
-	Kit.bolt(a, b, P.main, 0.06, 1.4, 0.18, 2)
+	end, V3(0.55 * S, len / 4, 0.55 * S), { P.hot, P.main, P.deep }, 0.2, 0.05, { origin = true, spin = false })
+	Kit.bolt(a, b, P.deep, 0.16 * S, 1.0 * S, 0.24, 3)
+	Kit.bolt(a, b, P.main, 0.06 * S, 1.4 * S, 0.18, 2)
 	for _ = 1, 2 do -- 갈래
 		local m = a + d * qrng:NextNumber(0.3, 0.7)
 		local f = m + V3(qrng:NextNumber(-1, 1), qrng:NextNumber(-0.6, 1), qrng:NextNumber(-1, 1)).Unit * qrng:NextNumber(1.2, 2.2)
 		Kit.bolt(m, f, P.main, 0.05, 0.5, 0.14, 2)
 	end
-	Kit.board("glow", b, 3.4, P.main, { life = 0.16, from = 0.6, grow = 1.3, fadeOut = 0.1, bright = 2 })
-	Kit.board(rcName("glint", 7), b, 3.6, P.hot, { life = 0.12, from = 0.6, grow = 1.3, rot = qrng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.4 })
+	Kit.board("glow", b, 3.4 * S, P.main, { life = 0.16, from = 0.6, grow = 1.3, fadeOut = 0.1, bright = 2 })
+	Kit.board(rcName("glint", 7), b, 3.6 * S, P.hot, { life = 0.12, from = 0.6, grow = 1.3, rot = qrng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.4 })
 	Kit.board("burst_star", b, 3.2, P.main, { life = 0.16, flip = true, bright = 2.4, double = true })
 	Layers.sparks(b, P, 10, 24)
 	Kit.flicker(SETS.bolt, function() -- 가운데 흰 심지 번개 한 줄 더(굵기)
@@ -1840,9 +1860,10 @@ H.M_ChainHop = function(e, mine)
 end
 
 ---------------------------------------------------------------- 중력장
--- 움켜쥐는 순간 과녁 바닥에 마법진 + 돌아가는 소용돌이 바닥 그림 + 가운데 검은 핵 · 감겨 도는 회오리 띠(메시) + 빨려 드는 입자 · 조여 드는 고리
+-- v4(12-16 밤 「토네이도 같다 — 보라 영역 안에서 짓눌리는 분위기」): 보라 반구 막 + 머리 위에서 천천히 내려오는 마법진 + 위에서 쏟아지는 압력 결 +
+--   0.4초마다 떨어져 바닥을 누르는 고리(쿵) + 바닥에 박혀 가라앉는 돌 + 넓어지는 균열 → 끝에 마법진이 바닥에 쾅. (이전: 움켜쥐는 순간 과녁 바닥에 마법진 + 돌아가는 소용돌이 바닥 그림 + 가운데 검은 핵 · 감겨 도는 회오리 띠(메시) + 빨려 드는 입자 · 조여 드는 고리
 H.M_Gravity = function(e, mine, ch)
-	local P = Layers.PAL.arcane
+	local P = Layers.PAL.void
 	if mine then
 		AnimPlay.skill("M_Gravity")
 	end
@@ -1850,7 +1871,8 @@ H.M_Gravity = function(e, mine, ch)
 	if typeof(c) ~= "Vector3" then
 		return
 	end
-	local r = e.r or 6
+	local S = e.fxk or 1
+	local r = (e.r or 6) * S
 	local dur = e.dur or 2
 	local g = Kit.ground(c + V3(0, 2, 0)) or c
 	local T = at("M_Gravity")
@@ -1858,123 +1880,109 @@ H.M_Gravity = function(e, mine, ch)
 		gather(ch, "muzzle", P, T - 0.12, 1.6)
 		gather(ch, "LeftHand", P, T - 0.12, 1.1)
 	end)
-	Kit.floor("circle_warn", g, r * 2, P.main, { life = T, from = 1.25, grow = 0.8, fadeIn = 0.1, bright = 1.2, t0 = 0.5, z = 2 })
+	Kit.floor("circle_warn", g, (e.r or 6) * 2, P.main, { life = T, from = 1.25, grow = 0.8, fadeIn = 0.1, bright = 1.2, t0 = 0.5, z = 2 }) -- 예고 원은 실제 판정 크기
 	Kit.after(T, function()
 		Layers.core(g + V3(0, 1, 0), P, 0.5, mine, { stop = 0.05, h = 1, flare = 0.4, light = 0.4, ground = false })
-		Kit.floor("circle_rune", g, r * 2.1, P.main, { life = dur, from = 1.1, grow = 0.9, fadeIn = 0.08, fadeOut = 0.25, spin = -70, bright = 1.6, t0 = 0.1, z = 3 })
-		Kit.floor("swirl", g, r * 1.8, P.deep, { life = dur, from = 1.2, grow = 0.6, fadeIn = 0.1, fadeOut = 0.25, spin = -320, bright = 1.4, t0 = 0.2, z = 4 })
-		-- 가운데 검은 핵(빛이 빨려 드는 구멍) + 일렁이는 막
-		local core = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(0.4, 0.4, 0.4), Color = P.dark, Material = Enum.Material.SmoothPlastic, CFrame = CFrame.new(g + V3(0, 1.4, 0)) })
-		core.Material = Enum.Material.SmoothPlastic
-		local film = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(0.6, 0.6, 0.6), Color = P.main, Material = Enum.Material.ForceField, Transparency = 0.2, CFrame = CFrame.new(g + V3(0, 1.4, 0)) })
-		film.Material = Enum.Material.ForceField
-		Kit.tween(core, 0.2, { Size = V3(1.5, 1.5, 1.5) }, Enum.EasingStyle.Back)
-		Kit.tween(film, 0.2, { Size = V3(2.6, 2.6, 2.6) }, Enum.EasingStyle.Back)
-		-- 감겨 도는 회오리 띠 두 개(메시) — 바깥에서 가운데로 좁아지며 돎
-		local tors = {}
-		for k = 1, 2 do
-			local m = Kit.mesh(SETS.tornado[k], CFrame.new(g), V3(r * 0.42, 1.4, r * 0.42), P.main, { origin = true, t0 = 0.35 })
+		-- ① 보라 영역: 반구 막(일렁이는 겉막 + 안을 어둡게 물들이는 속막)이 땅에서 부풀어 덮음
+		local dome = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1) * r * 0.4, Color = P.main, Material = Enum.Material.ForceField, Transparency = 0.05, CFrame = CFrame.new(g) })
+		local shade = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1) * r * 0.4, Color = P.deep, Material = Enum.Material.SmoothPlastic, Transparency = 0.8, CFrame = CFrame.new(g) })
+		Kit.tween(dome, 0.25, { Size = V3(1, 1, 1) * r * 2 }, Enum.EasingStyle.Back)
+		Kit.tween(shade, 0.25, { Size = V3(1, 1, 1) * r * 1.97 }, Enum.EasingStyle.Back)
+		-- ② 바닥: 짙은 보라 얼룩 + 마법진 + 가운데 꺼진 듯한 검보라 + 점점 넓어지는 균열
+		Kit.floor("blot", g, r * 2.1, P.dark, { life = dur + 0.4, fadeIn = 0.1, fadeOut = 0.3, t0 = 0.2, z = 1 })
+		Kit.floor("circle_rune", g, r * 2.05, P.main, { life = dur, from = 1.1, grow = 1, fadeIn = 0.08, fadeOut = 0.25, spin = -40, bright = 1.8, z = 3 })
+		Kit.floor("glow", g, r * 1.1, P.deep, { life = dur, fadeIn = 0.1, fadeOut = 0.2, bright = 1.6, t0 = 0.2, z = 2 })
+		Layers.crack(g, P, r * 0.9, nil, { grow = 0.12, life = 0.5, bright = 2, scarLife = dur + 0.6 })
+		Kit.after(dur * 0.5, function()
+			Layers.crack(g, P, r * 1.5, nil, { grow = 0.12, life = 0.5, bright = 2, scarLife = dur * 0.5 + 0.8 })
+		end)
+		-- ③ 머리 위에서 내리누르는 큰 마법진(천천히 내려옴 → 끝에 바닥에 쾅)
+		local plate = Kit.plane("circle_rune", CFrame.new(g + V3(0, r * 0.9, 0)), r * 1.8, P.main, { life = dur, fadeIn = 0.15, fadeOut = 0.05, spin = 70, bright = 2.2, double = true })
+		local plate2 = Kit.plane(rcName("ring", 16), CFrame.new(g + V3(0, r * 0.9, 0)), r * 2, P.hot, { life = dur, fadeIn = 0.15, fadeOut = 0.05, spin = -120, bright = 2, double = true, t0 = 0.3 })
+		-- ④ 위에서 아래로 쏟아져 내리꽂히는 압력 결
+		local press = Kit.emit(g + V3(0, r * 0.85, 0), {
+			tex = "windline", rate = 45, dur = dur, box = V3(r * 1.5, 0.5, r * 1.5), dir = "Bottom", spread = 0, life = { 0.18, 0.26 }, size = { 3.2 * S, 1 },
+			color = { P.hot, P.main }, bright = 2, le = 0.6, speed = { r * 3, r * 3.6 }, orient = "VelocityParallel", rot = { 90, 90 }, transp = { 0.15, 1 },
+		})
+		-- ⑤ 바닥에 박혀 짓눌리는 돌 부스러기(점점 가라앉으며 기울어짐)
+		for i = 1, 9 do
+			local ang = i / 9 * math.pi * 2 + qrng:NextNumber(-0.3, 0.3)
+			local p = g + V3(math.cos(ang), 0, math.sin(ang)) * r * qrng:NextNumber(0.25, 0.85)
+			local m = Kit.mesh(SETS.rock[qrng:NextInteger(1, 3)], CFrame.new(p + V3(0, 0.15, 0)) * CFrame.Angles(0, qrng:NextNumber(0, 6), 0), qrng:NextNumber(0.25, 0.45) * S, P.rock, { material = Enum.Material.Slate })
 			if m then
-				table.insert(tors, m)
+				Kit.tween(m, dur, { CFrame = CFrame.new(p - V3(0, 0.35, 0)) * CFrame.Angles(qrng:NextNumber(-0.4, 0.4), qrng:NextNumber(0, 6), qrng:NextNumber(-0.4, 0.4)) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				Kit.tween(m, 0.2, { Transparency = 1 }, nil, nil, dur)
+				Kit.kill(m, dur + 0.25)
 			end
 		end
-		-- 바닥 돌 부스러기가 떠올라 핵 둘레를 돌며 빨려 듦 + 핵을 감싸 도는 세로 룬 고리 둘(자이로) + 핵 속 잔 번개
-		local debris = {}
-		for i = 1, 10 do
-			local ang = i / 10 * math.pi * 2 + qrng:NextNumber(-0.2, 0.2)
-			local rad = r * qrng:NextNumber(0.6, 0.95)
-			local m = Kit.mesh(SETS.rock[qrng:NextInteger(1, 3)], CFrame.new(g + V3(math.cos(ang) * rad, 0.2, math.sin(ang) * rad)), qrng:NextNumber(0.18, 0.34), P.rock, { material = Enum.Material.Slate })
-			if m then
-				table.insert(debris, { m = m, ang = ang, rad = rad, h = qrng:NextNumber(0.6, 2.4), sp = qrng:NextNumber(2.2, 3.4), tum = V3(qrng:NextNumber(-3, 3), qrng:NextNumber(-3, 3), qrng:NextNumber(-3, 3)) })
-			end
+		-- ⑥ 쿵 쿵 — 0.4초마다 위에서 고리가 떨어져 바닥을 누름: 바닥 충격 + 옆으로 밀려나는 먼지 + 화면 살짝
+		for k = 0, math.floor((dur - 0.2) / 0.4) do
+			Kit.after(0.1 + k * 0.4, function()
+				local rp = Kit.plane("ig_ring", CFrame.new(g + V3(0, r * 0.8, 0)), r * 1.6, P.main, { life = 0.22, bright = 2, double = true, fadeOut = 0.05 })
+				if rp then
+					Kit.tween(rp, 0.18, { CFrame = Kit.planeCF(CFrame.new(g + V3(0, 0.25, 0))) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				end
+				Kit.after(0.18, function()
+					Kit.floor("ig_ring", g, r * 2, P.hot, { life = 0.3, from = 0.55, grow = 1.05, fadeOut = 0.2, bright = 2.2, z = 5 })
+					Kit.emit(g + V3(0, 0.4, 0), { tex = "smoke_b", n = 8, shape = "Cylinder", inout = "Outward", box = V3(r * 0.6, 0.3, r * 0.6), life = { 0.4, 0.6 }, size = { 2.5 * S, 4 * S }, color = P.dust, bright = 1, li = 0.5, transp = { 0.45, 1 }, speed = { r * 2, r * 2.6 }, drag = 3 })
+					shake(mine, g, 0.05)
+				end)
+			end)
 		end
-		local gyro = {}
-		for k = 1, 2 do
-			local gp = Kit.plane("circle_rune", CFrame.new(g + V3(0, 1.4, 0)), 4.8, if k == 1 then P.main else P.deep, { life = dur, from = 0.3, grow = 1, fadeIn = 0.1, fadeOut = 0.15, spin = if k == 1 then 240 else -240, bright = 2.2, double = true })
-			if gp then
-				table.insert(gyro, gp)
-			end
-		end
-		Layers.crack(g, P, r * 1.1, nil, { grow = 0.12, life = 0.5, bright = 1.8, scarLife = dur + 0.5 })
-		local nextArc = 0
+		Kit.emit(g + V3(0, 0.5, 0), { -- 바닥을 쓸며 가운데로 빨려 드는 결
+			tex = "windline", rate = 14, dur = dur - 0.1, shape = "Cylinder", inout = "Inward", box = V3(r * 2, 0.4, r * 2), life = { 0.4, 0.5 },
+			size = { 2.4 * S, 1 }, color = P.main, bright = 1.4, le = 0.5, speed = { r * 1.6, r * 2 }, orient = "VelocityParallel", transp = { 0.3, 1 },
+		})
+		local l = Instance.new("PointLight")
+		l.Color = Kit.tone(P.main)
+		l.Range = r * 2.2
+		l.Brightness = 1.8
+		l.Shadows = false
+		l.Parent = shade
 		local t0 = os.clock()
 		local conn
 		conn = RunService.RenderStepped:Connect(function()
 			local t = os.clock() - t0
 			if t > dur then
 				conn:Disconnect()
-				for _, dbr in debris do
-					dbr.m:Destroy()
+				for _, b in { dome, shade } do
+					Kit.tween(b, 0.12, { Transparency = 1, Size = b.Size * 1.08 })
+					Kit.kill(b, 0.15)
 				end
-				for _, m in tors do
-					Kit.tween(m, 0.15, { Transparency = 1 })
-					Kit.kill(m, 0.2)
+				if press and press.Parent then
+					press:Destroy()
 				end
-				Kit.tween(core, 0.12, { Size = V3(0.1, 0.1, 0.1) })
-				Kit.tween(film, 0.12, { Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
-				Kit.kill(core, 0.15)
-				Kit.kill(film, 0.15)
 				return
 			end
-			local c0 = g + V3(0, 1.4, 0)
-			for k, gp in gyro do
-				if gp.Parent then
-					gp.CFrame = Kit.planeCF(CFrame.new(c0) * CFrame.Angles(0, t * (2 + k), 0) * CFrame.Angles(math.rad(90 + (k - 1.5) * 50), 0, 0))
+			local u = t / dur
+			local y = 2.2 + (r * 0.9 - 2.2) * (1 - u * u) -- 처음엔 천천히, 끝으로 갈수록 빨리 내려옴
+			for _, p in { plate, plate2 } do
+				if p and p.Parent then
+					p.CFrame = Kit.planeCF(CFrame.new(g + V3(0, y, 0)))
 				end
 			end
-			local u = t / dur
-			local lift = math.min(1, t / 0.35)
-			for _, dbr in debris do
-				local rr = dbr.rad * (1 - 0.85 * u ^ 1.2)
-				local a2 = dbr.ang - t * dbr.sp * (1 + u)
-				local hh = 0.2 + lift * (dbr.h * (1 - u) + 1.2 * u)
-				dbr.m.CFrame = CFrame.new(g + V3(math.cos(a2) * rr, hh, math.sin(a2) * rr)) * CFrame.Angles(dbr.tum.X * t, dbr.tum.Y * t, dbr.tum.Z * t)
-			end
-			if t >= nextArc then
-				nextArc = t + 0.15
-				local o1 = V3(qrng:NextNumber(-1, 1), qrng:NextNumber(-1, 1), qrng:NextNumber(-1, 1)).Unit * 1.3
-				Kit.bolt(c0 + o1, c0 - o1 * 0.4, P.main, 0.04, 0.5, 0.1, 1)
-			end
-			local squeeze = 1 - 0.35 * (t / dur)
-			for k, m in tors do
-				local base = Kit.base(SETS.tornado[k])
-				local sc = V3(r * 0.42 * squeeze, 1.4, r * 0.42 * squeeze)
-				m.Size = base * sc
-				local pv = VfxAssets.pivot[SETS.tornado[k]] or V3()
-				m.CFrame = CFrame.new(g) * CFrame.Angles(0, -t * (5 + k * 2) + k * 2, 0) * CFrame.new(-pv * sc)
-			end
-			film.Transparency = 0.15 + 0.1 * math.sin(t * 12)
+			dome.Transparency = 0.05 + 0.08 * math.sin(t * 10)
 		end)
-		Kit.emit(g + V3(0, 1.2, 0), {
-			tex = "twinkle", rate = 60, dur = dur - 0.1, shape = "Sphere", inout = "Inward", box = V3(r * 2, r * 1.2, r * 2), life = { 0.35, 0.5 },
-			size = { 0.6, 0.2 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { r * 2.2, r * 2.8 },
-		})
-		Kit.emit(g + V3(0, 0.6, 0), { -- 바닥에서 쓸려 드는 먼지 결
-			tex = "windline", rate = 16, dur = dur - 0.1, shape = "Cylinder", inout = "Inward", box = V3(r * 2, 0.5, r * 2), life = { 0.4, 0.5 },
-			size = { 2.4, 1 }, color = P.main, bright = 1.4, le = 0.5, speed = { r * 1.6, r * 2 }, orient = "VelocityParallel", transp = { 0.3, 1 },
-		})
-		for k = 0, math.floor(dur / 0.45) do
-			Kit.after(k * 0.45, function()
-				Kit.floor("ig_ring", g, r * 2.2, P.main, { life = 0.45, from = 1, grow = 0.15, fadeIn = 0.08, fadeOut = 0.15, bright = 1.6, ease = "lin", z = 5 })
-			end)
-		end
 		Layers.distort(g + V3(0, 1.5, 0), P, r * 1.4, dur)
 		Sfx.layer("rumble", g, { vol = 0.8, mine = mine })
 	end)
 end
 
+-- 끝: 내리누르던 마법진이 바닥에 쾅 — 보라 막이 터지고 크게 꺼짐
 H.M_GravityEnd = function(e, mine)
-	local P = Layers.PAL.arcane
-	local r = e.r or 6
+	local P = Layers.PAL.void
+	local r = (e.r or 6) * (e.fxk or 1)
 	local g = Kit.ground(e.pos + V3(0, 2, 0)) or e.pos
-	Layers.impact(g + V3(0, 1.2, 0), P, r * 0.5, 3)
-	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, 1.2, 0)), r * 0.5, { P.hot, P.main, P.deep }, 0.15, 0.05, { tumble = true, grow = 1.6 })
-	Layers.shock(g, P, r * 1.1)
-	Layers.crack(g, P, r * 1.2, nil, { grow = 0.1, life = 0.5, bright = 2.2, scarLife = 1.4 })
-	Layers.dustSkirt(g, P, 0.6, 8, { r0 = 1 })
-	Kit.emit(g + V3(0, 1, 0), { tex = "runes", n = 12, shape = "Sphere", box = V3(r, 1, r), life = { 0.5, 0.8 }, size = { 0.8, 0.3 }, color = P.main, bright = 1.8, le = 0.6, speed = { 4, 8 }, acc = V3(0, 3, 0), transp = { 0, 1 } })
-	Sfx.layer("boom", g, { pitch = 0.8, vol = 0.85, mine = mine })
-	shake(false, g, 0.16)
+	Kit.floor("circle_rune", g, r * 2.2, P.hot, { life = 0.35, from = 1, grow = 1.1, fadeOut = 0.25, bright = 2.4, z = 6 })
+	Layers.impact(g + V3(0, 1, 0), P, r * 0.5, 3)
+	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, 0.6, 0)), r * 0.55, { P.hot, P.main, P.deep }, 0.15, 0.05, { tumble = true, grow = 1.6 })
+	Layers.shock(g, P, r * 1.3)
+	Layers.crack(g, P, r * 1.7, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.8 })
+	Layers.dustSkirt(g, P, 0.9, 12, { r0 = r * 0.4 })
+	Kit.emit(g + V3(0, 0.5, 0), { tex = "runes", n = 16, shape = "Cylinder", box = V3(r * 1.6, 0.5, r * 1.6), life = { 0.5, 0.8 }, size = { 0.9, 0.3 }, color = P.main, bright = 1.8, le = 0.6, speed = { 3, 6 }, acc = V3(0, 4, 0), transp = { 0, 1 } })
+	Layers.distort(g + V3(0, 1, 0), P, r * 2.2, 0.35)
+	Sfx.layer("boom", g, { pitch = 0.75, vol = 0.95, mine = mine })
+	shake(false, g, 0.22)
 end
 
 ---------------------------------------------------------------- 마력 보호막
@@ -1996,7 +2004,7 @@ H.M_ShieldOn = function(e, mine, ch)
 		return
 	end
 	local dur = e.dur or 6
-	local size = 7
+	local size = 7 * (e.fxk or 1)
 	local g = Kit.ground(root.Position) or (root.Position + FEET)
 	Kit.floor("circle_rune", g, 7.5, P.main, { life = 0.6, from = 0.4, grow = 1, spin = 200, fadeIn = 0.04, fadeOut = 0.3, bright = 2, z = 4 })
 	local ball = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1), Color = P.main, Transparency = 0.7, CFrame = root.CFrame })
@@ -2113,6 +2121,7 @@ H.M_Beam = function(e, mine, ch)
 	end
 	local dir = flatDir(e)
 	local dur = e.dur or 2
+	local W = e.fxk or 1
 	local T = at("M_Beam")
 	gather(ch, "muzzle", P, T, 1.8)
 	for k = 0, 2 do -- 당겨 모을 때 바깥에서 빨려 드는 속도선
@@ -2150,9 +2159,9 @@ H.M_Beam = function(e, mine, ch)
 			return b
 		end
 		local beams = {
-			beam("beam_soft", 1.4, P.hot, P.main, 0, 3, 0.6),
-			beam("beam_energy", 2.4, P.main, P.deep, 0.15, 7, 0.5),
-			beam("beam_glow", 4.2, P.deep, P.deep, 0.45, 1, 0.3),
+			beam("beam_soft", 1.4 * W, P.hot, P.main, 0, 3, 0.6),
+			beam("beam_energy", 2.4 * W, P.main, P.deep, 0.15, 7, 0.5),
+			beam("beam_glow", 4.2 * W, P.deep, P.deep, 0.45, 1, 0.3),
 		}
 		-- 광선을 휘감아 도는 가는 빛 촉수 둘(곡선 Beam — 끝점 축을 돌려 꼬임)
 		local tw = {}
@@ -2167,7 +2176,7 @@ H.M_Beam = function(e, mine, ch)
 			bb.TextureMode = Enum.TextureMode.Wrap
 			bb.TextureLength = 3
 			bb.TextureSpeed = 9
-			bb.Width0, bb.Width1 = 0.4, 0.25
+			bb.Width0, bb.Width1 = 0.4 * W, 0.25 * W
 			bb.FaceCamera = true
 			bb.Segments = 24
 			bb.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
@@ -2226,14 +2235,14 @@ H.M_Beam = function(e, mine, ch)
 				w.b.CurveSize1 = -len * 0.16
 			end
 			local pulse = 1 + 0.12 * math.sin(t * 38)
-			beams[1].Width0, beams[1].Width1 = 1.4 * pulse, 1.2 * pulse
-			beams[2].Width0, beams[2].Width1 = 2.4 * pulse, 2.0 * pulse
+			beams[1].Width0, beams[1].Width1 = 1.4 * W * pulse, 1.2 * W * pulse
+			beams[2].Width0, beams[2].Width1 = 2.4 * W * pulse, 2.0 * W * pulse
 			if holder and holder.Parent then
 				holder.CFrame = CFrame.new(to)
 			end
 			if t >= nextCircle then -- 지팡이 머리 앞 마법진(계속 돎)
 				nextCircle = t + 0.3
-				Kit.plane("circle_rune", CFrame.lookAt(from, to) * CFrame.Angles(math.rad(-90), 0, 0), 3.4, P.main, { life = 0.34, from = 0.95, grow = 1.05, spin = 360, fadeIn = 0.04, fadeOut = 0.08, bright = 1.8, double = true })
+				Kit.plane("circle_rune", CFrame.lookAt(from, to) * CFrame.Angles(math.rad(-90), 0, 0), 3.4 * W, P.main, { life = 0.34, from = 0.95, grow = 1.05, spin = 360, fadeIn = 0.04, fadeOut = 0.08, bright = 1.8, double = true })
 				Kit.plane("circle_rune", CFrame.lookAt(from + dir * 0.5, to) * CFrame.Angles(math.rad(-90), 0, 0), 2, P.hot, { life = 0.34, from = 0.95, grow = 1.05, spin = -600, fadeIn = 0.04, fadeOut = 0.08, bright = 2, double = true })
 				Layers.distort(to, P, 3.5, 0.2)
 			end
@@ -2261,12 +2270,13 @@ end
 ---------------------------------------------------------------- 운석 낙하
 -- 과녁 바닥에 경고 원 → 치켜드는 순간 하늘에 마법진 → 불타는 바위(돌 메시 + 갈라진 틈으로 빛나는 속 + 뒤로 끌리는 불꽃 혀 메시 + 연기 꼬리)가 비스듬히 떨어짐 →
 --   큰 폭발: 여러 겹 타격 + 폭발 그림 두 겹 + 불꽃 왕관 + 바깥으로 솟는 바위 가시 + 큰 균열 + 흙먼지 + 불씨 + 공기 일그러짐
-local function meteorFall(target: Vector3, r: number, fall: number, small: boolean)
+local function meteorFall(target: Vector3, r: number, fall: number, small: boolean, S: number?)
 	local P = Layers.PAL.ember
+	S = S or 1
 	local g = Kit.ground(target + V3(0, 3, 0)) or target
 	local from = g + V3(r * 1.4, 46, r * 1.0)
 	local d = (g - from).Unit
-	local R = if small then 1.1 else 2.4
+	local R = (if small then 1.1 else 2.4) * S
 	local rock = Kit.mesh(SETS.rock[1], CFrame.new(from), R * 1.6, P.rock, { material = Enum.Material.Basalt })
 	local glowIn = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(R * 1.9, R * 1.9, R * 1.9), Color = P.main, Transparency = 0.25, CFrame = CFrame.new(from) })
 	local shell = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(R * 2.8, R * 2.8, R * 2.8), Color = P.deep, Transparency = 0.6, CFrame = CFrame.new(from) })
@@ -2359,14 +2369,16 @@ H.M_Meteor = function(e, mine, ch)
 	if typeof(c) ~= "Vector3" then
 		return
 	end
-	local r = e.r or 7
+	local S = e.fxk or 1
+	local r = (e.r or 7) * S
 	local fall = e.fall or 0.7
 	local g = Kit.ground(c + V3(0, 3, 0)) or c
 	local T = at("M_Meteor")
-	Kit.floor("circle_warn", g, r * 2, P.main, { life = T + fall, from = 1.1, grow = 0.95, fadeIn = 0.1, bright = 1.4, t0 = 0.3, z = 2 })
+	local hitR = r / S -- 예고 원·조여 드는 고리는 실제 판정 크기
+	Kit.floor("circle_warn", g, hitR * 2, P.main, { life = T + fall, from = 1.1, grow = 0.95, fadeIn = 0.1, bright = 1.4, t0 = 0.3, z = 2 })
 	for k = 0, math.floor((T + fall) / 0.2) do -- 경고 원 안으로 조여 드는 고리(떨어질 때가 다가옴)
 		Kit.after(k * 0.2, function()
-			Kit.floor("ig_ring", g, r * 2.1, P.main, { life = 0.35, from = 1, grow = 0.2, fadeIn = 0.05, fadeOut = 0.12, bright = 1.6, ease = "lin", z = 3 })
+			Kit.floor("ig_ring", g, hitR * 2.1, P.main, { life = 0.35, from = 1, grow = 0.2, fadeIn = 0.05, fadeOut = 0.12, bright = 1.6, ease = "lin", z = 3 })
 		end)
 	end
 	Kit.after(0.15, function()
@@ -2379,7 +2391,7 @@ H.M_Meteor = function(e, mine, ch)
 		local m = muzzle(ch, e.pos + V3(0, 4, 0))
 		Kit.board("glow", m, 3.4, P.hot, { life = 0.2, from = 0.5, grow = 1.3, fadeOut = 0.1, bright = 2 })
 		Kit.board(rcName("flare", 14), m, 5, P.hot, { life = 0.16, from = 0.6, grow = 1.2, fadeOut = 0.1, bright = 2.2 })
-		meteorFall(c, r, fall, false)
+		meteorFall(c, r / S, fall, false, S)
 		Sfx.layer("rumble", g, { vol = 0.9, mine = mine })
 	end)
 end
@@ -2390,13 +2402,13 @@ H.M_MeteorSmall = function(e)
 		local P = Layers.PAL.ember
 		local g = Kit.ground(c + V3(0, 3, 0)) or c
 		Kit.floor("circle_warn", g, (e.r or 3) * 2, P.main, { life = e.fall or 0.3, from = 1, grow = 0.95, bright = 1.4, t0 = 0.3, z = 2 })
-		meteorFall(c, e.r or 3, e.fall or 0.3, true)
+		meteorFall(c, e.r or 3, e.fall or 0.3, true, e.fxk)
 	end
 end
 
 H.M_MeteorHit = function(e, mine)
 	local P = Layers.PAL.ember
-	local r = e.r or 7
+	local r = (e.r or 7) * (e.fxk or 1)
 	local small = e.small == true
 	local pos = e.pos
 	local g = Kit.ground(pos + V3(0, 3, 0)) or pos
@@ -2469,6 +2481,10 @@ function SkillFx.cast(e)
 	end
 	if e.id == "M_ShieldOn" and not ch then
 		return
+	end
+	if string.sub(e.id, 1, 2) == "M_" then -- 12-16 밤: 마법사 이펙트 크기 = 기본 1.25배 × 랭크(1 → 5 에서 1 → 1.3배). 판정 범위는 그대로(이펙트만)
+		local rank = math.clamp(tonumber(e.rank) or 1, 1, 5)
+		e.fxk = 1.25 * (1 + 0.3 * (rank - 1) / 4)
 	end
 	if e.id == "A_HawkBird" then -- 부품을 기다리므로 따로
 		task.spawn(h, e, false, nil, nil)

@@ -1973,7 +1973,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			end
 			launch(origin, aimDir, {
 				owner = player, name = bname,
-				speed = Combat.BASIC_PROJECTILE_SPEED, range = range, radius = 0.8, -- 시각: 사거리
+				speed = Combat.BASIC_PROJECTILE_SPEED * (if isMage then 0.7 else 1), range = range, radius = 0.8, -- 시각: 사거리 · 12-16 밤 마력탄은 70% 속도(잘 보이게)
 				homing = isMage, light = false, color = job.color, invisible = jobId == "Archer" or isMage,
 				size = if isMage then Vector3.new(1, 1, 1) else Vector3.new(0.25, 0.25, 2.2),
 				shape = if isMage then Enum.PartType.Ball else Enum.PartType.Block,
