@@ -829,6 +829,514 @@ H.R_Vital = function(e, mine, ch)
 end
 
 ---------------------------------------------------------------- 받기
+---------------------------------------------------------------- 궁수 (12-16 v1, tools/anim/archer_skills.py)
+-- 전사 짜임(VfxLayers) 그대로 + 바람 연두(wind). 화살은 서버 「arrow」 이벤트 → Vfx.arrow(블렌더 화살 모델, pal 로 색)
+--   공통: 당기는 동안 시위에 화살(Vfx.nock) → 놓는 순간 활 앞 바람 「펑」(Vfx.bowRelease) → 날아가는 화살은 서버가 그 순간 쏨
+
+local function bowPoint(ch: Model?, fallback: Vector3): Vector3
+	return (ch and WeaponMarks.pos(ch, "Rest")) or fallback
+end
+
+-- 관통 화살: 귀 뒤까지 당기는 동안 화살 끝에 바람이 빨려 들고(기 모음) → 놓는 순간 큰 바람 「펑」 + 앞으로 서는 충격 고리 둘 + 발밑 회오리 + 흔들림
+H.A_Pierce = function(e, mine, ch)
+	local P = Layers.PAL.wind
+	local dir = flatDir(e)
+	local a = Anims.skill.A_Pierce
+	if mine then
+		AnimPlay.skill("A_Pierce")
+	end
+	if ch then
+		Vfx.nock(ch, P, at("A_Pierce"))
+	end
+	local g0 = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+	Kit.after(a.charge, function() -- 기 모음: 활 앞에 바람이 빨려 듦 + 발밑 고리가 조여 듦
+		local bp = bowPoint(ch, e.pos + dir * 1.6)
+		for k = 0, 3 do
+			Kit.after(k * 0.05, function()
+				Layers.converge(bp + dir * 0.6, P, 2.2, 8)
+			end)
+		end
+		Kit.board("flare", bp + dir * 0.6, 2.2, P.main, { life = at("A_Pierce") - a.charge, from = 0.3, grow = 1, fadeIn = 0.15, fadeOut = 0.04, bright = 2, double = true })
+		Layers.anticipate(g0, P, { r = 3.2, lead = at("A_Pierce") - a.charge, n = 12, sfx = true })
+	end)
+	Kit.after(at("A_Pierce"), function()
+		Vfx.bowRelease(ch, dir, P, true, mine)
+		local bp = bowPoint(ch, e.pos + dir * 1.6)
+		local front = bp + dir * 2.2
+		local perp = CFrame.lookAt(front, front + dir) * CFrame.Angles(math.rad(-90), 0, 0)
+		Kit.plane("ig_ring", perp, 4.2, P.hot, { life = 0.22, from = 0.2, grow = 1, fadeOut = 0.14, bright = 2.6, double = true })
+		Kit.plane("ig_ring", perp * CFrame.new(0, 3, 0), 3, P.main, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.2, double = true, t0 = 0.15 })
+		Kit.plane("windline", perp * CFrame.new(0, 1.2, 0), 3.4, P.main, { life = 0.3, from = 0.4, grow = 1.2, spin = 720, fadeOut = 0.18, t0 = 0.2, bright = 1.8, double = true })
+		Layers.shock(g0, P, 3.2, { sfx = false })
+		Layers.dustSkirt(g0 - dir * 0.6, P, 0.5, 5, { r0 = 0.8, sfx = false })
+		Sfx.layer("swing", bp, { pitch = 0.8, vol = 0.9, mine = mine })
+		shake(mine, bp, 0.16)
+	end)
+end
+
+-- 화살비: 하늘로 쏘아 올림(바람 펑 위로) → 0.45초 뒤 과녁 자리에 고리가 깔리고 3초 동안 화살이 쏟아짐(진짜 화살 모델이 떨어져 박힘 + 흙먼지)
+H.A_Rain = function(e, mine, ch)
+	local P = Layers.PAL.wind
+	local dir = flatDir(e)
+	local pt = if typeof(e.target) == "Vector3" then e.target else e.pos + dir * 12
+	local r = e.r or 6
+	local dur = e.dur or 3
+	if mine then
+		AnimPlay.skill("A_Rain")
+	end
+	if ch then
+		Vfx.nock(ch, P, at("A_Rain"))
+	end
+	Kit.after(at("A_Rain"), function()
+		local bp = bowPoint(ch, e.pos + dir * 1.2 + V3(0, 1, 0))
+		local up = (dir * 0.55 + V3(0, 1, 0)).Unit
+		local perp = CFrame.lookAt(bp, bp + up) * CFrame.Angles(math.rad(-90), 0, 0)
+		Kit.plane("ig_ring", perp * CFrame.new(0, 1.2, 0), 2.4, P.hot, { life = 0.2, from = 0.2, grow = 1, fadeOut = 0.12, bright = 2.4, double = true })
+		Vfx.arrow(bp, up, 140, 26, P, true, ch) -- 하늘로 올라가는 한 발
+		Sfx.layer("swing", bp, { pitch = 1.2, vol = 0.8, mine = mine })
+	end)
+	local g = Kit.ground(pt + V3(0, 3, 0), 12) or pt
+	local t0 = at("A_Rain") + 0.45
+	Kit.after(at("A_Rain") + 0.05, function() -- 떨어질 자리 예고: 고리가 조여 듦
+		Kit.floor("ig_ring", g, r * 2, P.main, { life = t0 - at("A_Rain"), from = 1.1, grow = 0.92, fadeIn = 0.1, t0 = 0.3, bright = 2, z = 5 })
+	end)
+	Kit.after(t0, function()
+		Kit.floor("ig_ring", g, r * 2.05, P.main, { life = dur, from = 0.95, grow = 1, fadeIn = 0.15, fadeOut = 0.5, t0 = 0.45, bright = 1.8, z = 4 })
+		Kit.floor("glow", g, r * 2, P.deep, { life = dur, from = 0.95, grow = 1, fadeIn = 0.2, fadeOut = 0.6, t0 = 0.55, bright = 0.9, z = 1 })
+		local n = math.floor(dur * 18)
+		for i = 1, n do
+			Kit.after((i - 1) * dur / n + qrng:NextNumber(0, 0.04), function()
+				local ang = qrng:NextNumber(0, math.pi * 2)
+				local d = math.sqrt(qrng:NextNumber()) * r
+				local land = g + V3(math.cos(ang) * d, 0, math.sin(ang) * d)
+				local tilt = V3(qrng:NextNumber(-0.18, 0.18), -1, qrng:NextNumber(-0.18, 0.18)).Unit
+				Vfx.arrow(land - tilt * 22, tilt, 120, 24, P, false, nil)
+				if i % 4 == 0 then
+					Kit.after(0.18, function()
+						Layers.dustPuff(land, P, 1.6, 1)
+					end)
+				end
+			end)
+		end
+		for k = 0, 2 do -- 1초마다(피해 순간) 바닥 충격 테 + 흙먼지
+			Kit.after(k, function()
+				Layers.shock(g, P, r * 0.55, { wind = false, sfx = k == 0 })
+				Layers.dustSkirt(g, P, 0.45, 6, { r0 = r * 0.4, sfx = false })
+			end)
+		end
+	end)
+end
+
+-- 후방 도약: 웅크렸다 뛰는 자리에 흙먼지·바람 고리 → 지나간 길 잔상 → 공중에서 쏨(바람 펑) → 착지 흙먼지 + 2초 동안 발밑 바람(이속)
+H.A_Leap = function(e, mine, ch, root)
+	local P = Layers.PAL.wind
+	local dir = flatDir(e)
+	local a = Anims.skill.A_Leap
+	if mine then
+		AnimPlay.skill("A_Leap")
+	end
+	if ch then
+		Vfx.nock(ch, P, at("A_Leap"))
+	end
+	local g0 = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+	Kit.after(a.jump, function()
+		Layers.dustSkirt(g0, P, 0.55, 6, { r0 = 0.6, sfx = false })
+		Kit.floor("windline", g0 + V3(0, 0.2, 0), 4.5, P.main, { life = 0.32, from = 0.3, grow = 1.1, spin = 420, fadeOut = 0.2, t0 = 0.25, bright = 1.8 })
+		Sfx.layer("dash", g0, { pitch = 1.3, vol = 0.7, mine = mine })
+		if ch then
+			for k = 1, 3 do
+				Kit.after(k * 0.05, function()
+					Vfx.ghost(ch, P.main, 0.22, nil, { t0 = 0.6 + k * 0.08 })
+				end)
+			end
+		end
+	end)
+	Kit.after(at("A_Leap"), function()
+		Vfx.bowRelease(ch, dir, P, false, mine)
+	end)
+	Kit.after(a.land, function()
+		local rp = if root and root.Parent then root.Position else e.pos - dir * 8
+		local g = Kit.ground(rp + V3(0, 1, 0)) or (rp + FEET)
+		Layers.dustSkirt(g, P, 0.5, 6, { r0 = 0.8, sfx = false })
+		Kit.floor("ig_ring", g, 4, P.hot, { life = 0.24, from = 0.3, grow = 1, fadeOut = 0.15, bright = 2.4, z = 5 })
+		shake(mine, g, 0.08)
+		if root and root.Parent then -- 이속 +30%(2초): 발밑에서 바람 결이 뒤로 흘러감
+			local att = Instance.new("Attachment")
+			att.Position = V3(0, -2.4, 0)
+			att.Parent = root
+			local pe = Instance.new("ParticleEmitter")
+			pe.Texture = VfxAssets.tex.windline.id
+			pe.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
+			pe.LightEmission = 0.6
+			pe.Size = NumberSequence.new(1.2, 0.4)
+			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+			pe.Lifetime = NumberRange.new(0.18, 0.28)
+			pe.Rate = 26
+			pe.Speed = NumberRange.new(2, 4)
+			pe.SpreadAngle = Vector2.new(40, 10)
+			pe.Orientation = Enum.ParticleOrientation.VelocityParallel
+			pe.Parent = att
+			Kit.after(2, function()
+				pe.Enabled = false
+			end)
+			Kit.kill(att, 2.5)
+		end
+	end)
+end
+
+-- 빙결 화살(frost): 당긴 채 화살 끝에 서리가 모여 얼음빛이 커짐 → 놓는 순간 서리 「펑」(얼음 파편이 앞으로) — 맞으면 A_FrostHit
+H.A_Frost = function(e, mine, ch)
+	local P = Layers.PAL.frost
+	local dir = flatDir(e)
+	if mine then
+		AnimPlay.skill("A_Frost")
+	end
+	if ch then
+		Vfx.nock(ch, Layers.PAL.wind, at("A_Frost"))
+	end
+	local a = Anims.skill.A_Frost
+	Kit.after(a.charge, function()
+		local bp = bowPoint(ch, e.pos + dir * 1.6)
+		local lead = at("A_Frost") - a.charge
+		Kit.emit(bp + dir * 0.4, {
+			tex = "spark", rate = 30, dur = lead, shape = "Sphere", inout = "Inward", style = "Surface", box = V3(2.4, 2.4, 2.4),
+			life = { 0.14, 0.22 }, size = { 0.3, 0.16, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 0.6, speed = { 10, 14 }, orient = "VelocityParallel",
+		})
+		Kit.board("flare", bp + dir * 0.4, 1.6, P.main, { life = lead + 0.04, from = 0.2, grow = 1, fadeIn = lead * 0.8, fadeOut = 0.03, bright = 2, double = true })
+		Sfx.layer("antic", bp, { lead = lead })
+	end)
+	Kit.after(at("A_Frost"), function()
+		Vfx.bowRelease(ch, dir, P, true, mine)
+		local bp = bowPoint(ch, e.pos + dir * 1.6)
+		Kit.emit(CFrame.lookAt(bp + dir, bp + dir * 2), { -- 앞으로 튀는 얼음 파편
+			tex = "spark", n = 10, life = { 0.18, 0.32 }, size = { 0.45, 0.25, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 0.5,
+			dir = "Front", speed = { 26, 44 }, spread = { 18, 18 }, drag = 8, orient = "VelocityParallel", squash = { 2, 1, 0.5 }, rot = { 0, 0 },
+		})
+		Sfx.layer("metal", bp, { pitch = 1.8, vol = 0.35, mine = mine })
+	end)
+end
+
+H.A_FrostHit = function(e, mine)
+	local P = Layers.PAL.frost
+	local r = math.clamp(e.r or 2.2, 1.5, 6)
+	Layers.impact(e.pos, P, 2, 2)
+	local g = Kit.ground(e.pos + V3(0, 1, 0), 10)
+	if g then
+		Kit.floor("ig_ring", g, r * 2.4, P.hot, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.6, z = 5 })
+		Kit.floor("glow", g, r * 2.2, P.main, { life = if e.freeze then 1.5 else 0.8, from = 0.8, grow = 1, fadeOut = 0.5, t0 = 0.4, bright = 1.6, z = 2 })
+	end
+	Kit.emit(e.pos, { -- 얼음 조각이 사방으로
+		tex = "spark", n = 14, shape = "Sphere", box = V3(1, 1, 1), life = { 0.25, 0.45 }, size = { 0.5, 0.3, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 0.4,
+		speed = { 14, 26 }, spread = 180, drag = 4, acc = V3(0, -30, 0), orient = "VelocityParallel", squash = { 1.6, 1, 0.6 },
+	})
+	Sfx.layer("metal", e.pos, { pitch = 2, vol = 0.4, mine = mine })
+end
+
+-- 덫 설치: 무릎 꿇고 손이 바닥에 닿는 순간 흙먼지 + 쇳소리, 덫 둘레에 연두 고리가 한 번 「찰칵」
+H.A_Trap = function(e, mine)
+	if mine then
+		AnimPlay.skill("A_Trap")
+	end
+end
+
+H.A_TrapSet = function(e, mine)
+	local P = Layers.PAL.wind
+	local g = e.pos
+	Layers.dustPuff(g, P, 1.6, 2)
+	Kit.floor("ig_ring", g + V3(0, 0.1, 0), 3.4, P.main, { life = 0.35, from = 0.5, grow = 1, fadeOut = 0.25, bright = 2.2, z = 5 })
+	Layers.sparks(g + V3(0, 0.3, 0), P, 5, 10, { life = { 0.2, 0.4 } })
+	Sfx.layer("metal", g, { pitch = 1.3, vol = 0.5, mine = mine })
+end
+
+-- 덫이 물었을 때: 톱니가 닫히는 쇳불티 + 타격 + 땅 갈라짐 + 충격 테(각성이면 크게)
+H.A_TrapSnap = function(e, mine)
+	local P = Layers.PAL.wind
+	local g = e.pos
+	local r = e.r or 1.6
+	Layers.impact(g + V3(0, 1.2, 0), P, 2, 2)
+	Kit.sparks(g + V3(0, 0.5, 0), Color3.fromRGB(255, 230, 180), 14, 22, { dir = "Top", spread = { 60, 60 }, acc = V3(0, -50, 0), life = { 0.2, 0.4 }, bright = 3 })
+	Layers.crack(g, P, 3 + r, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.4 })
+	Layers.shock(g, P, r + 1, { sfx = false })
+	Sfx.layer("metal", g, { pitch = 0.9, vol = 0.9 })
+	shake(mine, g, 0.1)
+end
+
+-- 산탄 사격: 활을 눕혀 쏘는 순간 부채꼴로 바람이 터져 나감(앞쪽 바람 결 + 충격 테 + 발밑 흙먼지), 반동 흔들림
+H.A_Scatter = function(e, mine, ch)
+	local P = Layers.PAL.wind
+	local dir = flatDir(e)
+	if mine then
+		AnimPlay.skill("A_Scatter")
+	end
+	if ch then
+		Vfx.nock(ch, P, at("A_Scatter"))
+	end
+	Kit.after(at("A_Scatter"), function()
+		Vfx.bowRelease(ch, dir, P, true, mine)
+		local bp = bowPoint(ch, e.pos + dir * 1.4)
+		Kit.emit(CFrame.lookAt(bp, bp + dir), { -- 부채꼴 바람(5m 넉백 범위)
+			tex = "windline", n = 14, life = { 0.14, 0.22 }, size = { 2.6, 4 }, color = P.hot, bright = 1.8, le = 0.5, transp = { 0.3, 1 },
+			dir = "Front", speed = { 30, 48 }, spread = { 30, 6 }, drag = 6, orient = "VelocityParallel", rot = { 90, 90 },
+		})
+		local g = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+		Kit.floor("ig_ring", g + dir * 2.5, 7, P.main, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.2, z = 5 })
+		Layers.dustSkirt(g + dir * 1.5, P, 0.45, 5, { r0 = 1, sfx = false })
+		Layers.sparks(bp + dir, P, 8, 26, { dir = "Front", spread = { 30, 10 }, life = { 0.15, 0.3 } })
+		shake(mine, bp, 0.12)
+	end)
+end
+
+-- 표식 사격: 천천히 겨누는 동안 과녁 몸에 붉은 조준 고리가 조여 들고(겨눔) → 붉은 화살 → 맞으면 A_MarkOn(머리 위 과녁 8초)
+H.A_Mark = function(e, mine, ch)
+	local P = Layers.PAL.blood
+	local dir = flatDir(e)
+	local tgt = e.target
+	if mine then
+		AnimPlay.skill("A_Mark")
+	end
+	if ch then
+		Vfx.nock(ch, Layers.PAL.wind, at("A_Mark"))
+	end
+	local a = Anims.skill.A_Mark
+	Kit.after(a.charge, function()
+		local tr = typeof(tgt) == "Instance" and tgt:FindFirstChild("HumanoidRootPart")
+		if tr and tr:IsA("BasePart") then
+			Kit.board("ig_ring", tr.Position, 7, P.main, { life = at("A_Mark") - a.charge, from = 1, grow = 0.3, fadeIn = 0.08, t0 = 0.2, bright = 2.4, double = true })
+		end
+	end)
+	Kit.after(at("A_Mark"), function()
+		Vfx.bowRelease(ch, dir, P, false, mine)
+	end)
+end
+
+local markGuis: { [Instance]: BillboardGui } = {}
+H.A_MarkOn = function(e)
+	local tgt = e.target
+	if typeof(tgt) ~= "Instance" or not tgt.Parent then
+		return
+	end
+	local P = Layers.PAL.blood
+	local tr = tgt:FindFirstChild("HumanoidRootPart") or tgt.PrimaryPart
+	if not (tr and tr:IsA("BasePart")) then
+		return
+	end
+	local old = markGuis[tgt]
+	if old then
+		old:Destroy()
+	end
+	local ext = if tgt:IsA("Model") then tgt:GetExtentsSize() else V3(4, 6, 4)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "HuntMark"
+	bb.Size = UDim2.fromScale(3, 3)
+	bb.StudsOffsetWorldSpace = V3(0, ext.Y * 0.5 + 2, 0)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.Adornee = tr
+	local ring = Instance.new("ImageLabel")
+	ring.BackgroundTransparency = 1
+	ring.Size = UDim2.fromScale(1, 1)
+	ring.Image = VfxAssets.tex.ig_ring.id
+	ring.ImageColor3 = Kit.tone(P.main)
+	ring.Parent = bb
+	local dot = Instance.new("Frame") -- 가운데 점 + 십자(과녁)
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.5, 0.5)
+	dot.Size = UDim2.fromScale(0.14, 0.14)
+	dot.BackgroundColor3 = Kit.tone(P.hot)
+	dot.BorderSizePixel = 0
+	local uc = Instance.new("UICorner")
+	uc.CornerRadius = UDim.new(1, 0)
+	uc.Parent = dot
+	dot.Parent = bb
+	for k = 0, 3 do
+		local bar = Instance.new("Frame")
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		local horiz = k % 2 == 0
+		bar.Size = if horiz then UDim2.fromScale(0.22, 0.05) else UDim2.fromScale(0.05, 0.22)
+		local off = ({ V3(-0.36, 0, 0), V3(0, -0.36, 0), V3(0.36, 0, 0), V3(0, 0.36, 0) })[k + 1]
+		bar.Position = UDim2.fromScale(0.5 + off.X, 0.5 + off.Y)
+		bar.BackgroundColor3 = Kit.tone(P.main)
+		bar.BorderSizePixel = 0
+		bar.Parent = bb
+	end
+	bb.Parent = Kit.folder()
+	markGuis[tgt] = bb
+	-- 처음엔 크게 → 조여 들며 자리 잡음, 천천히 돎
+	ring.Size = UDim2.fromScale(2, 2)
+	ring.Position = UDim2.fromScale(-0.5, -0.5)
+	Kit.tween(ring, 0.18, { Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0) })
+	local t0 = os.clock()
+	local dur = e.dur or 8
+	task.spawn(function()
+		while bb.Parent and os.clock() - t0 < dur and tgt.Parent do
+			ring.Rotation = (os.clock() - t0) * 60
+			task.wait()
+		end
+		if markGuis[tgt] == bb then
+			markGuis[tgt] = nil
+		end
+		bb:Destroy()
+	end)
+	Kit.board("burst_star", tr.Position, 4, P.main, { life = 0.16, flip = true, bright = 2.4, double = true })
+end
+
+-- 사냥매: 휘파람(입에 손) → 하늘로 팔을 뻗는 순간 깃털 바람이 위로 흩어짐 — 매는 A_HawkBird 가 그림
+H.A_Hawk = function(e, mine, ch)
+	local P = Layers.PAL.wind
+	if mine then
+		AnimPlay.skill("A_Hawk")
+	end
+	Kit.after(at("A_Hawk"), function()
+		local hand = (ch and WeaponMarks.pos(ch, "RightGrip")) or (ch and ch:FindFirstChild("RightHand") and (ch.RightHand :: BasePart).Position) or (e.pos + V3(0, 2, 0))
+		Kit.emit(hand, {
+			tex = "spark", n = 10, life = { 0.3, 0.5 }, size = { 0.35, 0.2, 0 }, color = { Color3.fromRGB(225, 205, 170), P.main }, bright = 2, le = 0.3,
+			dir = "Top", speed = { 8, 16 }, spread = 50, drag = 3, acc = V3(0, -6, 0), rotSpeed = { -200, 200 },
+		})
+		Kit.plane("windline", CFrame.new(hand) * CFrame.Angles(0, 0, 0), 3, P.hot, { life = 0.3, from = 0.4, grow = 1.2, spin = 600, fadeOut = 0.2, t0 = 0.25, bright = 1.6, double = true })
+		Sfx.layer("swing", hand, { pitch = 1.6, vol = 0.6, mine = mine })
+	end)
+end
+
+-- 매 모양: 서버의 보이지 않는 부품(bird)을 따라 블렌더 매(ReplicatedStorage.VFX.Hawk)를 그리고 날개를 어깨 축으로 퍼덕임. 날개 끝에 바람 꼬리
+H.A_HawkBird = function(e)
+	local bird = e.bird
+	if typeof(bird) ~= "Instance" and typeof(e.birdName) == "string" then -- 서버 부품이 복제돼 올 때까지(이름으로)
+		local fxf = workspace:FindFirstChild("CombatFX")
+		bird = fxf and fxf:WaitForChild(e.birdName, 3)
+	end
+	local lib = ReplicatedStorage:FindFirstChild("VFX")
+	local src = lib and lib:FindFirstChild("Hawk")
+	if typeof(bird) ~= "Instance" or not bird:IsA("BasePart") or not (src and src:IsA("Model")) then
+		return
+	end
+	local P = Layers.PAL.wind
+	local m = src:Clone()
+	local rootP = m.PrimaryPart :: BasePart
+	local wings = {}
+	for _, w in m:GetChildren() do
+		if w:IsA("BasePart") and w:GetAttribute("Hinge") then
+			table.insert(wings, w)
+			local tip = Instance.new("Attachment") -- 날개 끝(바깥 아래) 꼬리
+			tip.Position = V3(w.Size.X * 0.45 * (w:GetAttribute("Side") or 1), 0, 0.1)
+			tip.Parent = w
+			local tip2 = Instance.new("Attachment")
+			tip2.Position = tip.Position + V3(0, 0, 0.25)
+			tip2.Parent = w
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = tip, tip2
+			tr.Lifetime = 0.25
+			tr.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
+			tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
+			tr.LightEmission = 0.5
+			tr.FaceCamera = true
+			tr.Parent = w
+		end
+	end
+	m.Parent = Kit.folder()
+	local t0 = os.clock()
+	local last = bird.Position
+	local look = CFrame.new(bird.Position)
+	local conn
+	conn = game:GetService("RunService").RenderStepped:Connect(function(dt)
+		if not bird.Parent or os.clock() - t0 > (e.dur or 10) + 1 then
+			conn:Disconnect()
+			m:Destroy()
+			return
+		end
+		local p = bird.Position
+		local v = p - last
+		last = p
+		if v.Magnitude > 0.01 then
+			local bank = math.clamp(-v.Unit:Dot(look.RightVector) * 1.6, -0.7, 0.7)
+			local target = CFrame.lookAt(p, p + v) * CFrame.Angles(0, 0, bank)
+			look = look:Lerp(target, math.clamp(dt * 10, 0, 1))
+		else
+			look = CFrame.new(p) * look.Rotation
+		end
+		local tt = os.clock() - t0
+		local flap = math.sin(tt * 14) * 0.75 + 0.15 -- 날갯짓(라디안)
+		rootP.CFrame = look
+		for _, w in wings do
+			local side = w:GetAttribute("Side") or 1
+			local hinge: Vector3 = w:GetAttribute("Hinge")
+			local off: Vector3 = w:GetAttribute("Offset")
+			w.CFrame = look * CFrame.new(hinge) * CFrame.Angles(0, 0, flap * side) * CFrame.new(off) * CFrame.Angles(0, math.pi, 0)
+		end
+		local body = m:FindFirstChild("Body")
+		if body and body:IsA("BasePart") then
+			body.CFrame = look * CFrame.new(0, math.sin(tt * 14 + 1.4) * 0.06, 0) * CFrame.Angles(0, math.pi, 0)
+		end
+	end)
+end
+
+-- 매가 할퀼 때: 날카로운 발톱 자국 셋(나란히) + 작은 타격 + 깃털 몇 개
+H.A_HawkHit = function(e)
+	local P = Layers.PAL.wind
+	local d = flatDir(e)
+	local right = d:Cross(V3(0, 1, 0)).Unit
+	for k = -1, 1 do
+		Vfx.cut(e.pos + right * k * 0.4 + V3(0, 0.6, 0), (d * 0.3 - V3(0, 1, 0) + right * 0.15).Unit, 3, P, { life = 0.18, delay = (k + 1) * 0.02 })
+	end
+	Kit.emit(e.pos + V3(0, 1, 0), {
+		tex = "spark", n = 5, life = { 0.4, 0.7 }, size = { 0.3, 0.2, 0 }, color = Color3.fromRGB(205, 180, 140), bright = 1.6, le = 0.2,
+		speed = { 4, 9 }, spread = 180, drag = 3, acc = V3(0, -5, 0), rotSpeed = { -200, 200 },
+	})
+	Sfx.layer("swing", e.pos, { pitch = 1.8, vol = 0.5 })
+end
+
+-- 폭풍 연사: 반복 동작을 3초 틀고(걸으며), 몸 둘레에 바람이 감기고 매 발마다 활 앞에서 작은 바람 「펑」 — 화살은 서버 arrow 이벤트
+H.A_Storm = function(e, mine, ch, root)
+	local P = Layers.PAL.wind
+	local dur = e.dur or 3
+	local n = e.n or 15
+	if mine then
+		AnimPlay.skill("A_Storm", { loopFor = dur + 0.15 })
+	end
+	if root and root.Parent then
+		local att = Instance.new("Attachment")
+		att.Parent = root
+		local pe = Instance.new("ParticleEmitter") -- 몸을 감는 바람 결
+		pe.Texture = VfxAssets.tex.windline.id
+		pe.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
+		pe.LightEmission = 0.5
+		pe.Size = NumberSequence.new(2.2, 1)
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		pe.Lifetime = NumberRange.new(0.25, 0.4)
+		pe.Rate = 18
+		pe.Shape = Enum.ParticleEmitterShape.Cylinder
+		pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+		pe.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+		pe.ShapePartial = 1
+		pe.Speed = NumberRange.new(1, 2)
+		pe.RotSpeed = NumberRange.new(-180, 180)
+		pe.Parent = att
+		Kit.after(dur, function()
+			pe.Enabled = false
+		end)
+		Kit.kill(att, dur + 0.6)
+	end
+	for i = 1, n do
+		Kit.after(at("A_Storm") + (i - 1) * dur / n, function()
+			if ch and ch.Parent then
+				local r2 = ch:FindFirstChild("HumanoidRootPart")
+				local d = if r2 and r2:IsA("BasePart") then r2.CFrame.LookVector else flatDir(e)
+				local bp = bowPoint(ch, e.pos)
+				Kit.board("flare", bp + d * 1.2, 1.2, P.main, { life = 0.05, fadeOut = 0.04, bright = 2, double = true })
+				Kit.emit(CFrame.lookAt(bp + d, bp + d * 2), {
+					tex = "spark", n = 2, life = { 0.08, 0.14 }, size = { 0.3, 0.16, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 1.6,
+					dir = "Front", speed = { 30, 50 }, spread = { 10, 10 }, drag = 10, orient = "VelocityParallel", squash = { 2.4, 1, 0.4 }, rot = { 0, 0 },
+				})
+				if i % 3 == 1 then
+					Sfx.play("bow", bp, 1.05 + qrng:NextNumber(-0.05, 0.08), 0.3)
+				end
+			end
+		end)
+	end
+	if mine then
+		shake(mine, e.pos, 0.05)
+	end
+end
+
 function SkillFx.cast(e)
 	local h = H[e.id]
 	if not h then
@@ -843,6 +1351,10 @@ function SkillFx.cast(e)
 			return
 		end
 		e.pos = root.Position
+	end
+	if e.id == "A_HawkBird" then -- 부품을 기다리므로 따로
+		task.spawn(h, e, false, nil, nil)
+		return
 	end
 	local ok, err = pcall(h, e, who == player, ch, if root and root:IsA("BasePart") then root else nil)
 	if not ok then

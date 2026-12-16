@@ -247,6 +247,16 @@ Anims.skill = {
 	R_Blades = { id = "rbxassetid://109280978984547", at = 0.12, first = 0.12, step = 0.13 }, -- 제자리 난도질 여섯(타격 first + step·i, 서버·이펙트가 같은 값)
 	R_Clone = { id = "rbxassetid://132987925465374", at = 0.12 }, -- 왼손 수인(윗몸)
 	R_Vital = { id = "rbxassetid://86397279179142", at = 0.31, wind = 0.6 }, -- 허리 뒤까지 당겨 기 모음 → 뛰어들며 깊게 찌름
+	-- 12-16 궁수 v1(tools/anim/archer_skills.py): 평타 v5(옆으로 서서 가슴 앞 화살 줄을 따라 당김) 기준. at = 놓는 순간
+	A_Pierce = { id = "rbxassetid://90866135807057", at = 0.38, charge = 0.16, hold = true }, -- 깊게 가라앉아 귀 뒤까지 당겨 기 모음(0.16~0.36) → 큰 반동
+	A_Rain = { id = "rbxassetid://139283152471028", at = 0.26 }, -- 활을 하늘로 55° 들고 쏨(윗몸)
+	A_Leap = { id = "rbxassetid://71957074023613", at = 0.2, jump = 0.06, land = 0.38 }, -- 웅크렸다(0.06 뛰어오름) 공중에서 쏨 → 착지(0.38)
+	A_Frost = { id = "rbxassetid://124214585695691", at = 0.32, charge = 0.06 }, -- 당긴 채 서리를 모음(윗몸)
+	A_Trap = { id = "rbxassetid://125018449521496", at = 0.30, hold = true }, -- 무릎 꿇고 앞 바닥에 덫을 내려놓음
+	A_Scatter = { id = "rbxassetid://118632932258382", at = 0.18, hold = true }, -- 활을 옆으로 눕혀 한 걸음 내딛으며 쏨 → 반동
+	A_Mark = { id = "rbxassetid://91695432975359", at = 0.40, charge = 0.22 }, -- 천천히 겨눠 정확히(윗몸)
+	A_Hawk = { id = "rbxassetid://81063841530197", at = 0.26 }, -- 휘파람 → 하늘로 팔을 뻗어 매를 띄움(윗몸)
+	A_Storm = { id = "rbxassetid://92727602653091", at = 0.1, step = 0.2 }, -- 반복(0.4초에 두 발) — loopFor 로 끝냄(윗몸)
 }
 local SKILL_PREFIX = { Warrior = "W_", Mage = "M_", Archer = "A_", Rogue = "R_" }
 

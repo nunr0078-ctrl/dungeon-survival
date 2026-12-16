@@ -144,6 +144,8 @@
 20. **뭉게연기(ig_dust·fg_smoke) 덩어리는 도적 타격에 쓰지 않는다**(12-16 사용자 「때릴 때 나오는 안개 같은 게 싼티」 — 연막탄 같은 범위 연기는 예외: 사용자가 예전 판이 낫다고 함): 그림자·연막 느낌은 진한 조각(spark, 빛 더하기 0 + 밝기 크게) + 위로 솟는 결(windline, VelocityParallel)로. 
 21. **캐릭터를 투명하게 할 땐 서버 Transparency 를 건드리지 않는다**: 옷 무늬·장신구·무기가 따로 놀아 「옷만 떠다님」. 속성 하나만 켜고 각 클라이언트가 `LocalTransparencyModifier`(+얼굴 Decal) + Highlight 로 한 덩어리처럼(`StealthLook.luau`).
 22. **이펙트 짜임은 전 직업 하나(전사 기준)**(12-16): 직업 차이는 색·크기·모양(전사 넓은 호·바닥 균열 / 도적 작은 호 + 가는 칼금·뒤늦은 칼금 / 궁수 바람)으로만. 「담백」 같은 직업별 다른 짜임·다른 도구 그림(ForgeGUI)은 섞지 않는다 — 섞으면 「그림체가 안 맞는다」. 보라·파랑처럼 크게 번지면 분홍·흰 덩어리가 되는 색은 팔레트 `soft` 로 번짐만 줄인다.
+23. **서버가 만든 부품을 클라이언트 이펙트가 따라갈 땐 이름으로 넘긴다**(12-16 사냥매): 만든 즉시 RemoteEvent 로 보낸 Instance 참조는 아직 복제 전이라 nil — `name` 을 보내고 클라이언트가 `WaitForChild(name, 3)`(그 처리기는 task.spawn 으로 따로).
+24. **스킬 함수(Skills.S.*) 안에서 task.wait 하지 않는다**: 비용·쿨타임이 그 뒤에 붙고 castingPlayer·hitOwner 가 그동안 묶인다. 동작 타이밍은 `task.delay(Anims.impact(id), …)`, 늦게 쏘는 투사체는 `owner = ctx.player`.
 - **12-16 바뀐 방식(이게 기준)**: 걷기·뛰기·점프·대기·질주 = **로블록스 엘더 팩, 모든 직업 공통**(직접 짜지 않음 — 사용자 「있는 걸 쓰고 우리는 공격만」). 공격·스킬·회피만 **손으로 짠다**: `tools/anim/rig.py` 의 `Body` + 핵심 자세 사이 가속 곡선(`warrior_v3.py`·`dodge_v3.py` 방식), 칼 몸 뚫림·바닥 박힘 자동 검사, 60fps. 디스코드 공개 동작(블렌더에서 60fps 로 모든 프레임을 구워 옴)도 같은 방식.
 - (옛 방식, 12-14 「공격도 믹사모로」 → 12-14 새벽 취소) 믹사모 모션 캡처 — 블렌더로 뼈 회전을 뽑아(`tools/anim/blender_dump.py`) R15 로 옮긴다(`tools/anim/mixamo.py` 의 `Clip`). 공격은 원본 구간을 이어 붙이고 공격 간격 안에 들어가게 압축(`tools/anim/archer_mixamo.py` 의 `Seq` — 구간·버팀·섞기·Hit 마커) → `.rbxmx` → Open Cloud → `Config/Anims`. 직업 이동 동작이 따로 있으면 `Anims.jobLoco`. 전사는 손으로 짠 것(`tools/anim/rig.py` 의 `Body`) 그대로.
 - 믹사모 받기: 사용자가 로그인 → 내장 브라우저로 팩 Download(FBX Binary · T-pose · 30fps · 키 줄이기 없음) → 내장 브라우저가 파일을 안 남기면 그 팩 링크를 블렌더로 받아 `DungeonAssets\anim\mixamo\` 에

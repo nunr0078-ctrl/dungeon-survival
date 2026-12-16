@@ -739,7 +739,8 @@ function CombatClient.start()
 		elseif t == "arrow" then
 			local who = e.who
 			local job = if typeof(who) == "Instance" and who:IsA("Player") then (who:GetAttribute("Job") or "Archer") else "Archer"
-			Vfx.arrow(e.a, e.dir, e.speed or 90, e.range or 40, Layers.palFor(job, nil), e.big == true, typeof(who) == "Instance" and who:IsA("Player") and who.Character or nil)
+			local pal = (typeof(e.pal) == "string" and Layers.PAL[e.pal]) or Layers.palFor(job, nil) -- 12-16 스킬 화살 색(frost·blood)
+			Vfx.arrow(e.a, e.dir, e.speed or 90, e.range or 40, pal, e.big == true, typeof(who) == "Instance" and who:IsA("Player") and who.Character or nil)
 		elseif t == "beam" then
 			Vfx.beam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3, e.el)
 		elseif t == "zone" then

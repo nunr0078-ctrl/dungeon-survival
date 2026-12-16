@@ -287,8 +287,12 @@ local function regenLoop()
 					if now < st.speedBuffUntil then
 						speedMult *= 1 + st.speedBuff
 					end
-					if now < st.stealthUntil and not st.stealthAwaken then -- 은신 중엔 느려진다(각성하면 그대로)
-						speedMult *= 0.75
+					if now < st.stealthUntil then
+						if (st.stealthSpeed or 0) > 0 then -- 도적 은신·분신: 빨라짐
+							speedMult *= 1 + st.stealthSpeed
+						elseif not st.stealthAwaken then -- 정수 은신: 느려진다(각성·noSlow 면 그대로)
+							speedMult *= 0.75
+						end
 					end
 					if now < (st.painUntil or 0) then -- 회복 물약 고통(바르면 아프다, 원작)
 						speedMult *= Consumables.PAIN_SLOW
@@ -1341,7 +1345,7 @@ api.fx = function(e)
 	if type(e) == "table" and e.t == "cast" and typeof(e.who) == "Instance" and e.who:IsA("Player") then
 		local a = AnimsCfg.skill[e.id]
 		local st = states[e.who]
-		if a and a.wind and st then
+		if a and (a.wind or a.hold) and st then -- hold: 바람(wind) 없이도 타격까지 제자리(12-16 궁수 관통·덫·산탄)
 			st.castHoldUntil = os.clock() + AnimsCfg.impact(e.id) + 0.08
 		end
 	end
@@ -1480,7 +1484,7 @@ end
 api.state = getState
 
 -- 은신: 몬스터가 대상을 놓치고, 캐릭터가 흐려진다. 공격하면(keepStealth 아닌 피해) 풀린다
-function CombatService.stealth(player: Player, duration: number, noSlow: boolean)
+function CombatService.stealth(player: Player, duration: number, noSlow: boolean, speedBonus: number?)
 	local st = states[player]
 	local ch = player.Character
 	if not st or not ch then
@@ -1500,6 +1504,7 @@ function CombatService.stealth(player: Player, duration: number, noSlow: boolean
 	end
 	st.stealthUntil = os.clock() + duration
 	st.stealthAwaken = noSlow
+	st.stealthSpeed = speedBonus or 0 -- 12-16 사용자 「도적인데 은신할 때 이속 버프」: 도적 은신·분신은 빨라진다(정수 은신은 그대로)
 	local token = {}
 	st.stealthToken = token
 	task.delay(duration, function()

@@ -239,7 +239,7 @@ VfxAssets.pivot = {
 }
 
 -- 미리 받을 순서(12-12 밤): 자주 쓰는 §11 재료부터 — 접속 직후 첫 스킬에서 판이 안 보이던 문제(아직 못 받음)
-VfxAssets.FIRST = { "ig_glows_core", "ig_glows_glow", "ig_glowx_core", "ig_glowx_glow", "ig_glowb_core", "ig_glowb_glow", "ig_burstlines_soft", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "fg_cut_1", "fg_cut_2", "fg_cut_3", "fg_thrust_1", "fg_thrust_2", "fg_thrust_3", "fg_arc_1", "fg_arc_2", "fg_arc_3", "fg_hit_1", "fg_hit_2", "fg_hit_3", "fg_smoke_1", "fg_smoke_2", "fg_smoke_3", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
+VfxAssets.FIRST = { "ig_glows_core", "ig_glows_glow", "ig_glowx_core", "ig_glowx_glow", "ig_glowb_core", "ig_glowb_glow", "ig_burstlines_soft", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
 function VfxAssets.ids(): { string }
 	local list, seen = {}, {}
 	for _, k in VfxAssets.FIRST do
