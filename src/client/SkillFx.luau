@@ -1442,6 +1442,13 @@ H.M_FireballBoom = function(e, mine)
 	Kit.board("boom_b", pos + V3(0, r * 0.15, 0), r * 2.8, P.deep, { life = 0.55, flip = true, bright = 1.8, fadeOut = 0.2 })
 	Kit.flicker(SETS.crown, CFrame.new(g), V3(r * 0.45, r * 0.6, r * 0.45), { P.hot, P.main, P.main, P.deep, P.deep }, 0.34, 0.068, { origin = true, grow = 1.35 })
 	Layers.shock(g, P, r * 1.15)
+	-- v5 웅장: 부풀어 터지는 불덩이 껍질 + 하늘로 솟는 불기둥 + 위로 피어오르는 버섯 불덩이 + 빛기둥
+	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, r * 0.3, 0)), r * 0.55, { P.hot, P.main, P.deep }, 0.24, 0.06, { tumble = true, grow = 1.7 })
+	Kit.flicker(SETS.flame, CFrame.new(g), V3(r * 0.35, r * 1.1, r * 0.35), { P.hot, P.main, P.main, P.deep, P.deep }, 0.4, 0.08, { origin = true, grow = 0.6 })
+	Kit.board("ig_streak", g + V3(0, r * 0.6, 0), r * 2, P.main, { life = 0.45, from = 0.6, grow = 1.2, fadeOut = 0.3, bright = 3 })
+	Kit.after(0.08, function()
+		Kit.board("boom_b", g + V3(0, r * 0.9, 0), r * 2, P.deep, { life = 0.7, flip = true, bright = 1.6, fadeOut = 0.25 })
+	end)
 	Layers.crack(g, P, r * 1.3, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.8 })
 	for i = 1, 6 do -- 튀는 돌 부스러기(조명 받는 돌 메시)
 		local ang = i / 6 * math.pi * 2 + qrng:NextNumber(-0.3, 0.3)
@@ -1471,7 +1478,7 @@ H.M_FireballBoom = function(e, mine)
 	Layers.embers(g, P, V3(r * 1.4, 0.5, r * 1.4), { delay = 0.15, dur = 0.9 })
 	Layers.distort(pos, P, r * 1.6, 0.3)
 	Sfx.layer("boom", pos, { vol = 0.95, mine = mine })
-	shake(false, pos, 0.18)
+	shake(false, pos, 0.18 * math.min(e.fxk or 1, 1.6))
 end
 
 ---------------------------------------------------------------- 서리 고리
@@ -1591,7 +1598,7 @@ H.M_FrostRing = function(e, mine, ch)
 		})
 		Sfx.layer("crack", g, { pitch = 1.3, vol = 0.9, mine = mine })
 		Sfx.layer("shock", g, { mine = mine })
-		shake(mine, g, 0.15)
+		shake(mine, g, 0.15 * math.min(S, 1.6))
 	end)
 end
 
@@ -1618,7 +1625,8 @@ H.M_Blink = function(e, mine, ch)
 	end
 	local g = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
 	local T = at("M_Blink")
-	Kit.floor("circle_rune", g, 5, P.main, { life = T + 0.1, from = 1.3, grow = 0.75, fadeIn = 0.05, spin = 260, bright = 1.8, t0 = 0.2, z = 3 })
+	local S = e.fxk or 1
+	Kit.floor("circle_rune", g, 5 * S, P.main, { life = T + 0.1, from = 1.3, grow = 0.75, fadeIn = 0.05, spin = 260, bright = 1.8, t0 = 0.2, z = 3 })
 	Kit.emit(g + V3(0, 1.5, 0), { tex = "twinkle", rate = 60, dur = T, shape = "Cylinder", inout = "Inward", box = V3(3, 3, 3), life = { 0.15, 0.25 }, size = { 0.45, 0 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { 8, 12 } })
 	if ch then
 		AnimPlay.trail(ch, P.main, T + 0.1, 0.02)
@@ -1655,14 +1663,15 @@ H.M_BlinkOut = function(e, mine, ch)
 		end
 		Kit.emit(cf, { tex = "spark", n = 18, box = V3(0.6, 0.6, dir.Magnitude), life = { 0.15, 0.32 }, size = { 0.5, 0 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { 8, 14 }, dir = "Front", spread = 10, orient = "VelocityParallel", squash = { 3, 1 } })
 	end
-	Kit.board("ig_streak", a + V3(0, 1.2, 0), 6.5, P.main, { life = 0.4, from = 0.7, grow = 1.2, fadeOut = 0.28, bright = 3 }) -- 두 자리에 솟는 빛줄기
-	Kit.board("ig_streak", b + V3(0, 1.2, 0), 6.5, P.main, { life = 0.45, from = 0.6, grow = 1.25, fadeOut = 0.3, bright = 3 })
-	Kit.board("ig_streak", b + V3(0, 0.8, 0), 4.5, P.hot, { life = 0.3, from = 0.7, grow = 1.2, fadeOut = 0.2, bright = 3, rot = 8 })
+	local S = e.fxk or 1
+	Kit.board("ig_streak", a + V3(0, 1.2 * S, 0), 6.5 * S, P.main, { life = 0.4, from = 0.7, grow = 1.2, fadeOut = 0.28, bright = 3 }) -- 두 자리에 솟는 빛줄기
+	Kit.board("ig_streak", b + V3(0, 1.2 * S, 0), 6.5 * S, P.main, { life = 0.45, from = 0.6, grow = 1.25, fadeOut = 0.3, bright = 3 })
+	Kit.board("ig_streak", b + V3(0, 0.8 * S, 0), 4.5 * S, P.hot, { life = 0.3, from = 0.7, grow = 1.2, fadeOut = 0.2, bright = 3, rot = 8 })
 	Kit.emit(b + V3(0, 4, 0), { tex = "runes", n = 12, shape = "Cylinder", box = V3(2.4, 0.5, 2.4), life = { 0.35, 0.5 }, size = { 0.8, 0.3 }, color = P.main, bright = 1.8, le = 0.6, speed = { 0, 1 }, acc = V3(0, -16, 0), transp = { 0, 1 } })
 	local gb = Kit.ground(b + V3(0, 1, 0)) or (b + FEET)
-	Layers.shock(gb, P, 3.2)
+	Layers.shock(gb, P, 3.2 * S)
 	Layers.dustSkirt(gb, P, 0.35, 6, { r0 = 0.8 })
-	Kit.floor("circle_rune", gb, 5, P.main, { life = 0.45, from = 0.5, grow = 1.05, spin = -300, fadeIn = 0.03, fadeOut = 0.25, bright = 2, z = 4 })
+	Kit.floor("circle_rune", gb, 5 * S, P.main, { life = 0.45, from = 0.5, grow = 1.05, spin = -300, fadeIn = 0.03, fadeOut = 0.25, bright = 2, z = 4 })
 	Kit.floor("ig_ring", gb, 6, P.hot, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.16, bright = 2, z = 5 })
 	Layers.converge(b, P, 3, 12)
 	Layers.distort(b, P, 4, 0.25)
@@ -1681,6 +1690,11 @@ H.M_FireWall = function(e, mine, ch)
 		return
 	end
 	local S = e.fxk or 1
+	do -- 보이는 벽을 양쪽으로 늘림(최대 1.6배)
+		local m0 = (a + b) / 2
+		local L = math.min(S, 1.6)
+		a, b = m0 + (a - m0) * L, m0 + (b - m0) * L
+	end
 	local dur = e.dur or 4
 	local T = at("M_FireWall")
 	if ch then
@@ -1768,7 +1782,7 @@ H.M_FireWall = function(e, mine, ch)
 		Kit.floor("ig_ring", Kit.ground(mid + V3(0, 2, 0)) or mid, len * 1.1, P.main, { life = 0.3, from = 0.3, grow = 1, fadeOut = 0.16, bright = 1.8, z = 3 })
 		Sfx.layer("rise", mid, { vol = 0.9, mine = mine })
 		Sfx.layer("boom", mid, { pitch = 1.3, vol = 0.5, mine = mine })
-		shake(mine, mid, 0.14)
+		shake(mine, mid, 0.14 * math.min(S, 1.6))
 	end)
 end
 
@@ -1832,8 +1846,13 @@ H.M_ChainHop = function(e, mine)
 	end
 	Kit.board("glow", b, 3.4 * S, P.main, { life = 0.16, from = 0.6, grow = 1.3, fadeOut = 0.1, bright = 2 })
 	Kit.board(rcName("glint", 7), b, 3.6 * S, P.hot, { life = 0.12, from = 0.6, grow = 1.3, rot = qrng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.4 })
-	Kit.board("burst_star", b, 3.2, P.main, { life = 0.16, flip = true, bright = 2.4, double = true })
+	Kit.board("burst_star", b, 3.2 * S, P.main, { life = 0.16, flip = true, bright = 2.4, double = true })
 	Layers.sparks(b, P, 10, 24)
+	-- v5 웅장: 하늘에서 같이 내리꽂는 번개 + 빛기둥 + 타격 + 바닥 충격파
+	Kit.bolt(b + V3(qrng:NextNumber(-3, 3), 14 * S, qrng:NextNumber(-3, 3)), b, P.main, 0.12 * S, 1.6 * S, 0.22, 3)
+	Kit.bolt(b + V3(qrng:NextNumber(-3, 3), 14 * S, qrng:NextNumber(-3, 3)), b, P.hot, 0.05 * S, 1.2 * S, 0.16, 2)
+	Kit.board("ig_streak", b + V3(0, 2 * S, 0), 6 * S, P.main, { life = 0.35, from = 0.6, grow = 1.2, fadeOut = 0.22, bright = 3 })
+	Layers.impact(b, P, 1.1 * S, 2)
 	Kit.flicker(SETS.bolt, function() -- 가운데 흰 심지 번개 한 줄 더(굵기)
 		return base * CFrame.Angles(0, qrng:NextNumber(0, 6), 0)
 	end, V3(0.3, len / 4, 0.3), P.hot, 0.14, 0.035, { origin = true, spin = false })
@@ -1847,7 +1866,8 @@ H.M_ChainHop = function(e, mine)
 		end)
 	end
 	local gbt = Kit.ground(b + V3(0, 1, 0), 6)
-	if gbt then -- 발밑 그을음 + 번쩍
+	if gbt then -- 발밑 그을음 + 번쩍 + 충격파
+		Layers.shock(gbt, P, 2.6 * S)
 		Kit.floor("ig_crack_scar", gbt, 3, P.dark, { life = 1.4, fadeIn = 0.05, fadeOut = 0.8, li = 1, z = 1 })
 		Kit.floor("glow", gbt, 3.6, P.main, { life = 0.3, from = 0.6, grow = 1.2, fadeOut = 0.18, bright = 2, z = 2 })
 	end
@@ -1982,7 +2002,7 @@ H.M_GravityEnd = function(e, mine)
 	Kit.emit(g + V3(0, 0.5, 0), { tex = "runes", n = 16, shape = "Cylinder", box = V3(r * 1.6, 0.5, r * 1.6), life = { 0.5, 0.8 }, size = { 0.9, 0.3 }, color = P.main, bright = 1.8, le = 0.6, speed = { 3, 6 }, acc = V3(0, 4, 0), transp = { 0, 1 } })
 	Layers.distort(g + V3(0, 1, 0), P, r * 2.2, 0.35)
 	Sfx.layer("boom", g, { pitch = 0.75, vol = 0.95, mine = mine })
-	shake(false, g, 0.22)
+	shake(false, g, 0.22 * math.min(e.fxk or 1, 1.6))
 end
 
 ---------------------------------------------------------------- 마력 보호막
@@ -2004,7 +2024,7 @@ H.M_ShieldOn = function(e, mine, ch)
 		return
 	end
 	local dur = e.dur or 6
-	local size = 7 * (e.fxk or 1)
+	local size = 7 * math.min(e.fxk or 1, 1.5)
 	local g = Kit.ground(root.Position) or (root.Position + FEET)
 	Kit.floor("circle_rune", g, 7.5, P.main, { life = 0.6, from = 0.4, grow = 1, spin = 200, fadeIn = 0.04, fadeOut = 0.3, bright = 2, z = 4 })
 	local ball = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1), Color = P.main, Transparency = 0.7, CFrame = root.CFrame })
@@ -2461,7 +2481,7 @@ H.M_MeteorHit = function(e, mine)
 	if not small then
 		Sfx.layer("rubble", g, { mine = mine })
 	end
-	shake(false, g, if small then 0.12 else 0.38)
+	shake(false, g, (if small then 0.12 else 0.38) * math.min(e.fxk or 1, 1.4))
 end
 
 function SkillFx.cast(e)
@@ -2482,9 +2502,9 @@ function SkillFx.cast(e)
 	if e.id == "M_ShieldOn" and not ch then
 		return
 	end
-	if string.sub(e.id, 1, 2) == "M_" then -- 12-16 밤: 마법사 이펙트 크기 = 기본 1.25배 × 랭크(1 → 5 에서 1 → 1.3배). 판정 범위는 그대로(이펙트만)
+	if string.sub(e.id, 1, 2) == "M_" then -- 12-16 밤: 마법사 이펙트 크기 = 기본 2배 × 랭크(1 → 5 에서 1 → 1.3배). 판정 범위는 그대로(이펙트만)
 		local rank = math.clamp(tonumber(e.rank) or 1, 1, 5)
-		e.fxk = 1.25 * (1 + 0.3 * (rank - 1) / 4)
+		e.fxk = 2.0 * (1 + 0.3 * (rank - 1) / 4) -- 12-16 밤 v5 「더 크게 웅장하게」: 1.25 → 2.0 (5랭크 2.6배)
 	end
 	if e.id == "A_HawkBird" then -- 부품을 기다리므로 따로
 		task.spawn(h, e, false, nil, nil)

@@ -780,7 +780,7 @@ end
 -- 12-16 서버 투사체 따라 그리기(마력탄·화염구): 서버는 보이지 않는 판정 부품(이름 name)을 CombatFX 에 날리고,
 --   클라이언트가 지팡이 머리에서 그 부품 쪽으로 매끄럽게 따라가는 모양을 그린다. 부품이 사라지면(맞음·벽·사거리) 그 자리에서 터짐
 --   kind: "bolt"(마력탄 — 비전 수정 창) · "fire"(화염구 — 불꽃 혀 메시가 흔들리며 뒤로 끌림, 터짐은 스킬 쪽 M_FireballBoom)
-function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?)
+function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, scale: number?)
 	task.spawn(function()
 		local folder = Workspace:FindFirstChild("CombatFX") or Workspace:WaitForChild("CombatFX", 2)
 		local srv = folder and folder:WaitForChild(name, 1.5)
@@ -808,7 +808,7 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?)
 			helix = model:FindFirstChild("Helix") :: BasePart?
 			crystal = model:FindFirstChild("Crystal") :: BasePart?
 		else -- 화염구: 흰 심지 공 + 본색 겉불 + 뒤로 끌리는 불꽃 혀 메시 셋(돌아가며 보였다 숨으며 일렁임)
-			local R = 0.75
+			local R = 0.75 * (scale or 1)
 			body = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 2, Color = P.hot, Transparency = 0, CFrame = CFrame.new(start) })
 			local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 3.2, Color = P.main, Transparency = 0.4, CFrame = CFrame.new(start) })
 			table.insert(extra, shell)
@@ -818,7 +818,7 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?)
 		local flameNames = Assets.sets.flame
 		if fire then
 			for _, nm in flameNames do
-				local fm = Kit.mesh(nm, CFrame.new(start), Vector3.new(1.1, 1.7, 1.1), P.main, { t0 = 1 })
+				local fm = Kit.mesh(nm, CFrame.new(start), Vector3.new(1.1, 1.7, 1.1) * (scale or 1), P.main, { t0 = 1 })
 				if fm then
 					table.insert(flames, fm)
 				end
@@ -860,7 +860,8 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?)
 		end
 		local trails = {}
 		if fire then
-			table.insert(trails, trail(Vector3.new(0, 0.6, 0), Vector3.new(0, -0.6, 0), P.hot, P.deep, 0.3, 0.05, 0.6))
+			local sc = scale or 1
+			table.insert(trails, trail(Vector3.new(0, 0.6 * sc, 0), Vector3.new(0, -0.6 * sc, 0), P.hot, P.deep, 0.3, 0.05, 0.6))
 		else
 			table.insert(trails, trail(Vector3.new(0, 0.1 * K, 0), Vector3.new(0, -0.1 * K, 0), P.hot, P.main, 0.16, 0, 0.7)) -- 심지
 			table.insert(trails, trail(Vector3.new(0, 0.42 * K, 0), Vector3.new(0, -0.42 * K, 0), P.main, P.deep, 0.24, 0.55, 0.4)) -- 넓은 빛 꼬리
@@ -931,7 +932,7 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?)
 					local back = CFrame.lookAt(pos, pos - dir) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, t * 7, 0)
 					for k, fm in flames do
 						local pv = Assets.pivot[flameNames[k]] or Vector3.zero
-						fm.CFrame = back * CFrame.new(-pv * Vector3.new(1.1, 1.7, 1.1) + Vector3.new(0, -0.4, 0))
+						fm.CFrame = back * CFrame.new(-pv * Vector3.new(1.1, 1.7, 1.1) * (scale or 1) + Vector3.new(0, -0.4 * (scale or 1), 0))
 						fm.Transparency = if k == flameI then 0.05 else 1
 						fm.Color = Kit.tone(if k == flameI then P.main else P.hot)
 					end

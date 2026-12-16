@@ -270,7 +270,7 @@ return function(api)
 			local rt = r2 or ctx.root
 			local origin = rt.Position + Vector3.new(0, 1, 0) + dir * 1.5
 			local name = rid("Fireball")
-			api.fx({ t = "bolt", name = name, who = ctx.player, kind = "fire", pal = "ember" })
+			api.fx({ t = "bolt", name = name, who = ctx.player, kind = "fire", pal = "ember", rank = ctx.rank })
 			api.launch(origin, dir, {
 				owner = ctx.player, name = name, invisible = true,
 				speed = 49, range = 60, radius = 1, size = Vector3.new(1.8, 1.8, 1.8), color = FIRE, -- 12-16 밤 「잘 보이게 조금 느리게」: 70 → 49(70%)
