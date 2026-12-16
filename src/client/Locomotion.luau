@@ -89,6 +89,11 @@ end
 -- 12-14 직업마다 이동 동작(궁수 = 활 든 대기·걷기·달리기, 믹사모 Pro Longbow Pack) — 없으면 공통 동작
 local LOCO_NAMES = { "idle", "walk_f", "walk_b", "walk_l", "walk_r", "run_f", "run_b", "run_l", "run_r", "sprint_f" }
 local function jobSet(): { [string]: any }?
+	-- 12-16 /pack 이름: 로블록스 공식 팩을 입혀 본다(앞으로 걷기·달리기·대기·점프·낙하만 바뀜)
+	local pk = Anims.packs and Anims.packs[player:GetAttribute("LocoPack") or ""]
+	if pk then
+		return pk
+	end
 	local J = Anims.jobLoco
 	return J and J[player:GetAttribute("Job") or ""] or nil
 end
@@ -610,6 +615,13 @@ local function onJobChanged()
 			tracks[n] = nil
 		end
 	end
+	for _, n in { "jump", "fall" } do
+		local t = tracks[n]
+		if t then
+			t:Stop(0.1)
+			tracks[n] = nil
+		end
+	end
 	if state == "ground" then
 		groundOn = false
 		groundStart(0.25)
@@ -621,6 +633,7 @@ function Loco.start()
 		return
 	end
 	player:GetAttributeChangedSignal("Job"):Connect(onJobChanged)
+	player:GetAttributeChangedSignal("LocoPack"):Connect(onJobChanged)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end

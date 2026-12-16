@@ -66,6 +66,28 @@ Anims.common = {
 	holdMoveWeight = 0.55, -- 움직일 때 무기 든 자세 세기(1 = 팔이 얼어붙음). 낮출수록 아래 달리기의 팔 흔들림이 비친다
 }
 
+-- 12-16 로블록스 공식 아바타 애니메이션 팩(번호: create.roblox.com/docs/animation/using 의 표) — 비교·교체용. /pack 이름 으로 내 캐릭터에 바로 입혀 본다(/pack default = 기본)
+--   팩에는 앞으로 걷기·달리기·대기·점프·낙하만 있다. 옆·뒤 이동은 기본 세트(Anims.common)를 그대로 씀
+Anims.packs = {
+	ninja = { run_f = "rbxassetid://656118852", walk_f = "rbxassetid://656121766", jump = "rbxassetid://656117878", idle = "rbxassetid://656117400", fall = "rbxassetid://656115606" },
+	knight = { run_f = "rbxassetid://657564596", walk_f = "rbxassetid://657552124", jump = "rbxassetid://658409194", idle = "rbxassetid://657595757", fall = "rbxassetid://657600338" },
+	stylish = { run_f = "rbxassetid://616140816", walk_f = "rbxassetid://616146177", jump = "rbxassetid://616139451", idle = "rbxassetid://616136790", fall = "rbxassetid://616134815" },
+	superhero = { run_f = "rbxassetid://616117076", walk_f = "rbxassetid://616122287", jump = "rbxassetid://616115533", idle = "rbxassetid://616111295", fall = "rbxassetid://616108001" },
+	mage = { run_f = "rbxassetid://707861613", walk_f = "rbxassetid://707897309", jump = "rbxassetid://707853694", idle = "rbxassetid://707742142", fall = "rbxassetid://707829716" },
+	rthro = { run_f = "rbxassetid://2510198475", walk_f = "rbxassetid://2510202577", jump = "rbxassetid://2510197830", idle = "rbxassetid://2510197257", fall = "rbxassetid://2510195892" },
+	werewolf = { run_f = "rbxassetid://1083216690", walk_f = "rbxassetid://1083178339", jump = "rbxassetid://1083218792", idle = "rbxassetid://1083195517", fall = "rbxassetid://1083189019" },
+	vampire = { run_f = "rbxassetid://1083462077", walk_f = "rbxassetid://1083473930", jump = "rbxassetid://1083455352", idle = "rbxassetid://1083445855", fall = "rbxassetid://1083443587" },
+	pirate = { run_f = "rbxassetid://750783738", walk_f = "rbxassetid://750785693", jump = "rbxassetid://750782230", idle = "rbxassetid://750781874", fall = "rbxassetid://750780242" },
+	cartoony = { run_f = "rbxassetid://742638842", walk_f = "rbxassetid://742640026", jump = "rbxassetid://742637942", idle = "rbxassetid://742637544", fall = "rbxassetid://742637151" },
+	toy = { run_f = "rbxassetid://782842708", walk_f = "rbxassetid://782843345", jump = "rbxassetid://782847020", idle = "rbxassetid://782841498", fall = "rbxassetid://782846423" },
+	bubbly = { run_f = "rbxassetid://910025107", walk_f = "rbxassetid://910034870", jump = "rbxassetid://910016857", idle = "rbxassetid://910004836", fall = "rbxassetid://910001910" },
+	elder = { run_f = "rbxassetid://845386501", walk_f = "rbxassetid://845403856", jump = "rbxassetid://845398858", idle = "rbxassetid://845397899", fall = "rbxassetid://845396048" },
+	robot = { run_f = "rbxassetid://616091570", walk_f = "rbxassetid://616095330", jump = "rbxassetid://616090535", idle = "rbxassetid://616088211", fall = "rbxassetid://616087089" },
+	zombie = { run_f = "rbxassetid://616163682", walk_f = "rbxassetid://616168032", jump = "rbxassetid://616161997", idle = "rbxassetid://616158929", fall = "rbxassetid://616157476" },
+	astronaut = { run_f = "rbxassetid://891636393", walk_f = "rbxassetid://891636393", jump = "rbxassetid://891627522", idle = "rbxassetid://891621366", fall = "rbxassetid://891617961" },
+	levitation = { run_f = "rbxassetid://616010382", walk_f = "rbxassetid://616013216", jump = "rbxassetid://616008936", idle = "rbxassetid://616006778", fall = "rbxassetid://616005863" },
+}
+
 -- 12-14 새벽 무기 든 자세(팔만 덮는 반복 동작, 우선순위 Action — 공격·스킬·구르기(Action2)가 위에서 덮는다)
 --   오른팔: 손에 든 무기 종류(HeldWeapon 의 Kind)로 · 왼팔: 방패(HeldShield)가 있으면 방패 자세. 활은 등에 메므로 없음
 Anims.hold = {

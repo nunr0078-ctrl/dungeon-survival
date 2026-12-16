@@ -122,6 +122,23 @@ local function handle(player: Player, message: string)
 		PlayerData.bumpStats(player)
 		CombatService.refreshStats(player, true)
 		say(player, "Lv " .. level, "reward")
+	elseif cmd == "pack" then -- /pack ninja|knight|stylish|… |default  이동 동작 팩 입혀 보기(12-16 비교용, 이번 접속 동안만)
+		local Anims = require(game:GetService("ReplicatedStorage").Shared.Config.Anims)
+		local id = rest:lower()
+		if id == "" or id == "default" then
+			player:SetAttribute("LocoPack", nil)
+			say(player, "이동 동작: 기본")
+		elseif Anims.packs[id] then
+			player:SetAttribute("LocoPack", id)
+			say(player, "이동 동작 팩: " .. id)
+		else
+			local l = {}
+			for k in Anims.packs do
+				table.insert(l, k)
+			end
+			table.sort(l)
+			say(player, "팩 이름: default · " .. table.concat(l, " · "))
+		end
 	elseif cmd == "setjob" then -- /setjob Warrior|Mage|Archer|Rogue  직업 바로 바꾸기(12-11 애니메이션 확인용) + 그 직업 장비 한 벌은 /gearset
 		local id = rest:sub(1, 1):upper() .. rest:sub(2):lower()
 		if not Jobs.list[id] then
