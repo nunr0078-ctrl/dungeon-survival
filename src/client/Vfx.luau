@@ -658,31 +658,128 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 	end)
 end
 
--- 12-16 마법사: 지팡이 머리(Muzzle)에서 터지는 「쏘는 순간」 — 머리에 빛이 모였다 터지며 앞으로 짧은 결 고리 + 불티
-function Vfx.staffFlash(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean)
+-- 12-16 v2 마법사(사용자 「기본공격 그냥 동그라미 딸랑 하나는 뭐야 — 퀄리티 높여, 정성을 들이라고」):
+--   ① 기 모으기(staffCharge): 쏘기 전 지팡이 머리에 빛이 모이고 바깥에서 반짝이가 빨려 듦 + 작은 마법진이 조여 듦
+--   ② 쏘는 순간(staffFlash): 지팡이 머리 앞에 겨눈 쪽을 보는 마법진(룬 고리)이 돌며 터지고, 섬광·빛 고리·앞으로 튀는 불티(큰 탄은 발밑 마법진 + 충격파)
+--   ③ 날아가는 마력탄(follow bolt): 블렌더 「비전 수정 창」(tools/arcane_missile.py — 깎인 유리 수정 + 빛나는 속 심지 + 뒤로 감겨 도는 리본 두 가닥)
+--      + 심지 꼬리 · 넓은 빛 꼬리 · 리본 끝 나선 꼬리 둘 · 반짝이·룬 글자 부스러기 · 빛(큰 탄은 1.45배 + 허리 룬 고리 + 지나는 자리마다 마법진 고리)
+--   ④ 닿은 자리(shatter): 여러 겹 타격(전사와 같은 Layers.impact) + 수정 조각이 깨져 흩어짐 + 룬 고리 번쩍
+local function muzzleOf(ch: Model?, dir: Vector3): Vector3?
 	local m = ch and WeaponMarks.pos(ch, "Muzzle")
-	if not m then
-		local r = ch and ch:FindFirstChild("HumanoidRootPart")
-		if not (r and r:IsA("BasePart")) then
-			return
-		end
-		m = r.Position + Vector3.new(0, 1.2, 0) + dir * 1.5
+	if m then
+		return m
+	end
+	local r = ch and ch:FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r.Position + Vector3.new(0, 1.2, 0) + dir * 1.5 else nil
+end
+
+function Vfx.staffCharge(ch: Model?, P, dur: number, big: boolean)
+	if not ch or dur <= 0.02 then
+		return
+	end
+	local m0 = muzzleOf(ch, Vector3.new(0, 0, -1))
+	if not m0 then
+		return
 	end
 	local G = P.glow or 1
-	local cf = CFrame.lookAt(m, m + dir) * CFrame.Angles(math.rad(-90), 0, 0)
-	Kit.board("glow", m, if big then 3.2 else 2.0, P.main, { life = if big then 0.2 else 0.13, from = 0.6, grow = 1.2, fadeOut = 0.1, bright = 2 * G, t0 = 0.1 })
-	Kit.plane("ig_ring", cf, if big then 3.4 else 2.1, P.main, { life = if big then 0.24 else 0.16, from = 0.25, grow = 1, fadeOut = 0.12, bright = 1.8 * G, double = true })
-	Layers.sparks(m, P, if big then 10 else 5, if big then 22 else 14, { dir = "Front", spread = { 30, 30 } })
-	if big then
-		Kit.flash(m, P.main, 14, 0.22, 1.4)
+	local k = if big then 1.5 else 1
+	local holder = Kit.emit(CFrame.new(m0), {
+		tex = "twinkle", rate = if big then 70 else 40, dur = dur, shape = "Sphere", inout = "Inward", box = Vector3.one * 2.6 * k, life = { 0.12, 0.18 },
+		size = { 0.45, 0.15, 0 }, color = { P.hot, P.main }, bright = 2 * G, le = 0.8, speed = { 14 * k, 18 * k },
+	})
+	Kit.board("glow", m0, 1.6 * k, P.main, { life = dur + 0.04, from = 0.25, grow = 1, fadeIn = 0.04, bright = 2 * G, t0 = 0.15 })
+	Kit.board("circle_rune", m0, 2.6 * k, P.main, { life = dur + 0.04, from = 1.3, grow = 0.45, fadeIn = 0.05, spin = 400, bright = 1.8 * G, t0 = 0.2 })
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local p = WeaponMarks.pos(ch, "Muzzle")
+		if not p or os.clock() - t0 > dur then
+			conn:Disconnect()
+			return
+		end
+		if holder and holder.Parent then -- 빨려 드는 반짝이만 지팡이 머리를 따라감(빛·마법진 판은 짧아서 그 자리)
+			holder.CFrame = CFrame.new(p)
+		end
+	end)
+end
+
+function Vfx.staffFlash(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean)
+	local m = muzzleOf(ch, dir)
+	if not m then
+		return
+	end
+	local G = P.glow or 1
+	local k = if big then 1.6 else 1
+	local face = CFrame.lookAt(m + dir * 0.5, m + dir * 2) * CFrame.Angles(math.rad(-90), 0, 0) -- 판의 보이는 면이 겨눈 쪽
+	-- 겨눈 쪽을 보는 마법진: 커지며 돌다 흩어짐(두 겹 — 바깥 룬 고리 + 안쪽 빛 고리)
+	Kit.plane("circle_rune", face, 2.6 * k, P.main, { life = 0.3, from = 0.45, grow = 1.15, spin = 520, fadeIn = 0.03, fadeOut = 0.16, bright = 2 * G, double = true })
+	Kit.plane("rc_ring_0" .. tostring(rng:NextInteger(0, 7)), face * CFrame.new(0, 0.05, 0), 3.2 * k, P.hot, { life = 0.2, from = 0.3, grow = 1, fadeOut = 0.12, bright = 2.2 * G, double = true })
+	Kit.board("rc_glint_0" .. tostring(rng:NextInteger(0, 6)), m + dir * 0.4, 2.8 * k, P.hot, { life = 0.12, from = 0.6, grow = 1.25, rot = rng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.4 * G })
+	Kit.board("glow", m, 2.6 * k, P.main, { life = 0.14, from = 0.6, grow = 1.3, fadeOut = 0.08, bright = 2 * G, t0 = 0.1 })
+	Kit.emit(CFrame.lookAt(m, m + dir), { -- 앞으로 튀는 빛 가시
+		tex = "spark", n = if big then 14 else 7, life = { 0.12, 0.22 }, size = { 0.5, 0 }, color = { P.hot, P.main }, bright = 2.4 * G, le = 0.9,
+		speed = { 18, 34 }, dir = "Front", spread = 28, orient = "VelocityParallel", squash = { 3, 1 }, drag = 4,
+	})
+	Kit.emit(m, { tex = "runes", n = if big then 6 else 3, life = { 0.35, 0.55 }, size = { 0.7, 0.4 }, color = P.main, bright = 1.8 * G, le = 0.6, speed = { 2, 4 }, drag = 2, transp = { 0, 1 } })
+	Kit.flash(m, P.main, if big then 12 else 7, 0.12, if big then 1.4 else 0.8)
+	if big then -- 큰 탄: 발밑 마법진 + 충격파 + 공기 일그러짐
+		local r = ch and ch:FindFirstChild("HumanoidRootPart")
+		local g = r and r:IsA("BasePart") and (Kit.ground(r.Position) or (r.Position - Vector3.new(0, 2.8, 0)))
+		if g then
+			Kit.floor("circle_rune", g, 7, P.main, { life = 0.5, from = 0.6, grow = 1, spin = -160, fadeIn = 0.04, fadeOut = 0.28, bright = 1.8 * G, z = 3 })
+			Layers.shock(g, P, 5, { wind = true })
+		end
+		Layers.distort(m, P, 4, 0.25)
 	end
 	Sfx.layer("swing", m, { pitch = if big then 1.1 else 1.5, vol = if big then 0.8 else 0.5, mine = mine })
 end
 
+local missileTpl: Model? = nil
+local function missileModel(big: boolean): Model?
+	if not missileTpl then
+		local lib = game:GetService("ReplicatedStorage"):FindFirstChild("VFX")
+		local m = lib and lib:FindFirstChild("ArcaneMissile")
+		missileTpl = if m and m:IsA("Model") then m else nil
+	end
+	if not missileTpl then
+		return nil
+	end
+	local m = missileTpl:Clone()
+	if big then
+		m:ScaleTo(1.45)
+	end
+	local rune = m:FindFirstChild("Rune")
+	if rune and rune:IsA("BasePart") and not big then
+		rune.Transparency = 1
+	end
+	m.Parent = fxFolder()
+	return m
+end
+
+local function boltShatter(pos: Vector3, dir: Vector3, P, big: boolean)
+	local G = P.glow or 1
+	Layers.impact(pos, P, if big then 1.5 else 1.0, if big then 2 else 1)
+	local face = CFrame.lookAt(pos, pos - dir) * CFrame.Angles(math.rad(-90), 0, 0)
+	Kit.plane("circle_rune", face, if big then 4.4 else 2.8, P.main, { life = 0.26, from = 0.4, grow = 1.1, spin = -480, fadeOut = 0.16, bright = 2 * G, double = true })
+	-- 수정 조각: 깨진 유리 조각이 튕겨 나가며 돌고 사라짐
+	local n = if big then 8 else 5
+	for i = 1, n do
+		local d = (Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.4, 1), rng:NextNumber(-1, 1)) - dir * 0.8).Unit
+		local s = rng:NextNumber(0.12, 0.26) * (if big then 1.4 else 1)
+		local shard = part({ Size = Vector3.new(s * 0.6, s * 0.6, s * 2.2), Color = P.main, Material = Enum.Material.Glass, Transparency = 0.25,
+			CFrame = CFrame.lookAt(pos, pos + d) * CFrame.Angles(0, 0, rng:NextNumber(0, 6)) })
+		shard.Material = Enum.Material.Glass
+		local spd = rng:NextNumber(7, 13)
+		local life = rng:NextNumber(0.28, 0.42)
+		tween(shard, life, { CFrame = CFrame.lookAt(pos + d * spd * life, pos + d * (spd * life + 1)) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0), Transparency = 1, Size = shard.Size * 0.4 })
+		Debris:AddItem(shard, life + 0.05)
+	end
+	Kit.emit(pos, { tex = "runes", n = if big then 6 else 3, life = { 0.4, 0.6 }, size = { 0.8, 0.4 }, color = P.main, bright = 1.8 * G, le = 0.6, speed = { 3, 6 }, drag = 2, transp = { 0, 1 }, acc = Vector3.new(0, 2, 0) })
+end
+
 -- 12-16 서버 투사체 따라 그리기(마력탄·화염구): 서버는 보이지 않는 판정 부품(이름 name)을 CombatFX 에 날리고,
---   클라이언트가 지팡이 머리에서 그 부품 쪽으로 매끄럽게 따라가는 빛 덩이(심지 + 겉빛 + 꼬리 + 흩날리는 입자 + 빛)를 그린다.
---   부품이 사라지면(맞음·벽·사거리) 그 자리에서 작게 터짐(맞은 몬스터 타격은 피해가 들어갈 때 Vfx.hit 이 따로)
---   kind: "bolt"(마력탄) · "fire"(화염구 — 크고 불꽃이 흩날림, 터짐은 스킬 쪽 M_FireballBoom 이 맡음)
+--   클라이언트가 지팡이 머리에서 그 부품 쪽으로 매끄럽게 따라가는 모양을 그린다. 부품이 사라지면(맞음·벽·사거리) 그 자리에서 터짐
+--   kind: "bolt"(마력탄 — 비전 수정 창) · "fire"(화염구 — 불꽃 혀 메시가 흔들리며 뒤로 끌림, 터짐은 스킬 쪽 M_FireballBoom)
 function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?)
 	task.spawn(function()
 		local folder = Workspace:FindFirstChild("CombatFX") or Workspace:WaitForChild("CombatFX", 2)
@@ -692,73 +789,191 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?)
 		end
 		local fire = kind == "fire"
 		local G = P.glow or 1
-		local R = if fire then 0.75 elseif big then 0.55 else 0.4 -- 심지 반지름
 		local start = (ch and WeaponMarks.pos(ch, "Muzzle")) or srv.Position
-		-- 심지는 본색(흰 심지는 밝은 곳에서 안 보임 — 12-16 흰 방 검수), 겉빛은 짙은 색
-		local core = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 2, Color = if fire then P.hot else P.main, Transparency = 0, CFrame = CFrame.new(start) })
-		local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 3.4, Color = if fire then P.main else P.deep, Transparency = 0.5, CFrame = CFrame.new(start) })
+		local dir = srv.CFrame.LookVector
+		local K = if big then 1.45 else 1
+		local model = if fire then nil else missileModel(big)
+		local body: BasePart
+		local extra: { Instance } = {}
+		local helix: BasePart? = nil
+		local crystal: BasePart? = nil
+		local rel: { [BasePart]: CFrame } = {}
+		if model then
+			body = model.PrimaryPart :: BasePart
+			for _, p in model:GetChildren() do
+				if p:IsA("BasePart") then
+					rel[p] = body.CFrame:ToObjectSpace(p.CFrame)
+				end
+			end
+			helix = model:FindFirstChild("Helix") :: BasePart?
+			crystal = model:FindFirstChild("Crystal") :: BasePart?
+		else -- 화염구: 흰 심지 공 + 본색 겉불 + 뒤로 끌리는 불꽃 혀 메시 셋(돌아가며 보였다 숨으며 일렁임)
+			local R = 0.75
+			body = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 2, Color = P.hot, Transparency = 0, CFrame = CFrame.new(start) })
+			local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 3.2, Color = P.main, Transparency = 0.4, CFrame = CFrame.new(start) })
+			table.insert(extra, shell)
+		end
+		local flames: { MeshPart } = {}
+		local smokeH: BasePart? = nil
+		local flameNames = Assets.sets.flame
+		if fire then
+			for _, nm in flameNames do
+				local fm = Kit.mesh(nm, CFrame.new(start), Vector3.new(1.1, 1.7, 1.1), P.main, { t0 = 1 })
+				if fm then
+					table.insert(flames, fm)
+				end
+			end
+			smokeH = Kit.emit(CFrame.new(start), { tex = "smoke_a", rate = 18, dur = 2, box = Vector3.one * 0.8, life = { 0.5, 0.8 }, size = { 1.6, 3 }, color = P.dark, bright = 1, li = 0.5, speed = { 0, 1 }, transp = { 0.45, 1 } })
+		end
+		local flameAt, flameI = 0, 1
 		local light = Instance.new("PointLight")
 		light.Color = Kit.tone(P.main)
-		light.Range = if fire then 14 else 9
-		light.Brightness = if fire then 2.2 else 1.4
+		light.Range = if fire then 14 elseif big then 12 else 9
+		light.Brightness = if fire then 2.2 else 1.6
 		light.Shadows = false
-		light.Parent = core
-		local a0 = Instance.new("Attachment")
-		a0.Position = Vector3.new(0, R * 0.9, 0)
-		a0.Parent = core
-		local a1 = Instance.new("Attachment")
-		a1.Position = Vector3.new(0, -R * 0.9, 0)
-		a1.Parent = core
-		local tr = Instance.new("Trail")
-		tr.Attachment0, tr.Attachment1 = a0, a1
-		tr.FaceCamera = true
-		tr.Lifetime = if fire then 0.22 elseif big then 0.2 else 0.14
-		tr.Color = ColorSequence.new(Kit.tone(P.main), Kit.tone(P.deep))
-		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 1) })
-		tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
-		tr.LightEmission = 0.4
-		tr.LightInfluence = 0
-		tr.Brightness = Kit.gain(P.main, 1.3 * G) * Kit.TONE.bright
-		tr.Parent = core
-		local holder = Kit.emit(CFrame.new(start), { -- 흩날리는 입자(불꽃이면 위로 타오르는 불티)
-			tex = if fire then "spark" else "twinkle", rate = if fire then 60 elseif big then 40 else 26, dur = 4,
-			life = if fire then { 0.25, 0.45 } else { 0.18, 0.32 }, size = if fire then { 0.9, 0.5, 0 } else { 0.55, 0.3, 0 },
+		light.Parent = body
+		-- 꼬리들(몸 기준 붙임점)
+		local function trail(a: Vector3, b: Vector3, c0: Color3, c1: Color3, life: number, t0: number, le: number, tex: string?, parentPart: BasePart?)
+			local pp = parentPart or body
+			local x0 = Instance.new("Attachment")
+			x0.Position = a
+			x0.Parent = pp
+			local x1 = Instance.new("Attachment")
+			x1.Position = b
+			x1.Parent = pp
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = x0, x1
+			tr.FaceCamera = tex == nil
+			tr.Lifetime = life
+			tr.Color = ColorSequence.new(Kit.tone(c0), Kit.tone(c1))
+			tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, 1) })
+			tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.15) })
+			tr.LightEmission = le
+			tr.LightInfluence = 0
+			tr.Brightness = Kit.gain(c1, 1.2 * G) * Kit.TONE.bright
+			if tex and Assets.tex[tex] then
+				tr.Texture = Assets.tex[tex].id
+				tr.TextureMode = Enum.TextureMode.Stretch
+			end
+			tr.Parent = pp
+			return tr
+		end
+		local trails = {}
+		if fire then
+			table.insert(trails, trail(Vector3.new(0, 0.6, 0), Vector3.new(0, -0.6, 0), P.hot, P.deep, 0.3, 0.05, 0.6))
+		else
+			table.insert(trails, trail(Vector3.new(0, 0.1 * K, 0), Vector3.new(0, -0.1 * K, 0), P.hot, P.main, 0.16, 0, 0.7)) -- 심지
+			table.insert(trails, trail(Vector3.new(0, 0.42 * K, 0), Vector3.new(0, -0.42 * K, 0), P.main, P.deep, 0.24, 0.55, 0.4)) -- 넓은 빛 꼬리
+			if helix then -- 리본 끝(뒤쪽 반지름 0.4 자리 둘) — 리본이 돌면 나선으로 남음
+				local hz = rel[helix].Position.Z
+				for _, sgn in { 1, -1 } do
+					table.insert(trails, trail(Vector3.new(0.4 * K * sgn, 0, hz + 0.9 * K), Vector3.new(0.4 * K * sgn, 0, hz + 1.05 * K), P.hot, P.main, 0.3, 0.1, 0.7, nil, helix))
+				end
+			end
+		end
+		local holder = Kit.emit(CFrame.new(start), {
+			tex = if fire then "spark" else "twinkle", rate = if fire then 60 elseif big then 46 else 30, dur = 4,
+			life = if fire then { 0.25, 0.45 } else { 0.2, 0.36 }, size = if fire then { 0.9, 0.5, 0 } else { 0.5, 0.25, 0 },
 			color = { P.hot, P.main }, bright = 2 * G, le = 0.8, speed = if fire then { 2, 5 } else { 1, 3 },
-			acc = if fire then Vector3.new(0, 6, 0) else Vector3.zero, drag = 2, rotSpeed = { -180, 180 }, box = Vector3.one * R * 1.6, shape = "Sphere",
+			acc = if fire then Vector3.new(0, 6, 0) else Vector3.zero, drag = 2, rotSpeed = { -180, 180 }, box = Vector3.one * 0.8 * K, shape = "Sphere",
+		})
+		local runeH = if fire then nil else Kit.emit(CFrame.new(start), { -- 룬 글자 부스러기(천천히 떠오르며 사라짐)
+			tex = "runes", rate = if big then 14 else 8, dur = 4, life = { 0.45, 0.7 }, size = { 0.55 * K, 0.3 }, color = P.main, bright = 1.6 * G, le = 0.5,
+			speed = { 0.5, 1.5 }, acc = Vector3.new(0, 1.2, 0), transp = { 0.1, 1 }, box = Vector3.one * 0.6 * K, shape = "Sphere",
 		})
 		local pos = start
 		local last = srv.Position
+		local prev = last
 		local conn
 		local t0 = os.clock()
+		local nextRing = 0
+		local gone = 0
 		conn = RunService.RenderStepped:Connect(function(dt)
 			local alive = srv.Parent ~= nil
 			if alive then
+				prev = last
 				last = srv.Position
+				local mv = last - prev
+				if mv.Magnitude > 0.05 then
+					dir = mv.Unit
+				end
 			end
-			pos = pos:Lerp(last, math.min(1, dt * (if os.clock() - t0 < 0.12 then 14 else 26)))
-			local spin = CFrame.Angles(0, (os.clock() - t0) * 9, 0)
-			core.CFrame = CFrame.new(pos) * spin
-			shell.CFrame = CFrame.new(pos)
-			local pulse = 1 + 0.12 * math.sin((os.clock() - t0) * 30)
-			shell.Size = Vector3.one * R * 3.4 * pulse
-			if holder and holder.Parent then
-				holder.CFrame = CFrame.new(pos)
+			local np = pos:Lerp(last, math.min(1, dt * (if os.clock() - t0 < 0.1 then 16 else 28)))
+			gone += (np - pos).Magnitude
+			pos = np
+			local t = os.clock() - t0
+			local cf = CFrame.lookAt(pos, pos + dir)
+			if model then
+				body.CFrame = cf
+				for p, r in rel do
+					if p == helix then
+						p.CFrame = cf * r * CFrame.Angles(0, 0, t * 16)
+					elseif p == crystal then
+						p.CFrame = cf * r * CFrame.Angles(0, 0, t * 5)
+					elseif p ~= body then
+						p.CFrame = cf * r * (if p.Name == "Rune" then CFrame.Angles(0, 0, -t * 6) else CFrame.Angles(0, 0, t * 5))
+					end
+				end
+				if big and gone >= nextRing then -- 큰 탄: 지나는 자리마다 마법진 고리가 남음
+					nextRing = gone + 3.4
+					Kit.plane("circle_rune", cf * CFrame.Angles(math.rad(-90), 0, 0), 2.8, P.main, { life = 0.32, from = 0.6, grow = 1.3, spin = 300, fadeOut = 0.2, bright = 1.8 * G, double = true })
+				end
+			else
+				body.CFrame = cf * CFrame.Angles(0, 0, t * 9)
+				for _, x in extra do
+					(x :: BasePart).CFrame = CFrame.new(pos)
+				end
+				if #flames > 0 then -- 불꽃 혀: 뒤(날아가는 반대쪽)를 향해, 0.05초마다 다른 모양 하나만 보임
+					if t >= flameAt then
+						flameAt = t + 0.05
+						flameI = flameI % #flames + 1
+					end
+					local back = CFrame.lookAt(pos, pos - dir) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, t * 7, 0)
+					for k, fm in flames do
+						local pv = Assets.pivot[flameNames[k]] or Vector3.zero
+						fm.CFrame = back * CFrame.new(-pv * Vector3.new(1.1, 1.7, 1.1) + Vector3.new(0, -0.4, 0))
+						fm.Transparency = if k == flameI then 0.05 else 1
+						fm.Color = Kit.tone(if k == flameI then P.main else P.hot)
+					end
+				end
+			end
+			for _, hh in { holder, runeH, smokeH } do
+				if hh and hh.Parent then
+					hh.CFrame = CFrame.new(pos)
+				end
 			end
 			if not alive and (pos - last).Magnitude < 0.4 then
 				conn:Disconnect()
-				if not fire then -- 마력탄 끝: 작은 비전 고리 + 불티
-					Kit.board("ig_ring", pos, if big then 3.6 else 2.4, P.main, { life = if big then 0.22 else 0.16, from = 0.25, grow = 1, fadeOut = 0.12, bright = 1.8 * G })
-					Layers.sparks(pos, P, if big then 8 else 4, 16)
+				if not fire then
+					boltShatter(pos, dir, P, big)
 				end
-				tr.Enabled = false
+				for _, tr in trails do
+					tr.Enabled = false
+				end
 				light.Enabled = false
-				if holder then
-					holder:ClearAllChildren()
+				for _, hh in { holder, runeH, smokeH } do
+					if hh then
+						hh:ClearAllChildren()
+					end
 				end
-				tween(core, 0.08, { Transparency = 1, Size = Vector3.one * R * 0.5 })
-				tween(shell, 0.1, { Transparency = 1, Size = Vector3.one * R * 4.5 })
-				Debris:AddItem(core, 0.3)
-				Debris:AddItem(shell, 0.3)
+				if model then
+					for p in rel do
+						if p ~= body then
+							tween(p, 0.06, { Transparency = 1 })
+						end
+					end
+					Debris:AddItem(model, 0.4)
+				else
+					for _, fm in flames do
+						fm:Destroy()
+					end
+					tween(body, 0.08, { Transparency = 1 })
+					Debris:AddItem(body, 0.3)
+					for _, x in extra do
+						tween(x, 0.1, { Transparency = 1 })
+						Debris:AddItem(x, 0.3)
+					end
+				end
 			end
 		end)
 	end)

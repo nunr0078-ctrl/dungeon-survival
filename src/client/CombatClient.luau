@@ -721,6 +721,9 @@ function CombatClient.start()
 				local mage = job == "Mage"
 				if not mage then
 					Vfx.nock(ch, P, rel)
+				else -- 12-16 v2: 쏘기 전 지팡이 머리에 기가 모이고, 휘두르는 동안 지팡이 머리 잔상
+					Vfx.staffCharge(ch, P, rel, e.big == true)
+					AnimPlay.trail(ch, P.main, rel + 0.18, 0)
 				end
 				local function release()
 					if mage then -- 12-16 마법사: 지팡이 머리에서 쏘는 순간(마력탄 모양은 bolt 이벤트가 따로)
