@@ -224,6 +224,17 @@ local function impactClean(p: Vector3, pal, R: number, w: number)
 	end
 end
 
+-- 「진한 색」 시험 스위치: LocalPlayer 속성 VfxDeep(true/false) — 기본은 L.DEEP_DEFAULT
+L.DEEP_DEFAULT = false
+function L.deepOn(): boolean
+	local lp = game:GetService("Players").LocalPlayer
+	local v = lp and lp:GetAttribute("VfxDeep")
+	if v == nil then
+		return L.DEEP_DEFAULT
+	end
+	return v == true
+end
+
 function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	o = o or {}
 	w = w or 1
@@ -236,27 +247,34 @@ function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	local p = pos - camF * 0.6 -- 몸에 반쯤 가리지 않게 카메라 쪽으로 조금
 	local G = pal.glow or 1 -- 팔레트 빛 세기(그림자 0.65: 하얗게 날아가지 않게)
 	local hotC = if G < 1 then pal.main else pal.hot -- 그림자는 한가운데 번쩍도 본색으로(블룸에 하얗게 날아감)
+	-- 12-16 「진한 색」 시험(디스코드 공개 이펙트에서 배움): 빛 더하기(LightEmission 1) 대신 0 + 밝기 크게 → 겹쳐도 하얗게 안 뜨고 본색이 진하게
+	local D = L.deepOn()
+	local LE, BM = (if D then 0 else 1), (if D then 2.4 else 1)
+	local HC = if D then pal.main else pal.hot -- 별 심지·반짝 색
+	if D then
+		hotC = pal.main
+	end
 	-- ① 번쩍 + 점광
-	Kit.board("flare", p, R * 2.5 * (0.5 + 0.5 * G), hotC, { life = 0.08, from = 0.2, grow = 1, fadeOut = 0.06, bright = 3.2 * G, double = true, z = 4 })
-	Kit.flash(p, hotC, R * (1.6 + w * 0.8), 0.1 + w * 0.06, (0.8 + w * 0.7) * G) -- 주변을 살짝만(여러 번 겹치면 화면이 통째로 물듦)
+	Kit.board("flare", p, R * 2.5 * (0.5 + 0.5 * G), hotC, { life = if D then 0.045 else 0.08, from = 0.2, grow = 1, fadeOut = if D then 0.03 else 0.06, bright = 3.2 * G, double = true, z = 4 })
+	Kit.flash(p, hotC, R * (1.6 + w * 0.8), 0.1 + w * 0.06, (0.8 + w * 0.7) * G * (if D then 0.6 else 1)) -- 주변을 살짝만(여러 번 겹치면 화면이 통째로 물듦)
 	-- ② 부드러운 그림자 받침(빛이 떠 보이게)
 	Kit.board("ig_glows_glow", p + camF * 0.4, R * (2.1 + w * 0.3), pal.dark, { life = 0.16 + w * 0.05, flip = true, t0 = 0.62, rot = rng:NextNumber(0, 360), z = 0 })
 	-- ③ 타격 별 여러 개(입자, 한 번에)
 	local stars = if w >= 3 then 4 elseif w == 2 then 3 else 2
 	-- ③-1 팩 재료: 터짐 1장 + 섬광 1장 + 네 갈래 반짝(무거우면 더) — 크기·각도·회전 제각각, 금방 커졌다 사라짐
-	Kit.emit(p, { tex = rc("burst"), n = 1, life = 0.16 + w * 0.04, size = { R * 1.2, R * (2.6 + w * 0.5), R * (2.9 + w * 0.5) }, transp = { 0, 0.1, 1 }, color = pal.main, le = 1, bright = 2.4 * G, rot = { 0, 360 }, rotSpeed = { -60, 60 }, z = 2 })
-	Kit.emit(p, { tex = rc("flare"), n = 1, life = 0.1 + w * 0.03, size = { R * 2.2 * G, R * (3 + w * 0.4) * G }, transp = { 0.1, 1 }, color = hotC, le = 1, bright = 3 * G, rot = { 0, 360 }, z = 3 })
-	Kit.emit(p, { tex = rc("glint"), n = w, delay = 0.03, box = V3(R * 0.8, R * 0.8, R * 0.8), life = { 0.12, 0.22 }, size = { R * 0.4, R * 1.6, 0 }, color = pal.hot, le = 1, bright = 3 * G, rot = { -20, 20 }, z = 3 })
+	Kit.emit(p, { tex = rc("burst"), n = 1, life = 0.16 + w * 0.04, size = { R * 1.2, R * (2.6 + w * 0.5), R * (2.9 + w * 0.5) }, transp = { 0, 0.1, 1 }, color = pal.main, le = LE, bright = 2.4 * G * BM, rot = { 0, 360 }, rotSpeed = { -60, 60 }, z = 2 })
+	Kit.emit(p, { tex = rc("flare"), n = 1, life = 0.1 + w * 0.03, size = { R * 2.2 * G, R * (3 + w * 0.4) * G }, transp = { 0.1, 1 }, color = hotC, le = LE, bright = 3 * G * BM, rot = { 0, 360 }, z = 3 })
+	Kit.emit(p, { tex = rc("glint"), n = w, delay = 0.03, box = V3(R * 0.8, R * 0.8, R * 0.8), life = { 0.12, 0.22 }, size = { R * 0.4, R * 1.6, 0 }, color = HC, le = LE, bright = 3 * G * BM, rot = { -20, 20 }, z = 3 })
 	for i = 1, stars - 1 do
 		local kind = STAR_KINDS[(i + rng:NextInteger(0, 2)) % 3 + 1]
 		local sz = R * (if i == 1 then 2.2 else rng:NextNumber(1.1, 1.7)) * (0.8 + w * 0.2)
 		local off = if i == 1 then V3() else V3(rng:NextNumber(-0.45, 0.45), rng:NextNumber(-0.45, 0.45), rng:NextNumber(-0.45, 0.45)) * R
-		Kit.emit(p + off, { tex = kind .. "glow", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz * 1.1, color = pal.main, le = 1, bright = 2.2 * G, rot = { 0, 360 }, z = 2, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
-		Kit.emit(p + off, { tex = kind .. "core", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz, color = pal.hot, le = 1, bright = 2.8 * G, rot = { 0, 360 }, z = 3, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
+		Kit.emit(p + off, { tex = kind .. "glow", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz * 1.1, color = pal.main, le = LE, bright = 2.2 * G * BM, rot = { 0, 360 }, z = 2, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
+		Kit.emit(p + off, { tex = kind .. "core", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz, color = HC, le = LE, bright = 2.8 * G * BM, rot = { 0, 360 }, z = 3, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
 	end
 	-- ④ 빗살
 	Kit.emit(p, {
-		tex = "spark", n = 6 + w * 6, delay = 0.03, life = { 0.12, 0.26 }, size = { R * 0.5, R * 0.25, 0 }, color = { pal.hot, pal.main }, le = 1, bright = 2.6 * G,
+		tex = "spark", n = 6 + w * 6, delay = 0.03, life = { 0.12, 0.26 }, size = { R * 0.5, R * 0.25, 0 }, color = { HC, pal.main }, le = LE, bright = 2.6 * G * BM,
 		speed = { 60, 100 + w * 30 }, drag = 10, spread = 180, orient = "VelocityParallel", squash = { 2.2, 1, 0.4 }, rot = { 0, 0 }, z = 2,
 	})
 	-- ⑤ 고리
@@ -268,7 +286,7 @@ function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	})
 	-- ⑦ 불씨
 	Kit.emit(p, {
-		tex = "spark", n = 3 + w * 4, delay = 0.05, life = { 0.5, 0.9 + w * 0.15 }, size = { R * 0.16, R * 0.1, 0 }, color = { pal.hot, pal.main }, le = 1, bright = 2.6 * G,
+		tex = "spark", n = 3 + w * 4, delay = 0.05, life = { 0.5, 0.9 + w * 0.15 }, size = { R * 0.16, R * 0.1, 0 }, color = { HC, pal.main }, le = LE, bright = 2.6 * G * BM,
 		speed = { 10, 30 + w * 12 }, drag = 5, spread = 180, acc = V3(0, -8, 0), z = 1,
 	})
 	if w >= 2 then -- ⑧ 집중선 · ⑨ 두 번째 고리
