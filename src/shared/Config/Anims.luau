@@ -28,13 +28,14 @@ Anims.basic = {
 		{ up = "rbxassetid://105210477265092", legs = "rbxassetid://87207078995129", hit = 0.217, fx = "shot", stop = 0, shake = 0 },
 		{ up = "rbxassetid://116351502684249", legs = "rbxassetid://128941252730158", hit = 0.40, fx = "shot_big", stop = 0, shake = 0 },
 	},
-	-- 12-12 밤 도적 v4(tools/anim/rogue.py): 오른손 무기 하나(사용자: 양손이면 장비 제한) — 베기 → 손등 베기 → 찌르기 → 뛰어들어 내리긋기
-	--   이펙트는 가는 칼금(Vfx.cut, §11.9). 예전 쌍단검판 id: 138046199431883 · 113279515498048 · 136960398990569 · 92513310349363
+	-- 12-16 도적 v7(tools/anim/rogue_v7.py, 전사 v3 방식): 한손 무기 자세에서 시작·끝(이동과 이어짐) · 감고 0.025초 멈칫 → 한 프레임에 통과 → 낮게 버팀
+	--   1타 사선 베기 → 2타 되올려 베기 → 3타 미끄러지며 찌르기 → 4타 뛰어올라 착지하며 낮게 내리긋기
+	--   v6(12-13, tools/anim/rogue.py) id: 128862983588876·98789469132168 / 83833097525935·113323616661362 / 109478948415072·117646235624681 / 71090434418309·116868107817422
 	Rogue = {
-		{ up = "rbxassetid://128862983588876", legs = "rbxassetid://98789469132168", hit = 0.058, fx = "cut_r2l", trailAt = 0.03, trail = 0.09, lunge = 1.3, stop = 0.035, shake = 0.04 },
-		{ up = "rbxassetid://83833097525935", legs = "rbxassetid://113323616661362", hit = 0.058, fx = "cut_l2r", trailAt = 0.03, trail = 0.09, lunge = 1.3, stop = 0.035, shake = 0.04 },
-		{ up = "rbxassetid://109478948415072", legs = "rbxassetid://117646235624681", hit = 0.058, fx = "stab", trailAt = 0.035, trail = 0.07, lunge = 2, stop = 0.045, shake = 0.05 },
-		{ up = "rbxassetid://71090434418309", legs = "rbxassetid://116868107817422", hit = 0.091, fx = "cut_fin", trailAt = 0.05, trail = 0.1, lunge = 2.6, stop = 0.08, shake = 0.14, legsAlways = true },
+		{ up = "rbxassetid://112092381100531", legs = "rbxassetid://80657253492022", hit = 0.09, fx = "cut_r2l", trailAt = 0.07, trail = 0.11, lunge = 1.4, stop = 0.04, shake = 0.04 },
+		{ up = "rbxassetid://94841302514189", legs = "rbxassetid://84460831242388", hit = 0.085, fx = "cut_l2r", trailAt = 0.065, trail = 0.11, lunge = 1.4, stop = 0.04, shake = 0.04 },
+		{ up = "rbxassetid://95813707478790", legs = "rbxassetid://108725786669239", hit = 0.09, fx = "stab", trailAt = 0.07, trail = 0.08, lunge = 2.2, stop = 0.05, shake = 0.05 },
+		{ up = "rbxassetid://128482146139744", legs = "rbxassetid://127736654843276", hit = 0.155, fx = "cut_fin", trailAt = 0.13, trail = 0.12, lunge = 2.6, stop = 0.09, shake = 0.16, legsAlways = true },
 	},
 }
 

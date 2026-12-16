@@ -225,7 +225,7 @@ local function impactClean(p: Vector3, pal, R: number, w: number)
 end
 
 -- 「진한 색」 시험 스위치: LocalPlayer 속성 VfxDeep(true/false) — 기본은 L.DEEP_DEFAULT
-L.DEEP_DEFAULT = false
+L.DEEP_DEFAULT = true -- 12-16 사용자 「수정 후가 확실히 좋다」
 function L.deepOn(): boolean
 	local lp = game:GetService("Players").LocalPlayer
 	local v = lp and lp:GetAttribute("VfxDeep")
