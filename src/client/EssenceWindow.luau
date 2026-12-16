@@ -90,7 +90,7 @@ function EssenceWindow.open(camera, onClose)
 		local params = Instance.new("GetTextBoundsParams")
 		params.Text = text
 		params.Font = UITheme.Bold
-		params.Size = size
+		params.Size = math.floor(size * require(script.Parent.TextScale).K + 0.5) -- 12-16 글자 1.35배와 같게 잰다
 		params.Width = width
 		local ok, v = pcall(TextService.GetTextBoundsAsync, TextService, params)
 		return if ok then math.ceil(v.Y) else size * 2

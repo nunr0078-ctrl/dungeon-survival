@@ -226,9 +226,11 @@ function SkillWindow.open(camera, onClose)
 			})
 			if r.passive then
 				local tag = txt({ Position = UDim2.fromOffset(48, 0), Size = UDim2.new(0, 50, 1, 0), Text = "패시브", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
-				task.defer(function()
+				local function place()
 					tag.Position = UDim2.fromOffset(48 + nameLbl.TextBounds.X + 8, 1)
-				end)
+				end
+				task.defer(place)
+				nameLbl:GetPropertyChangedSignal("TextBounds"):Connect(place)
 			end
 			if tab == "job" then
 				if r.rank > 0 then

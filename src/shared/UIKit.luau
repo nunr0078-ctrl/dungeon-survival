@@ -229,13 +229,17 @@ function UIKit.liveBar(props: { Position: UDim2, Size: UDim2, Color: Color3, Tra
 	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = flash })
 	local ticks = props.Ticks or 0
 	for i = 1, ticks - 1 do
+		if i / ticks > 0.78 then
+			break -- 12-16 밤: 오른쪽 숫자(169 / 169) 뒤로 눈금이 지나가 숫자가 갈라져 보이던 것 — 숫자 자리엔 눈금 없음
+		end
 		new("Frame", { Position = UDim2.new(i / ticks, -1, 0, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = z + 2, Parent = back })
 	end
-	local gloss = new("Frame", { Position = UDim2.fromScale(-0.2, 0), Size = UDim2.fromScale(0.13, 1), BackgroundColor3 = rgb(255, 246, 232), BorderSizePixel = 0, ZIndex = z + 3, Parent = back })
-	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(1, 1) }), Parent = gloss })
-	new("Frame", { Size = UDim2.new(1, 0, 0.42, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = z + 3, Parent = back })
+	-- 12-16 밤 사용자 「광택이 지나가지 말고 은은하게 비치게」: 위쪽 절반에 옅은 빛막 — 천천히 아주 조금 밝아졌다 어두워짐(숨 쉬듯)
+	local sheen = new("Frame", { Size = UDim2.new(1, 0, 0.55, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = z + 3, Parent = back })
+	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = sheen })
+	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) }), Parent = sheen })
 	local nameL = UIKit.outline(UIKit.text({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.5, -14, 1, 0), Text = props.Label, TextSize = props.TextSize or 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = back }))
-	local valL = UIKit.outline(UIKit.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0.6, -14, 1, 0), Text = "", TextSize = props.ValueSize or 16, FontFace = UIKit.FontHeavy, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 4, Parent = back }))
+	local valL = UIKit.outline(UIKit.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0.6, -14, 1, 0), Text = "", TextSize = props.ValueSize or 16, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 4, Parent = back }))
 	local cur = 1
 	local trailFrac = 1
 	local pending = false
@@ -247,8 +251,7 @@ function UIKit.liveBar(props: { Position: UDim2, Size: UDim2, Color: Color3, Tra
 			conn:Disconnect()
 			return
 		end
-		local t = (os.clock() - t0) % 3.4 / 3.4 -- 광택: 앞 55% 동안 지나가고 쉼
-		gloss.Position = UDim2.fromScale(if t < 0.55 then -0.2 + 1.25 * (t / 0.55) else -0.2, 0)
+		sheen.BackgroundTransparency = 0.8 + 0.07 * math.sin((os.clock() - t0) * 1.8) -- 은은하게 비침(숨 쉬듯)
 		if cur < lowAt and cur > 0 then -- 낮으면 깜빡
 			flash.BackgroundTransparency = 1 - 0.38 * (0.5 + 0.5 * math.sin(os.clock() * 9))
 		elseif flash:GetAttribute("Pulse") ~= true then

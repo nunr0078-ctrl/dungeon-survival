@@ -75,7 +75,12 @@ local function build(opts)
 	local color = opts.color or K.GOLD
 	local nameLbl = txt({ Size = UDim2.fromOffset(500, 40), Text = opts.name or "", TextSize = 32, TextColor3 = color, TextXAlignment = L, Parent = box })
 	local titleLbl = txt({ Position = UDim2.fromOffset(0, 6), Size = UDim2.fromOffset(300, 40), Text = opts.title or "", TextSize = 19, TextColor3 = K.DIM, TextXAlignment = L, Parent = box })
-	titleLbl.Position = UDim2.fromOffset(nameLbl.TextBounds.X + 16, 6)
+	-- 12-16 밤: 글자 1.35배 뒤 이름 폭이 늦게 정해져 직함이 이름에 붙던 것 — 폭이 바뀔 때마다 다시 둔다
+	local function placeTitle()
+		titleLbl.Position = UDim2.fromOffset(nameLbl.TextBounds.X + 14, 6)
+	end
+	placeTitle()
+	nameLbl:GetPropertyChangedSignal("TextBounds"):Connect(placeTitle)
 	local line = new("Frame", { Position = UDim2.fromOffset(0, 48), Size = UDim2.fromOffset(640, 1), BackgroundColor3 = K.GOLD, BackgroundTransparency = 0.2, BorderSizePixel = 0, Parent = box })
 	new("UIGradient", { Transparency = NumberSequence.new(0, 1), Parent = line })
 	local body = txt({
@@ -88,7 +93,7 @@ local function build(opts)
 		local TextService = game:GetService("TextService")
 		local size = 29
 		while size > 20 do
-			local b = TextService:GetTextSize(body.Text, size, Enum.Font.GothamBold, Vector2.new(680, 10000)) -- 실제 글꼴과 비슷한 굵은 고딕으로 어림
+			local b = TextService:GetTextSize(body.Text, math.floor(size * require(script.Parent.TextScale).K + 0.5), Enum.Font.GothamBold, Vector2.new(680, 10000)) -- 12-16: 실제로 보이는 1.35배 크기로 잰다 -- 실제 글꼴과 비슷한 굵은 고딕으로 어림
 			if b.Y * 1.25 <= 130 then
 				break
 			end

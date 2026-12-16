@@ -170,10 +170,12 @@ function StatWindow.open(camera, onClose)
 				local tag = if s.rare == "super" then '  <font color="#D6B46C">초희귀</font>' elseif s.rare == "rare" then '  <font color="#D6B46C">희귀</font>' else ""
 				local eff = txt({ Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -90, 1, 0), Text = s.effect .. tag, TextSize = 15, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
 				eff.RichText = true
-				task.defer(function()
+				local function place()
 					eff.Position = UDim2.fromOffset(12 + nameLbl.TextBounds.X + 12, 0)
 					eff.Size = UDim2.new(1, -(12 + nameLbl.TextBounds.X + 12 + 70), 1, 0)
-				end)
+				end
+				task.defer(place)
+				nameLbl:GetPropertyChangedSignal("TextBounds"):Connect(place)
 				txt({ Size = UDim2.new(1, -12, 1, 0), Text = num(v), TextSize = 21, TextColor3 = if isOpen then C.GOLD elseif v == 0 then C.DIM else C.TEXT, TextXAlignment = R, Parent = row })
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = row })
 				UIKit.hover(row, hit)

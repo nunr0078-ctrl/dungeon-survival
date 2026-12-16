@@ -176,8 +176,15 @@ function SettingsWindow.open(camera, onClose)
 		local inner = new("Frame", { Position = UDim2.fromOffset(28, 22), Size = UDim2.new(1, -56, 1, -44), BackgroundTransparency = 1, Parent = pnl })
 		txt({ Size = UDim2.new(1, 0, 0, 34), Text = cur, TextSize = 26, TextColor3 = C.GOLD, TextXAlignment = L, Parent = inner })
 		Window.goldLine(inner, UDim2.fromOffset(0, 42), UDim.new(1, 0))
-		txt({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 22), Text = "바꾸면 바로 적용되고 자동으로 저장됩니다", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = inner })
+		if cur ~= "키 안내" then
+			txt({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 22), Text = "바꾸면 바로 적용되고 자동으로 저장됩니다", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = inner })
+		end
 		if cur == "키 안내" then
+			-- 12-16 밤: 글자 1.35배로 줄이 창 밖으로 넘쳐서 — 줄들을 굴려 보는 칸 안에 넣는다
+			local list = new("ScrollingFrame", {
+				Position = UDim2.fromOffset(0, 56), Size = UDim2.new(1, 0, 1, -56), BackgroundTransparency = 1, BorderSizePixel = 0,
+				CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = inner,
+			})
 			local rows = {}
 			for _, r in EXTRA_KEYS do
 				table.insert(rows, r)
@@ -185,15 +192,17 @@ function SettingsWindow.open(camera, onClose)
 			for _, r in ControlsGuide.ROWS or {} do
 				table.insert(rows, r)
 			end
-			local ky = 60
+			local ky = 4
 			for _, r in rows do
-				txt({ Position = UDim2.fromOffset(0, ky), Size = UDim2.fromOffset(170, 30), Text = r[1], TextSize = 16, TextColor3 = C.GOLD, TextXAlignment = L, TextWrapped = true, Parent = inner })
-				txt({ Position = UDim2.fromOffset(180, ky), Size = UDim2.new(1, -180, 0, 30), Text = r[2], TextSize = 15, TextXAlignment = L, TextWrapped = true, Parent = inner })
+				txt({ Position = UDim2.fromOffset(0, ky), Size = UDim2.fromOffset(170, 30), Text = r[1], TextSize = 16, TextColor3 = C.GOLD, TextXAlignment = L, TextWrapped = true, Parent = list })
+				txt({ Position = UDim2.fromOffset(180, ky), Size = UDim2.new(1, -190, 0, 30), Text = r[2], TextSize = 15, TextXAlignment = L, TextWrapped = true, Parent = list })
 				ky += 38
 			end
 			if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-				txt({ Position = UDim2.fromOffset(0, ky + 4), Size = UDim2.new(1, 0, 0, 40), Text = "폰: 화면 버튼으로 공격·구르기·스킬, 화면을 끌어 돌리기", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextWrapped = true, Parent = inner })
+				txt({ Position = UDim2.fromOffset(0, ky + 4), Size = UDim2.new(1, -10, 0, 40), Text = "폰: 화면 버튼으로 공격·구르기·스킬, 화면을 끌어 돌리기", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextWrapped = true, Parent = list })
+				ky += 48
 			end
+			new("Frame", { Position = UDim2.fromOffset(0, ky), Size = UDim2.fromOffset(1, 8), BackgroundTransparency = 1, Parent = list }) -- 맨 아래 여백(자동 높이용)
 			return
 		end
 		local y = 70
@@ -201,7 +210,7 @@ function SettingsWindow.open(camera, onClose)
 			if s.section == cur then
 				txt({ Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(220, 28), Text = s.label, TextSize = 20, TextXAlignment = L, Parent = inner })
 				if s.desc then
-					txt({ Position = UDim2.fromOffset(0, y + 30), Size = UDim2.fromOffset(240, 34), Text = s.desc, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = inner })
+					txt({ Position = UDim2.fromOffset(0, y + 34), Size = UDim2.new(1, 0, 0, 40), Text = s.desc, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = inner })
 				end
 				local ctrl = new("Frame", { Position = UDim2.fromOffset(250, y - 2), Size = UDim2.new(1, -250, 0, 34), BackgroundTransparency = 1, Parent = inner })
 				if s.kind == "slider" then

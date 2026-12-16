@@ -185,9 +185,9 @@ function CombatClient.start()
 		BackgroundTransparency = 1, Parent = gui,
 	})
 	-- 12-16 밤 사용자 시안 B(살짝 둥글게): 체력은 위에 굵게 한 줄, 영혼력·기력은 아래 반반. 잔상·광택·반짝·깜빡(UIKit.liveBar)
-	local hpBar = UIKit.liveBar({ Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 36), Color = Color3.fromRGB(196, 58, 48), Trail = Color3.fromRGB(255, 224, 200), Edge = Color3.fromRGB(110, 95, 62), Label = "체력", TextSize = 14, ValueSize = 17, Ticks = 10, LowAt = 0.25, Parent = bottom })
-	local soulBar = UIKit.liveBar({ Position = UDim2.fromOffset(0, 44), Size = UDim2.new(0.5, -5, 0, 27), Color = Color3.fromRGB(120, 92, 214), Trail = Color3.fromRGB(228, 220, 255), Edge = Color3.fromRGB(94, 82, 114), Label = "영혼력", TextSize = 12, ValueSize = 14, Parent = bottom })
-	local stBar = UIKit.liveBar({ Position = UDim2.new(0.5, 5, 0, 44), Size = UDim2.new(0.5, -5, 0, 27), Color = Color3.fromRGB(212, 180, 84), Trail = Color3.fromRGB(255, 242, 196), Edge = Color3.fromRGB(110, 98, 54), Label = "기력", TextSize = 12, ValueSize = 14, LowAt = 0.2, Parent = bottom })
+	local hpBar = UIKit.liveBar({ Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 36), Color = Color3.fromRGB(196, 58, 48), Trail = Color3.fromRGB(255, 224, 200), Edge = Color3.fromRGB(110, 95, 62), Label = "체력", TextSize = 15, ValueSize = 17, Ticks = 10, LowAt = 0.25, Parent = bottom })
+	local soulBar = UIKit.liveBar({ Position = UDim2.fromOffset(0, 44), Size = UDim2.new(0.5, -5, 0, 27), Color = Color3.fromRGB(120, 92, 214), Trail = Color3.fromRGB(228, 220, 255), Edge = Color3.fromRGB(94, 82, 114), Label = "영혼력", TextSize = 13, ValueSize = 14, Parent = bottom })
+	local stBar = UIKit.liveBar({ Position = UDim2.new(0.5, 5, 0, 44), Size = UDim2.new(0.5, -5, 0, 27), Color = Color3.fromRGB(212, 180, 84), Trail = Color3.fromRGB(255, 242, 196), Edge = Color3.fromRGB(110, 98, 54), Label = "기력", TextSize = 13, ValueSize = 14, LowAt = 0.2, Parent = bottom })
 
 	-- 스킬 바 9칸(1~6 + Z·X·C): 번호(왼쪽 위) · 영혼력 소모(오른쪽 위) · 이름(아래), 쿨타임이면 칸 전체가 어두워지고 남은 시간이 가운데
 	local row = new("Frame", { Position = UDim2.fromOffset(0, 76 + 14), Size = UDim2.new(1, 0, 0, SLOT_SIZE), BackgroundTransparency = 1, Parent = bottom })

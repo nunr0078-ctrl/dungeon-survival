@@ -9,6 +9,28 @@ TextScale.K = 1.35
 local base: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
 local want: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
 
+local richSet: { [Instance]: string } = setmetatable({}, { __mode = "k" }) :: any
+
+-- 서식 글(RichText)의 <font size="N"> 도 같이 1.35배 — 안 그러면 「(1포인트)」 같은 작은 글자만 옛 크기로 남는다
+local function scaleRich(t: TextLabel)
+	local txt = t.Text
+	if richSet[t] == txt or not string.find(txt, "size=", 1, true) then
+		return
+	end
+	if t:GetAttribute("RichScaledText") == txt then -- 이미 키운 칸을 복제한 것
+		richSet[t] = txt
+		return
+	end
+	local out = string.gsub(txt, 'size=(["\']?)(%d+)(["\']?)', function(q1, n, q2)
+		return "size=" .. q1 .. tostring(math.min(100, math.floor(tonumber(n) * TextScale.K + 0.5))) .. q2
+	end)
+	richSet[t] = out
+	t:SetAttribute("RichScaledText", out)
+	if out ~= txt then
+		t.Text = out
+	end
+end
+
 local function apply(o: Instance)
 	if not (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) then
 		return
@@ -33,6 +55,15 @@ local function apply(o: Instance)
 	want[t] = math.min(100, math.floor(base[t] * TextScale.K + 0.5))
 	if t.TextSize ~= want[t] then
 		t.TextSize = want[t]
+	end
+	if richSet[t] == nil and not o:IsA("TextBox") then
+		richSet[t] = ""
+		t:GetPropertyChangedSignal("Text"):Connect(function()
+			scaleRich(t)
+		end)
+	end
+	if not o:IsA("TextBox") then
+		scaleRich(t)
 	end
 end
 
