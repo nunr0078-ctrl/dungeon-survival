@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local UIKit = require(game:GetService("ReplicatedStorage").Shared.UIKit)
+local TutorTag = require(script.Parent.TutorTag)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
 
 local player = Players.LocalPlayer
@@ -113,6 +114,7 @@ local function build(opts)
 		txt({ Size = UDim2.fromScale(1, 1), Text = c.text, TextSize = 21, Parent = f })
 		local b = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = f })
 		UIKit.hover(f, b)
+		TutorTag.set(f, "dlg_" .. c.text) -- 튜토리얼 안내: 대화 선택지
 		table.insert(conns, b.MouseEnter:Connect(function()
 			hover.Visible = true
 		end))

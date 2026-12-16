@@ -116,6 +116,9 @@ local function setQuick(player: Player, slot: any, id: any)
 		data.quickSlots[slot] = id
 	end)
 	publishQuick(player)
+	if id ~= "" then
+		require(script.Parent.QuestService).progress(player, "quickSet") -- 12-16 튜토리얼: 물약을 R 칸에
+	end
 end
 
 function ConsumableService.give(player: Player, id: string, n: number)

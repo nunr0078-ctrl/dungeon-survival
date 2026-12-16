@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local TutorTag = require(script.Parent.TutorTag)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
@@ -165,7 +166,7 @@ function ShopWindow.open(camera, onClose, only: string?)
 			end
 		else
 			txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -196, 0.5, 0), Size = UDim2.fromOffset(170, 24), Text = string.format('×%s  <font color="#A09A8E">·</font>  %s G', comma(e.count), comma(e.price)), TextSize = 16, TextColor3 = C.GOLD, TextXAlignment = R, Parent = r })
-			button(r, UDim2.new(1, -184, 0, 8), UDim2.fromOffset(176, 38), string.format("판다 (%s G)", comma(e.count * e.price)), true, true, function()
+			local sb = button(r, UDim2.new(1, -184, 0, 8), UDim2.fromOffset(176, 38), string.format("판다 (%s G)", comma(e.count * e.price)), true, true, function()
 				if e.kind == "stone" then
 					Remotes.SellManastone:FireServer(e.grade)
 				elseif e.kind == "mat" then
@@ -174,6 +175,7 @@ function ShopWindow.open(camera, onClose, only: string?)
 					Remotes.SellTreasures:FireServer(e.id)
 				end
 			end, 15)
+			TutorTag.set(sb, "shop_sell_" .. e.kind) -- 튜토리얼 안내: 마석 「판다」
 		end
 	end
 

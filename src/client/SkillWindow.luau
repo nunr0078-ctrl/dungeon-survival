@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local TutorTag = require(script.Parent.TutorTag)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
@@ -248,6 +249,13 @@ function SkillWindow.open(camera, onClose)
 				assigning = false
 				render()
 			end)
+			if tab == "job" and not on and not r.passive then -- 튜토리얼 안내: 배울 수 있는 스킬 · 배웠는데 바에 없는 스킬
+				if r.rank == 0 and r.canLearn then
+					TutorTag.set(cell, "skill_row_new")
+				elseif r.rank > 0 and not barIndexOf(r.id) then
+					TutorTag.set(cell, "skill_row_offbar")
+				end
+			end
 		end
 	end
 
@@ -332,9 +340,12 @@ function SkillWindow.open(camera, onClose)
 			if rank == 0 then
 				local can = (player:GetAttribute("LearnLeft") or 0) > 0
 				local nextLv = player:GetAttribute("NextLearnLevel") or 0
-				button(right, UDim2.fromOffset(0, by), 230, if can then "배우기" elseif nextLv > 0 then string.format("Lv %d에 배울 칸", nextLv) else "배울 칸 없음", true, can, function()
+				local lb = button(right, UDim2.fromOffset(0, by), 230, if can then "배우기" elseif nextLv > 0 then string.format("Lv %d에 배울 칸", nextLv) else "배울 칸 없음", true, can, function()
 					Remotes.SkillAction:FireServer("learn", selected)
 				end)
+				if can then
+					TutorTag.set(lb, "skill_learn")
+				end
 			elseif rank < MAX_RANK then
 				local pts = player:GetAttribute("SkillPoints") or 0
 				button(right, UDim2.fromOffset(0, by), 230, if pts > 0 then '랭크 올리기 <font size="14" color="#A09A8E">(1포인트)</font>' else "포인트 없음", true, pts > 0, function()
@@ -352,10 +363,13 @@ function SkillWindow.open(camera, onClose)
 					Remotes.SetSkillSlot:FireServer(onBar, "")
 				end)
 			else
-				button(right, UDim2.fromOffset(bx, by), 210, if assigning then "칸을 누르세요" else "스킬 바에 넣기", false, true, function()
+				local tb = button(right, UDim2.fromOffset(bx, by), 210, if assigning then "칸을 누르세요" else "스킬 바에 넣기", false, true, function()
 					assigning = not assigning
 					render()
 				end)
+				if not assigning then
+					TutorTag.set(tb, "skill_tobar")
+				end
 			end
 		end
 	end
@@ -387,6 +401,9 @@ function SkillWindow.open(camera, onClose)
 			end
 			local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 			UIKit.hover(cell, hit)
+			if assigning then -- 튜토리얼 안내: 넣을 칸(빈 칸 먼저)
+				TutorTag.set(cell, if id == "" then "skill_slot_free" else "skill_slot_any")
+			end
 			hit.Activated:Connect(function()
 				if assigning and selected then
 					assigning = false

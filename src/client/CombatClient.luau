@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local TutorTag = require(script.Parent.TutorTag)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
@@ -206,6 +207,7 @@ function CombatClient.start()
 		local cdText = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 30), TextSize = 24, FontFace = UIKit.FontHeavy, ZIndex = 5, Parent = frame })
 		local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Parent = frame })
 		slots[i] = { frame = frame, icon = icon, name = nameLbl, cost = costLbl, overlay = cdOverlay, cdText = cdText, btn = btn, id = "" }
+		TutorTag.set(frame, "hotbar_" .. i) -- 튜토리얼 안내: 스킬 써 보기
 	end
 
 	-- 소모품 빠른 칸 2개(R·T): 스킬 바 오른쪽. 가방에서 넣은 소모품 · 남은 개수(오른쪽 아래) · 물약 대기 시간(12-04)

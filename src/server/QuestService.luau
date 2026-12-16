@@ -49,7 +49,7 @@ local function migrate(player: Player)
 	local total = #Quests.beginner.steps
 	PlayerData.update(player, function(data)
 		local b = data.quests.beginner
-		local finished = (b.v == nil and (b.step or 0) >= 5) or (b.v == 2 and (b.step or 0) >= 13) -- 1판(4단계)·2판(12단계) 완료
+		local finished = (b.v == nil and (b.step or 0) >= 5) or (b.v == 2 and (b.step or 0) >= 13) or (b.v == 3 and (b.step or 0) >= 13) -- 1판(4단계)·2판·3판(12단계) 완료
 		if (b.step or 0) == 0 then
 			b.v = Quests.beginner.version
 		elseif finished then
@@ -123,6 +123,36 @@ function QuestService.progress(player: Player, event: string, amount: number?)
 		d.gold += step.gold or 0
 	end)
 	notify(player, string.format("%s %d / %d 완료   +%s G", Quests.beginner.name, done, #steps, comma(step.gold or 0)), "reward")
+	local nextStep = steps[done + 1]
+	if nextStep and nextStep.id == "enhance" then
+		QuestService.enhanceGift(player)
+	end
+end
+
+-- 12-16 튜토리얼 「볼그림에게 강화 한 번」: 사냥한 마석을 다 팔았어도 할 수 있게, 끼고 있는 무기 +1 강화에 드는 마석을 볼그림이 챙겨 둔다(모자란 만큼만)
+function QuestService.enhanceGift(player: Player)
+	local d = PlayerData.get(player)
+	local uid = d and (d.equipped or {}).weapon
+	local it = nil
+	for _, e in (d and d.equipment) or {} do
+		if e.uid == uid then
+			it = e
+		end
+	end
+	if not it then
+		return
+	end
+	local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
+	local cost = Equipment.enhanceCost(it.tier or 1, it.level or 0, it.numbers ~= nil)
+	local sg = Manastones.forTier(it.tier, it.numbers ~= nil)
+	local lack = cost - Manastones.count(d, sg)
+	if lack <= 0 then
+		return
+	end
+	PlayerData.update(player, function(data)
+		Manastones.add(data, sg, lack)
+	end)
+	notify(player, string.format("볼그림이 강화에 쓸 %s %d개를 챙겨 뒀다", Manastones.name(sg), lack), "reward")
 end
 
 -- 마을 NPC 가까이 있나(TownNpcService 가 workspace 속성 TownNpc_<id> 에 자리를 적어 둠)
@@ -146,7 +176,8 @@ local function firstWeapon(player: Player, kind: any)
 	local EquipmentService = require(script.Parent.EquipmentService) -- 여기서 불러야 순환 require 를 피함
 	local item = Equipment.roll(Random.new(), "weapon", 1, kind) -- 1단계(강철·물푸레나무)
 	EquipmentService.give(player, item)
-	EquipmentService.equipUid(player, item.uid)
+	-- 12-16 튜토리얼: 바로 쥐여 주지 않고 다음 단계에서 장비창으로 직접 끼워 보게 한다(안내가 이 무기를 가리키도록 uid 를 알려 둠)
+	player:SetAttribute("TutorUid", item.uid)
 	QuestService.progress(player, "firstWeapon")
 end
 
@@ -184,6 +215,18 @@ function QuestService.start()
 			QuestService.progress(player, step.event)
 		elseif kind == "firstWeapon" then
 			firstWeapon(player, arg)
+		elseif kind == "visit" and type(arg) == "string" and step.event == "visit_" .. arg and nearNpc(player, arg) then
+			QuestService.progress(player, step.event) -- 12-16: 신전·도서관·명예의 전당은 가 보기만
+		elseif kind == "quickCheck" and step.event == "quickSet" then
+			local d = PlayerData.get(player)
+			for _, id in (d and d.quickSlots) or {} do
+				if id ~= "" then -- 이미 빠른 칸에 소모품이 있으면 넘어간다
+					QuestService.progress(player, "quickSet")
+					break
+				end
+			end
+		elseif kind == "enhanceGift" and step.event == "enhance" then
+			QuestService.enhanceGift(player) -- 이 단계에서 접속했거나 마석을 써 버렸을 때
 		end
 	end)
 	-- 교관에게 보고: 자기 직업 교관 가까이에서만

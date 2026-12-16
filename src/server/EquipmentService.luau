@@ -279,6 +279,9 @@ local function equip(player: Player, uid: any, hand: any)
 		end
 	end)
 	statsChanged(player)
+	if it.slot == "weapon" then
+		require(script.Parent.QuestService).progress(player, "equipWeapon") -- 12-16 튜토리얼: 장비창에서 받은 무기 끼우기(여기서 불러야 순환 require 를 피함)
+	end
 end
 
 -- 다른 서버 모듈이 바로 착용시킬 때(튜토리얼 첫 무기 등)
@@ -444,6 +447,7 @@ local function enhance(player: Player, uid: any, opts: any)
 		notify(player, "강화 실패 · 단계는 그대로", "warn")
 	end
 	Remotes.EquipSync:FireClient(player, { enhanceResult = result, uid = uid })
+	require(script.Parent.QuestService).progress(player, "enhance") -- 12-16 튜토리얼: 볼그림에게 강화 한 번
 	if isEquipped(d, uid) or result == "destroyed" then
 		statsChanged(player)
 	else

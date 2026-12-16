@@ -9,6 +9,7 @@ local ContextActionService = game:GetService("ContextActionService")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local TutorTag = require(script.Parent.TutorTag)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Curses = require(ReplicatedStorage.Shared.Config.Curses)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
@@ -662,6 +663,7 @@ function HUD.start(camera)
 			openMenu(item)
 		end)
 		UIKit.hover(cell, hit, { scale = 1.08 }) -- 12-16 밤 사용자 「올린 창이 조금 커지게 — 약간의 모션만」
+		TutorTag.set(cell, "menu_" .. item.name) -- 튜토리얼 안내가 가리킬 곳
 		menuCells[i] = { cell = cell, name = nameLbl }
 	end
 	-- 화면 높이에 맞춰 칸 높이 조절: 아래쪽 공격 버튼 위까지만 쓰고, 좁으면(폰) 칸과 간격을 줄임

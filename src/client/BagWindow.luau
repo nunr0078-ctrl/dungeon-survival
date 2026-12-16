@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local TutorTag = require(script.Parent.TutorTag)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
@@ -288,9 +289,12 @@ function BagWindow.open(camera, onClose)
 				end)
 				for i, key in { "R", "T" } do
 					local on = (player:GetAttribute("Quick" .. i) or "") == e.id
-					button(bar, { pos = UDim2.new((i - 1) * 0.5, if i == 1 then 0 else 4, 0, 54), size = UDim2.new(0.5, -4, 0, 44), textSize = 14, color = C.TEXT }, if on then key .. " 칸에서 빼기" else key .. " 칸에 넣기", on, function()
+					local qb = button(bar, { pos = UDim2.new((i - 1) * 0.5, if i == 1 then 0 else 4, 0, 54), size = UDim2.new(0.5, -4, 0, 44), textSize = 14, color = C.TEXT }, if on then key .. " 칸에서 빼기" else key .. " 칸에 넣기", on, function()
 						Remotes.ItemAction:FireServer("quick", i, if on then "" else e.id)
 					end)
+					if not on then
+						TutorTag.set(qb, "bag_quick" .. i)
+					end
 				end
 			end
 			if tr then
@@ -401,7 +405,7 @@ function BagWindow.open(camera, onClose)
 		end
 		-- 탭 + 정렬
 		for i, t in { { "gear", "장비", nGear }, { "mat", "소재", nMat }, { "item", "소모품", nItem }, { "treasure", "보물", nTr } } do
-			button(body, { pos = UDim2.fromOffset((i - 1) * 88, 0), size = UDim2.fromOffset(82, 34), textSize = 15 }, string.format("%s %d", t[2], t[3]), tab == t[1], function()
+			local tb = button(body, { pos = UDim2.fromOffset((i - 1) * 88, 0), size = UDim2.fromOffset(82, 34), textSize = 15 }, string.format("%s %d", t[2], t[3]), tab == t[1], function()
 				if tab ~= t[1] then
 					tab, selected = t[1], nil
 					picking, confirm = false, false
@@ -409,6 +413,9 @@ function BagWindow.open(camera, onClose)
 					render()
 				end
 			end)
+			if tab ~= t[1] then
+				TutorTag.set(tb, "bag_tab_" .. t[1]) -- 튜토리얼: 아직 안 열린 탭만 가리킴
+			end
 		end
 		if tab == "gear" then
 			local right = COLS * (CELL + GAP) + 14
@@ -462,6 +469,9 @@ function BagWindow.open(camera, onClose)
 				end
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 				UIKit.hover(cell, hit)
+				if e.key ~= selected then
+					TutorTag.set(cell, "bag_cell_" .. e.key)
+				end
 				hit.Activated:Connect(function()
 					if picking then
 						if not locked then

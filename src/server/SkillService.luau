@@ -48,9 +48,12 @@ function SkillService.learn(player: Player, id: any)
 		notify(player, if nextLv then string.format("다음 스킬은 Lv %d에 배울 수 있다", nextLv) else "더 배울 수 있는 칸이 없다", "warn")
 		return
 	end
+	-- 12-16 튜토리얼 「스킬 배우기 → 스킬 바에 넣기」: 배우기 단계에서는 바에 저절로 넣지 않는다(다음 단계에서 직접 넣어 보게)
+	local cur = require(script.Parent.QuestService).currentStep(player)
+	local manual = cur ~= nil and cur.id == "learn"
 	PlayerData.update(player, function(data)
 		data.skills[id] = 1
-		if skill.kind == "active" then
+		if skill.kind == "active" and not manual then
 			for i = 1, Progression.SKILL_BAR_SLOTS do
 				if (data.skillBar[i] or "") == "" then
 					data.skillBar[i] = id
@@ -62,6 +65,7 @@ function SkillService.learn(player: Player, id: any)
 	notify(player, "[스킬 습득] " .. skill.name, "reward")
 	PlayerData.bumpStats(player)
 	task.spawn(PlayerData.save, player)
+	require(script.Parent.QuestService).progress(player, "skillLearn")
 end
 
 function SkillService.rankUp(player: Player, id: any)
@@ -87,6 +91,7 @@ function SkillService.rankUp(player: Player, id: any)
 	end
 	PlayerData.bumpStats(player)
 	task.spawn(PlayerData.save, player)
+	require(script.Parent.QuestService).progress(player, "skillLearn") -- 이미 다 배운 사람은 랭크 올리기로도 넘어간다
 end
 
 function SkillService.start()

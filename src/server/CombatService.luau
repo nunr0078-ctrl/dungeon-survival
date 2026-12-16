@@ -282,6 +282,9 @@ local function regenLoop()
 					end
 					if (player:GetAttribute("Sprinting") == true) ~= sprintOn then -- 12-14: 전력 질주 동작(Locomotion sprint_f)을 이걸로 튼다
 						player:SetAttribute("Sprinting", sprintOn)
+						if sprintOn then
+							QuestService.progress(player, "sprint") -- 12-16 튜토리얼: 달리기
+						end
 					end
 					-- 몬스터가 건 상태 이상: 묶임·둔화·중독
 					if now < st.speedBuffUntil then
@@ -2345,6 +2348,9 @@ local function setSkillSlot(player: Player, slot: any, id: any)
 		end
 		d.skillBar[slot] = if id ~= "" then id else nil
 	end)
+	if id ~= "" then
+		QuestService.progress(player, "skillSlot") -- 12-16 튜토리얼: 배운 스킬을 스킬 바에
+	end
 end
 CombatService.setSkillSlot = setSkillSlot
 

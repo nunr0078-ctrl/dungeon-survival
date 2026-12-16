@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local TutorTag = require(script.Parent.TutorTag)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
@@ -243,6 +244,7 @@ function EquipWindow.open(camera, onClose)
 				hit.Activated:Connect(function()
 					Remotes.EquipAction:FireServer("equip", c.it.uid, if isHand then slot else nil)
 				end)
+				TutorTag.set(cell, "equip_cand_" .. c.it.uid)
 			end
 		end
 		local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Parent = parent })
@@ -387,6 +389,9 @@ function EquipWindow.open(camera, onClose)
 				pickSlot = if pickSlot == slot then nil else slot
 				render()
 			end)
+			if pickSlot ~= slot then
+				TutorTag.set(hit, "equip_slot_" .. slot)
+			end
 		end
 		for i, s in LEFT do
 			slotTile(s, "L", i)

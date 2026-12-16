@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local TutorTag = require(script.Parent.TutorTag)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
@@ -136,6 +137,9 @@ local function list(parent, rows, selected, onPick)
 		hit.Activated:Connect(function()
 			onPick(r.key)
 		end)
+		if r.key ~= selected and type(r.key) == "string" then
+			TutorTag.set(cell, "smith_row_" .. r.key) -- 튜토리얼 안내: 강화할 장비 줄
+		end
 	end
 	return scroll
 end
@@ -241,7 +245,15 @@ local function craftTab(left, right)
 end
 
 local function enhanceTab(left, right)
-	list(left, itemRows(), selItem, function(k)
+	local rows = itemRows()
+	table.sort(rows, function(a, b) -- 12-16: 끼고 있는 장비가 맨 위(튜토리얼에서 무기를 바로 찾게)
+		local ea, eb = isEquipped(a.key), isEquipped(b.key)
+		if ea ~= eb then
+			return ea
+		end
+		return false
+	end)
+	list(left, rows, selItem, function(k)
 		selItem = k
 		render()
 	end)
@@ -301,9 +313,10 @@ local function enhanceTab(left, right)
 		useGuard = not useGuard
 	end)
 	y += 50
-	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(200, 50), "강화하기", held(sg) >= cost, true, function()
+	local eb = button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(200, 50), "강화하기", held(sg) >= cost, true, function()
 		Remotes.EquipAction:FireServer("enhance", selItem, { up = upOn, guard = guardOn })
 	end)
+	TutorTag.set(eb, "smith_enhance")
 end
 
 local function inheritTab(left, right)

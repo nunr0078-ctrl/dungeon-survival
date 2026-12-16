@@ -10,26 +10,34 @@ local Quests = {}
 
 Quests.beginner = {
 	name = "초보자 퀘스트",
-	version = 3, -- 단계 구성이 바뀌면 올린다(옛 진행은 QuestService 가 옮김)
+	version = 4, -- 단계 구성이 바뀌면 올린다(옛 진행은 QuestService 가 옮김)
+	-- 12-16 밤 사용자 확정 순서: 첫 무기 → 가방에서 직접 착용 → 물약 받아 R 칸에 넣기 → 신전·도서관·명예의 전당은 가 보기만(짧게)
+	--   → 스킬 배우기 → 스킬 바에 넣기 → 써 보기·구르기·달리기 → 던전 1층 사냥 → 하르만에게 팔기 → 볼그림에게 강화 → 교관 보고
+	--   안내 화면 = 시안 B(누를 곳만 밝게 · 나머지 어둡게 + 아래 NPC 대사) — TutorCoach.luau
 	steps = {
 		{ id = "smith", title = "대장장이 볼그림에게 첫 무기 받기", event = "firstWeapon", need = 1, gold = 5000, target = "npc:Smith" },
-		{ id = "equip", title = "장비창(K)을 열어 무기 확인하기", event = "ui_equip", need = 1, gold = 3000 },
+		{ id = "equip", title = "장비창(K)에서 받은 무기 끼우기", event = "equipWeapon", need = 1, gold = 3000 },
 		{ id = "shop", title = "잡화상 하르만에게 물약 받기", event = "talk_Merchant", need = 1, gold = 3000, target = "npc:Merchant" },
-		{ id = "bag", title = "가방(I)을 열어 물약 확인하기", event = "ui_bag", need = 1, gold = 3000 },
-		{ id = "temple", title = "신전 사제 아델린에게 인사하기", event = "talk_Priest", need = 1, gold = 3000, target = "npc:Priest" },
-		{ id = "library", title = "도서관 사서 오르벨에게 인사하기", event = "talk_Librarian", need = 1, gold = 3000, target = "npc:Librarian" },
-		{ id = "hall", title = "명예의 전당 가렛에게 인사하기", event = "talk_HallKeeper", need = 1, gold = 3000, target = "npc:HallKeeper" },
-		{ id = "skill", title = "스킬 써 보기 (1번 칸)", event = "skill", need = 1, gold = 3000 },
-		{ id = "dodge", title = "구르기 (Q)", event = "dodge", need = 1, gold = 3000 },
+		{ id = "quick", title = "가방에서 물약을 R 칸에 넣기", event = "quickSet", need = 1, gold = 3000 },
+		{ id = "temple", title = "신전에 들러 보기", event = "visit_Priest", need = 1, gold = 2000, target = "npc:Priest" },
+		{ id = "library", title = "도서관에 들러 보기", event = "visit_Librarian", need = 1, gold = 2000, target = "npc:Librarian" },
+		{ id = "hall", title = "명예의 전당에 들러 보기", event = "visit_HallKeeper", need = 1, gold = 2000, target = "npc:HallKeeper" },
+		{ id = "learn", title = "스킬 창에서 스킬 배우기", event = "skillLearn", need = 1, gold = 3000 },
+		{ id = "slot", title = "배운 스킬을 스킬 바에 넣기", event = "skillSlot", need = 1, gold = 3000 },
+		{ id = "skill", title = "스킬 써 보기", event = "skill", need = 1, gold = 3000 },
+		{ id = "dodge", title = "구르기 (Q)", event = "dodge", need = 1, gold = 2000 },
+		{ id = "sprint", title = "달리기 (Ctrl 누른 채 이동)", event = "sprint", need = 1, gold = 2000 },
 		{ id = "enter", title = "던전 입구 포탈로 1층에 들어가기", event = "enterDungeon", need = 1, gold = 5000, target = "gate" },
 		{ id = "hunt", title = "던전에서 몬스터 사냥", event = "kill", need = 5, gold = 10000, target = "gate" },
+		{ id = "sell", title = "광장의 하르만에게 마석 팔기", event = "sell", need = 1, gold = 3000, target = "npc:Merchant" },
+		{ id = "enhance", title = "볼그림에게 장비 강화 한 번", event = "enhance", need = 1, gold = 5000, target = "npc:Smith" },
 		{ id = "report", title = "교관에게 보고", event = "report", need = 1, target = "instructor" },
 	},
 	final = { gold = 50000, items = { hp_potion = 5 }, title = "새내기 탐험가" },
 	-- 상점 단계에서 하르만이 주는 물약
 	shopGift = { hp_potion = 3 },
 	-- 조작 안내판을 띄우는 단계(12-10: 스킬·구르기는 던전 들어가기 전 마을에서, 사냥은 던전 안)
-	guideSteps = { skill = true, dodge = true, hunt = true },
+	guideSteps = { skill = true, dodge = true, sprint = true, hunt = true },
 }
 
 return Quests

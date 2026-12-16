@@ -93,6 +93,7 @@ function ShopService.sellManastone(player: Player, grade: any)
 	Remotes.Notify:FireClient(player, string.format("마석 %d개를 팔았다 · +%s G", count, comma(gold)), "reward")
 	pushBag(player)
 	task.spawn(PlayerData.save, player)
+	require(script.Parent.QuestService).progress(player, "sell") -- 12-16 튜토리얼: 하르만에게 팔기
 end
 
 -- 희귀 보물 팔기(기획서 본문 표의 상점 판매가). which = 보물 id 면 그것만 전부, 비우면 모든 보물 전부(12-10 상점 창).
@@ -126,6 +127,7 @@ function ShopService.sellTreasures(player: Player, which: any)
 	Remotes.Notify:FireClient(player, string.format("희귀 보물 %d개를 팔았다 · +%s G", n, comma(gold)), "reward")
 	pushBag(player)
 	task.spawn(PlayerData.save, player)
+	require(script.Parent.QuestService).progress(player, "sell") -- 12-16 튜토리얼: 하르만에게 팔기
 end
 
 -- 장비 소재 팔기(12-16 밤 사용자 「소재는 상점에 팔 수 있게」): which = 소재 id 면 그것만 전부, 비우면 모든 소재 전부
@@ -157,6 +159,7 @@ function ShopService.sellMaterials(player: Player, which: any)
 	Remotes.Notify:FireClient(player, string.format("소재 %d개를 팔았다 · +%s G", n, comma(gold)), "reward")
 	pushBag(player)
 	task.spawn(PlayerData.save, player)
+	require(script.Parent.QuestService).progress(player, "sell") -- 12-16 튜토리얼: 하르만에게 팔기
 end
 
 -- 소모품 사기(12-10): 상점 근처에서 id 를 count 개(1~BUY_MAX)
