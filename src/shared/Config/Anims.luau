@@ -53,10 +53,12 @@ Anims.basic = {
 Anims.common = {
 	runRef = 12.8, walkRef = 6.4, walkMax = 6.4, runMin = 11, rateMin = 0.6, rateMax = 1.7,
 	ref = { run_f = 12.8, run_b = 12.8, run_l = 12.8, run_r = 12.8, walk_f = 6.4, walk_b = 6.4, walk_l = 6.4, walk_r = 6.4, sprint_f = 17 },
-	idle = "rbxassetid://507766388",
-	run_f = "rbxassetid://10899968825", run_b = "rbxassetid://10358526981", run_l = "rbxassetid://10404604071", run_r = "rbxassetid://10404627994",
-	walk_f = "rbxassetid://10921541949", walk_b = "rbxassetid://10358505520", walk_l = "rbxassetid://10404377900", walk_r = "rbxassetid://10404404615",
-	jump = "rbxassetid://507765000", fall = "rbxassetid://507767968", land = "rbxassetid://104551116389208",
+	-- 12-16 사용자 결정: 모든 직업 이동 동작 = 로블록스 「엘더(elder)」 팩으로 고정(앞으로 걷기·달리기·대기·점프·낙하). 직업마다 다른 건 무기 공격·스킬뿐
+	--   옆·뒤 이동은 팩에 없어 기본 세트. 예전 기본 번호: idle 507766388 · run_f 10899968825 · walk_f 10921541949 · jump 507765000 · fall 507767968
+	idle = "rbxassetid://845397899",
+	run_f = "rbxassetid://845386501", run_b = "rbxassetid://10358526981", run_l = "rbxassetid://10404604071", run_r = "rbxassetid://10404627994",
+	walk_f = "rbxassetid://845403856", walk_b = "rbxassetid://10358505520", walk_l = "rbxassetid://10404377900", walk_r = "rbxassetid://10404404615",
+	jump = "rbxassetid://845398858", fall = "rbxassetid://845396048", land = "rbxassetid://104551116389208",
 	-- 12-16 방향별 회피(사용자 「앞구르기·옆으로 피하기·뒤구르기, 캐릭터가 돌아버리지 말고」) — 몸은 보던 쪽 그대로, 가는 방향에 맞는 동작(tools/anim/dodge_v3.py)
 	roll_f = "rbxassetid://90658495044209", roll_b = "rbxassetid://70509847429241", roll_l = "rbxassetid://87555223341036", roll_r = "rbxassetid://107958427824882",
 	backstep = "rbxassetid://71942473991982", -- 방향키 없이 회피: 뒤로 깡충 물러남(예전 roll_b)
