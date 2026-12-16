@@ -16,8 +16,8 @@ Anims.BASE_INTERVAL = 0.55 -- 이 간격(초)으로 칠 때가 원래 속도. �
 --   12-12 밤 v3(옛) id: 130427675573262·75961701592228 / 139457603182416·84877811842809 / 98442566758752·115876653333622
 Anims.basic = {
 	Warrior = {
-		{ up = "rbxassetid://79648771859390", upS = "rbxassetid://106919979466048", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.14, trail = 0.2, lunge = 1.8, stop = 0.055, shake = 0.07 },
-		{ up = "rbxassetid://73768824769580", upS = "rbxassetid://125738568530376", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://100661862953095", upS = "rbxassetid://106919979466048", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.14, trail = 0.2, lunge = 1.8, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://89880218336674", upS = "rbxassetid://125738568530376", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
 		{ up = "rbxassetid://97625824276491", upS = "rbxassetid://132415142195554", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.2, trail = 0.3, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
 	},
 	-- 12-16 궁수 v4(tools/anim/archer_v4.py, 손작업 — 전사 v3·도적 v7 방식): 어깨 뒤 화살통에서 뽑아 → 턱까지 당겨 멈칫 → 놓음(hit) → 손이 뒤로 크게 튀고 몸이 반동
@@ -42,8 +42,8 @@ Anims.basic = {
 	},
 	-- 12-16 무기별 평타(손으로 짠 동작: tools/anim/warrior_mace.py · warrior_spear.py · rogue_sword.py)
 	Warrior_mace = { -- 철퇴: 길게 감고 낮고 넓게 휩쓸기 → 되감아 올려치기 → 머리 위에서 땅 내려찍기(묵직하게 멈칫·흔들림 크게)
-		{ up = "rbxassetid://90333505330406", upS = "rbxassetid://76015834155105", legs = "rbxassetid://99272775980376", hit = 0.27, fx = "r2l", trailAt = 0.22, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
-		{ up = "rbxassetid://104249942683500", upS = "rbxassetid://128298980336318", legs = "rbxassetid://90294730305316", hit = 0.24, fx = "l2r", trailAt = 0.2, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
+		{ up = "rbxassetid://104329002038679", upS = "rbxassetid://76015834155105", legs = "rbxassetid://99272775980376", hit = 0.27, fx = "r2l", trailAt = 0.22, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
+		{ up = "rbxassetid://118544996986069", upS = "rbxassetid://128298980336318", legs = "rbxassetid://90294730305316", hit = 0.24, fx = "l2r", trailAt = 0.2, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
 		{ up = "rbxassetid://125273217803990", upS = "rbxassetid://90860163089951", legs = "rbxassetid://76135356864149", hit = 0.36, fx = "chop", trailAt = 0.3, trail = 0.28, lunge = 1.8, stop = 0.12, shake = 0.28, legsAlways = true, slam = true },
 	},
 	Warrior_spear = { -- 2판(12-16 사용자 「관우마냥 휘두르는 건 어떰」 → 휘두르기 2 + 찌르기 마무리): 크게 휩쓸기 → 걷어 올리기 → 깊게 꿰뚫기. 방패 없으면 두 손
@@ -53,8 +53,8 @@ Anims.basic = {
 	},
 	Rogue_sword = { -- 도적 장검: 수평 베기 → 되돌려 가로 베기 → 사선 내려 베기 → 솟구쳐 올려 베기(단검보다 큰 호, 찌르기 없음)
 		{ up = "rbxassetid://116625177159208", upS = "rbxassetid://127911927112390", legs = "rbxassetid://135685500541345", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
-		{ up = "rbxassetid://140041741703490", upS = "rbxassetid://83316646178811", legs = "rbxassetid://103954282988580", hit = 0.095, fx = "cut_l2r", trailAt = 0.07, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
-		{ up = "rbxassetid://88205906259010", upS = "rbxassetid://104761254695316", legs = "rbxassetid://77859785023143", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.8, stop = 0.05, shake = 0.05 },
+		{ up = "rbxassetid://140041741703490", upS = "rbxassetid://138228869423111", legs = "rbxassetid://103954282988580", hit = 0.095, fx = "cut_l2r", trailAt = 0.07, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
+		{ up = "rbxassetid://88205906259010", upS = "rbxassetid://139702301717339", legs = "rbxassetid://77859785023143", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.8, stop = 0.05, shake = 0.05 },
 		{ up = "rbxassetid://85660858541222", upS = "rbxassetid://137918454616040", legs = "rbxassetid://75249016161329", hit = 0.135, fx = "cut_fin", trailAt = 0.11, trail = 0.14, lunge = 2.2, stop = 0.09, shake = 0.16, legsAlways = true },
 	},
 }
@@ -62,6 +62,8 @@ Anims.basic = {
 -- 12-16 무기마다 평타 동작을 따로(사용자 「무기마다 모션이 조금씩 다르게 — 하나로 돌려쓰면 어색」)
 --   Anims.basic["직업_무기"] 가 있으면 그걸, 없으면 Anims.basic[직업]. 무기 = Equipment.WEAPONS 의 kind(sword·mace·spear·dagger·bow·staff)
 --   전사: 장검(기본) · 철퇴(Warrior_mace) · 창(Warrior_spear) / 도적: 단검(기본) · 장검(Rogue_sword) / 궁수: 장궁 / 마법사: 지팡이
+--   12-16 두 손: 전사 장검·철퇴는 방패가 없으면 두 손으로 쥔다(사용자) — up = 두 손 판(_2h, tools/anim/twohand.py: 한 손 동작에서 쥔 손만 몸 앞으로 끌어와 왼손이 자루를 같이 쥠).
+--     한 손 원본(방패 든 판의 바탕) id: 장검 79648771859390·73768824769580 / 철퇴 90333505330406·104249942683500. 3타는 원래 두 손 마무리라 그대로. 도적은 한 손(날랜 결)
 --   12-16 방패: 항목에 upS 가 있으면 방패를 들었을 때(HeldShield) 윗몸은 그걸 튼다(왼팔이 방패를 앞에 세우고, 무기가 지나갈 때만 비킴 — tools/anim/shield.py). 다리는 같은 것
 function Anims.basicFor(job: string?, kind: string?)
 	if not job then
