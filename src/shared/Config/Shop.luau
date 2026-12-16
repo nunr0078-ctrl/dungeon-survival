@@ -39,6 +39,9 @@ Shop.list = {
 
 	{ key = "EnhanceUp", kind = "product", id = 3742643829, price = 39, stonePrice = 195, name = "강화 확률 상승권", desc = "다음 강화 성공 +10% · 1회", icon = "equip", tabs = { "pick", "util" }, grant = { item = { "enhance_up_ticket", 1 } } },
 	{ key = "EnhanceGuard", kind = "product", id = 3742643839, price = 49, stonePrice = 245, name = "강화 보호권", desc = "실패해도 파괴만 막음 · 1회", icon = "equip", tabs = { "pick", "util" }, grant = { item = { "enhance_guard_ticket", 1 } } },
+	-- 정수 강화권(12-16 밤): 영혼석으로만(값 임시 — 로벅스 상품은 사용자 컨펌 뒤에)
+	{ key = "EssEnhUp", kind = "stone", stonePrice = 300, name = "정수 강화 확률 상승권", desc = "신전 정수 강화 확률 ×1.5 · 1회", icon = "essence", tabs = { "pick", "util" }, grant = { item = { "ess_enh_up_ticket", 1 } } },
+	{ key = "EssEnhGuard", kind = "stone", stonePrice = 600, name = "정수 강화 보호권", desc = "실패해도 정수가 부서지지 않음 · 1회", icon = "essence", tabs = { "pick", "util" }, grant = { item = { "ess_enh_guard_ticket", 1 } } },
 	{ key = "RaceTicket", kind = "product", id = 3742643847, price = 35, stonePrice = 175, name = "종족 변경권", desc = "종족 다시 뽑기 1회", icon = "race", tabs = { "pick", "util" }, grant = { raceRerolls = 1 } },
 	{ key = "JobReset", kind = "product", id = 3742643857, price = 99, stonePrice = 495, name = "직업 초기화권", desc = "직업을 다시 고름 · 교관에게", icon = "skill", tabs = { "util" }, grant = { item = { "job_reset_ticket", 1 } } },
 

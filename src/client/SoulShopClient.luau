@@ -251,6 +251,13 @@ local function drawOdds(body)
 	tableOf("강화 (일반 장비)", Equipment.ENHANCE)
 	tableOf("강화 (넘버스)", Equipment.ENHANCE_NUMBERS)
 	line("강화 확률 상승권: 성공 +10% · 강화 보호권: 파괴 대신 −1", C.DIM)
+	-- 정수 강화(12-16, 신전)
+	local EssenceEnh = require(ReplicatedStorage.Shared.Config.EssenceEnh)
+	line("정수 강화 (신전)", C.GOLD)
+	for i, r in EssenceEnh.RATE do
+		line(string.format("+%d → +%d   성공 %s · %s", i - 1, i, EssenceEnh.pct(r), if EssenceEnh.breaks(i) then "실패하면 정수 파괴" else "실패해도 그대로"))
+	end
+	line("정수 강화 확률 상승권: 확률 ×1.5 · 정수 강화 보호권: 실패해도 파괴되지 않음", C.DIM)
 end
 
 render = function()

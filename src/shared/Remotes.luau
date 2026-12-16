@@ -12,6 +12,7 @@ local NAMES = {
 	"ResetJob", -- 클라이언트 → 서버: 교관에게 직업 초기화(직업 초기화권 1장)
 	"EssenceGot", -- 서버 → 클라이언트: 정수를 주웠음 ({uid, id, color}) → 흡수할지 묻기
 	"EssenceAction", -- 클라이언트 → 서버: 정수 ("absorb", uid) / ("discard", uid) / ("remove", 칸 번호 — 신전)
+	"EssEnhResult", -- 서버 → 클라이언트: 정수 강화 결과 { result = success|fail|broken, name, level, rate, guarded } (12-16)
 	"SetSkillSlot", -- 클라이언트 → 서버: 스킬 바 칸 바꾸기 (칸, 스킬 id 또는 "")
 	"SellManastone", -- 클라이언트 → 서버: 상점에서 마석 팔기 (개수)
 	"SellTreasures", -- 클라이언트 → 서버: 상점에서 희귀 보물 팔기 (보물 id, 비우면 전부)

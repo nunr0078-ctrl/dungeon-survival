@@ -539,6 +539,34 @@ local function handle(player: Player, message: string)
 			d.items.essence_remove_ticket = math.max(0, (d.items.essence_remove_ticket or 0) + n)
 		end)
 		say(player, "정수 지우기권 +" .. n, "reward")
+	elseif cmd == "essenh" then -- /essenh n [칸]  흡수한 정수 강화 단계 바로 정하기(12-16 정수 강화 확인용, 칸 비우면 전부)
+		local a, b = string.match(rest or "", "^(%d+)%s*(%d*)$")
+		local lv, slot = tonumber(a) or 0, tonumber(b)
+		PlayerData.update(player, function(d)
+			for i, ess in d.essences do
+				if not slot or slot == i then
+					ess.enh = math.clamp(lv, 0, 10)
+				end
+			end
+		end)
+		PlayerData.bumpStats(player)
+		say(player, "정수 강화 단계 → +" .. lv, "reward")
+	elseif cmd == "essinv" then -- /essinv id [개수]  흡수 안 한 정수를 가방에(정수 강화 재료 확인용)
+		local id, n = string.match(rest or "", "^(%w+)%s*(%d*)$")
+		n = tonumber(n) or 1
+		PlayerData.update(player, function(d)
+			for _ = 1, n do
+				table.insert(d.essenceInv, { uid = game:GetService("HttpService"):GenerateGUID(false), id = id, color = 1 })
+			end
+		end)
+		say(player, string.format("가방에 정수 %s ×%d", tostring(id), n), "reward")
+	elseif cmd == "essticket" then -- /essticket [개수]  정수 강화 확률 상승권·보호권 둘 다
+		local n = tonumber(rest) or 1
+		PlayerData.update(player, function(d)
+			d.items.ess_enh_up_ticket = (d.items.ess_enh_up_ticket or 0) + n
+			d.items.ess_enh_guard_ticket = (d.items.ess_enh_guard_ticket or 0) + n
+		end)
+		say(player, "정수 강화권 둘 다 +" .. n, "reward")
 	elseif cmd == "stats" then
 		local s = StatCalc.derive(data)
 		local lines = {

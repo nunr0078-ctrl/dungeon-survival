@@ -189,23 +189,46 @@ local function purify()
 	end
 end
 
--- 신전에서 할 일 고르기: 저주 흔적이 있으면 정화부터 묻는다
+-- 신전에서 할 일 고르기(12-16: 정수 강화 추가). 저주 흔적이 있으면 정화가 맨 앞
 local function templeMenu()
 	local n = player:GetAttribute("CurseStacks") or 0
-	if n <= 0 then
-		temple()
+	local npc = TownNpcs.byId.Priest
+	local acts = {}
+	local choices = {}
+	if n > 0 then
+		table.insert(choices, { text = string.format("저주를 정화한다 (흔적 %d개)", n), primary = true })
+		table.insert(acts, purify)
+	end
+	table.insert(choices, { text = "정수를 강화한다", primary = n <= 0 })
+	table.insert(acts, EssenceClient.openEnhance)
+	table.insert(choices, { text = "정수를 지운다" })
+	table.insert(acts, temple)
+	table.insert(choices, { text = "그만둔다" })
+	local pick = Dialogue.ask({ name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR, text = "무엇을 도와드릴까요?", choices = choices })
+	if pick and acts[pick] then
+		acts[pick]()
+	end
+end
+
+-- 사제 대화(TownNpcClient MULTI)에서 바로 여는 것들
+function EssenceClient.openEnhance()
+	require(script.Parent.EssenceEnhWindow).open()
+end
+function EssenceClient.openRemove()
+	local ok, err = pcall(temple)
+	if not ok then
+		warn("[EssenceClient] " .. tostring(err))
+	end
+end
+function EssenceClient.openPurify()
+	if (player:GetAttribute("CurseStacks") or 0) <= 0 then
+		local npc = TownNpcs.byId.Priest
+		Dialogue.ask({ name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR, text = "지금은 씻어 낼 저주의 흔적이 없네요. 아르테나의 가호가 함께하길.", choices = { { text = "고맙다", primary = true } } })
 		return
 	end
-	local npc = TownNpcs.byId.Priest
-	local pick = Dialogue.ask({
-		name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR,
-		text = "무엇을 도와드릴까요?",
-		choices = { { text = string.format("저주를 정화한다 (흔적 %d개)", n), primary = true }, { text = "정수를 지운다" }, { text = "그만둔다" } },
-	})
-	if pick == 1 then
-		purify()
-	elseif pick == 2 then
-		temple()
+	local ok, err = pcall(purify)
+	if not ok then
+		warn("[EssenceClient] " .. tostring(err))
 	end
 end
 

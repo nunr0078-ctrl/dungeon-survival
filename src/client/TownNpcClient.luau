@@ -32,6 +32,11 @@ local MULTI = {
 		{ "장비를 승계한다", function() SmithClient.open("inherit") end },
 		{ "진열대를 본다", function() SmithClient.open("show") end },
 	},
+	Priest = { -- 12-16: 정수 강화 · 지우기 · 저주 정화를 각각 그 창으로
+		{ "정수를 강화한다", function() EssenceClient.openEnhance() end },
+		{ "정수를 지운다", function() EssenceClient.openRemove() end },
+		{ "저주를 정화한다", function() EssenceClient.openPurify() end },
+	},
 	Broker = {
 		{ "물건을 산다", function() MarketClient.open("buy") end },
 		{ "물건을 판다", function() MarketClient.open("sell") end },

@@ -5,6 +5,7 @@
 local Shared = script.Parent
 local Stats = require(Shared.Config.Stats)
 local Essences = require(Shared.Config.Essences)
+local EssenceEnh = require(Shared.Config.EssenceEnh)
 local Races = require(Shared.Config.Races)
 local Combat = require(Shared.Config.Combat)
 local Progression = require(Shared.Config.Progression)
@@ -91,8 +92,9 @@ function StatCalc.totals(d, extra)
 	for _, ess in d.essences or {} do
 		local e = Essences.list[ess.id]
 		if e then
+			local lv = ess.enh or 0 -- 정수 강화(12-16): 단계마다 +5%
 			for id, v in e.statIds do
-				put(id, v, "essence", "정수: " .. e.name)
+				put(id, EssenceEnh.scale(v, lv), "essence", "정수: " .. e.name .. (if lv > 0 then " +" .. lv else ""))
 			end
 		end
 	end

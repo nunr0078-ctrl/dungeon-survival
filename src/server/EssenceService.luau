@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
+local EssenceEnh = require(ReplicatedStorage.Shared.Config.EssenceEnh)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
@@ -418,6 +419,109 @@ local function onLevelUp(player: Player, before: number, after: number)
 	end
 end
 
+-- 정수 강화(12-16 밤 사용자 확정, Config/EssenceEnh) — 신전 사제 곁에서만
+-- opts = { up = 확률 상승권(× 1.5), guard = 보호권(파괴만 막음) }
+local enhBusy = {}
+function EssenceService.enhance(player: Player, index: any, opts: any)
+	local d = PlayerData.get(player)
+	if not d or type(index) ~= "number" or not d.essences[index] or enhBusy[player] then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local tp = templePos()
+	if not root or not tp or (root.Position - tp).Magnitude > TEMPLE_RANGE then
+		return
+	end
+	local ess = d.essences[index]
+	local e = Essences.list[ess.id]
+	if not e then
+		return
+	end
+	local lv = ess.enh or 0
+	if lv >= EssenceEnh.MAX then
+		notify(player, "이미 최대 강화다", "warn")
+		return
+	end
+	local target = lv + 1
+	local cost = EssenceEnh.cost(e.grade, target)
+	opts = if type(opts) == "table" then opts else {}
+	local up = opts.up == true and (d.items.ess_enh_up_ticket or 0) > 0
+	local guard = opts.guard == true and EssenceEnh.breaks(target) and (d.items.ess_enh_guard_ticket or 0) > 0
+	if d.gold < cost.gold then
+		notify(player, string.format("골드가 모자란다 (%d/%d)", d.gold, cost.gold), "warn")
+		return
+	end
+	if Manastones.count(d, cost.stoneGrade) < cost.stones then
+		notify(player, string.format("%s이 모자란다 (%d/%d)", Manastones.name(cost.stoneGrade), Manastones.count(d, cost.stoneGrade), cost.stones), "warn")
+		return
+	end
+	local dupeAt
+	if cost.dupe then
+		for i, it in d.essenceInv do
+			if it.id == ess.id then
+				dupeAt = i
+				break
+			end
+		end
+		if not dupeAt then
+			notify(player, string.format("재료로 %s의 정수가 하나 더 필요하다", e.name), "warn")
+			return
+		end
+	end
+	enhBusy[player] = true
+	local rate = EssenceEnh.rate(target, up)
+	local success = math.random() * 100 < rate
+	local broken = not success and EssenceEnh.breaks(target) and not guard
+	local actives = Essences.activesOf(ess.id, ess.color)
+	PlayerData.update(player, function(data)
+		data.gold -= cost.gold
+		Manastones.take(data, cost.stoneGrade, cost.stones)
+		if dupeAt then
+			table.remove(data.essenceInv, dupeAt)
+		end
+		if up then
+			data.items.ess_enh_up_ticket -= 1
+			if data.items.ess_enh_up_ticket <= 0 then
+				data.items.ess_enh_up_ticket = nil
+			end
+		end
+		if guard and not success then -- 보호권은 파괴를 막았을 때만 쓴다
+			data.items.ess_enh_guard_ticket -= 1
+			if data.items.ess_enh_guard_ticket <= 0 then
+				data.items.ess_enh_guard_ticket = nil
+			end
+		end
+		local cur = data.essences[index]
+		if success then
+			cur.enh = target
+		elseif broken then
+			table.remove(data.essences, index)
+			if e.passive and e.passive.fx and e.passive.fx.heredity and data.stats.heredity then -- [유전]: 정수가 사라지면 20%만 남는다(지우기와 같게)
+				for sid, v in data.stats.heredity do
+					data.stats.heredity[sid] = math.floor(v * 0.2)
+				end
+			end
+			for i = 1, Progression.SKILL_BAR_SLOTS do
+				if data.skillBar[i] and table.find(actives, data.skillBar[i]) then
+					data.skillBar[i] = nil
+				end
+			end
+		end
+	end)
+	PlayerData.bumpStats(player)
+	local result = if success then "success" elseif broken then "broken" else "fail"
+	Remotes.EssEnhResult:FireClient(player, { result = result, name = e.name, level = if success then target else lv, rate = rate, guarded = guard and not success })
+	if success then
+		notify(player, string.format("[정수 강화 성공] %s의 정수 +%d", e.name, target), "reward")
+	elseif broken then
+		notify(player, string.format("[정수 파괴] %s의 정수가 부서졌다", e.name), "warn")
+	else
+		notify(player, string.format("[정수 강화 실패] %s의 정수 +%d 그대로%s", e.name, lv, if guard then " · 보호권이 지켰다" else ""), "info")
+	end
+	task.spawn(PlayerData.save, player)
+	enhBusy[player] = nil
+end
+
 -- 처음 3번 무료 지우기 — 남은 횟수를 화면에 알림(신전 대화가 읽음)
 local function publishFree(player: Player)
 	local d = PlayerData.get(player)
@@ -445,6 +549,8 @@ function EssenceService.start(MonsterService)
 			EssenceService.discard(player, arg)
 		elseif action == "remove" then
 			EssenceService.remove(player, arg, extra)
+		elseif action == "enhance" then
+			EssenceService.enhance(player, arg, extra)
 		end
 	end)
 
@@ -455,7 +561,7 @@ function EssenceService.start(MonsterService)
 	if body and not body:FindFirstChild("TemplePrompt") then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "TemplePrompt"
-		prompt.ActionText = "정수 지우기"
+		prompt.ActionText = "정수 강화 · 지우기"
 		prompt.ObjectText = "신전"
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = 16

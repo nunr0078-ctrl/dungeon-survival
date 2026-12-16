@@ -10,6 +10,7 @@ local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local EssenceEnh = require(ReplicatedStorage.Shared.Config.EssenceEnh)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
@@ -2210,6 +2211,14 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		rank = rank, skill = skill, stats = st.stats, skillId = id,
 		rankMult = 1 + Combat.RANK_DAMAGE_PER_RANK * (rank - 1),
 	}
+	if string.sub(id, 1, 2) == "E_" then -- 정수 강화(12-16): 그 정수 단계마다 위력 +2%
+		for _, ess in data.essences do
+			if (ess.enh or 0) > 0 and table.find(Essences.activesOf(ess.id, ess.color), id) then
+				ctx.rankMult *= EssenceEnh.skillMult(ess.enh)
+				break
+			end
+		end
+	end
 	if string.sub(id, 1, 2) == "E_" and st.stats.passives.unholy then -- [부정한 자](캠보르미어 정수, 원작): 모든 액티브 스킬 성능 1.5배
 		ctx.rankMult *= 1.5
 	end

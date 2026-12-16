@@ -157,6 +157,8 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("JobResetTickets", d.items.job_reset_ticket or 0)
 	player:SetAttribute("EnhanceUpTickets", d.items.enhance_up_ticket or 0) -- 강화 확률 상승권(12-11 8단계)
 	player:SetAttribute("EnhanceGuardTickets", d.items.enhance_guard_ticket or 0) -- 강화 보호권
+	player:SetAttribute("EssEnhUpTickets", d.items.ess_enh_up_ticket or 0) -- 정수 강화 확률 상승권(12-16)
+	player:SetAttribute("EssEnhGuardTickets", d.items.ess_enh_guard_ticket or 0) -- 정수 강화 보호권
 	player:SetAttribute("CurseStacks", d.curse and d.curse.stacks or 0) -- 저주 흔적(12-10)
 	-- 종족 고유 강화(12-10): 종족 강화 창·종족 창이 읽는다
 	local re = d.raceEnh or {}
@@ -184,7 +186,17 @@ function PlayerData.sync(player: Player)
 		table.insert(list, ess.id .. ":" .. (ess.color or 1))
 	end
 	player:SetAttribute("Essences", table.concat(list, ","))
+	local enh = {} -- 정수 강화 단계(12-16): Essences 와 같은 순서
+	for _, ess in d.essences do
+		table.insert(enh, tostring(ess.enh or 0))
+	end
+	player:SetAttribute("EssenceEnh", table.concat(enh, ","))
 	player:SetAttribute("EssenceInv", #d.essenceInv)
+	local invIds = {} -- 흡수 안 한 정수 id(12-16 정수 강화 재료 확인용)
+	for _, it in d.essenceInv do
+		table.insert(invIds, it.id)
+	end
+	player:SetAttribute("EssenceInvIds", table.concat(invIds, ","))
 	for i = 1, Progression.SKILL_BAR_SLOTS do -- 스킬 바: 화면이 읽는다
 		player:SetAttribute("Slot" .. i, d.skillBar[i] or "")
 	end
