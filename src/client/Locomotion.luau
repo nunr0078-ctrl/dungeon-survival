@@ -113,6 +113,12 @@ local function load(name: string): AnimationTrack?
 	if not ok then
 		return nil
 	end
+	-- 12-16 로블록스 기본 동작은 구워진 우선순위가 제각각(Core 등)이라 여기서 맞춘다: 대기 < 이동. 그래야 대기와 걷기·달리기가 무게로 섞이고 무기 자세(Action)가 위에 온다
+	if name == "idle" then
+		res.Priority = Enum.AnimationPriority.Idle
+	elseif string.sub(name, 1, 4) == "run_" or string.sub(name, 1, 5) == "walk_" or name == "sprint_f" or name == "jump" or name == "fall" or name == "land" then
+		res.Priority = Enum.AnimationPriority.Movement
+	end
 	tracks[name] = res
 	return res
 end
@@ -159,6 +165,7 @@ end
 ---------------------------------------------------------------- 무기 든 자세(12-14 새벽, 사용자 「무기마다 드는 자세를 다르게」)
 -- 팔만 덮는 반복 동작(우선순위 Action). 공격·스킬·구르기·맞음(Action2)이 그 위를 덮고, 끝나면 다시 이 자세로 돌아온다
 --   오른팔 = HeldWeapon 의 Kind(Anims.holdFor) · 왼팔 = HeldShield 가 있으면 방패 자세 · 앉음·쓰러짐 땐 끔
+local moveAmt = 0 -- 0 = 서 있음, 1 = 움직임(부드럽게 변함)
 local holdTracks: { [string]: AnimationTrack } = {}
 local curHold: { main: string?, off: string? } = { main = nil, off = nil }
 
@@ -216,12 +223,19 @@ local function updateHolds()
 	end
 	setHold("main", main)
 	setHold("off", off)
+	-- 12-16 움직일 땐 자세 세기를 낮춰 아래 달리기의 팔 흔들림이 비치게(팔이 얼어붙어 「레고」 같던 것) — 서 있으면 1
+	local w = 1 - (1 - (C.holdMoveWeight or 1)) * (if state == "ground" then moveAmt else 0)
+	for _, key in { curHold.main, curHold.off } do
+		local t = key and holdTracks[key]
+		if t and t.IsPlaying then
+			t:AdjustWeight(w, 0.15)
+		end
+	end
 end
 
 -- 12-12 「동작 사이 버벅거림」: 대기·걷기·달리기를 상태로 나눠 껐다 켜면 그때마다 동작이 처음(0프레임)부터 다시 시작해 툭 튀었다
 --   → 땅 위에 있는 동안엔 아홉 개(대기 + 네 방향 걷기·달리기)를 계속 틀어 두고 무게만 부드럽게 바꾼다(블렌드 트리 방식)
 local groundOn = false
-local moveAmt = 0 -- 0 = 서 있음, 1 = 움직임(부드럽게 변함)
 local sprintAmt = 0 -- 0 = 보통 달리기, 1 = 전력 질주(서버가 달리기를 켜 둔 동안 — 속성 Sprinting)
 local lastDir = { f = 1, b = 0, l = 0, r = 0 }
 local freefallSince: number? = nil

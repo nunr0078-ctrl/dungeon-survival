@@ -45,17 +45,23 @@ Anims.basic = {
 --   옛 믹사모판 id: idle 85459616529523 · run_f 132264681443245 · walk_f 140100269290809 · roll_f 95624618907885 · roll_b 110804180115906 · sprint_f 84568703701011
 --   점프·낙하·착지·구르기·맞음도 v2. 물약·쓰러짐·앉기는 예전 것(tools/anim/common.py)
 -- walkMax 아래는 걷기만, runMin 위는 달리기만, 사이는 섞음. 재생 빠르기 = 지금 속도 ÷ ref, rateMin~rateMax 안에서
+-- 12-16 사용자 결정 「걷기·뛰기·점프는 로블록스에 있는 걸로 하고 우린 공격 모션만 붙이면 안 되냐」 → 로블록스 기본 R15 세트(옆·뒤 이동 포함)를 그대로 쓴다
+--   번호는 기본 Animate 스크립트(옆걸음 켠 기본 아바타)에서 읽음. 걷기 = 6.4칸/초, 달리기 = 12.8칸/초 기준으로 만들어진 동작
+--   대각선(runForwardLeft 10319903622 · runForwardRight 10319882993 · runBackwardLeft 10382960556 · runBackwardRight 10382949241 /
+--     walkForwardLeft 10404251500 · walkForwardRight 10404269576 · walkBackwardLeft 10382771806 · walkBackwardRight 10382635795)은 아직 안 씀 — 네 방향을 섞어 씀
+--   구르기·착지·맞음·물약·쓰러짐·앉기는 기본 세트에 없어 우리 것 그대로. 직접 짠 v2(loco_v2.py) 번호는 assets/anim/v2_ids.txt
 Anims.common = {
-	runRef = 14.4, walkRef = 3.7, walkMax = 5, runMin = 10, rateMin = 0.75, rateMax = 1.5, -- 옆 달리기(10.1)를 기본 속도 15에서 돌리면 1.49배
-	ref = { run_f = 14.4, run_b = 10.8, run_l = 10.1, run_r = 10.1, walk_f = 3.7, walk_b = 2.8, walk_l = 2.6, walk_r = 2.6, sprint_f = 20.0 },
-	idle = "rbxassetid://97688832485200",
-	run_f = "rbxassetid://127648721130158", run_b = "rbxassetid://89301634274534", run_l = "rbxassetid://73532477165851", run_r = "rbxassetid://92704615990036",
-	walk_f = "rbxassetid://88056290004966", walk_b = "rbxassetid://104560006502400", walk_l = "rbxassetid://103655069218954", walk_r = "rbxassetid://137686220692279",
-	jump = "rbxassetid://120833982963341", fall = "rbxassetid://101455826975527", land = "rbxassetid://104551116389208",
+	runRef = 12.8, walkRef = 6.4, walkMax = 6.4, runMin = 11, rateMin = 0.6, rateMax = 1.7,
+	ref = { run_f = 12.8, run_b = 12.8, run_l = 12.8, run_r = 12.8, walk_f = 6.4, walk_b = 6.4, walk_l = 6.4, walk_r = 6.4, sprint_f = 12.8 },
+	idle = "rbxassetid://507766388",
+	run_f = "rbxassetid://10899968825", run_b = "rbxassetid://10358526981", run_l = "rbxassetid://10404604071", run_r = "rbxassetid://10404627994",
+	walk_f = "rbxassetid://10921541949", walk_b = "rbxassetid://10358505520", walk_l = "rbxassetid://10404377900", walk_r = "rbxassetid://10404404615",
+	jump = "rbxassetid://507765000", fall = "rbxassetid://507767968", land = "rbxassetid://104551116389208",
 	roll_f = "rbxassetid://90658495044209", roll_b = "rbxassetid://71942473991982",
 	flinch = "rbxassetid://80836253071088", potion = "rbxassetid://78752096224611",
-	sprint_f = "rbxassetid://118193380079206", -- Ctrl 전력 질주(몸을 숙이고 보폭 크게) — Locomotion 이 앞으로 달릴 때 섞음
+	sprint_f = "rbxassetid://10899968825", -- 전력 질주: 따로 없어 같은 달리기를 더 빠르게(몸 숙임은 Locomotion 이 덧붙임)
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
+	holdMoveWeight = 0.55, -- 움직일 때 무기 든 자세 세기(1 = 팔이 얼어붙음). 낮출수록 아래 달리기의 팔 흔들림이 비친다
 }
 
 -- 12-14 새벽 무기 든 자세(팔만 덮는 반복 동작, 우선순위 Action — 공격·스킬·구르기(Action2)가 위에서 덮는다)
