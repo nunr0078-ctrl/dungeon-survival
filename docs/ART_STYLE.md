@@ -14,6 +14,19 @@ Stylized low-poly 3D game model for a grim dark fantasy dungeon survival game. C
 ```
 - 보스는 Subject 끝에 `boss, massive, layered spiked armor, scars, trophies` 계열을 더하고 빛나는 포인트 1곳을 지정.
 
+## ★ 이미지 생성 일관성 규칙 (12-16 밤 사용자 확정 — 무조건)
+- 시안 하나가 「이게 낫다」로 **오케이 나면**, 그 뒤로 뽑는 모든 그림(무기 나머지·몬스터·던전 안·소품 …)은 **무조건** 이 순서로 뽑는다:
+  1. 트리포 이미지 생성 → **「더 많은 템플릿」**
+  2. **「동일 스타일 파생」** 템플릿 고르기
+  3. 프롬프트 칸 왼쪽 아래 **사진 추가 버튼**으로 오케이 난 시안 그림 올리기 → 그다음 프롬프트 쓰고 생성
+- 프롬프트 첫머리: `Use the attached reference image as the style guide: match its art style exactly …`
+- 생성 후에도 템플릿·참고 그림이 칸에 붙어 있는지 매번 확인(빠졌으면 1~3 다시).
+- 참고 그림 올리기(Claude): 내장 브라우저에선 파일 창을 못 쓰니, 페이지 안 JS로 그 시안 그림 주소를 fetch → File → `input[type=file]` 에 DataTransfer 로 넣고 change 이벤트.
+
+### 지금 기준 시안 (그림체 정답)
+- **무기·방패: C 「소울식 반사실」**(12-16 밤 사용자 「일단은 C가 나을 것 같다」) — 트리포 이미지 `generate-image/20261216/42047ab1-…`, 로컬 `DungeonAssets\weapons\concepts\style_C_souls.png`, 레포 `assets/weapons/style_v2_ABCD.jpg`(C). v1(로우폴리 평면색)은 「너무 유아틱」으로 탈락, A 포지식·B 와우식·D 각진 로우폴리는 안 고름.
+- 프롬프트 모음: `assets/weapons/concept_prompts_v3_C.json`
+
 ## 작업 분담 (12-16 밤~ — 아래 12-04 분담을 대체)
 - **Claude 가 트리포로 직접 생성**(사용자 12-16 「너가 트리포로 뽑아 — 큰 건물이라 퀄리티가 떨어졌지 작은 소품·무기는 그럴 일 없다」): 무기·방패 → 던전 1~10층 소품 → 몬스터 순.
 - 컨셉 그림 → **사용자 오케이** → 3D 는 그대로. 크레딧이 많이 드는 설정(HD·4K 등)은 필요한 것만.
