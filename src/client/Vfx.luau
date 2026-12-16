@@ -658,6 +658,112 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 	end)
 end
 
+-- 12-16 마법사: 지팡이 머리(Muzzle)에서 터지는 「쏘는 순간」 — 머리에 빛이 모였다 터지며 앞으로 짧은 결 고리 + 불티
+function Vfx.staffFlash(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean)
+	local m = ch and WeaponMarks.pos(ch, "Muzzle")
+	if not m then
+		local r = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not (r and r:IsA("BasePart")) then
+			return
+		end
+		m = r.Position + Vector3.new(0, 1.2, 0) + dir * 1.5
+	end
+	local G = P.glow or 1
+	local cf = CFrame.lookAt(m, m + dir) * CFrame.Angles(math.rad(-90), 0, 0)
+	Kit.board("glow", m, if big then 3.2 else 2.0, P.main, { life = if big then 0.2 else 0.13, from = 0.6, grow = 1.2, fadeOut = 0.1, bright = 2 * G, t0 = 0.1 })
+	Kit.plane("ig_ring", cf, if big then 3.4 else 2.1, P.main, { life = if big then 0.24 else 0.16, from = 0.25, grow = 1, fadeOut = 0.12, bright = 1.8 * G, double = true })
+	Layers.sparks(m, P, if big then 10 else 5, if big then 22 else 14, { dir = "Front", spread = { 30, 30 } })
+	if big then
+		Kit.flash(m, P.main, 14, 0.22, 1.4)
+	end
+	Sfx.layer("swing", m, { pitch = if big then 1.1 else 1.5, vol = if big then 0.8 else 0.5, mine = mine })
+end
+
+-- 12-16 서버 투사체 따라 그리기(마력탄·화염구): 서버는 보이지 않는 판정 부품(이름 name)을 CombatFX 에 날리고,
+--   클라이언트가 지팡이 머리에서 그 부품 쪽으로 매끄럽게 따라가는 빛 덩이(심지 + 겉빛 + 꼬리 + 흩날리는 입자 + 빛)를 그린다.
+--   부품이 사라지면(맞음·벽·사거리) 그 자리에서 작게 터짐(맞은 몬스터 타격은 피해가 들어갈 때 Vfx.hit 이 따로)
+--   kind: "bolt"(마력탄) · "fire"(화염구 — 크고 불꽃이 흩날림, 터짐은 스킬 쪽 M_FireballBoom 이 맡음)
+function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?)
+	task.spawn(function()
+		local folder = Workspace:FindFirstChild("CombatFX") or Workspace:WaitForChild("CombatFX", 2)
+		local srv = folder and folder:WaitForChild(name, 1.5)
+		if not (srv and srv:IsA("BasePart")) then
+			return
+		end
+		local fire = kind == "fire"
+		local G = P.glow or 1
+		local R = if fire then 0.75 elseif big then 0.55 else 0.4 -- 심지 반지름
+		local start = (ch and WeaponMarks.pos(ch, "Muzzle")) or srv.Position
+		-- 심지는 본색(흰 심지는 밝은 곳에서 안 보임 — 12-16 흰 방 검수), 겉빛은 짙은 색
+		local core = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 2, Color = if fire then P.hot else P.main, Transparency = 0, CFrame = CFrame.new(start) })
+		local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 3.4, Color = if fire then P.main else P.deep, Transparency = 0.5, CFrame = CFrame.new(start) })
+		local light = Instance.new("PointLight")
+		light.Color = Kit.tone(P.main)
+		light.Range = if fire then 14 else 9
+		light.Brightness = if fire then 2.2 else 1.4
+		light.Shadows = false
+		light.Parent = core
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, R * 0.9, 0)
+		a0.Parent = core
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -R * 0.9, 0)
+		a1.Parent = core
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.FaceCamera = true
+		tr.Lifetime = if fire then 0.22 elseif big then 0.2 else 0.14
+		tr.Color = ColorSequence.new(Kit.tone(P.main), Kit.tone(P.deep))
+		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 1) })
+		tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
+		tr.LightEmission = 0.4
+		tr.LightInfluence = 0
+		tr.Brightness = Kit.gain(P.main, 1.3 * G) * Kit.TONE.bright
+		tr.Parent = core
+		local holder = Kit.emit(CFrame.new(start), { -- 흩날리는 입자(불꽃이면 위로 타오르는 불티)
+			tex = if fire then "spark" else "twinkle", rate = if fire then 60 elseif big then 40 else 26, dur = 4,
+			life = if fire then { 0.25, 0.45 } else { 0.18, 0.32 }, size = if fire then { 0.9, 0.5, 0 } else { 0.55, 0.3, 0 },
+			color = { P.hot, P.main }, bright = 2 * G, le = 0.8, speed = if fire then { 2, 5 } else { 1, 3 },
+			acc = if fire then Vector3.new(0, 6, 0) else Vector3.zero, drag = 2, rotSpeed = { -180, 180 }, box = Vector3.one * R * 1.6, shape = "Sphere",
+		})
+		local pos = start
+		local last = srv.Position
+		local conn
+		local t0 = os.clock()
+		conn = RunService.RenderStepped:Connect(function(dt)
+			local alive = srv.Parent ~= nil
+			if alive then
+				last = srv.Position
+			end
+			pos = pos:Lerp(last, math.min(1, dt * (if os.clock() - t0 < 0.12 then 14 else 26)))
+			local spin = CFrame.Angles(0, (os.clock() - t0) * 9, 0)
+			core.CFrame = CFrame.new(pos) * spin
+			shell.CFrame = CFrame.new(pos)
+			local pulse = 1 + 0.12 * math.sin((os.clock() - t0) * 30)
+			shell.Size = Vector3.one * R * 3.4 * pulse
+			if holder and holder.Parent then
+				holder.CFrame = CFrame.new(pos)
+			end
+			if not alive and (pos - last).Magnitude < 0.4 then
+				conn:Disconnect()
+				if not fire then -- 마력탄 끝: 작은 비전 고리 + 불티
+					Kit.board("ig_ring", pos, if big then 3.6 else 2.4, P.main, { life = if big then 0.22 else 0.16, from = 0.25, grow = 1, fadeOut = 0.12, bright = 1.8 * G })
+					Layers.sparks(pos, P, if big then 8 else 4, 16)
+				end
+				tr.Enabled = false
+				light.Enabled = false
+				if holder then
+					holder:ClearAllChildren()
+				end
+				tween(core, 0.08, { Transparency = 1, Size = Vector3.one * R * 0.5 })
+				tween(shell, 0.1, { Transparency = 1, Size = Vector3.one * R * 4.5 })
+				Debris:AddItem(core, 0.3)
+				Debris:AddItem(shell, 0.3)
+			end
+		end)
+	end)
+end
+
 -- 12-16 날아가는 표창(모양만 — 판정은 서버 투사체, 보이지 않음): 블렌더 표창(ReplicatedStorage.VFX.Shuriken, tools/shuriken_model.py)이
 --   눕혀진 채 빠르게 돌며 날아가고, 뒤로 진보라 가는 꼬리 두 줄. 벽·몬스터에 닿으면 0.3초 박혔다가 사라지며 쇳불티
 --   (사용자 「표창 지금 이 모양이다? 블렌더로 화살 만든 것처럼 만들어」 — 예전엔 서버의 회색 네모판이 그대로 날아감)

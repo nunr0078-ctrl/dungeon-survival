@@ -718,9 +718,16 @@ function CombatClient.start()
 				local P = Layers.palFor(job, nil)
 				local speed = AnimPlay.speedFor(e.gap, job)
 				local rel = (entry.hit or 0.1) / speed
-				Vfx.nock(ch, P, rel)
+				local mage = job == "Mage"
+				if not mage then
+					Vfx.nock(ch, P, rel)
+				end
 				local function release()
-					Vfx.bowRelease(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
+					if mage then -- 12-16 마법사: 지팡이 머리에서 쏘는 순간(마력탄 모양은 bolt 이벤트가 따로)
+						Vfx.staffFlash(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
+					else
+						Vfx.bowRelease(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
+					end
 					if mine and (entry.shake or 0) > 0 then -- 12-16 궁수 3타: 뒤로 뛰는 대신 놓는 순간 화면 흔들림·멈칫
 						ScreenFx.shake(entry.shake)
 						if (entry.stop or 0) > 0 then
@@ -735,6 +742,13 @@ function CombatClient.start()
 				else
 					task.delay(rel, release)
 				end
+			end
+		elseif t == "bolt" then -- 12-16 마법사 마력탄·화염구: 서버의 보이지 않는 판정 부품(이름)을 따라 모양을 그림
+			local who = e.who
+			local ch = typeof(who) == "Instance" and who:IsA("Player") and who.Character or nil
+			local pal = (typeof(e.pal) == "string" and Layers.PAL[e.pal]) or Layers.PAL.arcane
+			if typeof(e.name) == "string" then
+				Vfx.follow(e.name, pal, if e.kind == "fire" then "fire" else "bolt", e.big == true, ch)
 			end
 		elseif t == "arrow" then
 			local who = e.who

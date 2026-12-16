@@ -1334,6 +1334,576 @@ H.A_Storm = function(e, mine, ch, root)
 	end
 end
 
+---------------------------------------------------------------- 마법사(12-16 v1)
+-- 전사 짜임(5박자 층 · 담백)으로 통일. 색: 비전 파랑 arcane(점멸·중력장·보호막·광선) · 원소 기술 ember(화염구·화염 벽·운석)·frost(서리 고리)·storm(연쇄 번개)
+-- 지팡이 머리(Muzzle)에서 주문이 나간다. 동작의 타격 순간(Anims.skill.M_*.at)과 서버 피해가 같은 시각
+
+local function muzzle(ch: Model?, fallback: Vector3): Vector3
+	return (ch and WeaponMarks.pos(ch, "Muzzle")) or fallback
+end
+
+local function partPos(ch: Model?, name: string, fallback: Vector3): Vector3
+	local p = ch and ch:FindFirstChild(name)
+	return if p and p:IsA("BasePart") then p.Position else fallback
+end
+
+-- 지팡이 머리·손에 빛이 모임(기 모으기) — 그 자리를 dur 동안 따라감
+local function gather(ch: Model?, which: string, P, dur: number, size: number)
+	if not ch then
+		return
+	end
+	local function where(): Vector3?
+		if which == "muzzle" then
+			return WeaponMarks.pos(ch, "Muzzle")
+		end
+		local p = ch:FindFirstChild(which)
+		return if p and p:IsA("BasePart") then p.Position else nil
+	end
+	local p0 = where()
+	if not p0 then
+		return
+	end
+	local holder = Kit.emit(CFrame.new(p0), {
+		tex = "twinkle", rate = 40, dur = dur, shape = "Sphere", inout = "Inward", box = V3(size * 2.2, size * 2.2, size * 2.2), life = { 0.18, 0.26 },
+		size = { 0.5, 0.2, 0 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { size * 6, size * 8 },
+	})
+	local glow = Kit.board("glow", p0, size, P.main, { life = dur + 0.05, from = 0.3, grow = 1, fadeIn = 0.06, fadeOut = 0.05, bright = 1.8, t0 = 0.2 })
+	local t0 = os.clock()
+	local conn
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		local p = where()
+		if not p or os.clock() - t0 > dur then
+			conn:Disconnect()
+			return
+		end
+		if holder and holder.Parent then
+			holder.CFrame = CFrame.new(p)
+		end
+		if glow and glow.Parent then
+			glow.CFrame = Kit.facing(p) * CFrame.Angles(math.rad(-90), 0, 0) * Kit.planeCF(CFrame.new()).Rotation
+		end
+	end)
+end
+
+-- 화염구: 왼손에 불을 모았다(0.16~0.32) 지팡이와 함께 밀어 던짐 → 날아가는 불덩이는 bolt 이벤트(Vfx.follow fire)
+H.M_Fireball = function(e, mine, ch)
+	local P = Layers.PAL.ember
+	local dir = flatDir(e)
+	if mine then
+		AnimPlay.skill("M_Fireball")
+	end
+	local a = Anims.skill.M_Fireball
+	Kit.after(a.charge * 0.6, function()
+		gather(ch, "LeftHand", P, at("M_Fireball") - a.charge * 0.6, 1.4)
+	end)
+	Kit.after(at("M_Fireball"), function()
+		local lh = partPos(ch, "LeftHand", e.pos + V3(0, 1, 0))
+		Kit.board("glow", lh + dir * 0.6, 3, P.main, { life = 0.14, from = 0.5, grow = 1.3, fadeOut = 0.08, bright = 2, t0 = 0.1 })
+		Layers.sparks(lh + dir * 0.6, P, 8, 20, { dir = "Front", spread = { 35, 35 } })
+		Vfx.staffFlash(ch, dir, P, false, mine)
+		Sfx.layer("dash", lh, { pitch = 0.8, vol = 0.7, mine = mine })
+	end)
+end
+
+-- 화염구 터짐: 불 폭발(터짐 그림) + 충격 테 + 그을린 균열 + 흙먼지 + 피어오르는 불씨
+H.M_FireballBoom = function(e, mine)
+	local P = Layers.PAL.ember
+	local r = e.r or 4
+	local pos = e.pos
+	local g = Kit.ground(pos + V3(0, 1, 0)) or (pos + FEET * 0.5)
+	Layers.impact(pos, P, r * 0.55, 3)
+	Kit.board("boom", pos + V3(0, r * 0.25, 0), r * 2.2, P.main, { life = 0.5, flip = true, bright = 2.2, t0 = 0, fadeOut = 0.15 })
+	Layers.shock(g, P, r * 1.15)
+	Layers.crack(g, P, r * 1.3, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.6 })
+	Layers.dustSkirt(g, P, 0.55, 7, { r0 = r * 0.3 })
+	Layers.embers(g, P, V3(r * 1.4, 0.5, r * 1.4), { delay = 0.15, dur = 0.8 })
+	Sfx.layer("boom", pos, { vol = 0.9, mine = mine })
+	shake(false, pos, 0.16)
+end
+
+-- 서리 고리: 두 손으로 세워 들었다(머리에 서리가 모임) 자루 끝을 땅에 내리꽂는 순간 발밑에서 서리 고리가 8m 로 퍼지고 얼음 결정이 솟음
+H.M_FrostRing = function(e, mine, ch)
+	local P = Layers.PAL.frost
+	local r = e.r or 8
+	if mine then
+		AnimPlay.skill("M_FrostRing")
+	end
+	local T = at("M_FrostRing")
+	Kit.after(0.1, function()
+		gather(ch, "muzzle", P, T - 0.1, 1.6)
+	end)
+	Kit.after(T, function()
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		local pos = if root and root:IsA("BasePart") then root.Position else e.pos
+		local g = Kit.ground(pos + V3(0, 1, 0)) or (pos + FEET)
+		Layers.core(g, P, 0.6, mine, { stop = 0.05, h = 1.2, flare = 0.5, light = 0.5 })
+		Kit.floor("frost", g, r * 2.1, P.main, { life = 1.6, from = 0.15, grow = 1, fadeIn = 0.05, fadeOut = 0.8, bright = 1.5, ease = "out", t0 = 0.15, z = 2 })
+		for k = 0, 1 do
+			Kit.after(k * 0.08, function()
+				Kit.floor("ig_ring", g, r * 2.2, if k == 0 then P.hot else P.main, { life = 0.4, from = 0.1, grow = 1, fadeOut = 0.22, bright = 2.2 - k * 0.5, z = 4 })
+			end)
+		end
+		Layers.shock(g, P, r, { wind = true })
+		for i = 1, 10 do -- 얼음 결정이 고리를 따라 솟았다 부서짐
+			local ang = (i / 10) * math.pi * 2 + qrng:NextNumber(-0.2, 0.2)
+			local d = r * qrng:NextNumber(0.55, 0.95)
+			Kit.after(d / r * 0.18, function()
+				local p = g + V3(math.cos(ang) * d, 0, math.sin(ang) * d)
+				Kit.emit(p + V3(0, 0.8, 0), {
+					tex = "ice_burst", n = 1, life = 0.5, size = { 2.6, 3.2 }, color = P.hot, bright = 1.8, le = 0.5, speed = 0, rot = { -15, 15 }, flip = "OneShot", fps = 30,
+				})
+				Layers.sparks(p + V3(0, 0.5, 0), P, 3, 12)
+			end)
+		end
+		Layers.dustSkirt(g, P, 0.5, 8, { r0 = 1.2, sfx = false })
+		Sfx.layer("crack", g, { pitch = 1.3, vol = 0.9, mine = mine })
+		Sfx.layer("shock", g, { mine = mine })
+		shake(mine, g, 0.14)
+	end)
+end
+
+-- 빙결(각성): 얼어붙은 적 몸에 서리 결정이 잠깐 덮임
+H.M_FrostFreeze = function(e)
+	local P = Layers.PAL.frost
+	local tgt = e.target
+	local tr = typeof(tgt) == "Instance" and (tgt:FindFirstChild("HumanoidRootPart") or (tgt:IsA("Model") and tgt.PrimaryPart))
+	local p = if tr and tr:IsA("BasePart") then tr.Position else e.pos
+	Kit.emit(p, { tex = "ice_burst", n = 2, life = 0.6, size = { 3.2, 3.6 }, color = P.hot, bright = 1.6, le = 0.4, speed = 0, rot = { 0, 360 }, flip = "OneShot", fps = 24 })
+	Kit.emit(p, { tex = "spark", rate = 20, dur = (e.dur or 1) * 0.8, box = V3(2.4, 3.6, 2.4), life = { 0.3, 0.5 }, size = { 0.3, 0 }, color = { P.hot, P.main }, bright = 1.8, le = 0.6, speed = { 0.5, 1.5 } })
+end
+
+-- 점멸: 몸을 낮추는 동안 발밑에 비전 고리가 조여 듦 → 사라진 자리에서 빛 조각이 흩어지고, 나타난 자리로 빛줄기
+H.M_Blink = function(e, mine, ch)
+	local P = Layers.PAL.arcane
+	if mine then
+		AnimPlay.skill("M_Blink")
+	end
+	local g = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+	Kit.floor("circle_rune", g, 5, P.main, { life = at("M_Blink") + 0.05, from = 1.3, grow = 0.75, fadeIn = 0.05, spin = 220, bright = 1.8, t0 = 0.2, z = 3 })
+	if ch then
+		AnimPlay.trail(ch, P.main, at("M_Blink") + 0.1, 0.02)
+	end
+end
+
+H.M_BlinkOut = function(e, mine)
+	local P = Layers.PAL.arcane
+	local a, b = e.pos, e.dest
+	if typeof(b) ~= "Vector3" then
+		return
+	end
+	local dir = b - a
+	-- 사라진 자리: 몸 모양 빛 조각이 흩어짐 + 고리
+	Kit.emit(a, { tex = "twinkle", n = 18, box = V3(2, 4.5, 2), life = { 0.3, 0.5 }, size = { 0.6, 0 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { 3, 7 }, drag = 3, spread = 180 })
+	Kit.board("ig_ring", a, 4, P.main, { life = 0.22, from = 0.3, grow = 1, fadeOut = 0.12, bright = 1.8 })
+	-- 두 자리를 잇는 빛줄기(바닥에서 조금 위)
+	if dir.Magnitude > 1 then
+		local mid = (a + b) / 2
+		local beam = Kit.part({ Color = P.main, Transparency = 0.35, Size = V3(0.35, 0.35, dir.Magnitude), CFrame = CFrame.lookAt(mid, b) })
+		Kit.tween(beam, 0.25, { Transparency = 1, Size = V3(0.05, 0.05, dir.Magnitude) })
+		Kit.kill(beam, 0.3)
+		Kit.emit(CFrame.lookAt(mid, b), { tex = "spark", n = 14, box = V3(0.5, 0.5, dir.Magnitude), life = { 0.15, 0.3 }, size = { 0.5, 0 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { 6, 12 }, dir = "Front", spread = 10, orient = "VelocityParallel", squash = { 3, 1 } })
+	end
+	-- 나타난 자리: 바닥 고리 + 빛 조각이 모여 듦
+	local gb = Kit.ground(b + V3(0, 1, 0)) or (b + FEET)
+	Kit.floor("ig_ring", gb, 5, P.hot, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.16, bright = 2, z = 4 })
+	Layers.converge(b, P, 3, 10)
+	Sfx.layer("dash", b, { pitch = 1.4, vol = 0.8, mine = mine })
+end
+
+-- 화염 벽: 땅을 긋는 순간 a→b 를 따라 불길이 차례로 솟아 4초 동안 타오름(불꽃 입자 + 바닥 그을음 + 빛), 끝에 사그라듦
+H.M_FireWall = function(e, mine, ch)
+	local P = Layers.PAL.ember
+	if mine then
+		AnimPlay.skill("M_FireWall")
+	end
+	local a, b = e.a, e.b
+	if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" then
+		return
+	end
+	local dur = e.dur or 4
+	if ch then
+		AnimPlay.trail(ch, P.main, at("M_FireWall") + 0.15, 0.05)
+	end
+	Kit.after(at("M_FireWall"), function()
+		local d = b - a
+		local len = d.Magnitude
+		local n = math.max(4, math.floor(len / 1.6))
+		for i = 0, n do
+			local t = i / n
+			Kit.after(t * 0.22, function() -- 긋는 쪽에서 차례로 솟음
+				local p0 = a + d * t
+				local g = Kit.ground(p0 + V3(0, 2, 0)) or p0
+				Kit.emit(g + V3(0, 1.2, 0), {
+					tex = "flame", rate = 9, dur = dur - 0.3, box = V3(1.4, 0.4, 1.4), life = { 0.5, 0.8 }, size = { 2.6, 3.4, 1.2 }, color = { P.hot, P.main, P.deep },
+					bright = 2.2, le = 0.7, speed = { 2, 4 }, spread = 10, acc = V3(0, 4, 0), transp = { 0.1, 0.4, 1 }, rot = { -10, 10 },
+				})
+				Kit.emit(g + V3(0, 0.6, 0), {
+					tex = "spark", rate = 6, dur = dur - 0.3, box = V3(1.6, 0.4, 1.6), life = { 0.6, 1.0 }, size = { 0.35, 0 }, color = { P.hot, P.main },
+					bright = 2.4, le = 1, speed = { 4, 8 }, spread = 25, acc = V3(0, 3, 0), drag = 0.5, orient = "VelocityParallel",
+				})
+				Kit.floor("ig_crack_scar", g, 2.6, P.dark, { life = dur + 0.8, fadeIn = 0.1, fadeOut = 0.8, t0 = 0.3, li = 1, z = 1 })
+				if i % 2 == 0 then
+					Layers.dustPuff(g, P, 1.4, 1)
+				end
+			end)
+		end
+		local mid = (a + b) / 2
+		local lp = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(mid + V3(0, 2, 0)) })
+		local l = Instance.new("PointLight")
+		l.Color = Kit.tone(P.main)
+		l.Range = len * 0.9
+		l.Brightness = 1.6
+		l.Shadows = false
+		l.Parent = lp
+		Kit.after(dur - 0.5, function()
+			Kit.tween(l, 0.5, { Brightness = 0 })
+		end)
+		Kit.kill(lp, dur + 0.1)
+		Kit.floor("ig_ring", Kit.ground(mid + V3(0, 2, 0)) or mid, len * 0.9, P.main, { life = 0.3, from = 0.3, grow = 1, fadeOut = 0.16, bright = 1.8, z = 3 })
+		Sfx.layer("rise", mid, { vol = 0.9, mine = mine })
+		shake(mine, mid, 0.08)
+	end)
+end
+
+-- 연쇄 번개: 지팡이 머리에 번개가 감기다(0~0.26) 왼손 끝에서 첫 대상으로 → 대상끼리 튕김(M_ChainHop)
+H.M_Chain = function(e, mine, ch)
+	local P = Layers.PAL.storm
+	if mine then
+		AnimPlay.skill("M_Chain")
+	end
+	gather(ch, "muzzle", P, at("M_Chain"), 1.2)
+	Kit.after(at("M_Chain") * 0.3, function()
+		local m = muzzle(ch, e.pos + V3(0, 3, 0))
+		Kit.bolt(m + V3(0, 0.6, 0), m - V3(0, 0.6, 0) + flatDir(e) * 0.3, P.main, 0.08, 0.35, 0.18, 3)
+	end)
+end
+
+H.M_ChainHop = function(e, mine)
+	local P = Layers.PAL.storm
+	local a, b = e.a, e.b
+	if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" then
+		return
+	end
+	local src = e.src
+	if (e.i or 0) == 0 and typeof(src) == "Instance" and src:IsA("Player") and src.Character then -- 첫 줄기는 왼손 끝에서
+		a = partPos(src.Character, "LeftHand", a)
+		mine = src == player
+	end
+	local tgt = e.target
+	local tr = typeof(tgt) == "Instance" and (tgt:FindFirstChild("HumanoidRootPart") or (tgt:IsA("Model") and tgt.PrimaryPart))
+	if tr and tr:IsA("BasePart") then
+		b = tr.Position
+	end
+	Kit.bolt(a, b, P.deep, 0.16, 0.9, 0.24, 3) -- 짙은 보라 줄기 + 본색 가는 줄기(흰빛은 밝은 곳에서 안 보임)
+	Kit.bolt(a, b, P.main, 0.07, 1.3, 0.18, 2)
+	Kit.board("burst_star", b, 3.2, P.main, { life = 0.14, flip = true, bright = 2.4, double = true })
+	Layers.sparks(b, P, 8, 22)
+	Kit.flash(b, P.main, 10, 0.12, 1.2)
+	Sfx.layer("chain", b, { pitch = 1.6, vol = 0.6, mine = mine })
+	if (e.i or 0) == 0 then
+		Kit.board("glow", a, 2.4, P.hot, { life = 0.12, from = 0.6, grow = 1.2, fadeOut = 0.08, bright = 2 })
+		shake(mine, b, 0.06)
+	end
+end
+
+-- 중력장: 하늘로 치켜든 지팡이 머리에 비전이 모였다가(0.22~0.42) 움켜쥐는 순간 과녁 바닥에 마법진 + 2초 동안 바깥 입자가 한 점으로 빨려 듦
+H.M_Gravity = function(e, mine, ch)
+	local P = Layers.PAL.arcane
+	if mine then
+		AnimPlay.skill("M_Gravity")
+	end
+	local c = e.target
+	if typeof(c) ~= "Vector3" then
+		return
+	end
+	local r = e.r or 6
+	local dur = e.dur or 2
+	local g = Kit.ground(c + V3(0, 2, 0)) or c
+	Kit.after(0.12, function()
+		gather(ch, "muzzle", P, at("M_Gravity") - 0.12, 1.5)
+	end)
+	Kit.floor("circle_warn", g, r * 2, P.main, { life = at("M_Gravity"), from = 1.25, grow = 0.8, fadeIn = 0.1, bright = 1.2, t0 = 0.5, z = 2 })
+	Kit.after(at("M_Gravity"), function()
+		Layers.core(g + V3(0, 1, 0), P, 0.5, mine, { stop = 0.05, h = 1, flare = 0.4, light = 0.4, ground = false })
+		Kit.floor("circle_rune", g, r * 2.1, P.main, { life = dur, from = 1.1, grow = 0.9, fadeIn = 0.08, fadeOut = 0.25, spin = -60, bright = 1.6, t0 = 0.15, z = 3 })
+		Kit.emit(g + V3(0, 1.2, 0), { -- 빨려 드는 입자
+			tex = "twinkle", rate = 50, dur = dur - 0.1, shape = "Sphere", inout = "Inward", box = V3(r * 2, r * 1.2, r * 2), life = { 0.35, 0.5 },
+			size = { 0.6, 0.2 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { r * 2.2, r * 2.8 },
+		})
+		Kit.emit(g + V3(0, 1.2, 0), { -- 가운데 검은 핵(빛이 빨려 드는 구멍)
+			tex = "glow", rate = 10, dur = dur - 0.1, life = { 0.25, 0.35 }, size = { 2.2, 1.4 }, color = P.dark, bright = 1, le = 0, speed = 0, transp = { 0.2, 1 },
+		})
+		for k = 0, math.floor(dur / 0.45) do -- 조여 드는 고리
+			Kit.after(k * 0.45, function()
+				Kit.floor("ig_ring", g, r * 2.2, P.main, { life = 0.45, from = 1, grow = 0.15, fadeIn = 0.08, fadeOut = 0.15, bright = 1.6, ease = "lin", z = 4 })
+			end)
+		end
+		Layers.distort(g + V3(0, 1.5, 0), P, r * 1.4, dur)
+		Sfx.layer("rumble", g, { vol = 0.8, mine = mine })
+	end)
+end
+
+H.M_GravityEnd = function(e, mine)
+	local P = Layers.PAL.arcane
+	local r = e.r or 6
+	local g = Kit.ground(e.pos + V3(0, 2, 0)) or e.pos
+	Layers.impact(g + V3(0, 1.2, 0), P, r * 0.5, 3)
+	Layers.shock(g, P, r * 1.1)
+	Layers.crack(g, P, r * 1.2, nil, { grow = 0.1, life = 0.5, bright = 2.2, scarLife = 1.4 })
+	Layers.dustSkirt(g, P, 0.6, 8, { r0 = 1 })
+	Sfx.layer("boom", g, { pitch = 0.8, vol = 0.85, mine = mine })
+	shake(false, g, 0.16)
+end
+
+-- 마력 보호막: 지팡이를 세우고 왼손을 펼치는 순간 몸을 감싸는 육각 무늬 구(6초, 깨지면 조각나며 사라짐)
+H.M_Shield = function(e, mine, ch)
+	local P = Layers.PAL.arcane
+	if mine then
+		AnimPlay.skill("M_Shield")
+	end
+	Kit.after(0.05, function()
+		gather(ch, "LeftHand", P, at("M_Shield") - 0.05, 1.2)
+	end)
+end
+
+H.M_ShieldOn = function(e, mine, ch)
+	local P = Layers.PAL.arcane
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	local dur = e.dur or 6
+	local size = 7
+	local ball = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1), Color = P.main, Transparency = 0.82, Material = Enum.Material.ForceField, CFrame = root.CFrame })
+	local inner = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1), Color = P.deep, Transparency = 0.9, CFrame = root.CFrame })
+	Kit.tween(ball, 0.18, { Size = V3(size, size, size) }, Enum.EasingStyle.Back)
+	Kit.tween(inner, 0.18, { Size = V3(size * 0.97, size * 0.97, size * 0.97) }, Enum.EasingStyle.Back)
+	Kit.board("ig_ring", root.Position, size * 1.4, P.hot, { life = 0.25, from = 0.3, grow = 1, fadeOut = 0.12, bright = 2 })
+	Kit.board("hex", root.Position, size * 1.1, P.main, { life = 0.35, from = 0.6, grow = 1.05, fadeIn = 0.05, fadeOut = 0.2, bright = 2 })
+	Sfx.layer("metal", root.Position, { pitch = 1.6, vol = 0.6, mine = mine })
+	local t0 = os.clock()
+	local conn
+	local function close(broke: boolean)
+		conn:Disconnect()
+		local p = ball.Position
+		if broke then -- 깨짐: 조각이 흩어짐
+			Kit.emit(p, { tex = "twinkle", n = 24, shape = "Sphere", style = "Surface", box = V3(size, size, size), life = { 0.35, 0.6 }, size = { 0.7, 0 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { 6, 12 }, drag = 2 })
+			Kit.board("ig_ring", p, size * 1.6, P.main, { life = 0.3, from = 0.5, grow = 1, fadeOut = 0.15, bright = 2 })
+			Sfx.layer("crack", p, { pitch = 1.5, vol = 0.8, mine = mine })
+		end
+		Kit.tween(ball, 0.2, { Transparency = 1, Size = V3(size * 1.15, size * 1.15, size * 1.15) })
+		Kit.tween(inner, 0.2, { Transparency = 1 })
+		Kit.kill(ball, 0.25)
+		Kit.kill(inner, 0.25)
+	end
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		local marker = ch:FindFirstChild("MagicShield")
+		if not root.Parent or t > dur + 0.3 or (t > 0.4 and not marker) then
+			close(root.Parent ~= nil and t < dur - 0.1)
+			return
+		end
+		ball.CFrame = root.CFrame * CFrame.Angles(0, t * 0.8, 0)
+		inner.CFrame = root.CFrame
+		inner.Transparency = 0.86 + 0.05 * math.sin(t * 4)
+	end)
+end
+
+-- 비전 광선: 두 손으로 지팡이를 당겨 기를 모았다가(0~0.32) 머리에서 앞으로 굵은 광선이 dur 초 동안 — 매 프레임 지팡이 머리에서 벽까지
+H.M_Beam = function(e, mine, ch)
+	local P = Layers.PAL.arcane
+	if mine then
+		AnimPlay.skill("M_Beam")
+	end
+	local dir = flatDir(e)
+	local dur = e.dur or 2
+	gather(ch, "muzzle", P, at("M_Beam"), 1.6)
+	Kit.after(at("M_Beam"), function()
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not (root and root:IsA("BasePart")) then
+			return
+		end
+		local core = Kit.part({ Color = P.main, Size = V3(0.5, 0.5, 1), Transparency = 0 })
+		local halo = Kit.part({ Color = P.deep, Size = V3(1.5, 1.5, 1), Transparency = 0.55 })
+		local endP = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2) })
+		local l = Instance.new("PointLight")
+		l.Color = Kit.tone(P.main)
+		l.Range = 12
+		l.Brightness = 2
+		l.Shadows = false
+		l.Parent = endP
+		local ex = { Kit.folder(), workspace:FindFirstChild("CombatFX"), workspace:FindFirstChild("Monsters") }
+		for _, pl in Players:GetPlayers() do
+			if pl.Character then
+				table.insert(ex, pl.Character)
+			end
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = ex
+		params.RespectCanCollide = true
+		local holder = Kit.emit(CFrame.new(root.Position), {
+			tex = "spark", rate = 70, dur = dur, box = V3(1.2, 1.2, 1.2), life = { 0.15, 0.3 }, size = { 0.45, 0 }, color = { P.hot, P.main },
+			bright = 2.2, le = 0.9, speed = { 8, 16 }, spread = 70, orient = "VelocityParallel", squash = { 2.5, 1 },
+		})
+		local t0 = os.clock()
+		local conn
+		local nextRing = 0
+		conn = game:GetService("RunService").RenderStepped:Connect(function()
+			local t = os.clock() - t0
+			if t > dur or not root.Parent then
+				conn:Disconnect()
+				Kit.tween(core, 0.12, { Transparency = 1, Size = V3(0.05, 0.05, core.Size.Z) })
+				Kit.tween(halo, 0.15, { Transparency = 1, Size = V3(0.1, 0.1, halo.Size.Z) })
+				Kit.kill(core, 0.2)
+				Kit.kill(halo, 0.2)
+				Kit.kill(endP, 0.2)
+				return
+			end
+			local from = muzzle(ch, root.Position + V3(0, 0.6, 0) + dir * 1.2)
+			local hit = workspace:Raycast(from, dir * 20, params)
+			local len = if hit then (hit.Position - from).Magnitude else 20
+			local to = from + dir * len
+			local pulse = 1 + 0.15 * math.sin(t * 40)
+			local cf = CFrame.lookAt((from + to) / 2, to)
+			core.Size = V3(0.5 * pulse, 0.5 * pulse, len)
+			core.CFrame = cf
+			halo.Size = V3(1.5 * pulse, 1.5 * pulse, len)
+			halo.CFrame = cf * CFrame.Angles(0, 0, t * 6)
+			endP.CFrame = CFrame.new(to)
+			if holder and holder.Parent then
+				holder.CFrame = CFrame.new(to)
+			end
+			if t >= nextRing then -- 광선을 따라 흐르는 고리 + 끝 번쩍
+				nextRing = t + 0.12
+				Kit.plane("ig_ring", CFrame.lookAt(from + dir * 1, from + dir * 2) * CFrame.Angles(math.rad(-90), 0, 0), 2.6, P.main, { life = 0.18, from = 0.4, grow = 1, fadeOut = 0.1, bright = 1.8, double = true })
+				Kit.board("burst_star", to, 2.6, P.main, { life = 0.12, flip = true, bright = 2, double = true })
+			end
+		end)
+		Layers.core(muzzle(ch, root.Position), P, 0.5, mine, { stop = 0, h = 1, flare = 0.4, light = 0.5, ground = false, sfx = false })
+		Sfx.layer("rise", root.Position, { pitch = 1.3, vol = 0.8, mine = mine })
+		shake(mine, root.Position, 0.08)
+	end)
+end
+
+-- 운석 낙하: 과녁 바닥에 경고 원 → 지팡이를 하늘로 치켜드는 순간(0.5) 하늘에 마법진 → 불타는 바위가 fall 초 동안 비스듬히 떨어져 큰 폭발
+local function meteorFall(target: Vector3, r: number, fall: number, small: boolean)
+	local P = Layers.PAL.ember
+	local g = Kit.ground(target + V3(0, 3, 0)) or target
+	local from = g + V3(r * 1.4, 46, r * 1.0)
+	local R = if small then 1.2 else 2.6
+	local rock = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(R * 2, R * 2, R * 2), Color = P.deep:Lerp(P.dark, 0.4), Material = Enum.Material.Slate, Transparency = 0, CFrame = CFrame.new(from) })
+	rock.Material = Enum.Material.Basalt
+	local shell = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(R * 2.7, R * 2.7, R * 2.7), Color = P.main, Transparency = 0.45, CFrame = CFrame.new(from) })
+	local a0 = Instance.new("Attachment")
+	a0.Position = V3(R, 0, 0)
+	a0.Parent = shell
+	local a1 = Instance.new("Attachment")
+	a1.Position = V3(-R, 0, 0)
+	a1.Parent = shell
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.FaceCamera = true
+	tr.Lifetime = 0.35
+	tr.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.deep))
+	tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 1) })
+	tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0.1) })
+	tr.LightEmission = 0.8
+	tr.LightInfluence = 0
+	tr.Brightness = 3
+	tr.Parent = shell
+	local holder = Kit.emit(CFrame.new(from), {
+		tex = "flame", rate = 40, dur = fall, box = V3(R * 1.5, R * 1.5, R * 1.5), life = { 0.3, 0.5 }, size = { R * 2.4, R * 1.2 }, color = { P.hot, P.main, P.deep },
+		bright = 2.2, le = 0.7, speed = { 1, 3 }, transp = { 0.1, 1 },
+	})
+	local l = Instance.new("PointLight")
+	l.Color = Kit.tone(P.main)
+	l.Range = if small then 14 else 30
+	l.Brightness = 2.5
+	l.Shadows = false
+	l.Parent = shell
+	local t0 = os.clock()
+	local conn
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		local u = math.clamp((os.clock() - t0) / fall, 0, 1)
+		local p = from:Lerp(g, u * u) -- 점점 빨라짐
+		rock.CFrame = CFrame.new(p) * CFrame.Angles(u * 6, u * 4, 0)
+		shell.CFrame = CFrame.new(p)
+		if holder and holder.Parent then
+			holder.CFrame = CFrame.new(p)
+		end
+		if u >= 1 then
+			conn:Disconnect()
+			rock:Destroy()
+			shell:Destroy()
+		end
+	end)
+end
+
+H.M_Meteor = function(e, mine, ch)
+	local P = Layers.PAL.ember
+	if mine then
+		AnimPlay.skill("M_Meteor")
+	end
+	local c = e.target
+	if typeof(c) ~= "Vector3" then
+		return
+	end
+	local r = e.r or 7
+	local fall = e.fall or 0.7
+	local g = Kit.ground(c + V3(0, 3, 0)) or c
+	local T = at("M_Meteor")
+	Kit.floor("circle_warn", g, r * 2, P.main, { life = T + fall, from = 1.1, grow = 0.95, fadeIn = 0.1, bright = 1.4, t0 = 0.3, z = 2 })
+	Kit.after(0.15, function()
+		gather(ch, "muzzle", P, T - 0.15, 1.8)
+	end)
+	Kit.after(T, function()
+		local sky = g + V3(r * 1.4 * 0.9, 40, r * 0.9)
+		Kit.plane("circle_rune", CFrame.new(sky) * CFrame.Angles(math.rad(180), 0, 0), r * 2.6, P.main, { life = fall + 0.3, from = 0.4, grow = 1, fadeIn = 0.1, fadeOut = 0.25, spin = 90, bright = 2, double = true })
+		local m = muzzle(ch, e.pos + V3(0, 4, 0))
+		Kit.board("glow", m, 3.2, P.hot, { life = 0.18, from = 0.5, grow = 1.3, fadeOut = 0.1, bright = 2 })
+		meteorFall(c, r, fall, false)
+		Sfx.layer("rumble", g, { vol = 0.9, mine = mine })
+	end)
+end
+
+H.M_MeteorSmall = function(e)
+	local c = e.target
+	if typeof(c) == "Vector3" then
+		local P = Layers.PAL.ember
+		local g = Kit.ground(c + V3(0, 3, 0)) or c
+		Kit.floor("circle_warn", g, (e.r or 3) * 2, P.main, { life = e.fall or 0.3, from = 1, grow = 0.95, bright = 1.4, t0 = 0.3, z = 2 })
+		meteorFall(c, e.r or 3, e.fall or 0.3, true)
+	end
+end
+
+H.M_MeteorHit = function(e, mine)
+	local P = Layers.PAL.ember
+	local r = e.r or 7
+	local small = e.small == true
+	local pos = e.pos
+	local g = Kit.ground(pos + V3(0, 3, 0)) or pos
+	Layers.impact(g + V3(0, 1, 0), P, r * 0.45, if small then 2 else 3)
+	Kit.board("boom", g + V3(0, r * 0.35, 0), r * 2.4, P.main, { life = 0.55, flip = true, bright = 2.2, fadeOut = 0.15 })
+	Kit.board("boom_b", g + V3(0, r * 0.2, 0), r * 3, P.deep, { life = 0.6, flip = true, bright = 1.8, fadeOut = 0.2 })
+	Layers.shock(g, P, r * 1.2)
+	Layers.crack(g, P, r * 1.6, nil, { grow = 0.12, life = 0.7, bright = 2.6, scarLife = 2.2, hotLayer = not small })
+	Layers.dustSkirt(g, P, if small then 0.5 else 0.9, if small then 6 else 12, { r0 = r * 0.25 })
+	Layers.embers(g, P, V3(r * 1.6, 0.5, r * 1.6), { delay = 0.2, dur = 1 })
+	if not small then
+		Layers.distort(g + V3(0, 2, 0), P, r * 2.2, 0.4)
+		for i = 1, 6 do -- 튀는 바위 조각
+			local ang = i / 6 * math.pi * 2
+			Kit.emit(g + V3(0, 1, 0), { tex = "spark", n = 3, life = { 0.5, 0.8 }, size = { 0.6, 0.2 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { 18, 28 }, dir = "Top", spread = 50, acc = V3(math.cos(ang) * 4, -40, math.sin(ang) * 4), orient = "VelocityParallel" })
+		end
+	end
+	Sfx.layer("boom", g, { vol = if small then 0.7 else 1.2, pitch = if small then 1.1 else 0.8, mine = mine })
+	if not small then
+		Sfx.layer("rubble", g, { mine = mine })
+	end
+	shake(false, g, if small then 0.12 else 0.35)
+end
+
 function SkillFx.cast(e)
 	local h = H[e.id]
 	if not h then
@@ -1348,6 +1918,9 @@ function SkillFx.cast(e)
 			return
 		end
 		e.pos = root.Position
+	end
+	if e.id == "M_ShieldOn" and not ch then
+		return
 	end
 	if e.id == "A_HawkBird" then -- 부품을 기다리므로 따로
 		task.spawn(h, e, false, nil, nil)

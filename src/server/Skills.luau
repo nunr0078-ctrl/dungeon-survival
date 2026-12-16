@@ -255,51 +255,76 @@ return function(api)
 		return best
 	end
 
+	-- 12-16 마법사 스킬 v1: 수치는 그대로, 동작(Anims.skill.M_*)의 타격 순간에 맞춰 task.delay 로 낸다(스킬 함수 안에서 기다리지 않음).
+	--   모양은 전부 클라이언트(SkillFx H.M_*) — 서버는 cast 이벤트(id·자리·방향·대상)만 보낸다. 투사체는 보이지 않는 판정 부품 + 이름(bolt 이벤트)
+	local function rid(prefix: string): string
+		return prefix .. "_" .. tostring(math.random(1, 1e9))
+	end
+
 	S.M_Fireball = function(ctx) -- 화염구: 반경 4m 폭발 200% + 3초 화상 / 각성: 반경 6m
-		local origin = ctx.root.Position + Vector3.new(0, 1, 0)
 		local r = if awakened(ctx) then 6 else 4
-		api.launch(origin, ctx.aim, {
-			speed = 70, range = 60, radius = 1, size = Vector3.new(1.8, 1.8, 1.8),
-			color = FIRE, light = true,
-			onEnd = function(pos)
-				elementFx(pos, r, FIRE, 0.45)
-				for _, rec in api.inRadius(pos, r) do
-					api.hit(ctx, rec, 2.0, { element = "fire" })
-					api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.25, elemDur(ctx, 3))
-				end
-			end,
-		})
+		local dir = aimDir(ctx)
+		api.fx({ t = "cast", id = "M_Fireball", who = ctx.player, pos = ctx.root.Position, dir = dir })
+		task.delay(Anims.impact("M_Fireball"), function()
+			local _, _, r2 = api.getChar(ctx.player)
+			local rt = r2 or ctx.root
+			local origin = rt.Position + Vector3.new(0, 1, 0) + dir * 1.5
+			local name = rid("Fireball")
+			api.fx({ t = "bolt", name = name, who = ctx.player, kind = "fire", pal = "ember" })
+			api.launch(origin, dir, {
+				owner = ctx.player, name = name, invisible = true,
+				speed = 70, range = 60, radius = 1, size = Vector3.new(1.8, 1.8, 1.8), color = FIRE,
+				onEnd = function(pos)
+					api.fx({ t = "cast", id = "M_FireballBoom", pos = pos, r = r })
+					for _, rec in api.inRadius(pos, r) do
+						api.hit(ctx, rec, 2.0, { element = "fire" })
+						api.applyBurn(rec, ctx.player, ctx.stats.atk * 0.25, elemDur(ctx, 3))
+					end
+				end,
+			})
+		end)
 	end
 
 	S.M_FrostRing = function(ctx) -- 서리 고리: 주변 8m 130% + 3초 둔화 50% / 각성: 둔화 대신 1초 빙결
-		local pos = ctx.root.Position
-		api.fx({ t = "disc", pos = pos, r = 8, color = FROST, dur = 0.5 })
-		for _, rec in api.inRadius(pos, 8) do
-			api.hit(ctx, rec, 1.3, { element = "frost" })
-			if awakened(ctx) then
-				api.applyFreeze(rec, 1)
-				api.fx({ t = "burst", pos = rec.root.Position, r = 2.2 * rec.def.scale, color = FROST, dur = 1 })
-			else
-				api.applySlow(rec, 0.5, elemDur(ctx, 3))
+		local aw = awakened(ctx)
+		api.fx({ t = "cast", id = "M_FrostRing", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx), r = 8, freeze = aw })
+		task.delay(Anims.impact("M_FrostRing"), function()
+			local _, _, r2 = api.getChar(ctx.player)
+			local pos = (r2 or ctx.root).Position
+			for _, rec in api.inRadius(pos, 8) do
+				api.hit(ctx, rec, 1.3, { element = "frost" })
+				if aw then
+					api.applyFreeze(rec, 1)
+					api.fx({ t = "cast", id = "M_FrostFreeze", pos = rec.root.Position, target = rec.model, dur = 1 })
+				else
+					api.applySlow(rec, 0.5, elemDur(ctx, 3))
+				end
 			end
-		end
+		end)
 	end
 
 	S.M_Blink = function(ctx) -- 점멸: 조준 방향으로 12m 순간이동 / 각성: 2회 충전(Jobs.awakenCharges)
 		local dir = aimDir(ctx)
-		local from = ctx.root.Position
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = { ctx.char, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
-		params.RespectCanCollide = true
-		local dest = from + dir * 12
-		local wall = Workspace:Raycast(from, dir * 12, params)
-		if wall then
-			dest = wall.Position - dir * 2
-		end
-		elementFx(from, 2.5, ARCANE, 0.3)
-		ctx.char:PivotTo(CFrame.lookAt(dest, dest + dir))
-		elementFx(dest, 2.5, ARCANE, 0.3)
+		api.fx({ t = "cast", id = "M_Blink", who = ctx.player, pos = ctx.root.Position, dir = dir })
+		task.delay(Anims.impact("M_Blink"), function()
+			local ch, _, r2 = api.getChar(ctx.player)
+			local rt = r2 or ctx.root
+			if not ch or not rt.Parent then
+				return
+			end
+			local from = rt.Position
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { ch, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
+			params.RespectCanCollide = true
+			local dest = from + dir * 12
+			local wall = Workspace:Raycast(from, dir * 12, params)
+			if wall then
+				dest = wall.Position - dir * 2
+			end
+			ch:PivotTo(CFrame.lookAt(dest, dest + dir))
+			api.fx({ t = "cast", id = "M_BlinkOut", pos = from, dest = dest, dir = dir })
+		end)
 	end
 
 	S.M_FireWall = function(ctx) -- 화염 벽: 지정 위치에 10m 불벽 4초, 지나는 적 초당 80% + 화상 / 각성: 15m
@@ -312,9 +337,8 @@ return function(api)
 		local len = if awakened(ctx) then 15 else 10
 		local a = center - side * (len / 2)
 		local b = center + side * (len / 2)
-		local base = Vector3.new(0, -1.2, 0)
-		api.fx({ t = "beam", a = a + base, b = b + base, w = 1.4, h = 3.6, color = FIRE, hold = 3.7, dur = 0.3 })
-		task.spawn(function()
+		api.fx({ t = "cast", id = "M_FireWall", who = ctx.player, pos = ctx.root.Position, dir = fwd, a = a, b = b, target = center, dur = 4 })
+		task.delay(Anims.impact("M_FireWall"), function()
 			for _ = 1, 8 do
 				for _, rec in inLine(a, side, len, 1.2) do
 					api.hit(ctx, rec, 0.4, { element = "fire" })
@@ -333,18 +357,21 @@ return function(api)
 			return false
 		end
 		local jumps = if awakened(ctx) then 6 else 4
-		task.spawn(function()
+		local aw = awakened(ctx)
+		api.fx({ t = "cast", id = "M_Chain", who = ctx.player, pos = origin, dir = api.flat(first.root.Position - origin), target = first.model })
+		task.delay(Anims.impact("M_Chain"), function()
 			local hit = {}
-			local cur, from, mult = first, origin + Vector3.new(0, 1, 0), 1.6
+			local _, _, r2 = api.getChar(ctx.player)
+			local cur, from, mult = first, (r2 or ctx.root).Position + Vector3.new(0, 1, 0), 1.6
 			for i = 0, jumps do
 				if not cur or cur.dead then
 					break
 				end
 				hit[cur] = true
 				local to = cur.root.Position
-				api.fx({ t = "beam", a = from, b = to, w = 0.35, h = 0.35, color = BOLT, hold = 0, dur = 0.25 })
+				api.fx({ t = "cast", id = "M_ChainHop", pos = to, a = from, b = to, i = i, src = if i == 0 then ctx.player else nil, target = cur.model })
 				api.hit(ctx, cur, mult, { element = "lightning" })
-				if awakened(ctx) then
+				if aw then
 					api.applyStun(cur, 0.5)
 				end
 				-- 다음: 이번 대상 주변 8m 안에서 아직 안 맞은 가장 가까운 적
@@ -367,12 +394,10 @@ return function(api)
 
 	S.M_Gravity = function(ctx) -- 중력장: 반경 6m, 2초간 끌어모으고 둔화 40%, 끝에 150% / 각성: 끝날 때 1초 기절
 		local center = groundPoint(ctx, 22)
-		api.fx({ t = "zone", pos = center, r = 6, color = ARCANE, hold = 1.9, dur = 0.3 })
-		task.spawn(function()
-			for i = 1, 10 do
-				if i % 3 == 1 then
-					api.fx({ t = "disc", pos = center, r = 6, color = ARCANE, dur = 0.6 })
-				end
+		local aw = awakened(ctx)
+		api.fx({ t = "cast", id = "M_Gravity", who = ctx.player, pos = ctx.root.Position, dir = api.flat(center - ctx.root.Position), target = center, r = 6, dur = 2 })
+		task.delay(Anims.impact("M_Gravity"), function()
+			for _ = 1, 10 do
 				for _, rec in api.inRadius(center, 6) do
 					local to = (center - rec.root.Position) * Vector3.new(1, 0, 1)
 					local rank = rec.def.rank or "normal"
@@ -384,10 +409,10 @@ return function(api)
 				end
 				task.wait(0.2)
 			end
-			elementFx(center, 6, ARCANE, 0.4)
+			api.fx({ t = "cast", id = "M_GravityEnd", pos = center, r = 6 })
 			for _, rec in api.inRadius(center, 6) do
 				api.hit(ctx, rec, 1.5, { magic = true })
-				if awakened(ctx) then
+				if aw then
 					api.applyStun(rec, 1)
 				end
 			end
@@ -400,46 +425,54 @@ return function(api)
 		if not hum then
 			return false
 		end
-		if st.shieldPart then
-			st.shieldPart:Destroy()
-		end
-		st.shield = hum.MaxHealth * 0.25
-		st.shieldUntil = os.clock() + 6
-		st.shieldAwaken = awakened(ctx)
-		local ball = Instance.new("Part")
-		ball.Name = "MagicShield"
-		ball.Shape = Enum.PartType.Ball
-		ball.Size = Vector3.new(7, 7, 7)
-		ball.Material = Enum.Material.ForceField
-		ball.Color = ARCANE
-		ball.CanCollide = false
-		ball.CanQuery = false
-		ball.CanTouch = false
-		ball.Massless = true
-		ball.CFrame = ctx.root.CFrame
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = ctx.root
-		weld.Part1 = ball
-		weld.Parent = ball
-		ball.Parent = ctx.char
-		st.shieldPart = ball
-		task.delay(6, function()
-			if st.shieldPart == ball then
-				ball:Destroy()
-				st.shieldPart = nil
+		api.fx({ t = "cast", id = "M_Shield", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx) })
+		task.delay(Anims.impact("M_Shield"), function()
+			local ch, _, rt = api.getChar(ctx.player)
+			if not ch or not rt then
+				return
 			end
+			if st.shieldPart then
+				st.shieldPart:Destroy()
+			end
+			st.shield = hum.MaxHealth * 0.25
+			st.shieldUntil = os.clock() + 6
+			st.shieldAwaken = awakened(ctx)
+			-- 12-16: 막 모양은 클라이언트(M_ShieldOn — 육각 무늬 구). 서버 부품은 「막이 있다」 표시(깨지면 지워져 클라이언트 막도 깨짐)만, 안 보이게
+			local ball = Instance.new("Part")
+			ball.Name = "MagicShield"
+			ball.Shape = Enum.PartType.Ball
+			ball.Size = Vector3.new(7, 7, 7)
+			ball.Transparency = 1
+			ball.CanCollide = false
+			ball.CanQuery = false
+			ball.CanTouch = false
+			ball.Massless = true
+			ball.CFrame = rt.CFrame
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = rt
+			weld.Part1 = ball
+			weld.Parent = ball
+			ball.Parent = ch
+			st.shieldPart = ball
+			api.fx({ t = "cast", id = "M_ShieldOn", who = ctx.player, pos = rt.Position, dur = 6 })
+			task.delay(6, function()
+				if st.shieldPart == ball then
+					ball:Destroy()
+					st.shieldPart = nil
+				end
+			end)
 		end)
-		elementFx(ctx.root.Position, 3.5, ARCANE, 0.4)
 	end
 
 	S.M_Beam = function(ctx) -- 비전 광선: 2초 집중, 전방 20m 광선 초당 160% / 각성: 3초
 		local dir = aimDir(ctx)
 		local dur = if awakened(ctx) then 3 else 2
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = { ctx.char, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
-		params.RespectCanCollide = true
-		task.spawn(function()
+		api.fx({ t = "cast", id = "M_Beam", who = ctx.player, pos = ctx.root.Position, dir = dir, dur = dur })
+		task.delay(Anims.impact("M_Beam"), function()
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { ctx.char, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
+			params.RespectCanCollide = true
 			local ticks = math.floor(dur / 0.25 + 0.5)
 			for _ = 1, ticks do
 				local root = ctx.root
@@ -452,7 +485,6 @@ return function(api)
 				if wall then
 					len = (wall.Position - from).Magnitude
 				end
-				api.fx({ t = "beam", a = from + dir * 1.2, b = from + dir * len, w = 1.1, h = 1.1, color = ARCANE, hold = 0.2, dur = 0.1 })
 				for _, rec in inLine(from, dir, len, 1.3) do
 					api.hit(ctx, rec, 0.4, { magic = true })
 				end
@@ -463,26 +495,24 @@ return function(api)
 
 	S.M_Meteor = function(ctx) -- 운석 낙하: 1.2초 뒤 반경 7m 450% / 각성: 작은 운석 2개 추가(각 150%)
 		local center = groundPoint(ctx, 30)
-		api.fx({ t = "zone", pos = center, r = 7, color = Color3.fromRGB(255, 80, 40), hold = 1.15, dur = 0.15 })
-		api.fx({ t = "disc", pos = center, r = 7, color = Color3.fromRGB(255, 160, 60), dur = 1.2 })
-		local function strike(pos: Vector3, r: number, mult: number)
-			api.fx({ t = "beam", a = pos + Vector3.new(6, 40, 6), b = pos, w = r * 0.45, h = r * 0.45, color = FIRE, hold = 0, dur = 0.3 })
-			elementFx(pos, r, FIRE, 0.5)
+		local fall = Anims.skill.M_Meteor.fall or 0.7
+		local strikeAt = Anims.impact("M_Meteor") + fall
+		api.fx({ t = "cast", id = "M_Meteor", who = ctx.player, pos = ctx.root.Position, dir = api.flat(center - ctx.root.Position), target = center, r = 7, fall = fall })
+		local function strike(pos: Vector3, r: number, mult: number, small: boolean)
+			api.fx({ t = "cast", id = "M_MeteorHit", pos = pos, r = r, small = small })
 			for _, rec in api.inRadius(pos, r) do
 				api.hit(ctx, rec, mult, { element = "fire" })
 			end
 		end
-		task.delay(1.2, function()
-			strike(center, 7, 4.5)
-			for _, p in api.playersNear(center, 30) do
-				api.toPlayer(p, { t = "shake", dur = 0.4 })
-			end
+		task.delay(strikeAt, function()
+			strike(center, 7, 4.5, false)
 			if awakened(ctx) then
-				for k = 1, 2 do
-					task.wait(0.25)
+				for _ = 1, 2 do
 					local ang = math.random() * math.pi * 2
 					local off = Vector3.new(math.cos(ang), 0, math.sin(ang)) * (3 + math.random() * 3)
-					strike(center + off, 3, 1.5)
+					api.fx({ t = "cast", id = "M_MeteorSmall", pos = center + off, target = center + off, r = 3, fall = 0.3 })
+					task.wait(0.3)
+					strike(center + off, 3, 1.5, true)
 				end
 			end
 		end)

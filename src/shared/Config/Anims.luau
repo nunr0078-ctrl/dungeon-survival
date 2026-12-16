@@ -6,7 +6,7 @@
 --   trailAt 무기 잔상을 켜는 시점 · trail 켜 두는 시간(초) · stop 맞혔을 때 타격 정지(초) · shake 맞혔을 때 화면 흔들림
 local Anims = {}
 
-Anims.RATE_MAX = { Rogue = 1.15, Archer = 1.15 } -- 12-13 밤: 도적 평타는 0.32초 간격에 맞춰 짠 「제 속도」 동작이라 더 빨리 틀지 않는다(예전엔 1.7배 이상 빨라져 동작이 쪼그라들었다)
+Anims.RATE_MAX = { Rogue = 1.15, Archer = 1.15, Mage = 1.15 } -- 12-13 밤: 도적 평타는 0.32초 간격에 맞춰 짠 「제 속도」 동작이라 더 빨리 틀지 않는다(예전엔 1.7배 이상 빨라져 동작이 쪼그라들었다)
 Anims.BASE_INTERVAL = 0.55 -- 이 간격(초)으로 칠 때가 원래 속도. 공격 속도가 빠르면 그만큼 빨리 튼다
 
 -- 12-14 새벽 v3(tools/anim/warrior_v3.py, 사용자 「직접 짜 넣은 게 낫다 · 역동적인 느낌 부족」): 몸이 앞으로 파고들며
@@ -63,6 +63,14 @@ Anims.basic = {
 		{ up = "rbxassetid://140041741703490", upS = "rbxassetid://138228869423111", legs = "rbxassetid://103954282988580", hit = 0.095, fx = "cut_l2r", trailAt = 0.07, trail = 0.13, lunge = 1.5, stop = 0.045, shake = 0.045 },
 		{ up = "rbxassetid://88205906259010", upS = "rbxassetid://139702301717339", legs = "rbxassetid://77859785023143", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.8, stop = 0.05, shake = 0.05 },
 		{ up = "rbxassetid://85660858541222", upS = "rbxassetid://137918454616040", legs = "rbxassetid://75249016161329", hit = 0.135, fx = "cut_fin", trailAt = 0.11, trail = 0.14, lunge = 2.2, stop = 0.09, shake = 0.16, legsAlways = true },
+	},
+	-- 12-16 마법사 v1(tools/anim/mage.py, 사용자 「다음거 넘어가」): 지팡이(오른손, rig sup 채널 = 지팡이 머리 쪽)로 마력탄 3연발
+	--   1타 한 손으로 앞으로 내밀며 쏨 → 2타 오른쪽에서 왼쪽으로 휘두르며 쏨 → 3타 두 손으로 머리 위 → 앞으로 내리 겨눠 큰 탄
+	--   마력탄은 서버가 hit 순간에 쏘고(보이지 않는 판정 부품), 모양은 클라이언트가 그 부품을 따라 그림(Vfx.bolt)
+	Mage = {
+		{ up = "rbxassetid://74663850018670", legs = "rbxassetid://102201778358341", hit = 0.16, fx = "bolt", stop = 0, shake = 0.03 },
+		{ up = "rbxassetid://128088379986109", legs = "rbxassetid://82483217677346", hit = 0.15, fx = "bolt", stop = 0, shake = 0.03 },
+		{ up = "rbxassetid://74328018717604", legs = "rbxassetid://108116287815268", hit = 0.30, fx = "bolt_big", stop = 0.05, shake = 0.18, legsAlways = true },
 	},
 }
 
@@ -257,6 +265,16 @@ Anims.skill = {
 	A_Mark = { id = "rbxassetid://91695432975359", at = 0.40, charge = 0.22 }, -- 천천히 겨눠 정확히(윗몸)
 	A_Hawk = { id = "rbxassetid://81063841530197", at = 0.26 }, -- 휘파람 → 하늘로 팔을 뻗어 매를 띄움(윗몸)
 	A_Storm = { id = "rbxassetid://92727602653091", at = 0.1, step = 0.2 }, -- 반복(0.4초에 두 발) — loopFor 로 끝냄(윗몸)
+	-- 12-16 마법사 스킬 9개 v1(tools/anim/mage_skills.py): 지팡이 자세는 평타 v1 과 같음. holdFor = 타격 뒤에도 제자리로 묶는 초(광선·운석)
+	M_Fireball = { id = "rbxassetid://102671369299921", at = 0.32, charge = 0.16 }, -- 왼손에 불을 모아 지팡이와 함께 밀어 던짐(윗몸)
+	M_FrostRing = { id = "rbxassetid://114290309269456", at = 0.36, hold = true }, -- 두 손으로 세워 들었다가 자루 끝을 땅에 내리꽂음
+	M_Blink = { id = "rbxassetid://117155658747147", at = 0.16, hold = true }, -- 낮게 웅크렸다 사라짐 → 새 자리에서 몸을 폄
+	M_FireWall = { id = "rbxassetid://124840070917475", at = 0.38, hold = true }, -- 낮게 웅크리며 오른쪽 → 왼쪽으로 땅을 긋듯 휩쓸기
+	M_Chain = { id = "rbxassetid://111728597166749", at = 0.26 }, -- 지팡이를 치켜든 채 왼손을 앞으로 뻗어 손끝에서 번개(윗몸)
+	M_Gravity = { id = "rbxassetid://107714443970926", at = 0.42, hold = true }, -- 하늘로 치켜들어 모았다가 움켜쥐며 끌어내림
+	M_Shield = { id = "rbxassetid://75519018570733", at = 0.28 }, -- 지팡이를 앞에 세우고 왼손바닥을 펼쳐 막(윗몸)
+	M_Beam = { id = "rbxassetid://135602211246970", at = 0.32, hold = true, holdFor = 2.05 }, -- 두 손으로 앞으로 겨눠 2초 버팀
+	M_Meteor = { id = "rbxassetid://94105040354527", at = 0.5, hold = true, holdFor = 0.75, fall = 0.7 }, -- 하늘로 치켜듦(0.5) → 운석이 떨어질 때(+0.7) 내리 가리킴
 }
 local SKILL_PREFIX = { Warrior = "W_", Mage = "M_", Archer = "A_", Rogue = "R_" }
 

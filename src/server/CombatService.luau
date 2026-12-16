@@ -1221,6 +1221,9 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 	if opts.invisible then -- 모양은 클라이언트가 그림(궁수 화살 12-13 밤)
 		part.Transparency = 1
 	end
+	if opts.name then -- 12-16 클라이언트가 이름으로 찾아 모양을 따라 그림(마력탄·화염구)
+		part.Name = opts.name
+	end
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -1346,7 +1349,7 @@ api.fx = function(e)
 		local a = AnimsCfg.skill[e.id]
 		local st = states[e.who]
 		if a and (a.wind or a.hold) and st then -- hold: 바람(wind) 없이도 타격까지 제자리(12-16 궁수 관통·덫·산탄)
-			st.castHoldUntil = os.clock() + AnimsCfg.impact(e.id) + 0.08
+			st.castHoldUntil = os.clock() + AnimsCfg.impact(e.id) + (a.holdFor or 0.08) -- holdFor: 광선·운석처럼 타격 뒤에도 버티는 스킬
 		end
 	end
 	toAll(e)
@@ -1961,13 +1964,17 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			local _, _, r2 = getChar(player)
 			local rt = r2 or root
 			local origin = rt.Position + Vector3.new(0, 1, 0) + look * 1.5
+			local bname = nil
 			if jobId == "Archer" then -- 12-13 밤: 화살 모양은 클라이언트가 매끄럽게 그린다(서버 부품은 판정만, 안 보이게)
 				toAll({ t = "arrow", a = origin, dir = aimDir, speed = Combat.BASIC_PROJECTILE_SPEED, range = range, big = finisher, who = player })
+			elseif isMage then -- 12-16 마력탄도 모양은 클라이언트(Vfx.follow) — 유도로 꺾이므로 서버 부품을 이름으로 따라감
+				bname = "Bolt_" .. tostring(math.random(1, 1e9))
+				toAll({ t = "bolt", name = bname, who = player, big = finisher })
 			end
 			launch(origin, aimDir, {
-				owner = player,
+				owner = player, name = bname,
 				speed = Combat.BASIC_PROJECTILE_SPEED, range = range, radius = 0.8, -- 시각: 사거리
-				homing = isMage, light = isMage, color = job.color, invisible = jobId == "Archer",
+				homing = isMage, light = false, color = job.color, invisible = jobId == "Archer" or isMage,
 				size = if isMage then Vector3.new(1, 1, 1) else Vector3.new(0.25, 0.25, 2.2),
 				shape = if isMage then Enum.PartType.Ball else Enum.PartType.Block,
 				onHit = function(rec)

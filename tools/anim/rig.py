@@ -232,11 +232,11 @@ ARM = {"R": dict(side=1, u0=np.array([0.34, -0.65, 0.0])), "L": dict(side=-1, u0
 F0 = np.array([0, -0.68, 0.0])
 REACH = 1.36
 BODY_CH = {"pelvis": 6, "lfoot": 5, "rfoot": 5, "lair": 4, "rair": 4, "ut": 3, "look": 2,
-           "rhand": 3, "blade": 3, "relbow": 3, "lhand": 3, "lelbow": 3, "lgrip": 1, "lblade": 3, "lup": 3, "rfree": 1}
+           "rhand": 3, "blade": 3, "relbow": 3, "lhand": 3, "lelbow": 3, "lgrip": 1, "lblade": 3, "lup": 3, "rfree": 1, "sup": 3}
 BODY_DEFAULT = dict(CONTROL_DEFAULT, ut=(0, 0, 0), look=(0, 0), rhand=(0.3, -1.25, -0.2), blade=(0, -0.15, -1),
-                    relbow=(0.5, -0.8, 0.45), lhand=(-0.3, -1.25, -0.2), lelbow=(-0.5, -0.8, 0.45), lgrip=(0,), lblade=(0, -0.15, -1), lup=(0, 1, 0), rfree=(0,))
+                    relbow=(0.5, -0.8, 0.45), lhand=(-0.3, -1.25, -0.2), lelbow=(-0.5, -0.8, 0.45), lgrip=(0,), lblade=(0, -0.15, -1), lup=(0, 1, 0), rfree=(0,), sup=(0, 1, 0))
 ARC = {"rhand", "lhand"}
-UNIT = {"blade", "lblade", "lup"}
+UNIT = {"blade", "lblade", "lup", "sup"}
 UPPER_PARTS = ["UpperTorso", "Head", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand"]
 LOWER_PARTS = ["LowerTorso", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot"]
 
@@ -336,13 +336,23 @@ class Body:
             v = F @ c[hand]
             S = Rw @ np.array(OFFSET[name + "UpperArm"], float)  # 어깨(허리 관절 기준, 몸 좌표)
             sh[side] = S
-            if side == "L" and c["lgrip"][0] > 0 and grip is not None:
+            if side == "L" and c["lgrip"][0] > 0 and grip is not None and "sup" in self.ch:  # 12-16 지팡이 두 손: 왼손은 자루를 따라 오른손 아래
+                w = min(1.0, float(c["lgrip"][0]))
+                target = sgrip - S
+                v = _vslerp(v, target, w) if np.linalg.norm(target) > 1e-6 else v
+            elif side == "L" and c["lgrip"][0] > 0 and grip is not None:
                 w = min(1.0, float(c["lgrip"][0]))
                 target = grip - S  # 오른손 바로 아래(자루 끝)
                 v = _vslerp(v, target, w) if np.linalg.norm(target) > 1e-6 else v
             Rs, th = solve_arm(side, Rw.T @ v, Rw.T @ (F @ c[elbow]))
             Rfore = Rw @ Rs @ _rx(th)
-            if side == "L" and "lup" in self.ch:  # 12-13 밤 궁수: 왼손 「위」를 직접 정한다(활이 늘 세로로 서게 — 팔 비틀림에 안 휘둘림)
+            if side == "R" and "sup" in self.ch:  # 12-16 마법사 지팡이: 손 +Y(= 지팡이 머리 쪽, GearVisual 지팡이는 회전 없이 붙음)를 직접 정한다
+                Yh = _norm(F @ c["sup"])
+                Zh = -_norm(F @ c[bl])
+                Zh = Zh - (Zh @ Yh) * Yh
+                Zh = _norm(Zh) if np.linalg.norm(Zh) > 1e-4 else _norm(np.cross(Yh, Rfore[:, 0]))
+                Rh = np.column_stack([np.cross(Yh, Zh), Yh, Zh])
+            elif side == "L" and "lup" in self.ch:  # 12-13 밤 궁수: 왼손 「위」를 직접 정한다(활이 늘 세로로 서게 — 팔 비틀림에 안 휘둘림)
                 Zh = -_norm(F @ c[bl])
                 Yh = F @ c["lup"]
                 Yh = _norm(Yh - (Yh @ Zh) * Zh)
@@ -361,6 +371,7 @@ class Body:
                 wrist = S + Rw @ Rs @ (ARM["R"]["u0"] + _rx(th) @ F0)
                 g = wrist + Rh @ np.array([0, -0.285, 0])
                 grip = g + (F @ _norm(c["blade"])) * -0.32 - Rh @ np.array([0, -0.285, 0])  # 왼 손목이 갈 자리(자루 끝 쪽)
+                sgrip = g - Rh @ np.array([0, 0.85, 0])  # 지팡이 두 손: 오른손 쥔 점에서 자루(손 +Y)를 따라 0.85 아래 = 왼 손목 자리
         return out
 
     def tracks(self):
