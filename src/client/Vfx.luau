@@ -101,12 +101,7 @@ function Vfx.cut(center: Vector3, along: Vector3, len: number, P, o)
 		local rot = math.deg(math.atan2(-d.Y, d.X)) * CUT_SIGN
 		local life = o.life or 0.3
 		local size = len * 1.09 -- 그림 속 선이 칸의 92%
-		if P.style == "clean" or o.fg then -- 12-13 밤: ForgeGUI 결(꼬리→머리로 그어짐 + 잔가시) — 담백 짜임 전용
-			local tex = (o.fg or "fg_cut") .. "_" .. rng:NextInteger(1, 3)
-			Kit.board(tex, center, size * 1.12, o.glow or P.main, { life = life * 1.15, flip = true, rot = rot, bright = o.gb or 1.6, double = true })
-			Kit.board(tex, center, size, P.hot, { life = life, flip = true, rot = rot, bright = o.cb or 2.4, double = true, z = 1, t0 = 0.1 })
-			return
-		end
+		-- 12-16 사용자 「전사 느낌으로 통일, ForgeGUI 로 만든 건 다 빼고」 → ForgeGUI 결(fg_cut·fg_thrust) 분기 삭제. 모든 직업이 같은 IlluGen 칼금
 		Kit.board("ig_cut_glow", center, size, o.glow or P.main, { life = life * 1.2, flip = true, rot = rot, bright = o.gb or 2.2, double = true })
 		Kit.board("ig_cut", center, size, P.hot, { life = life, flip = true, rot = rot, bright = o.cb or 4, double = true, z = 1 })
 	end
@@ -138,10 +133,8 @@ function Vfx.lateCuts(center: Vector3, n: number, size: number, P, o)
 			local along = Vector3.new(math.cos(a), math.sin(a) * 0.8, math.sin(a + 1.3) * 0.4)
 			local c = center + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.5, 0.5)) * size * 0.25
 			Vfx.cut(c, along, size * rng:NextNumber(0.75, 1.05), P, { life = 0.2 })
-			if P.style ~= "clean" then -- 담백(도적)은 칼금만 — 번쩍·불티 없이
-				Kit.board("flare", c, size * 0.3, P.main, { life = 0.06, fadeOut = 0.05, bright = 2, double = true })
-				Layers.sparks(c, P, 3, 18, { spread = { 80, 80 }, life = { 0.12, 0.25 } })
-			end
+			Kit.board("flare", c, size * 0.3, P.main, { life = 0.06, fadeOut = 0.05, bright = 2, double = true })
+			Layers.sparks(c, P, 3, 18, { spread = { 80, 80 }, life = { 0.12, 0.25 } })
 			if o.sfx ~= false then
 				Sfx.layer("metal", c, { vol = 0.22, pitch = 1.7 + i * 0.08, gap = 0.02, mine = o.mine })
 			end
@@ -197,43 +190,32 @@ end
 -- 12-13 새벽 v10(사용자 「너무 휘황찬란, 담백해야 — 별처럼 반짝이는 게 너무 많다, 톤은 진하게」):
 --   몸통보다 조금 긴 진보라 칼금 한 줄 + 칼 방향 빗살 몇 개만. 별·반짝이·겹선·절정 빛은 뺐다(전사 v3 수준의 절제).
 --   진짜 맞은 느낌은 Vfx.hit → Layers.impact 「담백」 짜임(번쩍 하나 + 빗살 + 그림자 연기)이 맡는다.
-local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boolean, style: string, P)
+local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boolean, style: string, P): boolean
+	-- 반환 true = 여기서 다 그림(찌르기). false = 이어서 전사 초승달 결(Vfx.slash 아래)을 그림
 	local right = flat:Cross(Vector3.yAxis).Unit
 	local up = Vector3.yAxis
 	local c = pos + flat * math.clamp(range * 0.42, 2, 4) + up * 0.5
-	local len = math.clamp(range * 1.35, 6.5, 9)
-	local function streaks(from: Vector3, dirA: Vector3, n: number)
-		Kit.emit(CFrame.lookAt(from, from + dirA), {
-			tex = "spark", n = n, life = { 0.1, 0.18 }, size = { 0.4, 0.22, 0 }, color = { P.hot, P.main }, le = 1, bright = 1.8, box = Vector3.new(0.4, 0.4, 1.2),
-			dir = "Front", speed = { 35, 60 }, spread = { 8, 8 }, drag = 10, orient = "VelocityParallel", squash = { 2.4, 1, 0.4 }, rot = { 0, 0 }, z = 2,
+	local len = math.clamp(range * 1.1, 5, 7.5)
+	if style == "stab" then -- 찌르기: 날 끝 앞에 세로 고리 + 번쩍 + 앞으로 가는 칼금 + 불티(Vfx.stab) + 앞으로 쓸리는 바람선
+		local at = c + flat * 0.8
+		Vfx.stab(at, flat, P, if big then 1.2 else 0.95)
+		Kit.emit(CFrame.lookAt(at - flat, at), {
+			tex = "windline", n = 2, box = Vector3.new(0.6, 0.6, 1), life = { 0.1, 0.16 }, size = { 2.2, 3.2 }, color = P.hot, bright = 1.4, le = 0.5,
+			transp = { 0.5, 1 }, dir = "Front", speed = { 14, 22 }, spread = 6, orient = "VelocityParallel", rot = { 90, 90 },
 		})
+		return true
 	end
-	if style == "cut_r2l" or style == "cut_l2r" then
+	if style == "cut_r2l" or style == "cut_l2r" then -- 초승달 결 위에 칼날 방향 가는 칼금 한 줄
 		local s = if style == "cut_r2l" then -1 else 1
 		local along = right * s + up * (if s < 0 then -0.28 else 0.22)
-		Vfx.cut(c, along, len, P, { gb = 1.6, cb = 2.6, life = 0.24 })
-		streaks(c + along.Unit * len * 0.25, along.Unit, 3)
-	elseif style == "stab" then
-		local at = c + flat * 0.8
-		local perp = CFrame.lookAt(at, at + flat) * CFrame.Angles(math.rad(-90), 0, 0)
-		Vfx.cut(at - flat * 1.2, flat + Vector3.new(0, 0.06, 0), 6.5, P, { gb = 1.5, cb = 2.4, life = 0.22, fg = "fg_thrust" })
-		local _ = perp
-		streaks(at, flat, 4)
-	else -- cut_fin: 크게 내리그은 한 줄 + 뒤늦게 갈라지는 두 줄 + 그림자 번쩍(빛보다 어둠)
-		local along = -right - up * 0.85
-		Vfx.cut(c + up * 0.4, along, len * 1.25, P, { life = 0.3, gb = 1.8, cb = 2.8 })
-		do -- 내리그은 자리에 초승달 결 한 장(ForgeGUI) — 마무리만
-			local cam = Workspace.CurrentCamera
-			local d = if cam then cam.CFrame:VectorToObjectSpace(along.Unit) else along.Unit
-			local rot = math.deg(math.atan2(-d.Y, d.X))
-			Kit.board("fg_arc_" .. rng:NextInteger(1, 3), c + up * 0.3, len * 1.1, P.main, { life = 0.32, flip = true, rot = rot + 200, bright = 1.6, double = true })
-			-- 12-16: 그림자 연기(fg_smoke) 뺌 — 사용자 「뭉게 연기 싼티」
-		end
-		Kit.flash(c, P.main, len * 1.2, 0.08, 1)
-		Layers.impact(c, P, 2.4, 2)
-		Vfx.lateCuts(c, 2, len * 0.7, P, { delay = 0.12, step = 0.06 })
-		streaks(c, along.Unit, 4)
+		Vfx.cut(c, along, len, P, { gb = 1.8, cb = 3, life = 0.22, delay = 0.02 })
+		return false
 	end
+	-- cut_fin: 사선 큰 결(아래) + 같은 방향 칼금 + 뒤늦게 갈라지는 칼금 두 줄
+	local along = -right - up * 0.85
+	Vfx.cut(c + up * 0.4, along, len * 1.25, P, { life = 0.28, gb = 2, cb = 3.2, delay = 0.02 })
+	Vfx.lateCuts(c, 2, len * 0.7, P, { delay = 0.12, step = 0.06 })
+	return false
 end
 
 -- 12-16 방패로 치기: 베는 호 대신 방패 면이 닿는 자리에 둔탁한 충격(앞을 보고 선 충격 테 + 번쩍 + 불티). slam = 마무리 내려찍기(바닥 균열·흙먼지 — 충격파는 서버 disc fin 이 따로 옴)
@@ -272,8 +254,16 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 		return
 	end
 	if style and (string.sub(style, 1, 4) == "cut_" or style == "stab") then -- 도적(§11.9)
-		rogueBasic(pos, flat, range, big, style, P)
-		return
+		-- 12-16 사용자 「전사 느낌에 맞추자, 딱 적당」: 도적도 전사와 같은 초승달 결(ig_slash) 짜임으로 — 다만 단검 거리라 작고,
+		--   칼날 방향으로 가는 칼금 한 줄이 같이 그어짐(도적 표시). 찌르기는 찌르기 번쩍, 마무리는 사선 큰 결 + 뒤늦게 갈라지는 칼금
+		if rogueBasic(pos, flat, range, big, style, P) then
+			return
+		end
+		if style == "cut_fin" then
+			big = true
+		end
+		style = if style == "cut_r2l" then "r2l" elseif style == "cut_l2r" then "l2r" else "diag"
+		rich = true
 	end
 	sweepFlip = not sweepFlip
 	local sign = if style == "l2r" or style == "chop" or style == "diag" then 1 elseif style == "r2l" then -1 elseif sweepFlip then 1 else -1
@@ -340,7 +330,7 @@ local function flashModel(model: Model, crit: boolean)
 	if MP.glow and MP.glow < 1 then -- 그림자(도적): 맞은 몬스터도 하얗게가 아니라 보랏빛으로(12-13 「하얀빛이 너무 밝다」)
 		h.FillColor = MP.main
 	end
-	local thin = if MP.style == "clean" then 0.15 else 0 -- 담백: 맞은 몸 물들이기도 한 단계 옅게
+	local thin = 0
 	-- v6: 큰 몬스터(정예 트롤 등)가 통째로 하얘져 화면을 덮던 문제 → 클수록 옅게
 	local ext = model:GetExtentsSize().Magnitude
 	h.FillTransparency = (if ext > 14 then 0.9 elseif ext > 8 then 0.7 else 0.4) + thin -- 12-16: 큰 몬스터 더 옅게
@@ -377,9 +367,6 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	-- 12-16 사용자 영상: 큰 몬스터에 붙어 때리면 타격 별이 카메라 코앞에서 터져 화면이 하얗게 탐 → 카메라에 가까울수록 작게
 	local near = math.clamp((cam.CFrame.Position - p0).Magnitude / 9, 0.35, 1)
 	Layers.impact(p0, P, (if crit then 2.8 else 1.7) * near, if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
-	if P.style == "clean" then -- 담백(도적·궁수): 불티·치명 고리 없이 impact 한 벌만
-		return
-	end
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if crit then
 		Kit.board("ig_ring", p0, 8 * near, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })
@@ -543,7 +530,7 @@ function Vfx.bowRelease(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean
 	Kit.plane("ig_ring", perp, if big then 2.6 else 1.6, P.main, { life = if big then 0.24 else 0.16, from = 0.2, grow = 1, fadeOut = 0.12, bright = 1.8 * G, double = true })
 	-- 12-14 「펑」: 시위를 놓는 순간 활 앞에서 바람 덩어리가 소용돌이치며 터진다(전사 충격파의 바람판 — 크고 하나)
 	Kit.plane("windline", perp * CFrame.new(0, 0, 0), if big then 2.2 else 1.4, P.hot, { life = if big then 0.26 else 0.18, from = 0.35, grow = 1.15, spin = if big then 720 else 540, rot = rng:NextNumber(0, 360), fadeOut = 0.14, t0 = 0.2, bright = 1.6 * G, double = true })
-	Kit.board("fg_hit_" .. rng:NextInteger(1, 3), front, if big then 1.4 else 0.8, P.hot, { life = 0.06, from = 0.6, grow = 1, fadeOut = 0.04, bright = 1.6 * G, double = true, rot = rng:NextNumber(0, 360) })
+	Kit.board("burst_star", front, if big then 1.6 else 1, P.main, { life = 0.1, flip = true, bright = 2.2 * G, double = true, rot = rng:NextNumber(0, 360) }) -- 12-16 ForgeGUI 번쩍(fg_hit) → 전사와 같은 터짐
 	Kit.emit(CFrame.lookAt(front, front + flat), { -- 앞으로 쓸려 나가는 바람선 몇 가닥
 		tex = "spark", n = if big then 6 else 3, life = { 0.1, 0.18 }, size = { 0.32, 0.18, 0 }, color = { P.hot, P.main }, le = 1, bright = 1.6 * G,
 		dir = "Front", speed = { 40, 70 }, spread = { 14, 14 }, drag = 10, orient = "VelocityParallel", squash = { 2.6, 1, 0.4 }, rot = { 0, 0 }, z = 2,
@@ -649,7 +636,7 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 				if big then
 					Kit.plane("windline", rcf, 3.6, P.hot, { life = 0.3, from = 0.4, grow = 1.2, spin = 600, rot = rng:NextNumber(0, 360), fadeOut = 0.18, t0 = 0.25, bright = 1.6 * G, double = true })
 				end
-				Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), hp, if big then 2.6 else 1.6, P.smoke or P.main, { life = 0.32, from = 0.45, grow = 1.1, t0 = 0.55, fadeOut = 0.22, rot = rng:NextNumber(0, 360) })
+				-- 12-16: ForgeGUI 바람 연기(fg_smoke) 뺌 — 맞은 자리 타격은 Vfx.hit(전사와 같은 짜임)
 			end
 			if am then
 				if hit then -- 박힌 화살이 잠깐 남는다(촉이 0.35칸 들어간 채)

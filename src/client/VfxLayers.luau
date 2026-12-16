@@ -42,9 +42,10 @@ L.PAL = {
 		dust = rgb(160, 175, 130), rock = rgb(66, 76, 58),
 	},
 	shadow = { -- 12-13 새벽 사용자 「도적 것 너무 밝았어, 하얀빛이」 → 「톤 다운·진하게, 너무 연하다, 담백하게」:
-		--   심지 흰빛 → 진한 보라, 빛 세기 0.6배(glow), 타격은 「담백」 짜임(style = "clean": 별·반짝이 없이 번쩍 + 빗살 + 그림자 연기)
-		hot = rgb(150, 96, 240), main = rgb(104, 36, 205), deep = rgb(58, 18, 130), dark = rgb(10, 5, 20),
-		dust = rgb(90, 70, 110), rock = rgb(44, 36, 56), glow = 0.6, style = "clean",
+		--   심지 흰빛 → 진한 보라. (12-13 「담백」 짜임은 12-16 폐지)
+		-- 12-16 전사 통일: 전사 주황만큼 채도 높은 보라(본색이 어두우면 전사 옆에서 묻힘 — 시험 B안)
+		hot = rgb(176, 120, 255), main = rgb(128, 48, 255), deep = rgb(80, 24, 190), dark = rgb(10, 5, 20),
+		dust = rgb(90, 70, 110), rock = rgb(44, 36, 56), glow = 0.7, soft = 0.5, -- 12-16 「전사 느낌으로 통일」: 담백(clean) 짜임 폐지 → 전사와 같은 여러 겹 타격
 	},
 	holy = {
 		hot = rgb(255, 252, 235), main = rgb(255, 215, 110), deep = rgb(235, 160, 60), dark = rgb(60, 46, 24),
@@ -65,7 +66,7 @@ L.PAL = {
 	wind = { -- 궁수 기본(12-12 밤 사용자 확정): 연두~청록 바람. 직업 색(초록)과 이어지되 독(venom)처럼 보이지 않게 푸른 쪽으로
 		-- 12-13 밤(도적에서 배운 것 「흰빛 너무 밝고 연하다」): 심지를 흰빛 → 연두로, 빛 0.75배, 담백 짜임. 연기는 어둡지 않게 옅은 박하빛 바람
 		hot = rgb(150, 250, 170), main = rgb(56, 214, 120), deep = rgb(20, 140, 104), dark = rgb(16, 36, 32), -- 12-16 진하게
-		dust = rgb(200, 215, 190), rock = rgb(90, 104, 92), glow = 0.75, style = "clean", smoke = rgb(170, 235, 205), smokeT0 = 0.62,
+		dust = rgb(200, 215, 190), rock = rgb(90, 104, 92), glow = 0.85, -- 12-16 담백 짜임·ForgeGUI 연기 폐지(전사와 같은 짜임)
 	},
 	arcane = { -- 마법사 마력탄·점멸·보호막·중력장(12-12 밤 확정): 비전 파랑. 원소 기술은 ember·frost·storm
 		hot = rgb(170, 200, 255), main = rgb(64, 118, 255), deep = rgb(38, 50, 214), dark = rgb(14, 18, 48), -- 12-16 진하게
@@ -201,39 +202,6 @@ local function rc(kind: string): string
 	return string.format("rc_%s_%02d", kind, rng:NextInteger(0, RC[kind] - 1))
 end
 L.rc = rc
--- 「담백」 타격(도적): 별·반짝이·집중선 없이 — 짧은 번쩍 하나 + 칼 방향 빗살 + 진한 그림자 연기(남음) + 무거우면 얇은 고리 하나
-local function impactClean(p: Vector3, pal, R: number, w: number)
-	local G = pal.glow or 1
-	local hit = "fg_hit_" .. rng:NextInteger(1, 3) -- 12-13 밤 ForgeGUI 타격 번쩍(바늘 빛살) — 한 장만, 짧게
-	local hr = rng:NextNumber(0, 360)
-	Kit.board(hit, p, R * 1.6, pal.main, { life = 0.09, from = 0.55, grow = 1.1, fadeOut = 0.06, bright = 1.8 * G, double = true, rot = hr, z = 4 })
-	Kit.board(hit, p, R * 0.9, pal.hot, { life = 0.07, from = 0.6, grow = 1, fadeOut = 0.05, bright = 2.2 * G, double = true, rot = hr, z = 5 })
-	Kit.flash(p, pal.main, R * (1.4 + w * 0.6), 0.08 + w * 0.05, (0.6 + w * 0.5) * G)
-	Kit.emit(p, {
-		tex = "spark", n = 1 + w * 2, delay = 0.02, life = { 0.08, 0.16 }, size = { R * 0.3, R * 0.16, 0 }, color = { pal.hot, pal.main }, le = 1, bright = 1.6 * G,
-		speed = { 25, 45 + w * 10 }, drag = 12, spread = 180, orient = "VelocityParallel", squash = { 2.2, 1, 0.4 }, rot = { 0, 0 }, z = 2,
-	})
-	if pal.smoke then -- 궁수: 옅은 바람 결 연기(ForgeGUI)
-		Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), p, R * (0.9 + w * 0.25), pal.smoke, {
-			life = 0.4 + w * 0.06, from = 0.5, grow = 1.05, t0 = pal.smokeT0 or 0.45, fadeOut = 0.28, rot = rng:NextNumber(0, 360), z = 0,
-		})
-	else
-		-- 도적: 12-16 사용자 「때릴 때 나오는 보라 연기 뭉게구름이 싼티 난다」 → 뭉게 연기(fg_smoke) 뺌.
-		--   대신 진보라 가시가 짧게 터져 나가고(빛 더하기 0 + 밝기 크게 = 진한 색) 맞은 자리에 어두운 받침이 한순간 — 머무는 것 없음
-		Kit.emit(p, {
-			tex = "spark", n = 5 + w * 3, life = { 0.07, 0.13 }, size = { R * 0.55, R * 0.3, 0 }, color = { pal.main, pal.deep }, le = 0, bright = 4 * G,
-			speed = { 30, 55 + w * 10 }, drag = 14, spread = 180, orient = "VelocityParallel", squash = { 3, 1.4, 0.5 }, rot = { 0, 0 }, z = 1,
-		})
-		Kit.board("ig_glows_glow", p, R * (1.3 + w * 0.2), pal.dark, { life = 0.12, flip = true, t0 = 0.62, rot = rng:NextNumber(0, 360), z = 0 })
-	end
-	if w >= 2 then
-		Kit.board(rc("ring"), p, R * 2.2, pal.main, { life = 0.22, from = 0.2, grow = 1, fadeOut = 0.16, bright = 1.4 * G, t0 = 0.4, rot = rng:NextNumber(0, 360), z = 1 })
-	end
-	if w >= 3 then
-		Kit.emit(p, { tex = rc("burst"), n = 1, life = 0.2, size = { R * 1.2, R * 2.6, R * 2.8 }, transp = { 0.35, 0.45, 1 }, color = pal.main, le = 1, bright = 1.8 * G, rot = { 0, 360 }, z = 2 })
-	end
-end
-
 -- 「진한 색」 시험 스위치: LocalPlayer 속성 VfxDeep(true/false) — 기본은 L.DEEP_DEFAULT
 L.DEEP_DEFAULT = true -- 12-16 사용자 「수정 후가 확실히 좋다」
 function L.deepOn(): boolean
@@ -248,11 +216,6 @@ end
 function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	o = o or {}
 	w = w or 1
-	if pal.style == "clean" then
-		local camF0 = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.LookVector or V3(0, 0, -1)
-		impactClean(pos - camF0 * 0.6, pal, R, w)
-		return
-	end
 	local camF = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.LookVector or V3(0, 0, -1)
 	local p = pos - camF * 0.6 -- 몸에 반쯤 가리지 않게 카메라 쪽으로 조금
 	local G = pal.glow or 1 -- 팔레트 빛 세기(그림자 0.65: 하얗게 날아가지 않게)
@@ -264,22 +227,24 @@ function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	if D then
 		hotC = pal.main
 	end
+	-- 12-16 pal.soft: 부드러운 빛 덩어리(번쩍·터짐·별의 번짐·점광) 크기 배율 — 보라는 크게 번지면 「분홍 뭉게 덩어리」가 됨(그림자 0.5)
+	local K = pal.soft or 1
 	-- ① 번쩍 + 점광
-	Kit.board("flare", p, R * 2.5 * (0.5 + 0.5 * G), hotC, { life = if D then 0.045 else 0.08, from = 0.2, grow = 1, fadeOut = if D then 0.03 else 0.06, bright = 3.2 * G, double = true, z = 4 })
-	Kit.flash(p, hotC, R * (1.6 + w * 0.8), 0.1 + w * 0.06, (0.8 + w * 0.7) * G * (if D then 0.6 else 1)) -- 주변을 살짝만(여러 번 겹치면 화면이 통째로 물듦)
+	Kit.board("flare", p, R * 2.5 * (0.5 + 0.5 * G) * K, hotC, { life = if D then 0.045 else 0.08, from = 0.2, grow = 1, fadeOut = if D then 0.03 else 0.06, bright = 3.2 * G, double = true, z = 4 })
+	Kit.flash(p, hotC, R * (1.6 + w * 0.8) * K, 0.1 + w * 0.06, (0.8 + w * 0.7) * G * K * (if D then 0.6 else 1)) -- 주변을 살짝만(여러 번 겹치면 화면이 통째로 물듦)
 	-- ② 부드러운 그림자 받침(빛이 떠 보이게)
 	Kit.board("ig_glows_glow", p + camF * 0.4, R * (2.1 + w * 0.3), pal.dark, { life = 0.16 + w * 0.05, flip = true, t0 = 0.62, rot = rng:NextNumber(0, 360), z = 0 })
 	-- ③ 타격 별 여러 개(입자, 한 번에)
 	local stars = if w >= 3 then 4 elseif w == 2 then 3 else 2
 	-- ③-1 팩 재료: 터짐 1장 + 섬광 1장 + 네 갈래 반짝(무거우면 더) — 크기·각도·회전 제각각, 금방 커졌다 사라짐
-	Kit.emit(p, { tex = rc("burst"), n = 1, life = 0.16 + w * 0.04, size = { R * 1.2, R * (2.6 + w * 0.5), R * (2.9 + w * 0.5) }, transp = { 0, 0.1, 1 }, color = pal.main, le = LE, bright = 2.4 * G * BM, rot = { 0, 360 }, rotSpeed = { -60, 60 }, z = 2 })
-	Kit.emit(p, { tex = rc("flare"), n = 1, life = 0.1 + w * 0.03, size = { R * 2.2 * G, R * (3 + w * 0.4) * G }, transp = { 0.1, 1 }, color = hotC, le = LE, bright = 3 * G * BM, rot = { 0, 360 }, z = 3 })
+	Kit.emit(p, { tex = rc("burst"), n = 1, life = 0.16 + w * 0.04, size = { R * 1.2 * K, R * (2.6 + w * 0.5) * K, R * (2.9 + w * 0.5) * K }, transp = { 0, 0.1, 1 }, color = pal.main, le = LE, bright = 2.4 * G * BM, rot = { 0, 360 }, rotSpeed = { -60, 60 }, z = 2 })
+	Kit.emit(p, { tex = rc("flare"), n = 1, life = 0.1 + w * 0.03, size = { R * 2.2 * G * K, R * (3 + w * 0.4) * G * K }, transp = { 0.1, 1 }, color = hotC, le = LE, bright = 3 * G * BM, rot = { 0, 360 }, z = 3 })
 	Kit.emit(p, { tex = rc("glint"), n = w, delay = 0.03, box = V3(R * 0.8, R * 0.8, R * 0.8), life = { 0.12, 0.22 }, size = { R * 0.4, R * 1.6, 0 }, color = HC, le = LE, bright = 3 * G * BM, rot = { -20, 20 }, z = 3 })
 	for i = 1, stars - 1 do
 		local kind = STAR_KINDS[(i + rng:NextInteger(0, 2)) % 3 + 1]
 		local sz = R * (if i == 1 then 2.2 else rng:NextNumber(1.1, 1.7)) * (0.8 + w * 0.2)
 		local off = if i == 1 then V3() else V3(rng:NextNumber(-0.45, 0.45), rng:NextNumber(-0.45, 0.45), rng:NextNumber(-0.45, 0.45)) * R
-		Kit.emit(p + off, { tex = kind .. "glow", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz * 1.1, color = pal.main, le = LE, bright = 2.2 * G * BM, rot = { 0, 360 }, z = 2, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
+		Kit.emit(p + off, { tex = kind .. "glow", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz * 1.1 * math.max(K, 0.7), color = pal.main, le = LE, bright = 2.2 * G * BM, rot = { 0, 360 }, z = 2, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
 		Kit.emit(p + off, { tex = kind .. "core", n = 1, delay = 0.02 * (i - 1), life = 0.2 + w * 0.04, size = sz, color = HC, le = LE, bright = 2.8 * G * BM, rot = { 0, 360 }, z = 3, flip = "OneShot", fps = 16 / (0.2 + w * 0.04) })
 	end
 	-- ④ 빗살
@@ -325,7 +290,7 @@ function L.core(g: Vector3, pal, power: number, mine: boolean, o)
 	local h = o.h or 1.3
 	local G = pal.glow or 1 -- 그림자(도적)는 빛을 줄여 하얗게 날아가지 않게(12-13)
 	-- 12-16: o.flare(번쩍 판 크기 배율) · o.light(주변 비춤 배율) — 몸 가까이 터지는 스킬(돌진·방패·버프)은 작게 해서 화면·허수아비가 하얗게 타지 않게
-	local FL, LI = o.flare or 1, o.light or 1
+	local FL, LI = (o.flare or 1) * (pal.soft or 1), (o.light or 1) * (pal.soft or 1)
 	Kit.board("flare", g + V3(0, h, 0), 13 * power * (0.6 + 0.4 * G) * FL, if G < 1 then pal.main else pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2 * G, double = true, t0 = 1 - G * 0.9 - 0.1 })
 	L.impact(g + V3(0, h * 0.85, 0), pal, 4.2 * power * math.max(FL, 0.35), if FL < 1 then 2 else 3)
 	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9 * G * LI)
