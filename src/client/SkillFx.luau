@@ -1113,14 +1113,7 @@ local function markReticle(tr: BasePart, tgt: Instance?, life: number, aim: bool
 		end
 	end
 	local core = m:FindFirstChild("core")
-	-- 12-16 사용자 「테두리에 검정 선처럼 딴 느낌 있으면 어울릴 듯」 → 검은 외곽선(만화풍 테두리). 채움 없음, 몸·벽 뒤로는 가려짐
-	local hl = Instance.new("Highlight")
-	hl.FillTransparency = 1
-	hl.OutlineColor = Color3.fromRGB(12, 10, 10)
-	hl.OutlineTransparency = 1
-	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.Adornee = m
-	hl.Parent = m
+	-- 12-16: 검은 외곽선(Highlight)은 사용자 「검정 테두리 말고 은은하게 그라데이션으로 검정이 묻게」로 뺌 → 모델 텍스처(가장자리가 검게 번지는 그라데이션)
 	m.Parent = Kit.folder()
 	local ext = if tgt and tgt:IsA("Model") then tgt:GetExtentsSize() else V3(4, 6, 4)
 	local base = if aim then 1.35 else 0.85 -- 머리 위는 지름 약 2.4, 겨눌 때는 몸 앞에 크게
@@ -1155,7 +1148,6 @@ local function markReticle(tr: BasePart, tgt: Instance?, life: number, aim: bool
 		for p, tr0 in parts do
 			p.Transparency = 1 - fade * (1 - tr0)
 		end
-		hl.OutlineTransparency = 1 - fade
 		if core and not aim then -- 가운데 점이 숨 쉬듯
 			core.Transparency = 1 - fade * (0.85 + 0.15 * math.sin(t * 5))
 		end
