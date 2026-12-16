@@ -179,14 +179,14 @@ local function attach(char: Model, model: Model, item, name: string, offhand: bo
 	local grip = CFrame.new(0, if r6 then -1 else -0.15, 0)
 	local rot
 	if item.slot == "shield" and rightShield then
-		rot = CFrame.new(0.45, 0.3, 0) * CFrame.Angles(0, math.pi, 0) -- 12-16 방패 둘: 오른팔 바깥(왼팔 것을 좌우로 뒤집음)
+		rot = CFrame.new(0.55, 0.3, 0) * CFrame.Angles(0, math.pi, 0) -- 12-16 방패 둘: 오른팔 바깥(왼팔 것을 좌우로 뒤집음) · 12-17 진짜 모델에 맞춰 0.55
 	elseif item.slot == "shield" then
-		rot = CFrame.new(-0.45, 0.3, 0) * CFrame.Angles(0, 0, 0)
+		rot = CFrame.new(-0.55, 0.3, 0) * CFrame.Angles(0, 0, math.rad(12)) -- 12-17 진짜 방패 모델: 0.45 는 어깨에 묻히고(「다 보이게」) 0.75 는 앞에서 보면 떨어져 보여서(「팔에 붙여」) 0.55 + 윗변을 바깥으로 12° 기울여 팔에 붙임
 	elseif item.kind == "bow" then
 		-- 12-14 궁수 동작 = 믹사모 모션 캡처: 활을 쥔 주먹의 −Z(엄지 쪽)가 활 위, 손 +Y(팔꿈치 쪽)가 시위(몸 쪽) — docs/WEAPON_SPEC.md 1장
 		rot = CFrame.fromMatrix(Vector3.zero, Vector3.new(-1, 0, 0), Vector3.new(0, 0, -1), Vector3.new(0, -1, 0))
 	elseif item.kind == "staff" then
-		rot = CFrame.new(0, 0, -0.1)
+		rot = CFrame.new(0.2, 0, -0.1) * CFrame.Angles(math.rad(-60), 0, 0) -- 12-17 진짜 지팡이: 뒤로 기울어 팔·몸에 묻혀서(사용자 「앞으로 들어야」·「더 앞으로」) 앞으로 60° · 바깥 0.2
 	else
 		rot = CFrame.Angles(math.rad(-90), 0, 0) -- 날이 앞으로
 	end
