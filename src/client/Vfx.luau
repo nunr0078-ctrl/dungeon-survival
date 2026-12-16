@@ -263,9 +263,9 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	end
 	local life = if big then 0.27 else 0.21
 	local size = R * 2.7
-	-- 12-16 「이펙트가 따로 논다」: 진짜로 칼을 따라가는 건 무기 잔상(AnimPlay.trail) → 이 호는 살짝 옅게, 흰 심지는 짧고 약하게(본색이 진하게 보이도록)
-	Kit.plane("ig_slash_body", cf2, size, P.main, { life = life, flip = true, bright = 2.1, double = true, color2 = P.deep, t0 = 0.18 })
-	Kit.plane("ig_slash_core", cf2 * CFrame.new(0, 0.03, 0), size, P.main:Lerp(P.hot, 0.45), { life = life * 0.6, flip = true, bright = 2.2, double = true, t0 = 0.3 })
+	-- 12-16 2차(사용자 「너무 딱 붙어서 나오니까 이펙트가 없다」): 앞에 뜨는 호를 예전 세기로 되돌림. 흰 심지만 직업 색을 조금 섞어 둠(색 진하게)
+	Kit.plane("ig_slash_body", cf2, size, P.main, { life = life, flip = true, bright = 2.6, double = true, color2 = P.deep })
+	Kit.plane("ig_slash_core", cf2 * CFrame.new(0, 0.03, 0), size, P.hot, { life = life * 0.85, flip = true, bright = 3, double = true })
 	if big or rich then -- 한 겹 더 넓고 옅게(두께감)
 		Kit.plane("ig_slash_body", cf2 * CFrame.new(0, -0.08, R * 0.06), size * 1.12, P.deep, { life = life * 1.15, flip = true, bright = 1.5, double = true, t0 = 0.35 })
 	end
