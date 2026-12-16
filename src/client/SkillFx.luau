@@ -522,17 +522,27 @@ H.R_Shadow = function(e, mine, ch)
 		})
 		Sfx.layer("dash", a, { pitch = 1.25, vol = 0.8, mine = mine })
 	end)
+	Kit.after(math.max(0, T - 0.12), function() -- 12-16 v5: 솟구쳐 치켜든 칼끝으로 그림자 선이 빨려 듦(내리꽂기 직전)
+		local d2 = V3(tp.X - dest.X, 0, tp.Z - dest.Z)
+		d2 = if d2.Magnitude > 0.01 then d2.Unit else dir
+		Layers.converge(dest + d2 * 1.6 + V3(0, 0.8, 0), P, 2.6, 12)
+	end)
 	Kit.after(T, function()
 		local d2 = V3(tp.X - dest.X, 0, tp.Z - dest.Z)
 		d2 = if d2.Magnitude > 0.01 then d2.Unit else dir
 		local hit = dest + d2 * 1.6 + V3(0, 0.3, 0)
-		Layers.core(hit - V3(0, 1.3, 0), P, 0.6, mine, { stop = 0.07, h = 1.3, ground = false })
-		Vfx.stab(hit, d2, P, 1.1)
-		Vfx.cut(hit + V3(0, 0.3, 0), d2:Cross(Vector3.yAxis) + V3(0, -0.5, 0), 5.5, P, { delay = 0.04 })
+		local down = (d2 * 0.55 - V3(0, 1, 0)).Unit -- 12-16 v5: 위에서 아래로 내리꽂음
+		Layers.core(hit - V3(0, 1.3, 0), P, 0.6, mine, { stop = 0.08, h = 1.3, ground = false, flare = 0.45, light = 0.45 })
+		Vfx.stab(hit, down, P, 1.15)
+		Vfx.cut(hit + V3(0, 1.2, 0) - d2 * 0.3, down, 7, P, { life = 0.28, gb = 2, cb = 2.8 }) -- 칼이 지나간 세로 궤적(굵게)
+		Layers.impact(hit, P, 2.4, 2)
 		Vfx.lateCuts(hit + V3(0, 0.4, 0), 2, 4.5, P, { delay = 0.12, mine = mine })
-		Layers.shock(Kit.ground(hit + V3(0, 1, 0)) or (hit + FEET), P, 3.5, { wind = false })
-		Sfx.layer("swing", hit, { pitch = 1.2, vol = 0.9, mine = mine })
-		shake(mine, hit, 0.12)
+		local g = Kit.ground(hit + V3(0, 1, 0)) or (hit + FEET)
+		Layers.shock(g, P, 3.8, { wind = false })
+		Layers.crack(g, P, 3.2, nil, { grow = 0.1, life = 0.5, bright = 2.6, scarLife = 1.6 }) -- 바닥이 갈라진 자국(무게)
+		shadowPuff(g + V3(0, 0.6, 0), P, 2.6)
+		Sfx.layer("swing", hit, { pitch = 1.15, vol = 1, mine = mine })
+		shake(mine, hit, 0.16)
 	end)
 end
 
@@ -580,7 +590,7 @@ H.R_Poison = function(e, mine, ch, root)
 		local rc = if root and root.Parent then root.CFrame else CFrame.lookAt(e.pos, e.pos + flatDir(e))
 		local c = rc.Position + rc.LookVector * 1.1 + V3(0, -0.3, 0)
 		Vfx.cut(c, -rc.RightVector, 2.6, P, { life = 0.3 }) -- 손가락이 날을 훑은 자리
-		Layers.core(c - V3(0, 1.1, 0), P, 0.35, mine, { stop = 0, screen = false, ground = false, h = 1.1 })
+		Layers.core(c - V3(0, 1.1, 0), P, 0.3, mine, { stop = 0, screen = false, ground = false, h = 1.1, flare = 0.35, light = 0.3 }) -- 12-16 검수: 초록 번쩍이 몸을 덮었음 → 작게
 		Layers.sparks(c, P, 12, 10, { dir = "Bottom", spread = { 40, 40 }, acc = V3(0, -40, 0), life = { 0.4, 0.7 } })
 		if ch then
 			AnimPlay.trail(ch, P.main, 0.4, 0) -- 붙임점(TrailTip)이 이때 생긴다
@@ -598,7 +608,8 @@ H.R_Shuriken = function(e, mine, _, root)
 		AnimPlay.skill("R_Shuriken")
 	end
 	Kit.after(at("R_Shuriken"), function()
-		local from = (if root and root.Parent then root.Position else e.pos) + dir * 1.4 + V3(0, 0.4, 0)
+		local rp = if root and root.Parent then root.Position else e.pos
+		local from = rp + dir * 1.4 - dir:Cross(Vector3.yAxis).Unit * 0.5 + V3(0, 0.4, 0) -- 12-16 v5: 왼손으로 뿌림(몸 앞 조금 왼쪽)
 		Kit.board("flare", from, 3.5, P.hot, { life = 0.07, fadeOut = 0.05, bright = 3, double = true })
 		Kit.board("burst_star", from, 3.2, P.main, { life = 0.14, flip = true, bright = 2.6, double = true })
 		for _, deg in { -15, 0, 15 } do
@@ -686,8 +697,12 @@ H.R_Hamstring = function(e, mine)
 			Kit.board("ig_streak", pt + V3(0, 1.1, 0), 2.4, P.deep, { life = hold, from = 0.4, grow = 1, fadeIn = 0.12, fadeOut = 0.4, bright = 1.6, t0 = 0.2 })
 		end
 		Layers.sparks(knee, P, 10, 20)
+		Layers.impact(knee, P, 2, 2)
+		-- 12-16 v5: 미끄러져 들어간 자리에 낮은 흙먼지(무게)
+		local g0 = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+		Layers.dustSkirt(g0 + dir * 1.5, P, 0.5, 5, { r0 = 0.8, sfx = false })
 		Sfx.layer("swing", e.pos, { pitch = 1.1, mine = mine })
-		shake(mine, g, 0.1)
+		shake(mine, g, 0.12)
 	end)
 end
 
@@ -703,8 +718,10 @@ H.R_Blades = function(e, mine, ch, root)
 		AnimPlay.trail(ch, P.main, dur, 0)
 	end
 	local base = qrng:NextNumber(0, math.pi * 2)
+	local B = Anims.skill.R_Blades -- 12-16 v5: 타격 시각(first + step·i)을 서버와 같은 값으로
+	local first, step = B.first or 0.12, B.step or 0.13
 	for i = 0, 5 do
-		Kit.after(0.065 + i * 0.13, function()
+		Kit.after(first + i * step, function()
 			local c = (if root and root.Parent then root.Position else e.pos)
 			local a2 = base + i * 2.3 -- 둘레를 건너뛰며(옆자리 연속 X)
 			local off = V3(math.cos(a2), 0, math.sin(a2))
@@ -716,10 +733,12 @@ H.R_Blades = function(e, mine, ch, root)
 			Sfx.layer("swing", c, { vol = 0.7, pitch = 1.15 + (i % 3) * 0.05, mine = mine, gap = 0.08 })
 		end)
 	end
-	Kit.after(dur, function()
+	Kit.after(first + step * 5 + 0.02, function()
 		local p = if root and root.Parent then root.Position else e.pos
 		local g = Kit.ground(p + V3(0, 1, 0)) or (p + FEET)
 		Vfx.lateCuts(p + V3(0, 0.3, 0), 4, 6.5, P, { delay = 0.02, step = 0.04, mine = mine })
+		Layers.crack(g, P, 4.5, nil, { grow = 0.12, life = 0.6, bright = 2.6, scarLife = 1.8 }) -- 마지막 내리그음이 바닥을 긁은 자국
+		shake(mine, g, 0.12)
 		Layers.core(g, P, 0.45, mine, { stop = 0, screen = false, ground = false, h = 1.2 })
 		Layers.shock(g, P, 5)
 		Layers.dustSkirt(g, P, 0.6, 8, { r0 = 1.2, sfx = false })
@@ -780,14 +799,23 @@ H.R_Vital = function(e, mine, ch)
 	Kit.after(T - 0.06, function()
 		Vfx.ghost(ch, P.deep, 0.45, nil, { t0 = 0.5 }) -- 뛰어드는 순간의 자세가 남음
 	end)
+	Kit.after(math.max(0, T - 0.12), function() -- 12-16 v5: 찌르기 직전 칼끝 자리로 속도선이 빨려 듦
+		Layers.converge(tp - dir * 1 + V3(0, 0.2, 0), P, 3.2, 16)
+	end)
 	Kit.after(T, function()
 		local right = dir:Cross(Vector3.yAxis).Unit
 		local hit = tp - dir * 1 + V3(0, 0.2, 0)
-		Layers.core(hit - V3(0, 1.3, 0), P, 0.95, mine, { stop = 0.1, h = 1.3, ground = false })
-		Vfx.stab(hit, dir, P, 1.6)
+		-- 12-16 v5 검수: 처음엔 impact w3 + 큰 일그러짐(7)으로 화면이 통째로 붉게 덮였음 → 작게(§2-1 「몸 가까이 터지는 번쩍은 작게」)
+		Layers.core(hit - V3(0, 1.3, 0), P, 0.75, mine, { stop = 0.12, h = 1.3, ground = false, flare = 0.45, light = 0.45 })
+		Layers.distort(hit, P, 3.5, 0.25)
+		do -- 뛰어든 자리에 낮은 흙먼지(무게)
+			local g0 = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
+			Layers.dustSkirt(g0 + dir * 2.5, P, 0.6, 6, { r0 = 1, sfx = false })
+		end
+		Vfx.stab(hit, dir, P, 1.15) -- 12-16 검수: 1.6 은 흰 고리가 몸보다 크게 떴음
 		Vfx.cut(hit + V3(0, 0.6, 0), -right - V3(0, 0.75, 0), 8.5, P, { delay = 0.03, life = 0.3, gb = 2.8 })
 		Vfx.lateCuts(hit + V3(0, 0.5, 0), 4, 6, P, { delay = 0.14, step = 0.05, mine = mine })
-		Kit.board("ig_streak", hit + dir * 1.5, 7, P.main, { life = 0.3, from = 0.6, grow = 1.25, fadeOut = 0.2, bright = 3, rot = 90 })
+		Kit.board("ig_streak", hit + dir * 1.5, 5, P.main, { life = 0.25, from = 0.6, grow = 1.2, fadeOut = 0.18, bright = 2.4, rot = 90 })
 		local g = Kit.ground(hit + V3(0, 1, 0)) or (hit + FEET)
 		Layers.shock(g, P, 5)
 		Layers.embers(g, P, V3(3, 0.3, 3), { delay = 0.1, dur = 0.5, rate = 20 })

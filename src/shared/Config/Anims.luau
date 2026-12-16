@@ -237,15 +237,16 @@ Anims.skill = {
 	W_Rally = { id = "rbxassetid://136915298206516", at = 0.15, wind = 0.6 },
 	W_Unyield = { id = "rbxassetid://105354836676915", at = 0.2, wind = 0.6 },
 	-- 도적(12-12 밤, tools/anim/rogue_skills.py) — 전사보다 짧게. 그림자 습격은 at 의 2/3 에 등 뒤로 옮김(Skills.luau)
-	R_Shadow = { id = "rbxassetid://135054992446339", at = 0.18, wind = 0.75 },
-	R_Poison = { id = "rbxassetid://96531423035211", at = 0.25 }, -- v4 한 손: 왼손으로 날 훑기
-	R_Shuriken = { id = "rbxassetid://95541577725120", at = 0.14, wind = 0.8 },
-	R_Smoke = { id = "rbxassetid://134445151598256", at = 0.16, wind = 0.8 },
-	R_Stealth = { id = "rbxassetid://101567231776368", at = 0.18 },
-	R_Hamstring = { id = "rbxassetid://115516865101264", at = 0.12, wind = 0.7 },
-	R_Blades = { id = "rbxassetid://133571933444289", at = 0 }, -- v4 회전 없이 제자리 난도질(1.05초)
-	R_Clone = { id = "rbxassetid://117432885365811", at = 0.1 }, -- v4 왼손 수인
-	R_Vital = { id = "rbxassetid://90273755067313", at = 0.24, wind = 0.6 },
+	-- 12-16 도적 v5(tools/anim/rogue_skills_v5.py): 오른손 한 자루 · 한손 무기 자세에서 시작·끝 · 감고 멈칫 → 빠른 통과 → 버팀. 옛 v4 id 는 v2_ids.txt 위쪽
+	R_Shadow = { id = "rbxassetid://71908661811141", at = 0.23, wind = 0.75 }, -- 가라앉아 숨었다(이때 등 뒤로) 솟구쳐 위에서 내리꽂기
+	R_Poison = { id = "rbxassetid://89150460892237", at = 0.30 }, -- 왼손으로 날 훑고 털기(윗몸)
+	R_Shuriken = { id = "rbxassetid://132832069693140", at = 0.16, wind = 0.8 }, -- 왼손으로 허리에서 집어 부채꼴로 뿌림(윗몸)
+	R_Smoke = { id = "rbxassetid://104593911676176", at = 0.18, wind = 0.8 }, -- 왼손으로 귀 옆까지 들었다 발 앞에 내리꽂음(윗몸)
+	R_Stealth = { id = "rbxassetid://104827050420026", at = 0.20 }, -- 왼팔로 망토 끌어 덮듯 얼굴 가림(윗몸)
+	R_Hamstring = { id = "rbxassetid://95640858777930", at = 0.13, wind = 0.7 }, -- 감았다 미끄러지며 무릎 높이 가로 베기
+	R_Blades = { id = "rbxassetid://109280978984547", at = 0.12, first = 0.12, step = 0.13 }, -- 제자리 난도질 여섯(타격 first + step·i, 서버·이펙트가 같은 값)
+	R_Clone = { id = "rbxassetid://132987925465374", at = 0.12 }, -- 왼손 수인(윗몸)
+	R_Vital = { id = "rbxassetid://86397279179142", at = 0.31, wind = 0.6 }, -- 허리 뒤까지 당겨 기 모음 → 뛰어들며 깊게 찌름
 }
 local SKILL_PREFIX = { Warrior = "W_", Mage = "M_", Archer = "A_", Rogue = "R_" }
 

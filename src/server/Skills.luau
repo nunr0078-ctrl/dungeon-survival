@@ -901,7 +901,8 @@ return function(api)
 		local aw = awakened(ctx)
 		api.fx({ t = "cast", id = "R_Blades", who = ctx.player, pos = ctx.root.Position, dur = 0.8 }) -- 12-12 밤: 칼금·잔상은 클라이언트 SkillFx.R_Blades
 		task.spawn(function()
-			task.wait(0.065) -- 첫 난도질이 닿는 순간(동작 rogue_skills.blades: 0.065 + 0.13·i)
+			local B = Anims.skill.R_Blades
+			task.wait(B.first or 0.12) -- 첫 난도질이 닿는 순간(동작 rogue_skills_v5.blades: first + step·i)
 			for i = 1, 6 do
 				local _, _, root = api.getChar(ctx.player)
 				if not root then
@@ -910,7 +911,7 @@ return function(api)
 				for _, rec in api.inRadius(root.Position, 5) do
 					api.hit(ctx, rec, 0.7)
 				end
-				task.wait(0.13)
+				task.wait(B.step or 0.13)
 			end
 			if aw then
 				api.resetDodge(ctx.player)
