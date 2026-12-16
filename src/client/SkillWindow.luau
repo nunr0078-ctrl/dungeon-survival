@@ -10,6 +10,7 @@ local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
+local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local SkillIcon = require(script.Parent.SkillIcon)
@@ -71,10 +72,13 @@ function SkillWindow.open(camera, onClose)
 	local body = win.body
 	local left = new("Frame", { Size = UDim2.new(0, 290, 1, -118), BackgroundTransparency = 1, Parent = body })
 	local right = new("Frame", { Position = UDim2.fromOffset(312, 0), Size = UDim2.new(1, -312, 1, -118), BackgroundTransparency = 1, Parent = body })
+	-- 12-16 밤 사용자: 튜토리얼 「스킬 배우기」는 목록 + 설명을 통째로 밝힌다(여러 개 눌러 보고 고르게 — 배우기 버튼으로 몰지 않음)
+	local learnArea = new("Frame", { Size = UDim2.new(1, 0, 1, -118), BackgroundTransparency = 1, Active = false, Parent = body })
 	local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 100), BackgroundTransparency = 1, Parent = body })
 
 	local tab = "job" -- "job" | "essence" | "gear"(착용한 넘버스 사용 효과, 12-04)
 	local selected = nil -- 고른 스킬 id
+	local userPicked = false -- 12-16 튜토리얼: 사용자가 목록에서 직접 골랐는지(처음 열 때 맨 위가 저절로 골라진 건 아님)
 	local assigning = false -- 「스킬 바에 넣기」를 누른 뒤 칸을 고르는 중
 	local render
 
@@ -246,13 +250,14 @@ function SkillWindow.open(camera, onClose)
 			UIKit.hover(cell, hit)
 			hit.Activated:Connect(function()
 				selected = r.id
+				userPicked = true
 				assigning = false
 				render()
 			end)
-			if tab == "job" and not on and not r.passive then -- 튜토리얼 안내: 배울 수 있는 스킬 · 배웠는데 바에 없는 스킬
+			if tab == "job" and not r.passive then -- 튜토리얼 안내: 배울 수 있는 스킬은 목록 통째로(아무거나 고르게, 12-16 밤 사용자) · 배웠는데 바에 없는 스킬
 				if r.rank == 0 and r.canLearn then
-					TutorTag.set(cell, "skill_row_new")
-				elseif r.rank > 0 and not barIndexOf(r.id) then
+					TutorTag.set(learnArea, "skill_list")
+				elseif r.rank > 0 and not barIndexOf(r.id) and not on then
 					TutorTag.set(cell, "skill_row_offbar")
 				end
 			end
@@ -340,12 +345,16 @@ function SkillWindow.open(camera, onClose)
 			if rank == 0 then
 				local can = (player:GetAttribute("LearnLeft") or 0) > 0
 				local nextLv = player:GetAttribute("NextLearnLevel") or 0
-				local lb = button(right, UDim2.fromOffset(0, by), 230, if can then "배우기" elseif nextLv > 0 then string.format("Lv %d에 배울 칸", nextLv) else "배울 칸 없음", true, can, function()
+				-- 12-16 튜토리얼 「스킬 배우기」: 첫 스킬은 바에 넣어 써 봐야 해서 액티브만(서버도 막음)
+				local tutStep = Quests.beginner.steps[player:GetAttribute("BeginnerStep") or 0]
+				local tutPassive = passive and can and tutStep ~= nil and tutStep.id == "learn"
+				if tutPassive then
+					can = false
+				end
+				local lb = button(right, UDim2.fromOffset(0, by), 230, if tutPassive then "첫 스킬은 액티브로" elseif can then "배우기" elseif nextLv > 0 then string.format("Lv %d에 배울 칸", nextLv) else "배울 칸 없음", true, can, function()
 					Remotes.SkillAction:FireServer("learn", selected)
 				end)
-				if can then
-					TutorTag.set(lb, "skill_learn")
-				end
+				-- (12-16 밤) 「배우기」 버튼만 따로 가리키지 않는다 — 목록·설명 전체를 밝힌 채로 둔다
 			elseif rank < MAX_RANK then
 				local pts = player:GetAttribute("SkillPoints") or 0
 				button(right, UDim2.fromOffset(0, by), 230, if pts > 0 then '랭크 올리기 <font size="14" color="#A09A8E">(1포인트)</font>' else "포인트 없음", true, pts > 0, function()
@@ -442,7 +451,7 @@ function SkillWindow.open(camera, onClose)
 			end
 		end)
 	end
-	for _, attr in { "Skills", "LearnLeft", "NextLearnLevel", "SkillPoints", "Level", "Job", "Essences", "RaceEnhStage", "Race", "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6", "Slot7", "Slot8", "Slot9" } do
+	for _, attr in { "Skills", "LearnLeft", "NextLearnLevel", "SkillPoints", "Level", "Job", "BeginnerStep", "Essences", "RaceEnhStage", "Race", "Slot1", "Slot2", "Slot3", "Slot4", "Slot5", "Slot6", "Slot7", "Slot8", "Slot9" } do
 		table.insert(win.conns, player:GetAttributeChangedSignal(attr):Connect(schedule))
 	end
 	table.insert(win.conns, SmithClient.changed:Connect(schedule)) -- 넘버스를 끼고 벗으면 「장비」 탭이 바뀐다

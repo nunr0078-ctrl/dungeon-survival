@@ -65,8 +65,7 @@ local COACH = {
 		intro = "이제 기술을 익혀라. 스킬 창에서 배울 수 있다.",
 		subs = {
 			{ tag = "menu_스킬", line = "스킬 창을 열어라. 오른쪽 메뉴의 「스킬」이다." },
-			{ tag = "skill_row_new", line = "배울 스킬을 하나 골라라. 「배우기」가 붙은 것들이다." },
-			{ tag = "skill_learn", line = "「배우기」를 눌러라. 레벨이 오르면 배울 칸이 더 열린다." },
+			{ tag = "skill_list", line = "스킬을 이것저것 눌러 보고, 마음에 드는 걸 「배우기」 해라." },
 		},
 	},
 	slot = {

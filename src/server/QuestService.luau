@@ -10,6 +10,8 @@ local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
+local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local PlayerData = require(script.Parent.PlayerData)
 local GuildService = require(script.Parent.GuildService)
 
@@ -127,6 +129,45 @@ function QuestService.progress(player: Player, event: string, amount: number?)
 	if nextStep and nextStep.id == "enhance" then
 		QuestService.enhanceGift(player)
 	end
+	QuestService.skipDone(player)
+end
+
+-- 12-16 밤: 예전엔 전직 때 첫 스킬을 자동으로 배우고 스킬 바에 넣어 줬다 → 그렇게 이미 배운 사람은 「배우기」「스킬 바에 넣기」 단계에서 할 게 없어 막힘.
+--   배울 칸이 없으면 배우기 단계를, 스킬 바 밖에 있는 배운 직업 스킬이 없으면 넣기 단계를 건너뛴다(보상은 그대로)
+function QuestService.skipDone(player: Player)
+	for _ = 1, 3 do
+		local d = PlayerData.get(player)
+		local step = QuestService.currentStep(player)
+		if not d or not step then
+			return
+		end
+		if step.id == "learn" then
+			if require(script.Parent.SkillService).learnLeft(d) > 0 then
+				return
+			end
+			QuestService.progress(player, "skillLearn")
+		elseif step.id == "slot" then
+			local onBar = {}
+			for i = 1, Progression.SKILL_BAR_SLOTS do
+				if d.skillBar[i] then
+					onBar[d.skillBar[i]] = true
+				end
+			end
+			local off = false
+			for id, rank in d.skills do
+				local sk = Jobs.getSkill(d.job, id)
+				if rank > 0 and not onBar[id] and sk and sk.kind == "active" then
+					off = true
+				end
+			end
+			if off then
+				return
+			end
+			QuestService.progress(player, "skillSlot")
+		else
+			return
+		end
+	end
 end
 
 -- 12-16 튜토리얼 「볼그림에게 강화 한 번」: 사냥한 마석을 다 팔았어도 할 수 있게, 끼고 있는 무기 +1 강화에 드는 마석을 볼그림이 챙겨 둔다(모자란 만큼만)
@@ -197,9 +238,11 @@ end
 function QuestService.start()
 	PlayerData.onLoaded(function(player: Player)
 		migrate(player)
+		QuestService.skipDone(player)
 	end)
 	for _, p in game:GetService("Players"):GetPlayers() do
 		migrate(p)
+		QuestService.skipDone(p)
 	end
 	Remotes.QuestEvent.OnServerEvent:Connect(function(player: Player, kind: any, arg: any)
 		local step = QuestService.currentStep(player)

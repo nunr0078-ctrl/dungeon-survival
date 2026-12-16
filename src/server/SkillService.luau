@@ -51,6 +51,10 @@ function SkillService.learn(player: Player, id: any)
 	-- 12-16 튜토리얼 「스킬 배우기 → 스킬 바에 넣기」: 배우기 단계에서는 바에 저절로 넣지 않는다(다음 단계에서 직접 넣어 보게)
 	local cur = require(script.Parent.QuestService).currentStep(player)
 	local manual = cur ~= nil and cur.id == "learn"
+	if manual and skill.kind ~= "active" then -- 튜토리얼 첫 스킬은 바에 넣어 써 봐야 해서 액티브만(Lv 1엔 칸이 하나뿐)
+		notify(player, "첫 스킬은 직접 쓰는 액티브 스킬로 골라라. 패시브는 레벨이 오른 뒤에", "warn")
+		return
+	end
 	PlayerData.update(player, function(data)
 		data.skills[id] = 1
 		if skill.kind == "active" and not manual then

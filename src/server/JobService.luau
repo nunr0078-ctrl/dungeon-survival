@@ -20,18 +20,9 @@ function JobService.start()
 		if not data or data.job ~= "" or data.race == "" then
 			return
 		end
-		local starter = Jobs.starterSkill(jobId)
+		-- 12-16 밤 사용자: 전직 때 첫 스킬을 자동으로 배우지 않는다 — 튜토리얼 「스킬 창에서 스킬 배우기」에서 직접 골라 배우고 「스킬 바에 넣기」로 넣는다
 		PlayerData.update(player, function(d)
 			d.job = jobId
-			if starter then
-				d.skills[starter.id] = 1
-				for i = 1, Progression.SKILL_BAR_SLOTS do -- 첫 빈 칸(정수 액티브가 있으면 그 뒤)
-					if (d.skillBar[i] or "") == "" then
-						d.skillBar[i] = starter.id
-						break
-					end
-				end
-			end
 		end)
 		player:SetAttribute("RaceJustRolled", nil)
 		QuestService.startBeginner(player) -- 전직하면 바로 초보자 퀘스트 시작
