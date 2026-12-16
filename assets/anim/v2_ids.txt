@@ -128,3 +128,5 @@ sh_basic1_m 98275393424918
 sh_basic1_legs_m 84871533986346
 # 12-16 전사 회전 베기 창 판(두 손, tools/anim/warrior_spear_skills.py)
 w_whirl_spear 127178068418498
+w_charge_spear 127118017126407
+w_quake_spear 130614876484912

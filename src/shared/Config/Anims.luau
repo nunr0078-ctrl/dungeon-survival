@@ -225,6 +225,7 @@ Anims.jobLoco = {}
 -- 직업 스킬 동작(12-11 4단계). at = 이펙트·타격이 나오는 시점(초) · 만드는 곳: tools/anim/<직업>_skills.py · 이펙트: client/SkillFx
 Anims.skill = {
 	W_Charge = { id = "rbxassetid://112680012468304", at = 0.26 },
+	W_Charge_spear = { id = "rbxassetid://127118017126407", at = 0.26 }, -- 12-16 창 판: 두 손으로 겨눈 채 돌진 → 끝에서 깊게 내지름(칼 판은 끝의 가로 베기 때 자루가 가슴을 뚫음)
 	W_Taunt = { id = "rbxassetid://119917565462365", at = 0.2, wind = 0.6 },
 	W_Bash = { id = "rbxassetid://129164191204950", at = 0.12, wind = 0.5 },
 	W_Whirl = { id = "rbxassetid://88943115145405", at = 0 },
@@ -232,6 +233,7 @@ Anims.skill = {
 	W_Chain = { id = "rbxassetid://112107813722029", at = 0.18, wind = 0.65 },
 	W_Block = { id = "rbxassetid://76741550323379", at = 0.08 },
 	W_Quake = { id = "rbxassetid://132331380520248", at = 0.26, wind = 0.6 },
+	W_Quake_spear = { id = "rbxassetid://130614876484912", at = 0.26, wind = 0.6 }, -- 12-16 창 판: 창을 머리 위로 곧추세웠다 창끝을 앞 땅에 내리꽂음(칼 판은 자루가 몸통·머리를 뚫음)
 	W_Rally = { id = "rbxassetid://136915298206516", at = 0.15, wind = 0.6 },
 	W_Unyield = { id = "rbxassetid://105354836676915", at = 0.2, wind = 0.6 },
 	-- 도적(12-12 밤, tools/anim/rogue_skills.py) — 전사보다 짧게. 그림자 습격은 at 의 2/3 에 등 뒤로 옮김(Skills.luau)
