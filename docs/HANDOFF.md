@@ -1,6 +1,6 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-14** · 플레이스 저장 버전 **488** · 마지막 커밋은 `git log -1`
+> 갱신: **2026-12-16** · 플레이스 저장 버전 **499** · 마지막 커밋은 `git log -1`
 > **읽는 순서:** 이 파일 → `docs/STATUS.md`(전체 진행·남은 것) → 지금 하는 일이 이펙트·애니메이션이면 `docs/VFX_GUIDE.md`(기준) → `docs/VFX_PLAN.md`(어디까지·순서) → 무기를 건드리면 `docs/WEAPON_SPEC.md`. 그래픽 수치 기록은 `docs/ART_STYLE.md`, 지난 이펙트 기록 원문은 `docs/VFX_HISTORY.md`(참고만).
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
@@ -13,7 +13,7 @@
 | 게임 | 로블록스 『던전에서 살아남기』 — 웹소설 『게임 속 바바리안으로 살아남기』 팬게임 |
 | 저장소 | `nunr0078-ctrl/dungeon-survival` (작업 폴더 `/home/claude/dungeon-survival`, 없으면 add_repo → clone) |
 | 로블록스 | placeId 118303083161025 · universeId 10780262797 · 만든이 userId 2336826165 · Team Create(저장 = 로블록스에 새 버전) |
-| 스튜디오 id | `393234d1-9b4d-4135-8249-67e070cf6c6f` (12-14~, 스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인 |
+| 스튜디오 id | `fcc1cf6c-3d59-4b1c-a99c-5738bfa7c287` (12-16~, 스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인 |
 | 기획서 | Claude 아티팩트 「기획서 v0.2」(로드맵 탭) |
 | 내 컴퓨터 자료 | `문서\DungeonAssets\` — `tools\sync\`(동기화 묶음) · `anim\`(동작 파일) · `vfx_illugen\out\`(올릴 그림) · `forge\`(웹에서 받은 것) · 컨셉 그림·3D·FBX 원본 |
 | 폴더 구조 | `src/shared`→ReplicatedStorage.Shared · `src/server`→ServerScriptService.Server · `src/client`→StarterPlayer.StarterPlayerScripts.Client · `src/first`→ReplicatedFirst |
@@ -52,10 +52,10 @@
 ### 코드를 스튜디오에 넣는 법 (12-11~ — 여러 파일을 한 번에)
 1. 로컬 파일 수정 → 문법·범위 확인 `python3 tools/scope_check.py <파일>`
 2. `bash tools/sync.sh <바뀐 파일들> > /tmp/sync.log 2>&1; tail /tmp/sync.log` → `/mnt/user-data/outputs/vfx_stage/ds_sync.rbxm` + 파일마다 「이름 길이 해시」
-3. (2가 끝난 **뒤** 따로) `device_commit_files` 로 `C:\Users\a0106\Documents\DungeonAssets\tools\sync\ds_sync.rbxm` 에 덮어쓰기
+3. (2가 끝난 **뒤** 따로) 먼저 `device_stage_files` 로 그 경로 파일의 `mtimeMs` 를 얻고 → `device_commit_files` 로 `C:\Users\a0106\Documents\DungeonAssets\tools\sync\ds_sync.rbxm` 에 덮어쓰기(이미 있는 파일이라 `expectedMtimeMs` 꼭 넣기)
 4. 스튜디오가 플레이 중이면 멈춤
-5. `open_cloud_invoke` PATCH `/assets/v1/assets/124865389449097` — body `{"request":"{\"assetId\":\"124865389449097\"}"}`, files `[{name:"fileContent", path:<3의 경로>, contentType:"model/x-rbxm"}]` → 18초 뒤 operation GET 으로 끝났는지
-6. `insert_asset` assetId "124865389449097", assetName "ds_sync", assetType "Model", parentPath "game.ServerStorage"
+5. `open_cloud_invoke` PATCH `/assets/v1/assets/124865389449097` — body `{"request":"{\"assetId\":\"124865389449097\"}"}`, files `[{name:"fileContent", path:<3의 경로>, contentType:"model/x-rbxm"}]` → 8~18초 기다림
+6. (플레이 중이면 실패 — 먼저 멈춤) `insert_asset` assetId "124865389449097", assetName "ds_sync", assetType "Model", parentPath "game.ServerStorage"
 7. 편집 모드에서:
    ```lua
    local old=game.ServerStorage:FindFirstChild("DS_Sync_import") if old then old:Destroy() end
@@ -89,8 +89,9 @@
 7. 옆 모습은 Scriptable 카메라를 RenderStepped 로
 8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` 를 `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
 - 개발 명령(`src/server/DevCommands.luau` 맨 위 목록): `/setjob Warrior|Rogue|Archer|Mage`(스킬 초기화) · `/loadout`(Lv34 + 스킬 전부 3랭크) · `/gearset 1~6 [dagger 등]`(장비 주고 바로 착용) · `/god` · `/spawn 이름` · `/vfx 이름|all|list` · `/vfxslow n` · `/killnear n` · `/gold n` 등
+- 개발 명령은 서버에서 `game.ServerStorage.DevCommand:Fire(플레이어, "/god")` 처럼도 됨 · `/pack 이름|default` = 이동 동작 팩 바꿔 보기(플레이어 속성 `LocoPack`, 저장 안 됨)
 - **지금 시험 캐릭터 = 전사**(loadout · gearset 3 sword, 방패 있음). 궁수로 되돌리려면 `/setjob Archer` → `/loadout` → `/gearset 3`
-- 동작 구조(12-14 새벽~): 이동·점프·구르기·맞음 = 모두 같은 `Anims.common`(Movement/Idle) · 손에 든 무기 종류 → `Anims.hold`(팔만, Action) · 평타·스킬·감정표현 = Action2(AnimPlay 가 실을 때 정함). 새 동작은 `tools/anim/*.py` 로 짜고 **흰 방 6방향 영상 → 게임 화면 영상** 둘 다 본 뒤 보고
+- 동작 구조(12-16~): 이동(대기·걷기·달리기·전력 질주·점프·낙하) = **로블록스 엘더 팩 + 기본 8방향**, 모든 직업 같음(`Anims.common`, Movement/Idle) · 회피 = `Anims.common` roll_f/b/l/r·backstep(카메라 기준 방향, `Locomotion.roll`) · 손에 든 무기 종류 → `Anims.hold`(팔만, Action, 움직이면 세기 0.55) · 평타·스킬·감정표현 = Action2(AnimPlay). 팩 17종 번호 표 = `Anims.packs`. 새 동작은 `tools/anim/*.py` 로 짜고 **흰 방 6방향 영상 → 게임 화면 영상** 둘 다 본 뒤 보고
 
 ### 꼭 알아둘 것
 - 플레이 중에는 편집 모델이 없음 → 고치려면 플레이를 멈춤(사용자 규칙 8).
@@ -103,12 +104,18 @@
 
 ---
 
-## 4. 지금 상태와 다음 할 것
+## 4. 지금 상태와 다음 할 것 (12-16)
 
 - 1~9단계 시스템(전직·스탯·정수·전투·던전 10층·장비·마을 시설·하드·멀티·PvP·거래·과금) **완료** — 남은 시스템 일은 친구 테스트뿐(STATUS 체크리스트 E)
-- **지금 = 6.5-B 이펙트·애니메이션** — 어디까지는 `VFX_PLAN` 0장, 다음 순서는 1장:
-  1~3 끝(무기 규격 · 진짜 화살 · 궁수 = 믹사모 동작 v2, 사용자 확인 대기) → 4. 도적 평타(믹사모 동작으로) → 6. 도적·궁수 스킬 → 7. 마법사 → … (공격도 믹사모로 — 12-14 사용자 결정)
-- 그 뒤: 몬스터 3D(트리포 전 물어보기) · 소리 2차 · 던전 1~10층 그래픽 → 전체 효과 → 10 출시 준비
+- **지금 = 6.5-B 이펙트·애니메이션** — 어디까지는 `VFX_PLAN` 0장, 순서는 1장
+- **끝낸 것(12-14~16)**: 이동 동작을 로블록스 엘더 팩으로 모든 직업 고정 · 방향별 회피(앞뒤 구르기 3판·옆 회피 2판) · 전사 평타 v3 · 칼 잔상 주인공 · 직업색 진하게 · 앞 베기 호 예전 세기
+- **다음**:
+  1. 사용자가 직접 플레이해서 위 것들 확인(← 지금 여기)
+  2. 전사 스킬 9개를 새 평타·엘더 이동에 맞게 다시 보기
+  3. 도적 쌍단검 공격 동작 새로 → 궁수 사격 동작 새로(스튜디오 `generate_animation` 먼저 시험)
+  4. 도적·궁수 스킬 → 마법사 → 상태 이상·몬스터 예고 → 정수 원형 → 대장간·던전 연출
+- 그 뒤: 몬스터 3D(트리포 전 물어보기) · 소리 2차 · 던전 1~10층 그래픽 → 전체 효과 → 10 출시 준비(1월 말)
+- 보류: **Sine VFX**(유료 이펙트 도구) — 상업 이용 가능 확인(디스코드 운영자, #help 10-17). 카드가 없어 못 삼. 로벅스(셔츠)로는 약 5만 원이라 비추천, 체크카드로 스토어 $7.99. 사기 전에 프리셋·코드로 부르기 되는지 확인
 
 ## 5. 아직 사용자 확인이 안 된 것 (12-05부터 남은 것)
 - 재화 가치 다시 잡기: 마석 판매가·강화 개수·정수 지우기(영혼석 500 / 1,000만 골드) — 전부 임시
