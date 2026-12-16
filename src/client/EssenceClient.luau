@@ -141,6 +141,8 @@ local function temple()
 			table.insert(payChoices, { text = text, primary = #pays == 1 })
 		end
 	end
+	local free = player:GetAttribute("FreeEssenceRemoves") or 0
+	add("free", string.format("무료로 지운다 (처음 %d번 무료 · 남은 %d번)", Essences.REMOVE_FREE, free), free > 0)
 	add("ticket", string.format("정수 지우기권 %d장 (가진 %d)", R.ticket, tickets), tickets >= R.ticket)
 	add("soul", string.format("영혼석 %s (가진 %s)", comma(R.soulstone), comma(soul)), soul >= R.soulstone)
 	add("gold", string.format("%s G (가진 %s)", comma(R.gold), comma(gold)), gold >= R.gold)

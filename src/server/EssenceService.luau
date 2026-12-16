@@ -272,7 +272,13 @@ function EssenceService.remove(player: Player, index: any, pay: any)
 	end
 	local R = Essences.REMOVE
 	local paid
-	if pay == "ticket" then
+	local freeLeft = math.max(0, Essences.REMOVE_FREE - (d.essenceFreeUsed or 0))
+	if pay == "free" then
+		if freeLeft <= 0 then
+			return
+		end
+		paid = string.format("무료 (남은 무료 %d번)", freeLeft - 1)
+	elseif pay == "ticket" then
 		if (d.items.essence_remove_ticket or 0) < R.ticket then
 			notify(player, "정수 지우기권이 없다", "warn")
 			return
@@ -295,7 +301,9 @@ function EssenceService.remove(player: Player, index: any, pay: any)
 	end
 	local actives = Essences.activesOf(ess.id, ess.color)
 	PlayerData.update(player, function(data)
-		if pay == "ticket" then
+		if pay == "free" then
+			data.essenceFreeUsed = (data.essenceFreeUsed or 0) + 1
+		elseif pay == "ticket" then
 			data.items.essence_remove_ticket -= R.ticket
 			if data.items.essence_remove_ticket <= 0 then
 				data.items.essence_remove_ticket = nil
@@ -317,6 +325,7 @@ function EssenceService.remove(player: Player, index: any, pay: any)
 			end
 		end
 	end)
+	EssenceService.publishFree(player)
 	PlayerData.bumpStats(player)
 	notify(player, "[정수 소멸] " .. (e and e.name or ess.id) .. "의 정수 · " .. paid, "info")
 	task.spawn(PlayerData.save, player)
@@ -409,7 +418,17 @@ local function onLevelUp(player: Player, before: number, after: number)
 	end
 end
 
+-- 처음 3번 무료 지우기 — 남은 횟수를 화면에 알림(신전 대화가 읽음)
+local function publishFree(player: Player)
+	local d = PlayerData.get(player)
+	if d then
+		player:SetAttribute("FreeEssenceRemoves", math.max(0, Essences.REMOVE_FREE - (d.essenceFreeUsed or 0)))
+	end
+end
+EssenceService.publishFree = publishFree
+
 function EssenceService.start(MonsterService)
+	PlayerData.onLoaded(publishFree)
 	orbFolder = Workspace:FindFirstChild("EssenceOrbs") :: Folder
 	if not orbFolder then
 		orbFolder = Instance.new("Folder")

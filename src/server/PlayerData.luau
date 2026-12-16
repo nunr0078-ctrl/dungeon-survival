@@ -30,6 +30,7 @@ local DEFAULT = {
 	essences = {}, -- 흡수한 정수 (최대 3): { {id, color, at} }
 	essenceInv = {}, -- 주웠지만 아직 흡수 안 한 정수: { {uid, id, color} } — 거래·드롭 대상
 	essenceSlotMax = 1, -- 한 번 열린 정수 칸 수
+	essenceFreeUsed = 0, -- 12-16 신전 무료 정수 지우기 쓴 횟수(처음 3번 무료)
 	-- 세부 스탯 출처별(정수 몫은 essences 에서 계산): [statId] = 값
 	stats = { race = {}, ach = {}, raceEnh = {} },
 	ach = {}, -- [업적 id] = 달성 시각
