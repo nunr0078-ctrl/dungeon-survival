@@ -132,8 +132,8 @@ function QuestService.progress(player: Player, event: string, amount: number?)
 	if step.id == "hunt" then -- 12-16 밤 사용자: 튜토리얼 사냥 다섯 마리를 잡으면 자동 귀환 → 하르만 앞으로
 		local DungeonRun = require(script.Parent.DungeonRunService)
 		if DungeonRun.inRun(player) then
-			notify(player, "다섯 마리 처치 · 잠시 뒤 광장으로 돌아간다", "info")
-			task.delay(3, function()
+			-- 교관이 던전 안에서 「곧 꺼내 준다, 준비해라」 한마디(TutorCoach pre) → 다 읽을 시간 뒤 귀환
+			task.delay(6, function()
 				if player.Parent and DungeonRun.inRun(player) then
 					DungeonRun.finish(player, "tutorial")
 				end

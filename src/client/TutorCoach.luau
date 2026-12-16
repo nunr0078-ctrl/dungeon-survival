@@ -91,7 +91,7 @@ local COACH = {
 	sell = {
 		pre = "tutorReturn", -- 12-16 밤: 먼저 교관이 「이번만 내가 귀환시켜 줬다」(Instructors.tutorReturn, 교관마다 말투) → 그다음 하르만
 		who = "Merchant",
-		intro = "살아 돌아왔군. 던전에서 가져온 마석은 나한테 팔면 골드가 되네. 광장으로 와서 말을 걸게.",
+		intro = "살아 돌아왔군. 던전에서 가져온 마석은 나한테 팔면 골드가 되네. 나한테 말을 걸어 보게.",
 		subs = {
 			{ tag = "dlg_물건을 판다", line = "「물건을 판다」를 고르게." },
 			{ tag = "shop_sell_stone", line = "마석 「판다」를 누르면 골드로 바꿔 주지. 소재·희귀 보물도 여기서 판다네." },
@@ -164,7 +164,9 @@ local function build()
 	end)
 end
 
+local shownKey: string? = nil -- 지금 떠 있는 대사(바뀌면 사라졌다 나타나게)
 local function hideAll()
+	shownKey = nil
 	if gui then
 		gui.Enabled = false
 	end
@@ -254,8 +256,39 @@ local function wrapped(label: TextLabel, text: string, width: number): string
 	return text
 end
 
+-- 12-16 밤 사용자: 대사가 띡 바뀌지 말고 사라졌다 나오는 느낌 → 말하는 사람·대사가 바뀌면 판을 잠깐 숨겼다가 아래에서 살짝 떠오르며 나타나게
+local FADE_GAP, FADE_IN = 0.25, 0.35
+local fadeT = 0
+local fadeDone = true
+local fadeA = 1
+local function applyFade(a: number)
+	fadeA = a
+	panel.BackgroundTransparency = 0.04 + 0.96 * (1 - a)
+	for _, c in panel:GetChildren() do
+		if c:IsA("TextLabel") then
+			c.TextTransparency = 1 - a
+		elseif c:IsA("Frame") then
+			c.BackgroundTransparency = 1 - a
+		end
+	end
+end
+
 local function show(who: { string }, stepText: string, line: string, hint: string, target: GuiObject?, dim: boolean)
 	gui.Enabled = true
+	local key = who[1] .. "|" .. line
+	local now = os.clock()
+	if key ~= shownKey then
+		-- 이미 다른 대사가 떠 있었으면 잠깐 비웠다가, 처음 뜨는 거면 바로 떠오르기
+		fadeT = now + (if shownKey ~= nil then FADE_GAP else 0)
+		shownKey = key
+		fadeDone = false
+	end
+	if not fadeDone then
+		local a = math.clamp((now - fadeT) / FADE_IN, 0, 1)
+		a = 1 - (1 - a) ^ 3
+		applyFade(a)
+		fadeDone = a >= 1
+	end
 	nameL.Text = who[1]
 	titleL.Text = who[2]
 	stepL.Text = stepText
@@ -317,7 +350,10 @@ local function show(who: { string }, stepText: string, line: string, hint: strin
 			d.Visible = false
 		end
 		panel.AnchorPoint = Vector2.new(0.5, 0)
-		panel.Position = UDim2.new(0.5, 0, 0, 24) -- 걸어 다니는 단계: 위쪽 가운데(체력바·스킬 바를 가리지 않게) — 12-16 사용자 「더 가운데로」
+		panel.Position = UDim2.new(0.5, 0, 0, if player:GetAttribute("RunFloor") ~= nil then 112 else 24) -- 던전 안에선 위쪽 층 이름·시간 띠 밑으로 · 걸어 다니는 단계: 위쪽 가운데(체력바·스킬 바를 가리지 않게) — 12-16 사용자 「더 가운데로」
+	end
+	if fadeA < 1 then
+		panel.Position += UDim2.fromOffset(0, math.floor(10 * (1 - fadeA))) -- 떠오르는 중
 	end
 end
 
@@ -327,6 +363,7 @@ function TutorCoach.start()
 	local lastStep = -1
 	local introUntil = 0
 	local preUntil = 0
+	local wasInRun = player:GetAttribute("RunFloor") ~= nil
 	local lastFrame = os.clock()
 	local visitLine: { who: string, text: string, untilT: number }? = nil
 	local lastVisitSent = 0
@@ -350,17 +387,19 @@ function TutorCoach.start()
 			introUntil = os.clock() + 7
 			preUntil = 0
 			local d0 = step and COACH[step.id]
-			if d0 and d0.pre then -- 교관 한마디 7초 → 그다음 그 단계 대사 7초
-				preUntil = os.clock() + 7
-				introUntil = preUntil + 7
+			if d0 and d0.pre and player:GetAttribute("RunFloor") ~= nil then -- 던전 안에서 교관 한마디(귀환까지) → 마을에 닿으면 그 단계 대사 7초
+				preUntil = os.clock() + 10
 			end
 		end
+		local inRun = player:GetAttribute("RunFloor") ~= nil
+		if wasInRun and not inRun then
+			preUntil = 0
+			introUntil = os.clock() + 7 -- 결산창이 덮고 있는 동안은 아래에서 밀어 줌
+		end
+		wasInRun = inRun
 		if not step or blocked() then
 			-- 결산창·이동 막 같은 게 덮고 있는 동안은 대사 시간이 흐르지 않게(덮개가 걷힌 뒤에 보이도록)
 			local dt = os.clock() - lastFrame
-			if preUntil > 0 then
-				preUntil += dt
-			end
 			introUntil += dt
 			lastFrame = os.clock()
 			hideAll()
