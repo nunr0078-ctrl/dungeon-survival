@@ -1433,25 +1433,68 @@ end
 
 -- 12-16 밤 사용자 「터지는 효과가 ForgeGUI 같다 — 이질적」: 뭉게 폭발 그림(boom·boom_b)을 빼고 3D 조각으로 —
 --   부풀어 찢어지는 불 껍질 두 겹 + 사방으로 눕혀 뻗는 불꽃 혀 + 가운데 치솟는 불기둥 + 왕관 불꽃(전사 짜임)
-local function fireBurst(g: Vector3, r: number, P, n: number)
-	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, r * 0.2, 0)), r * 0.3, { P.hot, P.main, P.main, P.deep }, 0.24, 0.06, { tumble = true, grow = 1.6 })
-	Kit.after(0.06, function() -- 바깥 껍질은 옅게(속이 비쳐 보이게) · 검은 끝색 없음
-		Kit.flicker(SETS.shell, CFrame.new(g + V3(0, r * 0.15, 0)), r * 0.38, { P.main, P.deep, P.deep }, 0.27, 0.09, { tumble = true, grow = 1.4, t0 = 0.3 })
-	end)
-	for i = 1, n do -- 사방으로 눕혀 뻗는 불꽃 혀(밑동이 가운데, 끝이 바깥)
-		local ang = i / n * math.pi * 2 + qrng:NextNumber(-0.2, 0.2)
-		local tilt = qrng:NextNumber(-72, -48)
-		local k = qrng:NextNumber(0.85, 1.15)
-		Kit.flicker(SETS.flame, CFrame.new(g + V3(0, 0.2, 0)) * CFrame.Angles(0, ang, 0) * CFrame.Angles(math.rad(tilt), 0, 0), V3(r * 0.24 * k, r * 0.36 * k, r * 0.24 * k),
-			{ P.hot, P.main, P.main, P.deep, P.deep }, 0.36, 0.072, { origin = true, spin = false, grow = 1.5 })
+-- 12-16 밤 사용자 「단일로 펑 터지니까 이질적 — 연하게 레이어를 여러 겹 쌓든지, 도적 연막탄 연기처럼 색만 입히든지」 → 두 가지를 만들어 비교:
+--   A 「layer」: 옅은(반투명) 불꽃 조각을 0.05초 간격 세 겹으로 엇갈려 쌓음 — 한 덩이가 아니라 겹쳐 번지는 불
+--   B 「cloud」: 도적 연막탄의 구름(ig_dust)을 불색으로 — 속 밝은 덩이 → 본색 → 짙은 색 → 연기로 식으며 부풀어 오름
+--   고르는 값: ReplicatedStorage 속성 MageBurst("layer"|"cloud"), 없으면 BURST_DEFAULT
+local BURST_DEFAULT = "layer"
+local function burstLayer(g: Vector3, r: number, P, n: number)
+	local layers = { -- { 지연, 크기 배율, 투명, 색들, 기울기 범위 }
+		{ 0, 1.0, 0.3, { P.hot, P.main, P.main, P.deep }, { -70, -52 } },
+		{ 0.05, 0.8, 0.45, { P.main, P.main, P.deep, P.deep }, { -60, -40 } },
+		{ 0.1, 1.2, 0.6, { P.main, P.deep, P.deep, P.deep }, { -78, -64 } },
+	}
+	for li, L in layers do
+		Kit.after(L[1], function()
+			for i = 1, n do
+				local ang = (i + li * 0.33) / n * math.pi * 2 + qrng:NextNumber(-0.2, 0.2)
+				local k = qrng:NextNumber(0.85, 1.15) * L[2]
+				Kit.flicker(SETS.flame, CFrame.new(g + V3(0, 0.2, 0)) * CFrame.Angles(0, ang, 0) * CFrame.Angles(math.rad(qrng:NextNumber(L[5][1], L[5][2])), 0, 0),
+					V3(r * 0.22 * k, r * 0.34 * k, r * 0.22 * k), L[4], 0.34, 0.085, { origin = true, spin = false, grow = 1.5, t0 = L[3] })
+			end
+			Kit.flicker(SETS.flame, CFrame.new(g), V3(r * 0.36, r * 0.85, r * 0.36) * L[2], L[4], 0.42, 0.084, { origin = true, grow = 0.6, t0 = L[3] })
+		end)
 	end
-	Kit.flicker(SETS.flame, CFrame.new(g), V3(r * 0.42, r * 0.95, r * 0.42), { P.hot, P.main, P.main, P.deep, P.deep, P.deep }, 0.46, 0.077, { origin = true, grow = 0.6 })
-	Kit.flicker(SETS.crown, CFrame.new(g), V3(r * 0.5, r * 0.7, r * 0.5), { P.hot, P.main, P.main, P.deep, P.deep }, 0.38, 0.076, { origin = true, grow = 1.4 })
-	Kit.emit(g + V3(0, r * 0.3, 0), { -- 불꽃 결(그림 입자 — 전사 불꽃 재료) 사방으로
-		tex = "flame", n = 10, shape = "Sphere", box = V3(r * 0.4, r * 0.4, r * 0.4), life = { 0.35, 0.5 }, size = { r * 0.5, r * 0.8, r * 0.2 }, color = { P.hot, P.main, P.deep },
-		bright = 2.2, le = 0.7, speed = { r * 2, r * 3 }, drag = 4, transp = { 0.1, 0.4, 1 },
+	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, r * 0.2, 0)), r * 0.28, { P.hot, P.main, P.deep }, 0.22, 0.073, { tumble = true, grow = 1.7, t0 = 0.45 })
+	Kit.after(0.07, function()
+		Kit.flicker(SETS.shell, CFrame.new(g + V3(0, r * 0.15, 0)), r * 0.36, { P.main, P.deep, P.deep }, 0.27, 0.09, { tumble = true, grow = 1.4, t0 = 0.65 })
+	end)
+	Kit.flicker(SETS.crown, CFrame.new(g), V3(r * 0.5, r * 0.7, r * 0.5), { P.hot, P.main, P.main, P.deep, P.deep }, 0.38, 0.076, { origin = true, grow = 1.4, t0 = 0.3 })
+	Kit.emit(g + V3(0, r * 0.3, 0), { -- 옅은 불꽃 결 여러 장
+		tex = "flame", n = 18, shape = "Sphere", box = V3(r * 0.5, r * 0.4, r * 0.5), life = { 0.35, 0.55 }, size = { r * 0.45, r * 0.75, r * 0.2 }, color = { P.hot, P.main, P.deep },
+		bright = 2, le = 0.6, speed = { r * 1.5, r * 2.6 }, drag = 4, transp = { 0.35, 0.55, 1 },
 	})
 	Kit.emit(g + V3(0, 0.5, 0), { tex = "spark", n = 24, life = { 0.4, 0.7 }, size = { 0.6, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { r * 3, r * 5 }, spread = 70, acc = V3(0, -20, 0), orient = "VelocityParallel", squash = { 2, 1 } })
+end
+
+local function burstCloud(g: Vector3, r: number, P, n: number)
+	local smoke = P.dust:Lerp(P.dark, 0.55)
+	Kit.emit(g + V3(0, r * 0.25, 0), { -- ① 바깥으로 부풀어 굴러가는 불 구름(불색 → 연기로 식음)
+		tex = "ig_dust", n = n + 6, shape = "Sphere", box = V3(r * 0.5, r * 0.35, r * 0.5), life = { 0.9, 1.3 }, size = { r * 0.55, r * 1.0, r * 1.15 },
+		color = { P.hot, P.main, P.deep, smoke }, li = 0.25, le = 0.35, bright = 1.6, transp = { 0.15, 0.3, 1 }, speed = { r * 1.4, r * 2.2 }, drag = 3,
+		acc = V3(0, r * 0.25, 0), rotSpeed = { -30, 30 }, fps = 14, z = 0.5,
+	})
+	Kit.emit(g + V3(0, r * 0.3, 0), { -- ② 가운데 밝은 불덩이(짧게, 위로)
+		tex = "ig_dust", n = 8, shape = "Sphere", box = V3(r * 0.3, r * 0.3, r * 0.3), life = { 0.45, 0.7 }, size = { r * 0.5, r * 0.85, r * 0.6 },
+		color = { P.hot, P.main, P.deep }, li = 0.1, le = 0.6, bright = 2, transp = { 0.1, 0.35, 1 }, speed = { r * 0.4, r * 0.9 }, drag = 2,
+		acc = V3(0, r * 0.6, 0), rotSpeed = { -40, 40 }, fps = 16, z = 1,
+	})
+	Kit.emit(g + V3(0, r * 0.6, 0), { -- ③ 위로 오르며 식는 연기 구름(늦게, 오래)
+		tex = "ig_dust", n = 10, delay = 0.18, shape = "Sphere", box = V3(r * 0.5, r * 0.4, r * 0.5), life = { 1.3, 1.8 }, size = { r * 0.6, r * 1.1, r * 1.3 },
+		color = { P.deep, smoke, smoke }, li = 0.4, bright = 1, transp = { 0.35, 0.5, 1 }, speed = { r * 0.3, r * 0.7 }, drag = 1, acc = V3(0, r * 0.35, 0),
+		rotSpeed = { -15, 15 }, fps = 10, z = -0.5,
+	})
+	Kit.emit(g + V3(0, 0.5, 0), { tex = "spark", n = 24, life = { 0.4, 0.7 }, size = { 0.6, 0 }, color = { P.hot, P.main }, bright = 2.4, le = 1, speed = { r * 3, r * 5 }, spread = 70, acc = V3(0, -20, 0), orient = "VelocityParallel", squash = { 2, 1 } })
+	Kit.floor("glow", g, r * 2, P.main, { life = 0.6, from = 0.6, grow = 1.1, fadeOut = 0.4, bright = 2, z = 2 })
+end
+
+local function fireBurst(g: Vector3, r: number, P, n: number)
+	local style = ReplicatedStorage:GetAttribute("MageBurst") or BURST_DEFAULT
+	if style == "cloud" then
+		burstCloud(g, r, P, n)
+	else
+		burstLayer(g, r, P, n)
+	end
 end
 
 -- 터짐: 불 폭발 그림 두 겹 + 불꽃 왕관(메시)이 솟음 + 여러 겹 타격 + 충격 테 + 그을린 균열 + 돌 부스러기 + 흙먼지 + 피어오르는 불씨 + 공기 일그러짐
