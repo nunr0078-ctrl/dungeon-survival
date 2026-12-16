@@ -1437,7 +1437,7 @@ end
 --   A 「layer」: 옅은(반투명) 불꽃 조각을 0.05초 간격 세 겹으로 엇갈려 쌓음 — 한 덩이가 아니라 겹쳐 번지는 불
 --   B 「cloud」: 도적 연막탄의 구름(ig_dust)을 불색으로 — 속 밝은 덩이 → 본색 → 짙은 색 → 연기로 식으며 부풀어 오름
 --   고르는 값: ReplicatedStorage 속성 MageBurst("layer"|"cloud"), 없으면 BURST_DEFAULT
-local BURST_DEFAULT = "layer"
+local BURST_DEFAULT = "cloud" -- 12-16 밤 사용자 「B로 확정」
 local function burstLayer(g: Vector3, r: number, P, n: number)
 	local layers = { -- { 지연, 크기 배율, 투명, 색들, 기울기 범위 }
 		{ 0, 1.0, 0.3, { P.hot, P.main, P.main, P.deep }, { -70, -52 } },
