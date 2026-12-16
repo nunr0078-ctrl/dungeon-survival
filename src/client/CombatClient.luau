@@ -392,7 +392,10 @@ function CombatClient.start()
 
 	local function send(kind: string, arg: any)
 		if not ready() then
-			return
+			-- 12-16 밤: 전직 전에도 달리기·구르기는 된다(서버도 이 둘만 받음)
+			if not ((kind == "sprint" or kind == "dodge") and player:GetAttribute("DataLoaded") == true and player.Character ~= nil) then
+				return
+			end
 		end
 		if (kind == "basic" or kind == "skill") and Locomotion.rolling() then
 			-- 12-12: 구르는 중엔 공격 안 함. 평타는 누르고 있으면 끝나자마자 이어서 치고, 스킬은 한 번 눌러도 끝나자마자 나가게 미뤄 둔다

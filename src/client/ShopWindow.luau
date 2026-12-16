@@ -10,6 +10,8 @@ local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Items = require(ReplicatedStorage.Shared.Config.Items)
+local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local SmithClient = require(script.Parent.SmithClient)
@@ -87,15 +89,35 @@ local function sellList()
 	for _, e in tr do
 		table.insert(list, e)
 	end
+	-- 12-16 밤: 장비 소재(높은 단계 먼저)
+	local mats = {}
+	for id, c in SmithClient.data.mats or {} do
+		local itemId = Materials.itemId(id)
+		if Materials.list[id] and c > 0 then
+			local m = Materials.list[id]
+			local t = Equipment.TIERS[m.tier]
+			table.insert(mats, { key = itemId, kind = "mat", id = id, icon = "mat_" .. m.kind, color = t and t.color or C.TEXT, count = c, price = Materials.price(id), tier = m.tier })
+		end
+	end
+	table.sort(mats, function(a, b)
+		return if a.tier ~= b.tier then a.tier > b.tier else a.id < b.id
+	end)
+	for _, e in mats do
+		table.insert(list, e)
+	end
 	return list
 end
 
-function ShopWindow.open(camera, onClose)
+-- only = "buy"|"sell" 면 그 칸만(12-16 밤 하르만 대화 「물건을 산다」·「물건을 판다」), 없으면 사기·팔기 둘 다
+function ShopWindow.open(camera, onClose, only: string?)
 	local player = Players.LocalPlayer
-	local win = Window.open({ name = "ShopWindow", title = "상점 · 잡화상 하르만", W = 960, H = 620, camera = camera, onClose = onClose })
+	if only ~= "buy" and only ~= "sell" then
+		only = nil
+	end
+	local win = Window.open({ name = "ShopWindow", title = if only == "buy" then "상점 · 사기" elseif only == "sell" then "상점 · 팔기" else "상점 · 잡화상 하르만", W = 960, H = 620, camera = camera, onClose = onClose })
 	local body = win.body
 	-- 12-10 사용자 시안 B(줄 목록형): 왼쪽 종류 · 가운데 한 줄에 이름·효과·값·개수·사기 · 아래 가진 골드
-	local tab, kind = "buy", "all"
+	local tab, kind = only or "buy", "all"
 	local qtys: { [string]: number } = {}
 	local render
 
@@ -105,7 +127,7 @@ function ShopWindow.open(camera, onClose)
 
 	local KINDS = {
 		buy = { { "all", "전체" }, { "potion", "회복 물약" }, { "elixir", "비약" }, { "scroll", "스크롤" }, { "torch", "탐험 용품" } },
-		sell = { { "all", "전체" }, { "stone", "마석" }, { "treasure", "희귀 보물" } },
+		sell = { { "all", "전체" }, { "stone", "마석" }, { "mat", "소재" }, { "treasure", "희귀 보물" } },
 	}
 
 	-- 한 줄: 색 띠 · 아이콘 · 이름/설명 · 값 · (사기면) 개수 −/+ · 버튼
@@ -116,7 +138,7 @@ function ShopWindow.open(camera, onClose)
 		GearUI.icon(r, e.icon, e.color, 36, UDim2.fromOffset(34, 27), 3)
 		txt({ Position = UDim2.fromOffset(62, 5), Size = UDim2.new(1, -420, 0, 24), Text = e.name, TextSize = 17, TextColor3 = C.TEXT, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
 		txt({ Position = UDim2.fromOffset(62, 28), Size = UDim2.new(1, -420, 0, 20), Text = e.desc, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
-		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 2, Parent = r })
+		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 1, Parent = r }) -- 12-16 밤: ZIndex 2 이던 이 줄 전체 판이 「산다」·「판다」 버튼을 덮어 눌리지 않던 것 — 1로(뒤에 만드는 버튼이 위)
 		UIKit.hover(r, hit)
 		if e.kind == "buy" then
 			local q = qtys[e.id] or 1
@@ -146,6 +168,8 @@ function ShopWindow.open(camera, onClose)
 			button(r, UDim2.new(1, -184, 0, 8), UDim2.fromOffset(176, 38), string.format("판다 (%s G)", comma(e.count * e.price)), true, true, function()
 				if e.kind == "stone" then
 					Remotes.SellManastone:FireServer(e.grade)
+				elseif e.kind == "mat" then
+					Remotes.SellMaterials:FireServer(e.id)
 				else
 					Remotes.SellTreasures:FireServer(e.id)
 				end
@@ -156,7 +180,13 @@ function ShopWindow.open(camera, onClose)
 	render = function()
 		body:ClearAllChildren()
 		win.setSub(string.format('<font color="#C4A466">%s G</font>', comma(gold())))
-		for i, t in { { "buy", "사기" }, { "sell", "팔기" } } do
+		local shown = 0
+		for _, t in { { "buy", "사기" }, { "sell", "팔기" } } do
+			if only and t[1] ~= only then
+				continue
+			end
+			shown += 1
+			local i = shown
 			local on = tab == t[1]
 			local f = button(body, UDim2.fromOffset((i - 1) * 132, 0), UDim2.fromOffset(124, 38), t[2], on, true, function()
 				if tab ~= t[1] then
@@ -168,7 +198,7 @@ function ShopWindow.open(camera, onClose)
 				Window.select(f, true)
 			end
 		end
-		txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 8), Size = UDim2.fromOffset(420, 24), Text = if tab == "buy" then "던전 갈 채비 — 물약·비약·스크롤·횃불" else "마석·희귀 보물을 골드로", TextSize = 15, TextColor3 = C.DIM, TextXAlignment = R, Parent = body })
+		txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 8), Size = UDim2.fromOffset(420, 24), Text = if tab == "buy" then "던전 갈 채비 — 물약·비약·스크롤·횃불" else "마석·소재·희귀 보물을 골드로", TextSize = 15, TextColor3 = C.DIM, TextXAlignment = R, Parent = body })
 		-- 왼쪽 종류
 		for i, k in KINDS[tab] do
 			local on = kind == k[1]
@@ -195,6 +225,9 @@ function ShopWindow.open(camera, onClose)
 				if kind == "all" or e.kind == kind then
 					if e.kind == "stone" then
 						table.insert(entries, { kind = "stone", grade = e.grade, icon = "treasure", color = e.color, name = Manastones.name(e.grade), desc = "대장간 강화·제작·승계 재료 — 장비 단계에 맞는 등급이 든다", count = e.count, price = Manastones.PRICE[e.grade] or 0 })
+					elseif e.kind == "mat" then
+						local m = Materials.list[e.id]
+						table.insert(entries, { kind = "mat", id = e.id, icon = e.icon, color = e.color, name = m.name, desc = string.format("장비 소재 · %d단계 · 대장간에서 장비를 만든다", m.tier), count = e.count, price = e.price })
 					else
 						local t = Treasures.list[e.id]
 						table.insert(entries, { kind = "treasure", id = e.id, icon = "treasure", color = e.color, name = Items.name(e.id), desc = if t.use then "쓰임: " .. t.use else "희귀 보물", count = e.count, price = t.price })
@@ -212,7 +245,7 @@ function ShopWindow.open(camera, onClose)
 			row(list, i, e)
 		end
 		if #entries == 0 then
-			txt({ Position = UDim2.fromOffset(20, 40), Size = UDim2.new(1, -40, 0, 60), Text = if tab == "sell" then "팔 것이 없다.\n던전에서 마석과 희귀 보물을 들고 나오면 여기서 산다." else "", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, ZIndex = 6, Parent = well })
+			txt({ Position = UDim2.fromOffset(20, 40), Size = UDim2.new(1, -40, 0, 60), Text = if tab == "sell" then "팔 것이 없다.\n던전에서 마석·소재·희귀 보물을 들고 나오면 여기서 산다." else "", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, ZIndex = 6, Parent = well })
 		end
 		-- 아래 띠
 		local bar = UIKit.panel({ small = true, Position = UDim2.new(0, 162, 1, -70), Size = UDim2.new(1, -162, 0, 70), Parent = body })
@@ -225,12 +258,23 @@ function ShopWindow.open(camera, onClose)
 				allGold += c * (Manastones.PRICE[gg] or 0)
 			end
 			local n, value = Treasures.count(items())
-			button(bar, UDim2.fromOffset(12, 14), UDim2.fromOffset(220, 42), string.format("마석 전부 (%s G)", comma(allGold)), false, all > 0, function()
+			local mn, mGold = 0, 0
+			for id, c in SmithClient.data.mats or {} do
+				if Materials.list[id] and c > 0 then
+					mn += c
+					mGold += c * Materials.price(id)
+				end
+			end
+			-- 12-16 밤: 「소재 전부」 추가로 세 개 — 폭을 줄여 오른쪽 가진 골드와 안 겹치게
+			button(bar, UDim2.fromOffset(12, 14), UDim2.fromOffset(164, 42), string.format("마석 전부 (%s G)", comma(allGold)), false, all > 0, function()
 				Remotes.SellManastone:FireServer(0)
-			end, 15)
-			button(bar, UDim2.fromOffset(242, 14), UDim2.fromOffset(220, 42), string.format("보물 전부 (%s G)", comma(value)), false, n > 0, function()
+			end, 14)
+			button(bar, UDim2.fromOffset(184, 14), UDim2.fromOffset(164, 42), string.format("소재 전부 (%s G)", comma(mGold)), false, mn > 0, function()
+				Remotes.SellMaterials:FireServer()
+			end, 14)
+			button(bar, UDim2.fromOffset(356, 14), UDim2.fromOffset(164, 42), string.format("보물 전부 (%s G)", comma(value)), false, n > 0, function()
 				Remotes.SellTreasures:FireServer()
-			end, 15)
+			end, 14)
 		end
 		txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(300, 30), Text = string.format('가진 골드 <font color="#D6B46C">%s G</font>', comma(gold())), TextSize = 18, TextXAlignment = R, Parent = bar })
 	end

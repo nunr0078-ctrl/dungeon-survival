@@ -87,9 +87,9 @@ local function sell()
 	end
 end
 
--- 상인 대화창에서 「물건을 판다」를 고르면 부른다(TownNpcClient)
-function ShopClient.open()
-	local ok, err = pcall(ShopWindow.open)
+-- 상인 대화창에서 「물건을 산다」·「물건을 판다」를 고르면 부른다(TownNpcClient). only = "buy"|"sell"
+function ShopClient.open(only: string?)
+	local ok, err = pcall(ShopWindow.open, nil, nil, only)
 	if not ok then
 		warn("[ShopClient] " .. tostring(err))
 	end

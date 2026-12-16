@@ -74,6 +74,7 @@ Combat.JOB_MOD = {
 	Mage = { hp = 0.85, def = 0.8, soul = 1.5, crit = 0.05 },
 	Archer = { hp = 0.95, def = 0.9, soul = 1.0, crit = 0.10 },
 	Rogue = { hp = 0.9, def = 0.9, soul = 1.0, crit = 0.15 },
+	None = { hp = 1.0, def = 1.0, soul = 1.0, crit = 0.05 }, -- 12-16 밤: 전직 전(직업 없음) — 달리기·구르기만 쓰므로 보통 수치
 }
 
 -- 전투 수치(체력·공격·방어·영혼력…)는 세부 스탯에서 계산한다 → ReplicatedStorage.Shared.StatCalc (12-02)

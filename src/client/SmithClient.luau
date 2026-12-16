@@ -94,6 +94,7 @@ end
 ---------------------------------------------------------------- 창
 local win
 local tab = "craft"
+local onlyTab: string? = nil -- 12-16 밤 사용자 「NPC 선택지(강화하겠다/승계하겠다)로 그 창만」: 볼그림 대화로 열면 그 칸 하나만
 local selMat, selItem, selFrom, selTo = nil, nil, nil, nil
 local useUp, useGuard = false, false -- 강화 확률 상승권 · 강화 보호권 쓰기(8단계 과금, 12-11)
 
@@ -656,7 +657,13 @@ render = function()
 	body:ClearAllChildren()
 	local f = Manastones.format(Manastones.held(player))
 	win.setSub('<font color="#9684BA">◆ 마석 ' .. (if f == "" then "없음" else f) .. "</font>")
-	for i, t in { { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" }, { "show", "진열대" } } do
+	local shown = 0
+	for _, t in { { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" }, { "show", "진열대" } } do
+		if onlyTab and t[1] ~= onlyTab then
+			continue
+		end
+		shown += 1
+		local i = shown
 		button(body, UDim2.fromOffset((i - 1) * 110, 0), UDim2.fromOffset(100, 36), t[2], true, tab == t[1], function()
 			if tab ~= t[1] then
 				tab = t[1]
@@ -684,8 +691,16 @@ render = function()
 	end
 end
 
-function SmithClient.open()
-	win = Window.open({ name = "SmithWindow", title = "대장간", W = 960, H = 620, camera = ShoulderCamera })
+local TAB_NAME = { craft = "제작", enhance = "강화", inherit = "승계", gear = "내 장비", show = "진열대" }
+
+-- only = "craft"|"enhance"|"inherit"|"gear"|"show" 면 그 칸만(볼그림 대화 선택지), 없으면 다 보이는 대장간(건물 앞 「제작 · 강화 · 진열대」)
+function SmithClient.open(only: string?)
+	onlyTab = if only and TAB_NAME[only] then only else nil
+	if onlyTab then
+		tab = onlyTab
+		selItem, selFrom, selTo = nil, nil, nil
+	end
+	win = Window.open({ name = "SmithWindow", title = if onlyTab then "대장간 · " .. TAB_NAME[onlyTab] else "대장간", W = 960, H = 620, camera = ShoulderCamera })
 	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("EnhanceUpTickets"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("EnhanceGuardTickets"):Connect(render))
@@ -717,7 +732,7 @@ function SmithClient.start()
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
 		if who == player and prompt:GetAttribute("Smith") then
-			SmithClient.open()
+			SmithClient.open(nil)
 		end
 	end)
 end

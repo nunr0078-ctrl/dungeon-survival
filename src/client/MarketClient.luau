@@ -29,6 +29,7 @@ local W, H = 1200, 740
 local IW = W - 36 -- 판 안쪽 너비
 local win = nil
 local page = "buy" -- buy · sell · box
+local onlyPage: string? = nil -- 12-16 밤: 대화 선택지로 연 칸 하나만
 local cat, sortBy, query = "all", "price", ""
 local browseList = nil -- 서버가 보낸 매물(사기 탭)
 local mineData = nil -- { list, ess, claim, count }
@@ -392,7 +393,13 @@ render = function()
 	local body = win.body
 	body:ClearAllChildren()
 	local claimN = player:GetAttribute("MarketClaim") or 0
-	for i, t in { { "buy", "사기" }, { "sell", "팔기" }, { "box", if claimN > 0 then "보관함 " .. claimN else "보관함" } } do
+	local shown = 0
+	for _, t in { { "buy", "사기" }, { "sell", "팔기" }, { "box", if claimN > 0 then "보관함 " .. claimN else "보관함" } } do
+		if onlyPage and t[1] ~= onlyPage then
+			continue
+		end
+		shown += 1
+		local i = shown
 		button(body, UDim2.fromOffset((i - 1) * 132, 0), UDim2.fromOffset(124, 38), t[2], function()
 			if page ~= t[1] then
 				page = t[1]
@@ -417,17 +424,19 @@ render = function()
 	end
 end
 
-function MarketClient.open()
+-- only = "buy"|"sell"|"box" 면 그 칸만(12-16 밤 페릭스 대화 선택지), 없으면 셋 다(건물 앞 「사고팔기」)
+function MarketClient.open(only: string?)
 	if win and win.gui.Parent then
 		return
 	end
+	onlyPage = if only == "buy" or only == "sell" or only == "box" then only else nil
 	if (player:GetAttribute("Level") or 1) < Market.MIN_LEVEL then
 		Toast.show(string.format("거래소는 Lv %d부터", Market.MIN_LEVEL), "warn")
 		return
 	end
-	page, confirmId, pick, priceText = "buy", nil, nil, ""
+	page, confirmId, pick, priceText = onlyPage or "buy", nil, nil, ""
 	win = Window.open({
-		name = "MarketWindow", title = "거래소", W = W, H = H, camera = ShoulderCamera,
+		name = "MarketWindow", title = if onlyPage == "buy" then "거래소 · 사기" elseif onlyPage == "sell" then "거래소 · 팔기" elseif onlyPage == "box" then "거래소 · 보관함" else "거래소", W = W, H = H, camera = ShoulderCamera,
 		onClose = function()
 			ItemCell.hideTip()
 			win = nil
@@ -468,7 +477,7 @@ function MarketClient.start()
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
 		if who == player and prompt:GetAttribute("Market") then
-			MarketClient.open()
+			MarketClient.open(nil)
 		end
 	end)
 end

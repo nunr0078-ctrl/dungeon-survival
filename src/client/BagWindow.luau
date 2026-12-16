@@ -137,6 +137,7 @@ function BagWindow.open(camera, onClose)
 	local tab, sortBy, selected = "gear", "tier", nil
 	local picking, picks, confirm = false, {}, false -- 골라 버리기
 	local render
+	local dropConfirm = nil -- 12-16 마석·소재 「전부 버리기」 두 번 눌러 확정(누른 칸 키)
 
 	local function button(parent, props, text: string, on: boolean, onClick)
 		local f = UIKit.panel({ small = true, Position = props.pos, Size = props.size, Parent = parent })
@@ -149,6 +150,25 @@ function BagWindow.open(camera, onClose)
 		UIKit.hover(f, hit)
 		hit.Activated:Connect(onClick)
 		return f
+	end
+
+	-- 12-16 밤 사용자 「마석·소재도 버릴 수 있게」: 자세히 칸 아래 「1개 버리기」·「전부 버리기」(두 번 눌러 확정)
+	local function stackDrop(parent, kind: string, key: any, count: number, entryKey: string)
+		local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Parent = parent })
+		button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.new(0.5, -4, 1, 0), textSize = 15, color = C.TEXT }, "1개 버리기", false, function()
+			dropConfirm = nil
+			Remotes.EquipAction:FireServer("discardStack", kind, { key, 1 })
+		end)
+		local sure = dropConfirm == entryKey
+		button(bar, { pos = UDim2.new(0.5, 4, 0, 0), size = UDim2.new(0.5, -4, 1, 0), textSize = 15, color = C.TEXT }, if sure then string.format('<font color="#E2685C">정말 %s개 버리기</font>', comma(count)) else "전부 버리기", false, function()
+			if dropConfirm == entryKey then
+				dropConfirm = nil
+				Remotes.EquipAction:FireServer("discardStack", kind, { key, count })
+			else
+				dropConfirm = entryKey
+				render()
+			end
+		end)
 	end
 
 	local function detail(parent, e)
@@ -239,6 +259,7 @@ function BagWindow.open(camera, onClose)
 				table.insert(tiers, "넘버스")
 			end
 			line(if #tiers > 0 then "대장간 " .. table.concat(tiers, "·") .. " 장비 강화·제작·승계에 쓴다. 상점에 팔면 골드." else "상점에 팔면 골드. (이 등급을 쓰는 장비 단계는 없다)", 14, C.TEXT, 44)
+			stackDrop(parent, "stone", e.grade, e.count, e.key)
 		elseif e.kind == "mat" then
 			local m = Materials.list[e.id]
 			line(string.format("장비 소재 · %d단계 · %s", m.tier, ({ metal = "금속", leather = "가죽", wood = "나무" })[m.kind]), 13, C.DIM)
@@ -246,6 +267,8 @@ function BagWindow.open(camera, onClose)
 			line(string.format("가진 수 %d", e.count), 15)
 			local use = if m.kind == "metal" then "무기(장검·철퇴·창·단검)·방패·반지·중갑" elseif m.kind == "leather" then "경갑(두건·갑옷·장갑·바지·장화)" else "장궁·지팡이"
 			line("대장간에서 만들 수 있는 것: " .. use, 14, C.TEXT, 44)
+			line(string.format("상점(잡화상 하르만)에 팔면 개당 %s G", comma(Materials.price(e.id))), 14, C.DIM)
+			stackDrop(parent, "mat", e.id, e.count, e.key)
 		else
 			local tr = Treasures.list[e.id]
 			local cons = Consumables.get(e.id)
@@ -449,6 +472,7 @@ function BagWindow.open(camera, onClose)
 						return
 					end
 					selected = e.key
+					dropConfirm = nil
 					render()
 				end)
 			end

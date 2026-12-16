@@ -122,7 +122,7 @@ end
 
 local function refreshStats(player: Player, fillUp: boolean?)
 	local d = PlayerData.get(player)
-	if not d or d.job == "" or d.race == "" then
+	if not d or d.race == "" then -- 12-16 밤: 직업이 없어도(전직 전) 수치를 만든다 — 달리기·구르기에 기력이 필요(사용자 「직업 없이도 달리기·구르기」)
 		return
 	end
 	local st = getState(player)
@@ -2354,7 +2354,10 @@ local function onAction(player: Player, kind: any, arg: any, aim: any, point: an
 	end
 	local data = PlayerData.get(player)
 	local st = states[player]
-	if not data or not st or not st.stats or data.job == "" then
+	if not data or not st or not st.stats then
+		return
+	end
+	if data.job == "" and kind ~= "sprint" and kind ~= "dodge" then -- 전직 전: 달리기·구르기만
 		return
 	end
 	if kind == "sprint" then

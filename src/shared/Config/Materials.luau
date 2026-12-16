@@ -54,6 +54,14 @@ for id, m in Materials.list do
 	end
 end
 
+-- 12-16 밤 상점 판매가(개당 골드, 사용자 「소재는 상점에 팔 수 있게」): 그 단계 장비에 쓰는 마석 등급 값과 같게 — 임시, 확인 받을 값
+Materials.PRICE = { [1] = 500, [2] = 1500, [3] = 3000, [4] = 5000, [5] = 12500, [6] = 32500 }
+
+function Materials.price(id: string): number
+	local m = Materials.list[id]
+	return if m then Materials.PRICE[m.tier] or 0 else 0
+end
+
 function Materials.itemId(id: string): string
 	return "mat_" .. id
 end

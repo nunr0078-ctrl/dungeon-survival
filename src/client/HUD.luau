@@ -106,8 +106,14 @@ function HUD.start(camera)
 			return g.Size.X.Offset
 		end
 		local t = holder:FindFirstChild("Text") :: TextLabel
-		return t and t.TextBounds.X or 0
+		if not t then
+			return 0
+		end
+		-- 12-16 밤: 창이 열려 화면이 줄어들면(UIZoom) TextBounds 가 화면 픽셀이라 작아져 점이 「인간·」에 붙던 것 — 판 크기 기준으로 되돌린다
+		local k = if holder.Size.X.Offset > 0 and holder.AbsoluteSize.X > 0 then holder.AbsoluteSize.X / holder.Size.X.Offset else 1
+		return t.TextBounds.X / math.max(k, 0.01)
 	end
+	local titleHooked = false
 	local function placeTitle()
 		local x = 86 + labelWidth(raceHolder) + 10
 		titleDot.Position = UDim2.fromOffset(x, 27)
@@ -162,6 +168,15 @@ function HUD.start(camera)
 		setJobName(job and job.name or "", K.TEXT)
 		titleDot.Visible = job ~= nil
 		task.defer(placeTitle)
+		if not titleHooked then -- 글자 폭이 늦게 정해지거나(1.35배) 화면이 줄었다 늘면 다시 둔다
+			titleHooked = true
+			for _, h in { raceHolder } do
+				local t = h:FindFirstChild("Text")
+				if t then
+					t:GetPropertyChangedSignal("TextBounds"):Connect(placeTitle)
+				end
+			end
+		end
 		levelText.Text = tostring(player:GetAttribute("Level") or 1)
 		expFill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("Exp") or 0) / (player:GetAttribute("ExpNext") or 1), 0, 1), 1)
 		goldText.Text = comma(player:GetAttribute("Gold") or 0)
@@ -428,10 +443,10 @@ function HUD.start(camera)
 		end
 		camera.setEnabled(false)
 		-- 첫 접속 땐 캐릭터가 막 생기면서 기본 카메라가 다시 잡아채므로, 창이 열려 있는 동안 매 프레임 방 카메라로 고정
-		local roomCam = CFrame.lookAt(ROOM + Vector3.new(0, 4.2, -13), ROOM + Vector3.new(0, 2.7, 0))
+		local roomCam = CFrame.lookAt(ROOM + Vector3.new(0, 4.4, -16.8), ROOM + Vector3.new(0, 2.8, 0)) -- 12-16 밤 사용자 「종족 창 카메라 더 멀리」: −13 → −16.8(앞벽 바로 앞) · 시야 36 → 40
 		local function holdCam()
 			cam.CameraType = Enum.CameraType.Scriptable
-			cam.FieldOfView = 36
+			cam.FieldOfView = 40
 			cam.CFrame = roomCam
 		end
 		holdCam()

@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
+local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
@@ -127,6 +128,37 @@ function ShopService.sellTreasures(player: Player, which: any)
 	task.spawn(PlayerData.save, player)
 end
 
+-- 장비 소재 팔기(12-16 밤 사용자 「소재는 상점에 팔 수 있게」): which = 소재 id 면 그것만 전부, 비우면 모든 소재 전부
+function ShopService.sellMaterials(player: Player, which: any)
+	local d = PlayerData.get(player)
+	if not d or not nearShop(player) then
+		return
+	end
+	local only = if type(which) == "string" and Materials.list[which] then which else nil
+	local sell, n, gold = {}, 0, 0
+	for itemId, c in d.items do
+		local id = Materials.fromItemId(itemId)
+		if id and c > 0 and (only == nil or id == only) then
+			sell[itemId] = c
+			n += c
+			gold += c * Materials.price(id)
+		end
+	end
+	if n <= 0 then
+		return
+	end
+	gold = vipGold(player, gold)
+	PlayerData.update(player, function(data)
+		for itemId in sell do
+			data.items[itemId] = nil
+		end
+		data.gold += gold
+	end)
+	Remotes.Notify:FireClient(player, string.format("소재 %d개를 팔았다 · +%s G", n, comma(gold)), "reward")
+	pushBag(player)
+	task.spawn(PlayerData.save, player)
+end
+
 -- 소모품 사기(12-10): 상점 근처에서 id 를 count 개(1~BUY_MAX)
 function ShopService.buy(player: Player, id: any, count: any)
 	local d = PlayerData.get(player)
@@ -156,6 +188,7 @@ end
 function ShopService.start()
 	Remotes.SellManastone.OnServerEvent:Connect(ShopService.sellManastone)
 	Remotes.SellTreasures.OnServerEvent:Connect(ShopService.sellTreasures)
+	Remotes.SellMaterials.OnServerEvent:Connect(ShopService.sellMaterials)
 	Remotes.ShopBuy.OnServerEvent:Connect(ShopService.buy)
 	local plaza = Workspace:WaitForChild("Plaza", 10)
 	local shop = plaza and plaza:FindFirstChild("상점")

@@ -20,6 +20,25 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local player = Players.LocalPlayer
 
 -- 건물 기능 열기
+-- 12-16 밤 사용자 「NPC 대화 선택지(강화하겠다/승계하겠다)로 그 창만」: 한 창에 칸이 여럿인 NPC 는 선택지를 나눠 그 칸만 연다
+local MULTI = {
+	Merchant = {
+		{ "물건을 산다", function() ShopClient.open("buy") end },
+		{ "물건을 판다", function() ShopClient.open("sell") end },
+	},
+	Smith = {
+		{ "장비를 만든다", function() SmithClient.open("craft") end },
+		{ "장비를 강화한다", function() SmithClient.open("enhance") end },
+		{ "장비를 승계한다", function() SmithClient.open("inherit") end },
+		{ "진열대를 본다", function() SmithClient.open("show") end },
+	},
+	Broker = {
+		{ "물건을 산다", function() MarketClient.open("buy") end },
+		{ "물건을 판다", function() MarketClient.open("sell") end },
+		{ "보관함을 연다", function() MarketClient.open("box") end },
+	},
+}
+
 local ACTIONS = {
 	Merchant = function()
 		ShopClient.open()
@@ -249,11 +268,16 @@ local function talk(info)
 		return
 	end
 	local action = ACTIONS[info.id]
+	local multi = MULTI[info.id]
 	local choices = {}
 	if info.id == "Librarian" and (player:GetAttribute("CodexReward") or 0) > 0 then
 		table.insert(choices, { text = CLAIM_TEXT, primary = true })
 	end
-	if action and info.action then
+	if multi then
+		for _, m in multi do
+			table.insert(choices, { text = m[1], primary = true })
+		end
+	elseif action and info.action then
 		table.insert(choices, { text = info.action, primary = true })
 	end
 	if info.guide and info.guideChoice then -- 12-10: 볼그림 「장비에 대해 묻는다」
@@ -266,6 +290,18 @@ local function talk(info)
 		return
 	end
 	local chosen = choices[pick].text
+	local function runMulti(text: string): boolean
+		for _, m in multi or {} do
+			if m[1] == text then
+				m[2]()
+				return true
+			end
+		end
+		return false
+	end
+	if multi and runMulti(chosen) then
+		return
+	end
 	if info.guide and chosen == info.guideChoice then
 		for i, text in info.guide do
 			if not Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = text, choices = { { text = if i == #info.guide then "알겠다" else "다음", primary = true } } }) then
@@ -277,6 +313,18 @@ local function talk(info)
 	elseif action and chosen == info.action then
 		action()
 	elseif chosen == "여긴 뭐 하는 곳이지?" then
+		if multi then
+			local more = {}
+			for _, m in multi do
+				table.insert(more, { text = m[1], primary = true })
+			end
+			table.insert(more, { text = "알겠다" })
+			local again = Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = info.info, choices = more })
+			if again and again <= #multi then
+				multi[again][2]()
+			end
+			return
+		end
 		local again = Dialogue.ask({
 			name = who.name, title = who.title, color = who.color, text = info.info,
 			choices = if action and info.action then { { text = info.action, primary = true }, { text = "알겠다" } } else { { text = "알겠다", primary = true } },

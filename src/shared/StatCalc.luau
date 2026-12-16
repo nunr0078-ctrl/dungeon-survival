@@ -260,7 +260,7 @@ function StatCalc.derive(d, extra)
 	local function v(id)
 		return totals[id] or 0
 	end
-	local job = Combat.JOB_MOD[d.job or ""] or Combat.JOB_MOD.Warrior
+	local job = if (d.job or "") == "" then Combat.JOB_MOD.None else (Combat.JOB_MOD[d.job] or Combat.JOB_MOD.Warrior)
 	local race = Races.list[d.race or ""]
 	local b = race and race.bonus or {}
 	local restoreMult = 1 + v("restore") / 100
@@ -395,7 +395,7 @@ function StatCalc.derive(d, extra)
 
 		soulMax = soulMax,
 		soulRegen = soulMax * 0.04 * (1 + v("soulRegen") / 50) * restoreMult, -- 초당
-		staminaMax = math.max(20, 60 + v("vigor") * 2 + v("endurance")),
+		staminaMax = math.max(20, 60 + v("vigor") * 2 + v("endurance")) * 2, -- 12-16 밤 사용자 「기력이 2배는 적은 느낌」 → 최대치만 2배(소모·재생은 그대로)
 		staminaRegen = math.max(5, 15 + v("endurance") * 0.7) * (1 + (nfx.staminaRegen or 0)), -- 초당(조난자의 기력 반지 +30%)
 		regenCombat = math.max(0, v("regen") * 0.1) * restoreMult, -- 초당 체력(전투 중에도)
 		regenIdle = 0.015 * restoreMult, -- 전투 밖 최대 체력 비율(초당)

@@ -524,6 +524,38 @@ local function discard(player: Player, uid: any)
 	EquipmentService.push(player)
 end
 
+-- 12-16 밤 사용자 「마석·소재도 버릴 수 있게(무게)」: 가방에서 개수만큼 버린다. n = 개수(없거나 크면 전부)
+local function discardStack(player: Player, kind: any, key: any, n: any)
+	local d = PlayerData.get(player)
+	if not d then
+		return
+	end
+	local want = if type(n) == "number" and n == n and n >= 1 then math.floor(n) else math.huge
+	if kind == "mat" and type(key) == "string" and Materials.list[key] then
+		local itemId = Materials.itemId(key)
+		local have = d.items[itemId] or 0
+		local cut = math.min(have, want)
+		if cut <= 0 then
+			return
+		end
+		PlayerData.update(player, function(data)
+			local left = (data.items[itemId] or 0) - cut
+			data.items[itemId] = if left > 0 then left else nil
+		end)
+	elseif kind == "stone" and type(key) == "number" and table.find(Manastones.GRADES, key) then
+		local cut = math.min(Manastones.count(d, key), want)
+		if cut <= 0 then
+			return
+		end
+		PlayerData.update(player, function(data)
+			Manastones.add(data, key, -cut)
+		end)
+	else
+		return
+	end
+	EquipmentService.push(player)
+end
+
 -- 가방 「골라 버리기」: 여러 개를 한 번에(착용 중인 것은 건너뜀, 넘버스는 클라이언트에서 못 고르게 막고 여기서도 건너뜀)
 local function discardMany(player: Player, uids: any)
 	if type(uids) ~= "table" then
@@ -588,6 +620,10 @@ function EquipmentService.start(MonsterService)
 			discard(player, a)
 		elseif action == "discardMany" then
 			discardMany(player, a)
+		elseif action == "discardStack" then -- (12-16) a = "mat"|"stone", b = {key, n}
+			if type(b) == "table" then
+				discardStack(player, a, b[1], b[2])
+			end
 		elseif action == "sync" then
 			EquipmentService.push(player)
 		elseif action == "showcase" then
