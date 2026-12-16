@@ -16,8 +16,8 @@ Anims.BASE_INTERVAL = 0.55 -- 이 간격(초)으로 칠 때가 원래 속도. �
 --   12-12 밤 v3(옛) id: 130427675573262·75961701592228 / 139457603182416·84877811842809 / 98442566758752·115876653333622
 Anims.basic = {
 	Warrior = {
-		{ up = "rbxassetid://100661862953095", upS = "rbxassetid://106919979466048", upM = "rbxassetid://138114525002349", legsM = "rbxassetid://135245102319532", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.14, trail = 0.2, lunge = 1.8, stop = 0.055, shake = 0.07 },
-		{ up = "rbxassetid://89880218336674", upS = "rbxassetid://125738568530376", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://100661862953095", up1 = "rbxassetid://79648771859390", upS = "rbxassetid://106919979466048", upM = "rbxassetid://138114525002349", legsM = "rbxassetid://135245102319532", legs = "rbxassetid://78859418423111", hit = 0.22, fx = "r2l", trailAt = 0.14, trail = 0.2, lunge = 1.8, stop = 0.055, shake = 0.07 },
+		{ up = "rbxassetid://89880218336674", up1 = "rbxassetid://73768824769580", upS = "rbxassetid://125738568530376", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
 		{ up = "rbxassetid://97625824276491", upS = "rbxassetid://132415142195554", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.2, trail = 0.3, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
 	},
 	-- 12-16 궁수 v4(tools/anim/archer_v4.py, 손작업 — 전사 v3·도적 v7 방식): 어깨 뒤 화살통에서 뽑아 → 턱까지 당겨 멈칫 → 놓음(hit) → 손이 뒤로 크게 튀고 몸이 반동
@@ -42,14 +42,14 @@ Anims.basic = {
 	},
 	-- 12-16 무기별 평타(손으로 짠 동작: tools/anim/warrior_mace.py · warrior_spear.py · rogue_sword.py)
 	Warrior_mace = { -- 철퇴: 길게 감고 낮고 넓게 휩쓸기 → 되감아 올려치기 → 머리 위에서 땅 내려찍기(묵직하게 멈칫·흔들림 크게)
-		{ up = "rbxassetid://104329002038679", upS = "rbxassetid://76015834155105", upM = "rbxassetid://73361624923738", legsM = "rbxassetid://96918588837096", legs = "rbxassetid://99272775980376", hit = 0.27, fx = "r2l", trailAt = 0.22, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
-		{ up = "rbxassetid://118544996986069", upS = "rbxassetid://128298980336318", legs = "rbxassetid://90294730305316", hit = 0.24, fx = "l2r", trailAt = 0.2, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
-		{ up = "rbxassetid://125273217803990", upS = "rbxassetid://90860163089951", legs = "rbxassetid://76135356864149", hit = 0.36, fx = "chop", trailAt = 0.3, trail = 0.28, lunge = 1.8, stop = 0.12, shake = 0.28, legsAlways = true, slam = true },
+		{ up = "rbxassetid://104329002038679", up1 = "rbxassetid://90333505330406", upS = "rbxassetid://76015834155105", upM = "rbxassetid://73361624923738", legsM = "rbxassetid://96918588837096", legs = "rbxassetid://99272775980376", hit = 0.27, fx = "r2l", trailAt = 0.22, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
+		{ up = "rbxassetid://118544996986069", up1 = "rbxassetid://104249942683500", upS = "rbxassetid://128298980336318", legs = "rbxassetid://90294730305316", hit = 0.24, fx = "l2r", trailAt = 0.2, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
+		{ up = "rbxassetid://125273217803990", up1 = "rbxassetid://90021259395465", upS = "rbxassetid://90860163089951", legs = "rbxassetid://76135356864149", hit = 0.36, fx = "chop", trailAt = 0.3, trail = 0.28, lunge = 1.8, stop = 0.12, shake = 0.28, legsAlways = true, slam = true },
 	},
 	Warrior_spear = { -- 2판(12-16 사용자 「관우마냥 휘두르는 건 어떰」 → 휘두르기 2 + 찌르기 마무리): 크게 휩쓸기 → 걷어 올리기 → 깊게 꿰뚫기. 방패 없으면 두 손
-		{ up = "rbxassetid://70379225912896", upS = "rbxassetid://79512434924992", legs = "rbxassetid://132816392739036", hit = 0.25, fx = "r2l", trailAt = 0.2, trail = 0.22, lunge = 1.4, stop = 0.06, shake = 0.09 },
-		{ up = "rbxassetid://96225378840706", upS = "rbxassetid://139348714921985", legs = "rbxassetid://110206546373939", hit = 0.23, fx = "l2r", trailAt = 0.18, trail = 0.22, lunge = 1.4, stop = 0.06, shake = 0.09 },
-		{ up = "rbxassetid://137718615597181", upS = "rbxassetid://104234557865685", legs = "rbxassetid://84206265893296", hit = 0.30, fx = "stab", trailAt = 0.26, trail = 0.14, lunge = 3.0, stop = 0.1, shake = 0.22, legsAlways = true },
+		{ up = "rbxassetid://70379225912896", up1 = "rbxassetid://79512434924992", upS = "rbxassetid://79512434924992", legs = "rbxassetid://132816392739036", hit = 0.25, fx = "r2l", trailAt = 0.2, trail = 0.22, lunge = 1.4, stop = 0.06, shake = 0.09 },
+		{ up = "rbxassetid://96225378840706", up1 = "rbxassetid://139348714921985", upS = "rbxassetid://139348714921985", legs = "rbxassetid://110206546373939", hit = 0.23, fx = "l2r", trailAt = 0.18, trail = 0.22, lunge = 1.4, stop = 0.06, shake = 0.09 },
+		{ up = "rbxassetid://137718615597181", up1 = "rbxassetid://104234557865685", upS = "rbxassetid://104234557865685", legs = "rbxassetid://84206265893296", hit = 0.30, fx = "stab", trailAt = 0.26, trail = 0.14, lunge = 3.0, stop = 0.1, shake = 0.22, legsAlways = true },
 	},
 	-- 12-16 방패로 치기(방패만 들었을 때 — 전사·도적): 밀어 치기 → 모서리 후려치기 → 두 팔로 들어 내려찍기
 	--   방패 둘이면 1타(왼 방패) → 뒤집은 1타(upM, 오른 방패) → 내려찍기(두 방패). 직업의 타수에 맞춰 Anims.setFor 가 늘어놓는다
@@ -80,7 +80,7 @@ function Anims.basicFor(job: string?, kind: string?)
 end
 
 -- 12-16 양손 자유 장착: 드는 방식(grip)까지 넣어 이번 콤보의 동작 표를 만든다(서버 타격 시점·클라이언트 재생이 같은 표를 본다)
---   2h·1h·none = 기본 표 그대로(전사 up = 두 손 판) · ws = 윗몸을 방패 든 판(upS)으로
+--   solo(근접 무기 한 자루) = 한 손 판(up1, 없으면 up) — 12-16 사용자 「무기 하나만 끼면 굳이 양손 말고 한 손으로」 · 1h·none = 기본 표 · ws = 윗몸을 방패 든 판(upS)으로
 --   dual(쌍수) = 홀수 타는 오른손(왼팔은 방패 든 판의 가드 자세로 왼손 무기를 세움), 짝수 타는 **왼손 무기 종류의 1타를 좌우로 뒤집은 것**(upM·legsM), 마무리는 오른손
 --   s1(방패 하나) = Anims.basic.Shield 1·2타 → 마무리 3타 / s2(방패 둘) = 왼 방패 치기 → 오른 방패 치기(뒤집음) → 마무리 두 방패 내려찍기
 --   항목에 hand = "L" 이면 왼손이 치는 타(잔상·판정 무기 종류 kindHit)
@@ -124,6 +124,11 @@ function Anims.setFor(job: string?, kind: string?, grip: string?, kindL: string?
 			out = {}
 			for n, e in base do
 				out[n] = if e.upS then with(e, { up = e.upS }) else e
+			end
+		elseif base and grip == "solo" then
+			out = {}
+			for n, e in base do
+				out[n] = if e.up1 then with(e, { up = e.up1 }) else e
 			end
 		elseif base and grip == "dual" then
 			local baseL = Anims.basicFor(job, kindL) or base
@@ -265,7 +270,7 @@ function Anims.ids(job: string): { string }
 		if key == job or string.sub(key, 1, #job + 1) == job .. "_" or (key == "Shield" and (job == "Warrior" or job == "Rogue")) then
 			for _, a in set do
 				table.insert(out, a.up)
-				for _, k in { "upS", "upM", "legsM" } do
+				for _, k in { "upS", "upM", "legsM", "up1" } do
 					if a[k] then
 						table.insert(out, a[k])
 					end

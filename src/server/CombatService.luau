@@ -1908,8 +1908,8 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 				local dealt = hitMonster(player, st, rec, m, nil)
 				if dealt and wb.push and not rec.dead then
 					MonsterService.knockback(rec, rec.root.Position - rt.Position, wb.push, 0.12)
-				elseif dealt and grip == "2h" and not rec.dead then
-					MonsterService.knockback(rec, rec.root.Position - rt.Position, 2.5, 0.1) -- 12-16 한 자루를 두 손으로: 맞으면 조금 밀려난다
+				elseif dealt and grip == "solo" and not rec.dead then
+					MonsterService.knockback(rec, rec.root.Position - rt.Position, 2.5, 0.1) -- 12-16 무기 한 자루: 맞으면 조금 밀려난다
 				end
 				if dealt then
 					local bl = st.jobPassives.W_Bloodlust -- 피의 갈증: 준 피해의 랭크당 1% 회복

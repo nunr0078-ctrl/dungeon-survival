@@ -279,8 +279,8 @@ function StatCalc.derive(d, extra)
 	for _, it in StatCalc.equippedItems(d) do
 		local s = Equipment.statsOf(it)
 		local atk, def = s.atk, s.def
-		if it == handR and grip == "2h" then
-			atk *= G.TWO_HAND -- 한 자루를 두 손으로: 한 방이 세다
+		if it == handR and grip == "solo" then
+			atk *= G.SOLO -- 근접 무기 한 자루만(왼손 빔): 한 방이 세다(12-16 사용자: 모션은 한 손, 보너스는 유지)
 		elseif it == handL and grip == "dual" then
 			atk *= G.DUAL_OFF -- 쌍수 왼손 무기는 힘이 덜 실린다(대신 빨리 친다)
 		elseif grip == "s1" or grip == "s2" then

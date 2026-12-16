@@ -35,7 +35,7 @@ local detail: (number) -> ()
 local base: { [Instance]: CFrame } = {}
 local motors: { root: Instance?, waist: Instance?, neck: Instance?, lshoulder: Instance? } = {}
 local lastYaw, lastSpeed = nil :: number?, 0
-local lean = { roll = 0, pitch = 0, headYaw = 0, headPitch = 0, waistYaw = 0, aimPitch = 0, bowP = 0, bowY = 0 }
+local lean = { run = 0, roll = 0, pitch = 0, headYaw = 0, headPitch = 0, waistYaw = 0, aimPitch = 0, bowP = 0, bowY = 0 }
 
 local function seat(j: Instance?): Instance?
 	if not j then
@@ -96,6 +96,15 @@ local function jobSet(): { [string]: any }?
 	end
 	local J = Anims.jobLoco
 	return J and J[player:GetAttribute("Job") or ""] or nil
+end
+-- 달리기 빠르기·앞 숙임(라디안). 개발 비교용으로 플레이어 속성 DevRunRate·DevRunLean 이 있으면 그 값
+local function runRateMul(): number
+	local v = player:GetAttribute("DevRunRate")
+	return if typeof(v) == "number" then v else (C.runRateMul or 1)
+end
+local function runLean(): number
+	local v = player:GetAttribute("DevRunLean")
+	return if typeof(v) == "number" then v else (C.runLean or 0)
 end
 local function refOf(name: string): number?
 	local J = jobSet()
@@ -381,7 +390,7 @@ local function update()
 		if run then
 			local runShare = if d == "f" then 1 - sprintAmt else 1
 			run:AdjustWeight(math.max(0.001, moveAmt * share * k * runShare), 0.1)
-			run:AdjustSpeed(math.clamp(speed / (refOf("run_" .. d) or C.runRef), C.rateMin, C.rateMax))
+			run:AdjustSpeed(math.clamp(speed / (refOf("run_" .. d) or C.runRef) * runRateMul(), C.rateMin, C.rateMax))
 		end
 		if d == "f" and sprintTr then
 			sprintTr:AdjustWeight(math.max(0.001, moveAmt * share * k * sprintAmt), 0.1)
@@ -543,6 +552,10 @@ detail = function(dt: number)
 	local fast = math.clamp(speed / 16, 0, 1.3)
 	local wantRoll = if onGround then math.clamp(turn * 0.035 * fast, -0.13, 0.13) else 0
 	local wantPitch = if onGround and os.clock() > busyUntil then math.clamp(-accel * 0.004, -0.08, 0.1) else 0
+	-- 12-16 사용자 「움직일 때 너무 잔잔하게 깡패처럼 걷는다」: 달릴 때 앞으로 숙여 내달리는 느낌(속도 4→14 칸/초에서 0→runLean)
+	--   몸 전체(뿌리) 40% + 허리 60%로 나눠 숙이고, 고개는 반쯤 들어 앞을 본다
+	local wantRun = if onGround and os.clock() > busyUntil then runLean() * math.clamp((speed - 4) / 10, 0, 1) else 0
+	lean.run = ease(lean.run or 0, wantRun, 6, dt)
 	lean.roll = ease(lean.roll, wantRoll, 8, dt)
 	lean.pitch = ease(lean.pitch, wantPitch, 6, dt)
 	-- 고개·허리: 카메라가 보는 쪽(몸 기준)
@@ -595,15 +608,17 @@ detail = function(dt: number)
 	lean.headYaw = ease(lean.headYaw, hy - wy, 7, dt)
 	lean.waistYaw = ease(lean.waistYaw, wy, 6, dt)
 	lean.headPitch = ease(lean.headPitch, math.clamp(hp - lean.aimPitch, -math.rad(30), math.rad(25)), 7, dt)
-	seatSet(motors.root, CFrame.Angles(lean.pitch, 0, lean.roll))
+	local runL = lean.run or 0
+	seatSet(motors.root, CFrame.Angles(lean.pitch - runL * 0.4, 0, lean.roll))
 	local waistRot = CFrame.Angles(0, lean.waistYaw, 0)
 	local lt = char and char:FindFirstChild("LowerTorso")
-	if math.abs(lean.aimPitch) > 0.002 and lt and lt:IsA("BasePart") then
+	local wp = lean.aimPitch - runL * 0.6
+	if math.abs(wp) > 0.002 and lt and lt:IsA("BasePart") then
 		local axis = lt.CFrame:VectorToObjectSpace(r.CFrame.RightVector)
-		waistRot = CFrame.fromAxisAngle(axis, lean.aimPitch) * waistRot
+		waistRot = CFrame.fromAxisAngle(axis, wp) * waistRot
 	end
 	seatSet(motors.waist, waistRot)
-	seatSet(motors.neck, CFrame.Angles(lean.headPitch, lean.headYaw, 0))
+	seatSet(motors.neck, CFrame.Angles(lean.headPitch + runL * 0.5, lean.headYaw, 0))
 	if motors.lshoulder then
 		seatSet(motors.lshoulder, CFrame.Angles(lean.bowP, lean.bowY, 0))
 	end
