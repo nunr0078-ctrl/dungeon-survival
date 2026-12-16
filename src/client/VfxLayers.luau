@@ -50,6 +50,14 @@ L.PAL = {
 		hot = rgb(255, 252, 235), main = rgb(255, 215, 110), deep = rgb(235, 160, 60), dark = rgb(60, 46, 24),
 		dust = rgb(230, 215, 180), rock = rgb(150, 132, 100),
 	},
+	rally = { -- 12-16 전열 정비: holy 는 심지가 거의 흰색이라 화면이 하얗게 탐 → 전사 주황에 가까운 금빛
+		hot = rgb(255, 220, 140), main = rgb(255, 176, 50), deep = rgb(226, 110, 20), dark = rgb(50, 34, 16),
+		dust = rgb(220, 196, 150), rock = rgb(120, 96, 70),
+	},
+	crimson = { -- 12-16 불굴의 의지: blood 는 분홍빛이 돌아 전사 주황과 따로 놂 → 주황 쪽으로 기운 진홍
+		hot = rgb(255, 170, 110), main = rgb(232, 62, 28), deep = rgb(165, 24, 12), dark = rgb(34, 10, 6),
+		dust = rgb(170, 120, 100), rock = rgb(80, 44, 36),
+	},
 	blood = {
 		hot = rgb(255, 230, 225), main = rgb(235, 40, 50), deep = rgb(150, 15, 25), dark = rgb(30, 6, 8),
 		dust = rgb(150, 110, 105), rock = rgb(70, 40, 40),
@@ -288,9 +296,11 @@ function L.core(g: Vector3, pal, power: number, mine: boolean, o)
 	end
 	local h = o.h or 1.3
 	local G = pal.glow or 1 -- 그림자(도적)는 빛을 줄여 하얗게 날아가지 않게(12-13)
-	Kit.board("flare", g + V3(0, h, 0), 13 * power * (0.6 + 0.4 * G), if G < 1 then pal.main else pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2 * G, double = true, t0 = 1 - G * 0.9 - 0.1 })
-	L.impact(g + V3(0, h * 0.85, 0), pal, 4.2 * power, 3)
-	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9 * G)
+	-- 12-16: o.flare(번쩍 판 크기 배율) · o.light(주변 비춤 배율) — 몸 가까이 터지는 스킬(돌진·방패·버프)은 작게 해서 화면·허수아비가 하얗게 타지 않게
+	local FL, LI = o.flare or 1, o.light or 1
+	Kit.board("flare", g + V3(0, h, 0), 13 * power * (0.6 + 0.4 * G) * FL, if G < 1 then pal.main else pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2 * G, double = true, t0 = 1 - G * 0.9 - 0.1 })
+	L.impact(g + V3(0, h * 0.85, 0), pal, 4.2 * power * math.max(FL, 0.35), if FL < 1 then 2 else 3)
+	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9 * G * LI)
 	if o.sfx ~= false then -- 쿵 + 색 묶음 음색 + 땅을 치면 바위 깨짐(o.ground = false 면 뺌: 함성·방패·하늘 쪽)
 		Sfx.core(g, PAL_NAME[pal], power, mine, o.ground)
 	end
@@ -382,6 +392,28 @@ function L.rockSpike(at: Vector3, d: Vector3, k: number, hold: number, pal)
 	local set = { "quake_rock_a", "quake_rock_b", "quake_rock_c" }
 	Kit.rise(set[rng:NextInteger(1, 3)], at, rot, k * 1.15, k * 1.45, pal.rock, { material = Enum.Material.Slate, up = 0.08, hold = hold, down = 0.35, t1 = 0 })
 	Kit.rise("quake_core", at, rot, k * 0.96, k * 1.34, pal.main, { material = Enum.Material.Neon, up = 0.08, hold = hold, down = 0.35, t1 = 0, color2 = pal.deep:Lerp(pal.dark, 0.55) }) -- 서 있는 동안 식어 어두운 숯빛으로(12-12 「바위가 너무 빨갛게 남음」)
+end
+
+---------------------------------------------------------------- (12-16) 디스코드 공개 이펙트에서 배운 재료
+-- 아지랑이(공기 일그러짐): ForceField 재질 공이 빠르게 커지며 사라짐 — 공개 「Distorson」 이펙트 방식(뒤집힌 구 + ForceField)
+--   흰 번쩍 없이도 「쾅」 하는 충격이 공기로 보임. 색은 본색을 아주 옅게
+function L.distort(p: Vector3, pal, size: number, life: number?)
+	if Kit.lod(p) == 0 then
+		return
+	end
+	local t = life or 0.28
+	local b = Kit.part({ Shape = Enum.PartType.Ball, Size = Vector3.one * (size * 0.25), CFrame = CFrame.new(p), Color = pal.main, Material = Enum.Material.ForceField, Transparency = 0.15 })
+	Kit.tween(b, t, { Size = Vector3.one * size, Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	Kit.kill(b, t + 0.05)
+end
+
+-- 모이는 속도선: 타격 직전 0.12초 동안 바깥에서 한 점으로 빨려 드는 짧은 선(공개 HitEffect 의 음수 속도 선)
+function L.converge(p: Vector3, pal, r: number, n: number?)
+	Kit.emit(p, {
+		tex = "windline", n = n or 14, shape = "Sphere", style = "Surface", inout = "Inward", box = Vector3.one * (r * 2), life = { 0.1, 0.16 },
+		size = { r * 0.5, r * 0.1 }, color = pal.main, bright = 2.2, le = 0.4, speed = { r * 7, r * 9 }, orient = "VelocityParallel", rot = { 90, 90 },
+		transp = { 0.2, 0.2, 1 },
+	})
 end
 
 return L

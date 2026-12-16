@@ -303,8 +303,9 @@ local function flashModel(model: Model, crit: boolean)
 	end
 	activeFlash += 1
 	local h = Instance.new("Highlight")
-	h.FillColor = if crit then Color3.fromRGB(255, 236, 170) else WHITE
 	local MP = Layers.mine()
+	-- 12-16: 맞은 몬스터가 하얗게 → 직업 밝은색으로(전사 = 밝은 주황). 하얀 번쩍이 진한 직업색과 따로 놀았음
+	h.FillColor = if crit then MP.hot else MP.main
 	if MP.glow and MP.glow < 1 then -- 그림자(도적): 맞은 몬스터도 하얗게가 아니라 보랏빛으로(12-13 「하얀빛이 너무 밝다」)
 		h.FillColor = MP.main
 	end

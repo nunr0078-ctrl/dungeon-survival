@@ -88,9 +88,10 @@ H.W_Charge = function(e, mine, ch)
 	end
 	Kit.after(at("W_Charge"), function()
 		local gb = Kit.ground(b + V3(0, 1, 0)) or (b + FEET)
-		Layers.core(gb + dir * 1.5, P, 0.55, mine, { stop = 0.06, h = 1.6 })
+		Layers.core(gb + dir * 1.5, P, 0.5, mine, { stop = 0.06, h = 1.6, flare = 0.45, light = 0.4 }) -- 12-16 하얗게 타던 번쩍·바닥 빛 줄임
 		Vfx.slash(b - dir * 2.5, dir, 10, true, P.main, "l2r", true, P)
 		Layers.shock(gb + dir * 2, P, 6, { wind = true })
+		Layers.distort(gb + dir * 2 + V3(0, 1.5, 0), P, 8, 0.25) -- 12-16 공기 일그러짐(공개 이펙트에서 배움)
 		Layers.dustSkirt(gb + dir * 2, P, 0.6, 6, { r0 = 1.2 })
 		Sfx.layer("swing", b, { vol = 1.15, pitch = 0.9, mine = mine })
 		shake(mine, b, 0.14)
@@ -112,7 +113,8 @@ H.W_Taunt = function(e, mine)
 	end)
 	Kit.after(T, function()
 		local head = pos + V3(0, 1.6, 0)
-		Layers.core(head - V3(0, 1.1, 0), P, 0.5, mine, { stop = 0, h = 1.2, ground = false })
+		Layers.core(head - V3(0, 1.1, 0), P, 0.5, mine, { stop = 0, h = 1.2, ground = false, flare = 0.35, light = 0.4 })
+		Layers.distort(head, P, r * 1.3, 0.4) -- 함성이 공기를 밀어냄
 		Sfx.layer("growl", head, { mine = mine }) -- 함성 밑에 짐승 같은 그르렁(사람 목소리는 안 씀 — 캐릭터 성별·종족이 제각각)
 		for k = 0, 2 do -- 소리 결: 얼굴 앞에서 퍼지는 고리 셋(시간차)
 			Kit.after(k * 0.07, function()
@@ -125,7 +127,15 @@ H.W_Taunt = function(e, mine)
 		})
 		Layers.shock(g, P, r * 0.8)
 		Layers.dustSkirt(g, P, 0.7, 8, { r0 = 1.4 })
-		shake(mine, pos, 0.16)
+		-- 12-16 「함성이 퍼지는 충격파가 약하다」: 땅을 타고 두 번 더 밀려나는 테 + 바깥까지 밀려나는 흙먼지 + 발밑 금
+		Layers.crack(g, P, 6, nil, { grow = 0.14, life = 0.7, bright = 3, scarLife = 1.6 })
+		for k = 1, 2 do
+			Kit.after(k * 0.12, function()
+				Kit.floor("ig_ring", g + V3(0, 0.2, 0), r * (1.2 + k * 0.45), P.main, { life = 0.42, from = 0.25, grow = 1, fadeOut = 0.28, bright = 2.4 - k * 0.4, t0 = 0.15, z = 5 })
+				Layers.dustSkirt(g, P, 0.55, 7, { r0 = r * (0.35 + k * 0.2), sfx = false })
+			end)
+		end
+		shake(mine, pos, 0.22)
 	end)
 end
 
@@ -141,10 +151,26 @@ H.W_Bash = function(e, mine)
 	Kit.after(math.max(0, T - 0.22), function()
 		Layers.anticipate(Kit.ground(e.pos + dir * 1.5 + V3(0, 1, 0)) or (e.pos + FEET), P, { r = 4, lead = 0.22, n = 10 })
 	end)
+	Kit.after(math.max(0, T - 0.13), function() -- 방패 앞 한 점으로 빨려 드는 속도선
+		Layers.converge(tp - dir * 1.2, P, 3.2, 12)
+	end)
 	Kit.after(T, function()
 		local hitAt = tp - dir * 1.2
+		Layers.distort(hitAt, P, 9, 0.26)
 		local perp = CFrame.lookAt(hitAt, hitAt + dir) * CFrame.Angles(math.rad(-90), 0, 0)
-		Layers.core(hitAt - V3(0, 1.2, 0), P, 0.6, mine, { stop = 0.07, h = 1.2, ground = false })
+		-- 12-16: 캐릭터를 덮던 큰 주황 공(core 번쩍) → 작게, 대신 방패 앞으로 뻗는 충격(불티 줄기·앞으로 밀리는 흙먼지)
+		Layers.core(hitAt - V3(0, 1.2, 0), P, 0.45, mine, { stop = 0.08, h = 1.2, ground = false, flare = 0.35, light = 0.4 })
+		Kit.emit(CFrame.lookAt(hitAt, hitAt + dir), {
+			tex = "spark", n = 16, box = V3(2.4, 2.4, 0.6), life = { 0.12, 0.22 }, size = { 2.4, 1, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 0.8,
+			speed = { 34, 56 }, spread = 14, dir = "Front", orient = "VelocityParallel", rot = { 0, 0 }, squash = { 2.4, 1 }, drag = 4,
+		})
+		local gf = Kit.ground(hitAt + V3(0, 1, 0))
+		if gf then
+			Kit.emit(CFrame.lookAt(gf + V3(0, 0.6, 0), gf + dir * 4 + V3(0, 1, 0)), {
+				tex = "ig_dust", n = 5, box = V3(2.4, 0.4, 0.6), life = { 0.4, 0.65 }, size = { 2, 3.8 }, color = P.dust, li = 0.45, bright = 1.2, transp = { 0.1, 0.2, 1 },
+				dir = "Front", speed = { 16, 26 }, spread = 22, drag = 5, rot = { 0, 360 }, rotSpeed = { -40, 40 }, fps = 20, z = -0.5,
+			})
+		end
 		Sfx.layer("metal", hitAt, { mine = mine }) -- 방패가 닿는 쇳소리
 		Kit.plane("ig_ring", perp, 9, P.hot, { life = 0.24, from = 0.15, grow = 1, fadeOut = 0.14, bright = 3, double = true })
 		Kit.plane("ig_ring", perp * CFrame.new(0, 0.6, 0), 7, P.main, { life = 0.38, from = 0.2, grow = 1, fadeOut = 0.24, bright = 2.4, double = true, t0 = 0.15 })
@@ -204,7 +230,51 @@ H.W_Whirl = function(e, mine, ch, root)
 	end
 end
 
--- 사슬 갈고리: 손에서 대상까지 쇠줄이 뻗고, 걸린 자리에 번쩍·불티
+-- 사슬 갈고리 (12-16 다시): 「거의 안 보인다」 → 쇠고리가 손에서 대상까지 차례로 뻗어 나가고(0.12초), 걸리면 번쩍·불티,
+--   잠깐 팽팽했다가 대상 쪽부터 손으로 감겨 들어옴(끌어당김). 사슬 밑에 가는 주황 빛줄이 같이 달려 어두운 곳에서도 보임
+local CHAIN_C = Color3.fromRGB(176, 156, 136)
+local function chainLinks(from: Vector3, to: Vector3, P, mine: boolean)
+	local axis = to - from
+	local len = axis.Magnitude
+	if len < 1 then
+		return
+	end
+	local u = axis.Unit
+	local n = math.clamp(math.floor(len / 0.8), 2, 40)
+	local links = {}
+	local OUT, HOLD, BACK = 0.12, 0.16, 0.16
+	for i = 1, n do
+		Kit.after(OUT * (i / n), function()
+			local p0 = from + u * (i - 0.5) * (len / n)
+			local cf = CFrame.lookAt(p0, p0 + u) * CFrame.Angles(0, 0, (i % 2) * math.pi * 0.5)
+			local link = Kit.part({ Size = V3(0.2, 0.55, 0.85), CFrame = cf, Color = CHAIN_C:Lerp(P.hot, 0.25), Material = Enum.Material.Metal, Reflectance = 0.25 })
+			Kit.kill(link, OUT + HOLD + BACK + 0.1)
+			links[i] = link
+		end)
+	end
+	Fx.beam(from, to, 0.3, 0.3, P.main, OUT + HOLD, 0.1) -- 사슬 밑 주황 빛줄
+	local tip = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(0.5, 0.5, 0.5), CFrame = CFrame.new(from), Color = P.hot, Transparency = 0.1 })
+	Kit.run(OUT, function(k)
+		if tip.Parent then
+			tip.CFrame = CFrame.new(from + axis * k)
+		end
+	end, function()
+		tip:Destroy()
+	end)
+	for i = n, 1, -1 do -- 감겨 들어옴: 대상 쪽 고리부터
+		Kit.after(OUT + HOLD + BACK * ((n - i) / n), function()
+			local l = links[i]
+			if l and l.Parent then
+				Kit.tween(l, 0.05, { Size = V3(0.05, 0.05, 0.1) })
+				Kit.kill(l, 0.06)
+			end
+		end)
+	end
+	Kit.after(OUT + HOLD, function()
+		Sfx.layer("chain", from, { vol = 0.8, pitch = 1.15, mine = mine })
+	end)
+end
+
 H.W_Chain = function(e, mine, _, root)
 	local P = Layers.PAL.ember
 	local dir = flatDir(e)
@@ -214,14 +284,16 @@ H.W_Chain = function(e, mine, _, root)
 	end
 	Kit.after(at("W_Chain"), function()
 		local from = (if root and root.Parent then root.Position else e.pos) + dir * 1.3 + V3(0, 0.7, 0)
-		Fx.beam(from, tp, 0.22, 0.22, P.rock:Lerp(P.hot, 0.55), 0.24, 0.12)
-		Kit.after(0.05, function()
-			Kit.board("flare", tp, 4.5, P.hot, { life = 0.08, fadeOut = 0.06, bright = 3, double = true })
-			Kit.board("burst_star", tp, 4.2, P.main, { life = 0.16, flip = true, bright = 3, double = true })
-			Layers.sparks(tp, P, 12, 24, { spread = { 80, 80 } })
-			Sfx.layer("metal", tp, { vol = 0.55, pitch = 1.1, mine = mine })
-		end)
+		chainLinks(from, tp, P, mine)
 		Sfx.layer("chain", from, { mine = mine })
+		Kit.after(0.12, function() -- 걸리는 순간
+			Kit.board("flare", tp, 3.2, P.hot, { life = 0.08, fadeOut = 0.06, bright = 2.6, double = true })
+			Kit.board("burst_star", tp, 3.6, P.main, { life = 0.16, flip = true, bright = 2.8, double = true })
+			Kit.plane("ig_ring", CFrame.lookAt(tp, tp + dir) * CFrame.Angles(math.rad(-90), 0, 0), 4.5, P.hot, { life = 0.22, from = 0.25, grow = 1, fadeOut = 0.15, bright = 2.6, double = true })
+			Layers.sparks(tp, P, 14, 26, { spread = { 80, 80 } })
+			Sfx.layer("metal", tp, { vol = 0.6, pitch = 1.1, mine = mine })
+			shake(mine, tp, 0.12)
+		end)
 	end)
 end
 
@@ -334,7 +406,7 @@ end
 
 -- 전열 정비(holy): 칼을 치켜들면 금빛 기운이 모였다가 터지고, 바닥 충격 테가 범위까지 퍼지며 금빛 불씨가 오른다
 H.W_Rally = function(e, mine)
-	local P = Layers.PAL.holy
+	local P = Layers.PAL.rally -- 12-16: holy(거의 흰빛) → 금빛 주황
 	local pos = e.pos
 	local r = e.r or 10
 	if mine then
@@ -346,7 +418,11 @@ H.W_Rally = function(e, mine)
 		Layers.anticipate(g, P, { r = 6, lead = 0.3, n = 16 })
 	end)
 	Kit.after(T, function()
-		Layers.core(g, P, 0.5, mine, { stop = 0, h = 5, ground = false }) -- 번쩍은 치켜든 칼끝 높이
+		Layers.core(g, P, 0.5, mine, { stop = 0, h = 5, ground = false, flare = 0.4, light = 0.45 }) -- 번쩍은 치켜든 칼끝 높이(작게)
+		Kit.emit(g + V3(0, 0.4, 0), { -- 몸에서 올라오는 금빛 기운
+			tex = "glow", n = 26, box = V3(2.6, 0.4, 2.6), life = { 0.5, 0.9 }, size = { 0.5, 0.3, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 1,
+			speed = { 8, 16 }, spread = 10, dir = "Top", drag = 1.5,
+		})
 		Layers.shock(g, P, r)
 		-- 솟는 빛줄기 둘(크기 다르게) — 예전 「buff」 빛기둥(네모 기둥)은 싸 보여서 뺌
 		Kit.board("ig_streak", g + V3(0, 3.4, 0), 8, P.main, { life = 0.5, from = 0.6, grow = 1.25, fadeOut = 0.32, bright = 3 })
@@ -357,7 +433,7 @@ end
 
 -- 불굴의 의지(blood): 붉은 기운이 몸으로 빨려 들었다가 터지고, 지속 시간 동안 발밑에서 붉은 불씨가 오른다
 H.W_Unyield = function(e, mine, _, root)
-	local P = Layers.PAL.blood
+	local P = Layers.PAL.crimson -- 12-16: 분홍 도는 blood → 주황 쪽 진홍
 	local pos = e.pos
 	if mine then
 		AnimPlay.skill("W_Unyield")
@@ -368,7 +444,8 @@ H.W_Unyield = function(e, mine, _, root)
 		Layers.anticipate(g, P, { r = 5, lead = 0.3, n = 16 })
 	end)
 	Kit.after(T, function()
-		Layers.core(g, P, 0.55, mine, { stop = 0.05, h = 1.4 })
+		Layers.core(g, P, 0.55, mine, { stop = 0.05, h = 1.4, flare = 0.5, light = 0.5 })
+		Layers.distort(g + V3(0, 2.2, 0), P, 7, 0.3)
 		Layers.shock(g, P, 4.5)
 		Layers.crack(g, P, 7, nil, { grow = 0.16, life = 0.8, bright = 3.2, scarLife = 2.2 })
 		Kit.board("ig_streak", g + V3(0, 3, 0), 7, P.main, { life = 0.45, from = 0.6, grow = 1.25, fadeOut = 0.3, bright = 3 })

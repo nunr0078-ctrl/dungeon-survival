@@ -122,7 +122,7 @@ Sfx.KIT = {
 	rise = { id = 9120734010, from = 0.34, to = 1.2, pk = -13, role = "antic", fade = 0.3 }, -- PSE 솟는 바람(방패 세움)
 }
 -- 색 묶음 → ③ 음색 (VfxLayers.core 가 저절로 붙인다). 다른 직업 색은 그 직업 작업 때 정해 여기 적는다.
-Sfx.PAL_BODY = { ember = "fire", steel = "metal", holy = "shimmer", blood = "heart", shadow = "shadowB" }
+Sfx.PAL_BODY = { ember = "fire", steel = "metal", holy = "shimmer", rally = "shimmer", blood = "heart", crimson = "heart", shadow = "shadowB" }
 
 local MAX_VOICES = 28 -- 한꺼번에 나는 층 소리 상한(넘으면 퍼짐·식음 층부터 버림)
 local LOW = { spread = true, cool = true, antic = true }
