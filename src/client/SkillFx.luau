@@ -605,7 +605,7 @@ H.R_Poison = function(e, mine, ch, root)
 	end)
 end
 
--- 표창 투척: 손을 뿌리는 순간 작은 번쩍 + 세 갈래로 공기를 가르는 칼금(앞으로 차례로) — 표창 자체는 서버 투사체
+-- 표창 투척: 손을 뿌리는 순간 작은 번쩍 + 진짜 표창 세 개가 돌며 날아감(모양은 여기, 판정은 서버의 보이지 않는 투사체)
 H.R_Shuriken = function(e, mine, _, root)
 	local P = Layers.PAL.shadow
 	local dir = flatDir(e)
@@ -615,13 +615,12 @@ H.R_Shuriken = function(e, mine, _, root)
 	Kit.after(at("R_Shuriken"), function()
 		local rp = if root and root.Parent then root.Position else e.pos
 		local from = rp + dir * 1.4 - dir:Cross(Vector3.yAxis).Unit * 0.5 + V3(0, 0.4, 0) -- 12-16 v5: 왼손으로 뿌림(몸 앞 조금 왼쪽)
-		Kit.board("flare", from, 3.5, P.hot, { life = 0.07, fadeOut = 0.05, bright = 3, double = true })
-		Kit.board("burst_star", from, 3.2, P.main, { life = 0.14, flip = true, bright = 2.6, double = true })
+		Kit.board("flare", from, 2.2, P.main, { life = 0.06, fadeOut = 0.05, bright = 2.6, double = true })
+		Kit.board("burst_star", from, 2.4, P.main, { life = 0.12, flip = true, bright = 2.4, double = true })
+		-- 12-16: 진짜 표창 세 개(블렌더 모델, Vfx.shuriken) — 서버 투사체(속도 60·사거리 15·±15°)와 같은 값. 예전 칼금 줄은 뺌
 		for _, deg in { -15, 0, 15 } do
 			local d = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(dir)
-			for k = 1, 3 do
-				Vfx.cut(from + d * (2.2 + k * 3.4), d, 3.6, P, { delay = k * 0.03, life = 0.16, gb = 1.6 })
-			end
+			Vfx.shuriken(from, d, 60, 15, P)
 		end
 		Sfx.layer("swing", from, { pitch = 1.35, vol = 0.8, mine = mine })
 		Sfx.layer("metal", from, { pitch = 1.6, vol = 0.3, mine = mine })
@@ -641,23 +640,15 @@ H.R_Smoke = function(e, mine)
 		Layers.core(g, P, 0.5, mine, { stop = 0, h = 0.8, ground = false })
 		Layers.shock(g, P, r * 0.8)
 		Layers.dustSkirt(g, P, 0.9, 12, { r0 = 1.2, sfx = false })
-		-- 12-16 사용자 「싼티 나는 안개」 → 깔린 연기 구름(ig_dust)을 뺐다. 대신 「그림자 장막」: 범위 가장자리에서 그림자 결이 위로 솟아 벽처럼 둘러싸고
-		--   (바깥에서 범위가 한눈에 보임), 안쪽은 바닥만 어둡게 + 피어오르는 조각
-		Kit.emit(CFrame.new(g + V3(0, 0.3, 0)), {
-			tex = "windline", rate = 44, dur = hold - 0.5, shape = "Cylinder", style = "Surface", box = V3(r * 2, 0.4, r * 2),
-			life = { 0.6, 0.9 }, size = { 4, 6 }, color = P.main, bright = 2.6, le = 0, transp = { 0.25, 0.15, 1 },
-			dir = "Top", speed = { 6, 9 }, spread = 4, orient = "VelocityParallel", rot = { 90, 90 },
-		})
-		Kit.emit(CFrame.new(g + V3(0, 0.5, 0)), { -- 안쪽에서 피어오르는 그림자 조각(진한 색, 연기 대신)
-			tex = "spark", rate = 18, dur = hold - 0.6, shape = "Cylinder", box = V3(r * 1.7, 0.4, r * 1.7), life = { 0.7, 1.2 },
-			size = { 0.4, 0.25, 0 }, color = { P.main, P.deep }, bright = 3, le = 0, dir = "Top", speed = { 2, 4 }, spread = 10,
-			orient = "VelocityParallel", squash = { 1.8, 1.2 },
+		Kit.emit(g + V3(0, 1.4, 0), { -- 깔린 연기(구름) — 크고 옅게, 천천히 돈다
+			tex = "ig_dust", rate = 12, dur = hold - 0.6, box = V3(r * 1.6, 2.2, r * 1.6), life = { 1.2, 1.9 }, size = { 5, 9 }, color = P.dust:Lerp(P.dark, 0.35),
+			li = 0.25, bright = 1, transp = { 0.3, 0.42, 1 }, speed = { 0.3, 1 }, spread = 180, drag = 1, acc = V3(0, 0.4, 0), rotSpeed = { -15, 15 }, fps = 10, z = -0.5,
 		})
 		Kit.emit(g + V3(0, 0.6, 0), { -- 그림자 조각이 피어오름
 			tex = "spark", rate = 10, dur = hold - 0.5, box = V3(r * 1.4, 0.4, r * 1.4), life = { 0.8, 1.3 }, size = { 0.3, 0.2, 0 }, color = { P.main, P.deep },
 			bright = 1.8, le = 0.7, speed = { 1, 3 }, spread = 15, acc = V3(0, 3, 0), drag = 0.6, orient = "VelocityParallel",
 		})
-		Kit.floor("glow", g, r * 2, P.dark, { life = hold, from = 0.9, grow = 1, fadeIn = 0.2, fadeOut = 0.8, bright = 0.5, z = 1 })
+		Kit.floor("glow", g, r * 2, P.deep, { life = hold, from = 0.9, grow = 1, fadeIn = 0.2, fadeOut = 0.8, bright = 0.8, z = 1 })
 		Kit.floor("ig_ring", g, r * 2.05, P.main, { life = hold, from = 0.92, grow = 1, fadeIn = 0.3, fadeOut = 0.8, t0 = 0.55, bright = 1.6, z = 2 })
 		shake(mine, g, 0.1)
 	end)

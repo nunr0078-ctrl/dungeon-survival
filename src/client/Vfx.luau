@@ -222,12 +222,12 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 	else -- cut_fin: 크게 내리그은 한 줄 + 뒤늦게 갈라지는 두 줄 + 그림자 번쩍(빛보다 어둠)
 		local along = -right - up * 0.85
 		Vfx.cut(c + up * 0.4, along, len * 1.25, P, { life = 0.3, gb = 1.8, cb = 2.8 })
-		do -- 내리그은 자리에 초승달 결 한 장(ForgeGUI) + 그림자 연기 — 마무리만
+		do -- 내리그은 자리에 초승달 결 한 장(ForgeGUI) — 마무리만
 			local cam = Workspace.CurrentCamera
 			local d = if cam then cam.CFrame:VectorToObjectSpace(along.Unit) else along.Unit
 			local rot = math.deg(math.atan2(-d.Y, d.X))
 			Kit.board("fg_arc_" .. rng:NextInteger(1, 3), c + up * 0.3, len * 1.1, P.main, { life = 0.32, flip = true, rot = rot + 200, bright = 1.6, double = true })
-			Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), c, len * 0.6, P.deep:Lerp(P.dark, 0.55), { life = 0.55, from = 0.55, grow = 1.05, t0 = 0.35, fadeOut = 0.35, rot = rng:NextNumber(0, 360), z = -1 })
+			-- 12-16: 그림자 연기(fg_smoke) 뺌 — 사용자 「뭉게 연기 싼티」
 		end
 		Kit.flash(c, P.main, len * 1.2, 0.08, 1)
 		Layers.impact(c, P, 2.4, 2)
@@ -667,6 +667,102 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 				body.Transparency = 1
 				Debris:AddItem(body, 0.35)
 			end
+		end
+	end)
+end
+
+-- 12-16 날아가는 표창(모양만 — 판정은 서버 투사체, 보이지 않음): 블렌더 표창(ReplicatedStorage.VFX.Shuriken, tools/shuriken_model.py)이
+--   눕혀진 채 빠르게 돌며 날아가고, 뒤로 진보라 가는 꼬리 두 줄. 벽·몬스터에 닿으면 0.3초 박혔다가 사라지며 쇳불티
+--   (사용자 「표창 지금 이 모양이다? 블렌더로 화살 만든 것처럼 만들어」 — 예전엔 서버의 회색 네모판이 그대로 날아감)
+function Vfx.shuriken(a: Vector3, dir: Vector3, speed: number, range: number, P)
+	if dir.Magnitude < 0.01 or Kit.lod(a) == 0 then
+		return
+	end
+	dir = dir.Unit
+	local lib = game:GetService("ReplicatedStorage"):FindFirstChild("VFX")
+	local src = lib and lib:FindFirstChild("Shuriken")
+	if not (src and src:IsA("Model")) then
+		return
+	end
+	local m = src:Clone()
+	local star = m.PrimaryPart :: BasePart
+	m.Parent = fxFolder()
+	local G = P.glow or 1
+	do -- 어두운 던전에서 작은 쇳조각이 묻히지 않게 보라 테두리(Highlight) — 날 모양이 또렷이 읽힌다
+		local hl = Instance.new("Highlight")
+		hl.Adornee = m
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.OutlineColor = Kit.tone(P.main)
+		hl.OutlineTransparency = 0.1
+		hl.FillTransparency = 1 -- 속은 쇠 그대로(채우면 분홍 플라스틱처럼 보임)
+		hl.Parent = m
+	end
+	-- 꼬리는 돌지 않는 보이지 않는 받침에(표창이 돌아도 꼬리는 곧게)
+	local holder = part({ Transparency = 1, Size = Vector3.new(0.1, 0.1, 0.1), CFrame = CFrame.lookAt(a, a + dir) })
+	local function trail(y: number, w: number, c0: Color3, c1: Color3, life: number, t0: number)
+		local x0 = Instance.new("Attachment")
+		x0.Position = Vector3.new(0, y + w, 0)
+		x0.Parent = holder
+		local x1 = Instance.new("Attachment")
+		x1.Position = Vector3.new(0, y - w, 0)
+		x1.Parent = holder
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = x0, x1
+		tr.FaceCamera = true
+		tr.Lifetime = life
+		tr.Color = ColorSequence.new(Kit.tone(c0), Kit.tone(c1))
+		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, 1) })
+		tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
+		tr.LightEmission = 0 -- 진한 색(§2-1)
+		tr.LightInfluence = 0
+		tr.Brightness = Kit.gain(c0, 3 * G) * Kit.TONE.bright
+		tr.Parent = holder
+	end
+	trail(0, 0.03, P.main, P.deep, 0.09, 0.2) -- 가는 꼬리 하나만(넓은 결은 보라 막대처럼 보여 뺌)
+	local tilt = CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), 0, math.rad(rng:NextNumber(-10, 10)))
+	local spin0 = rng:NextNumber(0, math.pi * 2)
+	local SPIN = 34 -- 초당 라디안
+	local t0c = os.clock()
+	local function place(pos: Vector3, extra: number?)
+		local cf = CFrame.lookAt(pos, pos + dir)
+		holder.CFrame = cf
+		star.CFrame = cf * tilt * CFrame.Angles(0, spin0 + (extra or (os.clock() - t0c) * SPIN), 0)
+	end
+	local ex = { fxFolder(), Workspace:FindFirstChild("CombatFX") }
+	for _, pl in Players:GetPlayers() do
+		if pl.Character then
+			table.insert(ex, pl.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ex
+	local pos, gone = a, 0
+	place(pos)
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		local step = math.min(speed * dt, range - gone)
+		local hit = Workspace:Raycast(pos, dir * step, params)
+		local np = if hit then hit.Position else pos + dir * step
+		gone += (np - pos).Magnitude
+		pos = np
+		place(pos)
+		if hit or gone >= range - 0.01 then
+			conn:Disconnect()
+			if hit then -- 박힘: 날 하나가 0.25칸 들어간 채 잠깐 + 쇳불티(작게)
+				local stuck = (os.clock() - t0c) * SPIN
+				place(pos + dir * 0.25, stuck)
+				Kit.emit(pos - dir * 0.2, {
+					tex = "spark", n = 6, life = { 0.08, 0.18 }, size = { 0.22, 0.12, 0 }, color = { Color3.fromRGB(230, 225, 255), P.main }, le = 0, bright = 4 * G,
+					speed = { 18, 34 }, drag = 10, spread = 70, dir = "Back", orient = "VelocityParallel", squash = { 2.4, 1, 0.4 }, rot = { 0, 0 }, z = 2,
+				})
+				task.delay(0.3, function()
+					m:Destroy()
+				end)
+			else
+				m:Destroy()
+			end
+			Debris:AddItem(holder, 0.4)
 		end
 	end)
 end

@@ -213,9 +213,19 @@ local function impactClean(p: Vector3, pal, R: number, w: number)
 		tex = "spark", n = 1 + w * 2, delay = 0.02, life = { 0.08, 0.16 }, size = { R * 0.3, R * 0.16, 0 }, color = { pal.hot, pal.main }, le = 1, bright = 1.6 * G,
 		speed = { 25, 45 + w * 10 }, drag = 12, spread = 180, orient = "VelocityParallel", squash = { 2.2, 1, 0.4 }, rot = { 0, 0 }, z = 2,
 	})
-	Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), p, R * (0.9 + w * 0.25), pal.smoke or pal.deep:Lerp(pal.dark, 0.55), { -- 연기(ForgeGUI 결 연기): 도적 = 어두운 보랏빛 · 궁수 = 옅은 바람(pal.smoke)
-		life = 0.4 + w * 0.06, from = 0.5, grow = 1.05, t0 = pal.smokeT0 or 0.45, fadeOut = 0.28, rot = rng:NextNumber(0, 360), z = 0,
-	})
+	if pal.smoke then -- 궁수: 옅은 바람 결 연기(ForgeGUI)
+		Kit.board("fg_smoke_" .. rng:NextInteger(1, 3), p, R * (0.9 + w * 0.25), pal.smoke, {
+			life = 0.4 + w * 0.06, from = 0.5, grow = 1.05, t0 = pal.smokeT0 or 0.45, fadeOut = 0.28, rot = rng:NextNumber(0, 360), z = 0,
+		})
+	else
+		-- 도적: 12-16 사용자 「때릴 때 나오는 보라 연기 뭉게구름이 싼티 난다」 → 뭉게 연기(fg_smoke) 뺌.
+		--   대신 진보라 가시가 짧게 터져 나가고(빛 더하기 0 + 밝기 크게 = 진한 색) 맞은 자리에 어두운 받침이 한순간 — 머무는 것 없음
+		Kit.emit(p, {
+			tex = "spark", n = 5 + w * 3, life = { 0.07, 0.13 }, size = { R * 0.55, R * 0.3, 0 }, color = { pal.main, pal.deep }, le = 0, bright = 4 * G,
+			speed = { 30, 55 + w * 10 }, drag = 14, spread = 180, orient = "VelocityParallel", squash = { 3, 1.4, 0.5 }, rot = { 0, 0 }, z = 1,
+		})
+		Kit.board("ig_glows_glow", p, R * (1.3 + w * 0.2), pal.dark, { life = 0.12, flip = true, t0 = 0.62, rot = rng:NextNumber(0, 360), z = 0 })
+	end
 	if w >= 2 then
 		Kit.board(rc("ring"), p, R * 2.2, pal.main, { life = 0.22, from = 0.2, grow = 1, fadeOut = 0.16, bright = 1.4 * G, t0 = 0.4, rot = rng:NextNumber(0, 360), z = 1 })
 	end

@@ -71,3 +71,8 @@
 - 표시점: `Head`(촉 끝) · `Tail`(꼬리 끝)
 - 시위에 건 화살(`Vfx.nock` — 오늬가 당기는 손, 활 Rest 를 지나 촉이 앞)과 날아가는 화살(`Vfx.arrow` — 맞으면 0.22초 박혀 있다 사라짐)이 같은 모델
 - 만드는 법: `tools/arrow_model.py`(블렌더 촉·깃 메시 → FBX → 모델 에셋 111950704284682) + 로블록스에서 조립(파일 맨 위 주석에 치수)
+
+
+## 표창(12-16)
+- 모양: `tools/shuriken_model.py`(블렌더, 네 갈래·마름모 단면·가운데 구멍) → FBX → 모델 에셋 75735376247046 → `ReplicatedStorage.VFX.Shuriken`(MeshPart Star, 평면 XZ·두께 Y, 지름 1.375, Metal 170·172·186)
+- 날리기: `Vfx.shuriken(a, dir, speed, range, P)` — 눕혀서 초당 34라디안 회전, 보라 테두리 Highlight, 가는 꼬리, 박히면 0.25칸 들어간 채 0.3초. 판정은 서버 `R_Shuriken` 의 보이지 않는 투사체(속도 60·사거리 15·±15°)

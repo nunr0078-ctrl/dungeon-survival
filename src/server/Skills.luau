@@ -832,9 +832,9 @@ return function(api)
 		local from = (if r2 then r2.Position else ctx.root.Position) + Vector3.new(0, 1, 0)
 		for _, deg in { -15, 0, 15 } do
 			api.launch(from, turn(dir, deg), {
-				speed = 110, range = 15, radius = 1,
+				speed = 60, range = 15, radius = 1, -- 12-16: 110 → 60(표창 모델이 눈에 보이게 — 15m 를 0.25초)
 				size = Vector3.new(0.9, 0.15, 0.9), shape = Enum.PartType.Block,
-				color = Color3.fromRGB(200, 200, 215),
+				color = Color3.fromRGB(200, 200, 215), invisible = true, -- 12-16 모양은 클라이언트 Vfx.shuriken(블렌더 표창)
 				onHit = function(rec)
 					api.hit(ctx, rec, 0.9)
 					if awakened(ctx) then
