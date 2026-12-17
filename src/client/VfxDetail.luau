@@ -5,6 +5,7 @@
 --   규칙: 크기와 밝기는 반비례(작을수록 밝고 또렷, 큰 것은 옅게) · 한 색(팔레트 안에서 진하기만) · 전부 움직인다(가만히 커졌다 지는 판 금지)
 --   재료: Sine VFX 라이브러리의 잔 그림(Config/VfxAssets svd_*) + 우리 돌 조각 메시. 예전 이펙트는 그대로 두고 그 위에 덧붙인다
 --   전후 비교: workspace 속성 FxMode = "old" 면 이 층을 안 그림
+--   등급(12-18 사용자 확정): 1 = 전사·도적·궁수(v643 전사 평타·방패 강타가 기준) · 2 = 마법사(o.tier = 2 → flourish 가 더 얹힘) · 3 = 정수 스킬(D.grand, 서른 겹 남짓)
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -231,9 +232,11 @@ function D.hit(pos: Vector3, dir: Vector3?, P, w: number, o)
 	if lv == 0 then
 		return
 	end
-	local q = if lv == 2 then 1 else 0.5
-	local r = o.r or (0.9 + w * 0.5)
-	D.pin(pos, P, 1.6 + w * 0.7, { lines = w >= 2 })
+	local tier = o.tier or 1 -- 1 직업 기준(전사·도적·궁수) · 2 마법사(한 단계 더) · 정수는 D.grand
+	local s = o.s or 1 -- 전체 크기 배율(도적처럼 동작이 작은 직업은 0.8쯤)
+	local q = (if lv == 2 then 1 else 0.5) * (if tier >= 2 then 1.3 else 1)
+	local r = (o.r or (0.9 + w * 0.5)) * s
+	D.pin(pos, P, (1.6 + w * 0.7) * s, { lines = w >= 2 })
 	if o.ring ~= false and w >= 2 then
 		-- 몸 높이에서 세워지는 고리는 가는 선(ig_ring)으로: 번진 고리(svd_ring_soft)는 세우면 속이 찬 주황 공처럼 보였다
 		D.ring(pos, o.normal, P, r * 3.2, { life = 0.2, color = P.hot, tex = "ig_ring", bright = 2.6 })
@@ -243,17 +246,201 @@ function D.hit(pos: Vector3, dir: Vector3?, P, w: number, o)
 			end)
 		end
 	end
-	D.needles(pos, dir, P, math.ceil((8 + w * 7) * q), { speed = 62 + w * 16, k = 0.8 + w * 0.12, spread = o.spread })
+	D.needles(pos, dir, P, math.ceil((8 + w * 7) * q), { speed = (62 + w * 16) * (0.5 + 0.5 * s), k = (0.8 + w * 0.12) * s, spread = o.spread })
 	if dir and w >= 2 then -- 반대쪽으로도 조금(맞은 쪽에서 튀는 것)
-		D.needles(pos, -dir, P, math.ceil(4 * q), { speed = 40, k = 0.7, spread = 70 })
+		D.needles(pos, -dir, P, math.ceil(4 * q), { speed = 40, k = 0.7 * s, spread = 70 })
 	end
-	D.glints(pos, P, math.ceil((2 + w * 2) * q), r, { size = 0.7 + w * 0.2, dur = 0.12 + w * 0.05 })
+	D.glints(pos, P, math.ceil((2 + w * 2) * q), r, { size = (0.7 + w * 0.2) * s, dur = 0.12 + w * 0.05 })
 	if (o.chips or 0) > 0 and lv == 2 then
 		Kit.after(0.03, function()
-			D.chips(pos, dir, P, o.chips, { hot = o.hot or 0.6, size = o.chipSize or 1, ground = o.ground })
+			D.chips(pos, dir, P, o.chips, { hot = o.hot or 0.6, size = (o.chipSize or 1) * s, ground = o.ground })
 		end)
 	end
-	D.motes(pos, dir, P, math.ceil((5 + w * 5) * q), { k = 0.85 + w * 0.15, clumps = if lv == 2 then math.max(0, w - 1) else 0 })
+	D.motes(pos, dir, P, math.ceil((5 + w * 5) * q), { k = (0.85 + w * 0.15) * s, clumps = if o.clumps then o.clumps elseif lv == 2 then math.max(0, w - 1) else 0 })
+	if tier >= 2 and lv == 2 then
+		D.flourish(pos, dir, P, w, { r = r, s = s })
+	end
+end
+
+---------------------------------------------------------------- 마법사 등급(2)에 더 얹는 겹: 가시 후광 두 장 · 2차 물결 · 둘레를 도는 반짝 · 떠오르는 마력 티끌
+function D.flourish(pos: Vector3, _dir: Vector3?, P, w: number, o)
+	o = o or {}
+	local s = o.s or 1
+	local r = o.r or (0.9 + w * 0.5) * s
+	-- (a) 뒤에서 서로 반대로 도는 가시 후광
+	Kit.emit(pos, { tex = "svd_spikes", n = 1, life = 0.2, size = { r * 1.4, r * 3.2 }, color = P.main, le = 0.4, bright = 2.2, rot = { 0, 360 }, rotSpeed = { 220, 220 }, transp = { 0.2, 0.5, 1 }, z = 1 })
+	Kit.emit(pos, { tex = "svd_spikes", n = 1, delay = 0.04, life = 0.26, size = { r * 1.0, r * 4.2 }, color = P.deep, le = 0.4, bright = 1.8, rot = { 0, 360 }, rotSpeed = { -160, -160 }, transp = { 0.35, 0.6, 1 }, z = 0 })
+	-- (b) 2차 물결(0.09초 뒤): 위로 떠오르는 느린 바늘 + 더 넓게 흩어진 반짝 + 옅은 고리 한 장 더
+	Kit.after(0.09, function()
+		D.needles(pos, nil, P, 5 + w * 3, { speed = 34 + w * 8, k = 0.75 * s, drag = 6, acc = V3(0, 6, 0) })
+		D.glints(pos, P, 2 + w, r * 1.7, { size = (0.6 + w * 0.15) * s, dur = 0.22 })
+		D.ring(pos, nil, P, r * 4.6, { life = 0.3, color = P.main, tex = "ig_ring", bright = 1.5, t0 = 0.3 })
+	end)
+	-- (c) 둘레를 한 바퀴 돌며 차례로 켜지는 반짝
+	local cam = Workspace.CurrentCamera
+	local right, up = if cam then cam.CFrame.RightVector else V3(1, 0, 0), if cam then cam.CFrame.UpVector else UP
+	local n = 4 + w
+	local a0 = rng:NextNumber(0, TAU)
+	for i = 0, n - 1 do
+		local a = a0 + TAU * i / n
+		Kit.emit(pos + (right * math.cos(a) + up * math.sin(a)) * r * 1.25, {
+			tex = "svd_glint_a", n = 1, delay = 0.05 + i * 0.028, life = { 0.12, 0.16 }, size = { 0, 0.8 * s, 0.3 * s, 0 }, color = P.hot, le = 0.45, bright = 3.2, rot = { 45, 45 }, z = 3,
+		})
+	end
+	-- (d) 떠오르는 마력 티끌(1초쯤 깜빡이며 위로) + 티끌 무리 한 장
+	Kit.emit(pos, {
+		tex = "svd_dot", n = 8 + w * 5, delay = 0.08, box = V3(r, r * 0.7, r) * 1.6, life = { 0.8, 1.5 }, size = { 0.11 * s, 0.09 * s, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
+		transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 0.5, 2.5 }, spread = 180, acc = V3(0, 3.2, 0), drag = 0.6, z = 1,
+	})
+	Kit.emit(pos, { tex = "svd_motes_b", n = 1, delay = 0.06, life = { 0.5, 0.65 }, size = { r * 1.6, r * 3 }, color = P.main, le = 0.6, bright = 2.4, transp = { 0.1, 0.4, 1 }, rot = { 0, 360 }, fps = 30, z = 0 })
+end
+
+---------------------------------------------------------------- 쏘는 순간(활 놓기 · 지팡이 끝 · 던지는 손): 앞으로 좁게 뻗는 바늘 + 반짝. big = 끝까지 당긴 한 발·큰 기술
+function D.muzzle(pos: Vector3, dir: Vector3, P, big: boolean?, o)
+	o = o or {}
+	if not D.on() then
+		return
+	end
+	local lv = level(pos, o.mine)
+	if lv == 0 then
+		return
+	end
+	local q = if lv == 2 then 1 else 0.5
+	local s = (o.s or 1) * (if big then 1.3 else 1)
+	D.pin(pos, P, 1.3 * s)
+	D.needles(pos, dir, P, math.ceil((if big then 12 else 6) * q), { speed = if big then 78 else 58, k = 0.8 * s, spread = o.spread or 16, drag = 8 })
+	D.glints(pos + dir * 0.6, P, math.ceil((if big then 4 else 2) * q), 0.8 * s, { size = 0.7 * s, dur = 0.12 })
+	if big then
+		D.ring(pos + dir * 0.4, dir, P, 3.2 * s, { life = 0.18, color = P.hot, tex = "ig_ring", bright = 2.2 })
+		D.motes(pos, dir, P, math.ceil(6 * q), { k = 0.8 * s, clumps = 0 })
+	end
+	if (o.tier or 1) >= 2 and lv == 2 then -- 마법사: 지팡이 끝에서 흩어져 떠오르는 티끌 + 차례로 켜지는 반짝
+		Kit.emit(pos, {
+			tex = "svd_dot", n = if big then 12 else 6, delay = 0.04, box = V3(1, 1, 1) * s, life = { 0.5, 1.0 }, size = { 0.1 * s, 0.08 * s, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
+			transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 1, 4 }, spread = 180, acc = V3(0, 3, 0), drag = 1, z = 1,
+		})
+		D.glints(pos, P, if big then 4 else 2, 1.3 * s, { size = 0.55 * s, dur = 0.2, delay = 0.08 })
+	end
+end
+
+---------------------------------------------------------------- 정수 스킬 등급(3): 「수십 겹」. 예고 → 터짐 → 물결 3번 → 여운 1.5초
+-- 한 번 부르면 서른 겹 남짓이 0~0.5초에 엇갈려 나오고, 금가루·반짝이 1.5초 남는다. 정수 스킬 원형의 절정에 하나씩(여러 번 부르지 말 것)
+--   o.r 반지름(칸, 기본 6) · o.lead 예고 시간(기본 0.18 — 동작의 타격 순간에 맞춰 lead 초 일찍 부른다) · o.ground 바닥 점 · o.dir · o.mine
+function D.grand(pos: Vector3, P, o)
+	o = o or {}
+	if not D.on() then
+		return
+	end
+	local lv = level(pos, o.mine)
+	if lv == 0 then
+		return
+	end
+	local R = o.r or 6
+	local s = R / 6
+	local lead = o.lead or 0.18
+	local dir = o.dir
+	local g = o.ground or Kit.ground(pos + V3(0, 1, 0), 14)
+	local cam = Workspace.CurrentCamera
+	local right, up = if cam then cam.CFrame.RightVector else V3(1, 0, 0), if cam then cam.CFrame.UpVector else UP
+	if lv < 2 then -- 남의 것·멀리: 겹을 줄여 터짐만
+		Kit.after(lead, function()
+			D.hit(pos, dir, P, 3, { mine = false, s = s * 1.2 })
+		end)
+		return
+	end
+	-- [예고] ① 안으로 빨려 드는 바늘 3번 ② 조여 드는 고리 두 장 ③ 가운데로 모이는 반짝 ④ 바닥에 조여 드는 고리
+	for k = 0, 2 do
+		Kit.after(k * lead / 3, function()
+			Kit.emit(pos, {
+				tex = "svd_needle", n = 9, shape = "Sphere", style = "Surface", inout = "Inward", box = Vector3.one * (R * 1.5), life = { lead * 0.45, lead * 0.75 }, size = { 0.5 * s, 0.2 * s },
+				color = { P.hot, P.main }, le = 0.4, bright = 2.8, speed = { R * 5, R * 7 }, orient = "VelocityParallel", rot = { 0, 0 }, squash = { 3, 1.5 }, transp = { 0.4, 0.1, 1 },
+			})
+		end)
+	end
+	Kit.board("ig_ring", pos, R * 1.9, P.main, { life = lead, from = 1, grow = 0.15, fadeIn = lead * 0.4, bright = 2, t0 = 0.2 })
+	Kit.board("ig_ring", pos, R * 1.2, P.hot, { life = lead * 0.8, from = 1, grow = 0.1, fadeIn = lead * 0.3, bright = 2.4, t0 = 0.1, rot = 40 })
+	D.glints(pos, P, 5, R * 0.5, { size = 0.7 * s, dur = lead * 0.8, delay = 0 })
+	if g then
+		Kit.floor("svd_ring_soft", g + V3(0, 0.1, 0), R * 2.4, P.main, { life = lead, from = 1, grow = 0.25, fadeIn = lead * 0.4, bright = 2, t0 = 0.3, z = 4 })
+	end
+	Kit.after(lead, function()
+		-- [터짐] ⑤ 번쩍 점·방사선 ⑥ 가시 후광 3장(서로 반대로) ⑦ 고리 4장(카메라·기운 것 둘·늦은 것)
+		D.pin(pos, P, 4.2 * s, { lines = true, life = 0.09 })
+		Kit.emit(pos, { tex = "svd_spikes", n = 1, life = 0.22, size = { R * 0.5, R * 1.5 }, color = P.hot, le = 0.4, bright = 2.6, rot = { 0, 360 }, rotSpeed = { 260, 260 }, transp = { 0.1, 0.5, 1 }, z = 2 })
+		Kit.emit(pos, { tex = "svd_spikes", n = 1, delay = 0.04, life = 0.3, size = { R * 0.4, R * 2.0 }, color = P.main, le = 0.4, bright = 2.2, rot = { 0, 360 }, rotSpeed = { -180, -180 }, transp = { 0.25, 0.55, 1 }, z = 1 })
+		Kit.emit(pos, { tex = "svd_spikes", n = 1, delay = 0.1, life = 0.4, size = { R * 0.5, R * 2.6 }, color = P.deep, le = 0.4, bright = 1.8, rot = { 0, 360 }, rotSpeed = { 90, 90 }, transp = { 0.45, 0.7, 1 }, z = 0 })
+		D.ring(pos, nil, P, R * 1.3, { life = 0.2, color = P.hot, tex = "ig_ring", bright = 2.8 })
+		D.ring(pos, (right * 0.6 + up * 0.8).Unit, P, R * 1.7, { life = 0.26, color = P.main, tex = "ig_ring", bright = 2.2, t0 = 0.15 })
+		D.ring(pos, (right * -0.7 + up * 0.7).Unit, P, R * 1.7, { life = 0.3, color = P.main, tex = "ig_ring", bright = 2.0, t0 = 0.2 })
+		Kit.after(0.1, function()
+			D.ring(pos, nil, P, R * 2.3, { life = 0.36, color = P.deep, tex = "ig_ring", bright = 1.6, t0 = 0.35 })
+		end)
+		-- ⑧~⑪ 바늘 물결 4번(사방 → 위 → 사방 느리게 → 옆으로 낮게)
+		D.needles(pos, dir, P, 26, { speed = 110 * (0.5 + 0.5 * s), k = 1.2 * s, spread = if dir then 70 else nil })
+		Kit.after(0.04, function()
+			D.needles(pos, UP, P, 14, { speed = 84, k = 1.0 * s, spread = 34 })
+		end)
+		Kit.after(0.09, function()
+			D.needles(pos, nil, P, 16, { speed = 52, k = 0.9 * s, drag = 6 })
+		end)
+		Kit.after(0.16, function()
+			D.needles(pos, nil, P, 12, { speed = 36, k = 0.8 * s, drag = 5, acc = V3(0, 8, 0) })
+		end)
+		-- ⑫~⑭ 반짝 물결 3번(점점 넓게, 점점 작게)
+		D.glints(pos, P, 8, R * 0.45, { size = 1.3 * s, dur = 0.14 })
+		D.glints(pos, P, 8, R * 0.8, { size = 1.0 * s, dur = 0.22, delay = 0.14 })
+		D.glints(pos, P, 10, R * 1.15, { size = 0.75 * s, dur = 0.4, delay = 0.3 })
+		-- ⑮ 둘레를 두 바퀴 도는 반짝(안쪽은 시계, 바깥은 반시계)
+		local a0 = rng:NextNumber(0, TAU)
+		for ringI = 1, 2 do
+			local n = 8 + ringI * 4
+			for i = 0, n - 1 do
+				local a = a0 + (if ringI == 1 then 1 else -1) * TAU * i / n
+				Kit.emit(pos + (right * math.cos(a) + up * math.sin(a)) * R * (0.42 + ringI * 0.26), {
+					tex = if ringI == 1 then "svd_glint_a" else "svd_glint_b", n = 1, delay = 0.04 + ringI * 0.07 + i * 0.022, life = { 0.12, 0.18 }, size = { 0, 1.0 * s, 0.4 * s, 0 },
+					color = if ringI == 1 then P.hot else P.main, le = 0.45, bright = 3.2, rot = { 45, 45 }, z = 3,
+				})
+			end
+		end
+		-- ⑯⑰ 조각 두 물결(달궈진 것 먼저, 돌은 조금 늦게 크게)
+		Kit.after(0.03, function()
+			D.chips(pos, dir, P, 8, { hot = 1, size = 0.9 * s, ground = g })
+		end)
+		Kit.after(0.1, function()
+			D.chips(pos, dir, P, 7, { hot = 0.2, size = 1.4 * s, ground = g })
+		end)
+		-- ⑱~⑳ 불티 · 금가루 덩이 · 떠오르는 티끌
+		D.motes(pos, dir, P, 26, { k = 1.5 * s, clumps = 3 })
+		Kit.emit(pos, {
+			tex = "svd_dot", n = 30, delay = 0.1, box = V3(R, R * 0.6, R) * 0.9, life = { 1.0, 1.8 }, size = { 0.12 * s, 0.1 * s, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
+			transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 0.5, 3 }, spread = 180, acc = V3(0, 3.4, 0), drag = 0.6, z = 1,
+		})
+		Kit.emit(pos, { tex = "svd_motes_b", n = 2, delay = 0.06, life = { 0.55, 0.75 }, size = { R * 0.6, R * 1.2 }, color = P.main, le = 0.6, bright = 2.4, transp = { 0.1, 0.4, 1 }, rot = { 0, 360 }, fps = 30, z = 0 })
+		Kit.emit(pos, { tex = "svd_flock", n = 2, delay = 0.05, life = { 0.4, 0.6 }, size = { R * 0.5, R * 1.3 }, color = { P.hot, P.main }, le = 0.5, bright = 2.6, transp = { 0.2, 0.5, 1 }, rot = { 0, 360 }, rotSpeed = { -40, 40 }, z = 1 })
+		-- [바닥] ㉑ 바닥 타격 묶음 ㉒㉓ 늦게 한 번씩 더 퍼지는 고리 ㉔ 낮게 깔려 퍼지는 바늘
+		if g then
+			D.ground(g, dir, P, 3, { mine = true, chips = 0 })
+			Kit.after(0.14, function()
+				D.ring(g + V3(0, 0.12, 0), UP, P, R * 2.2, { life = 0.34, color = P.main, bright = 1.8, tex = "ig_ring" }) -- 가는 선(번진 고리는 늦게 크게 퍼지면 속이 찬 원반으로 보였다)
+			end)
+			Kit.after(0.3, function()
+				D.ring(g + V3(0, 0.12, 0), UP, P, R * 2.9, { life = 0.5, color = P.deep, bright = 1.4, t0 = 0.4, tex = "ig_ring" })
+			end)
+		end
+		-- [여운 1.5초] ㉕ 둘레에서 계속 톡톡 켜지는 작은 반짝 ㉖ 위에서 솔솔 내려앉는 금가루 ㉗ 늦게 식는 불티
+		Kit.emit(pos, {
+			tex = "svd_glint_c", rate = 14, dur = 1.1, delay = 0.35, box = V3(R, R * 0.7, R) * 1.3, life = { 0.14, 0.22 }, size = { 0, 0.7 * s, 0.25 * s, 0 }, color = { P.hot, P.main }, le = 0.45, bright = 3,
+			rot = { 0, 90 }, speed = { 0, 0.5 }, z = 2,
+		})
+		Kit.emit(CFrame.new(pos + V3(0, R * 0.35, 0)), {
+			tex = "svd_dot", rate = 44, dur = 1.0, delay = 0.25, box = V3(R, R * 0.3, R) * 1.2, life = { 0.9, 1.4 }, size = { 0.1 * s, 0.08 * s, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
+			transp = { 0.1, 0.6, 0.1, 0.7, 0.2, 1 }, speed = { 0.5, 2 }, spread = 40, dir = "Bottom", acc = V3(0, -2.5, 0), drag = 0.5, z = 0,
+		})
+		Kit.emit(pos, {
+			tex = "svd_dust", n = 3, delay = 0.2, box = V3(R, R * 0.5, R) * 0.8, life = { 1.1, 1.6 }, size = { R * 0.35, R * 0.7, R * 0.85 }, color = { P.hot, P.hot, P.main }, le = 0.6, bright = 3,
+			transp = { 0.05, 0.15, 0.5, 1 }, speed = { 0.5, 2 }, spread = 180, acc = V3(0, -2.6, 0), rot = { 0, 360 }, rotSpeed = { -20, 20 }, z = 0,
+		})
+	end)
 end
 
 ---------------------------------------------------------------- 묶음: 땅을 치는 타격(내려찍기·바닥 충격)

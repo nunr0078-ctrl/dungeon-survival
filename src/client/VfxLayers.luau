@@ -11,6 +11,7 @@ local AnimPlay = require(script.Parent.AnimPlay)
 local ScreenFx = require(script.Parent.ScreenFx)
 local Settings = require(script.Parent.Settings)
 local Sfx = require(script.Parent.Sfx)
+local Detail = require(script.Parent.VfxDetail)
 
 local L = {}
 local V3 = Vector3.new
@@ -112,6 +113,13 @@ function L.palFor(job: string?, color: Color3?)
 		return L.PAL[best]
 	end
 	return L.PAL.ember
+end
+
+-- 디테일 층 등급(12-18 사용자 확정): 1 = 전사·도적·궁수 기준 · 2 = 마법사(한 단계 더 화려) · 3 = 정수 스킬(Detail.grand)
+--   색 묶음으로 어림: 마법사만 쓰는 색(비전·번개·중력)과 서리는 2. 마법사 불(ember)은 전사와 색이 같아서 기술 쪽에서 o.tier = 2 를 넘긴다
+local TIER2 = { arcane = true, storm = true, void = true, frost = true }
+function L.tier(pal): number
+	return if TIER2[PAL_NAME[pal] or ""] then 2 else 1
 end
 
 -- 내 직업 색 묶음(내가 때린 자리 불꽃 등)
@@ -295,9 +303,22 @@ function L.core(g: Vector3, pal, power: number, mine: boolean, o)
 	local G = pal.glow or 1 -- 그림자(도적)는 빛을 줄여 하얗게 날아가지 않게(12-13)
 	-- 12-16: o.flare(번쩍 판 크기 배율) · o.light(주변 비춤 배율) — 몸 가까이 터지는 스킬(돌진·방패·버프)은 작게 해서 화면·허수아비가 하얗게 타지 않게
 	local FL, LI = (o.flare or 1) * (pal.soft or 1), (o.light or 1) * (pal.soft or 1)
-	Kit.board("flare", g + V3(0, h, 0), 13 * power * (0.6 + 0.4 * G) * FL, if G < 1 then pal.main else pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2 * G, double = true, t0 = 1 - G * 0.9 - 0.1 })
-	L.impact(g + V3(0, h * 0.85, 0), pal, 4.2 * power * math.max(FL, 0.35), if FL < 1 then 2 else 3)
-	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9 * G * LI)
+	-- 12-18 디테일 층: 절정마다 잔 층을 얹는다(o.detail = false 면 뺌 — 기술 쪽에서 따로 얹었거나 손대지 않기로 한 기술)
+	--   직업 등급(1)은 큰 번쩍 판·터짐을 줄여 잔 층이 보이게, 마법사 등급(2)은 크기 그대로 두고 더 얹는다
+	local det = o.detail ~= false and Detail.on()
+	local tier = o.tier or L.tier(pal)
+	local SH = if det and tier < 2 then 0.74 else 1
+	Kit.board("flare", g + V3(0, h, 0), 13 * power * (0.6 + 0.4 * G) * FL * SH, if G < 1 then pal.main else pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2 * G, double = true, t0 = 1 - G * 0.9 - 0.1 })
+	L.impact(g + V3(0, h * 0.85, 0), pal, 4.2 * power * math.max(FL, 0.35) * (if SH < 1 then 0.86 else 1), if FL < 1 then 2 else 3)
+	Kit.flash(g + V3(0, 2, 0), pal.main, 14 * power, 0.2, 1.9 * G * LI * SH)
+	if det then
+		local w = if power >= 0.8 then 3 elseif power >= 0.45 then 2 else 1
+		local sc = (if pal.soft then 0.85 else 1) * math.clamp(0.7 + power * 0.5, 0.85, 1.3)
+		Detail.hit(g + V3(0, h * 0.85, 0), nil, pal, w, { mine = mine, tier = tier, s = sc })
+		if o.ground ~= false then
+			Detail.ground(g, nil, pal, math.max(1, w - 1), { mine = mine, chips = 1 + w })
+		end
+	end
 	if o.sfx ~= false then -- 쿵 + 색 묶음 음색 + 땅을 치면 바위 깨짐(o.ground = false 면 뺌: 함성·방패·하늘 쪽)
 		Sfx.core(g, PAL_NAME[pal], power, mine, o.ground)
 	end

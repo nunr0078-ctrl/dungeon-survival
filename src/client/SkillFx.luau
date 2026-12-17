@@ -165,7 +165,7 @@ H.W_Bash = function(e, mine)
 		local perp = CFrame.lookAt(hitAt, hitAt + dir) * CFrame.Angles(math.rad(-90), 0, 0)
 		-- 12-16: 캐릭터를 덮던 큰 주황 공(core 번쩍) → 작게, 대신 방패 앞으로 뻗는 충격(불티 줄기·앞으로 밀리는 흙먼지)
 		local det = Detail.on()
-		Layers.core(hitAt - V3(0, 1.2, 0), P, 0.45, mine, { stop = 0.08, h = 1.2, ground = false, flare = if det then 0.22 else 0.35, light = if det then 0.22 else 0.4 })
+		Layers.core(hitAt - V3(0, 1.2, 0), P, 0.45, mine, { detail = false, stop = 0.08, h = 1.2, ground = false, flare = if det then 0.22 else 0.35, light = if det then 0.22 else 0.4 })
 		Kit.emit(CFrame.lookAt(hitAt, hitAt + dir), {
 			tex = "spark", n = 16, box = V3(2.4, 2.4, 0.6), life = { 0.12, 0.22 }, size = { 2.4, 1, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 0.8,
 			speed = { 34, 56 }, spread = 14, dir = "Front", orient = "VelocityParallel", rot = { 0, 0 }, squash = { 2.4, 1 }, drag = 4,
@@ -306,6 +306,7 @@ H.W_Chain = function(e, mine, _, root)
 			Kit.plane("ig_ring", CFrame.lookAt(tp, tp + dir) * CFrame.Angles(math.rad(-90), 0, 0), 4.5, P.hot, { life = 0.22, from = 0.25, grow = 1, fadeOut = 0.15, bright = 2.6, double = true })
 			Layers.sparks(tp, P, 14, 26, { spread = { 80, 80 } })
 			LX.burst(tp, 0.38, P, "ember", { light = true, zb = 2 }) -- 12-17 걸리는 순간 별·불티(LX)
+			Detail.hit(tp, nil, P, 1, { mine = mine, chips = 2, hot = 1, chipSize = 0.6 }) -- 12-18 디테일 층: 사슬이 걸리는 순간 불티·달궈진 쇳조각
 			Sfx.layer("metal", tp, { vol = 0.6, pitch = 1.1, mine = mine })
 			shake(mine, tp, 0.12)
 		end)
@@ -339,6 +340,7 @@ H.W_Block = function(e, mine, _, root)
 			end)
 		end
 		LX.burst(frontCF().Position, 0.42, P, "ember", { light = true, zb = 1 }) -- 12-17 방패 세우는 순간 별·불티(LX)
+		Detail.hit(frontCF().Position, nil, P, 1, { mine = mine }) -- 12-18 디테일 층
 		Sfx.layer("metal", e.pos, { vol = 0.5, pitch = 0.8, mine = mine }) -- 방패 세우는 쇳소리 + 솟는 바람
 		Sfx.layer("rise", e.pos, { vol = 0.8, mine = mine })
 	end)
@@ -438,7 +440,7 @@ H.W_Rally = function(e, mine)
 		Layers.anticipate(g, P, { r = 6, lead = 0.3, n = 16 })
 	end)
 	Kit.after(T, function()
-		Layers.core(g, P, 0.5, mine, { stop = 0, h = 5, ground = false, flare = 0.4, light = 0.45 }) -- 번쩍은 치켜든 칼끝 높이(작게)
+		Layers.core(g, P, 0.5, mine, { detail = false, stop = 0, h = 5, ground = false, flare = 0.4, light = 0.45 }) -- 번쩍은 치켜든 칼끝 높이(작게)
 		Kit.emit(g + V3(0, 0.4, 0), { -- 몸에서 올라오는 금빛 기운
 			tex = "glow", n = 26, box = V3(2.6, 0.4, 2.6), life = { 0.5, 0.9 }, size = { 0.5, 0.3, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 1,
 			speed = { 8, 16 }, spread = 10, dir = "Top", drag = 1.5,
@@ -574,6 +576,7 @@ H.R_Shadow = function(e, mine, ch)
 		Vfx.stab(hit, down, P, 1.15)
 		Vfx.cut(hit + V3(0, 1.2, 0) - d2 * 0.3, down, 7, P, { life = 0.28, gb = 2, cb = 2.8 }) -- 칼이 지나간 세로 궤적(굵게)
 		Layers.impact(hit, P, 2.4, 2)
+		Detail.hit(hit, down, P, 2, { mine = mine, s = 0.85, spread = 60 }) -- 12-18 디테일 층(도적은 조금 작게)
 		LX.rcut(hit + V3(0, 0.8, 0), down, 0.55, P, "shadow", { fin = true, zb = 1.5, tint = P.hot }) -- 12-17 내리꽂는 칼금 다발 + 터짐(LX)
 		Vfx.lateCuts(hit + V3(0, 0.4, 0), 2, 4.5, P, { delay = 0.12, mine = mine })
 		local g = Kit.ground(hit + V3(0, 1, 0)) or (hit + FEET)
@@ -740,6 +743,7 @@ H.R_Hamstring = function(e, mine)
 		end
 		Layers.sparks(knee, P, 10, 20)
 		Layers.impact(knee, P, 2, 2)
+		Detail.hit(knee, nil, P, 1, { mine = mine, s = 0.85 }) -- 12-18 디테일 층
 		-- 12-16 v5: 미끄러져 들어간 자리에 낮은 흙먼지(무게)
 		local g0 = Kit.ground(e.pos + V3(0, 1, 0)) or (e.pos + FEET)
 		Layers.dustSkirt(g0 + dir * 1.5, P, 0.5, 5, { r0 = 0.8, sfx = false })
@@ -805,6 +809,10 @@ H.R_Blades = function(e, mine, ch, root)
 			local hs = hitSpot(c, i)
 			Vfx.cut(hs, along, 6.5, P, { life = 0.22 })
 			LX.rcut(hs + V3(0, 0.2, 0), along, 0.36, P, "shadow", { zb = 1.5, tint = P.hot, noHush = true }) -- 칼질마다 LX 칼금(상대 몸에)
+			if Detail.on() then -- 12-18 디테일 층: 칼질마다 칼금 끝으로 튀는 바늘 조금
+				Detail.needles(hs + V3(0, 0.2, 0), along, P, 4, { speed = 50, k = 0.55, spread = 20, drag = 8 })
+				Detail.glints(hs, P, 1, 0.8, { size = 0.55, dur = 0.06 })
+			end
 			Layers.sparks(hs, P, 5, 22, { spread = { 70, 70 }, life = { 0.12, 0.28 } })
 			Sfx.layer("swing", c, { vol = 0.7, pitch = 1.15 + (i % 3) * 0.05, mine = mine, gap = 0.08 })
 		end)
@@ -815,6 +823,7 @@ H.R_Blades = function(e, mine, ch, root)
 		local fs = hitSpot(p, 0)
 		Vfx.lateCuts(fs, 3, 5, P, { delay = 0.02, step = 0.04, mine = mine }) -- 5차: 마지막 갈라지는 칼금도 상대 몸에
 		LX.rcut(fs + V3(0, 0.2, 0), V3(1, -0.8, 0), 0.55, P, "shadow", { fin = true, zb = 1.5, tint = P.hot }) -- 마지막 절정(LX) — 상대 몸에(없으면 몸 앞 3칸)
+		Detail.hit(fs + V3(0, 0.2, 0), nil, P, 2, { mine = mine, s = 0.9 }) -- 12-18 디테일 층: 마지막 절정
 		Layers.crack(Kit.ground(fs + V3(0, 1, 0)) or g, P, 4.5, nil, { grow = 0.12, life = 0.6, bright = 2.6, scarLife = 1.8 }) -- 마지막 내리그음이 바닥을 긁은 자국(상대 발밑)
 		shake(mine, g, 0.12)
 		Layers.core(g, P, 0.45, mine, { stop = 0, screen = false, ground = false, h = 1.2 })
@@ -897,6 +906,7 @@ H.R_Vital = function(e, mine, ch)
 		Vfx.cut(hit + V3(0, 0.6, 0), -right - V3(0, 0.75, 0), 8.5, P, { delay = 0.03, life = 0.3, gb = 2.8 })
 		Vfx.lateCuts(hit + V3(0, 0.5, 0), 4, 6, P, { delay = 0.14, step = 0.05, mine = mine })
 		LX.rcut(hit + V3(0, 0.6, 0), -right - V3(0, 0.75, 0), 0.55, P, "blood", { fin = true, zb = 1.5, tint = P.hot }) -- 12-17 깊게 찌른 자리 칼금 다발 + 핏빛 터짐(LX 원본 빨강)
+		Detail.hit(hit + V3(0, 0.6, 0), nil, Layers.PAL.blood, 1, { mine = mine, s = 0.8, ring = false }) -- 12-18 디테일 층: 급소에서 튀는 핏빛 바늘·불티 조금
 		Kit.board("ig_streak", hit + dir * 1.5, 5, P.main, { life = 0.25, from = 0.6, grow = 1.2, fadeOut = 0.18, bright = 2.4, rot = 90 })
 		local g = Kit.ground(hit + V3(0, 1, 0)) or (hit + FEET)
 		Layers.shock(g, P, 5)
@@ -946,6 +956,7 @@ H.A_Pierce = function(e, mine, ch)
 		Kit.plane("ig_ring", perp * CFrame.new(0, 3, 0), 3, P.main, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.2, double = true, t0 = 0.15 })
 		Kit.plane("windline", perp * CFrame.new(0, 1.2, 0), 3.4, P.main, { life = 0.3, from = 0.4, grow = 1.2, spin = 720, fadeOut = 0.18, t0 = 0.2, bright = 1.8, double = true })
 		Layers.shock(g0, P, 3.2, { sfx = false })
+		Detail.hit(front, dir, P, 2, { mine = mine, normal = dir, spread = 22 }) -- 12-18 디테일 층: 관통 화살이 나가는 쪽으로 길게 뻗는 바늘·반짝·불티
 		Layers.dustSkirt(g0 - dir * 0.6, P, 0.5, 5, { r0 = 0.8, sfx = false })
 		Sfx.layer("swing", bp, { pitch = 0.8, vol = 0.9, mine = mine })
 		shake(mine, bp, 0.16)
@@ -997,6 +1008,10 @@ H.A_Rain = function(e, mine, ch)
 						Layers.dustPuff(land, P, 1.2, 1)
 						if i % 6 == 0 then -- 12-17 박히는 자리 몇 곳에 LX 별 + 불티(전부면 범위가 하얗게 덮임)
 							LX.burst(land + V3(0, 0.4, 0), 0.24, P, "wind", { light = true })
+							if Detail.on() and mine then -- 12-18 디테일 층: 화살이 꽂힐 때마다 반짝 하나·바늘 셋(화살이 많아 아주 작게)
+								Detail.needles(land + V3(0, 0.3, 0), V3(0, 1, 0), P, 3, { speed = 40, k = 0.6, spread = 50 })
+								Detail.glints(land + V3(0, 0.5, 0), P, 1, 0.6, { size = 0.6, dur = 0.05 })
+							end
 						end
 					end)
 				end
@@ -1048,6 +1063,7 @@ H.A_Leap = function(e, mine, ch, root)
 		local g = Kit.ground(rp + V3(0, 1, 0)) or (rp + FEET)
 		Layers.dustSkirt(g, P, 0.5, 6, { r0 = 0.8, sfx = false })
 		Kit.floor("ig_ring", g, 4, P.hot, { life = 0.24, from = 0.3, grow = 1, fadeOut = 0.15, bright = 2.4, z = 5 })
+		Detail.ground(g, nil, P, 1, { mine = mine, chips = 2 }) -- 12-18 디테일 층: 착지 자리
 		shake(mine, g, 0.08)
 		if root and root.Parent then -- 이속 +30%(2초): 발밑에서 바람 결이 뒤로 흘러감
 			local att = Instance.new("Attachment")
@@ -1109,6 +1125,7 @@ H.A_FrostHit = function(e, mine)
 	local P = Layers.PAL.frost
 	local r = math.clamp(e.r or 2.2, 1.5, 6)
 	Layers.impact(e.pos, P, 2, 2)
+	Detail.hit(e.pos, nil, P, 2, { mine = mine, tier = 1, chips = 4, hot = 0, chipSize = 0.7 }) -- 12-18 디테일 층: 얼음 조각이 튀어 떨어짐
 	local g = Kit.ground(e.pos + V3(0, 1, 0), 10)
 	if g then
 		Kit.floor("ig_ring", g, r * 2.4, P.hot, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.6, z = 5 })
@@ -1144,6 +1161,8 @@ H.A_TrapSnap = function(e, mine)
 	local g = e.pos
 	local r = e.r or 1.6
 	Layers.impact(g + V3(0, 1.2, 0), P, 2, 2)
+	Detail.hit(g + V3(0, 1.2, 0), nil, P, 2, { mine = mine, chips = 3, hot = 0.3, chipSize = 0.7 }) -- 12-18 디테일 층
+	Detail.ground(g, nil, P, 1, { mine = mine, chips = 3 })
 	LX.burst(g + V3(0, 1.2, 0), 0.42, P, "wind", { amt = 0.7, zb = 2 }) -- 12-17 덫이 문 자리 LX 터짐
 	Kit.sparks(g + V3(0, 0.5, 0), Color3.fromRGB(255, 230, 180), 14, 22, { dir = "Top", spread = { 60, 60 }, acc = V3(0, -50, 0), life = { 0.2, 0.4 }, bright = 3 })
 	Layers.crack(g, P, 3 + r, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.4 })
@@ -1173,6 +1192,11 @@ H.A_Scatter = function(e, mine, ch)
 		Kit.floor("ig_ring", g + dir * 2.5, 7, P.main, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.2, z = 5 })
 		Layers.dustSkirt(g + dir * 1.5, P, 0.45, 5, { r0 = 1, sfx = false })
 		Layers.sparks(bp + dir, P, 8, 26, { dir = "Front", spread = { 30, 10 }, life = { 0.15, 0.3 } })
+		if Detail.on() then -- 12-18 디테일 층: 부채꼴로 퍼지는 바늘 + 반짝
+			Detail.needles(bp + dir, dir, P, 14, { speed = 70, k = 0.9, spread = 34 })
+			Detail.glints(bp + dir * 2.5, P, 4, 2.2, { size = 0.8, dur = 0.16 })
+			Detail.motes(bp + dir, dir, P, 6, { k = 0.8, clumps = 0 })
+		end
 		shake(mine, bp, 0.12)
 	end)
 end
@@ -1281,6 +1305,7 @@ H.A_MarkOn = function(e)
 	end
 	Kit.board("burst_star", tr.Position, 4, P.main, { life = 0.16, flip = true, bright = 2.4, double = true })
 	LX.burst(tr.Position, 0.38, P, "blood", { amt = 0.6, zb = 2 }) -- 12-17 표식이 박히는 순간 LX 터짐(핏빛)
+	Detail.hit(tr.Position, nil, P, 1, { mine = Detail.near(tr.Position), ring = false }) -- 12-18 디테일 층
 end
 
 -- 사냥매: 휘파람(입에 손) → 하늘로 팔을 뻗는 순간 깃털 바람이 위로 흩어짐 — 매는 A_HawkBird 가 그림
@@ -1381,6 +1406,7 @@ H.A_HawkHit = function(e)
 		Vfx.cut(e.pos + right * k * 0.4 + V3(0, 0.6, 0), (d * 0.3 - V3(0, 1, 0) + right * 0.15).Unit, 3, P, { life = 0.18, delay = (k + 1) * 0.02 })
 	end
 	LX.burst(e.pos + V3(0, 0.8, 0), 0.28, P, "wind", { light = true, zb = 2 }) -- 12-17 할퀸 자리 LX 별 + 불티
+	Detail.hit(e.pos + V3(0, 0.8, 0), nil, P, 1, { mine = Detail.near(e.pos), s = 0.85 }) -- 12-18 디테일 층
 	Kit.emit(e.pos + V3(0, 1, 0), {
 		tex = "spark", n = 5, life = { 0.4, 0.7 }, size = { 0.3, 0.2, 0 }, color = Color3.fromRGB(205, 180, 140), bright = 1.6, le = 0.2,
 		speed = { 4, 9 }, spread = 180, drag = 3, acc = V3(0, -5, 0), rotSpeed = { -200, 200 },
@@ -1589,6 +1615,8 @@ H.M_FireballBoom = function(e, mine)
 	local pos = e.pos
 	local g = Kit.ground(pos + V3(0, 1, 0)) or (pos + FEET * 0.5)
 	Layers.impact(pos, P, r * 0.5, 3)
+	Detail.hit(pos, nil, P, 3, { mine = mine, tier = 2, s = math.clamp(r / 6, 0.9, 1.6), chips = 6, hot = 1, chipSize = 0.9 }) -- 12-18 디테일 층(마법사 등급): 화염구 폭발
+	Detail.ground(g, nil, P, 2, { mine = mine, chips = 4 })
 	Layers.shock(g, P, r * 1.15)
 	fireBurst(g, r, P, 8) -- v6: 뭉게 그림 대신 3D 조각 터짐
 	-- 12-17 마법사 LX 얹기(맞는 자리): Faultline 내리찍기(원래 주황이라 원본 그대로) + Crosscut 맞는 자리 터짐(ember)
@@ -1761,6 +1789,7 @@ H.M_FrostFreeze = function(e)
 	Kit.floor("frost", g, 3.6, P.main, { life = e.dur or 1, fadeIn = 0.05, fadeOut = 0.3, bright = 1.4, t0 = 0.2, z = 2 })
 	Kit.emit(p, { tex = "ice_burst", n = 2, life = 0.6, size = { 3.2, 3.6 }, color = P.hot, bright = 1.6, le = 0.4, speed = 0, rot = { 0, 360 }, flip = "OneShot", fps = 24 })
 	LX.burst(p, 0.4, P, "frost", { amt = 0.7, zb = 2 }) -- 12-17 얼어붙는 몸에 LX 터짐(서리 파랑)
+	Detail.hit(p, nil, P, 2, { mine = Detail.near(p), tier = 2, chips = 4, hot = 0, chipSize = 0.7 }) -- 12-18 디테일 층(마법사 등급): 얼어붙는 순간 얼음 조각·서리 티끌
 end
 
 ---------------------------------------------------------------- 점멸
@@ -1817,6 +1846,7 @@ H.M_BlinkOut = function(e, mine, ch)
 	Kit.emit(b + V3(0, 4, 0), { tex = "runes", n = 12, shape = "Cylinder", box = V3(2.4, 0.5, 2.4), life = { 0.35, 0.5 }, size = { 0.8, 0.3 }, color = P.main, bright = 1.8, le = 0.6, speed = { 0, 1 }, acc = V3(0, -16, 0), transp = { 0, 1 } })
 	local gb = Kit.ground(b + V3(0, 1, 0)) or (b + FEET)
 	Layers.shock(gb, P, 3.2 * S)
+	Detail.hit(gb + V3(0, 2.4, 0), nil, P, 2, { mine = mine, tier = 2, s = S }) -- 12-18 디테일 층(마법사 등급): 나타나는 자리
 	Layers.dustSkirt(gb, P, 0.35, 6, { r0 = 0.8 })
 	Kit.floor("circle_rune", gb, 5 * S, P.main, { life = 0.45, from = 0.5, grow = 1.05, spin = -300, fadeIn = 0.03, fadeOut = 0.25, bright = 2, z = 4 })
 	Kit.floor("ig_ring", gb, 6, P.hot, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.16, bright = 2, z = 5 })
@@ -1866,6 +1896,14 @@ H.M_FireWall = function(e, mine, ch)
 				local k = qrng:NextNumber(0.85, 1.2) * S
 				local edge = math.min(t, 1 - t) < 0.08 -- 양 끝은 조금 낮게
 				local kk = if edge then k * 0.75 else k
+				if i % 3 == 0 and Detail.on() then -- 12-18 디테일 층(마법사 등급): 불기둥이 솟는 자리마다 위로 치솟는 바늘·달궈진 조각·불티
+					Detail.needles(g + V3(0, 0.4, 0), V3(0, 1, 0), P, 6, { speed = 74, k = 0.9 * S, spread = 26 })
+					Detail.glints(g + V3(0, 2.2 * kk, 0), P, 2, 1.2 * S, { size = 0.8, dur = 0.2, delay = 0.06 })
+					Detail.motes(g + V3(0, 1, 0), V3(0, 1, 0), P, 5, { k = 1.0, clumps = if i % 6 == 0 then 1 else 0 })
+					if mine and i % 6 == 0 then
+						Detail.chips(g + V3(0, 0.5, 0), nil, P, 2, { hot = 1, size = 0.8, ground = g })
+					end
+				end
 				-- ① 솟구침: 키 4배 불기둥이 땅을 뚫고 치솟음
 				Kit.flicker(SETS.flame, CFrame.new(g), V3(1.15 * kk, 4.0 * kk, 1.15 * kk), { P.main, P.main, P.main, P.deep, P.deep }, 0.36, 0.072, { origin = true, grow = 0.55 })
 				-- ② 세 줄로 탐(가운데 높고 굵게 · 앞뒤 낮게) — 사이사이 키가 들쭉날쭉
@@ -2143,6 +2181,8 @@ H.M_GravityEnd = function(e, mine)
 	local g = Kit.ground(e.pos + V3(0, 2, 0)) or e.pos
 	Kit.floor("circle_rune", g, r * 2.2, P.hot, { life = 0.35, from = 1, grow = 1.1, fadeOut = 0.25, bright = 2.4, z = 6 })
 	Layers.impact(g + V3(0, 1, 0), P, r * 0.5, 3)
+	Detail.hit(g + V3(0, 1.2, 0), nil, P, 3, { mine = mine, tier = 2, s = math.clamp(r / 6, 0.9, 1.6) }) -- 12-18 디테일 층(마법사 등급): 짓눌려 터지는 순간
+	Detail.ground(g, nil, P, 2, { mine = mine, chips = 5 })
 	LX.burst(g + V3(0, 1.2, 0), 0.09 * r, P, "storm", { amt = 0.8, zb = 2 }) -- 12-17 짓눌려 터지는 순간 LX 터짐(보라 — void 에 가장 가까운 storm 그림)
 	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, 0.6, 0)), r * 0.55, { P.hot, P.main, P.deep }, 0.15, 0.05, { tumble = true, grow = 1.6 })
 	Layers.shock(g, P, r * 1.3)
@@ -2182,6 +2222,7 @@ H.M_ShieldOn = function(e, mine, ch)
 	Kit.tween(ball, 0.2, { Size = V3(size, size, size) }, Enum.EasingStyle.Back)
 	Kit.tween(inner, 0.2, { Size = V3(size * 0.97, size * 0.97, size * 0.97) }, Enum.EasingStyle.Back)
 	Kit.board("ig_ring", root.Position, size * 1.4, P.hot, { life = 0.25, from = 0.3, grow = 1, fadeOut = 0.12, bright = 2 })
+	Detail.hit(root.Position, nil, P, 2, { mine = mine, tier = 2, s = size / 7, r = size * 0.42 }) -- 12-18 디테일 층(마법사 등급): 막이 펴지는 순간 겉면에서 튀는 바늘·반짝·떠오르는 티끌
 	-- 육각 무늬 판 12장(구 겉면에 붙어 천천히 돎, 하나씩 깜빡임)
 	local hexes = {}
 	for i = 1, 12 do
@@ -2585,6 +2626,8 @@ H.M_MeteorHit = function(e, mine)
 	local pos = e.pos
 	local g = Kit.ground(pos + V3(0, 3, 0)) or pos
 	Layers.impact(g + V3(0, 1, 0), P, r * 0.45, if small then 2 else 3)
+	Detail.hit(g + V3(0, 1.4, 0), nil, P, if small then 2 else 3, { mine = mine, tier = 2, s = math.clamp(r / 7, 0.8, 1.8), chips = if small then 4 else 9, hot = 0.8, chipSize = 1.1 }) -- 12-18 디테일 층(마법사 등급): 운석이 떨어진 자리
+	Detail.ground(g, nil, P, if small then 2 else 3, { mine = mine, chips = if small then 3 else 7 })
 	fireBurst(g, r, P, if small then 6 else 12) -- v6: 뭉게 그림 대신 3D 조각 터짐
 	-- 12-17 LX 얹기: Faultline 내리찍기 + 맞는 자리 터짐, 큰 운석은 가운데 불기둥(Jet)까지 — 전부 원래 주황 그림
 	LX.slam(g, (if small then 0.1 else 0.14) * r, { amt = if small then 0.6 else 1, zb = 1.5 })

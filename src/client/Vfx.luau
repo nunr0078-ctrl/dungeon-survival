@@ -310,6 +310,15 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 			local _ = along
 			lxOn = LX.cut(center + flat * R * 0.35 + Vector3.new(0, 0.5, 0), flat, sweepW, R * 0.115 * (if big then 1.1 else 1) * (lxo and lxo.k or 1), P, palName,
 				{ big = rogueFin, bk = 0.7, ba = 0.5, zb = 2, tint = P.hot, noHush = true, chop = style == "diag", sparks = 3 })
+			if Detail.on() and Detail.near(pos) then -- 12-18 디테일 층: 칼금 끝으로 튀는 가는 바늘 + 칼끝 반짝(작게 — 도적은 동작이 작다)
+				local cp = center + flat * R * 0.35 + Vector3.new(0, 0.5, 0)
+				local av = along.Unit
+				Detail.needles(cp, av, P, if rogueFin then 9 else 5, { speed = 54, k = 0.6, spread = 18, drag = 8 })
+				Detail.glints(cp + av * R * 0.3, P, if rogueFin then 3 else 2, 0.9, { size = 0.6, dur = 0.1 })
+				if rogueFin then
+					Detail.motes(cp, av, P, 5, { k = 0.7, clumps = 0 })
+				end
+			end
 		else
 			lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { big = big and not (lxo and lxo.small), rich = rich, chop = chop, zb = 3, bk = if Detail.on() then 0.72 else nil }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
 		end
@@ -418,7 +427,11 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	Layers.impact(p0, P, (if crit then 2.8 else 1.7) * near * (if det then 0.72 else 1), if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if det then -- 12-18 디테일 층: 번쩍 · 바늘 · 반짝 · 불씨(치명타는 고리·달궈진 조각까지)
-		Detail.hit(p0, nil, P, if crit then 2 else 1, { mine = Detail.near(pos), chips = if crit then 3 else 0, hot = 1, chipSize = 0.6 })
+		local job = Players.LocalPlayer and Players.LocalPlayer:GetAttribute("Job")
+		Detail.hit(p0, nil, P, if crit then 2 else 1, {
+			mine = Detail.near(pos), chips = if crit and job ~= "Mage" then 3 else 0, hot = 1, chipSize = 0.6,
+			tier = if job == "Mage" then 2 else 1, s = if job == "Rogue" then 0.85 else 1, -- 등급: 마법사 한 단계 더 · 도적은 동작이 작아 조금 작게
+		})
 	end
 	if crit then
 		Kit.board("ig_ring", p0, 8 * near, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })
@@ -597,6 +610,7 @@ function Vfx.bowRelease(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean
 			ScreenFx.shake(0.06)
 		end
 	end
+	Detail.muzzle(front, flat, P, big, { mine = mine }) -- 12-18 디테일 층: 앞으로 좁게 뻗는 바늘 + 반짝(끝까지 당긴 한 발은 가는 고리·불티까지)
 	Sfx.play("bow", at, if big then 0.86 else 1 + rng:NextNumber(-0.04, 0.06), if big then 0.5 else 0.38)
 end
 
@@ -693,6 +707,10 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 				--   보통 화살 = 본색 별 + 불티(light) · 큰 화살(3타·관통) = Crosscut 맞는 자리 터짐(작게)
 				local pn = Layers.palName(P)
 				local mdl = hit.Instance and hit.Instance:FindFirstAncestorWhichIsA("Model")
+				if big and Detail.on() then -- 12-18 디테일 층: 큰 화살이 박힌 자리에서 뒤로 튀는 바늘·조각(보통 화살은 Vfx.hit 쪽 층으로 충분)
+					Detail.needles(hp, -dir, P, 8, { speed = 60, k = 0.8, spread = 50 })
+					Detail.glints(hp, P, 3, 1.2, { size = 0.8, dur = 0.14 })
+				end
 				if pn and LX.has(pn) and mdl and mdl:FindFirstChildOfClass("Humanoid") then
 					if big then
 						LX.burst(hp, 0.42, P, pn, { amt = 0.6, zb = 2 })
@@ -796,6 +814,7 @@ function Vfx.staffFlash(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean
 		end
 		Layers.distort(m, P, 4, 0.25)
 	end
+	Detail.muzzle(m + dir * 0.5, dir, P, big, { mine = mine, tier = 2, spread = 24 }) -- 12-18 디테일 층(마법사 등급): 바늘·반짝 + 떠오르는 티끌
 	Sfx.layer("swing", m, { pitch = if big then 1.1 else 1.5, vol = if big then 0.8 else 0.5, mine = mine })
 end
 
@@ -824,6 +843,7 @@ end
 local function boltShatter(pos: Vector3, dir: Vector3, P, big: boolean)
 	local G = P.glow or 1
 	Layers.impact(pos, P, if big then 1.5 else 1.0, if big then 2 else 1)
+	Detail.hit(pos, -dir, P, if big then 2 else 1, { mine = Detail.near(pos), tier = 2, spread = 80, s = if big then 1 else 0.85 }) -- 12-18 디테일 층(마법사 등급)
 	local face = CFrame.lookAt(pos, pos - dir) * CFrame.Angles(math.rad(-90), 0, 0)
 	Kit.plane("circle_rune", face, if big then 4.4 else 2.8, P.main, { life = 0.26, from = 0.4, grow = 1.1, spin = -480, fadeOut = 0.16, bright = 2 * G, double = true })
 	-- 수정 조각: 깨진 유리 조각이 튕겨 나가며 돌고 사라짐

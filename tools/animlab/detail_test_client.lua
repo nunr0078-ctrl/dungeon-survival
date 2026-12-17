@@ -74,6 +74,37 @@ _G.Short = function(mode, title)
 	_G.Cast(3, 2.2)
 	_G.Label("", "")
 end
+-- 스킬 전체 검수용 카메라: 허수아비와 시전자가 같이 보이는 뒤쪽 3/4 (dist 로 거리)
+_G.SkillCam = function(dist)
+	_G.CamMode = "skill" _G.CamDist = dist or 1
+end
+RunService:UnbindFromRenderStep("GameSideCam2")
+RunService:BindToRenderStep("GameSideCam2", Enum.RenderPriority.Last.Value + 51, function()
+	if _G.CamMode ~= "skill" then return end
+	local cam = workspace.CurrentCamera
+	local k = _G.CamDist or 1
+	local mid = _G.DP + Vector3.new(0, 1.5, 5)
+	cam.FieldOfView = 60
+	cam.CFrame = CFrame.lookAt(mid + Vector3.new(-11, 7, 15) * k, mid + Vector3.new(0, 0, -0.5))
+end)
+-- 정수 등급(수십 겹) 시연: 허수아비 자리에서 Detail.grand
+_G.Grand = function(pal, r)
+	local Layers = require(P.PlayerScripts.Client.VfxLayers)
+	local Detail = require(P.PlayerScripts.Client.VfxDetail)
+	Detail.grand(_G.DP + Vector3.new(0, 0.5, 0), Layers.PAL[pal or "ember"], { r = r or 6, mine = true })
+end
+_G.L.Rogue = { {1,"그림자 습격",10,1.9},{2,"독 바르기",6,1.5},{3,"표창 투척",12,1.7},{4,"연막탄",8,2.8},{5,"은신",8,1.8},{6,"다리 베기",5,1.7},{7,"칼날 폭풍",5,2.9},{8,"그림자 분신",8,3.0},{9,"급소 찌르기",5,2.6} }
+_G.L.Archer = { {1,"관통 화살",14,1.9},{2,"화살비",14,3.3},{3,"후방 도약",8,1.9},{4,"빙결 화살",14,2.1},{5,"덫 설치",10,2.2},{6,"산탄 사격",10,2.1},{7,"표식 사격",14,2.5},{8,"사냥매",14,3.2},{9,"폭풍 연사",14,3.6} }
+_G.L.Mage = { {1,"화염구",14,2.1},{2,"서리 고리",8,2.3},{3,"점멸",10,1.7},{4,"화염 벽",12,2.6},{5,"연쇄 번개",14,2.1},{6,"중력장",12,3.3},{7,"마력 보호막",10,1.9},{8,"비전 광선",14,3.0},{9,"운석 낙하",14,4.3} }
+-- 평타 3연타 먼저, 그 뒤 스킬 전부(직업은 서버에서 _G.ROOM.enter("Rogue") 로 바꾸고, 그 뒤 _G.FindDummy() · _G.HudOff(true) 다시)
+_G.Full = function(title, mode, job, dist, gap)
+	_G.FindDummy()
+	workspace:SetAttribute("FxMode", mode)
+	_G.Label(title, "평타 3연타")
+	_G.Stand(dist) task.wait(0.4)
+	_G.Basic(3, gap or 0.6) task.wait(0.9)
+	return _G.Run(title, mode, _G.L[job])
+end
 _G.HudOff(true)
 _G.Stand(5)
 task.wait(1)
