@@ -35,6 +35,11 @@ local LAYERS = {
 		{ mat = M.ForceField, c = "main", w = 1.0, h = 1.0, t0 = 0, lite = true },
 		{ mat = M.ForceField, c = "deep", w = 1.15, h = 1.12, t0 = 0.2 },
 	},
+	energy = { -- 마력·번개 조각(찢어진 껍질·파편): 흰 심지 + 일렁이는 결 두 겹
+		{ mat = M.Neon, c = "hot", w = 0.5, h = 0.5, t0 = 0.35 },
+		{ mat = M.ForceField, c = "main", w = 1.0, h = 1.0, t0 = 0, lite = true },
+		{ mat = M.ForceField, c = "hot", w = 1.08, h = 1.08, t0 = 0.4 },
+	},
 	magma = { -- 바위 틈 속(원래 네온)에 덧씌우는 껍질만
 		{ mat = M.ForceField, c = "hot", w = 1.04, h = 1.02, t0 = 0.15, lite = true },
 		{ mat = M.ForceField, c = "deep", w = 1.1, h = 1.05, t0 = 0.45 },
@@ -211,6 +216,192 @@ function S.fireBoom(pos: Vector3, g: Vector3, r: number, P, mine: boolean?)
 	})
 end
 
+---------------------------------------------------------------- 바닥 장(場): 땅에 펼쳐지는 모든 것(서리 고리·중력장·연막·화살비·함성·전열 정비 …)의 공통 겹
+-- 사용자 12-18 「바닥에 펼쳐지거나 퍼지는 것들도 디테일하게 — 상의만 이쁜 옷 말고 상의·하의·양말·신발이 다 이뻐야」
+--   ① 밑 번짐(넓고 옅게) ② 가운데 짙은 번짐 ③ 바닥 무늬(종류마다: 서리·얼룩·금빛 …) ④ 테두리 두 겹(흰빛 가는 테 + 본색 안쪽 테)
+--   ⑤ 바깥 점선 고리(천천히 돎) ⑥ 마법진 두 겹(서로 반대로 돎 — 마법 종류만) ⑦ 0.45초마다 안에서 밖으로 퍼지는 물결
+--   ⑧ 테두리를 따라 솟는 빛 결(막처럼) ⑨ 바닥에서 떠오르는 빛 가루 ⑩ 톡톡 켜지는 반짝 ⑪ 땅에 깔려 흐르는 옅은 안개
+--   ⑫ 종류별 덧층(서리 눈가루·빨려 드는 가루·연기 결·바람 소용돌이·불씨·금가루) ⑬ 펼쳐지는 순간: 빠르게 퍼지는 고리 + 테두리 바늘
+-- kind: "frost" | "void" | "shadow" | "wind" | "ember" | "rally" | "arcane" | "crimson" · o.mine · o.k(양) · o.spread(펼쳐지는 순간, 기본 true)
+local FIELD = {
+	frost = { floor = "frost", runes = true, mist = "hot" },
+	void = { floor = "blot", runes = true, mist = "deep", inward = true },
+	arcane = { runes = true, mist = "main" },
+	shadow = { floor = "blot", mist = "dark", smoke = true },
+	wind = { mist = "hot", swirl = true },
+	ember = { floor = "ig_crack_scar", mist = "deep", embers = true },
+	crimson = { floor = "ig_crack_scar", mist = "deep", embers = true },
+	rally = { runes = true, mist = "hot", gold = true },
+}
+function S.field(kind: string, g: Vector3, r: number, P, dur: number, o)
+	o = o or {}
+	if not S.on() then
+		return
+	end
+	local lv = Detail.level(g, o.mine)
+	if lv == 0 then
+		return
+	end
+	local F = FIELD[kind] or FIELD.arcane
+	local q = (o.k or 1) * (if lv == 2 then 1 else 0.45)
+	local D = r * 2
+	local fadeOut = math.min(0.6, dur * 0.4)
+	local gy = g + V3(0, 0.08, 0)
+	local function floor(tex: string, size: number, col: Color3, oo)
+		oo.life = oo.life or dur
+		oo.fadeOut = oo.fadeOut or fadeOut
+		return Kit.floor(tex, gy, size, col, oo)
+	end
+	-- ①② 번짐
+	floor("glow", D * 1.25, P.deep, { from = 0.7, grow = 1, fadeIn = 0.12, bright = 1.2, t0 = 0.55, z = 0.5 })
+	floor("glow", D * 0.6, P.main, { from = 0.5, grow = 1, fadeIn = 0.1, bright = 1.6, t0 = 0.6, z = 0.6 })
+	-- ③ 바닥 무늬
+	if F.floor then
+		floor(F.floor, D * 1.02, if F.floor == "blot" or F.floor == "ig_crack_scar" then P.dark else P.main, { from = 0.4, grow = 1, fadeIn = 0.1, bright = 1.3, t0 = 0.3, z = 1, li = if F.floor == "frost" then 0 else 0.6 })
+	end
+	-- ④ 테두리 두 겹 · ⑤ 바깥 점선 고리
+	floor("ig_ring", D * 1.0, P.hot, { from = 0.2, grow = 1, fadeIn = 0.05, bright = 2.6, t0 = 0.1, z = 5 })
+	floor("ig_ring", D * 0.93, P.main, { from = 0.25, grow = 1, fadeIn = 0.08, bright = 2, t0 = 0.4, z = 4.6 })
+	floor("rc_ring_05", D * 1.1, P.main, { from = 0.9, grow = 1, fadeIn = 0.2, bright = 1.8, t0 = 0.55, spin = 18, z = 4.4 })
+	-- ⑥ 마법진 두 겹
+	if F.runes then
+		floor("circle_rune", D * 0.82, P.main, { from = 0.5, grow = 1, fadeIn = 0.15, bright = 1.8, t0 = 0.45, spin = 28, z = 3 })
+		floor("circle_rune", D * 0.45, P.hot, { from = 0.3, grow = 1, fadeIn = 0.2, bright = 2, t0 = 0.55, spin = -50, z = 3.2 })
+	else
+		floor("rc_ring_11", D * 0.7, P.main, { from = 0.5, grow = 1, fadeIn = 0.15, bright = 1.6, t0 = 0.6, spin = -22, z = 3 })
+	end
+	-- ⑦ 물결
+	local n = math.max(1, math.floor((dur - 0.2) / 0.45))
+	for i = 0, n - 1 do
+		Kit.after(0.05 + i * 0.45, function()
+			Kit.floor("ig_ring", gy, D, if i % 2 == 0 then P.hot else P.main, { life = 0.5, from = 0.2, grow = 1, fadeOut = 0.3, bright = 2, t0 = 0.35, z = 4.8 })
+		end)
+	end
+	-- ⑧ 테두리에서 솟는 빛 결(원통 겉면에서 위로)
+	Kit.emit(CFrame.new(g + V3(0, 0.15, 0)), {
+		tex = "svd_needle", rate = 34 * q, dur = dur, shape = "Cylinder", style = "Surface", box = V3(D, 0.1, D), life = { 0.35, 0.6 }, size = { 0.35, 0.25, 0 },
+		color = { P.hot, P.main }, le = 0.4, bright = 2.6, speed = { 0.2, 0.5 }, acc = V3(0, 9, 0), orient = "VelocityParallel", rot = { 0, 0 }, squash = { 2.6, 1.6 }, transp = { 0.2, 0.4, 1 }, z = 2,
+	})
+	Kit.emit(CFrame.new(g + V3(0, 0.15, 0)), {
+		tex = "svd_dot", rate = 30 * q, dur = dur, shape = "Cylinder", style = "Surface", box = V3(D, 0.1, D), life = { 0.6, 1.0 }, size = { 0.13, 0.1, 0 },
+		color = { P.hot, P.main }, le = 0.6, bright = 3.2, speed = { 0.2, 0.5 }, acc = V3(0, 3.5, 0), transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, z = 2,
+	})
+	-- ⑨ 떠오르는 빛 가루 · ⑩ 반짝
+	Kit.emit(CFrame.new(g + V3(0, 0.2, 0)), {
+		tex = "svd_dot", rate = 36 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.9, 0.2, D * 0.9), life = { 0.8, 1.4 }, size = { 0.12, 0.09, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
+		transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 0.3, 1 }, acc = V3(0, if F.inward then -1 else 2.2, 0), drag = 0.6, z = 1,
+	})
+	Kit.emit(CFrame.new(g + V3(0, 0.4, 0)), { tex = "svd_glint_a", rate = 16 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.9, 0.6, D * 0.9), life = { 0.12, 0.2 }, size = { 0, 0.8, 0.3, 0 }, color = { P.hot, P.main }, le = 0.45, bright = 3.2, rot = { 0, 90 }, z = 3 })
+	-- ⑪ 땅에 깔린 옅은 안개
+	local mc = P[F.mist] or P.main
+	Kit.emit(CFrame.new(g + V3(0, 0.5, 0)), {
+		tex = "glow", rate = 7 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.85, 0.4, D * 0.85), life = { 1.0, 1.6 }, size = { r * 0.7, r * 1.0 }, color = mc,
+		le = if F.mist == "dark" then 0 else 0.3, li = if F.mist == "dark" then 0.3 else 0, bright = 1.3, transp = { 0.88, 0.8, 1 }, speed = { 0.3, 0.8 }, spread = 180, z = -0.5,
+	})
+	-- ⑫ 종류별 덧층
+	if kind == "frost" then
+		Kit.emit(CFrame.new(g + V3(0, 3.5, 0)), { tex = "twinkle", rate = 18 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.9, 0.3, D * 0.9), life = { 0.9, 1.4 }, size = { 0.28, 0 }, color = P.hot, le = 0.6, bright = 1.8, speed = { 0.3, 1 }, acc = V3(0, -2.4, 0), spread = 180, z = 1 })
+		Kit.emit(CFrame.new(g + V3(0, 0.3, 0)), { tex = "ice_burst", rate = 3 * q, dur = dur * 0.8, shape = "Cylinder", box = V3(D * 0.8, 0.2, D * 0.8), life = { 0.4, 0.5 }, size = { 0.9, 1.4 }, color = P.hot, le = 0.4, bright = 1.6, rot = { -20, 20 }, flip = "OneShot", fps = 30, z = 1 })
+	elseif F.inward then
+		Kit.emit(CFrame.new(g + V3(0, 0.6, 0)), {
+			tex = "svd_needle", rate = 30 * q, dur = dur, shape = "Cylinder", inout = "Inward", style = "Surface", box = V3(D, 0.6, D), life = { 0.4, 0.6 }, size = { 0.4, 0.25, 0 },
+			color = { P.hot, P.main }, le = 0.4, bright = 2.6, speed = { r * 1.4, r * 1.8 }, orient = "VelocityParallel", rot = { 0, 0 }, squash = { 3, 2 }, transp = { 0.3, 0.2, 1 }, z = 2,
+		})
+		Kit.emit(CFrame.new(g + V3(0, r * 0.9, 0)), { tex = "svd_dot", rate = 30 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.8, 0.5, D * 0.8), life = { 0.4, 0.7 }, size = { 0.12, 0.1, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2, speed = { 6, 10 }, dir = "Bottom", spread = 5, z = 2 })
+	elseif F.smoke then
+		Kit.emit(CFrame.new(g + V3(0, 0.4, 0)), {
+			tex = "sv_wisp", rate = 8 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.8, 0.3, D * 0.8), life = { 0.7, 1.0 }, size = { 1.4, 2.6 }, color = { P.main, P.deep }, le = 0.35, bright = 1.8,
+			transp = { 0.4, 0.55, 1 }, speed = { 0.5, 1.5 }, acc = V3(0, 1.5, 0), rot = { -20, 20 }, fps = 18, z = 0.5,
+		})
+	elseif F.swirl then
+		for k = 0, 2 do
+			floor("windline", D * (0.55 + k * 0.2), P.hot, { from = 0.6, grow = 1, fadeIn = 0.15, bright = 1.6, t0 = 0.45 + k * 0.1, spin = (if k % 2 == 0 then 220 else -160), rot = k * 120, z = 5.5 })
+		end
+		Kit.emit(CFrame.new(g + V3(0, 0.4, 0)), { tex = "windline", rate = 10 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.8, 0.3, D * 0.8), life = { 0.3, 0.45 }, size = { 1.6, 2.6 }, color = P.hot, le = 0.5, bright = 1.6, transp = { 0.4, 1 }, speed = { 6, 10 }, spread = { 80, 5 }, orient = "VelocityParallel", rot = { 90, 90 }, z = 2 })
+	elseif F.embers then
+		Kit.emit(CFrame.new(g + V3(0, 0.3, 0)), { tex = "sv_flame", rate = 6 * q, dur = dur * 0.8, shape = "Cylinder", box = V3(D * 0.8, 0.2, D * 0.8), life = { 0.35, 0.55 }, size = { 0.9, 1.6, 0.4 }, color = { P.hot, P.main, P.deep }, le = 0.75, bright = 2.4, transp = { 0.2, 0.35, 1 }, speed = { 1, 2 }, dir = "Top", spread = 10, rot = { -10, 10 }, fps = 34, z = 1 })
+	elseif F.gold then
+		Kit.emit(CFrame.new(g + V3(0, 2.5, 0)), { tex = "svd_dust", rate = 4 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.6, 1.5, D * 0.6), life = { 1.0, 1.4 }, size = { 1.4, 2.6, 3 }, color = { P.hot, P.hot, P.main }, le = 0.6, bright = 3, transp = { 0.1, 0.2, 0.5, 1 }, speed = { 0.3, 1 }, acc = V3(0, -1.5, 0), rot = { 0, 360 }, z = 0 })
+	end
+	-- ⑬ 펼쳐지는 순간
+	if o.spread ~= false then
+		Kit.floor("ig_ring", gy, D * 1.05, P.hot, { life = 0.28, from = 0.1, grow = 1, fadeOut = 0.12, bright = 2.8, z = 6 })
+		Kit.floor("svd_ring_soft", gy, D * 1.15, P.main, { life = 0.35, from = 0.15, grow = 1, fadeOut = 0.2, bright = 2, t0 = 0.2, z = 5.8 })
+		Kit.emit(CFrame.new(g + V3(0, 0.25, 0)), {
+			tex = "svd_needle", n = math.ceil(26 * q), shape = "Cylinder", inout = "Outward", box = V3(r * 0.4, 0.1, r * 0.4), life = { 0.18, 0.3 }, size = { 0.55, 0.35, 0 },
+			color = { P.hot, P.main }, le = 0.4, bright = 2.8, speed = { r * 5, r * 7 }, drag = 6, orient = "VelocityParallel", rot = { 0, 0 }, squash = { 3, 2 }, z = 3,
+		})
+	end
+	-- 끝: 테두리에서 가루가 확 떠오르며 꺼짐
+	Kit.after(math.max(0.1, dur - 0.15), function()
+		Kit.emit(CFrame.new(g + V3(0, 0.2, 0)), {
+			tex = "svd_dot", n = math.ceil(30 * q), shape = "Cylinder", style = "Surface", box = V3(D, 0.1, D), life = { 0.5, 0.9 }, size = { 0.14, 0.1, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
+			transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 0.5, 2 }, acc = V3(0, 5, 0), z = 2,
+		})
+	end)
+end
+
+---------------------------------------------------------------- 막 구(보호막·돔): 일렁이는 구(ForceField) + 육각 격자 구(블렌더 tools/orb_model.py, 안팎 두 벌 반대로 돎) + 흰 테 맥박
+-- 반환 = { parts, set(cf, scale) }: 매 프레임 set 으로 옮김(크기는 지름)
+function S.orb(P, diameter: number, o)
+	o = o or {}
+	local parts = {}
+	local function ball(col: Color3, mat, t: number, k: number)
+		local b = Kit.part({ Shape = Enum.PartType.Ball, Size = Vector3.one * diameter * k, Color = Kit.tone(col), Material = mat, Transparency = t, CFrame = CFrame.new() })
+		b.Material = mat
+		table.insert(parts, { p = b, k = k, spin = 0 })
+		return b
+	end
+	ball(P.main, M.ForceField, o.t or 0.05, 1)
+	ball(P.hot, M.ForceField, o.shell or 0.6, 1.04)
+	local base = Kit.base("orb_hex")
+	local function hex(col: Color3, t: number, k: number, spin: number)
+		local m = Kit.mesh("orb_hex", CFrame.new(), diameter * k / math.max(base.X, 0.01) / Kit.TONE.size, col, { material = M.Neon, t0 = t })
+		if m then
+			m.Material = M.Neon
+			table.insert(parts, { p = m, k = k, spin = spin, mesh = true })
+		end
+		return m
+	end
+	local h1 = hex(P.main, o.hexT or 0.3, 1.0, 0.35)
+	hex(P.deep, o.deepT or 0.6, 0.94, -0.5)
+	local t0 = os.clock()
+	local api = {}
+	api.parts = parts
+	api.hex = h1
+	function api.set(cf: CFrame, scale: number?)
+		local t = os.clock() - t0
+		local sc = scale or 1
+		for _, it in parts do
+			if it.p.Parent then
+				it.p.CFrame = cf * CFrame.Angles(0, t * it.spin, t * it.spin * 0.3)
+				if it.mesh then
+					local b = Kit.base("orb_hex")
+					it.p.Size = b * (diameter * it.k * sc / math.max(b.X, 0.01))
+				else
+					it.p.Size = Vector3.one * diameter * it.k * sc
+				end
+			end
+		end
+	end
+	function api.fade(time: number)
+		for _, it in parts do
+			if it.p.Parent then
+				Kit.tween(it.p, time, { Transparency = 1 })
+				Kit.kill(it.p, time + 0.05)
+			end
+		end
+	end
+	function api.pulse(P2)
+		if h1 and h1.Parent then
+			h1.Color = Kit.tone(P2.hot)
+			h1.Transparency = 0
+			Kit.tween(h1, 0.25, { Color = Kit.tone(P2.main), Transparency = o.hexT or 0.3 })
+		end
+	end
+	return api
+end
+
 ---------------------------------------------------------------- 에너지 막(방패 막기 등): 판 한 장이 아니라 앞으로 볼록한 3D 막(블렌더 tools/barrier_model.py)
 -- getCF(): 막의 가운데·방향(판 좌표 — Y 가 앞쪽을 봄, Kit.plane 과 같은 규칙) · size: 너비 · life: 유지 시간
 --   ① 일렁이는 덮개(ForceField) ② 바깥 덮개 한 겹 더(흰빛, 옅게) ③ 육각 결 선(네온) ④ 안쪽 육각 결(진하게·조금 작게·30° 돌림 → 깊이)
@@ -237,6 +428,7 @@ function S.barrier(getCF: () -> CFrame, P, size: number, life: number, mine: boo
 		Kit.kill(m, life + 0.05)
 		return m
 	end
+	mesh("barrier_cap", 0.985, P.main, M.Glass, 0.55) -- 단단한 몸(방패 한 장이 「띵」 서 있는 느낌 — 12-18 사용자)
 	mesh("barrier_cap", 1.0, P.main, M.ForceField, 0)
 	mesh("barrier_cap", 1.05, P.hot, M.ForceField, 0.55)
 	local hex = mesh("barrier_hex", 1.0, P.main, M.Neon, 0.25)
@@ -281,6 +473,22 @@ function S.barrier(getCF: () -> CFrame, P, size: number, life: number, mine: boo
 	Kit.run(life, function()
 		place()
 	end)
+	-- 「띵」: 세워지는 순간 꼭짓점에서 흰 테가 한 번 번지고, 막 전체가 한 번 밝아짐
+	do
+		local cf = getCF()
+		local p = Kit.plane("ig_ring", cf, size * 0.5, P.hot, { life = 0.22, from = 0.2, grow = 1.25, fadeOut = 0.14, bright = 3, double = true })
+		if p then
+			table.insert(items, { p = p, kind = "plane", off = CFrame.new(0, 0.2, 0) })
+		end
+		Detail.pin(cf.Position + cf.UpVector * 0.2, P, 2.2, { lines = true })
+		Kit.after(0.12, function()
+			if hex and hex.Parent then
+				hex.Color = Kit.tone(P.hot)
+				hex.Transparency = 0
+				Kit.tween(hex, 0.25, { Color = Kit.tone(P.main), Transparency = 0.25 })
+			end
+		end)
+	end
 	-- ⑦ 맥박 · ⑩ 테두리 바늘
 	local n = math.max(1, math.floor((life - 0.25) / 0.28))
 	for i = 1, n do

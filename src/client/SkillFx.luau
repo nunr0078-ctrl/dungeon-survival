@@ -133,6 +133,7 @@ H.W_Taunt = function(e, mine)
 		Layers.shock(g, P, r * 0.8)
 		Layers.dustSkirt(g, P, 0.7, 8, { r0 = 1.4 })
 		LX.impact(g, 0.55, { amt = 0.7 }) -- 12-17 발밑에서 솟는 빛 가시·찢긴 불꽃(LX Kingsfall)
+		Skin.field("ember", g, r * 0.55, P, 1.0, { mine = mine }) -- 12-18 바닥 장(함성이 땅을 타고 펼쳐짐)
 		-- 12-16 「함성이 퍼지는 충격파가 약하다」: 땅을 타고 두 번 더 밀려나는 테 + 바깥까지 밀려나는 흙먼지 + 발밑 금
 		Layers.crack(g, P, 6, nil, { grow = 0.14, life = 0.7, bright = 3, scarLife = 1.6 })
 		for k = 1, 2 do
@@ -326,12 +327,12 @@ H.W_Block = function(e, mine, _, root)
 	Kit.after(at("W_Block"), function()
 		local function frontCF(): CFrame
 			local base = if root and root.Parent then root.CFrame else CFrame.lookAt(e.pos, e.pos + dir)
-			local f = base.Position + base.LookVector * 2.7 + V3(0, 0.2, 0)
+			local f = base.Position + base.LookVector * (if Skin.on() then 1.45 else 2.7) + V3(0, if Skin.on() then 0.35 else 0.2, 0) -- 12-18 사용자 「좀 더 붙어 있게 — 방패 하나가 띵 있는 것처럼」
 			return CFrame.lookAt(f, f + base.LookVector) * CFrame.Angles(math.rad(-90), 0, 0)
 		end
 		local life = dur - at("W_Block")
 		if Skin.on() then -- 12-18 사용자 「단면적으로 장난감마냥 띡 나오는 효과는 별로」: 육각 판 한 장 → 앞으로 볼록한 3D 막(블렌더) 여러 겹
-			Skin.barrier(frontCF, P, 7.5, life, mine)
+			Skin.barrier(frontCF, P, 5.6, life, mine)
 			Kit.plane("ig_ring", frontCF(), 9.5, P.hot, { life = 0.3, from = 0.3, grow = 1, fadeOut = 0.2, bright = 2.4, double = true })
 			LX.burst(frontCF().Position, 0.42, P, "ember", { light = true, zb = 1 })
 			Detail.hit(frontCF().Position, nil, P, 1, { mine = mine })
@@ -378,6 +379,7 @@ H.W_Quake = function(e, mine, ch)
 		LX.slam(g, 1.0 * power, { amt = if full then 1 else 0.5 }) -- 12-17 내리친 자리 가시 폭발·불티·바닥 빛(LX Faultline)
 		Layers.crack(g, P, 15 * power, math.deg(math.atan2(-dir.X, -dir.Z)), { hotLayer = true, life = 1.25, scarLife = 3.2 })
 		Layers.shock(g, P, 15 * power)
+		Skin.field("ember", g, 5.5 * power, P, 1.4, { mine = mine }) -- 12-18 바닥 장(달군 땅·불씨)
 		Layers.dustSkirt(g, P, power, if full then 9 else 5)
 		Kit.rocks(g + dir * 4, 9 * power, if full then 8 else 4, P.rock, { size = 1.1 })
 		Layers.sparks(g + V3(0, 0.8, 0), P, 30, 38 * power)
@@ -461,6 +463,7 @@ H.W_Rally = function(e, mine)
 		Kit.board("ig_streak", g + V3(0, 2.6, 0), 5.5, P.hot, { life = 0.35, from = 0.7, grow = 1.2, fadeOut = 0.22, bright = 3, rot = 8 })
 		Layers.embers(g, P, V3(r * 1.4, 0.3, r * 1.4), { delay = 0.1, dur = 0.8, rate = 30 })
 		LX.shafts(g, r * 0.55, 16, 1.4, 7, P.main) -- 12-17 위에서 내리쬐는 금빛 빛기둥·티끌(LX Sunfall)
+		Skin.field("rally", g, r * 0.6, P, 1.8, { mine = mine }) -- 12-18 바닥 장(금빛 진·떠오르는 가루)
 	end)
 end
 
@@ -480,6 +483,7 @@ H.W_Unyield = function(e, mine, _, root)
 		Layers.core(g, P, 0.55, mine, { stop = 0.05, h = 1.4, flare = 0.5, light = 0.5 })
 		Layers.distort(g + V3(0, 2.2, 0), P, 7, 0.3)
 		Layers.shock(g, P, 4.5)
+		Skin.field("crimson", g, 3.4, P, 1.3, { mine = mine }) -- 12-18 바닥 장
 		Layers.crack(g, P, 7, nil, { grow = 0.16, life = 0.8, bright = 3.2, scarLife = 2.2 })
 		Kit.board("ig_streak", g + V3(0, 3, 0), 7, P.main, { life = 0.45, from = 0.6, grow = 1.25, fadeOut = 0.3, bright = 3 })
 		Layers.embers(g, P, V3(5, 0.3, 5), { delay = 0.1, dur = 0.6, rate = 24 })
@@ -688,6 +692,7 @@ H.R_Smoke = function(e, mine)
 		Layers.shock(g, P, r * 0.8)
 		Layers.dustSkirt(g, P, 0.9, 12, { r0 = 1.2, sfx = false })
 		LX.ink(g + V3(0, 1.2, 0), 0.6, "splash", { ground = g, tint = P.hot }) -- 12-17 터지는 먹 + 바닥에 번진 먹(LX Inkstep)
+		Skin.field("shadow", g, r, P, hold, { mine = mine, k = 0.8 }) -- 12-18 바닥 장(연막이 깔린 자리)
 		Kit.emit(g + V3(0, 1.4, 0), { -- 깔린 연기(구름) — 크고 옅게, 천천히 돈다
 			tex = "ig_dust", rate = 12, dur = hold - 0.6, box = V3(r * 1.6, 2.2, r * 1.6), life = { 1.2, 1.9 }, size = { 5, 9 }, color = P.dust:Lerp(P.dark, 0.35),
 			li = 0.25, bright = 1, transp = { 0.3, 0.42, 1 }, speed = { 0.3, 1 }, spread = 180, drag = 1, acc = V3(0, 0.4, 0), rotSpeed = { -15, 15 }, fps = 10, z = -0.5,
@@ -861,6 +866,7 @@ H.R_Clone = function(e, mine)
 					end)
 				end
 				Kit.floor("glow", g, 5, P.deep, { life = 2, from = 0.8, grow = 1.1, fadeIn = 0.2, fadeOut = 0.2, bright = 1, z = 1 })
+				Skin.field("shadow", g, 2.4, P, 2, { mine = mine, k = 0.5 }) -- 12-18 바닥 장(분신이 선 자리)
 			end
 		end
 		Sfx.core(e.pos, "shadow", 0.4, mine, false)
@@ -1002,6 +1008,7 @@ H.A_Rain = function(e, mine, ch)
 	Kit.after(t0, function()
 		Kit.floor("ig_ring", g, r * 2.05, P.main, { life = dur, from = 0.95, grow = 1, fadeIn = 0.15, fadeOut = 0.5, t0 = 0.45, bright = 1.8, z = 4 })
 		Kit.floor("glow", g, r * 2, P.deep, { life = dur, from = 0.95, grow = 1, fadeIn = 0.2, fadeOut = 0.6, t0 = 0.55, bright = 0.9, z = 1 })
+		Skin.field("wind", g, r, P, dur, { mine = mine }) -- 12-18 바닥 장(바람 소용돌이·반짝)
 		-- 12-16 v2(사용자 「피해는 같아도 더 화살이 쏟아지는 느낌」): 진짜 화살 모델 초당 18 → 40발, 한쪽으로 쏠린 비(같은 기울기) +
 		--   하늘에서 내리꽂는 가는 화살 빛줄기(입자)가 범위 전체에 촘촘히 + 땅에 박히는 자리마다 작은 흙 튐
 		local slant = V3(qrng:NextNumber(-0.22, 0.22), -1, qrng:NextNumber(-0.22, 0.22)).Unit -- 비 전체가 한 방향으로 기울어 쏟아짐
@@ -1074,6 +1081,7 @@ H.A_Leap = function(e, mine, ch, root)
 		Layers.dustSkirt(g, P, 0.5, 6, { r0 = 0.8, sfx = false })
 		Kit.floor("ig_ring", g, 4, P.hot, { life = 0.24, from = 0.3, grow = 1, fadeOut = 0.15, bright = 2.4, z = 5 })
 		Detail.ground(g, nil, P, 1, { mine = mine, chips = 2 }) -- 12-18 디테일 층: 착지 자리
+		Skin.field("wind", g, 2.4, P, 0.7, { mine = mine, k = 0.5 })
 		shake(mine, g, 0.08)
 		if root and root.Parent then -- 이속 +30%(2초): 발밑에서 바람 결이 뒤로 흘러감
 			local att = Instance.new("Attachment")
@@ -1136,6 +1144,10 @@ H.A_FrostHit = function(e, mine)
 	local r = math.clamp(e.r or 2.2, 1.5, 6)
 	Layers.impact(e.pos, P, 2, 2)
 	Detail.hit(e.pos, nil, P, 2, { mine = mine, tier = 1, chips = 4, hot = 0, chipSize = 0.7 }) -- 12-18 디테일 층: 얼음 조각이 튀어 떨어짐
+	local gfx = Kit.ground(e.pos + V3(0, 1, 0), 10)
+	if gfx then
+		Skin.field("frost", gfx, r, P, 1.2, { mine = mine, k = 0.6 }) -- 12-18 바닥 장(서리가 번짐)
+	end
 	local g = Kit.ground(e.pos + V3(0, 1, 0), 10)
 	if g then
 		Kit.floor("ig_ring", g, r * 2.4, P.hot, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.6, z = 5 })
@@ -1161,6 +1173,7 @@ H.A_TrapSet = function(e, mine)
 	local g = e.pos
 	Layers.dustPuff(g, P, 1.6, 2)
 	Kit.floor("ig_ring", g + V3(0, 0.1, 0), 3.4, P.main, { life = 0.35, from = 0.5, grow = 1, fadeOut = 0.25, bright = 2.2, z = 5 })
+	Skin.field("wind", g, 1.7, P, 0.8, { mine = mine, k = 0.5 }) -- 12-18 바닥 장(덫이 놓이는 자리)
 	Layers.sparks(g + V3(0, 0.3, 0), P, 5, 10, { life = { 0.2, 0.4 } })
 	Sfx.layer("metal", g, { pitch = 1.3, vol = 0.5, mine = mine })
 end
@@ -1630,6 +1643,7 @@ H.M_FireballBoom = function(e, mine)
 	Detail.hit(pos, nil, P, 3, { mine = mine, tier = 2, s = math.clamp(r / 6, 0.9, 1.6), chips = 6, hot = 1, chipSize = 0.9 }) -- 12-18 디테일 층(마법사 등급): 화염구 폭발
 	Detail.ground(g, nil, P, 2, { mine = mine, chips = 4 })
 	Layers.shock(g, P, r * 1.15)
+	Skin.field("ember", g, r * 0.9, P, 1.2, { mine = mine, k = 0.7 }) -- 12-18 바닥 장(그을린 땅·불씨)
 	fireBurst(g, r, P, 8, mine) -- v6: 뭉게 그림 대신 3D 조각 터짐
 	-- 12-17 마법사 LX 얹기(맞는 자리): Faultline 내리찍기(원래 주황이라 원본 그대로) + Crosscut 맞는 자리 터짐(ember)
 	LX.slam(g, 0.16 * r, { amt = 0.7, zb = 1.5 })
@@ -1714,6 +1728,7 @@ H.M_FrostRing = function(e, mine, ch)
 			end)
 		end
 		Layers.shock(g, P, r, { wind = true })
+		Skin.field("frost", g, r, P, 2.3, { mine = mine }) -- 12-18 바닥 장(서리 진·눈가루·반짝)
 		-- 얼음 가시 세 물결(안 8 · 가운데 14 · 바깥 22) — 가운데서 바깥으로 차례로 솟음. 한 자리 = 큰 가시 + 옆으로 벌어진 곁가시
 		-- v4(「가시가 너무 빈약」): 네 물결 · 더 굵고 길게 · 자리마다 곁가시 2~3 + 밑동 얼음 무더기 · 바깥 테는 크게 눕는 왕관 가시
 		local waves = { { n = 10, rad = 0.24, k = 1.55, side = 3 }, { n = 16, rad = 0.48, k = 1.35, side = 2 }, { n = 22, rad = 0.72, k = 1.15, side = 2 }, { n = 14, rad = 0.95, k = 1.6, side = 1, crown = true } }
@@ -1778,9 +1793,9 @@ H.M_FrostRing = function(e, mine, ch)
 		end)
 		Kit.emit(g + V3(0, 0.4, 0), { -- 낮게 깔려 바깥으로 굴러가는 냉기(12-18 질감 층: 회색 덩이 → 옅은 빛 안개)
 			tex = if Skin.on() then "glow" else "smoke_b", rate = 18, dur = 0.5, shape = "Cylinder", inout = "Outward", box = V3(r * 0.5, 0.3, r * 0.5), life = { 0.8, 1.2 },
-			size = if Skin.on() then { 3.5, 6 } else { 3, 5 }, color = if Skin.on() then P.hot else P.dust,
+			size = if Skin.on() then { 2.5, 4.2 } else { 3, 5 }, color = if Skin.on() then P.hot else P.dust,
 			bright = if Skin.on() then 1.4 else 1, li = if Skin.on() then 0 else 0.5, le = if Skin.on() then 0.3 else 0,
-			transp = if Skin.on() then { 0.8, 1 } else { 0.5, 1 }, speed = { r * 1.2, r * 1.6 }, drag = 2,
+			transp = if Skin.on() then { 0.88, 1 } else { 0.5, 1 }, speed = { r * 1.2, r * 1.6 }, drag = 2,
 		})
 		Kit.emit(g + V3(0, 3, 0), { -- 위에서 흩날리는 눈가루
 			tex = "twinkle", rate = 22, dur = 1.4, shape = "Cylinder", box = V3(r * 1.8, 0.5, r * 1.8), life = { 0.8, 1.3 }, size = { 0.3, 0 }, color = P.hot, bright = 1.6, le = 0.6,
@@ -1800,7 +1815,7 @@ H.M_FrostFreeze = function(e)
 	local g = Kit.ground(p + V3(0, 1, 0)) or (p + FEET)
 	for i = 1, 4 do -- 발목을 감싸는 얼음 덩이
 		local ang = i / 4 * math.pi * 2
-		Kit.rise(SETS.shard[3], g + V3(math.cos(ang), 0, math.sin(ang)) * 0.8, CFrame.Angles(0, ang, 0), 0.7, 0.9, P.main, { material = Enum.Material.Glass, t0 = 0.2, up = 0.06, hold = (e.dur or 1) - 0.2, down = 0.2 })
+		Skin.rise("ice", SETS.shard[3], g + V3(math.cos(ang), 0, math.sin(ang)) * 0.8, CFrame.Angles(0, ang, 0), 0.7, 0.9, P, { up = 0.06, hold = (e.dur or 1) - 0.2, down = 0.2 })
 	end
 	Kit.floor("frost", g, 3.6, P.main, { life = e.dur or 1, fadeIn = 0.05, fadeOut = 0.3, bright = 1.4, t0 = 0.2, z = 2 })
 	Kit.emit(p, { tex = "ice_burst", n = 2, life = 0.6, size = { 3.2, 3.6 }, color = P.hot, bright = 1.6, le = 0.4, speed = 0, rot = { 0, 360 }, flip = "OneShot", fps = 24 })
@@ -1863,6 +1878,7 @@ H.M_BlinkOut = function(e, mine, ch)
 	local gb = Kit.ground(b + V3(0, 1, 0)) or (b + FEET)
 	Layers.shock(gb, P, 3.2 * S)
 	Detail.hit(gb + V3(0, 2.4, 0), nil, P, 2, { mine = mine, tier = 2, s = S }) -- 12-18 디테일 층(마법사 등급): 나타나는 자리
+	Skin.field("arcane", gb, 2.4 * S, P, 0.8, { mine = mine, k = 0.6 }) -- 12-18 바닥 장
 	Layers.dustSkirt(gb, P, 0.35, 6, { r0 = 0.8 })
 	Kit.floor("circle_rune", gb, 5 * S, P.main, { life = 0.45, from = 0.5, grow = 1.05, spin = -300, fadeIn = 0.03, fadeOut = 0.25, bright = 2, z = 4 })
 	Kit.floor("ig_ring", gb, 6, P.hot, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.16, bright = 2, z = 5 })
@@ -2112,6 +2128,12 @@ H.M_Gravity = function(e, mine, ch)
 		Layers.core(g + V3(0, 1, 0), P, 0.5, mine, { stop = 0.05, h = 1, flare = 0.4, light = 0.4, ground = false })
 		-- ① 보라 영역: 반구 막(일렁이는 겉막 + 안을 어둡게 물들이는 속막)이 땅에서 부풀어 덮음
 		local dome = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1) * r * 0.4, Color = P.main, Material = Enum.Material.ForceField, Transparency = 0.05, CFrame = CFrame.new(g) })
+		local orb = if Skin.on() then Skin.orb(P, r * 2, { t = 0.1 }) else nil -- 12-18 질감 층: 민 공 하나 → 일렁이는 구 두 겹 + 육각 격자 두 벌(반대로 돎)
+		if orb then
+			dome.Transparency = 1
+			orb.set(CFrame.new(g), 0.2)
+		end
+		Skin.field("void", g, r, P, dur, { mine = mine }) -- 12-18 바닥 장(빨려 드는 결·떨어지는 가루·마법진 두 겹)
 		local shade = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1) * r * 0.4, Color = P.deep, Material = Enum.Material.SmoothPlastic, Transparency = 0.8, CFrame = CFrame.new(g) })
 		Kit.tween(dome, 0.25, { Size = V3(1, 1, 1) * r * 2 }, Enum.EasingStyle.Back)
 		Kit.tween(shade, 0.25, { Size = V3(1, 1, 1) * r * 1.97 }, Enum.EasingStyle.Back)
@@ -2151,7 +2173,10 @@ H.M_Gravity = function(e, mine, ch)
 				end
 				Kit.after(0.18, function()
 					Kit.floor("ig_ring", g, r * 2, P.hot, { life = 0.3, from = 0.55, grow = 1.05, fadeOut = 0.2, bright = 2.2, z = 5 })
-					Kit.emit(g + V3(0, 0.4, 0), { tex = "smoke_b", n = 8, shape = "Cylinder", inout = "Outward", box = V3(r * 0.6, 0.3, r * 0.6), life = { 0.4, 0.6 }, size = { 2.5 * S, 4 * S }, color = P.dust, bright = 1, li = 0.5, transp = { 0.45, 1 }, speed = { r * 2, r * 2.6 }, drag = 3 })
+					if orb then
+						orb.pulse(P)
+					end
+					Kit.emit(g + V3(0, 0.4, 0), { tex = if Skin.on() then "glow" else "smoke_b", n = 8, shape = "Cylinder", inout = "Outward", box = V3(r * 0.6, 0.3, r * 0.6), life = { 0.4, 0.6 }, size = { 2.5 * S, 4 * S }, color = P.dust, bright = 1, li = 0.5, transp = { 0.45, 1 }, speed = { r * 2, r * 2.6 }, drag = 3 })
 					shake(mine, g, 0.05)
 				end)
 			end)
@@ -2176,6 +2201,9 @@ H.M_Gravity = function(e, mine, ch)
 					Kit.tween(b, 0.12, { Transparency = 1, Size = b.Size * 1.08 })
 					Kit.kill(b, 0.15)
 				end
+				if orb then
+					orb.fade(0.12)
+				end
 				if press and press.Parent then
 					press:Destroy()
 				end
@@ -2188,7 +2216,11 @@ H.M_Gravity = function(e, mine, ch)
 					p.CFrame = Kit.planeCF(CFrame.new(g + V3(0, y, 0)))
 				end
 			end
-			dome.Transparency = 0.05 + 0.08 * math.sin(t * 10)
+			if orb then
+				orb.set(CFrame.new(g), math.min(1, 0.2 + t / 0.25 * 0.8))
+			else
+				dome.Transparency = 0.05 + 0.08 * math.sin(t * 10)
+			end
 		end)
 		Layers.distort(g + V3(0, 1.5, 0), P, r * 1.4, dur)
 		Sfx.layer("rumble", g, { vol = 0.8, mine = mine })
@@ -2205,8 +2237,9 @@ H.M_GravityEnd = function(e, mine)
 	Detail.hit(g + V3(0, 1.2, 0), nil, P, 3, { mine = mine, tier = 2, s = math.clamp(r / 6, 0.9, 1.6) }) -- 12-18 디테일 층(마법사 등급): 짓눌려 터지는 순간
 	Detail.ground(g, nil, P, 2, { mine = mine, chips = 5 })
 	LX.burst(g + V3(0, 1.2, 0), 0.09 * r, P, "storm", { amt = 0.8, zb = 2 }) -- 12-17 짓눌려 터지는 순간 LX 터짐(보라 — void 에 가장 가까운 storm 그림)
-	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, 0.6, 0)), r * 0.55, { P.hot, P.main, P.deep }, 0.15, 0.05, { tumble = true, grow = 1.6 })
+	Skin.flicker("energy", SETS.shell, CFrame.new(g + V3(0, 0.6, 0)), r * 0.55, { P.hot, P.main, P.deep }, 0.15, 0.05, P, { tumble = true, grow = 1.6 }) -- 12-18 질감 층
 	Layers.shock(g, P, r * 1.3)
+	Skin.field("void", g, r * 1.1, P, 0.7, { mine = mine, k = 0.6 })
 	Layers.crack(g, P, r * 1.7, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.8 })
 	Layers.dustSkirt(g, P, 0.9, 12, { r0 = r * 0.4 })
 	Kit.emit(g + V3(0, 0.5, 0), { tex = "runes", n = 16, shape = "Cylinder", box = V3(r * 1.6, 0.5, r * 1.6), life = { 0.5, 0.8 }, size = { 0.9, 0.3 }, color = P.main, bright = 1.8, le = 0.6, speed = { 3, 6 }, acc = V3(0, 4, 0), transp = { 0, 1 } })
@@ -2244,9 +2277,16 @@ H.M_ShieldOn = function(e, mine, ch)
 	Kit.tween(inner, 0.2, { Size = V3(size * 0.97, size * 0.97, size * 0.97) }, Enum.EasingStyle.Back)
 	Kit.board("ig_ring", root.Position, size * 1.4, P.hot, { life = 0.25, from = 0.3, grow = 1, fadeOut = 0.12, bright = 2 })
 	Detail.hit(root.Position, nil, P, 2, { mine = mine, tier = 2, s = size / 7, r = size * 0.42 }) -- 12-18 디테일 층(마법사 등급): 막이 펴지는 순간 겉면에서 튀는 바늘·반짝·떠오르는 티끌
+	-- 12-18 질감 층: 육각 판 12장(스티커) → 일렁이는 구 두 겹 + 육각 격자 구 두 벌(블렌더, 반대로 돎)
+	local orb = if Skin.on() then Skin.orb(P, size, { t = 0.55, shell = 0.8, hexT = 0.45, deepT = 0.75 }) else nil -- 막 너머가 보이게 옅게(진하면 파란 공)
+	if orb then
+		ball.Transparency = 1
+		orb.set(root.CFrame, 0.1)
+		Skin.field("arcane", g, 3.6, P, 0.9, { mine = mine, k = 0.6 })
+	end
 	-- 육각 무늬 판 12장(구 겉면에 붙어 천천히 돎, 하나씩 깜빡임)
 	local hexes = {}
-	for i = 1, 12 do
+	for i = 1, (if orb then 0 else 12) do
 		local yaw = (i % 6) / 6 * math.pi * 2 + (if i > 6 then math.pi / 6 else 0)
 		local pitch = if i > 6 then -0.45 else 0.35
 		local hp = Kit.plane("hex", CFrame.new(), 2.4, P.main, { life = dur + 0.2, from = 0.2, grow = 1, fadeIn = 0.15, fadeOut = 0.2, bright = 1.6, t0 = 0.45, double = true })
@@ -2277,7 +2317,7 @@ H.M_ShieldOn = function(e, mine, ch)
 		conn:Disconnect()
 		local p = ball.Position
 		if broke then
-			Kit.flicker(SETS.shell, CFrame.new(p), size * 0.42, { P.hot, P.main, P.deep }, 0.15, 0.05, { tumble = true, grow = 1.4 })
+			Skin.flicker("energy", SETS.shell, CFrame.new(p), size * 0.42, { P.hot, P.main, P.deep }, 0.15, 0.05, P, { tumble = true, grow = 1.4 })
 			Kit.emit(p, { tex = "twinkle", n = 30, shape = "Sphere", style = "Surface", box = V3(size, size, size), life = { 0.35, 0.6 }, size = { 0.7, 0 }, color = { P.hot, P.main }, bright = 2, le = 0.8, speed = { 6, 12 }, drag = 2 })
 			Kit.board("ig_ring", p, size * 1.6, P.main, { life = 0.3, from = 0.5, grow = 1, fadeOut = 0.15, bright = 2 })
 			Sfx.layer("crack", p, { pitch = 1.5, vol = 0.8, mine = mine })
@@ -2300,6 +2340,9 @@ H.M_ShieldOn = function(e, mine, ch)
 		end
 		Kit.tween(ball, 0.2, { Transparency = 1, Size = V3(size * 1.15, size * 1.15, size * 1.15) })
 		Kit.tween(inner, 0.2, { Transparency = 1 })
+		if orb then
+			orb.fade(0.2)
+		end
 		Kit.kill(ball, 0.25)
 		Kit.kill(inner, 0.25)
 	end
@@ -2312,6 +2355,9 @@ H.M_ShieldOn = function(e, mine, ch)
 		end
 		ball.CFrame = root.CFrame * CFrame.Angles(0, t * 0.8, 0)
 		inner.CFrame = root.CFrame
+		if orb then
+			orb.set(root.CFrame, math.min(1, 0.1 + t / 0.2 * 0.9))
+		end
 		inner.Transparency = 0.86 + 0.05 * math.sin(t * 4)
 		local R = size * 0.5 * math.min(1, t / 0.2)
 		for _, h in hexes do
@@ -2333,6 +2379,9 @@ H.M_ShieldOn = function(e, mine, ch)
 		if t >= nextPulse and t < dur - 0.3 then -- 막이 숨 쉬듯 한 번씩 물결
 			nextPulse = t + 1.1
 			Kit.board("ig_ring", root.Position, size * 1.05, P.main, { life = 0.35, from = 0.85, grow = 1.12, fadeOut = 0.25, bright = 1.6 })
+			if orb then
+				orb.pulse(P)
+			end
 		end
 		if t >= nextTw then -- 막 겉을 따라 흐르는 반짝
 			nextTw = t + 0.12
@@ -2514,6 +2563,12 @@ local function meteorFall(target: Vector3, r: number, fall: number, small: boole
 	local rock = Kit.mesh(SETS.rock[1], CFrame.new(from), R * 1.6, P.rock, { material = Enum.Material.Basalt })
 	local glowIn = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(R * 1.9, R * 1.9, R * 1.9), Color = P.main, Transparency = 0.25, CFrame = CFrame.new(from) })
 	local shell = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(R * 2.8, R * 2.8, R * 2.8), Color = P.deep, Transparency = 0.6, CFrame = CFrame.new(from) })
+	if Skin.on() then -- 12-18 질감 층: 민 네온 공(납작한 동그라미) → 일렁이는 불 껍질 두 겹
+		glowIn.Material = Enum.Material.ForceField
+		glowIn.Transparency = 0
+		shell.Material = Enum.Material.ForceField
+		shell.Transparency = 0.35
+	end
 	local a0 = Instance.new("Attachment")
 	a0.Position = V3(R, 0, 0)
 	a0.Parent = shell
@@ -2549,7 +2604,7 @@ local function meteorFall(target: Vector3, r: number, fall: number, small: boole
 	Kit.flicker(SETS.flame, function()
 		local p = shell.Position
 		return CFrame.lookAt(p, p - d) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, qrng:NextNumber(0, 6), 0)
-	end, V3(R * 0.9, R * 1.6, R * 0.9), { P.hot, P.main }, fall, 0.05, { origin = true, spin = false })
+	end, V3(R * 0.9, R * 1.6, R * 0.9), { P.hot, P.main }, fall, 0.05, { origin = true, spin = false, material = if Skin.on() then Enum.Material.ForceField else nil })
 	local emberH = Kit.emit(CFrame.new(from), { -- 떨어지며 흩뿌리는 굵은 불티
 		tex = "spark", rate = if small then 15 else 45, dur = fall, box = V3(R, R, R), life = { 0.4, 0.7 }, size = { R * 0.35, 0 }, color = { P.hot, P.main },
 		bright = 2.4, le = 1, speed = { 2, 6 }, spread = 180, drag = 1, orient = "VelocityParallel",
@@ -2610,6 +2665,7 @@ H.M_Meteor = function(e, mine, ch)
 	local T = at("M_Meteor")
 	local hitR = r / S -- 예고 원·조여 드는 고리는 실제 판정 크기
 	Kit.floor("circle_warn", g, hitR * 2, P.main, { life = T + fall, from = 1.1, grow = 0.95, fadeIn = 0.1, bright = 1.4, t0 = 0.3, z = 2 })
+	Skin.field("ember", g, hitR, P, T + fall, { mine = mine, k = 0.6, spread = false }) -- 12-18 바닥 장(떨어질 자리가 달아오름)
 	for k = 0, math.floor((T + fall) / 0.2) do -- 경고 원 안으로 조여 드는 고리(떨어질 때가 다가옴)
 		Kit.after(k * 0.2, function()
 			Kit.floor("ig_ring", g, hitR * 2.1, P.main, { life = 0.35, from = 1, grow = 0.2, fadeIn = 0.05, fadeOut = 0.12, bright = 1.6, ease = "lin", z = 3 })
@@ -2660,6 +2716,7 @@ H.M_MeteorHit = function(e, mine)
 		Kit.board("ig_streak", g + V3(0, r * 0.7, 0), r * 2.4, P.main, { life = 0.5, from = 0.6, grow = 1.2, fadeOut = 0.32, bright = 3 })
 	end
 	Layers.shock(g, P, r * 1.2)
+	Skin.field("ember", g, r * 0.85, P, 1.5, { mine = mine }) -- 12-18 바닥 장
 	Layers.crack(g, P, r * 1.6, nil, { grow = 0.12, life = 0.7, bright = 2.6, scarLife = 2.4, hotLayer = not small })
 	if not small then -- 바깥으로 기울어 솟는 바위 가시(틈으로 빛이 샘)
 		for i = 1, 8 do

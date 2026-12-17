@@ -242,6 +242,10 @@ function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	end
 	-- 12-16 pal.soft: 부드러운 빛 덩어리(번쩍·터짐·별의 번짐·점광) 크기 배율 — 보라는 크게 번지면 「분홍 뭉게 덩어리」가 됨(그림자 0.5)
 	local K = pal.soft or 1
+	-- 12-18 질감 층: 맞은 자리의 큰 동그란 빛 덩어리(번쩍 판·점광·터짐)가 「동그라미 하나」로 읽힘 → 줄이고 잔 층(Detail)이 채움
+	--   직업 등급 0.62 · 마법사 등급 0.78(마법사는 크게 — 사용자)
+	local SK = if Skin.on() then (if L.tier(pal) >= 2 then 0.78 else 0.62) else 1
+	K *= SK
 	-- ① 번쩍 + 점광
 	Kit.board("flare", p, R * 2.5 * (0.5 + 0.5 * G) * K, hotC, { life = if D then 0.045 else 0.08, from = 0.2, grow = 1, fadeOut = if D then 0.03 else 0.06, bright = 3.2 * G, double = true, z = 4 })
 	Kit.flash(p, hotC, R * (1.6 + w * 0.8) * K, 0.1 + w * 0.06, (0.8 + w * 0.7) * G * K * (if D then 0.6 else 1)) -- 주변을 살짝만(여러 번 겹치면 화면이 통째로 물듦)
