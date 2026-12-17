@@ -761,7 +761,7 @@ H.R_Blades = function(e, mine, ch, root)
 			Vfx.ghost(ch, P.main, 0.26, bodyAt(ch, from, c), { t0 = 0.6 })
 			local along = (-off + V3(-off.Z, 0, off.X) * qrng:NextNumber(-0.6, 0.6) + V3(0, qrng:NextNumber(-0.5, 0.5), 0))
 			Vfx.cut(c + V3(0, qrng:NextNumber(-0.3, 0.7), 0), along, 7.5, P, { life = 0.22 })
-			LX.rcut(c + V3(0, 0.6, 0), along, 0.42, P, "shadow", { zb = 1.5, tint = P.hot, noHush = true }) -- 12-17 매 칼질마다 칼금 다발(LX ThousandCuts)
+			LX.rcut(c + off * 2 + V3(0, 0.3, 0), along, 0.36, P, "shadow", { zb = 1.5, tint = P.hot, noHush = true }) -- 12-17 칼질마다 LX 칼금 — 4차: 머리 위가 아니라 칼이 닿는 둘레(몸 밖 2칸)에
 			Layers.sparks(c + off * 1.2 + V3(0, 0.4, 0), P, 5, 22, { spread = { 70, 70 }, life = { 0.12, 0.28 } })
 			Sfx.layer("swing", c, { vol = 0.7, pitch = 1.15 + (i % 3) * 0.05, mine = mine, gap = 0.08 })
 		end)
@@ -770,7 +770,9 @@ H.R_Blades = function(e, mine, ch, root)
 		local p = if root and root.Parent then root.Position else e.pos
 		local g = Kit.ground(p + V3(0, 1, 0)) or (p + FEET)
 		Vfx.lateCuts(p + V3(0, 0.3, 0), 4, 6.5, P, { delay = 0.02, step = 0.04, mine = mine })
-		LX.rcut(p + V3(0, 0.9, 0), V3(1, -0.8, 0), 0.6, P, "shadow", { fin = true, zb = 1.5, tint = P.hot }) -- 마지막 절정(LX)
+		local fwd = if root and root.Parent then root.CFrame.LookVector * V3(1, 0, 1) else V3(0, 0, -1)
+		fwd = if fwd.Magnitude > 0.01 then fwd.Unit else V3(0, 0, -1)
+		LX.rcut(p + fwd * 2.6 + V3(0, 0.3, 0), V3(1, -0.8, 0), 0.55, P, "shadow", { fin = true, zb = 1.5, tint = P.hot }) -- 마지막 절정(LX) — 4차(사용자 「머리 위에서 터진다, 앞에서」): 몸 앞 2.6칸·허리 높이
 		Layers.crack(g, P, 4.5, nil, { grow = 0.12, life = 0.6, bright = 2.6, scarLife = 1.8 }) -- 마지막 내리그음이 바닥을 긁은 자국
 		shake(mine, g, 0.12)
 		Layers.core(g, P, 0.45, mine, { stop = 0, screen = false, ground = false, h = 1.2 })
