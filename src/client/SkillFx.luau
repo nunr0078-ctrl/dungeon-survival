@@ -13,6 +13,7 @@ local ScreenFx = require(script.Parent.ScreenFx)
 local Sfx = require(script.Parent.Sfx)
 local Vfx = require(script.Parent.Vfx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 모든 기술은 이 층 재료로(일관성)
+local LX = require(script.Parent.VfxLX) -- 12-17 LX 팩 부품(사용자 「3안(우리 것 + LX) 풍성 — 이 느낌으로 통일」)
 local WeaponMarks = require(game:GetService("ReplicatedStorage").Shared.WeaponMarks)
 
 local Kit, Fx = Vfx.Kit, Vfx.Fx
@@ -73,6 +74,7 @@ H.W_Charge = function(e, mine, ch)
 	Sfx.layer("dash", a, { mine = mine })
 	local g0 = Kit.ground(a + V3(0, 1, 0)) or (a + FEET)
 	Layers.dustPuff(g0, P, 3.2, 2) -- 박차는 흙먼지
+	LX.slam(g0, 0.4, { amt = 0.6 }) -- 12-17 박차는 자리 가시 폭발·불티(LX)
 	Layers.crack(g0, P, 4.5, math.deg(math.atan2(-dir.X, -dir.Z)), { grow = 0.12, life = 0.6, bright = 3, scarLife = 1.6 })
 	-- 지나간 자리: 바람 결 + 그을린 자국 두 곳
 	Kit.emit(CFrame.lookAt(a + V3(0, 0.3, 0), b + V3(0, 0.3, 0)), {
@@ -89,7 +91,7 @@ H.W_Charge = function(e, mine, ch)
 	Kit.after(at("W_Charge"), function()
 		local gb = Kit.ground(b + V3(0, 1, 0)) or (b + FEET)
 		Layers.core(gb + dir * 1.5, P, 0.5, mine, { stop = 0.06, h = 1.6, flare = 0.45, light = 0.4 }) -- 12-16 하얗게 타던 번쩍·바닥 빛 줄임
-		Vfx.slash(b - dir * 2.5, dir, 10, true, P.main, "l2r", true, P)
+		Vfx.slash(b - dir * 2.5, dir, 10, true, P.main, "l2r", true, P, nil, { k = 1.15 })
 		Layers.shock(gb + dir * 2, P, 6, { wind = true })
 		Layers.distort(gb + dir * 2 + V3(0, 1.5, 0), P, 8, 0.25) -- 12-16 공기 일그러짐(공개 이펙트에서 배움)
 		Layers.dustSkirt(gb + dir * 2, P, 0.6, 6, { r0 = 1.2 })
@@ -127,6 +129,7 @@ H.W_Taunt = function(e, mine)
 		})
 		Layers.shock(g, P, r * 0.8)
 		Layers.dustSkirt(g, P, 0.7, 8, { r0 = 1.4 })
+		LX.impact(g, 0.55, { amt = 0.7 }) -- 12-17 발밑에서 솟는 빛 가시·찢긴 불꽃(LX Kingsfall)
 		-- 12-16 「함성이 퍼지는 충격파가 약하다」: 땅을 타고 두 번 더 밀려나는 테 + 바깥까지 밀려나는 흙먼지 + 발밑 금
 		Layers.crack(g, P, 6, nil, { grow = 0.14, life = 0.7, bright = 3, scarLife = 1.6 })
 		for k = 1, 2 do
@@ -171,6 +174,7 @@ H.W_Bash = function(e, mine)
 				dir = "Front", speed = { 16, 26 }, spread = 22, drag = 5, rot = { 0, 360 }, rotSpeed = { -40, 40 }, fps = 20, z = -0.5,
 			})
 		end
+		LX.burst(hitAt, 0.55, P, "ember", { amt = 0.8, zb = 2 }) -- 12-17 맞는 자리 별·불꽃 혀·부스러기(LX)
 		Sfx.layer("metal", hitAt, { mine = mine }) -- 방패가 닿는 쇳소리
 		Kit.plane("ig_ring", perp, 9, P.hot, { life = 0.24, from = 0.15, grow = 1, fadeOut = 0.14, bright = 3, double = true })
 		Kit.plane("ig_ring", perp * CFrame.new(0, 0.6, 0), 7, P.main, { life = 0.38, from = 0.2, grow = 1, fadeOut = 0.24, bright = 2.4, double = true, t0 = 0.15 })
@@ -205,8 +209,8 @@ H.W_Whirl = function(e, mine, ch, root)
 			p += V3(0, -0.6 + (i % 2) * 0.6, 0)
 			local d = CFrame.Angles(0, i * 2.3, 0):VectorToWorldSpace(V3(0, 0, -1))
 			local style = if i % 2 == 0 then "l2r" else "r2l"
-			Vfx.slash(p, d, 8, false, P.main, style, false, P)
-			Vfx.slash(p, -d, 8, false, P.main, style, false, P)
+			Vfx.slash(p, d, 8, false, P.main, style, false, P, nil, { skip = i % 2 == 1, k = 0.9 }) -- 12-17 LX 참격은 두 번에 한 번만(너무 빽빽하지 않게)
+			Vfx.slash(p, -d, 8, false, P.main, style, false, P, nil, { skip = true })
 			if i % 2 == 0 then
 				local g = Kit.ground(p + V3(0, 1, 0))
 				if g then
@@ -291,6 +295,7 @@ H.W_Chain = function(e, mine, _, root)
 			Kit.board("burst_star", tp, 3.6, P.main, { life = 0.16, flip = true, bright = 2.8, double = true })
 			Kit.plane("ig_ring", CFrame.lookAt(tp, tp + dir) * CFrame.Angles(math.rad(-90), 0, 0), 4.5, P.hot, { life = 0.22, from = 0.25, grow = 1, fadeOut = 0.15, bright = 2.6, double = true })
 			Layers.sparks(tp, P, 14, 26, { spread = { 80, 80 } })
+			LX.burst(tp, 0.38, P, "ember", { light = true, zb = 2 }) -- 12-17 걸리는 순간 별·불티(LX)
 			Sfx.layer("metal", tp, { vol = 0.6, pitch = 1.1, mine = mine })
 			shake(mine, tp, 0.12)
 		end)
@@ -323,6 +328,7 @@ H.W_Block = function(e, mine, _, root)
 				end
 			end)
 		end
+		LX.burst(frontCF().Position, 0.42, P, "ember", { light = true, zb = 1 }) -- 12-17 방패 세우는 순간 별·불티(LX)
 		Sfx.layer("metal", e.pos, { vol = 0.5, pitch = 0.8, mine = mine }) -- 방패 세우는 쇳소리 + 솟는 바람
 		Sfx.layer("rise", e.pos, { vol = 0.8, mine = mine })
 	end)
@@ -347,6 +353,7 @@ H.W_Quake = function(e, mine, ch)
 	end)
 	local function wave(power: number)
 		Layers.core(g, P, power, mine)
+		LX.slam(g, 1.0 * power, { amt = if full then 1 else 0.5 }) -- 12-17 내리친 자리 가시 폭발·불티·바닥 빛(LX Faultline)
 		Layers.crack(g, P, 15 * power, math.deg(math.atan2(-dir.X, -dir.Z)), { hotLayer = true, life = 1.25, scarLife = 3.2 })
 		Layers.shock(g, P, 15 * power)
 		Layers.dustSkirt(g, P, power, if full then 9 else 5)
@@ -368,6 +375,9 @@ H.W_Quake = function(e, mine, ch)
 					Layers.rockSpike(pt, d, k, 0.85 - i * 0.03, P)
 					if center then -- 가시가 솟는 소리: 가운데 갈래만(소리 수 예산), 멀어질수록 조금 높게
 						Sfx.layer("crack", pt, { vol = 0.3, pitch = 1.15 + i * 0.03, gap = 0.03, mine = mine })
+					end
+					if center and (i == 2 or i == 4 or i == 6) or (not center and full and i == count) then -- 12-17 갈래를 따라 솟는 불기둥(LX Faultline Jet)
+						LX.jet(pt, (if center then 1.5 else 1.1) * power)
 					end
 					local mark = i == 2 or i == count - 1 -- 갈래마다 두 곳만 장식(성능 예산)
 					if mark then
@@ -428,6 +438,7 @@ H.W_Rally = function(e, mine)
 		Kit.board("ig_streak", g + V3(0, 3.4, 0), 8, P.main, { life = 0.5, from = 0.6, grow = 1.25, fadeOut = 0.32, bright = 3 })
 		Kit.board("ig_streak", g + V3(0, 2.6, 0), 5.5, P.hot, { life = 0.35, from = 0.7, grow = 1.2, fadeOut = 0.22, bright = 3, rot = 8 })
 		Layers.embers(g, P, V3(r * 1.4, 0.3, r * 1.4), { delay = 0.1, dur = 0.8, rate = 30 })
+		LX.shafts(g, r * 0.55, 16, 1.4, 7, P.main) -- 12-17 위에서 내리쬐는 금빛 빛기둥·티끌(LX Sunfall)
 	end)
 end
 
@@ -450,6 +461,16 @@ H.W_Unyield = function(e, mine, _, root)
 		Layers.crack(g, P, 7, nil, { grow = 0.16, life = 0.8, bright = 3.2, scarLife = 2.2 })
 		Kit.board("ig_streak", g + V3(0, 3, 0), 7, P.main, { life = 0.45, from = 0.6, grow = 1.25, fadeOut = 0.3, bright = 3 })
 		Layers.embers(g, P, V3(5, 0.3, 5), { delay = 0.1, dur = 0.6, rate = 24 })
+		LX.slam(g, 0.55, { amt = 0.6 }) -- 12-17 터지는 순간 가시 폭발(LX)
+		local fl = LX.flare(g, 1, 1.2) -- 몸을 휘감고 확 타오르는 불(LX Bonfire)
+		if fl and root and root.Parent then -- 몸을 따라다니게
+			local holder = fl.Parent :: BasePart
+			Kit.run(2.6, function()
+				if holder.Parent and root.Parent then
+					holder.CFrame = CFrame.new(root.Position + V3(0, -1.3, 0))
+				end
+			end)
+		end
 		if root and root.Parent then
 			Fx.aura(root, "unyield", (e.dur or 6) - T)
 		end

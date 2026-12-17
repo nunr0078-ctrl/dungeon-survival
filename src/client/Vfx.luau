@@ -248,7 +248,7 @@ local function shieldBash(pos: Vector3, flat: Vector3, range: number, big: boole
 	Layers.sparks(c, P, if big then 9 else 5, 20, { life = { 0.14, 0.3 }, spread = { 50, 50 } })
 end
 
-function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?, pal: any?, rollDeg: number?)
+function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, color: Color3, style: string?, rich: boolean?, pal: any?, rollDeg: number?, lxo: any?)
 	local P = pal or Layers.palFor(nil, color)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude < 0.01 then Vector3.new(0, 0, -1) else flat.Unit
@@ -291,9 +291,9 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	local lxMode = (Players.LocalPlayer and Players.LocalPlayer:GetAttribute("LxSlash")) or "add"
 	local palName = Layers.palName(P)
 	local lxOn = false
-	if lxMode ~= "off" and palName and LX.has(palName) then
+	if lxMode ~= "off" and palName and LX.has(palName) and not (lxo and lxo.skip) then
 		local sweepW = flat:Cross(Vector3.yAxis) * sign
-		lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1), P, palName, { big = big, rich = rich, chop = chop, zb = 3 }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
+		lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { big = big and not (lxo and lxo.small), rich = rich, chop = chop, zb = 3 }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
 	end
 	if lxOn and lxMode == "only" then
 		size = 0 -- 우리 호는 안 그림(아래 판 두께 0)

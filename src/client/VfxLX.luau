@@ -128,6 +128,31 @@ local function holder(at: CFrame, life: number): Attachment
 	return a
 end
 
+-- 맞는 자리 크게 터짐(Crosscut 「RIP」 순간 그대로): 흰 별 · 본색 별 앞뒤 · 큰 번짐 · 불꽃 혀 · 부스러기
+--   d0: 늦게 터질 초 · amt: 혀·부스러기 개수 배율(1 = 원본)
+local function hitBurst(att: Attachment, k: number, set, P, d0: number, amt: number)
+	local S = 13 * k
+	local sc = k
+	local hot, main, deep = P.hot, P.main, P.deep
+	-- 맞는 순간 흰 별(Flash 0.085초) + 본색 별 앞뒤(RF1·RB1 0.13초)
+	emit(att, { tex = WHITE_STAR, grid = 2, oneShot = true, life = { 0.085 }, size = NS(S), bright = 3, z = 6, delay = d0 }, 1)
+	emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S), bright = 3, z = 4, delay = d0 }, 1)
+	emit(att, { tex = tex(set, 92), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S), bright = 3, z = 0, delay = d0 }, 1)
+	emit(att, { tex = tex(set, 95), grid = 2, oneShot = true, life = { 0.36 }, size = ns({ { 0, S }, { 1, S * 1.06 } }), bright = 3, z = 4, delay = d0 + 0.13 }, 1)
+	-- 큰 번짐(Blaze)
+	emit(att, { tex = GLOW, life = { 0.22 }, size = ns({ { 0, 6 * k }, { 0.3, 13 * k }, { 1, 10 * k } }), color = cs({ { 0, hot }, { 0.3, main }, { 1, deep } }),
+		transp = ns({ { 0, 0.5 }, { 0.35, 0.7 }, { 1, 1 } }), le = 1, bright = 2, z = -3, delay = d0 }, 1)
+	-- 불꽃 혀(TongH·TongD) — 빠르게 튀어 나가다 확 멈춤
+	emit(att, { tex = tex(set, 99), grid = 4, oneShot = true, life = { 0.3, 0.5 }, size = ns({ { 0, 2 * k, 0.25 * k }, { 0.25, 5 * k, 1.25 * k }, { 1, 6 * k, 1.25 * k } }),
+		bright = 3, z = 2, speed = { 34 * sc, 62 * sc }, spread = 102, drag = 5.5, orient = Enum.ParticleOrientation.VelocityParallel, delay = d0 }, math.ceil(7 * amt))
+	emit(att, { tex = tex(set, 98), grid = 4, oneShot = true, life = { 0.42, 0.72 }, size = ns({ { 0, 2 * k, 0.25 * k }, { 0.25, 5.5 * k, 1.25 * k }, { 1, 7 * k, 1.25 * k } }),
+		bright = 3, z = 3, speed = { 38 * sc, 70 * sc }, spread = 102, drag = 5.2, acc = V3(0, -12, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = d0 }, math.ceil(6 * amt))
+	-- 굴러 떨어지는 부스러기(ScrD)
+	emit(att, { tex = tex(set, 96), grid = 4, life = { 0.6, 1.2 }, size = ns({ { 0, 2.3 * k, 1.4 * k }, { 0.6, 1.8 * k, 1.1 * k }, { 1, 0 } }),
+		bright = 4, z = 3, speed = { 8 * sc, 34 * sc }, spread = 102, drag = 2.6, acc = V3(0, -18, 0), rot = { 0, 360 }, rotSpeed = { -110, 110 }, delay = d0 },
+		math.ceil(8 * amt))
+end
+
 -- 칼 한 번 그음(LX Crosscut 한 획 그대로) ─────────────────────────────────────────────
 --   at: 베기 가운데 · dir: 베는 쪽(앞) · sweep: 칼이 지나가는 쪽(월드) · k: 크기 배율(Crosscut 원본 = 1, 지름 약 26칸)
 --   style: nil|"chop"(내려찍기) · big: 막타(별·흰 번쩍·불꽃 혀 더) · P: 색 묶음
@@ -180,25 +205,206 @@ function LX.cut(at: Vector3, dir: Vector3, sweep: Vector3, k: number, P, palName
 		emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S * 0.75), bright = 3, z = 4, delay = 0.08 }, 1)
 	end
 	if big then
-		-- 맞는 순간 흰 별(Flash 0.085초) + 본색 별 앞뒤(RF1·RB1 0.13초)
-		emit(att, { tex = WHITE_STAR, grid = 2, oneShot = true, life = { 0.085 }, size = NS(S), bright = 3, z = 6, delay = 0.1 }, 1)
-		emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S), bright = 3, z = 4, delay = 0.1 }, 1)
-		emit(att, { tex = tex(set, 92), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S), bright = 3, z = 0, delay = 0.1 }, 1)
-		emit(att, { tex = tex(set, 95), grid = 2, oneShot = true, life = { 0.36 }, size = ns({ { 0, S }, { 1, S * 1.06 } }), bright = 3, z = 4, delay = 0.23 }, 1)
-		-- 큰 번짐(Blaze)
-		emit(att, { tex = GLOW, life = { 0.22 }, size = ns({ { 0, 6 * k }, { 0.3, 13 * k }, { 1, 10 * k } }), color = cs({ { 0, hot }, { 0.3, main }, { 1, deep } }),
-			transp = ns({ { 0, 0.5 }, { 0.35, 0.7 }, { 1, 1 } }), le = 1, bright = 2, z = -3, delay = 0.1 }, 1)
-		-- 불꽃 혀(TongH·TongD) — 빠르게 튀어 나가다 확 멈춤
-		emit(att, { tex = tex(set, 99), grid = 4, oneShot = true, life = { 0.3, 0.5 }, size = ns({ { 0, 2 * k, 0.25 * k }, { 0.25, 5 * k, 1.25 * k }, { 1, 6 * k, 1.25 * k } }),
-			bright = 3, z = 2, speed = { 34 * sc, 62 * sc }, spread = 102, drag = 5.5, orient = Enum.ParticleOrientation.VelocityParallel, delay = 0.1 }, if big then 7 else 4)
-		emit(att, { tex = tex(set, 98), grid = 4, oneShot = true, life = { 0.42, 0.72 }, size = ns({ { 0, 2 * k, 0.25 * k }, { 0.25, 5.5 * k, 1.25 * k }, { 1, 7 * k, 1.25 * k } }),
-			bright = 3, z = 3, speed = { 38 * sc, 70 * sc }, spread = 102, drag = 5.2, acc = V3(0, -12, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = 0.1 }, if big then 6 else 3)
-		-- 굴러 떨어지는 부스러기(ScrD)
-		emit(att, { tex = tex(set, 96), grid = 4, life = { 0.6, 1.2 }, size = ns({ { 0, 2.3 * k, 1.4 * k }, { 0.6, 1.8 * k, 1.1 * k }, { 1, 0 } }),
-			bright = 4, z = 3, speed = { 8 * sc, 34 * sc }, spread = 102, drag = 2.6, acc = V3(0, -18, 0), rot = { 0, 360 }, rotSpeed = { -110, 110 }, delay = 0.1 },
-			if big then 8 else 4)
+		hitBurst(att, k, set, P, 0.1, 1)
 	end
 	return true
+end
+
+-- 아래는 원래 색이 이미 전사 주황·금빛 근처라 원본 그림 그대로 쓰는 부품(색상: Faultline 7~30° · Kingsfall 26~34° · Sunfall 31~37° · Bonfire 25~30°)
+local function rid(n: number): string
+	return "rbxassetid://" .. tostring(n)
+end
+local FL = { B1 = rid(89429505301421), B2 = rid(78441369949986), Jet = rid(94839201834898), Spit = rid(130078690895418), Grit = rid(106899039158042), Dust = rid(126779202800011) }
+local KF = { B = rid(91694475122446), F = rid(79906274893112), Chip = rid(77519333401762), Hot = rid(94197522852614), Rag = rid(84591905810592), RagD = rid(77680817554620), Dust = rid(121539253014776) }
+local SF = { Shaft1 = rid(138714930550103), Shaft2 = rid(91070128968016), Flecks = rid(84366417625391), Pool = rid(79110602196342) }
+local BF = { Fire = rid(71581665931462), Fire2 = rid(77700528171426), Embers = rid(92896862915602) }
+local EXTRA = {}
+for _, t in { FL, KF, SF, BF } do
+	for _, id in t do
+		table.insert(EXTRA, id)
+	end
+end
+local oldIds = LX.ids
+function LX.ids(): { string }
+	local out = oldIds()
+	for _, id in EXTRA do
+		table.insert(out, id)
+	end
+	return out
+end
+local W = Color3.new(1, 1, 1)
+local function emberSeq(): ColorSequence -- Faultline 불티 색(흰 → 주황 → 진한 적갈)
+	return cs({ { 0, W }, { 0.35, W }, { 0.7, rgb(255, 51, 3) }, { 1, rgb(107, 7, 1) } })
+end
+
+-- 칼 한 번 크게 터짐만(맞는 자리) — 방패 강타·사슬 걸림·막기 등. k: 크기(원본 1) · amt: 혀·부스러기 개수 배율
+function LX.burst(at: Vector3, k: number, P, palName: string, o)
+	o = o or {}
+	local set = SETS[palName]
+	if not set then
+		return false
+	end
+	ZB = o.zb or 0
+	local att = holder(CFrame.new(at), 1.6)
+	if o.light then -- 가볍게: 본색 별 하나 + 불티
+		emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(13 * k), bright = 3, z = 4 }, 1)
+		emit(att, { tex = tex(set, 97), grid = 4, life = { 0.45, 1.1 }, size = ns({ { 0, 1.4 * k, 0.9 * k }, { 0.6, 1.0 * k, 0.65 * k }, { 1, 0 } }),
+			color = cs({ { 0, W }, { 0.3, P.hot }, { 0.65, P.main }, { 1, P.deep } }), bright = 3, z = 2,
+			speed = { 10 * k, 42 * k }, spread = 102, drag = 2.8, acc = V3(0, -24, 0), orient = Enum.ParticleOrientation.VelocityParallel }, 6)
+		return true
+	end
+	hitBurst(att, k, set, P, 0, o.amt or 1)
+	return true
+end
+
+-- 땅 내리찍기(Faultline 「Slam」 그대로): 뒤 어둡게 · 번쩍 · 땅에서 솟는 가시 폭발(B1 → B2) · 흙먼지 · 돌가루 · 튀는 불티 · 바닥 빛
+function LX.slam(ground: Vector3, k: number, o)
+	o = o or {}
+	ZB = o.zb or 0
+	local att = holder(CFrame.new(ground + V3(0, 0.3, 0)), 2)
+	emit(att, { tex = GLOW, life = { 0.12 }, size = ns({ { 0, 6 * k }, { 1, 9 * k } }), color = CS(rgb(2, 0, 0)), transp = ns({ { 0, 0.8 }, { 0.5, 0.5 }, { 1, 1 } }), bright = 1, z = -4 }, 1)
+	emit(att, { tex = GLOW, life = { 0.09 }, size = ns({ { 0, 2.5 * k }, { 1, 5 * k } }), color = cs({ { 0, rgb(255, 168, 76) }, { 1, rgb(107, 7, 1) } }),
+		transp = ns({ { 0, 0.45 }, { 1, 1 } }), le = 1, bright = 1.5, z = -2, delay = 0.06 }, 1)
+	-- 가시 폭발(2×2): 0.2초 → 0.42초, 그림자 겹 뒤에
+	emit(att, { tex = FL.B1, grid = 2, oneShot = true, life = { 0.205 }, size = NS(12 * k), bright = 3, z = 1, delay = 0.06 }, 1)
+	emit(att, { tex = FL.B1, grid = 2, oneShot = true, life = { 0.205 }, size = NS(12.54 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.35 } }), bright = 1, z = 0, delay = 0.06 }, 1)
+	emit(att, { tex = FL.B2, grid = 2, oneShot = true, life = { 0.42 }, size = NS(12 * k), bright = 3, z = 1, delay = 0.265 }, 1)
+	emit(att, { tex = FL.B2, grid = 2, oneShot = true, life = { 0.42 }, size = NS(12.54 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.35 } }), bright = 1, z = 0, delay = 0.265 }, 1)
+	emit(att, { tex = GLOW, life = { 0.24 }, size = ns({ { 0, 5 * k }, { 0.3, 13 * k }, { 1, 10 * k } }), color = cs({ { 0, rgb(255, 168, 76) }, { 0.3, rgb(255, 51, 3) }, { 1, rgb(107, 7, 1) } }),
+		transp = ns({ { 0, 0.45 }, { 0.35, 0.7 }, { 1, 1 } }), le = 1, bright = 2, z = -4, delay = 0.06 }, 1)
+	emit(att, { tex = FL.Dust, grid = 4, oneShot = true, life = { 0.8, 1.3 }, size = ns({ { 0, 2 * k, 0.5 * k }, { 0.35, 3.5 * k, 0.75 * k }, { 1, 5 * k, 0.75 * k } }),
+		transp = ns({ { 0, 0.3 }, { 0.6, 0.55 }, { 1, 1 } }), bright = 3, z = -1, speed = { 4 * k, 13 * k }, spread = 70, drag = 2.4, acc = V3(0, 6, 0), rot = { 0, 360 }, rotSpeed = { -60, 60 }, delay = 0.06 }, math.ceil(6 * (o.amt or 1)))
+	emit(att, { tex = FL.Grit, grid = 4, life = { 0.5, 1 }, size = ns({ { 0, 0.9 * k, 0.5 * k }, { 0.7, 0.65 * k, 0.35 * k }, { 1, 0 } }), bright = 4, z = 1,
+		speed = { 10 * k, 27 * k }, spread = 46, drag = 1.8, acc = V3(0, -60, 0), rot = { 0, 360 }, rotSpeed = { -420, 420 }, delay = 0.06 }, math.ceil(20 * (o.amt or 1)))
+	emit(att, { tex = FL.Spit, grid = 4, life = { 0.5, 1.1 }, size = ns({ { 0, 1.1 * k, 0.5 * k }, { 0.6, 0.8 * k, 0.35 * k }, { 1, 0 } }), color = emberSeq(), bright = 3, z = 2,
+		speed = { 13 * k, 32 * k }, spread = 34, drag = 1.1, acc = V3(0, -62, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = 0.06 }, math.ceil(9 * (o.amt or 1)))
+	emit(att, { tex = GLOW, life = { 0.5 }, size = ns({ { 0, 7 * k }, { 0.3, 16 * k }, { 1, 18 * k } }), color = cs({ { 0, rgb(255, 51, 3) }, { 1, rgb(107, 7, 1) } }),
+		transp = ns({ { 0, 0.55 }, { 0.25, 0.76 }, { 1, 1 } }), le = 1, bright = 1.4, z = 0.1, speed = { 0.01, 0.01 }, orient = Enum.ParticleOrientation.VelocityPerpendicular, delay = 0.06 }, 1)
+	return true
+end
+
+-- 땅에서 솟는 불기둥 하나(Faultline 「Jet」 그대로, 4×4 0.92초) + 불티·돌가루·흙먼지
+function LX.jet(ground: Vector3, k: number, o)
+	o = o or {}
+	ZB = o.zb or 0
+	local att = holder(CFrame.new(ground + V3(0, 1.6 * k, 0)), 2)
+	emit(att, { tex = FL.Jet, grid = 4, oneShot = true, life = { 0.92 }, size = NS(3.438 * k), bright = 3, z = 1 }, 1)
+	emit(att, { tex = FL.Jet, grid = 4, oneShot = true, life = { 0.92 }, size = NS(3.678 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.4 } }), bright = 1, z = 0 }, 1)
+	local g = holder(CFrame.new(ground + V3(0, 0.2, 0)), 2)
+	emit(g, { tex = GLOW, life = { 0.2 }, size = ns({ { 0, 1.53 * k }, { 0.3, 3.67 * k }, { 1, 2.75 * k } }), color = cs({ { 0, rgb(255, 168, 76) }, { 0.35, rgb(255, 51, 3) }, { 1, rgb(107, 7, 1) } }),
+		transp = ns({ { 0, 0.5 }, { 0.35, 0.74 }, { 1, 1 } }), le = 1, bright = 1.5, z = -1 }, 1)
+	emit(g, { tex = FL.Spit, grid = 4, life = { 0.5, 1.1 }, size = ns({ { 0, 1.1 * k, 0.5 * k }, { 0.6, 0.8 * k, 0.35 * k }, { 1, 0 } }), color = emberSeq(), bright = 3, z = 2,
+		speed = { 13 * k, 32 * k }, spread = 34, drag = 1.1, acc = V3(0, -62, 0), orient = Enum.ParticleOrientation.VelocityParallel }, 9)
+	emit(g, { tex = FL.Grit, grid = 4, life = { 0.5, 1 }, size = ns({ { 0, 0.9 * k, 0.5 * k }, { 0.7, 0.65 * k, 0.35 * k }, { 1, 0 } }), bright = 4, z = 1,
+		speed = { 10 * k, 27 * k }, spread = 46, drag = 1.8, acc = V3(0, -60, 0), rot = { 0, 360 }, rotSpeed = { -420, 420 } }, 6)
+	emit(g, { tex = FL.Dust, grid = 4, oneShot = true, life = { 0.8, 1.3 }, size = ns({ { 0, 2 * k, 0.5 * k }, { 0.35, 3.5 * k, 0.75 * k }, { 1, 5 * k, 0.75 * k } }),
+		transp = ns({ { 0, 0.3 }, { 0.6, 0.55 }, { 1, 1 } }), bright = 3, z = -1, speed = { 4 * k, 13 * k }, spread = 70, drag = 2.4, acc = V3(0, 6, 0), rot = { 0, 360 }, rotSpeed = { -60, 60 } }, 3)
+	return true
+end
+
+-- 땅을 크게 내리치는 충격(Kingsfall 「Stab」 그대로): 솟는 빛 가시(4×4 앞·뒤 + 그림자) · 큰 번짐 · 흙먼지 · 돌조각 · 불티 · 찢긴 불꽃
+function LX.impact(ground: Vector3, k: number, o)
+	o = o or {}
+	ZB = o.zb or 0
+	local amt = o.amt or 1
+	local att = holder(CFrame.new(ground + V3(0, 0.2, 0)), 2)
+	emit(att, { tex = KF.B, grid = 4, oneShot = true, life = { 0.62 }, size = ns({ { 0, 16 * k }, { 1, 17.5 * k } }), bright = 3, z = -1 }, 1)
+	emit(att, { tex = KF.F, grid = 4, oneShot = true, life = { 0.62 }, size = ns({ { 0, 16 * k }, { 1, 17.5 * k } }), bright = 3, z = 5 }, 1)
+	emit(att, { tex = KF.B, grid = 4, oneShot = true, life = { 0.62 }, size = ns({ { 0, 16.7 * k }, { 1, 18.3 * k } }), color = CS(rgb(7, 5, 1)), transp = NS(0.35), bright = 1, z = -3 }, 1)
+	emit(att, { tex = KF.B, grid = 4, oneShot = true, life = { 0.14 }, size = ns({ { 0, 11 * k }, { 1, 15 * k } }), transp = ns({ { 0, 0 }, { 0.6, 0.2 }, { 1, 1 } }), bright = o.flash or 4, z = 7 }, 1)
+	emit(att, { tex = GLOW, life = { 0.26 }, size = ns({ { 0, 7 * k }, { 0.3, 18 * k }, { 1, 13 * k } }), color = cs({ { 0, rgb(255, 214, 114) }, { 0.4, rgb(255, 127, 15) }, { 1, rgb(107, 38, 2) } }),
+		transp = ns({ { 0, 0.4 }, { 0.35, 0.68 }, { 1, 1 } }), le = 1, bright = 2, z = -4 }, 1)
+	emit(att, { tex = KF.Dust, grid = 4, oneShot = true, life = { 0.7, 1.3 }, size = ns({ { 0, 2.5 * k, 0.5 * k }, { 0.4, 6 * k, 1.5 * k }, { 1, 8 * k, 1.5 * k } }),
+		transp = ns({ { 0, 0.3 }, { 0.6, 0.5 }, { 1, 1 } }), bright = 3, z = -2, speed = { 14 * k, 34 * k }, spread = 86, drag = 3, rot = { 0, 360 }, rotSpeed = { -40, 40 } }, math.ceil(16 * amt))
+	emit(att, { tex = KF.Chip, grid = 4, life = { 0.5, 1.1 }, size = ns({ { 0, 0.9 * k, 0.45 * k }, { 0.7, 0.65 * k, 0.35 * k }, { 1, 0 } }), bright = 4, z = 1,
+		speed = { 22 * k, 58 * k }, spread = 70, drag = 2, acc = V3(0, -58, 0), rot = { 0, 360 }, rotSpeed = { -420, 420 } }, math.ceil(30 * amt))
+	emit(att, { tex = KF.Hot, grid = 4, life = { 0.4, 1 }, size = ns({ { 0, 1.4 * k, 0.5 * k }, { 0.6, 0.9 * k, 0.35 * k }, { 1, 0 } }), color = cs({ { 0, W }, { 0.4, W }, { 1, rgb(255, 153, 51) } }),
+		bright = 3, z = 3, speed = { 26 * k, 66 * k }, spread = 66, drag = 2, acc = V3(0, -46, 0), orient = Enum.ParticleOrientation.VelocityParallel }, math.ceil(20 * amt))
+	emit(att, { tex = KF.RagD, grid = 4, oneShot = true, life = { 0.45, 0.9 }, size = ns({ { 0, 2 * k, 0.5 * k }, { 0.3, 6 * k, 1.5 * k }, { 1, 7.5 * k, 1.5 * k } }),
+		bright = 3, z = 4, speed = { 30 * k, 66 * k }, spread = 60, drag = 2.2, acc = V3(0, -34, 0), orient = Enum.ParticleOrientation.VelocityParallel }, math.ceil(8 * amt))
+	return true
+end
+
+-- 금빛 빛기둥(Sunfall 「Shaft」 그대로 — 위에서 내리쬐는 빛줄기 여러 개가 천천히 켜졌다 꺼짐) + 떠다니는 금빛 티끌
+--   r: 퍼진 반지름 · tall: 높이 · life: 켜져 있는 초
+function LX.shafts(ground: Vector3, r: number, tall: number, life: number, n: number?, color: Color3?)
+	n = n or 6
+	local folder = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(ground) })
+	Kit.kill(folder, life + 0.3)
+	local beams = {}
+	for i = 1, n do
+		local ang = (i / n) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+		local d = rng:NextNumber(0.2, 1) * r
+		local p = ground + V3(math.cos(ang) * d, 0, math.sin(ang) * d)
+		local a0 = Instance.new("Attachment")
+		a0.Parent = folder -- 부모 먼저(부모 없을 때 WorldPosition 을 넣으면 부품 위치만큼 두 번 밀림)
+		a0.WorldPosition = p + V3(rng:NextNumber(-1, 1), tall, rng:NextNumber(-1, 1))
+		local a1 = Instance.new("Attachment")
+		a1.Parent = folder
+		a1.WorldPosition = p
+		local b = Instance.new("Beam")
+		b.Texture = if i % 2 == 0 then SF.Shaft1 else SF.Shaft2
+		b.Attachment0, b.Attachment1 = a0, a1
+		local w = rng:NextNumber(1.2, 3.2) * math.max(1, r / 6)
+		b.Width0, b.Width1 = w * 0.55, w
+		b.FaceCamera = true
+		b.Color = CS(color or W) -- 원본은 흰빛에 가까운 금빛 — 밝은 곳에서도 보이게 색을 입힘
+		b.LightEmission = 0
+		b.LightInfluence = 0
+		b.Brightness = 3
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.Segments = 10 -- 1 이면 투명도가 양 끝 값(1)만 써서 안 보임
+		b.Transparency = NS(1)
+		b.Parent = folder
+		table.insert(beams, { b = b, t0 = rng:NextNumber(0, 0.2) })
+	end
+	local fade = math.min(0.35, life * 0.3)
+	Kit.run(life, function(_, t)
+		for _, s in beams do
+			local u = t - s.t0
+			local vis = if u < 0 then 0 elseif u < fade then u / fade elseif u > life - fade - s.t0 then math.max(0, (life - s.t0 - u) / fade) else 1
+			local a = 1 - vis
+			-- 투명도 모양(위·아래 끝은 흐리게, 가운데가 진함)에 보이는 정도를 곱함
+			s.b.Transparency = ns({ { 0, 1 }, { 0.12, 1 - (1 - 0.6) * vis }, { 0.36, 1 - (1 - 0.1) * vis }, { 0.92, 1 - (1 - 0.05) * vis }, { 1, 1 } }) -- 원본(0.8·0.32·0.14)보다 진하게: 원본은 어두운 맵용, 밝은 곳에선 안 보였음
+			if a >= 1 then
+				s.b.Enabled = false
+			else
+				s.b.Enabled = true
+			end
+		end
+	end)
+	local box = Kit.part({ Transparency = 1, Size = V3(r * 2, tall * 0.8, r * 2), CFrame = CFrame.new(ground + V3(0, tall * 0.4, 0)) })
+	Kit.kill(box, life + 4.5)
+	local e = emit(box :: any, { tex = SF.Flecks, grid = 4, life = { 1.6, 2.6 }, size = ns({ { 0, 0.15 }, { 0.2, 0.4, 0.12 }, { 0.85, 0.36, 0.09 }, { 1, 0 } }),
+		transp = ns({ { 0, 1 }, { 0.12, 0 }, { 0.85, 0 }, { 1, 1 } }), bright = 4.5, z = 1, speed = { 0.5, 2 }, spread = 180, drag = 0.35, acc = V3(0, -0.75, 0), rot = { 0, 360 }, rotSpeed = { -160, 160 } }, 0)
+	e.Rate = 60
+	e.Enabled = true
+	Kit.after(life * 0.8, function()
+		e.Enabled = false
+	end)
+	return true
+end
+
+-- 몸에서 타오르는 불(Bonfire 「Fire·Licks·Embers」 그대로) — 불굴처럼 몸에 붙는 강화. 한 번 확 피었다가 꺼짐
+function LX.flare(ground: Vector3, k: number, dur: number)
+	local att = holder(CFrame.new(ground + V3(0, 1.4 * k, 0)), dur + 1.8)
+	local fire = emit(att, { tex = BF.Fire, grid = 4, oneShot = true, life = { 0.72, 0.98 }, size = ns({ { 0, 3.7 * k, 0.6 * k }, { 1, 3.85 * k, 0.6 * k } }), bright = 3, z = 0,
+		speed = { 0.1, 2.2 }, rot = { -5, 5 }, orient = Enum.ParticleOrientation.FacingCameraWorldUp }, 3)
+	local licks = emit(att, { tex = BF.Fire2, grid = 4, oneShot = true, life = { 0.45, 0.7 }, size = ns({ { 0, 2.3 * k, 0.37 * k }, { 1, 2.4 * k, 0.37 * k } }), bright = 3, z = 0.6,
+		speed = { 0.1, 2.2 }, rot = { -12, 12 }, orient = Enum.ParticleOrientation.FacingCameraWorldUp }, 4)
+	local emb = emit(att, { tex = BF.Embers, grid = 4, life = { 0.7, 1.6 }, size = ns({ { 0, 0.25 * k * 1.6, 0.1 * k }, { 0.6, 0.3 * k * 1.6, 0.15 * k }, { 1, 0 } }),
+		color = cs({ { 0, W }, { 0.5, rgb(255, 204, 153) }, { 1, rgb(204, 76, 38) } }), transp = ns({ { 0, 0 }, { 0.75, 0 }, { 1, 1 } }), bright = 3, z = 1.5,
+		speed = { 4, 9 }, spread = 26, drag = 0.5, acc = V3(1.2, 3.5, 0), orient = Enum.ParticleOrientation.VelocityParallel }, 12)
+	for _, e in { fire, licks, emb } do
+		e.Rate = if e == emb then 14 else 5
+		e.Enabled = true
+	end
+	Kit.after(dur, function()
+		for _, e in { fire, licks, emb } do
+			e.Enabled = false
+		end
+	end)
+	return att
 end
 
 return LX
