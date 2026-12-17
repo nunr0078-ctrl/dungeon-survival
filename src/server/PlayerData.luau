@@ -120,6 +120,22 @@ function PlayerData.sync(player: Player)
 		return
 	end
 	local d = profile.data
+	-- 12-17 사용자: 흡수한 정수가 사라지면(지우기·강화 파괴·개발 명령 등 어떤 길이든) 그 정수 액티브를 스킬 바에서 자동으로 뺀다
+	if d.skillBar and d.essences then
+		local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+		local owned = {}
+		for _, ess in d.essences do
+			for _, a in Essences.activesOf(ess.id, ess.color) do
+				owned[a] = true
+			end
+		end
+		for i = 1, Progression.SKILL_BAR_SLOTS do
+			local id = d.skillBar[i]
+			if id and Essences.getActive(id) and not owned[id] then
+				d.skillBar[i] = nil
+			end
+		end
+	end
 	player:SetAttribute("Race", d.race)
 	player:SetAttribute("Job", d.job)
 	player:SetAttribute("Level", d.level)

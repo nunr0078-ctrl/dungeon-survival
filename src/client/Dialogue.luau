@@ -111,7 +111,8 @@ local function build(opts)
 		wash.Visible = c.primary == true
 		local hover = UIKit.wash(f, K.GOLD, 0.75, 1, 90)
 		hover.Visible = false
-		txt({ Size = UDim2.fromScale(1, 1), Text = c.text, TextSize = 21, Parent = f })
+		local cl = txt({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -20, 1, -8), Text = c.text, TextSize = 21, TextScaled = true, Parent = f })
+		new("UITextSizeConstraint", { MaxTextSize = 21, MinTextSize = 12, Parent = cl }) -- 12-17 사용자 「글자가 빠져나감」: 긴 선택지는 칸 안에 맞게 줄여 씀
 		local b = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5, Parent = f })
 		UIKit.hover(f, b)
 		TutorTag.set(f, "dlg_" .. c.text) -- 튜토리얼 안내: 대화 선택지

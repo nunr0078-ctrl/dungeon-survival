@@ -1021,7 +1021,7 @@ Essences.list = {
 		-- 속성 감응도가 덤으로 붙는다(원작: 항마력 +200, 모든 속성 감응도 +30). 나머지 색은 설계
 		name = "벨라리오스", grade = 3, monster = "Belarios",
 		stats = { ["항마력"] = 200, ["모든 속성 감응도"] = 30 }, -- 원작 수치(12-03 저녁 바로잡음: 100·40 → 200·30)
-		passive = { name = "순환의 고리", desc = "주변에서 3등급 이상 마물이 쓰러지면 25% 확률로 스탯 하나가 영구 +1", fx = { cycleRing = { chance = 0.25, range = 40 } } },
+		passive = { name = "순환의 고리", desc = "주변에서 3등급 이상 마물이 쓰러지면 4% 확률로 스탯 하나가 영구 +1(총합 100까지)", fx = { cycleRing = { chance = 0.04, range = 40, cap = 100 } } }, -- 12-17 사용자: 25%는 너무 높고 고인물이 끼고 돌면 스탯 무한 → 4% + 총합 100
 		colors = {
 			{ name = "녹색", color = C.green, active = "E_Belarios_1" },
 			{ name = "파랑", color = C.blue, active = "E_Belarios_2" },
@@ -1602,7 +1602,7 @@ Essences.list = {
 	Manticore = { -- 원작: 만티코어 5등급(도플갱어 숲 중간 보스, 고유 능력 [무작위 스킬 난사]는 정수로 얻을 수 없음) — 스탯·패시브 [유전]·액티브 [도약] 원작, 확률·효과 수치·둘째 색은 설계
 		name = "만티코어", grade = 5, monster = "Manticore",
 		stats = { ["분별력"] = 40, ["식욕"] = 30, ["도약력"] = 30 }, -- 원작(비요른의 항마력 +200은 [유전]으로 쌓은 것이라 기본 스탯이 아님)
-		passive = { name = "유전", desc = "마석을 얻을 때 20% 확률로 스탯 하나가 영구히 +1(총합 200까지), 정수를 지우면 쌓은 것의 20%만 남는다", fx = { heredity = { chance = 0.2, cap = 200 } } },
+		passive = { name = "유전", desc = "마석을 얻을 때 3% 확률로 스탯 하나가 영구히 +1(총합 200까지), 정수를 지우면 쌓은 것의 20%만 남는다", fx = { heredity = { chance = 0.03, cap = 200 } } }, -- 12-17 순환의 고리 확률 손볼 때 같이: 마석은 거의 매 마리 나와서 20%면 금방 200
 		colors = { { name = "빨강", color = C.red, active = "E_Manticore_2" }, { name = "갈색", color = C.brown, active = "E_Manticore_1" } },
 	},
 	Bicorn = { -- 원작: 이각수 5등급(도플갱어 숲 중간 보스, 이름만) — 내용 설계

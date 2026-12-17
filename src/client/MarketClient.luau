@@ -2,7 +2,7 @@
 --   위 탭: 사기 · 팔기 · 보관함
 --   사기: 분류(전체·무기·방어구·장신구·넘버스·정수·마석·소재·희귀 보물) + 이름 찾기 + 싼 순/새것 순 → 줄마다 「사기」(한 번 더 눌러 확정)
 --   팔기: 왼쪽 내 가방(장비·정수·소재·보물) → 오른쪽에서 값 정해 「거래소에 올리기」(묶음은 개수도) · 아래 판매 중 목록(내리기)
---   보관함: 팔린 돈(수수료 7% 뺀 값) · 기간 끝난 물건 → 「모두 찾기」
+--   보관함: 팔린 돈(수수료 7% 뺀 값) · 기간 끝난 물건 → 「모두 찾기」 · 아래에 지금 판매 중인 내 매물과 남은 시간(12-17)
 --   칸에 마우스를 올리면 자세히(ItemCell)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -370,8 +370,33 @@ local function drawBox(body)
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = well,
 	})
 	new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = sc })
+	-- 12-17 사용자: 보관함에서도 지금 올려 둔 내 매물과 남은 시간을 같이 → 찾을 것 아래에 「판매 중」
+	local active = {}
+	for _, m in (mineData and mineData.list) or {} do
+		if m.status == "active" then
+			table.insert(active, m)
+		end
+	end
+	table.sort(active, function(a, b)
+		return (a.exp or 0) < (b.exp or 0)
+	end)
 	if #list == 0 then
-		txt({ Size = UDim2.new(1, 0, 0, 60), Text = "물건이 팔리거나 기간(48시간)이 끝나면 여기로 온다", TextSize = 15, TextColor3 = C.DIM, Parent = sc })
+		txt({ LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 44), Text = "물건이 팔리거나 기간(48시간)이 끝나면 여기로 온다", TextSize = 15, TextColor3 = C.DIM, Parent = sc })
+	end
+	txt({ LayoutOrder = 1000, Size = UDim2.new(1, -8, 0, 34), TextSize = 16, TextColor3 = C.GOLD, TextXAlignment = L, Parent = sc,
+		Text = string.format("판매 중 %d / %d", #active, Market.MAX_LISTINGS) })
+	if #active == 0 then
+		txt({ LayoutOrder = 1001, Size = UDim2.new(1, -8, 0, 36), Text = "올려 둔 물건이 없다", TextSize = 14, TextColor3 = C.DIM, TextXAlignment = L, Parent = sc })
+	end
+	for i, m in active do
+		local row = new("Frame", { LayoutOrder = 1001 + i, Size = UDim2.new(1, -8, 0, 64), BackgroundColor3 = C.SLOT, BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = sc })
+		rowIcon(row, m.line, 6, 56)
+		txt({ Position = UDim2.fromOffset(76, 8), Size = UDim2.new(1, -330, 0, 24), Text = m.name, TextSize = 17, TextColor3 = ItemCell.look(m.line).color, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+		txt({ Position = UDim2.fromOffset(76, 34), Size = UDim2.new(1, -330, 0, 20), Text = comma(m.price) .. " G에 올림", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
+		txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -124, 0, 0), Size = UDim2.fromOffset(130, 64), Text = leftText(m.exp), TextSize = 16, TextColor3 = C.TEXT, TextXAlignment = R, Parent = row })
+		button(row, UDim2.new(1, -112, 0.5, -17), UDim2.fromOffset(100, 34), "내리기", function()
+			Remotes.MarketAction:FireServer("cancel", m.id)
+		end, C.TEXT, false, 14)
 	end
 	for i, m in list do
 		local row = new("Frame", { LayoutOrder = i, Size = UDim2.new(1, -8, 0, 64), BackgroundColor3 = C.SLOT, BackgroundTransparency = 0.2, BorderSizePixel = 0, Parent = sc })

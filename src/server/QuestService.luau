@@ -95,6 +95,15 @@ local function finishBeginner(player: Player)
 	PlayerData.save(player)
 end
 
+-- 12-17 사용자: 직업 초기화권을 쓰고 다시 전직하면 튜토리얼이 이어서(처음부터) 나옴 — 이미 한 사람은 필요 없음 → 초기화하는 순간 초보자 퀘스트를 끝낸 것으로(마지막 보상은 받음)
+function QuestService.finishOnReset(player: Player)
+	local d = PlayerData.get(player)
+	local q = d and d.quests and d.quests.beginner
+	if q and (q.step or 0) >= 1 and q.step <= #Quests.beginner.steps then
+		finishBeginner(player)
+	end
+end
+
 -- 사건 하나: Quests.beginner.steps 의 event 이름("firstWeapon" · "ui_equip" · "talk_Merchant" · "enterDungeon" · "skill" · "dodge" · "returnTown" · "report" …)
 function QuestService.progress(player: Player, event: string, amount: number?)
 	local data = PlayerData.get(player)

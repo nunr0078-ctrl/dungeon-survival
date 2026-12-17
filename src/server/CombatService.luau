@@ -1203,6 +1203,42 @@ end
 
 ---------------------------------------------------------------- 투사체
 local castingPlayer: Player? = nil -- 스킬·정수 액티브를 쓰는 동안(동기 부분) 시전자 — 투사체 주인
+local castingPoint: Vector3? = nil -- 12-17 그때 조준점(화면 가운데가 닿은 자리)
+
+-- 12-17 사용자 「스킬이 나가고 너무 오래 안 사라짐 — 맞거나 빗나가면 사라지게」: 투사체가 사거리 끝까지 가지 않고,
+--   날아가는 줄 위(옆으로 몇 칸 안)에 있는 가장 가까운 몬스터를 지나치면(= 빗나감) 4칸 더 가서 끝. 줄 위에 없으면 조준점까지, 그것도 없으면 사거리
+local function missLimit(origin: Vector3, dir: Vector3, range: number, owner: Player?, point: Vector3?, wide: number?): number
+	if dir.Magnitude < 0.01 then
+		return range
+	end
+	dir = dir.Unit
+	local best = nil
+	for _, list in { MonsterService.active, pvpList(owner) } do
+		for _, rec in list do
+			if not rec.dead and rec.root then
+				local rel = rec.root.Position - origin
+				local t = rel:Dot(dir)
+				local rad = (rec.def and rec.def.radius) or 2
+				if t > 0 and t < range + rad then
+					local side = (rel - dir * t).Magnitude
+					if side <= rad + (wide or 3) and (best == nil or t + rad < best) then
+						best = t + rad
+					end
+				end
+			end
+		end
+	end
+	if best then
+		return math.min(range, best + 4)
+	end
+	if point then
+		local d = (point - origin).Magnitude
+		if d > 4 then
+			return math.min(range, d + 2)
+		end
+	end
+	return range
+end
 local function launch(origin: Vector3, dir: Vector3, opts)
 	-- 밀라옐 정수 [혜성분열](원작): 시전자의 모든 투사체가 복사된다(늘어난 것은 복제 판정 → 다시 복사되지 않음)
 	local owner = opts.owner or castingPlayer
@@ -1254,11 +1290,12 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 	params.FilterDescendantsInstances = exclude
 	params.RespectCanCollide = true
 
+	local limit = if opts.pierce or opts.fullRange then opts.range else missLimit(origin, dir, opts.range, owner, opts.point or castingPoint, if opts.homing then 8 else 3)
 	task.spawn(function()
 		local pos, traveled, last = origin, 0, os.clock()
 		local hitSet = {}
 		local done = false
-		while not done and traveled < opts.range do
+		while not done and traveled < limit do
 			local now = os.clock()
 			local dt = math.min(now - last, 0.1)
 			last = now
@@ -1285,8 +1322,8 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 			end
 
 			local step = dir * opts.speed * dt
-			if opts.range - traveled < step.Magnitude then
-				step = dir * (opts.range - traveled)
+			if limit - traveled < step.Magnitude then
+				step = dir * (limit - traveled)
 			end
 			local newPos = pos + step
 
@@ -1345,6 +1382,7 @@ api.inRadius = monstersInRadius
 api.inCone = monstersInCone
 api.nearestMonster = nearestMonster
 api.launch = launch
+api.missLimit = missLimit -- 12-17: 클라이언트가 그리는 화살도 빗나가면 같은 자리에서 끝나게
 -- 12-12: 스킬을 쓰면(cast 이벤트) 준비 동작 동안 발을 묶는다 — 「움직이다가 딱 멈춰서 스킬이 나가고, 그다음 이펙트」
 --   (전에는 달리던 채로 동작이 미끄러지고 이펙트는 시전한 자리에 남아 「밀려」 보였다). 돌진·회전 베기·막기는 원래 움직이는 스킬이라 제외(wind 가 없음)
 local AnimsCfg = require(ReplicatedStorage.Shared.Config.Anims)
@@ -1970,7 +2008,8 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			local origin = rt.Position + Vector3.new(0, 1, 0) + look * 1.5
 			local bname = nil
 			if jobId == "Archer" then -- 12-13 밤: 화살 모양은 클라이언트가 매끄럽게 그린다(서버 부품은 판정만, 안 보이게)
-				toAll({ t = "arrow", a = origin, dir = aimDir, speed = Combat.BASIC_PROJECTILE_SPEED, range = range, big = finisher, who = player })
+				local vis = missLimit(origin, aimDir, range, player, nil, 3) -- 12-17: 빗나가면 모양도 판정과 같은 자리에서 끝
+				toAll({ t = "arrow", a = origin, dir = aimDir, speed = Combat.BASIC_PROJECTILE_SPEED, range = vis, big = finisher, who = player })
 			elseif isMage then -- 12-16 마력탄도 모양은 클라이언트(Vfx.follow) — 유도로 꺾이므로 서버 부품을 이름으로 따라감
 				bname = "Bolt_" .. tostring(math.random(1, 1e9))
 				toAll({ t = "bolt", name = bname, who = player, big = finisher })
@@ -2227,9 +2266,11 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		ctx.transcended = true
 	end
 	castingPlayer = player
+	castingPoint = if typeof(point) == "Vector3" then point else nil
 	hitOwner = player
 	local ok, result = pcall(impl, ctx)
 	castingPlayer = nil
+	castingPoint = nil
 	hitOwner = nil
 	if not ok then
 		warn("[CombatService] 스킬 오류", id, result)

@@ -52,6 +52,7 @@ function JobService.start()
 			d.skillBar = bar
 		end)
 		Remotes.Notify:FireClient(player, "직업 초기화", "info")
+		QuestService.finishOnReset(player) -- 12-17: 다시 전직해도 튜토리얼 안 나오게
 		PlayerData.save(player)
 	end)
 end

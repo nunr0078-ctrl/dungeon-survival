@@ -119,6 +119,47 @@ local function makeNameTag(player: Player, head: BasePart)
 	gui.Parent = head
 end
 
+-- 12-17 사용자 「캐릭터마다 얼굴이 다 다른데 귀·수염·머리띠를 큼직하게, 캐릭터 위로 튀어나오게」:
+--   블렌더 장식(ReplicatedStorage.RaceAccents.<종족>, 만든 것 DungeonAssets\race\race_accents.fbx · 모델 78852774864321)
+--   부품마다 속성 Rel(머리 1.2칸 기준 붙는 자리) · Bone(Head/LowerTorso) · Skin(귀처럼 머리 피부색을 따름). 머리 크기에 맞춰 키움
+local function meshAccents(folder: Instance, character: Model, head: BasePart, raceId: string): boolean
+	local lib = ReplicatedStorage:FindFirstChild("RaceAccents")
+	local src = lib and lib:FindFirstChild(raceId)
+	if not src then
+		return false
+	end
+	local k = math.clamp(head.Size.Y / 1.2, 0.7, 1.8)
+	for _, p in src:GetChildren() do
+		if p:IsA("BasePart") then
+			local boneName = p:GetAttribute("Bone") or "Head"
+			local bone = character:FindFirstChild(boneName) :: BasePart?
+			local extra = CFrame.new()
+			if not bone and boneName == "LowerTorso" then -- R6 몸
+				bone = character:FindFirstChild("Torso") :: BasePart?
+				extra = CFrame.new(0, -0.6, 0)
+			end
+			if bone and bone:IsA("BasePart") then
+				local rel: CFrame = p:GetAttribute("Rel") or CFrame.new()
+				if boneName ~= "Head" then -- 꼬리: 허리 뒤(+Z)에 붙인다
+					extra = extra * CFrame.new(0, -0.15, bone.Size.Z * 0.5 + 0.05)
+				end
+				local c = p:Clone()
+				c.Size = p.Size * k
+				c.CFrame = bone.CFrame * extra * CFrame.new(rel.Position * k) * rel.Rotation
+				if p:GetAttribute("Skin") then
+					c.Color = head.Color
+				end
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = bone
+				weld.Part1 = c
+				weld.Parent = c
+				c.Parent = folder
+			end
+		end
+	end
+	return true
+end
+
 local function applyAppearance(player: Player, character: Model)
 	local head = character:WaitForChild("Head", 10) :: BasePart?
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
@@ -137,7 +178,9 @@ local function applyAppearance(player: Player, character: Model)
 		local folder = Instance.new("Folder")
 		folder.Name = "RaceAccents"
 		folder.Parent = character
-		ACCENTS[raceId](folder, head, race.accent or race.color)
+		if not meshAccents(folder, character, head, raceId) then
+			ACCENTS[raceId](folder, head, race.accent or race.color)
+		end
 	end
 	if not head:FindFirstChild("NameTag") then
 		makeNameTag(player, head)
@@ -195,6 +238,11 @@ function RaceService.start()
 	end)
 
 	local function hook(player: Player)
+		player:GetAttributeChangedSignal("Race"):Connect(function() -- 12-17: 종족이 바뀌면(뽑기·개발 명령) 장식도 바로 바꿈
+			if player.Character and player:GetAttribute("DataLoaded") then
+				task.spawn(applyAppearance, player, player.Character)
+			end
+		end)
 		player.CharacterAdded:Connect(function(character)
 			if player:GetAttribute("DataLoaded") then
 				applyAppearance(player, character)

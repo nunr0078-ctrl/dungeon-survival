@@ -24,7 +24,7 @@ local EssenceService = {}
 
 local INV_MAX = 20 -- 흡수 전 정수 가방 최대
 local ORB_LIFE = 120 -- 바닥 구슬이 사라지기까지(초)
-local TEMPLE_RANGE = 24
+local TEMPLE_RANGE = 26 -- 표시를 누를 수 있는 16칸 + 여유
 
 local orbFolder: Folder
 
@@ -247,9 +247,18 @@ function EssenceService.discard(player: Player, uid: any)
 	end
 end
 
+-- 12-17 사용자 「정수 지우기가 안 된다」: 신전 건물 가운데(피벗)에서 재면 입구의 「정수 강화·지우기」 표시(16칸 안에서 누름)가 28칸 떨어져 있어
+--   표시 앞에서 눌러도 서버가 「멀다」며 조용히 무시했다 → 표시(TemplePrompt) 자리에서 잰다
 local function templePos(): Vector3?
 	local plaza = Workspace:FindFirstChild("Plaza")
 	local temple = plaza and plaza:FindFirstChild("신전")
+	local prompt = temple and temple:FindFirstChild("TemplePrompt", true)
+	local holder = prompt and prompt.Parent
+	if holder and holder:IsA("BasePart") then
+		return holder.Position
+	elseif holder and holder:IsA("Attachment") then
+		return holder.WorldPosition
+	end
 	return temple and (temple :: Model):GetPivot().Position or nil
 end
 
@@ -263,6 +272,7 @@ function EssenceService.remove(player: Player, index: any, pay: any)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local tp = templePos()
 	if not root or not tp or (root.Position - tp).Magnitude > TEMPLE_RANGE then
+		notify(player, "신전 입구에서 너무 멀다", "warn")
 		return
 	end
 	local ess = d.essences[index]
@@ -381,7 +391,7 @@ local function onKill(rec, damagers, top: Player?)
 			end
 		end
 	end
-	-- 벨라리오스 정수 패시브 [순환의 고리](원작): 주변에서 3등급 이상 마물이 쓰러지면 확률로 스탯이 영구히 쌓인다(한계 없음)
+	-- 벨라리오스 정수 패시브 [순환의 고리](원작): 주변에서 3등급 이상 마물이 쓰러지면 확률로 스탯이 영구히 쌓인다 — 원작은 한계 없음이지만 12-17 사용자 밸런스: 4% · 총합 100
 	if (def.grade or 9) <= 3 then
 		local at = rec.root.Position
 		for _, p in Players:GetPlayers() do
@@ -389,7 +399,13 @@ local function onKill(rec, damagers, top: Player?)
 			local ch = p.Character
 			local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local ring = pd and StatCalc.passives(pd).cycleRing
-			if ring and r and (r.Position - at).Magnitude <= ring.range and math.random() < ring.chance then
+			local ringTotal = 0
+			if ring then
+				for _, v in pd.stats.growth or {} do
+					ringTotal += v
+				end
+			end
+			if ring and r and ringTotal < (ring.cap or math.huge) and (r.Position - at).Magnitude <= ring.range and math.random() < ring.chance then
 				local sid = EssenceService.CYCLE_STATS[math.random(#EssenceService.CYCLE_STATS)]
 				PlayerData.update(p, function(data)
 					data.stats.growth = data.stats.growth or {}
@@ -430,6 +446,7 @@ function EssenceService.enhance(player: Player, index: any, opts: any)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local tp = templePos()
 	if not root or not tp or (root.Position - tp).Magnitude > TEMPLE_RANGE then
+		notify(player, "신전 입구에서 너무 멀다", "warn")
 		return
 	end
 	local ess = d.essences[index]

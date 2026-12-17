@@ -197,7 +197,8 @@ function EssenceEnhWindow.open()
 		-- 오른쪽 칸: 배수·확률·비용
 		local x = UDim2.new(colW, 10, 0, 0)
 		local function line(yy: number, text: string, size: number?, color: Color3?)
-			txt({ Position = x + UDim2.fromOffset(0, yy), Size = UDim2.new(colW, -10, 0, (size or 18) + 10), Text = text, TextSize = size or 18, TextColor3 = color or C.TEXT, TextXAlignment = L, Parent = content })
+			local l = txt({ Position = x + UDim2.fromOffset(0, yy), Size = UDim2.new(colW, -10, 0, (size or 18) + 10), Text = text, TextSize = size or 18, TextScaled = true, TextColor3 = color or C.TEXT, TextXAlignment = L, Parent = content })
+			new("UITextSizeConstraint", { MaxTextSize = size or 18, MinTextSize = 11, Parent = l }) -- 12-17 「글자가 빠져나감」: 값이 길면 칸 안에서 줄여 씀
 		end
 		local function pair(yy: number, label: string, a: number, b: number)
 			local row = new("Frame", { Position = x + UDim2.fromOffset(0, yy), Size = UDim2.new(colW, -10, 0, 28), BackgroundTransparency = 1, Parent = content })
