@@ -15,6 +15,7 @@ local Vfx = require(script.Parent.Vfx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 모든 기술은 이 층 재료로(일관성)
 local LX = require(script.Parent.VfxLX) -- 12-17 LX 팩 부품(사용자 「3안(우리 것 + LX) 풍성 — 이 느낌으로 통일」)
 local SkillFxLX = require(script.Parent.SkillFxLX) -- 12-17 밤 스킬 새 이펙트(LX 무브 통째) — 12-18 비전 광선·연쇄 번개만 남음
+local Detail = require(script.Parent.VfxDetail) -- 12-18 디테일 층
 local WeaponMarks = require(game:GetService("ReplicatedStorage").Shared.WeaponMarks)
 
 local Kit, Fx = Vfx.Kit, Vfx.Fx
@@ -160,10 +161,11 @@ H.W_Bash = function(e, mine)
 	end)
 	Kit.after(T, function()
 		local hitAt = tp - dir * 1.2
-		Layers.distort(hitAt, P, 9, 0.26)
+		Layers.distort(hitAt, P, if Detail.on() then 6 else 9, 0.26, if Detail.on() then 0.6 else nil) -- 디테일 층: 주황 공이 아니라 옅은 막만
 		local perp = CFrame.lookAt(hitAt, hitAt + dir) * CFrame.Angles(math.rad(-90), 0, 0)
 		-- 12-16: 캐릭터를 덮던 큰 주황 공(core 번쩍) → 작게, 대신 방패 앞으로 뻗는 충격(불티 줄기·앞으로 밀리는 흙먼지)
-		Layers.core(hitAt - V3(0, 1.2, 0), P, 0.45, mine, { stop = 0.08, h = 1.2, ground = false, flare = 0.35, light = 0.4 })
+		local det = Detail.on()
+		Layers.core(hitAt - V3(0, 1.2, 0), P, 0.45, mine, { stop = 0.08, h = 1.2, ground = false, flare = if det then 0.22 else 0.35, light = if det then 0.22 else 0.4 })
 		Kit.emit(CFrame.lookAt(hitAt, hitAt + dir), {
 			tex = "spark", n = 16, box = V3(2.4, 2.4, 0.6), life = { 0.12, 0.22 }, size = { 2.4, 1, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 0.8,
 			speed = { 34, 56 }, spread = 14, dir = "Front", orient = "VelocityParallel", rot = { 0, 0 }, squash = { 2.4, 1 }, drag = 4,
@@ -175,16 +177,23 @@ H.W_Bash = function(e, mine)
 				dir = "Front", speed = { 16, 26 }, spread = 22, drag = 5, rot = { 0, 360 }, rotSpeed = { -40, 40 }, fps = 20, z = -0.5,
 			})
 		end
-		LX.burst(hitAt, 0.55, P, "ember", { amt = 0.8, zb = 2 }) -- 12-17 맞는 자리 별·불꽃 혀·부스러기(LX)
+		LX.burst(hitAt, if det then 0.4 else 0.55, P, "ember", { amt = if det then 0.45 else 0.8, zb = 2 }) -- 12-17 맞는 자리 별·불꽃 혀·부스러기(LX)
 		Sfx.layer("metal", hitAt, { mine = mine }) -- 방패가 닿는 쇳소리
-		Kit.plane("ig_ring", perp, 9, P.hot, { life = 0.24, from = 0.15, grow = 1, fadeOut = 0.14, bright = 3, double = true })
-		Kit.plane("ig_ring", perp * CFrame.new(0, 0.6, 0), 7, P.main, { life = 0.38, from = 0.2, grow = 1, fadeOut = 0.24, bright = 2.4, double = true, t0 = 0.15 })
-		Layers.sparks(hitAt, P, 16, 32, { spread = { 60, 60 } })
+		if det then -- 12-18 디테일 층: 큰 고리 두 장 대신 가는 고리 + 앞으로 쏟아지는 바늘 · 반짝 · 달궈진 조각 · 금가루
+			Detail.hit(hitAt, dir, P, 3, { mine = mine, normal = -dir, chips = 6, hot = 0.7, spread = 48 })
+		else
+			Kit.plane("ig_ring", perp, 9, P.hot, { life = 0.24, from = 0.15, grow = 1, fadeOut = 0.14, bright = 3, double = true })
+			Kit.plane("ig_ring", perp * CFrame.new(0, 0.6, 0), 7, P.main, { life = 0.38, from = 0.2, grow = 1, fadeOut = 0.24, bright = 2.4, double = true, t0 = 0.15 })
+		end
+		Layers.sparks(hitAt, P, if det then 8 else 16, 32, { spread = { 60, 60 } })
 		local g = Kit.ground(tp + V3(0, 1, 0))
 		if g then
 			Layers.crack(g, P, 6, nil, { grow = 0.14, life = 0.7, bright = 3.2, scarLife = 2 })
 			Layers.dustPuff(g, P, 3, 2)
 			Sfx.layer("crack", g, { vol = 0.6, mine = mine })
+			if det then
+				Detail.ground(g, dir, P, 1, { mine = mine, chips = 4 })
+			end
 		end
 		Vfx.play("stun", tp - V3(0, 2.5, 0), dir, 1.5)
 		shake(mine, hitAt, 0.2)

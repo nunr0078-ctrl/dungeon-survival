@@ -394,12 +394,12 @@ end
 ---------------------------------------------------------------- (12-16) 디스코드 공개 이펙트에서 배운 재료
 -- 아지랑이(공기 일그러짐): ForceField 재질 공이 빠르게 커지며 사라짐 — 공개 「Distorson」 이펙트 방식(뒤집힌 구 + ForceField)
 --   흰 번쩍 없이도 「쾅」 하는 충격이 공기로 보임. 색은 본색을 아주 옅게
-function L.distort(p: Vector3, pal, size: number, life: number?)
+function L.distort(p: Vector3, pal, size: number, life: number?, tr: number?) -- tr: 처음 투명도(기본 0.15, 크면 옅은 막만)
 	if Kit.lod(p) == 0 then
 		return
 	end
 	local t = life or 0.28
-	local b = Kit.part({ Shape = Enum.PartType.Ball, Size = Vector3.one * (size * 0.25), CFrame = CFrame.new(p), Color = pal.main, Material = Enum.Material.ForceField, Transparency = 0.15 })
+	local b = Kit.part({ Shape = Enum.PartType.Ball, Size = Vector3.one * (size * 0.25), CFrame = CFrame.new(p), Color = pal.main, Material = Enum.Material.ForceField, Transparency = tr or 0.15 })
 	Kit.tween(b, t, { Size = Vector3.one * size, Transparency = 1 }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	Kit.kill(b, t + 0.05)
 end

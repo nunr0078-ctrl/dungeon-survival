@@ -6,6 +6,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local Workspace = game:GetService("Workspace")
 
 local Kit = require(script.Parent.VfxKit)
+local Detail = require(script.Parent.VfxDetail) -- 12-18 디테일 층 켜짐 여부(큰 별·혀를 눌러 둠)
 
 local LX = {}
 local V3 = Vector3.new
@@ -175,23 +176,36 @@ local function hitBurst(att: Attachment, k: number, set, P, d0: number, amt: num
 	local S = 13 * k
 	local sc = k
 	local hot, main, deep = P.hot, P.main, P.deep
+	-- 12-18 디테일 층(사용자 「효과 하나 빡 크게 넣으니까 촌스럽다」): 화면을 덮던 큰 흰 별은 작게·본색 심지로, 길게 남던 혀는 줄이고 짧게
+	--   → 그 자리를 VfxDetail 의 잔 층(바늘·반짝·조각·금가루)이 채운다
+	local det = Detail.on()
+	local WS, CSz, TK, TL, TN = (if det then 0.5 else 1), (if det then 0.72 else 1), (if det then 0.65 else 1), (if det then 0.6 else 1), (if det then 0.45 else 1)
 	-- 맞는 순간 흰 별(Flash 0.085초) + 본색 별 앞뒤(RF1·RB1 0.13초)
-	emit(att, { tex = WHITE_STAR, grid = 2, oneShot = true, life = { 0.085 }, size = NS(S), bright = 3, z = 6, delay = d0 }, 1)
-	emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S), bright = 3, z = 4, delay = d0 }, 1)
-	emit(att, { tex = tex(set, 92), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S), bright = 3, z = 0, delay = d0 }, 1)
-	emit(att, { tex = tex(set, 95), grid = 2, oneShot = true, life = { 0.36 }, size = ns({ { 0, S }, { 1, S * 1.06 } }), bright = 3, z = 4, delay = d0 + 0.13 }, 1)
+	emit(att, { tex = WHITE_STAR, grid = 2, oneShot = true, life = { if det then 0.06 else 0.085 }, size = NS(S * WS), color = if det then CS(hot) else nil, bright = 3, z = 6, delay = d0 }, 1)
+	emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S * CSz), bright = 3, z = 4, delay = d0 }, 1)
+	emit(att, { tex = tex(set, 92), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S * CSz), bright = 3, z = 0, delay = d0 }, 1)
+	emit(att, { tex = tex(set, 95), grid = 2, oneShot = true, life = { 0.36 * TL }, size = ns({ { 0, S * CSz }, { 1, S * CSz * 1.06 } }), bright = 3, z = 4, delay = d0 + 0.13 }, 1)
 	-- 큰 번짐(Blaze)
-	emit(att, { tex = GLOW, life = { 0.22 }, size = ns({ { 0, 6 * k }, { 0.3, 13 * k }, { 1, 10 * k } }), color = cs({ { 0, hot }, { 0.3, main }, { 1, deep } }),
+	emit(att, { tex = GLOW, life = { 0.22 }, size = ns({ { 0, 6 * k * CSz }, { 0.3, 13 * k * CSz }, { 1, 10 * k * CSz } }), color = cs({ { 0, hot }, { 0.3, main }, { 1, deep } }),
 		transp = ns({ { 0, 0.5 }, { 0.35, 0.7 }, { 1, 1 } }), le = 1, bright = 2, z = -3, delay = d0 }, 1)
 	-- 불꽃 혀(TongH·TongD) — 빠르게 튀어 나가다 확 멈춤
-	emit(att, { tex = tex(set, 99), grid = 4, oneShot = true, life = { 0.3, 0.5 }, size = ns({ { 0, 2 * k, 0.25 * k }, { 0.25, 5 * k, 1.25 * k }, { 1, 6 * k, 1.25 * k } }),
-		bright = 3, z = 2, speed = { 34 * sc, 62 * sc }, spread = 102, drag = 5.5, orient = Enum.ParticleOrientation.VelocityParallel, delay = d0 }, math.ceil(7 * amt))
-	emit(att, { tex = tex(set, 98), grid = 4, oneShot = true, life = { 0.42, 0.72 }, size = ns({ { 0, 2 * k, 0.25 * k }, { 0.25, 5.5 * k, 1.25 * k }, { 1, 7 * k, 1.25 * k } }),
-		bright = 3, z = 3, speed = { 38 * sc, 70 * sc }, spread = 102, drag = 5.2, acc = V3(0, -12, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = d0 }, math.ceil(6 * amt))
+	-- 디테일 층에서는 혀가 멈춘 채 허공에 걸려 있지 않게: 끝으로 갈수록 가늘어지며 사라진다(흰 방에서 검붉은 할퀸 자국처럼 남던 것)
+	local tongueSize = function(a: number, b: number)
+		if det then
+			return ns({ { 0, 2 * k * TK, 0.25 * k }, { 0.25, a * k * TK, 1.25 * k * TK }, { 1, 0.6 * k * TK, 0 } })
+		end
+		return ns({ { 0, 2 * k * TK, 0.25 * k }, { 0.25, a * k * TK, 1.25 * k * TK }, { 1, b * k * TK, 1.25 * k * TK } })
+	end
+	local tongueTr = if det then ns({ { 0, 0 }, { 0.45, 0 }, { 1, 1 } }) else nil
+	emit(att, { tex = tex(set, 99), grid = 4, oneShot = true, life = { 0.3 * TL, 0.5 * TL }, size = tongueSize(5, 6), transp = tongueTr,
+		bright = 3, z = 2, speed = { 34 * sc, 62 * sc }, spread = 102, drag = 5.5, orient = Enum.ParticleOrientation.VelocityParallel, delay = d0 }, math.ceil(7 * amt * TN))
+	emit(att, { tex = tex(set, 98), grid = 4, oneShot = true, life = { 0.42 * TL, 0.72 * TL }, size = tongueSize(5.5, 7), transp = tongueTr,
+		bright = 3, z = 3, speed = { 38 * sc, 70 * sc }, spread = 102, drag = 5.2, acc = V3(0, -12, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = d0 }, math.ceil(6 * amt * TN))
 	-- 굴러 떨어지는 부스러기(ScrD)
-	emit(att, { tex = tex(set, 96), grid = 4, life = { 0.6, 1.2 }, size = ns({ { 0, 2.3 * k, 1.4 * k }, { 0.6, 1.8 * k, 1.1 * k }, { 1, 0 } }),
+	local DK, DL = (if det then 0.62 else 1), (if det then 0.7 else 1) -- 디테일 층: 부스러기도 잘게·짧게
+	emit(att, { tex = tex(set, 96), grid = 4, life = { 0.6 * DL, 1.2 * DL }, size = ns({ { 0, 2.3 * k * DK, 1.4 * k * DK }, { 0.6, 1.8 * k * DK, 1.1 * k * DK }, { 1, 0 } }),
 		bright = 4, z = 3, speed = { 8 * sc, 34 * sc }, spread = 102, drag = 2.6, acc = V3(0, -18, 0), rot = { 0, 360 }, rotSpeed = { -110, 110 }, delay = d0 },
-		math.ceil(8 * amt))
+		math.ceil(8 * amt * (if det then 0.6 else 1)))
 end
 
 -- 칼 한 번 그음(LX Crosscut 한 획 그대로) ─────────────────────────────────────────────

@@ -113,6 +113,7 @@
 > **12-18 새벽**: 스킬 이펙트 갈아엎음 — 스킬마다 LX 무브 통째로(`src/client/SkillFxLX.luau`, 예전과 안 섞음). 색 변형 무브는 플레이스에만 있음(LX 코드 레포 금지) — 다시 만들 땐 `tools/lx_variants.luau`. 정점 색 메시 무브(Moonrise·Skyhook·AzureCyclone·Breaker·Deepfall)는 색 변형 불가. 녹화는 `/cdreset` + `workspace:SetAttribute("FxMode","old"|"new")`. 다음 = 사용자 확인 → 정수 스킬 큰 판.
 > **12-18 새벽 2차**: LX 통째는 비전 광선·연쇄 번개만(`SkillFxLX`). 전사 스킬은 `WarFx.luau`(Sine VFX 그림 sv_*). Sine VFX 플러그인 코드는 제작자가 AI 금지라 열지 않음 — 라이브러리 id 목록만. 회전 베기 모션 2판(`warrior_whirl2.py`, 방패 판 `W_Whirl_s`). 녹화: 플레이 중 Server `require(game.ServerStorage.DevCmpServer).enter("Warrior")` → Client `require(game.ReplicatedStorage.DevCmpClient).setup()` → `_G.Run(제목, "old"|"new", _G.L.Warrior)`. 다음 = 사용자 전사 확인 → 도적·궁수·마법사.
 > **12-18 새벽 3차**: 전사 3판(WarFx) 폐기 — 사용자 「전 이펙트가 나은 듯, Sine 은 통째 분석해서 예전 것에 덧붙여라, 예전 전열 정비(금빛 가루)가 마음에 든다」. 분석·후보 = `docs/research/2026-12-18_sine_vfx_library.md`. 다음 = 덧붙일 후보 사용자 확인 → 전사부터 한 겹씩.
+> **12-18 아침**: 디테일 층(`VfxDetail.luau`, v643) — 예전 이펙트 + 잔 층 6겹, 큰 덩어리는 줄임. 전사 평타·방패 강타만 적용, 영상 `전사_평타_방패강타_디테일층_전후.mp4` 사용자 확인 대기. 기준 = `VFX_GUIDE` 「★ 디테일 층」. 시험 = `require(ReplicatedStorage.DevDetailClient).setup()` 뒤 `_G.Short("old"|"new", 제목)`. 통과하면 전사 나머지 스킬 → 도적·궁수·마법사
 > 검수 때 꼭: **진짜 무기 들기** `/hands sword - | dagger - | bow - | staff -` (`/loadout` 은 무기 안 줌) · 흰 방 · 맞는 쪽 카메라도 같이
 > LX 그림 새 색이 필요하면 `tools/lx_recolor.js`(내장 브라우저 create.roblox.com 탭) — 올린 뒤 다시 받아 차이 0 확인
 > 스튜디오 id 는 다시 열면 바뀜 → `list_roblox_studios` 로 확인(12-17 밤 = 14450f49-…)

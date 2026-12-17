@@ -5,6 +5,26 @@
 local VfxAssets = {}
 
 VfxAssets.tex = {
+	-- 12-18 디테일 층(src/client/VfxDetail.luau)용 Sine VFX 잔 재료 — 작고 또렷한 것만(큰 덩어리 X). 고른 까닭·번호 = docs/research/2026-12-18_sine_vfx_library.md
+	svd_needle = { id = "rbxassetid://18446116513", px = 1024 }, -- 가는 빛 바늘(양끝이 뾰족한 결) — 속도 방향으로 늘여 쏨
+	svd_shard = { id = "rbxassetid://8030734851", px = 512 }, -- 조금 굵은 바늘
+	svd_dot = { id = "rbxassetid://16171528032", px = 256 }, -- 작은 빛 점(불씨)
+	svd_glow = { id = "rbxassetid://9841301023", px = 1024 }, -- 심지가 또렷한 빛 점
+	svd_glint_a = { id = "rbxassetid://14590086212", px = 512 }, -- 가늘고 긴 네 갈래 반짝
+	svd_glint_b = { id = "rbxassetid://13903581452", px = 512 }, -- 또렷한 네 갈래 반짝
+	svd_glint_c = { id = "rbxassetid://17062451932", px = 1024 }, -- 번지는 네 갈래 반짝
+	svd_star = { id = "rbxassetid://14198353638", px = 512 }, -- 굵은 네 갈래 번쩍(타격 첫 순간)
+	svd_rays = { id = "rbxassetid://109437850690789", px = 1024 }, -- 빛살 다발(타격 첫 순간, 아주 짧게)
+	svd_lines = { id = "rbxassetid://125928099878428", px = 1024 }, -- 방사 선(짧은 대시가 둥글게)
+	svd_dust = { id = "rbxassetid://78390022776249", px = 1024 }, -- 금가루 덩이(점 수십 개 한 장)
+	svd_flock = { id = "rbxassetid://18450596124", px = 1024 }, -- 성긴 가루
+	svd_specs = { id = "rbxassetid://127583435334430", px = 1024 }, -- 흐릿한 가루 뭉치
+	svd_motes = { id = "rbxassetid://129722699287220", px = 1024, grid = 4, mode = "OneShot" }, -- 흩어지는 빛 티끌(4×4)
+	svd_motes_b = { id = "rbxassetid://70506533024687", px = 1024, grid = 4, mode = "OneShot" }, -- 빽빽한 빛 티끌(4×4)
+	svd_ring = { id = "rbxassetid://101067136818478", px = 1024, grid = 8, mode = "OneShot" }, -- 가늘고 또렷한 고리(8×8)
+	svd_ring_soft = { id = "rbxassetid://12402862092", px = 512 }, -- 가는 고리(한 장)
+	svd_spikes = { id = "rbxassetid://13580361995", px = 512 }, -- 가시 테(충격)
+
 	-- 12-18 Sine VFX 라이브러리(사용자가 도구 상자에서 산 것)에서 고른 그림 — 전사 3판(WarFx)은 폐기, 덧붙이는 재료로 남겨 둠(docs/research/2026-12-18_sine_vfx_library.md)
 	sv_lick = { id = "rbxassetid://109612779616996", px = 1024, grid = 4, mode = "OneShot" }, -- Wide Flame Shard: 옆으로 넓게 핥고 올라가는 불 혀
 	sv_flame = { id = "rbxassetid://15398107645", px = 1024, grid = 4, mode = "OneShot" }, -- Fire 7645: 위로 솟는 불길
