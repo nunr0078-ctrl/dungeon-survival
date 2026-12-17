@@ -671,6 +671,17 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 					Kit.plane("windline", rcf, 3.6, P.hot, { life = 0.3, from = 0.4, grow = 1.2, spin = 600, rot = rng:NextNumber(0, 360), fadeOut = 0.18, t0 = 0.25, bright = 1.6 * G, double = true })
 				end
 				-- 12-16: ForgeGUI 바람 연기(fg_smoke) 뺌 — 맞은 자리 타격은 Vfx.hit(전사와 같은 짜임)
+				-- 12-17 궁수 LX 통일(사용자 「전에 것 위에 얹어」·「맞는 쪽에」): 몬스터·사람 몸에 박힌 자리에만 LX 터짐을 얹음
+				--   보통 화살 = 본색 별 + 불티(light) · 큰 화살(3타·관통) = Crosscut 맞는 자리 터짐(작게)
+				local pn = Layers.palName(P)
+				local mdl = hit.Instance and hit.Instance:FindFirstAncestorWhichIsA("Model")
+				if pn and LX.has(pn) and mdl and mdl:FindFirstChildOfClass("Humanoid") then
+					if big then
+						LX.burst(hp, 0.42, P, pn, { amt = 0.6, zb = 2 })
+					else
+						LX.burst(hp, 0.3, P, pn, { light = true, zb = 2 })
+					end
+				end
 			end
 			if not hit then -- 12-17 끝 사거리: 꼬리째 그 자리에서 바로 사라짐
 				if am then

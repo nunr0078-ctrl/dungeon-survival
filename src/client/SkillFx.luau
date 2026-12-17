@@ -985,6 +985,9 @@ H.A_Rain = function(e, mine, ch)
 				if i % 3 == 0 then
 					Kit.after(0.16, function()
 						Layers.dustPuff(land, P, 1.2, 1)
+						if i % 6 == 0 then -- 12-17 박히는 자리 몇 곳에 LX 별 + 불티(전부면 범위가 하얗게 덮임)
+							LX.burst(land + V3(0, 0.4, 0), 0.24, P, "wind", { light = true })
+						end
 					end)
 				end
 			end)
@@ -1101,6 +1104,7 @@ H.A_FrostHit = function(e, mine)
 		Kit.floor("ig_ring", g, r * 2.4, P.hot, { life = 0.3, from = 0.2, grow = 1, fadeOut = 0.2, bright = 2.6, z = 5 })
 		Kit.floor("glow", g, r * 2.2, P.main, { life = if e.freeze then 1.5 else 0.8, from = 0.8, grow = 1, fadeOut = 0.5, t0 = 0.4, bright = 1.6, z = 2 })
 	end
+	LX.burst(e.pos, 0.45, P, "frost", { amt = 0.7, zb = 2 }) -- 12-17 LX 맞는 자리 터짐(서리 파랑으로 돌린 그림)
 	Kit.emit(e.pos, { -- 얼음 조각이 사방으로
 		tex = "spark", n = 14, shape = "Sphere", box = V3(1, 1, 1), life = { 0.25, 0.45 }, size = { 0.5, 0.3, 0 }, color = { P.hot, P.main }, bright = 2.6, le = 0.4,
 		speed = { 14, 26 }, spread = 180, drag = 4, acc = V3(0, -30, 0), orient = "VelocityParallel", squash = { 1.6, 1, 0.6 },
@@ -1130,6 +1134,7 @@ H.A_TrapSnap = function(e, mine)
 	local g = e.pos
 	local r = e.r or 1.6
 	Layers.impact(g + V3(0, 1.2, 0), P, 2, 2)
+	LX.burst(g + V3(0, 1.2, 0), 0.42, P, "wind", { amt = 0.7, zb = 2 }) -- 12-17 덫이 문 자리 LX 터짐
 	Kit.sparks(g + V3(0, 0.5, 0), Color3.fromRGB(255, 230, 180), 14, 22, { dir = "Top", spread = { 60, 60 }, acc = V3(0, -50, 0), life = { 0.2, 0.4 }, bright = 3 })
 	Layers.crack(g, P, 3 + r, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.4 })
 	Layers.shock(g, P, r + 1, { sfx = false })
@@ -1265,6 +1270,7 @@ H.A_MarkOn = function(e)
 		markModels[tgt] = m
 	end
 	Kit.board("burst_star", tr.Position, 4, P.main, { life = 0.16, flip = true, bright = 2.4, double = true })
+	LX.burst(tr.Position, 0.38, P, "blood", { amt = 0.6, zb = 2 }) -- 12-17 표식이 박히는 순간 LX 터짐(핏빛)
 end
 
 -- 사냥매: 휘파람(입에 손) → 하늘로 팔을 뻗는 순간 깃털 바람이 위로 흩어짐 — 매는 A_HawkBird 가 그림
@@ -1364,6 +1370,7 @@ H.A_HawkHit = function(e)
 	for k = -1, 1 do
 		Vfx.cut(e.pos + right * k * 0.4 + V3(0, 0.6, 0), (d * 0.3 - V3(0, 1, 0) + right * 0.15).Unit, 3, P, { life = 0.18, delay = (k + 1) * 0.02 })
 	end
+	LX.burst(e.pos + V3(0, 0.8, 0), 0.28, P, "wind", { light = true, zb = 2 }) -- 12-17 할퀸 자리 LX 별 + 불티
 	Kit.emit(e.pos + V3(0, 1, 0), {
 		tex = "spark", n = 5, life = { 0.4, 0.7 }, size = { 0.3, 0.2, 0 }, color = Color3.fromRGB(205, 180, 140), bright = 1.6, le = 0.2,
 		speed = { 4, 9 }, spread = 180, drag = 3, acc = V3(0, -5, 0), rotSpeed = { -200, 200 },
