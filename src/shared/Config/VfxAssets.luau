@@ -5,7 +5,7 @@
 local VfxAssets = {}
 
 VfxAssets.tex = {
-	-- 12-18 Sine VFX 라이브러리(사용자가 도구 상자에서 산 것)에서 고른 그림 — 전사 스킬 새로 짜기(src/client/WarFx.luau)
+	-- 12-18 Sine VFX 라이브러리(사용자가 도구 상자에서 산 것)에서 고른 그림 — 전사 3판(WarFx)은 폐기, 덧붙이는 재료로 남겨 둠(docs/research/2026-12-18_sine_vfx_library.md)
 	sv_lick = { id = "rbxassetid://109612779616996", px = 1024, grid = 4, mode = "OneShot" }, -- Wide Flame Shard: 옆으로 넓게 핥고 올라가는 불 혀
 	sv_flame = { id = "rbxassetid://15398107645", px = 1024, grid = 4, mode = "OneShot" }, -- Fire 7645: 위로 솟는 불길
 	sv_glow = { id = "rbxassetid://11964380207", px = 1024, grid = 8, mode = "OneShot" }, -- Realistic Glowing Flame: 둥글게 피었다 지는 불덩이(8×8)

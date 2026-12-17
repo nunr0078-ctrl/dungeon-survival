@@ -687,7 +687,8 @@
   - 전사 회전 베기 **모션 2판**(`tools/anim/warrior_whirl2.py`): 장검만 `W_Whirl` 121044246556830 · 장검+방패 `W_Whirl_s` 92399002597521 — 낮게 앉아 안으로 기울고 윗몸이 먼저 돌아 칼을 끎. `AnimPlay.skill` 이 드는 방식 ws(무기+방패)면 `_s` 판을 먼저 고름
   - 전사 스킬 9개 **3판**(`src/client/WarFx.luau`): Sine 그림(불 혀·불길·불덩이·불꽃 고리·타격 별·칼 호, `VfxAssets.tex` 의 `sv_*` 17장) + 우리 층 재료. 예전·LX 와 안 섞음. 흰 방에서 하얗게 날려서 밝기는 낮추고(1.2~1.9) 빛 번쩍은 작게
   - 녹화 도구를 플레이스 모듈로: `ServerStorage.DevCmpServer` · `ReplicatedStorage.DevCmpClient`(레포 `tools/animlab/cmp_*.lua`)
-  - 영상 `Downloads\동작검수\전사_회전베기모션_스킬이펙트_전후.mp4` — 사용자 확인 뒤 도적·궁수·마법사
+  - 영상 `Downloads\동작검수\전사_회전베기모션_스킬이펙트_전후.mp4` — 사용자 「전사는 전 이펙트가 나은 듯 — Sine 을 메인으로 쓰지 말고 통째 분석해서 예전 것에 덧붙여라 · 예전 전열 정비(금빛 가루 떨어짐)가 굉장히 마음에 든다」 → **3판 폐기**(WarFx 삭제, v638 — 전사 스킬은 예전 이펙트, 회전 베기 새 모션은 유지)
+  - Sine 라이브러리 통째 분석·덧붙일 후보 = `docs/research/2026-12-18_sine_vfx_library.md` (사용자 확인 대기)
 
 
 ### v606 (12-17 낮) 정수 강화 골드 한 값 · LX 이펙트 팩 들여옴

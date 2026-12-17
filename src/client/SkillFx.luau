@@ -15,7 +15,6 @@ local Vfx = require(script.Parent.Vfx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 모든 기술은 이 층 재료로(일관성)
 local LX = require(script.Parent.VfxLX) -- 12-17 LX 팩 부품(사용자 「3안(우리 것 + LX) 풍성 — 이 느낌으로 통일」)
 local SkillFxLX = require(script.Parent.SkillFxLX) -- 12-17 밤 스킬 새 이펙트(LX 무브 통째) — 12-18 비전 광선·연쇄 번개만 남음
-local WarFx = require(script.Parent.WarFx) -- 12-18 전사 스킬 3판(Sine VFX 그림 + 우리 층 재료)
 local WeaponMarks = require(game:GetService("ReplicatedStorage").Shared.WeaponMarks)
 
 local Kit, Fx = Vfx.Kit, Vfx.Fx
@@ -2660,10 +2659,6 @@ function SkillFx.cast(e)
 	end
 	local rp = if root and root:IsA("BasePart") then root else nil
 	-- 12-17 밤: 새 이펙트(LX 무브 통째, SkillFxLX)가 있는 스킬은 그것만 — 예전 것과 섞지 않음. workspace FxMode = "old" 면 예전 것(전후 비교)
-	if WarFx.has(e.id) then
-		WarFx.run(e.id, e, who == player, ch, rp, { shake = shake, chainLinks = chainLinks })
-		return
-	end
 	if SkillFxLX.has(e.id) then
 		SkillFxLX.run(e.id, e, who == player, ch, rp, function()
 			pcall(h, e, who == player, ch, rp)
