@@ -162,6 +162,22 @@ function HUD.start(camera)
 		return (out:gsub("^,", ""))
 	end
 
+	-- 12-17 사용자 「숫자가 커지니까 왼쪽이 잘린다 — 단위를 m 같은 걸로」: 100만부터 M, 10억부터 B(소수 둘째 자리까지 내림, 끝 0은 뺌)
+	local function short(n: number): string
+		n = math.floor(n)
+		local function unit(v: number, u: string): string
+			local s = string.format("%.2f", math.floor(v * 100) / 100)
+			s = s:gsub("0+$", ""):gsub("%.$", "")
+			return s .. u
+		end
+		if n >= 1e9 then
+			return unit(n / 1e9, "B")
+		elseif n >= 1e6 then
+			return unit(n / 1e6, "M")
+		end
+		return comma(n)
+	end
+
 	local function refresh()
 		local race = Races.list[player:GetAttribute("Race") or ""]
 		local job = Jobs.list[player:GetAttribute("Job") or ""]
@@ -180,8 +196,8 @@ function HUD.start(camera)
 		end
 		levelText.Text = tostring(player:GetAttribute("Level") or 1)
 		expFill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("Exp") or 0) / (player:GetAttribute("ExpNext") or 1), 0, 1), 1)
-		goldText.Text = comma(player:GetAttribute("Gold") or 0)
-		stoneText.Text = comma(player:GetAttribute("Soulstone") or 0)
+		goldText.Text = short(player:GetAttribute("Gold") or 0)
+		stoneText.Text = short(player:GetAttribute("Soulstone") or 0)
 		noSave.Visible = player:GetAttribute("DataSaving") == false
 	end
 	player.AttributeChanged:Connect(refresh)

@@ -132,9 +132,9 @@ local SPOTS = {
 	{ { -0.7, 0.25 }, { 0.7, 0.25 }, { 0, -0.35 } },
 	{ { -0.95, 0.3 }, { 0, 0.3 }, { 0.95, 0.3 }, { -0.45, -0.45 }, { 0.45, -0.45 } },
 }
-local function pile(parent, n: number, s: number, draw)
+local function pile(parent, n: number, s: number, draw, cx: number?)
 	for _, p in SPOTS[math.clamp(n, 1, 4)] do
-		draw(parent, UDim2.new(0.5, p[1] * s - s / 2, 0.58, p[2] * s - s / 2), s) -- 조금 아래로(위 보너스 띠와 안 겹치게)
+		draw(parent, UDim2.new(cx or 0.5, p[1] * s - s / 2, 0.58, p[2] * s - s / 2), s) -- 조금 아래로(위 보너스 띠와 안 겹치게)
 	end
 end
 
@@ -153,8 +153,8 @@ local function card(parent, item, x: number, y: number, cw: number, ch: number)
 	UIKit.wash(art, C.GOLD, 0.92, 1, 90)
 	if item.stones then
 		pile(art, item.gems or 1, math.floor(ART * 0.34), UIKit.gem)
-	elseif item.gold then
-		pile(art, item.coins or 1, math.floor(ART * 0.34), UIKit.coin)
+	elseif item.gold then -- 12-17: 개수 칸(오른쪽)과 안 겹치게 개수를 고르는 카드는 더미를 왼쪽에
+		pile(art, item.coins or 1, math.floor(ART * 0.34), UIKit.coin, if multi then 0.2 else 0.5)
 	else
 		local x = if multi then UDim2.new(0, 16, 0.5, -ART * 0.28) else UDim2.new(0.5, -ART * 0.28, 0.5, -ART * 0.28)
 		UIKit.icon(art, item.icon or "shop", x, math.floor(ART * 0.56), C.GOLD)
