@@ -15,7 +15,13 @@ Essences.DROP = { normal = 0.005, elite = 0.03, guardian = 0.33 }
 
 -- 신전 정수 지우기(12-05 사용자 확정): 마석이 아니라 셋 중 하나로 낸다. 등급 상관없이 같은 값 — 무게감 있게(가격은 임시)
 --   지우기권 1장(코드·나중에 영혼석 상점) / 영혼석 / 골드(무과금용, 아주 비싸게)
-Essences.REMOVE = { ticket = 1, soulstone = 500, gold = 10000000 }
+Essences.REMOVE = { ticket = 1, soulstone = 1250 } -- 12-17 재화 기준(docs/ECONOMY.md): 지우기 = 1시간치 — 영혼석 1,250(=250R) · 골드는 그 정수 구간 1시간치(Essences.removeGold)
+-- 정수 지우기 골드: 그 정수 등급이 나오는 구간 시간당 골드(9등급 10만 ~ 1등급 250만)
+function Essences.removeGold(id: string): number
+	local Economy = require(script.Parent.Economy)
+	local e = Essences.list[id]
+	return Economy.GRADE_HOUR[e and e.grade or 9] or 100000
+end
 Essences.REMOVE_FREE = 3 -- 12-16 밤 사용자 「처음 뉴비한테는 3번쯤 값을 안 받기로」: 처음 3번은 무료(값은 원래대로 비싸게)
 
 -- 구슬 색(액티브마다)

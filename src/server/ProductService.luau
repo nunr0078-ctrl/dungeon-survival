@@ -10,6 +10,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Shop = require(ReplicatedStorage.Shared.Config.Shop)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 
 local ProductService = {}
 
@@ -38,6 +39,9 @@ local function applyGrant(d, item, n: number?)
 	if g.gold then
 		d.gold = (d.gold or 0) + g.gold * n
 	end
+	if g.goldHours then -- 12-17: 내 레벨에서 그만큼 사냥한 골드
+		d.gold = (d.gold or 0) + Economy.goldPack(d.level or 1, g.goldHours, g.goldBonus) * n
+	end
 	if g.raceRerolls then
 		d.raceRerolls = (d.raceRerolls or 0) + g.raceRerolls * n
 	end
@@ -47,9 +51,12 @@ local function applyGrant(d, item, n: number?)
 	end
 end
 
-local function grantText(item, n: number?): string
+local function grantText(item, n: number?, level: number?): string
 	n = n or 1
 	local g = item.grant or {}
+	if g.goldHours then
+		return "골드 +" .. comma(Economy.goldPack(level or 1, g.goldHours, g.goldBonus) * n)
+	end
 	if g.stones then
 		return "영혼석 +" .. comma(g.stones * n)
 	elseif g.gold then
@@ -161,7 +168,7 @@ local function buyWithStones(player: Player, key: any, count: any)
 		applyGrant(data, item, n)
 	end)
 	afterGrant(player)
-	notify(player, string.format("%s · 영혼석 −%s", grantText(item, n), comma(cost)), "reward")
+	notify(player, string.format("%s · 영혼석 −%s", grantText(item, n, d.level), comma(cost)), "reward")
 	task.spawn(PlayerData.save, player)
 	busy[player] = nil
 end

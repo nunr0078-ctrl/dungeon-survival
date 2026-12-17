@@ -131,6 +131,7 @@ local function temple()
 	end
 	local e = Essences.list[ess.id]
 	local R = Essences.REMOVE
+	local rg = Essences.removeGold(ess.id) -- 12-17: 정수 등급 구간 1시간치
 	local tickets = player:GetAttribute("RemoveTickets") or 0
 	local soul = player:GetAttribute("Soulstone") or 0
 	local gold = player:GetAttribute("Gold") or 0
@@ -145,11 +146,11 @@ local function temple()
 	add("free", string.format("무료로 지운다 (남은 %d번)", free), free > 0)
 	add("ticket", string.format("정수 지우기권 %d장 (보유 %d장)", R.ticket, tickets), tickets >= R.ticket)
 	add("soul", string.format("영혼석 %s개 (보유 %s개)", comma(R.soulstone), comma(soul)), soul >= R.soulstone)
-	add("gold", string.format("%s G (보유 %s G)", comma(R.gold), comma(gold)), gold >= R.gold)
+	add("gold", string.format("%s G (보유 %s G)", comma(rg), comma(gold)), gold >= rg)
 	if #pays == 0 then
 		Dialogue.ask({
 			name = who.name, title = who.title, color = who.color,
-			text = string.format("정수를 지우려면 대가가 필요해요. 정수 지우기권 %d장, 영혼석 %s개, 아니면 %s 골드예요. 안타깝지만 지금은 어느 것도 부족하네요.", R.ticket, comma(R.soulstone), comma(R.gold)),
+			text = string.format("정수를 지우려면 대가가 필요해요. 정수 지우기권 %d장, 영혼석 %s개, 아니면 %s 골드예요. 안타깝지만 지금은 어느 것도 부족하네요.", R.ticket, comma(R.soulstone), comma(rg)),
 			choices = { { text = "돌아간다", primary = true } },
 		})
 		return

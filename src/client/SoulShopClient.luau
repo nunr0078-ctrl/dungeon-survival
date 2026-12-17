@@ -17,6 +17,7 @@ local Window = require(script.Parent.Window)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
 local Toast = require(script.Parent.Toast)
 local QtyBox = require(script.Parent.QtyBox)
+local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -96,7 +97,7 @@ local function priceRow(parent, item, y: number, h: number, big: boolean?)
 	local robux = item.kind ~= "stone" and item.id ~= 0
 	local stone = item.stonePrice ~= nil
 	local q = if Shop.multi(item) then math.clamp(qtys[item.key] or 1, 1, Shop.STONE_BUY_MAX) else 1
-	local unit = if q > 1 then (if item.gold then "×" .. q else q .. "장") else nil
+	local unit = if q > 1 then (if item.goldHours then "×" .. q else q .. "장") else nil
 	local total = (item.stonePrice or 0) * q
 	local function buyStone()
 		if confirmKey == item.key then
@@ -153,7 +154,7 @@ local function card(parent, item, x: number, y: number, cw: number, ch: number)
 	UIKit.wash(art, C.GOLD, 0.92, 1, 90)
 	if item.stones then
 		pile(art, item.gems or 1, math.floor(ART * 0.34), UIKit.gem)
-	elseif item.gold then -- 12-17: 개수 칸(오른쪽)과 안 겹치게 개수를 고르는 카드는 더미를 왼쪽에
+	elseif item.goldHours then -- 12-17: 개수 칸(오른쪽)과 안 겹치게 개수를 고르는 카드는 더미를 왼쪽에
 		pile(art, item.coins or 1, math.floor(ART * 0.34), UIKit.coin, if multi then 0.2 else 0.5)
 	else
 		local x = if multi then UDim2.new(0, 16, 0.5, -ART * 0.28) else UDim2.new(0.5, -ART * 0.28, 0.5, -ART * 0.28)
@@ -171,8 +172,9 @@ local function card(parent, item, x: number, y: number, cw: number, ch: number)
 	if not desc then
 		if item.stones then
 			desc = string.format("기본 %s개 + 보너스", comma(item.price * Shop.STONE_PER_ROBUX))
-		elseif item.gold then
-			desc = "영혼석으로 사는 골드"
+		elseif item.goldHours then -- 12-17 재화 기준: 지금 내 레벨에서 그만큼 사냥한 골드 — 사용자 「사냥 몇 시간치는 짜치니 금액만」
+			local lv = player:GetAttribute("Level") or 1
+			desc = string.format('<font color="#D6B46C">%s G</font>', comma(Economy.goldPack(lv, item.goldHours, item.goldBonus)))
 		else
 			desc = ""
 		end

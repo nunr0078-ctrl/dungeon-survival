@@ -1,7 +1,7 @@
 -- 영혼석 상점(8단계 과금, 12-11 사용자 확정) — 가격·혜택 표
 --   게임패스(한 번 사면 영구): VIP 999R · 경험치 2배 375R · 정수 드롭률 2배 399R  (정수 프리셋은 12-11 사용자: 없앰)
 --   개발자 상품(살 때마다): 영혼석 묶음 4단계 · 강화 확률 상승권 39R · 강화 보호권 49R · 정수 강화 확률 상승권 99R · 정수 강화 보호권 199R · 종족 변경권 35R · 직업 초기화권 99R
---   영혼석 = 다른 게임의 「다이아」 같은 재화(12-11 사용자): 강화·편의 상품은 영혼석으로도(1R = 영혼석 5개) · 골드 사기(영혼석 100 = 20만 G, 임시)
+--   영혼석 = 다른 게임의 「다이아」 같은 재화(12-11 사용자): 강화·편의 상품은 영혼석으로도(1R = 영혼석 5개) · 골드 사기는 내 레벨 기준(12-17, Economy)
 --   상품 번호는 12-11 Open Cloud 로 만든 것(크리에이터 허브 「던전에서 살아남기」 · 유니버스 10780262797)
 --   그림(icon)은 지금 선 아이콘 — 그래픽 작업 때 트리포 그림으로(12-11 사용자)
 local Shop = {}
@@ -56,24 +56,25 @@ Shop.list = {
 	{ key = "RaceTicket", kind = "product", id = 3742643847, price = 35, stonePrice = 175, name = "종족 변경권", desc = "종족 다시 뽑기 1회", icon = "race", tabs = { "pick", "util" }, grant = { raceRerolls = 1 } },
 	{ key = "JobReset", kind = "product", id = 3742643857, price = 99, stonePrice = 495, name = "직업 초기화권", desc = "직업을 다시 고름 · 교관에게", icon = "skill", tabs = { "util" }, grant = { item = { "job_reset_ticket", 1 } } },
 
-	-- 골드 사기(영혼석으로만, 12-11 사용자: 영혼석 100 = 20만 G · 클수록 덤 · 임시)
-	{ key = "Gold1", kind = "stone", stonePrice = 100, name = "골드 20만", gold = 200000, coins = 1, tabs = { "gold" }, grant = { gold = 200000 } },
-	{ key = "Gold2", kind = "stone", stonePrice = 500, name = "골드 110만", gold = 1100000, coins = 2, tabs = { "gold" }, grant = { gold = 1100000 } },
-	{ key = "Gold3", kind = "stone", stonePrice = 2000, name = "골드 480만", gold = 4800000, coins = 3, best = true, tabs = { "gold" }, grant = { gold = 4800000 } },
+	-- 골드 사기(영혼석으로만) — 12-17 재화 기준(docs/ECONOMY.md, 사용자 「레벨 기준이 낫겠다」): 1시간 사냥 = 영혼석 1,250,
+	--   주는 골드 = 「지금 내 레벨에서 그만큼 사냥한 골드」(Economy.goldPack) — 누가 사도 같은 시간 가치. 클수록 덤
+	{ key = "Gold1", kind = "stone", stonePrice = 250, name = "골드 주머니", goldHours = 0.2, goldBonus = 0, coins = 1, tabs = { "gold" }, grant = { goldHours = 0.2 } },
+	{ key = "Gold2", kind = "stone", stonePrice = 1250, name = "골드 자루", goldHours = 1, goldBonus = 0.1, coins = 2, tabs = { "gold" }, grant = { goldHours = 1, goldBonus = 0.1 } },
+	{ key = "Gold3", kind = "stone", stonePrice = 5000, name = "골드 상자", goldHours = 4, goldBonus = 0.2, coins = 3, best = true, tabs = { "gold" }, grant = { goldHours = 4, goldBonus = 0.2 } },
 }
 
 -- 영혼석으로 살 때 개수를 고를 수 있는 상품(12-17): 쌓이는 것(아이템·종족 변경권·골드) 중 묶음이 아닌 것
 function Shop.multi(item): boolean
 	local g = item.grant or {}
-	return item.stonePrice ~= nil and not item.bundle and (g.item ~= nil or g.raceRerolls ~= nil or g.gold ~= nil)
+	return item.stonePrice ~= nil and not item.bundle and (g.item ~= nil or g.raceRerolls ~= nil or g.gold ~= nil or g.goldHours ~= nil)
 end
 
 -- 묶음 보너스 %: 영혼석 묶음은 1R = 5개, 골드는 영혼석 100 = 20만 G 기준
 function Shop.bonus(item): number
 	if item.stones then
 		return math.floor((item.stones / (item.price * Shop.STONE_PER_ROBUX) - 1) * 100 + 0.5)
-	elseif item.gold then
-		return math.floor((item.gold / (item.stonePrice * 2000) - 1) * 100 + 0.5)
+	elseif item.goldHours then
+		return math.floor((item.goldBonus or 0) * 100 + 0.5)
 	end
 	return 0
 end

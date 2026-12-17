@@ -282,6 +282,7 @@ function EssenceService.remove(player: Player, index: any, pay: any)
 		return
 	end
 	local R = Essences.REMOVE
+	local removeGold = Essences.removeGold(ess.id) -- 12-17: 정수 등급 구간 1시간치
 	local paid
 	local freeLeft = math.max(0, Essences.REMOVE_FREE - (d.essenceFreeUsed or 0))
 	if pay == "free" then
@@ -302,11 +303,11 @@ function EssenceService.remove(player: Player, index: any, pay: any)
 		end
 		paid = "영혼석 −" .. R.soulstone
 	elseif pay == "gold" then
-		if d.gold < R.gold then
-			notify(player, string.format("골드가 모자란다 (%d/%d)", d.gold, R.gold), "warn")
+		if d.gold < removeGold then
+			notify(player, string.format("골드가 모자란다 (%d/%d)", d.gold, removeGold), "warn")
 			return
 		end
-		paid = "골드 −" .. R.gold
+		paid = "골드 −" .. removeGold
 	else
 		return
 	end
@@ -322,7 +323,7 @@ function EssenceService.remove(player: Player, index: any, pay: any)
 		elseif pay == "soul" then
 			data.soulstone -= R.soulstone
 		else
-			data.gold -= R.gold
+			data.gold -= removeGold
 		end
 		table.remove(data.essences, index)
 		if e and e.passive and e.passive.fx and e.passive.fx.heredity and data.stats.heredity then -- [유전](만티코어, 원작): 정수를 지우면 쌓은 스탯의 20%만 남는다

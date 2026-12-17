@@ -9,20 +9,21 @@ local Consumables = {}
 -- color: 아이콘 임시 그림 바탕색 · price: 6단계 상점 가격(골드, 설계)
 Consumables.list = {
 	-- 회복 물약: 2초에 걸쳐 최대 체력의 heal 만큼. 그동안 고통(이동 −50%, 공격·스킬 불가) — 잃은 체력이 많을수록 길다
-	hp_potion = { name = "하급 회복 물약", kind = "potion", heal = 0.2, color = Color3.fromRGB(196, 70, 70), price = 300, desc = "최대 체력의 20%를 2초에 걸쳐 회복. 바르는 동안 아파서 느려지고 공격할 수 없다" },
-	hp_potion2 = { name = "중급 회복 물약", kind = "potion", heal = 0.35, color = Color3.fromRGB(206, 64, 64), price = 1500, desc = "최대 체력의 35%를 2초에 걸쳐 회복. 바르는 동안 아파서 느려지고 공격할 수 없다" },
-	hp_potion3 = { name = "상급 회복 물약", kind = "potion", heal = 0.55, color = Color3.fromRGB(220, 56, 60), price = 8000, desc = "최대 체력의 55%를 2초에 걸쳐 회복. 바르는 동안 아파서 느려지고 공격할 수 없다" },
-	hp_potion4 = { name = "최상급 회복 물약", kind = "potion", heal = 0.9, color = Color3.fromRGB(236, 74, 92), price = 40000, desc = "최대 체력의 90%를 2초에 걸쳐 회복. 바르는 동안 아파서 느려지고 공격할 수 없다" },
+	-- 12-17 재화 기준(docs/ECONOMY.md): 물약은 한 시간에 15개쯤 쓰면 그 구간 시간당 수입의 10~15% — 하급(초반) 1천 · 중급 3천 · 상급 1만 · 최상급 2만
+	hp_potion = { name = "하급 회복 물약", kind = "potion", heal = 0.2, color = Color3.fromRGB(196, 70, 70), price = 1000, desc = "최대 체력의 20%를 2초에 걸쳐 회복. 바르는 동안 아파서 느려지고 공격할 수 없다" },
+	hp_potion2 = { name = "중급 회복 물약", kind = "potion", heal = 0.35, color = Color3.fromRGB(206, 64, 64), price = 3000, desc = "최대 체력의 35%를 2초에 걸쳐 회복. 바르는 동안 아파서 느려지고 공격할 수 없다" },
+	hp_potion3 = { name = "상급 회복 물약", kind = "potion", heal = 0.55, color = Color3.fromRGB(220, 56, 60), price = 10000, desc = "최대 체력의 55%를 2초에 걸쳐 회복. 바르는 동안 아파서 느려지고 공격할 수 없다" },
+	hp_potion4 = { name = "최상급 회복 물약", kind = "potion", heal = 0.9, color = Color3.fromRGB(236, 74, 92), price = 20000, desc = "최대 체력의 90%를 2초에 걸쳐 회복. 바르는 동안 아파서 느려지고 공격할 수 없다" },
 	-- 비약: stat +10, 3분
-	elixir_str = { name = "근력 강화의 비약", kind = "elixir", stat = "str", value = 10, dur = 180, color = Color3.fromRGB(196, 120, 70), price = 2500, desc = "3분 동안 근력 +10" },
-	elixir_agi = { name = "민첩 강화의 비약", kind = "elixir", stat = "agi", value = 10, dur = 180, color = Color3.fromRGB(110, 190, 120), price = 2500, desc = "3분 동안 민첩성 +10" },
-	elixir_end = { name = "지구력 강화의 비약", kind = "elixir", stat = "endurance", value = 10, dur = 180, color = Color3.fromRGB(206, 176, 84), price = 2500, desc = "3분 동안 지구력 +10" },
-	elixir_mind = { name = "정신력 강화의 비약", kind = "elixir", stat = "mental", value = 10, dur = 180, color = Color3.fromRGB(130, 120, 206), price = 2500, desc = "3분 동안 정신력 +10" },
+	elixir_str = { name = "근력 강화의 비약", kind = "elixir", stat = "str", value = 10, dur = 180, color = Color3.fromRGB(196, 120, 70), price = 3000, desc = "3분 동안 근력 +10" },
+	elixir_agi = { name = "민첩 강화의 비약", kind = "elixir", stat = "agi", value = 10, dur = 180, color = Color3.fromRGB(110, 190, 120), price = 3000, desc = "3분 동안 민첩성 +10" },
+	elixir_end = { name = "지구력 강화의 비약", kind = "elixir", stat = "endurance", value = 10, dur = 180, color = Color3.fromRGB(206, 176, 84), price = 3000, desc = "3분 동안 지구력 +10" },
+	elixir_mind = { name = "정신력 강화의 비약", kind = "elixir", stat = "mental", value = 10, dur = 180, color = Color3.fromRGB(130, 120, 206), price = 3000, desc = "3분 동안 정신력 +10" },
 	-- 스크롤(찢어서 사용)
-	scroll_guard = { name = "물리 방어 보조 스크롤", kind = "scroll", stat = "physRes", value = 10, dur = 120, color = Color3.fromRGB(150, 150, 160), price = 1800, desc = "2분 동안 물리 내성 +10" },
-	scroll_endure = { name = "상급 지구력 보조 스크롤", kind = "scroll", effect = "staminaCost", value = 0.7, dur = 120, color = Color3.fromRGB(196, 170, 90), price = 1800, desc = "2분 동안 기력 소모 −30%" },
-	scroll_regen = { name = "기력 재생 보조 스크롤", kind = "scroll", effect = "staminaRegen", value = 2, dur = 60, color = Color3.fromRGB(220, 196, 96), price = 1800, desc = "1분 동안 기력 재생 2배" },
-	scroll_lightning = { name = "라이트닝 스크롤", kind = "scroll", effect = "lightning", value = 2.5, range = 30, color = Color3.fromRGB(226, 210, 96), price = 3000, desc = "바라보는 쪽 가장 가까운 적에게 번개(공격력 250%, 번개 속성)" },
+	scroll_guard = { name = "물리 방어 보조 스크롤", kind = "scroll", stat = "physRes", value = 10, dur = 120, color = Color3.fromRGB(150, 150, 160), price = 2500, desc = "2분 동안 물리 내성 +10" },
+	scroll_endure = { name = "상급 지구력 보조 스크롤", kind = "scroll", effect = "staminaCost", value = 0.7, dur = 120, color = Color3.fromRGB(196, 170, 90), price = 2500, desc = "2분 동안 기력 소모 −30%" },
+	scroll_regen = { name = "기력 재생 보조 스크롤", kind = "scroll", effect = "staminaRegen", value = 2, dur = 60, color = Color3.fromRGB(220, 196, 96), price = 2500, desc = "1분 동안 기력 재생 2배" },
+	scroll_lightning = { name = "라이트닝 스크롤", kind = "scroll", effect = "lightning", value = 2.5, range = 30, color = Color3.fromRGB(226, 210, 96), price = 4000, desc = "바라보는 쪽 가장 가까운 적에게 번개(공격력 250%, 번개 속성)" },
 	-- 횃불
 	torch = { name = "횃불", kind = "torch", color = Color3.fromRGB(232, 150, 70), price = 1000, desc = "이번 판 내내 내 주변을 밝힌다(던전 안에서만)" },
 }
