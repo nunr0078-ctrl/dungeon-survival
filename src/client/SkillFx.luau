@@ -750,6 +750,38 @@ H.R_Blades = function(e, mine, ch, root)
 		AnimPlay.trail(ch, P.main, dur, 0)
 	end
 	local base = qrng:NextNumber(0, math.pi * 2)
+	-- 12-17 5차(사용자 「검기 슥 그어지는 효과가 상대한테 나와야지 왜 내 캐릭터한테 나오냐 — 앞으로」):
+	--   칼금·불티는 5m 안의 상대 몸에(여럿이면 돌아가며), 상대가 없으면 몸 앞 3칸 부채꼴에. 잔상만 내 둘레
+	local function fwdOf()
+		local f = if root and root.Parent then root.CFrame.LookVector * V3(1, 0, 1) else V3(0, 0, -1)
+		return if f.Magnitude > 0.01 then f.Unit else V3(0, 0, -1)
+	end
+	local function foes(c: Vector3)
+		local list = {}
+		local mf = workspace:FindFirstChild("Monsters")
+		if mf then
+			for _, m in mf:GetChildren() do
+				local hr = m:IsA("Model") and m:FindFirstChild("HumanoidRootPart")
+				local hum = m:IsA("Model") and m:FindFirstChildOfClass("Humanoid")
+				if hr and hr:IsA("BasePart") and hum and hum.Health > 0 and (hr.Position - c).Magnitude <= 6.5 then
+					table.insert(list, hr)
+				end
+			end
+		end
+		return list
+	end
+	local function hitSpot(c: Vector3, i: number): Vector3
+		local fl = foes(c)
+		if #fl > 0 then
+			local hr = fl[(i % #fl) + 1]
+			local toMe = (c - hr.Position) * V3(1, 0, 1)
+			toMe = if toMe.Magnitude > 0.01 then toMe.Unit else V3(0, 0, 1)
+			return hr.Position + toMe * 0.6 + V3(0, qrng:NextNumber(-0.2, 0.5), 0) -- 상대 몸 앞면(내 쪽)
+		end
+		local f = fwdOf()
+		local side = f:Cross(Vector3.yAxis)
+		return c + f * 3 + side * qrng:NextNumber(-1.6, 1.6) + V3(0, qrng:NextNumber(-0.2, 0.5), 0)
+	end
 	local B = Anims.skill.R_Blades -- 12-16 v5: 타격 시각(first + step·i)을 서버와 같은 값으로
 	local first, step = B.first or 0.12, B.step or 0.13
 	for i = 0, 5 do
@@ -760,20 +792,20 @@ H.R_Blades = function(e, mine, ch, root)
 			local from = c + off * 3.4
 			Vfx.ghost(ch, P.main, 0.26, bodyAt(ch, from, c), { t0 = 0.6 })
 			local along = (-off + V3(-off.Z, 0, off.X) * qrng:NextNumber(-0.6, 0.6) + V3(0, qrng:NextNumber(-0.5, 0.5), 0))
-			Vfx.cut(c + V3(0, qrng:NextNumber(-0.3, 0.7), 0), along, 7.5, P, { life = 0.22 })
-			LX.rcut(c + off * 2 + V3(0, 0.3, 0), along, 0.36, P, "shadow", { zb = 1.5, tint = P.hot, noHush = true }) -- 12-17 칼질마다 LX 칼금 — 4차: 머리 위가 아니라 칼이 닿는 둘레(몸 밖 2칸)에
-			Layers.sparks(c + off * 1.2 + V3(0, 0.4, 0), P, 5, 22, { spread = { 70, 70 }, life = { 0.12, 0.28 } })
+			local hs = hitSpot(c, i)
+			Vfx.cut(hs, along, 6.5, P, { life = 0.22 })
+			LX.rcut(hs + V3(0, 0.2, 0), along, 0.36, P, "shadow", { zb = 1.5, tint = P.hot, noHush = true }) -- 칼질마다 LX 칼금(상대 몸에)
+			Layers.sparks(hs, P, 5, 22, { spread = { 70, 70 }, life = { 0.12, 0.28 } })
 			Sfx.layer("swing", c, { vol = 0.7, pitch = 1.15 + (i % 3) * 0.05, mine = mine, gap = 0.08 })
 		end)
 	end
 	Kit.after(first + step * 5 + 0.02, function()
 		local p = if root and root.Parent then root.Position else e.pos
 		local g = Kit.ground(p + V3(0, 1, 0)) or (p + FEET)
-		Vfx.lateCuts(p + V3(0, 0.3, 0), 4, 6.5, P, { delay = 0.02, step = 0.04, mine = mine })
-		local fwd = if root and root.Parent then root.CFrame.LookVector * V3(1, 0, 1) else V3(0, 0, -1)
-		fwd = if fwd.Magnitude > 0.01 then fwd.Unit else V3(0, 0, -1)
-		LX.rcut(p + fwd * 2.6 + V3(0, 0.3, 0), V3(1, -0.8, 0), 0.55, P, "shadow", { fin = true, zb = 1.5, tint = P.hot }) -- 마지막 절정(LX) — 4차(사용자 「머리 위에서 터진다, 앞에서」): 몸 앞 2.6칸·허리 높이
-		Layers.crack(g, P, 4.5, nil, { grow = 0.12, life = 0.6, bright = 2.6, scarLife = 1.8 }) -- 마지막 내리그음이 바닥을 긁은 자국
+		local fs = hitSpot(p, 0)
+		Vfx.lateCuts(fs, 3, 5, P, { delay = 0.02, step = 0.04, mine = mine }) -- 5차: 마지막 갈라지는 칼금도 상대 몸에
+		LX.rcut(fs + V3(0, 0.2, 0), V3(1, -0.8, 0), 0.55, P, "shadow", { fin = true, zb = 1.5, tint = P.hot }) -- 마지막 절정(LX) — 상대 몸에(없으면 몸 앞 3칸)
+		Layers.crack(Kit.ground(fs + V3(0, 1, 0)) or g, P, 4.5, nil, { grow = 0.12, life = 0.6, bright = 2.6, scarLife = 1.8 }) -- 마지막 내리그음이 바닥을 긁은 자국(상대 발밑)
 		shake(mine, g, 0.12)
 		Layers.core(g, P, 0.45, mine, { stop = 0, screen = false, ground = false, h = 1.2 })
 		Layers.shock(g, P, 5)
