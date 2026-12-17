@@ -89,6 +89,7 @@ end
 -- 입자 하나 짜서 n 개 뿜기. o: tex · grid(2|4) · oneShot · life{a,b} · size(NumberSequence) · color · transp · le · bright
 --   z · speed{a,b} · spread · drag · acc · rot{a,b} · rotSpeed{a,b} · orient · delay
 local ZB = 0 -- 지금 그리는 이펙트 전체를 카메라 쪽으로 당기는 칸(맞는 몸에 가려지지 않게)
+local TINT: Color3? = nil -- 색을 따로 안 준 그림에 곱할 색(12-17 도적 「색이 날린다」: 흰 심지까지 본색 쪽으로 물들여 진하게)
 local function emit(att: Attachment, o, n: number)
 	local e = Instance.new("ParticleEmitter")
 	e.Enabled = false
@@ -104,7 +105,7 @@ local function emit(att: Attachment, o, n: number)
 	end
 	e.Lifetime = NumberRange.new(o.life[1], o.life[2] or o.life[1])
 	e.Size = o.size
-	e.Color = o.color or CS(Color3.new(1, 1, 1))
+	e.Color = o.color or (if TINT then CS(TINT) else CS(Color3.new(1, 1, 1)))
 	e.Transparency = o.transp or NS(0)
 	e.LightEmission = o.le or 0
 	e.LightInfluence = 0
@@ -189,6 +190,7 @@ function LX.cut(at: Vector3, dir: Vector3, sweep: Vector3, k: number, P, palName
 	end
 	local big = o.big == true
 	ZB = o.zb or 0
+	TINT = o.tint
 	local life = 1.4
 	local att = holder(CFrame.new(at), life)
 	local dark = P.dark or rgb(15, 4, 0)
@@ -261,6 +263,7 @@ function LX.burst(at: Vector3, k: number, P, palName: string, o)
 		return false
 	end
 	ZB = o.zb or 0
+	TINT = o.tint
 	local att = holder(CFrame.new(at), 1.6)
 	if o.light then -- 가볍게: 본색 별 하나 + 불티
 		emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(13 * k), bright = 3, z = 4 }, 1)
@@ -277,6 +280,7 @@ end
 function LX.slam(ground: Vector3, k: number, o)
 	o = o or {}
 	ZB = o.zb or 0
+	TINT = o.tint
 	local att = holder(CFrame.new(ground + V3(0, 0.3, 0)), 2)
 	emit(att, { tex = GLOW, life = { 0.12 }, size = ns({ { 0, 6 * k }, { 1, 9 * k } }), color = CS(rgb(2, 0, 0)), transp = ns({ { 0, 0.8 }, { 0.5, 0.5 }, { 1, 1 } }), bright = 1, z = -4 }, 1)
 	emit(att, { tex = GLOW, life = { 0.09 }, size = ns({ { 0, 2.5 * k }, { 1, 5 * k } }), color = cs({ { 0, rgb(255, 168, 76) }, { 1, rgb(107, 7, 1) } }),
@@ -303,6 +307,7 @@ end
 function LX.jet(ground: Vector3, k: number, o)
 	o = o or {}
 	ZB = o.zb or 0
+	TINT = o.tint
 	local att = holder(CFrame.new(ground + V3(0, 1.6 * k, 0)), 2)
 	emit(att, { tex = FL.Jet, grid = 4, oneShot = true, life = { 0.92 }, size = NS(3.438 * k), bright = 3, z = 1 }, 1)
 	emit(att, { tex = FL.Jet, grid = 4, oneShot = true, life = { 0.92 }, size = NS(3.678 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.4 } }), bright = 1, z = 0 }, 1)
@@ -322,6 +327,7 @@ end
 function LX.impact(ground: Vector3, k: number, o)
 	o = o or {}
 	ZB = o.zb or 0
+	TINT = o.tint
 	local amt = o.amt or 1
 	local att = holder(CFrame.new(ground + V3(0, 0.2, 0)), 2)
 	emit(att, { tex = KF.B, grid = 4, oneShot = true, life = { 0.62 }, size = ns({ { 0, 16 * k }, { 1, 17.5 * k } }), bright = 3, z = -1 }, 1)
@@ -344,6 +350,7 @@ end
 -- 금빛 빛기둥(Sunfall 「Shaft」 그대로 — 위에서 내리쬐는 빛줄기 여러 개가 천천히 켜졌다 꺼짐) + 떠다니는 금빛 티끌
 --   r: 퍼진 반지름 · tall: 높이 · life: 켜져 있는 초
 function LX.shafts(ground: Vector3, r: number, tall: number, life: number, n: number?, color: Color3?)
+	ZB, TINT = 0, nil
 	n = n or 6
 	local folder = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(ground) })
 	Kit.kill(folder, life + 0.3)
@@ -403,6 +410,7 @@ end
 
 -- 몸에서 타오르는 불(Bonfire 「Fire·Licks·Embers」 그대로) — 불굴처럼 몸에 붙는 강화. 한 번 확 피었다가 꺼짐
 function LX.flare(ground: Vector3, k: number, dur: number)
+	ZB, TINT = 0, nil
 	local att = holder(CFrame.new(ground + V3(0, 1.4 * k, 0)), dur + 1.8)
 	local fire = emit(att, { tex = BF.Fire, grid = 4, oneShot = true, life = { 0.72, 0.98 }, size = ns({ { 0, 3.7 * k, 0.6 * k }, { 1, 3.85 * k, 0.6 * k } }), bright = 3, z = 0,
 		speed = { 0.1, 2.2 }, rot = { -5, 5 }, orient = Enum.ParticleOrientation.FacingCameraWorldUp }, 3)
@@ -433,6 +441,7 @@ function LX.rcut(at: Vector3, along: Vector3, k: number, P, palName: string, o)
 		return false
 	end
 	ZB = o.zb or 0
+	TINT = o.tint
 	local cam = Workspace.CurrentCamera
 	local deg = 0
 	if cam then
@@ -445,7 +454,9 @@ function LX.rcut(at: Vector3, along: Vector3, k: number, P, palName: string, o)
 	local dark = P.dark or rgb(12, 0, 3)
 	local A = tex(set, 306 + rng:NextInteger(0, 3))
 	local S = 8 * k
-	emit(att, { tex = GLOW, life = { 0.2 }, size = ns({ { 0, 7.5 * k }, { 1, 9 * k } }), color = CS(Kit.dark(dark, 0.3)), transp = ns({ { 0, 0.9 }, { 0.4, 0.5 }, { 0.85, 0.5 }, { 1, 1 } }), bright = 1, z = -5 }, 1)
+	if not o.noHush then
+		emit(att, { tex = GLOW, life = { 0.2 }, size = ns({ { 0, 7.5 * k }, { 1, 9 * k } }), color = CS(Kit.dark(dark, 0.3)), transp = ns({ { 0, 0.9 }, { 0.4, 0.5 }, { 0.85, 0.5 }, { 1, 1 } }), bright = 1, z = -5 }, 1)
+	end
 	emit(att, { tex = A, grid = 2, oneShot = true, life = { 0.125 }, size = NS(S), bright = 3, z = 1, rot = { rot, rot } }, 1)
 	emit(att, { tex = A, grid = 2, oneShot = true, life = { 0.125 }, size = NS(S * 1.04), color = CS(dark), transp = ns({ { 0, 0.25 }, { 1, 0.4 } }), bright = 1, z = 0, rot = { rot, rot } }, 1)
 	emit(att, { tex = tex(set, 315), grid = 4, life = { 0.16, 0.4 }, size = ns({ { 0, 0.65 * k * 1.5, 0.3 * k }, { 0.6, 0.45 * k * 1.5, 0.2 * k }, { 1, 0 } }),
@@ -463,9 +474,9 @@ function LX.rcut(at: Vector3, along: Vector3, k: number, P, palName: string, o)
 		emit(att, { tex = tex(set, 316), grid = 4, oneShot = true, life = { 0.36, 0.62 }, size = ns({ { 0, 1.5 * k, 0.25 * k }, { 0.25, 4 * k, 1.25 * k }, { 1, 5.5 * k, 1.25 * k } }),
 			bright = 3, z = 4, speed = { 28 * k, 60 * k }, spread = 102, drag = 5, acc = V3(0, -12, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = 0.1 }, 5)
 		emit(att, { tex = GLOW, life = { 0.5 }, size = ns({ { 0, 11 * k }, { 0.25, 18 * k }, { 1, 20 * k } }), color = cs({ { 0, P.main }, { 1, P.deep } }),
-			transp = ns({ { 0, 0.62 }, { 0.25, 0.78 }, { 1, 1 } }), le = 1, bright = 1.1, z = -8, delay = 0.1 }, 1)
+			transp = ns({ { 0, 0.62 }, { 0.25, 0.78 }, { 1, 1 } }), le = 1, bright = if o.tint then 0.6 else 1.1, z = -8, delay = 0.1 }, 1)
 		if set[94] then
-			hitBurst(att, k * 0.75, set, P, 0.1, 0.6)
+			hitBurst(att, k * (if o.tint then 0.6 else 0.75), set, P, 0.1, if o.tint then 0.45 else 0.6) -- 2차: 도적 몸 크기에 맞게 조금 작게
 		end
 	end
 	return true
@@ -480,6 +491,7 @@ end
 function LX.ink(at: Vector3, k: number, mode: string, o)
 	o = o or {}
 	ZB = o.zb or 0
+	TINT = o.tint
 	local att = holder(CFrame.new(at), 2.2)
 	local amt = o.amt or 1
 	emit(att, { tex = GLOW, life = { 0.2 }, size = ns({ { 0, 7.5 * k }, { 1, 9.5 * k } }), color = CS(rgb(3, 1, 7)), transp = ns({ { 0, 1 }, { 0.5, 0.45 }, { 0.9, 0.5 }, { 1, 1 } }), bright = 1, z = -1 }, 1)

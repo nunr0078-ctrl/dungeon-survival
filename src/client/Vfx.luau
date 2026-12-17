@@ -204,7 +204,7 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 		Vfx.stab(at, flat, P, if big then 1.2 else 0.95)
 		local pn = Layers.palName(P)
 		if pn and LX.has(pn) then -- 12-17 찌른 자리 별·불티(LX)
-			LX.burst(at, if big then 0.5 else 0.38, P, pn, { light = not big, amt = 0.5, zb = 2 })
+			LX.burst(at, if big then 0.38 else 0.3, P, pn, { light = not big, amt = 0.5, zb = 1.5, tint = P.hot })
 		end
 		Kit.emit(CFrame.lookAt(at - flat, at), {
 			tex = "windline", n = 2, box = Vector3.new(0.6, 0.6, 1), life = { 0.1, 0.16 }, size = { 2.2, 3.2 }, color = P.hot, bright = 1.4, le = 0.5,
@@ -301,7 +301,9 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 		local sweepW = flat:Cross(Vector3.yAxis) * sign
 		if isRogue then -- 12-17 도적: 넓은 초승달 대신 가는 칼금 다발(LX ThousandCuts) — 전사와 손맛이 겹치지 않게
 			local along = sweepW + Vector3.new(0, if style == "diag" then -0.85 else (if sign < 0 then -0.25 else 0.2), 0)
-			lxOn = LX.rcut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), along, R * 0.24 * (if big then 1.2 else 1) * (lxo and lxo.k or 1), P, palName, { fin = rogueFin, zb = 3 })
+			-- 12-17 2차(사용자 「애니메이션은 조그만데 이펙트가 너무 크다 · 색이 날리고 갖다 붙인 느낌」): 칼이 지나가는 자리(R×0.6)에 더 작게,
+			--   카메라 쪽으로 덜 당기고(1.5), 흰 심지까지 본색(P.hot)으로 물들여 진하게, 뒤 어둡게(Hush) 뺌
+			lxOn = LX.rcut(center + flat * R * 0.6 + Vector3.new(0, 0.3, 0), along, R * 0.19 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { fin = rogueFin, zb = 1.5, tint = P.hot, noHush = true })
 		else
 			lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { big = big and not (lxo and lxo.small), rich = rich, chop = chop, zb = 3 }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
 		end
