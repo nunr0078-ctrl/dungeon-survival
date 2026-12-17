@@ -13,6 +13,7 @@ local Assets = require(game:GetService("ReplicatedStorage").Shared.Config.VfxAss
 local Kit = require(script.Parent.VfxKit)
 local Fx = require(script.Parent.VfxFx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 베기·타격도 §11 색 묶음으로
+local LX = require(script.Parent.VfxLX) -- 12-17 LX 팩 부품(색만 돌린 그림)
 local Sfx = require(script.Parent.Sfx)
 local ScreenFx = require(script.Parent.ScreenFx)
 local WeaponMarks = require(game:GetService("ReplicatedStorage").Shared.WeaponMarks) -- 12-14 무기 표시점(docs/WEAPON_SPEC.md)
@@ -20,6 +21,8 @@ local WeaponMarks = require(game:GetService("ReplicatedStorage").Shared.WeaponMa
 local Vfx = {}
 Vfx.Fx = Fx
 Vfx.Kit = Kit
+Vfx.LX = LX
+LX.preload()
 
 local WHITE = Color3.new(1, 1, 1)
 local rng = Random.new()
@@ -284,10 +287,23 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	end
 	local life = if big then 0.27 else 0.21
 	local size = R * 2.7
+	-- 12-17 LX 부품 참격: 시험 스위치(플레이어 속성 LxSlash = "off" | "add" 우리 호 + LX | "only" LX 만)
+	local lxMode = (Players.LocalPlayer and Players.LocalPlayer:GetAttribute("LxSlash")) or "add"
+	local palName = Layers.palName(P)
+	local lxOn = false
+	if lxMode ~= "off" and palName and LX.has(palName) then
+		local sweepW = flat:Cross(Vector3.yAxis) * sign
+		lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1), P, palName, { big = big, rich = rich, chop = chop, zb = 3 }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
+	end
+	if lxOn and lxMode == "only" then
+		size = 0 -- 우리 호는 안 그림(아래 판 두께 0)
+	end
 	-- 12-16 2차(사용자 「너무 딱 붙어서 나오니까 이펙트가 없다」): 앞에 뜨는 호를 예전 세기로 되돌림. 흰 심지만 직업 색을 조금 섞어 둠(색 진하게)
-	Kit.plane("ig_slash_body", cf2, size, P.main, { life = life, flip = true, bright = 2.6, double = true, color2 = P.deep })
-	Kit.plane("ig_slash_core", cf2 * CFrame.new(0, 0.03, 0), size, P.hot, { life = life * 0.85, flip = true, bright = 3, double = true })
-	if big or rich then -- 한 겹 더 넓고 옅게(두께감)
+	if size > 0 then
+		Kit.plane("ig_slash_body", cf2, size, P.main, { life = life, flip = true, bright = 2.6, double = true, color2 = P.deep })
+		Kit.plane("ig_slash_core", cf2 * CFrame.new(0, 0.03, 0), size, P.hot, { life = life * 0.85, flip = true, bright = 3, double = true })
+	end
+	if size > 0 and (big or rich) then -- 한 겹 더 넓고 옅게(두께감)
 		Kit.plane("ig_slash_body", cf2 * CFrame.new(0, -0.08, R * 0.06), size * 1.12, P.deep, { life = life * 1.15, flip = true, bright = 1.5, double = true, t0 = 0.35 })
 	end
 	if rich then
