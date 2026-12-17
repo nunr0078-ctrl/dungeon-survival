@@ -15,8 +15,10 @@ EssenceEnh.STAT_PER = 0.05
 EssenceEnh.SKILL_PER = 0.02
 EssenceEnh.UP_MULT = 1.5
 
--- 1단계당 골드(정수 등급별, 목표 단계를 곱함) — 12-17 재화 기준(docs/ECONOMY.md): 그 정수가 나오는 구간 30분치(Economy.GRADE_HOUR ÷ 2)
-EssenceEnh.GOLD = { [9] = 50000, [8] = 75000, [7] = 125000, [6] = 200000, [5] = 350000, [4] = 550000, [3] = 750000, [2] = 1000000, [1] = 1250000 }
+-- 1단계당 골드(목표 단계를 곱함) — 12-17 사용자 「정수 강화 골드는 다 똑같이 — 그래야 비싸고 하이엔드 콘텐츠 느낌」:
+--   등급 상관없이 100만 × 목표 단계(+1 100만 · +5 500만 · +10 1,000만). Lv50 시간당 200만 기준 +1 = 30분, +10 = 5시간
+--   (마석은 그대로 그 정수 등급 마석 — 등급 차이는 마석에서)
+EssenceEnh.GOLD_PER = 1000000
 EssenceEnh.STONE_BASE = 3 -- 마석 개수 = 3 × 목표 단계^1.3 (그 정수 등급 마석)
 -- 같은 정수 1개가 재료로 붙기 시작하는 단계: 5등급 이상(비싼 정수)은 +4부터, 나머지는 +6부터
 EssenceEnh.DUPE_FROM_HIGH = 4
@@ -27,7 +29,7 @@ export type Cost = { gold: number, stoneGrade: number, stones: number, dupe: boo
 function EssenceEnh.cost(grade: number, target: number): Cost
 	grade = math.clamp(grade or 9, 1, 9)
 	return {
-		gold = (EssenceEnh.GOLD[grade] or 20000) * target,
+		gold = EssenceEnh.GOLD_PER * target,
 		stoneGrade = grade,
 		stones = math.ceil(EssenceEnh.STONE_BASE * target ^ 1.3),
 		dupe = target >= (if grade <= 5 then EssenceEnh.DUPE_FROM_HIGH else EssenceEnh.DUPE_FROM_LOW),
