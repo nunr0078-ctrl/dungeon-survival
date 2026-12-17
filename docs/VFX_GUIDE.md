@@ -305,3 +305,13 @@
 - 배운 것: Beam 은 Segments 1 이면 투명도가 양 끝 값만 써서 가운데가 안 보임(10) · Attachment 는 부모 먼저 넣고 WorldPosition(반대로 하면 위치 두 번 밀림) ·
   Sunfall 빛기둥은 어두운 맵용이라 흰 방에선 안 보임 → 색 입히고 투명도 낮춤
 - 영상 `Downloads\동작검수\전사스킬_LX통일.mp4`
+
+### 도적 LX 통일 (12-17) — 전사와 손맛이 겹치지 않게 「넓은 초승달」 대신 「가는 칼금 다발」
+- 그림: 도적 보라(색상 263°)로 돌린 26장 = Crosscut 84~99 + ThousandCuts 306~318 (`VfxLX` SETS.shadow) · 급소 찌르기(blood)는 LX 원본 빨강·분홍(SETS.blood)
+- Inkstep(먹물 그림자)은 원래 색이 263° 라 원본 그대로 — `LX.ink(at, k, "splash"|"tear")`
+- `LX.rcut` = ThousandCuts 「A」(0.125초) + 남는 칼금 「B」(0.3초, 짧은 것만으론 눈에 안 남음) + 그림자 겹 + 불티 + 갈라지는 혀 · fin = B 0.4초 + 갈라짐 + 맞는 자리 터짐
+  - 화면 각도: 칼이 지나가는 월드 방향을 카메라 Right/Up 에 투영해 Rotation(그림 기울기 15° 빼기)
+- 평타: 베기마다 rcut(R×0.24), 마무리 cut_fin = fin, 찌르기 = burst light
+- 스킬: 그림자 습격 = 사라지는·나타나는 자리 ink tear + 내리꽂기 rcut fin · 연막탄 = ink splash(바닥 번진 먹) · 은신 = ink tear · 다리 베기 = rcut + ink splash ·
+  칼날 폭풍 = 칼질마다 rcut 0.6 + 마지막 rcut fin · 그림자 분신 = 자리마다 ink tear, 터질 때 ink splash + burst · 급소 찌르기 = rcut fin(blood) · 독 바르기·표창은 그대로
+- 영상 `Downloads\동작검수\도적스킬_LX통일.mp4`

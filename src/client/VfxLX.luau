@@ -24,6 +24,22 @@ local SETS = {
 	},
 }
 SETS.steel = SETS.ember
+SETS.shadow = { -- 도적 보라(색상 263° = PAL.shadow 본색) — 84~99 Crosscut + 306~318 ThousandCuts
+	[84] = 116566971138239, [85] = 138380666881135, [86] = 139043581040435, [87] = 130019915120099,
+	[88] = 89308937590898, [92] = 86510121249763, [93] = 112735228658278, [94] = 117157676230561, [95] = 135399651555532,
+	[96] = 124406693481956, [97] = 94205293510386, [98] = 75574985610893, [99] = 90303070389448,
+	[306] = 118712758758403, [307] = 122374250138437, [308] = 98505910701541, [309] = 89018364771654, [310] = 132452957182221,
+	[311] = 77122590633538, [312] = 111655330952175, [313] = 120804726810304, [314] = 99407355054740, [315] = 128218431158319,
+	[316] = 136854002286900, [317] = 123621784512981, [318] = 134605159309059,
+}
+SETS.blood = { -- 급소 찌르기 등 핏빛: LX 원본 빨강 그대로(색상 0° 근처) — ThousandCuts 는 원본 분홍
+	[84] = 78244094684446, [85] = 130320870883162, [86] = 139831521786508, [87] = 133520560305041,
+	[88] = 95085652770599, [92] = 79996308091728, [93] = 113019660282294, [94] = 125676573195077, [95] = 102631471932305,
+	[96] = 84960345867934, [97] = 118666513141215, [98] = 132253608581294, [99] = 110240485389796,
+	[306] = 105537721169634, [307] = 134792596022487, [308] = 135608184892796, [309] = 115562965635438, [310] = 101513635459111,
+	[315] = 137102522970725, [316] = 88093277154026, [317] = 79639906449904,
+}
+SETS.crimson = SETS.blood
 local WHITE_STAR = "rbxassetid://108685731447870" -- 89 Flash
 local GLOW = "rbxassetid://126151501789904" -- 251 흰 둥근 빛(Hush·Spill·Blaze·Halo)
 
@@ -405,6 +421,94 @@ function LX.flare(ground: Vector3, k: number, dur: number)
 		end
 	end)
 	return att
+end
+
+-- 도적 칼금(ThousandCuts 「A」 한 줄 그대로: 0.125초 가는 칼금 다발 + 그림자 겹 + 튀는 불티 + 갈라지는 혀)
+--   along: 칼이 지나가는 쪽(월드) → 화면 각도로 돌림. fin = 마무리(B 0.4초 + 갈라짐 더 + 맞는 자리 터짐)
+local RCUT_BASE = 15 -- 그림 속 칼금 기울기(도, 반시계)
+function LX.rcut(at: Vector3, along: Vector3, k: number, P, palName: string, o)
+	o = o or {}
+	local set = SETS[palName]
+	if not (set and set[306]) then
+		return false
+	end
+	ZB = o.zb or 0
+	local cam = Workspace.CurrentCamera
+	local deg = 0
+	if cam then
+		local x = along:Dot(cam.CFrame.RightVector)
+		local y = along:Dot(cam.CFrame.UpVector)
+		deg = math.deg(math.atan2(y, x))
+	end
+	local rot = deg - RCUT_BASE + (o.roll or 0)
+	local att = holder(CFrame.new(at), 1.6)
+	local dark = P.dark or rgb(12, 0, 3)
+	local A = tex(set, 306 + rng:NextInteger(0, 3))
+	local S = 8 * k
+	emit(att, { tex = GLOW, life = { 0.2 }, size = ns({ { 0, 7.5 * k }, { 1, 9 * k } }), color = CS(Kit.dark(dark, 0.3)), transp = ns({ { 0, 0.9 }, { 0.4, 0.5 }, { 0.85, 0.5 }, { 1, 1 } }), bright = 1, z = -5 }, 1)
+	emit(att, { tex = A, grid = 2, oneShot = true, life = { 0.125 }, size = NS(S), bright = 3, z = 1, rot = { rot, rot } }, 1)
+	emit(att, { tex = A, grid = 2, oneShot = true, life = { 0.125 }, size = NS(S * 1.04), color = CS(dark), transp = ns({ { 0, 0.25 }, { 1, 0.4 } }), bright = 1, z = 0, rot = { rot, rot } }, 1)
+	emit(att, { tex = tex(set, 315), grid = 4, life = { 0.16, 0.4 }, size = ns({ { 0, 0.65 * k * 1.5, 0.3 * k }, { 0.6, 0.45 * k * 1.5, 0.2 * k }, { 1, 0 } }),
+		color = cs({ { 0, W }, { 0.35, W }, { 0.7, P.main }, { 1, P.deep } }), bright = 3, z = 3, speed = { 10 * k, 34 * k }, spread = 60, drag = 3, acc = V3(0, -30, 0),
+		orient = Enum.ParticleOrientation.VelocityParallel }, 4)
+	emit(att, { tex = tex(set, 317), grid = 4, oneShot = true, life = { 0.28, 0.46 }, size = ns({ { 0, 1.5 * k, 0.25 * k }, { 0.25, 4 * k, 1.25 * k }, { 1, 5 * k, 1.25 * k } }),
+		bright = 3, z = 3, speed = { 28 * k, 56 * k }, spread = 102, drag = 5.2, orient = Enum.ParticleOrientation.VelocityParallel }, if o.fin then 6 else 2)
+	if not o.fin then -- 평타·짧은 칼질: 0.125초 칼금만으론 눈에 잘 안 남아서 남는 칼금(B)을 조금 작게 이어 붙임
+		emit(att, { tex = tex(set, 310), grid = 2, oneShot = true, life = { 0.3 }, size = NS(S * 0.9), bright = 3, z = 1, rot = { rot, rot }, delay = 0.06 }, 1)
+		emit(att, { tex = tex(set, 310), grid = 2, oneShot = true, life = { 0.3 }, size = NS(S * 0.94), color = CS(dark), transp = ns({ { 0, 0.3 }, { 1, 0.5 } }), bright = 1, z = 0, rot = { rot, rot }, delay = 0.06 }, 1)
+	end
+	if o.fin then
+		emit(att, { tex = tex(set, 310), grid = 2, oneShot = true, life = { 0.4 }, size = NS(S), bright = 3, z = 1, rot = { rot, rot }, delay = 0.1 }, 1)
+		emit(att, { tex = tex(set, 310), grid = 2, oneShot = true, life = { 0.4 }, size = NS(S * 1.04), color = CS(dark), transp = ns({ { 0, 0.25 }, { 1, 0.4 } }), bright = 1, z = 0, rot = { rot, rot }, delay = 0.1 }, 1)
+		emit(att, { tex = tex(set, 316), grid = 4, oneShot = true, life = { 0.36, 0.62 }, size = ns({ { 0, 1.5 * k, 0.25 * k }, { 0.25, 4 * k, 1.25 * k }, { 1, 5.5 * k, 1.25 * k } }),
+			bright = 3, z = 4, speed = { 28 * k, 60 * k }, spread = 102, drag = 5, acc = V3(0, -12, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = 0.1 }, 5)
+		emit(att, { tex = GLOW, life = { 0.5 }, size = ns({ { 0, 11 * k }, { 0.25, 18 * k }, { 1, 20 * k } }), color = cs({ { 0, P.main }, { 1, P.deep } }),
+			transp = ns({ { 0, 0.62 }, { 0.25, 0.78 }, { 1, 1 } }), le = 1, bright = 1.1, z = -8, delay = 0.1 }, 1)
+		if set[94] then
+			hitBurst(att, k * 0.75, set, P, 0.1, 0.6)
+		end
+	end
+	return true
+end
+
+-- 먹물 그림자(Inkstep 그대로 — 원래 보라 263°라 원본 그림): "splash" = 터지는 먹 + 바닥에 번진 먹 · "tear" = 몸에서 찢겨 나가는 먹 조각
+local INK = { B1 = rid(108403666932701), B2 = rid(81734093697553), Drop = rid(122565874581491), Mist = rid(137668058761926), Rag = rid(121271625254279),
+	Slit = rid(92219693161354), Splat = rid(90649864170445), Tear = rid(107647289577275) }
+for _, id in INK do
+	table.insert(EXTRA, id)
+end
+function LX.ink(at: Vector3, k: number, mode: string, o)
+	o = o or {}
+	ZB = o.zb or 0
+	local att = holder(CFrame.new(at), 2.2)
+	local amt = o.amt or 1
+	emit(att, { tex = GLOW, life = { 0.2 }, size = ns({ { 0, 7.5 * k }, { 1, 9.5 * k } }), color = CS(rgb(3, 1, 7)), transp = ns({ { 0, 1 }, { 0.5, 0.45 }, { 0.9, 0.5 }, { 1, 1 } }), bright = 1, z = -1 }, 1)
+	if mode == "splash" then
+		emit(att, { tex = INK.B1, grid = 2, oneShot = true, life = { 0.15 }, size = NS(11 * k), bright = 3, z = 3 }, 1)
+		emit(att, { tex = INK.B2, grid = 2, oneShot = true, life = { 0.4 }, size = NS(11 * k), bright = 3, z = 3, delay = 0.15 }, 1)
+		emit(att, { tex = INK.Drop, grid = 4, life = { 0.35, 0.7 }, size = ns({ { 0, 0.8 * k, 0.45 * k }, { 0.7, 0.6 * k, 0.3 * k }, { 1, 0 } }), bright = 3, z = 1,
+			speed = { 14 * k, 34 * k }, spread = 62, drag = 1.2, acc = V3(0, -62, 0), orient = Enum.ParticleOrientation.VelocityParallel }, math.ceil(14 * amt))
+		emit(att, { tex = INK.Mist, grid = 4, oneShot = true, life = { 0.5, 0.85 }, size = ns({ { 0, 1.75 * k, 0.5 * k }, { 0.4, 3 * k, 0.75 * k }, { 1, 3.75 * k, 0.75 * k } }),
+			transp = ns({ { 0, 0.35 }, { 0.6, 0.6 }, { 1, 1 } }), bright = 3, z = -3, speed = { 2 * k, 7 * k }, spread = 180, drag = 2, rot = { 0, 360 }, rotSpeed = { -40, 40 } }, math.ceil(6 * amt))
+		local g = o.ground or Kit.ground(at + V3(0, 1, 0))
+		if g then
+			local fa = holder(CFrame.new(g + V3(0, 0.08, 0)), 2.2)
+			emit(fa, { tex = INK.Splat, grid = 2, oneShot = true, life = { 0.95 }, size = ns({ { 0, 4 * k }, { 0.15, 5 * k }, { 1, 5 * k } }), bright = 3, z = 0.1, speed = { 0.01, 0.01 },
+				rot = { 0, 360 }, orient = Enum.ParticleOrientation.VelocityPerpendicular }, 1)
+			emit(fa, { tex = GLOW, life = { 0.4 }, size = ns({ { 0, 7 * k }, { 0.3, 13 * k }, { 1, 14 * k } }), color = cs({ { 0, rgb(132, 51, 255) }, { 1, rgb(40, 7, 140) } }),
+				transp = ns({ { 0, 0.6 }, { 0.3, 0.76 }, { 1, 1 } }), le = 1, bright = 1.1, z = 0.05, speed = { 0.01, 0.01 }, orient = Enum.ParticleOrientation.VelocityPerpendicular }, 1)
+		end
+	else -- tear
+		emit(att, { tex = INK.Tear, grid = 2, oneShot = true, life = { 0.34 }, size = NS(6.5 * k), bright = 3, z = 2, rot = { 0, 360 } }, 1)
+		emit(att, { tex = INK.Slit, grid = 2, oneShot = true, life = { 0.46 }, size = NS(9.5 * k), bright = 3, z = 6, rot = { -20, 20 }, delay = 0.04 }, 1)
+		emit(att, { tex = INK.Rag, grid = 4, life = { 0.3, 0.6 }, size = ns({ { 0, 1.25 * k, 0.5 * k }, { 0.3, 2.3 * k, 0.75 * k }, { 1, 0.25 * k } }), bright = 3, z = 2,
+			speed = { 22 * k, 44 * k }, spread = 58, drag = 3.5, acc = V3(0, -30, 0), orient = Enum.ParticleOrientation.VelocityParallel }, math.ceil(10 * amt))
+		emit(att, { tex = INK.Drop, grid = 4, life = { 0.3, 0.6 }, size = ns({ { 0, 0.55 * k, 0.25 * k }, { 0.7, 0.4 * k, 0.15 * k }, { 1, 0 } }), bright = 3, z = 3,
+			speed = { 12 * k, 30 * k }, spread = 80, drag = 1.6, acc = V3(0, -48, 0), orient = Enum.ParticleOrientation.VelocityParallel }, math.ceil(10 * amt))
+		emit(att, { tex = INK.Mist, grid = 4, oneShot = true, life = { 0.5, 0.85 }, size = ns({ { 0, 1.75 * k, 0.5 * k }, { 0.4, 3 * k, 0.75 * k }, { 1, 3.75 * k, 0.75 * k } }),
+			transp = ns({ { 0, 0.35 }, { 0.6, 0.6 }, { 1, 1 } }), bright = 3, z = -3, speed = { 2 * k, 7 * k }, spread = 180, drag = 2, rot = { 0, 360 }, rotSpeed = { -40, 40 } }, math.ceil(4 * amt))
+	end
+	return true
 end
 
 return LX

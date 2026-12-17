@@ -202,6 +202,10 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 	if style == "stab" then -- 찌르기: 날 끝 앞에 세로 고리 + 번쩍 + 앞으로 가는 칼금 + 불티(Vfx.stab) + 앞으로 쓸리는 바람선
 		local at = c + flat * 0.8
 		Vfx.stab(at, flat, P, if big then 1.2 else 0.95)
+		local pn = Layers.palName(P)
+		if pn and LX.has(pn) then -- 12-17 찌른 자리 별·불티(LX)
+			LX.burst(at, if big then 0.5 else 0.38, P, pn, { light = not big, amt = 0.5, zb = 2 })
+		end
 		Kit.emit(CFrame.lookAt(at - flat, at), {
 			tex = "windline", n = 2, box = Vector3.new(0.6, 0.6, 1), life = { 0.1, 0.16 }, size = { 2.2, 3.2 }, color = P.hot, bright = 1.4, le = 0.5,
 			transp = { 0.5, 1 }, dir = "Front", speed = { 14, 22 }, spread = 6, orient = "VelocityParallel", rot = { 90, 90 },
@@ -256,6 +260,8 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 		shieldBash(pos, flat, range, big, style == "bash_slam", P, rich)
 		return
 	end
+	local isRogue = style ~= nil and (string.sub(style, 1, 4) == "cut_" or style == "stab")
+	local rogueFin = style == "cut_fin"
 	if style and (string.sub(style, 1, 4) == "cut_" or style == "stab") then -- 도적(§11.9)
 		-- 12-16 사용자 「전사 느낌에 맞추자, 딱 적당」: 도적도 전사와 같은 초승달 결(ig_slash) 짜임으로 — 다만 단검 거리라 작고,
 		--   칼날 방향으로 가는 칼금 한 줄이 같이 그어짐(도적 표시). 찌르기는 찌르기 번쩍, 마무리는 사선 큰 결 + 뒤늦게 갈라지는 칼금
@@ -293,7 +299,12 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	local lxOn = false
 	if lxMode ~= "off" and palName and LX.has(palName) and not (lxo and lxo.skip) then
 		local sweepW = flat:Cross(Vector3.yAxis) * sign
-		lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { big = big and not (lxo and lxo.small), rich = rich, chop = chop, zb = 3 }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
+		if isRogue then -- 12-17 도적: 넓은 초승달 대신 가는 칼금 다발(LX ThousandCuts) — 전사와 손맛이 겹치지 않게
+			local along = sweepW + Vector3.new(0, if style == "diag" then -0.85 else (if sign < 0 then -0.25 else 0.2), 0)
+			lxOn = LX.rcut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), along, R * 0.24 * (if big then 1.2 else 1) * (lxo and lxo.k or 1), P, palName, { fin = rogueFin, zb = 3 })
+		else
+			lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { big = big and not (lxo and lxo.small), rich = rich, chop = chop, zb = 3 }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
+		end
 	end
 	if lxOn and lxMode == "only" then
 		size = 0 -- 우리 호는 안 그림(아래 판 두께 0)
