@@ -1637,6 +1637,18 @@ function CombatService.setDowned(player: Player, seconds: number)
 end
 
 -- 회피 쿨타임 초기화
+-- 개발: 스킬 쿨타임 전부 없앰(12-17 밤 전후 비교 영상 — 같은 스킬을 예전·새 이펙트로 연달아)
+function CombatService.resetCooldowns(player: Player)
+	local st = states[player]
+	if st then
+		table.clear(st.cds)
+		st.nextDodge = 0
+		if st.stats then
+			st.soul = st.stats.soulMax
+		end
+	end
+end
+
 function CombatService.resetDodge(player: Player, st)
 	st.nextDodge = 0
 	toPlayer(player, { t = "cd", id = "DODGE", dur = 0 })

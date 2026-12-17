@@ -933,6 +933,9 @@ local function handle(player: Player, message: string)
 			MonsterService.spawn(id, root.Position + root.CFrame.LookVector * 14, false)
 			say(player, "소환 " .. id)
 		end
+	elseif cmd == "cdreset" then -- 12-17 밤: 스킬 쿨타임 전부 없앰(전후 비교 촬영)
+		CombatService.resetCooldowns(player)
+		say(player, "쿨타임 초기화")
 	elseif cmd == "god" then
 		player:SetAttribute("DevGod", not player:GetAttribute("DevGod"))
 		say(player, "무적 " .. (if player:GetAttribute("DevGod") then "켬" else "끔"))

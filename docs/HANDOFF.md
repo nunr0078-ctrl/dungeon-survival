@@ -1,6 +1,6 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-17 밤** · 플레이스 저장 버전 **626** · 마지막 커밋은 `git log -1`
+> 갱신: **2026-12-18 새벽** · 플레이스 저장 버전 **632** · 마지막 커밋은 `git log -1`
 > **읽는 순서:** 이 파일 → `docs/STATUS.md`(전체 진행·남은 것) → 지금 하는 일이 이펙트·애니메이션이면 `docs/VFX_GUIDE.md`(기준) → `docs/VFX_PLAN.md`(어디까지·순서) → 무기를 건드리면 `docs/WEAPON_SPEC.md`. 그래픽 수치 기록은 `docs/ART_STYLE.md`, 지난 이펙트 기록 원문은 `docs/VFX_HISTORY.md`(참고만).
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
@@ -110,6 +110,7 @@
 ## 4. 지금 상태와 다음 할 것 (12-16 밤 다시 정리 — 이 순서가 기준)
 
 > **12-17 밤 추가**: LX 팩 부품으로 4직업 이펙트 통일 끝(v626) — 기준은 `VFX_GUIDE` 「★ LX 통일 정리」, 기록은 `STATUS` LX ①~⑫. 다음 = 사용자 확인(궁수·마법사) → 정수 스킬 큰 판 → #89 마법사 자세(1인칭 영상 대기).
+> **12-18 새벽**: 스킬 이펙트 갈아엎음 — 스킬마다 LX 무브 통째로(`src/client/SkillFxLX.luau`, 예전과 안 섞음). 색 변형 무브는 플레이스에만 있음(LX 코드 레포 금지) — 다시 만들 땐 `tools/lx_variants.luau`. 정점 색 메시 무브(Moonrise·Skyhook·AzureCyclone·Breaker·Deepfall)는 색 변형 불가. 녹화는 `/cdreset` + `workspace:SetAttribute("FxMode","old"|"new")`. 다음 = 사용자 확인 → 정수 스킬 큰 판.
 > 검수 때 꼭: **진짜 무기 들기** `/hands sword - | dagger - | bow - | staff -` (`/loadout` 은 무기 안 줌) · 흰 방 · 맞는 쪽 카메라도 같이
 > LX 그림 새 색이 필요하면 `tools/lx_recolor.js`(내장 브라우저 create.roblox.com 탭) — 올린 뒤 다시 받아 차이 0 확인
 > 스튜디오 id 는 다시 열면 바뀜 → `list_roblox_studios` 로 확인(12-17 밤 = 14450f49-…)

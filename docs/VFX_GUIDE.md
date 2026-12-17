@@ -356,7 +356,7 @@
 - 점멸·마력 보호막·화염 벽은 시전 쪽 표시라 그대로(원칙 「맞는 쪽에 LX」)
 - 검수: `/setjob Mage` → `/loadout` → **`/hands staff -`**(지팡이) · 영상 `Downloads\동작검수\마법사_지팡이들고_LX.mp4`
 
-### ★ LX 통일 정리 (12-17 — 4직업 끝, 다음 직업·정수 스킬도 이 기준)
+### (지난 방식) LX 통일 정리 (12-17 — 스킬 쪽은 12-18 「LX 무브 통째로」로 바뀜, 평타는 이대로)
 1. **이미 OK 받은 이펙트는 지우지 않는다** — LX 는 그 위에 얹는다(사용자 「다 새로 하니까 별로, 전에 것 위에 얹어서 잘 섞어」)
 2. **베는 효과·터짐은 맞는 쪽에, 시전 표시(잔상·고리·마법진)는 내 쪽에** (사용자 「검기가 상대한테 나와야지 왜 내 캐릭터한테」)
 3. **몸 크기에 맞게** — 동작이 작은 직업일수록 이펙트도 몸 크기 안쪽(도적 「애니메이션은 조그만데 이펙트가 너무 크다」)
@@ -364,3 +364,28 @@
 5. **LX 그림은 색상만 돌린다**(밝기·투명도·모양 원본 그대로) — `tools/lx_recolor.js`, 세트 6개: ember(20°) · shadow(263°) · wind(144°) · frost(203°) · arcane(223°) · storm(261°) · blood = LX 원본 빨강
 6. **검수는 진짜 무기를 들고**(사용자 「직접 활로 넣어봐야지」) — `/hands sword - | dagger - | bow - | staff -` (`/loadout` 은 무기를 안 줌)
 7. 직업별 쓰임: 전사 = Crosscut 참격 + 스킬마다 slam·jet·impact·shafts·flare · 도적 = 예전 결 + Crosscut 칼금(보라, 몸 바로 앞) + 먹물 Inkstep · 궁수 = 화살이 몸에 박힌 자리 터짐 · 마법사 = 탄·폭발이 맞는 자리 터짐 + 불은 Faultline 원본
+
+
+### ★ LX 무브 통째로 (12-18 새벽 — 지금 스킬 기준)
+사용자 「부품 떼어 애매하게 섞으니 별로 — 팩을 제대로 뜯어 비슷한 수준으로」. 스킬 = **LX 무브 하나를 통째로**, 예전 이펙트와 안 섞음. 평타는 「LX 통일 정리」 그대로.
+
+**짜임** — `src/client/SkillFxLX.luau`
+- `SkillFx.cast` → `SkillFxLX.has(id)` 면 LX 쪽이 처리(동작 재생도 여기서). `workspace` 속성 `FxMode = "old"` 면 예전 그대로(전후 비교)
+- `on(무브, 우리 타격 시각, cf, to)` = 무브의 주 타격(LEAD 표: Crosscut 0.12 · Breaker 0.34 · Deepfall 0.25 · Inkstep 0.10 · Kingsfall 1.12 · NovaLance 1.0 · AzureCyclone 0.6 · Moonrise 0.24 …)이 우리 타격 순간에 오게 앞당겨 틂
+- `loop(모델, cf, 크기, 초)` = LX 늘 도는 효과(Looping) 잠깐 켜기 · 직업 정해지면 쓰는 무브 미리 부름(USES)
+
+**색 변형** `<무브>_<색>` (플레이스 `LX_CombatVFX.VFX.Effects` 안에만, 레포엔 만드는 도구만)
+- 그림: 원본 id|색상 → 색만 돌린 새 그림(`tools/lx_recolor.js`, 표 `tools/lx_variant_map.luau`) · 템플릿 색 이동 · 모듈 머리에 Color3 가림판 → drive 가 칠하는 색도 이동
+- 지금 있는 것: Inkstep_ember · Crosscut_ember · Clash_ember · NovaLance_wind · NovaLance_arcane · HornetRush_wind · Flicker_arcane
+- **정점 색 메시는 색이 안 바뀜**(결정·조각·초승달 메시 — 메시 자체에 색이 박힘, 부품 Color 는 곱해질 뿐, EditableMesh 권한 없음) → **Moonrise · Skyhook · AzureCyclone · Breaker · Deepfall 은 원래 색 그대로만**. 새 변형은 흰 방에서 꼭 눈으로 확인
+
+**스킬 → 무브** (원 = 원래 색)
+| 직업 | 스킬 → 무브 |
+|---|---|
+| 전사 | 돌진 Inkstep_ember · 도발 Magma(루프)+Clash_ember · 방패 강타 Breaker(원) · 회전 베기 Crosscut_ember · 사슬 Inkstep_ember(대상→나, 끌어당김) · 방패 막기 Clash_ember · 대지 가르기 Faultline(원) · 전열 정비 Bonfire 6개 둘레(루프)+Clash_ember · 불굴 Kingsfall(원) |
+| 도적 | 그림자 습격 Inkstep · 독 Briar · 표창 Stormpike · 연막 Nightfall(루프)+Inkstep · 은신 Inkstep 제자리 · 다리 베기 Moonrise · 칼날 폭풍 ThousandCuts · 분신 Inkstep 자리마다 · 분신 터짐 Inkstep 제자리 · 급소 Crosscut (전부 원) |
+| 궁수 | 관통 NovaLance_wind · 화살비 Stormcloud(루프)+화살+Skyhook · 후방 도약 Flicker · 빙결 맞음 Deepfall(원, 청록=얼음) · 덫 Skyhook(원) · 산탄 Briar(원) · 표식 Crosscut · 매 Clash(원) · 폭풍 연사 HornetRush_wind |
+| 마법사 | 화염구 터짐 Breaker(원) · 서리 고리 AzureCyclone(원) · 얼어붙음 Clash · 점멸 Flicker_arcane · 화염 벽 Faultline · 연쇄 번개 Flicker_arcane+Clash · 중력장 Deepfall(원)·끝 Clash · 비전 광선 NovaLance_arcane · 운석 Kingsfall · 작은 운석 Magma(루프)+Clash_ember |
+
+- Sunfall·Rift 루프는 은은한 빛이라 밝은 곳에서 거의 안 보임 → 안 씀
+- 검수: 흰 방 · 진짜 무기 · `/cdreset` 로 쿨 초기화 · 영상 `Downloads\동작검수\LX_전후비교_전직업.mp4`
