@@ -16,6 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
 local Toast = require(script.Parent.Toast)
+local QtyBox = require(script.Parent.QtyBox)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -30,6 +31,7 @@ local ROBUX = "rbxasset://textures/ui/common/robux.png"
 local win = nil
 local tab = "pick"
 local confirmKey = nil -- 영혼석으로 사기: 한 번 누르면 「확인」, 한 번 더 누르면 산다
+local qtys: { [string]: number } = {} -- 12-17 영혼석으로 살 개수(상품 키 → 개수)
 local oddsOpen = false
 local render: () -> ()
 
@@ -58,8 +60,9 @@ local function priceButton(parent, pos: UDim2, size: UDim2, opts)
 		new("UIStroke", { Color = C.GOLD, Thickness = 1.5, Transparency = 0.15, Parent = ring })
 	end
 	local ts = opts.size or 19
-	if opts.text then
-		txt({ Size = UDim2.fromScale(1, 1), Text = opts.text, TextSize = ts, TextColor3 = opts.color or C.DIM, Parent = f })
+	if opts.text then -- 12-17: 긴 글(「영혼석 24,255 쓰기 (99장)」)이 반쪽 버튼에서 넘치지 않게 칸에 맞춰 줄임
+		local t = txt({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -12, 1, -8), Text = opts.text, TextScaled = true, TextColor3 = opts.color or C.DIM, Parent = f })
+		new("UITextSizeConstraint", { MaxTextSize = ts, MinTextSize = 10, Parent = t })
 	else
 		local row = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = f })
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), Parent = row })
@@ -71,6 +74,10 @@ local function priceButton(parent, pos: UDim2, size: UDim2, opts)
 		end
 		local n = txt({ Size = UDim2.fromOffset(0, ts + 6), AutomaticSize = Enum.AutomaticSize.X, Text = comma(opts.value), TextSize = ts, FontFace = UIKit.FontHeavy, TextColor3 = if opts.stone then C.TEXT else C.GOLD, LayoutOrder = 2, Parent = row })
 		n.TextXAlignment = L
+		if opts.suffix then -- 12-17 개수(「5장」)
+			local sfx = txt({ Size = UDim2.fromOffset(0, ts + 6), AutomaticSize = Enum.AutomaticSize.X, Text = opts.suffix, TextSize = ts - 4, TextColor3 = C.DIM, LayoutOrder = 3, Parent = row })
+			sfx.TextXAlignment = L
+		end
 	end
 	if opts.onClick then
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = f })
@@ -88,10 +95,13 @@ local function priceRow(parent, item, y: number, h: number, big: boolean?)
 	end
 	local robux = item.kind ~= "stone" and item.id ~= 0
 	local stone = item.stonePrice ~= nil
+	local q = if Shop.multi(item) then math.clamp(qtys[item.key] or 1, 1, Shop.STONE_BUY_MAX) else 1
+	local unit = if q > 1 then (if item.gold then "×" .. q else q .. "장") else nil
+	local total = (item.stonePrice or 0) * q
 	local function buyStone()
 		if confirmKey == item.key then
 			confirmKey = nil
-			Remotes.SoulShopAction:FireServer("buyStone", item.key)
+			Remotes.SoulShopAction:FireServer("buyStone", item.key, q)
 			render()
 		else
 			confirmKey = item.key
@@ -99,8 +109,8 @@ local function priceRow(parent, item, y: number, h: number, big: boolean?)
 		end
 	end
 	local stoneOpts = if confirmKey == item.key
-		then { text = string.format("영혼석 %s 쓰기", comma(item.stonePrice or 0)), color = C.GOLD, glow = true, size = 16, onClick = buyStone }
-		else { stone = true, value = item.stonePrice, onClick = buyStone }
+		then { text = string.format("%s %s", if q > 1 then comma(total) else "영혼석 " .. comma(total), if q > 1 then "확정" else "쓰기"), color = C.GOLD, glow = true, size = 16, onClick = buyStone } -- 개수는 위 칸에 보여서 뺌(반쪽 버튼에 한 줄로)
+		else { stone = true, value = total, suffix = unit, onClick = buyStone }
 	if robux and stone then
 		priceButton(parent, UDim2.new(0, 12, 0, y), UDim2.new(0.5, -16, 0, h), { value = item.price, glow = true, onClick = function()
 			SoulShopClient.buy(item)
@@ -136,6 +146,7 @@ local function card(parent, item, x: number, y: number, cw: number, ch: number)
 		new("UIStroke", { Color = C.GOLD, Thickness = 1.5, Transparency = 0.2, Parent = ring })
 	end
 	-- 그림 자리
+	local multi = Shop.multi(item) -- 12-17: 영혼석으로 여러 개 — 그림 칸 오른쪽에 [−][개수][+](카드가 낮아 줄을 더 못 넣음), 아이콘은 왼쪽으로
 	local ART = math.max(60, ch - 132) -- 그림 + 이름 + 설명 + 가격이 겹치지 않게
 	local art = new("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, ART), BackgroundColor3 = C.WELL, BorderSizePixel = 0, Parent = f })
 	new("UIStroke", { Color = C.INNER, Thickness = 1, Transparency = 0.5, Parent = art })
@@ -145,7 +156,8 @@ local function card(parent, item, x: number, y: number, cw: number, ch: number)
 	elseif item.gold then
 		pile(art, item.coins or 1, math.floor(ART * 0.34), UIKit.coin)
 	else
-		UIKit.icon(art, item.icon or "shop", UDim2.new(0.5, -ART * 0.28, 0.5, -ART * 0.28), math.floor(ART * 0.56), C.GOLD)
+		local x = if multi then UDim2.new(0, 16, 0.5, -ART * 0.28) else UDim2.new(0.5, -ART * 0.28, 0.5, -ART * 0.28)
+		UIKit.icon(art, item.icon or "shop", x, math.floor(ART * 0.56), C.GOLD)
 	end
 	local bonus = Shop.bonus(item)
 	if bonus > 0 then
@@ -166,6 +178,18 @@ local function card(parent, item, x: number, y: number, cw: number, ch: number)
 		end
 	end
 	txt({ Position = UDim2.fromOffset(14, ty + 28), Size = UDim2.new(1, -28, 0, 20), Text = desc, TextSize = 15, TextColor3 = C.DIM, TextXAlignment = L, Parent = f })
+	if multi then
+		local q = math.clamp(qtys[item.key] or 1, 1, Shop.STONE_BUY_MAX)
+		local qh = math.min(34, ART - 12)
+		txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -QtyBox.W - 18, 0, 8 + ART / 2), Size = UDim2.fromOffset(60, 20), Text = "개수", TextSize = 14, TextColor3 = C.DIM, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
+		QtyBox.create(f, UDim2.new(1, -QtyBox.W - 14, 0, 8 + ART / 2 - qh / 2), q, Shop.STONE_BUY_MAX, function(v)
+			qtys[item.key] = v
+			if confirmKey == item.key then
+				confirmKey = nil -- 개수가 바뀌면 확인을 다시(합계가 달라짐)
+			end
+			render()
+		end, qh)
+	end
 	priceRow(f, item, ch - 54, 42)
 	return f
 end
@@ -321,6 +345,7 @@ end
 function SoulShopClient.open(startTab: string?)
 	tab = startTab or "pick"
 	confirmKey, oddsOpen = nil, false
+	qtys = {}
 	win = Window.open({
 		name = "SoulShopWindow", title = "영혼석 상점", W = W, H = H, camera = ShoulderCamera,
 		onClose = function()
