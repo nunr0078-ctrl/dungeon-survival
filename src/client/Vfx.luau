@@ -12,6 +12,7 @@ local Settings = require(script.Parent.Settings)
 local Assets = require(game:GetService("ReplicatedStorage").Shared.Config.VfxAssets)
 local Kit = require(script.Parent.VfxKit)
 local Detail = require(script.Parent.VfxDetail) -- 12-18 디테일 층(작고 또렷한 것 여러 겹)
+local Skin = require(script.Parent.VfxSkin) -- 12-18 질감 층(메시 한 겹 금지)
 local Fx = require(script.Parent.VfxFx)
 local Layers = require(script.Parent.VfxLayers) -- 12-12: 베기·타격도 §11 색 묶음으로
 local LX = require(script.Parent.VfxLX) -- 12-17 LX 팩 부품(색만 돌린 그림)
@@ -894,21 +895,51 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 			crystal = model:FindFirstChild("Crystal") :: BasePart?
 		else -- 화염구: 흰 심지 공 + 본색 겉불 + 뒤로 끌리는 불꽃 혀 메시 셋(돌아가며 보였다 숨으며 일렁임)
 			local R = 0.75 * (scale or 1)
-			body = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 2, Color = P.hot, Transparency = 0, CFrame = CFrame.new(start) })
-			local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 3.2, Color = P.main, Transparency = 0.4, CFrame = CFrame.new(start) })
-			table.insert(extra, shell)
+			if Skin.on() then -- 12-18 사용자 「화염구가 그냥 동그라미 빨간 구」: 흰 심지 · 반투명 본색 · 일렁이는 겉불 두 겹(공 네 겹)
+				local bs = Skin.balls("fire", start, R * 1.1, P)
+				body = bs[1]
+				for i = 2, #bs do
+					table.insert(extra, bs[i])
+				end
+			else
+				body = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 2, Color = P.hot, Transparency = 0, CFrame = CFrame.new(start) })
+				local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 3.2, Color = P.main, Transparency = 0.4, CFrame = CFrame.new(start) })
+				table.insert(extra, shell)
+			end
 		end
 		local flames: { MeshPart } = {}
+		local flamesFF: { MeshPart } = {}
 		local smokeH: BasePart? = nil
+		local flameH: BasePart? = nil
+		local emberH: BasePart? = nil
 		local flameNames = Assets.sets.flame
+		local skin = fire and Skin.on()
+		local FFK = 1.25 -- 겉불(ForceField) 불꽃 혀 크기
 		if fire then
 			for _, nm in flameNames do
 				local fm = Kit.mesh(nm, CFrame.new(start), Vector3.new(1.1, 1.7, 1.1) * (scale or 1), P.main, { t0 = 1 })
 				if fm then
 					table.insert(flames, fm)
 				end
+				if skin then
+					local ff = Kit.mesh(nm, CFrame.new(start), Vector3.new(1.1, 1.7, 1.1) * FFK * (scale or 1), P.main, { t0 = 1, material = Enum.Material.ForceField })
+					if ff then
+						table.insert(flamesFF, ff)
+					end
+				end
 			end
 			smokeH = Kit.emit(CFrame.new(start), { tex = "smoke_a", rate = 18, dur = 2, box = Vector3.one * 0.8, life = { 0.5, 0.8 }, size = { 1.6, 3 }, color = P.dark, bright = 1, li = 0.5, speed = { 0, 1 }, transp = { 0.45, 1 } })
+			if skin then -- 12-18 질감 층: 공 겉에서 계속 타오르는 진짜 불길 그림(뒤로 남음) + 깜빡이는 불씨
+				local sc = scale or 1
+				flameH = Kit.emit(CFrame.new(start), {
+					tex = "sv_flame", rate = 60, dur = 4, shape = "Sphere", box = Vector3.one * 1.3 * sc, life = { 0.18, 0.3 }, size = { 1.5 * sc, 1.1 * sc, 0.3 * sc },
+					color = { P.hot, P.main, P.deep }, le = 0.75, bright = 2.6, transp = { 0.1, 0.3, 1 }, speed = { 0.5, 2 }, acc = Vector3.new(0, 3, 0), rot = { 0, 360 }, fps = 50, z = 2,
+				})
+				emberH = Kit.emit(CFrame.new(start), {
+					tex = "svd_dot", rate = 70, dur = 4, shape = "Sphere", box = Vector3.one * 1.2 * sc, life = { 0.4, 0.8 }, size = { 0.13, 0.1, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
+					transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 1, 3 }, spread = 180, acc = Vector3.new(0, 4, 0), drag = 1.5, z = 1,
+				})
+			end
 		end
 		local flameAt, flameI = 0, 1
 		local light = Instance.new("PointLight")
@@ -947,6 +978,9 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 		if fire then
 			local sc = scale or 1
 			table.insert(trails, trail(Vector3.new(0, 0.6 * sc, 0), Vector3.new(0, -0.6 * sc, 0), P.hot, P.deep, 0.3, 0.05, 0.6))
+			if Skin.on() then -- 넓고 옅은 겉 꼬리(심지 꼬리 뒤로 번지는 열기)
+				table.insert(trails, trail(Vector3.new(0, 1.3 * sc, 0), Vector3.new(0, -1.3 * sc, 0), P.main, P.dark, 0.42, 0.6, 0.45))
+			end
 		else
 			table.insert(trails, trail(Vector3.new(0, 0.1 * K, 0), Vector3.new(0, -0.1 * K, 0), P.hot, P.main, 0.16, 0, 0.7)) -- 심지
 			table.insert(trails, trail(Vector3.new(0, 0.42 * K, 0), Vector3.new(0, -0.42 * K, 0), P.main, P.deep, 0.24, 0.55, 0.4)) -- 넓은 빛 꼬리
@@ -1018,12 +1052,18 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 					for k, fm in flames do
 						local pv = Assets.pivot[flameNames[k]] or Vector3.zero
 						fm.CFrame = back * CFrame.new(-pv * Vector3.new(1.1, 1.7, 1.1) * (scale or 1) + Vector3.new(0, -0.4 * (scale or 1), 0))
-						fm.Transparency = if k == flameI then 0.05 else 1
+						fm.Transparency = if k == flameI then (if skin then 0.5 else 0.05) else 1
 						fm.Color = Kit.tone(if k == flameI then P.main else P.hot)
+						local ff = flamesFF[k]
+						if ff then -- 겉불: 한 칸 늦은 모양(겹쳐 일렁이게)
+							local j = (flameI % #flames) + 1
+							ff.CFrame = back * CFrame.Angles(0, 1.3, 0) * CFrame.new(-pv * Vector3.new(1.1, 1.7, 1.1) * FFK * (scale or 1) + Vector3.new(0, -0.4 * (scale or 1), 0))
+							ff.Transparency = if k == j then 0 else 1
+						end
 					end
 				end
 			end
-			for _, hh in { holder, runeH, smokeH } do
+			for _, hh in { holder, runeH, smokeH, flameH, emberH } do
 				if hh and hh.Parent then
 					hh.CFrame = CFrame.new(pos)
 				end
@@ -1035,12 +1075,15 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 					tr:Destroy()
 				end
 				light:Destroy()
-				for _, hh in { holder, runeH, smokeH } do
+				for _, hh in { holder, runeH, smokeH, flameH, emberH } do
 					if hh then
 						hh:Destroy()
 					end
 				end
 				for _, fm in flames do
+					fm:Destroy()
+				end
+				for _, fm in flamesFF do
 					fm:Destroy()
 				end
 				for _, x in extra do
@@ -1071,7 +1114,7 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 					tr.Enabled = false
 				end
 				light.Enabled = false
-				for _, hh in { holder, runeH, smokeH } do
+				for _, hh in { holder, runeH, smokeH, flameH, emberH } do
 					if hh then
 						hh:ClearAllChildren()
 					end
@@ -1085,6 +1128,9 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 					Debris:AddItem(model, 0.4)
 				else
 					for _, fm in flames do
+						fm:Destroy()
+					end
+					for _, fm in flamesFF do
 						fm:Destroy()
 					end
 					tween(body, 0.08, { Transparency = 1 })

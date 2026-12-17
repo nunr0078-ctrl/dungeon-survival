@@ -105,6 +105,17 @@ _G.Full = function(title, mode, job, dist, gap)
 	_G.Basic(3, gap or 0.6) task.wait(0.9)
 	return _G.Run(title, mode, _G.L[job])
 end
+-- 한 기술을 전(old) / 새(new) 로 연달아
+_G.Pair = function(job, slot, dist, wait, title)
+	for _, mode in { "old", "new" } do
+		workspace:SetAttribute("FxMode", mode)
+		_G.Dev() task.wait(0.25)
+		_G.Stand(dist) task.wait(0.35)
+		_G.Label((mode == "old" and "전 · " or "새 · ") .. title, "")
+		_G.Cast(slot, wait)
+	end
+	_G.Label("", "")
+end
 _G.HudOff(true)
 _G.Stand(5)
 task.wait(1)

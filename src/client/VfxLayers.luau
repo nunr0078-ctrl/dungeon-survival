@@ -12,6 +12,7 @@ local ScreenFx = require(script.Parent.ScreenFx)
 local Settings = require(script.Parent.Settings)
 local Sfx = require(script.Parent.Sfx)
 local Detail = require(script.Parent.VfxDetail)
+local Skin = require(script.Parent.VfxSkin)
 
 local L = {}
 local V3 = Vector3.new
@@ -410,6 +411,9 @@ function L.rockSpike(at: Vector3, d: Vector3, k: number, hold: number, pal)
 	local set = { "quake_rock_a", "quake_rock_b", "quake_rock_c" }
 	Kit.rise(set[rng:NextInteger(1, 3)], at, rot, k * 1.15, k * 1.45, pal.rock, { material = Enum.Material.Slate, up = 0.08, hold = hold, down = 0.35, t1 = 0 })
 	Kit.rise("quake_core", at, rot, k * 0.96, k * 1.34, pal.main, { material = Enum.Material.Neon, up = 0.08, hold = hold, down = 0.35, t1 = 0, color2 = pal.deep:Lerp(pal.dark, 0.55) }) -- 서 있는 동안 식어 어두운 숯빛으로(12-12 「바위가 너무 빨갛게 남음」)
+	if Skin.on() then -- 12-18 질감 층: 납작한 빨간 네온 틈 위로 일렁이는 용암 껍질 두 겹(바위 틈에서 열이 흔들려 보이게)
+		Skin.rise("magma", "quake_core", at, rot, k * 0.96, k * 1.34, pal, { up = 0.08, hold = hold * 0.8, down = 0.3 })
+	end
 end
 
 ---------------------------------------------------------------- (12-16) 디스코드 공개 이펙트에서 배운 재료
