@@ -1,3 +1,4 @@
+-- 플레이스 모듈 ReplicatedStorage.DevDetailClient 의 본문 사본(플레이스 쪽에는 가까운 카메라 "close" 가 더 있음)
 local r = require(game.ReplicatedStorage.DevCmpClient).setup()
 local RS = game:GetService("ReplicatedStorage")
 local Rem = RS.Remotes
@@ -61,6 +62,17 @@ _G.Seq = function(mode, title)
 	_G.Cast(3, 2.0)
 	_G.Label("", "")
 	return "ok"
+end
+-- 짧은 판(전후 비교 녹화용): 평타 3연타 1번 + 방패 강타 1번
+_G.Short = function(mode, title)
+	workspace:SetAttribute("FxMode", mode)
+	_G.Stand(5) task.wait(0.3)
+	_G.Label(title, "평타 3연타")
+	_G.Basic(3, 0.55) task.wait(1.4)
+	_G.Label(title, "방패 강타")
+	_G.Dev() task.wait(0.25)
+	_G.Cast(3, 2.2)
+	_G.Label("", "")
 end
 _G.HudOff(true)
 _G.Stand(5)
