@@ -1,6 +1,6 @@
 # 진행 현황 — 『던전에서 살아남기』
 
-> 마지막 갱신: 2026-12-18 새벽 · 플레이스 저장 버전 632
+> 마지막 갱신: 2026-12-18 새벽 · 플레이스 저장 버전 637
 > **새 대화는 `docs/HANDOFF.md`부터** (작업 방법·사용자 규칙·오늘 바뀐 것·다음 할 것 정리)
 > **지금 하는 일 = 6.5-B 이펙트·애니메이션** → `docs/VFX_PLAN.md`(어디까지·순서) · `docs/VFX_GUIDE.md`(기준) · `docs/WEAPON_SPEC.md`(무기 규격)
 > 함께 보는 문서: 기획서 v0.2(아티팩트) 「로드맵」 탭 · 그래픽 기록 `docs/ART_STYLE.md` · 조사 메모 `docs/research/`
@@ -682,6 +682,12 @@
   - **안 되는 것**: 결정·조각 메시 몇 개는 색이 메시 정점에 박혀 있어(EditableMesh 권한 없음) 색이 안 바뀜 → Moonrise·Skyhook·AzureCyclone·Breaker·Deepfall 색 변형 폐기, 그 무브는 **원래 색 그대로만** 씀
   - 쿨 초기화 개발 명령 `/cdreset`(`CombatService.resetCooldowns`) 추가 — 녹화용
   - 영상 `Downloads\동작검수\LX_전후비교_전직업.mp4`(3분 42초: 전사→도적→궁수→마법사, 직업마다 이전 → 새). 스킬별 표 = `VFX_GUIDE` 「LX 무브 통째로」
+- ⑭ **12-18 새벽 다시**: 사용자 「비전 광선·연쇄 번개 말고 다 별로 — 따와서 비슷하게 만들라 했지 그대로 때려박으라곤 안 했다」 → LX 통째는 비전 광선·연쇄 번개만 남기고 뺌(v633). 사용자가 **Sine VFX**(RoPotat0, 도구 상자)를 사서 같이 쓰기로
+  - Sine VFX: 플러그인 코드 첫 줄에 제작자가 「AI 가 다루기 금지」라고 적어 둠 → 코드는 안 열고 **라이브러리 재료 목록만**(그림 12,526 · 메시 571 · 빔 558 · 메시 플립북 54 · 소리 751) 씀. 목록은 플러그인 settings.json 의 libDataCache(zstd)에서 읽음
+  - 전사 회전 베기 **모션 2판**(`tools/anim/warrior_whirl2.py`): 장검만 `W_Whirl` 121044246556830 · 장검+방패 `W_Whirl_s` 92399002597521 — 낮게 앉아 안으로 기울고 윗몸이 먼저 돌아 칼을 끎. `AnimPlay.skill` 이 드는 방식 ws(무기+방패)면 `_s` 판을 먼저 고름
+  - 전사 스킬 9개 **3판**(`src/client/WarFx.luau`): Sine 그림(불 혀·불길·불덩이·불꽃 고리·타격 별·칼 호, `VfxAssets.tex` 의 `sv_*` 17장) + 우리 층 재료. 예전·LX 와 안 섞음. 흰 방에서 하얗게 날려서 밝기는 낮추고(1.2~1.9) 빛 번쩍은 작게
+  - 녹화 도구를 플레이스 모듈로: `ServerStorage.DevCmpServer` · `ReplicatedStorage.DevCmpClient`(레포 `tools/animlab/cmp_*.lua`)
+  - 영상 `Downloads\동작검수\전사_회전베기모션_스킬이펙트_전후.mp4` — 사용자 확인 뒤 도적·궁수·마법사
 
 
 ### v606 (12-17 낮) 정수 강화 골드 한 값 · LX 이펙트 팩 들여옴
