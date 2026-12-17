@@ -212,16 +212,8 @@ local function rogueBasic(pos: Vector3, flat: Vector3, range: number, big: boole
 		})
 		return true
 	end
-	if style == "cut_r2l" or style == "cut_l2r" then -- 초승달 결 위에 칼날 방향 가는 칼금 한 줄
-		local s = if style == "cut_r2l" then -1 else 1
-		local along = right * s + up * (if s < 0 then -0.28 else 0.22)
-		Vfx.cut(c, along, len, P, { gb = 1.8, cb = 3, life = 0.22, delay = 0.02 })
-		return false
-	end
-	-- cut_fin: 사선 큰 결(아래) + 같은 방향 칼금 + 뒤늦게 갈라지는 칼금 두 줄
-	local along = -right - up * 0.85
-	Vfx.cut(c + up * 0.4, along, len * 1.25, P, { life = 0.28, gb = 2, cb = 3.2, delay = 0.02 })
-	Vfx.lateCuts(c, 2, len * 0.7, P, { delay = 0.12, step = 0.06 })
+	-- 12-17 3차(사용자 「먼지 흩날리듯 · 전사랑 통일」): 베기는 전사와 똑같이 초승달 결 + LX 칼금만(아래 Vfx.slash). 가는 칼금 줄·늦게 갈라지는 줄은 뺌
+	local _ = len
 	return false
 end
 
@@ -272,7 +264,7 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 			big = true
 		end
 		style = if style == "cut_r2l" then "r2l" elseif style == "cut_l2r" then "l2r" else "diag"
-		rich = true
+		rich = false -- 3차: 바람선(windline) 빼기 — 흩날리는 먼지처럼 보임
 	end
 	sweepFlip = not sweepFlip
 	local sign = if style == "l2r" or style == "chop" or style == "diag" then 1 elseif style == "r2l" then -1 elseif sweepFlip then 1 else -1
@@ -287,12 +279,12 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	local roll = if rollDeg then rollDeg elseif chop then -90 + rng:NextNumber(-8, 8) else sign * rng:NextNumber(8, 26)
 	local base = CFrame.lookAt(center, center + flat) * CFrame.Angles(0, 0, math.rad(roll))
 	-- 그림은 왼쪽→오른쪽으로 쓸린다(그림 위쪽 = 볼록한 쪽 = 판의 +Z). 반대 방향은 판을 뒤집어 거울상으로
-	local cf2 = base * CFrame.new(0, 0, -R * 0.5) * CFrame.Angles(0, math.pi, 0)
+	local cf2 = base * CFrame.new(0, 0, -R * (if isRogue then 0.3 else 0.5)) * CFrame.Angles(0, math.pi, 0) -- 도적은 몸 바로 앞
 	if sign < 0 then
 		cf2 = cf2 * CFrame.Angles(0, 0, math.pi)
 	end
 	local life = if big then 0.27 else 0.21
-	local size = R * 2.7
+	local size = R * (if isRogue then 2.3 else 2.7)
 	-- 12-17 LX 부품 참격: 시험 스위치(플레이어 속성 LxSlash = "off" | "add" 우리 호 + LX | "only" LX 만)
 	local lxMode = (Players.LocalPlayer and Players.LocalPlayer:GetAttribute("LxSlash")) or "add"
 	local palName = Layers.palName(P)
@@ -303,7 +295,10 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 			local along = sweepW + Vector3.new(0, if style == "diag" then -0.85 else (if sign < 0 then -0.25 else 0.2), 0)
 			-- 12-17 2차(사용자 「애니메이션은 조그만데 이펙트가 너무 크다 · 색이 날리고 갖다 붙인 느낌」): 칼이 지나가는 자리(R×0.6)에 더 작게,
 			--   카메라 쪽으로 덜 당기고(1.5), 흰 심지까지 본색(P.hot)으로 물들여 진하게, 뒤 어둡게(Hush) 뺌
-			lxOn = LX.rcut(center + flat * R * 0.6 + Vector3.new(0, 0.3, 0), along, R * 0.19 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { fin = rogueFin, zb = 1.5, tint = P.hot, noHush = true })
+			-- 3차(사용자 「너무 앞에서 난다, 도적 바로 앞에 딱 붙어서」): 전사와 같은 Crosscut 칼금을 몸 바로 앞(R×0.35)에
+			local _ = along
+			lxOn = LX.cut(center + flat * R * 0.35 + Vector3.new(0, 0.5, 0), flat, sweepW, R * 0.115 * (if big then 1.1 else 1) * (lxo and lxo.k or 1), P, palName,
+				{ big = rogueFin, bk = 0.7, ba = 0.5, zb = 2, tint = P.hot, noHush = true, chop = style == "diag", sparks = 3 })
 		else
 			lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { big = big and not (lxo and lxo.small), rich = rich, chop = chop, zb = 3 }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
 		end
@@ -325,7 +320,11 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 			color = P.hot, bright = 1.4, le = 0.5, transp = { 0.5, 1 }, rot = { -25, 25 }, speed = { 6, 14 }, spread = 25, orient = "FacingCamera",
 		})
 	end
-	Layers.sparks(center + flat * R * 0.85, P, if big then 10 else 5, if big then 26 else 18, { life = { 0.14, 0.3 }, spread = { 50, 50 } })
+	if isRogue then -- 3차: 도적은 불티를 몸 앞에 조금만(흩날리는 먼지처럼 안 보이게)
+		Layers.sparks(center + flat * R * 0.4, P, if big then 5 else 2, if big then 18 else 12, { life = { 0.12, 0.24 }, spread = { 40, 40 } })
+	else
+		Layers.sparks(center + flat * R * 0.85, P, if big then 10 else 5, if big then 26 else 18, { life = { 0.14, 0.3 }, spread = { 50, 50 } })
+	end
 	if big then
 		Kit.flash(center + flat * R * 0.6, P.main, R * 2, 0.09, 1.6)
 	end

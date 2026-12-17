@@ -197,9 +197,11 @@ function LX.cut(at: Vector3, dir: Vector3, sweep: Vector3, k: number, P, palName
 	local hot, main, deep = P.hot, P.main, P.deep
 	local S = 13 * k
 
-	-- 뒤를 살짝 어둡게(Hush) → 칼금이 어떤 배경에서도 튐
-	emit(att, { tex = GLOW, life = { 0.17 }, size = ns({ { 0, 12 * k }, { 1, 15 * k } }), color = CS(Kit.dark(dark, 0.3)),
-		transp = ns({ { 0, 0.85 }, { 0.4, 0.5 }, { 0.85, 0.5 }, { 1, 1 } }), bright = 1, z = -4 }, 1)
+	-- 뒤를 살짝 어둡게(Hush) → 칼금이 어떤 배경에서도 튐 (o.noHush = 뺌: 도적은 회색 번짐이 「붙인 느낌」이라 뺌)
+	if not o.noHush then
+		emit(att, { tex = GLOW, life = { 0.17 }, size = ns({ { 0, 12 * k }, { 1, 15 * k } }), color = CS(Kit.dark(dark, 0.3)),
+			transp = ns({ { 0, 0.85 }, { 0.4, 0.5 }, { 0.85, 0.5 }, { 1, 1 } }), bright = 1, z = -4 }, 1)
+	end
 	-- 첫 획(0.1초) + 그림자 겹(조금 크게, 어두운 색) — 그림자 겹이 있어서 흰 바탕에서도 칼금 모양이 또렷
 	emit(att, { tex = tex(set, first), grid = 2, oneShot = true, life = { 0.1 }, size = NS(S), bright = 3, z = 2, rot = { roll, roll } }, 1)
 	emit(att, { tex = tex(set, first), grid = 2, oneShot = true, life = { 0.1 }, size = NS(S * 1.05), color = CS(dark),
@@ -216,14 +218,14 @@ function LX.cut(at: Vector3, dir: Vector3, sweep: Vector3, k: number, P, palName
 	emit(att, { tex = tex(set, 97), grid = 4, life = { 0.45, 1.1 }, size = ns({ { 0, 1.4 * k, 0.9 * k }, { 0.6, 1.0 * k, 0.65 * k }, { 1, 0 } }),
 		color = cs({ { 0, Color3.new(1, 1, 1) }, { 0.3, hot }, { 0.65, main }, { 1, deep } }), bright = 3, z = 2,
 		speed = { 10 * sc, 42 * sc }, spread = 102, drag = 2.8, acc = V3(0, -24, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = 0.02 },
-		if big then 9 else 5)
+		if big then 9 else (o.sparks or 5))
 
 	if not big then
 		-- 평타 1·2타: 맞는 자리 본색 별 하나(작게)만 — 화려한 건 막타·정수 스킬에(사용자 12-13 「직업은 전사 수준, 화려함은 정수 스킬에」)
 		emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S * 0.75), bright = 3, z = 4, delay = 0.08 }, 1)
 	end
 	if big then
-		hitBurst(att, k, set, P, 0.1, 1)
+		hitBurst(att, k * (o.bk or 1), set, P, 0.1, o.ba or 1) -- bk·ba: 터짐 크기·양(도적은 몸이 작아 줄여 씀)
 	end
 	return true
 end
@@ -436,6 +438,18 @@ end
 local RCUT_BASE = 15 -- 그림 속 칼금 기울기(도, 반시계)
 function LX.rcut(at: Vector3, along: Vector3, k: number, P, palName: string, o)
 	o = o or {}
+	-- 12-17 3차(사용자 「먼지 흩날리듯 나온다 · 전사랑 느낌 통일」): 가는 칼금 다발(ThousandCuts) 대신 전사와 같은 Crosscut 칼금을 도적 보라로.
+	--   크기는 도적 몸에 맞게(원래 칼금 그림 크기와 같도록 k×0.6), 끝 터짐은 작게, 회색 번짐 없이. o.thin = 예전 가는 칼금(남겨 둠)
+	if not o.thin then
+		local cam = Workspace.CurrentCamera
+		local chop = false
+		if cam then
+			local x = along:Dot(cam.CFrame.RightVector)
+			local y = along:Dot(cam.CFrame.UpVector)
+			chop = math.abs(y) > math.abs(x) * 1.6
+		end
+		return LX.cut(at, along, along, k * 0.6, P, palName, { big = o.fin, bk = 0.7, ba = 0.5, zb = o.zb, tint = o.tint, noHush = true, chop = chop, sparks = 3 })
+	end
 	local set = SETS[palName]
 	if not (set and set[306]) then
 		return false
