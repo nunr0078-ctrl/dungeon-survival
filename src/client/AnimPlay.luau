@@ -81,7 +81,13 @@ function AnimPlay.skill(id: string, o: { loopFor: number?, speed: number?, fade:
 	local hum0 = humanoid()
 	local held = hum0 and hum0.Parent and hum0.Parent:FindFirstChild("HeldWeapon")
 	local kind = held and held:GetAttribute("Kind")
-	local a = (typeof(kind) == "string" and Anims.skill[id .. "_" .. kind]) or Anims.skill[id]
+	-- 12-18 방패를 들었으면(드는 방식 ws) 방패 든 판(_s)이 있으면 그것: 무기별 방패 판 → 무기별 → 방패 판 → 기본
+	local shield = hum0 and hum0.Parent and hum0.Parent:GetAttribute("Grip") == "ws"
+	local k = if typeof(kind) == "string" then kind else nil
+	local a = (k and shield and Anims.skill[id .. "_" .. k .. "_s"])
+		or (k and Anims.skill[id .. "_" .. k])
+		or (shield and Anims.skill[id .. "_s"])
+		or Anims.skill[id]
 	if not a or not humanoid() then
 		return nil
 	end

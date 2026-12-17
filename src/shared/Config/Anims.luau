@@ -236,7 +236,8 @@ Anims.skill = {
 	W_Charge_spear = { id = "rbxassetid://127118017126407", at = 0.26 }, -- 12-16 창 판: 두 손으로 겨눈 채 돌진 → 끝에서 깊게 내지름(칼 판은 끝의 가로 베기 때 자루가 가슴을 뚫음)
 	W_Taunt = { id = "rbxassetid://119917565462365", at = 0.2, wind = 0.6 },
 	W_Bash = { id = "rbxassetid://129164191204950", at = 0.12, wind = 0.5 },
-	W_Whirl = { id = "rbxassetid://88943115145405", at = 0 },
+	W_Whirl = { id = "rbxassetid://121044246556830", at = 0 }, -- 12-18 2판(tools/anim/warrior_whirl2.py): 낮게 앉아 안으로 기울고 윗몸이 먼저 돌아 칼을 끌고 감 · 왼팔은 반대쪽으로 벌려 균형 (1판 88943115145405 = 꼿꼿이 팽이처럼, 사용자 「모션이 이상하다」)
+	W_Whirl_s = { id = "rbxassetid://92399002597521", at = 0 }, -- 12-18 방패 든 판: 같은 회전 + 방패를 가슴 앞에 바짝 세움
 	W_Whirl_spear = { id = "rbxassetid://127178068418498", at = 0 }, -- 12-16 창 판: 두 손으로 가슴 앞에 가로로 쥐고 창끝을 바깥으로 뻗어 돈다(칼 판은 창 자루가 몸을 뚫고 한 팔로 질질 끄는 듯했음)
 	W_Chain = { id = "rbxassetid://112107813722029", at = 0.18, wind = 0.65 },
 	W_Block = { id = "rbxassetid://76741550323379", at = 0.08 },

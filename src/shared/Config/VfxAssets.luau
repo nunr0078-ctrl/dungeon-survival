@@ -5,6 +5,25 @@
 local VfxAssets = {}
 
 VfxAssets.tex = {
+	-- 12-18 Sine VFX 라이브러리(사용자가 도구 상자에서 산 것)에서 고른 그림 — 전사 스킬 새로 짜기(src/client/WarFx.luau)
+	sv_lick = { id = "rbxassetid://109612779616996", px = 1024, grid = 4, mode = "OneShot" }, -- Wide Flame Shard: 옆으로 넓게 핥고 올라가는 불 혀
+	sv_flame = { id = "rbxassetid://15398107645", px = 1024, grid = 4, mode = "OneShot" }, -- Fire 7645: 위로 솟는 불길
+	sv_glow = { id = "rbxassetid://11964380207", px = 1024, grid = 8, mode = "OneShot" }, -- Realistic Glowing Flame: 둥글게 피었다 지는 불덩이(8×8)
+	sv_curl = { id = "rbxassetid://74091341996632", px = 1024, grid = 4, mode = "OneShot" }, -- 말려 오르는 불꽃 조각
+	sv_wisp = { id = "rbxassetid://16860466525", px = 1024, grid = 4, mode = "OneShot" }, -- dissolvefireflip: 흩어지며 사라지는 불
+	sv_pop = { id = "rbxassetid://109920824813240", px = 1024, grid = 4, mode = "OneShot" }, -- Flame Circle Pop: 불꽃 고리가 터져 퍼짐
+	sv_blast = { id = "rbxassetid://133464299940050", px = 1024, grid = 4, mode = "OneShot" }, -- firecool_explo: 불 폭발
+	sv_disperse = { id = "rbxassetid://133976235134932", px = 1024, grid = 4, mode = "OneShot" }, -- Unique Glowing Fire Disperse: 불이 흩어짐
+	sv_fcres = { id = "rbxassetid://11669833150", px = 1024, grid = 4, mode = "OneShot" }, -- 불 초승달(불꽃으로 된 호)
+	sv_hit = { id = "rbxassetid://10198434999", px = 1024, grid = 4, mode = "OneShot" }, -- HIT EFFECTS 1: 불꽃 뿔처럼 터지는 타격
+	sv_star = { id = "rbxassetid://131857380213805", px = 1024, grid = 2, mode = "OneShot" }, -- 가시 별 번쩍(2×2)
+	sv_ring = { id = "rbxassetid://14624767785", px = 1024, grid = 4, mode = "OneShot" }, -- 퍼지는 고리(가장자리 거친 테)
+	sv_cross = { id = "rbxassetid://114164523570705", px = 1024, grid = 4, mode = "OneShot" }, -- 십자 별 타격
+	sv_slash = { id = "rbxassetid://104431763964797", px = 1024, grid = 4, mode = "OneShot" }, -- Shaded Chromatic Slash: 굵게 그어지는 칼 호
+	sv_cres = { id = "rbxassetid://87229613961377", px = 1024, grid = 4, mode = "OneShot" }, -- 두꺼운 초승달 호
+	sv_sweep = { id = "rbxassetid://133741088322222", px = 1024, grid = 8, mode = "OneShot" }, -- 길게 쓸고 지나가는 호(8×8)
+	sv_thin = { id = "rbxassetid://85897645665022", px = 1024, grid = 4, mode = "OneShot" }, -- 가는 칼 호
+
 	boom = { id = "rbxassetid://103104303387464", px = 1024, grid = 4, mode = "OneShot" }, -- 폭발(둥근 뭉게 덩이, 속 → 본색 → 어두운 끝 3단)
 	boom_b = { id = "rbxassetid://120708532733908", px = 1024, grid = 4, mode = "OneShot" }, -- 폭발(가장자리가 거친 에너지 폭발)
 	burst_star = { id = "rbxassetid://95152594729080", px = 1024, grid = 4, mode = "OneShot" }, -- 가시 별 번쩍(타격·폭발 첫 순간)
