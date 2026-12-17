@@ -578,7 +578,7 @@ detail = function(dt: number)
 	--   풀린 채 그냥 있을 땐 포인터 쪽을 은근히(35%) 따라봄
 	local aimWant = 0
 	-- 12-14 새벽: 활을 등에 멘 동안은 겨누지 않는다(손에 들었을 때만 — BowCarry)
-	local isArcher = (player:GetAttribute("Job") or "") == "Archer" and char ~= nil and BowCarry.drawn(char)
+	local isArcher = (player:GetAttribute("Job") or "") == "Archer" and char ~= nil and BowCarry.aiming(char) -- 12-17: 내려 든 때는 안 겨눔
 	if isArcher and state ~= "downed" and state ~= "sit" then
 		local full = ShoulderCamera.shooting() or ShoulderCamera.aimLocked()
 		local ap = if full then ShoulderCamera.aimPoint() else ShoulderCamera.lookPoint(40)
@@ -659,6 +659,15 @@ function Loco.start()
 	RunService.Heartbeat:Connect(update)
 	AnimPlay.beforeAction = cancelRoll
 	RunService:BindToRenderStep("LocoDetail", Enum.RenderPriority.Character.Value + 1, detail)
+	-- 12-17 손에 든 활: 팔이 처지면 활을 세로로 내려 들게(모든 궁수 — 내 화면에서만 그림)
+	RunService:BindToRenderStep("BowAlign", Enum.RenderPriority.Character.Value + 2, function()
+		for _, pl in Players:GetPlayers() do
+			local c = pl.Character
+			if c and c:FindFirstChild("HeldWeapon") then
+				BowCarry.align(c)
+			end
+		end
+	end)
 end
 
 return Loco
