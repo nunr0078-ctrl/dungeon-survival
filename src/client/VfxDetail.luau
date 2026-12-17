@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Assets = require(ReplicatedStorage.Shared.Config.VfxAssets)
 local Kit = require(script.Parent.VfxKit)
 local Settings = require(script.Parent.Settings)
+local St = require(script.Parent.VfxStreak)
 
 local D = {}
 local V3 = Vector3.new
@@ -81,11 +82,36 @@ function D.ring(pos: Vector3, normal: Vector3?, P, size: number, o)
 	end
 end
 
+---------------------------------------------------------------- 평타 지킴(12-18 사용자 「전사 평타가 바뀐 것 같다」): 확정한 평타(Vfx.luau)는 예전 입자 바늘 그대로
+-- D.basic(fn, ...) 안에서 부른 바늘은 입자, 기술 쪽 바늘은 겹 빛줄기(VfxStreak — 줄기마다 번짐·몸·심지·꼬리 가루)
+local keepN = 0
+function D.basic(fn, ...)
+	keepN += 1
+	local ok, err = pcall(fn, ...)
+	keepN -= 1
+	if not ok then
+		warn(err)
+	end
+end
+
 ---------------------------------------------------------------- ③ 바늘: 속도 방향으로 늘어난 가는 빛 결. 세 번에 나눠(뜨겁고 짧은 것 → 본색 → 어둡고 긴 것)
 -- dir 이 있으면 그쪽 원뿔(spread 도), 없으면 사방. k = 크기 배율
 function D.needles(pos: Vector3, dir: Vector3?, P, n: number, o)
 	o = o or {}
 	local k = o.k or 1
+	if not (o.keep or keepN > 0) and St.on() then -- 12-18 기술 쪽: 「작은 참격 하나 툭」 → 줄기 하나하나 여러 겹
+		local spread = if dir then (o.spread or 55) else 180
+		local sp = o.speed or 80
+		local acc = o.acc or V3(0, -14, 0)
+		local m = math.max(1, math.ceil(n * 0.75))
+		local box = o.box
+		St.burst(m, function()
+			local d = if dir and spread < 180 then St.cone(dir, spread) else select(2, St.shell(Vector3.zero, 1))
+			local p = if box then St.box(pos, box) else pos
+			return p, d * sp * St.rand(0.45, 1.2)
+		end, { P = P, w = 0.1 * k, lenT = 0.035, minLen = 0.4 * k, maxLen = 2.2 * k, life = { 0.1, 0.26 }, drag = o.drag or 9, acc = acc, dots = 12 })
+		return
+	end
 	local cf = facing(pos, dir)
 	local spread = if dir then (o.spread or 55) else 180
 	local sp = o.speed or 80
@@ -271,8 +297,9 @@ function D.flourish(pos: Vector3, _dir: Vector3?, P, w: number, o)
 	Kit.emit(pos, { tex = "svd_spikes", n = 1, life = 0.2, size = { r * 1.4, r * 3.2 }, color = P.main, le = 0.4, bright = 2.2, rot = { 0, 360 }, rotSpeed = { 220, 220 }, transp = { 0.2, 0.5, 1 }, z = 1 })
 	Kit.emit(pos, { tex = "svd_spikes", n = 1, delay = 0.04, life = 0.26, size = { r * 1.0, r * 4.2 }, color = P.deep, le = 0.4, bright = 1.8, rot = { 0, 360 }, rotSpeed = { -160, -160 }, transp = { 0.35, 0.6, 1 }, z = 0 })
 	-- (b) 2차 물결(0.09초 뒤): 위로 떠오르는 느린 바늘 + 더 넓게 흩어진 반짝 + 옅은 고리 한 장 더
+	local kp = keepN > 0 -- 평타에서 부른 것이면 늦게 나오는 바늘도 입자 그대로
 	Kit.after(0.09, function()
-		D.needles(pos, nil, P, 5 + w * 3, { speed = 34 + w * 8, k = 0.75 * s, drag = 6, acc = V3(0, 6, 0) })
+		D.needles(pos, nil, P, 5 + w * 3, { speed = 34 + w * 8, k = 0.75 * s, drag = 6, acc = V3(0, 6, 0), keep = kp })
 		D.glints(pos, P, 2 + w, r * 1.7, { size = (0.6 + w * 0.15) * s, dur = 0.22 })
 		D.ring(pos, nil, P, r * 4.6, { life = 0.3, color = P.main, tex = "ig_ring", bright = 1.5, t0 = 0.3 })
 	end)

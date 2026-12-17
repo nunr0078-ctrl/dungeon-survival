@@ -314,10 +314,10 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 			if Detail.on() and Detail.near(pos) then -- 12-18 디테일 층: 칼금 끝으로 튀는 가는 바늘 + 칼끝 반짝(작게 — 도적은 동작이 작다)
 				local cp = center + flat * R * 0.35 + Vector3.new(0, 0.5, 0)
 				local av = along.Unit
-				Detail.needles(cp, av, P, if rogueFin then 9 else 5, { speed = 54, k = 0.6, spread = 18, drag = 8 })
-				Detail.glints(cp + av * R * 0.3, P, if rogueFin then 3 else 2, 0.9, { size = 0.6, dur = 0.1 })
+				Detail.basic(Detail.needles, cp, av, P, if rogueFin then 9 else 5, { speed = 54, k = 0.6, spread = 18, drag = 8 })
+				Detail.basic(Detail.glints, cp + av * R * 0.3, P, if rogueFin then 3 else 2, 0.9, { size = 0.6, dur = 0.1 })
 				if rogueFin then
-					Detail.motes(cp, av, P, 5, { k = 0.7, clumps = 0 })
+					Detail.basic(Detail.motes, cp, av, P, 5, { k = 0.7, clumps = 0 })
 				end
 			end
 		else
@@ -339,7 +339,7 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 		Kit.plane("ig_slash_body", cf2 * CFrame.new(0, -0.08, R * 0.06), size * 1.12, P.deep, { life = life * 1.15, flip = true, bright = if det then 1.2 else 1.5, double = true, t0 = if det then 0.5 else 0.35 })
 	end
 	if det then
-		Detail.sweep(base * CFrame.new(0, 0, -R * 0.5), R * 1.15, sign, P, big, { mine = mineish })
+		Detail.basic(Detail.sweep, base * CFrame.new(0, 0, -R * 0.5), R * 1.15, sign, P, big, { mine = mineish })
 	end
 	if rich then
 		Kit.emit(center + flat * R * 0.7, {
@@ -361,7 +361,7 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 			Kit.board("flare", g + Vector3.new(0, 1, 0), if det then 3.4 else 6, P.hot, { life = 0.1, fadeOut = 0.07, bright = 3, double = true })
 			Kit.board("burst_star", g + Vector3.new(0, 0.9, 0), if det then 3.6 else 5.5, P.main, { life = 0.18, flip = true, bright = 3, double = true })
 			if det then
-				Detail.ground(g, flat, P, 2, { mine = mineish })
+				Detail.basic(Detail.ground, g, flat, P, 2, { mine = mineish })
 			end
 			Layers.crack(g, P, 7.5, nil, { grow = 0.16, life = 0.75, bright = 3.4, scarLife = 2 })
 			Layers.shock(g, P, 5.5)
@@ -429,7 +429,7 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if det then -- 12-18 디테일 층: 번쩍 · 바늘 · 반짝 · 불씨(치명타는 고리·달궈진 조각까지)
 		local job = Players.LocalPlayer and Players.LocalPlayer:GetAttribute("Job")
-		Detail.hit(p0, nil, P, if crit then 2 else 1, {
+		Detail.basic(Detail.hit, p0, nil, P, if crit then 2 else 1, {
 			mine = Detail.near(pos), chips = if crit and job ~= "Mage" then 3 else 0, hot = 1, chipSize = 0.6,
 			tier = if job == "Mage" then 2 else 1, s = if job == "Rogue" then 0.85 else 1, -- 등급: 마법사 한 단계 더 · 도적은 동작이 작아 조금 작게
 		})
@@ -611,7 +611,7 @@ function Vfx.bowRelease(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean
 			ScreenFx.shake(0.06)
 		end
 	end
-	Detail.muzzle(front, flat, P, big, { mine = mine }) -- 12-18 디테일 층: 앞으로 좁게 뻗는 바늘 + 반짝(끝까지 당긴 한 발은 가는 고리·불티까지)
+	Detail.basic(Detail.muzzle, front, flat, P, big, { mine = mine }) -- 12-18 디테일 층: 앞으로 좁게 뻗는 바늘 + 반짝(끝까지 당긴 한 발은 가는 고리·불티까지)
 	Sfx.play("bow", at, if big then 0.86 else 1 + rng:NextNumber(-0.04, 0.06), if big then 0.5 else 0.38)
 end
 
@@ -709,8 +709,8 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 				local pn = Layers.palName(P)
 				local mdl = hit.Instance and hit.Instance:FindFirstAncestorWhichIsA("Model")
 				if big and Detail.on() then -- 12-18 디테일 층: 큰 화살이 박힌 자리에서 뒤로 튀는 바늘·조각(보통 화살은 Vfx.hit 쪽 층으로 충분)
-					Detail.needles(hp, -dir, P, 8, { speed = 60, k = 0.8, spread = 50 })
-					Detail.glints(hp, P, 3, 1.2, { size = 0.8, dur = 0.14 })
+					Detail.basic(Detail.needles, hp, -dir, P, 8, { speed = 60, k = 0.8, spread = 50 })
+					Detail.basic(Detail.glints, hp, P, 3, 1.2, { size = 0.8, dur = 0.14 })
 				end
 				if pn and LX.has(pn) and mdl and mdl:FindFirstChildOfClass("Humanoid") then
 					if big then
@@ -815,7 +815,7 @@ function Vfx.staffFlash(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean
 		end
 		Layers.distort(m, P, 4, 0.25)
 	end
-	Detail.muzzle(m + dir * 0.5, dir, P, big, { mine = mine, tier = 2, spread = 24 }) -- 12-18 디테일 층(마법사 등급): 바늘·반짝 + 떠오르는 티끌
+	Detail.basic(Detail.muzzle, m + dir * 0.5, dir, P, big, { mine = mine, tier = 2, spread = 24 }) -- 12-18 디테일 층(마법사 등급): 바늘·반짝 + 떠오르는 티끌
 	Sfx.layer("swing", m, { pitch = if big then 1.1 else 1.5, vol = if big then 0.8 else 0.5, mine = mine })
 end
 
@@ -844,7 +844,7 @@ end
 local function boltShatter(pos: Vector3, dir: Vector3, P, big: boolean)
 	local G = P.glow or 1
 	Layers.impact(pos, P, if big then 1.5 else 1.0, if big then 2 else 1)
-	Detail.hit(pos, -dir, P, if big then 2 else 1, { mine = Detail.near(pos), tier = 2, spread = 80, s = if big then 1 else 0.85 }) -- 12-18 디테일 층(마법사 등급)
+	Detail.basic(Detail.hit, pos, -dir, P, if big then 2 else 1, { mine = Detail.near(pos), tier = 2, spread = 80, s = if big then 1 else 0.85 }) -- 12-18 디테일 층(마법사 등급)
 	local face = CFrame.lookAt(pos, pos - dir) * CFrame.Angles(math.rad(-90), 0, 0)
 	Kit.plane("circle_rune", face, if big then 4.4 else 2.8, P.main, { life = 0.26, from = 0.4, grow = 1.1, spin = -480, fadeOut = 0.16, bright = 2 * G, double = true })
 	-- 수정 조각: 깨진 유리 조각이 튕겨 나가며 돌고 사라짐

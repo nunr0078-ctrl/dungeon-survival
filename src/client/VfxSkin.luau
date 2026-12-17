@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Kit = require(script.Parent.VfxKit)
 local Detail = require(script.Parent.VfxDetail)
+local St = require(script.Parent.VfxStreak) -- 12-18 겹 빛줄기(입자 한 장 바늘 → 빔 세 겹 + 꼬리 가루)
 
 local S = {}
 local V3 = Vector3.new
@@ -278,10 +279,11 @@ function S.field(kind: string, g: Vector3, r: number, P, dur: number, o)
 		end)
 	end
 	-- ⑧ 테두리에서 솟는 빛 결(원통 겉면에서 위로)
-	Kit.emit(CFrame.new(g + V3(0, 0.15, 0)), {
-		tex = "svd_needle", rate = 34 * q, dur = dur, shape = "Cylinder", style = "Surface", box = V3(D, 0.1, D), life = { 0.35, 0.6 }, size = { 0.35, 0.25, 0 },
-		color = { P.hot, P.main }, le = 0.4, bright = 2.6, speed = { 0.2, 0.5 }, acc = V3(0, 9, 0), orient = "VelocityParallel", rot = { 0, 0 }, squash = { 2.6, 1.6 }, transp = { 0.2, 0.4, 1 }, z = 2,
-	})
+	--   12-18 겹 빛줄기: 입자 바늘 한 장씩 → 줄기마다 번짐·본색 몸·흰 심지·꼬리 가루(VfxStreak)
+	St.stream(22 * q, dur, function()
+		local p = St.rim(g + V3(0, 0.15, 0), r)
+		return p, V3(0, St.rand(1.5, 3), 0)
+	end, { P = P, w = 0.13, len = 1.3, life = { 0.4, 0.65 }, acc = V3(0, 9, 0), dots = 14 })
 	Kit.emit(CFrame.new(g + V3(0, 0.15, 0)), {
 		tex = "svd_dot", rate = 30 * q, dur = dur, shape = "Cylinder", style = "Surface", box = V3(D, 0.1, D), life = { 0.6, 1.0 }, size = { 0.13, 0.1, 0 },
 		color = { P.hot, P.main }, le = 0.6, bright = 3.2, speed = { 0.2, 0.5 }, acc = V3(0, 3.5, 0), transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, z = 2,
@@ -303,11 +305,14 @@ function S.field(kind: string, g: Vector3, r: number, P, dur: number, o)
 		Kit.emit(CFrame.new(g + V3(0, 3.5, 0)), { tex = "twinkle", rate = 18 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.9, 0.3, D * 0.9), life = { 0.9, 1.4 }, size = { 0.28, 0 }, color = P.hot, le = 0.6, bright = 1.8, speed = { 0.3, 1 }, acc = V3(0, -2.4, 0), spread = 180, z = 1 })
 		Kit.emit(CFrame.new(g + V3(0, 0.3, 0)), { tex = "ice_burst", rate = 3 * q, dur = dur * 0.8, shape = "Cylinder", box = V3(D * 0.8, 0.2, D * 0.8), life = { 0.4, 0.5 }, size = { 0.9, 1.4 }, color = P.hot, le = 0.4, bright = 1.6, rot = { -20, 20 }, flip = "OneShot", fps = 30, z = 1 })
 	elseif F.inward then
-		Kit.emit(CFrame.new(g + V3(0, 0.6, 0)), {
-			tex = "svd_needle", rate = 30 * q, dur = dur, shape = "Cylinder", inout = "Inward", style = "Surface", box = V3(D, 0.6, D), life = { 0.4, 0.6 }, size = { 0.4, 0.25, 0 },
-			color = { P.hot, P.main }, le = 0.4, bright = 2.6, speed = { r * 1.4, r * 1.8 }, orient = "VelocityParallel", rot = { 0, 0 }, squash = { 3, 2 }, transp = { 0.3, 0.2, 1 }, z = 2,
-		})
-		Kit.emit(CFrame.new(g + V3(0, r * 0.9, 0)), { tex = "svd_dot", rate = 30 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.8, 0.5, D * 0.8), life = { 0.4, 0.7 }, size = { 0.12, 0.1, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2, speed = { 6, 10 }, dir = "Bottom", spread = 5, z = 2 })
+		St.stream(20 * q, dur, function() -- 가장자리에서 가운데로 빨려 드는 줄기(살짝 휘어 돎)
+			local p, out = St.rim(g + V3(0, St.rand(0.4, 1.2), 0), r * St.rand(0.85, 1.0))
+			local side = V3(-out.Z, 0, out.X)
+			return p, (-out + side * 0.35).Unit * r * St.rand(1.4, 1.8)
+		end, { P = P, w = 0.16, lenT = 0.11, maxLen = 2.6, life = { 0.4, 0.55 }, dots = 18, dotAcc = V3(0, -1, 0) })
+		St.stream(16 * q, dur, function() -- 위에서 짓눌러 떨어지는 가루 줄기
+			return St.disk(g + V3(0, r * 0.9, 0), r * 0.8), V3(0, -St.rand(7, 11), 0)
+		end, { P = P, w = 0.09, len = 0.9, life = { 0.4, 0.7 }, land = g.Y + 0.1, landFx = 0.35, dots = 8 })
 	elseif F.smoke then
 		Kit.emit(CFrame.new(g + V3(0, 0.4, 0)), {
 			tex = "sv_wisp", rate = 8 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.8, 0.3, D * 0.8), life = { 0.7, 1.0 }, size = { 1.4, 2.6 }, color = { P.main, P.deep }, le = 0.35, bright = 1.8,
@@ -317,7 +322,11 @@ function S.field(kind: string, g: Vector3, r: number, P, dur: number, o)
 		for k = 0, 2 do
 			floor("windline", D * (0.55 + k * 0.2), P.hot, { from = 0.6, grow = 1, fadeIn = 0.15, bright = 1.6, t0 = 0.45 + k * 0.1, spin = (if k % 2 == 0 then 220 else -160), rot = k * 120, z = 5.5 })
 		end
-		Kit.emit(CFrame.new(g + V3(0, 0.4, 0)), { tex = "windline", rate = 10 * q, dur = dur, shape = "Cylinder", box = V3(D * 0.8, 0.3, D * 0.8), life = { 0.3, 0.45 }, size = { 1.6, 2.6 }, color = P.hot, le = 0.5, bright = 1.6, transp = { 0.4, 1 }, speed = { 6, 10 }, spread = { 80, 5 }, orient = "VelocityParallel", rot = { 90, 90 }, z = 2 })
+		St.stream(12 * q, dur, function() -- 바닥을 따라 휘감아 도는 바람 줄기
+			local p, out = St.rim(g + V3(0, St.rand(0.3, 0.9), 0), r * St.rand(0.3, 0.9))
+			local side = V3(-out.Z, 0, out.X)
+			return p, (side + out * 0.15).Unit * St.rand(8, 12)
+		end, { P = P, w = 0.15, lenT = 0.2, maxLen = 2.4, life = { 0.3, 0.45 }, acc = V3(0, 2, 0), dots = 16 })
 	elseif F.embers then
 		Kit.emit(CFrame.new(g + V3(0, 0.3, 0)), { tex = "sv_flame", rate = 6 * q, dur = dur * 0.8, shape = "Cylinder", box = V3(D * 0.8, 0.2, D * 0.8), life = { 0.35, 0.55 }, size = { 0.9, 1.6, 0.4 }, color = { P.hot, P.main, P.deep }, le = 0.75, bright = 2.4, transp = { 0.2, 0.35, 1 }, speed = { 1, 2 }, dir = "Top", spread = 10, rot = { -10, 10 }, fps = 34, z = 1 })
 	elseif F.gold then
@@ -327,10 +336,10 @@ function S.field(kind: string, g: Vector3, r: number, P, dur: number, o)
 	if o.spread ~= false then
 		Kit.floor("ig_ring", gy, D * 1.05, P.hot, { life = 0.28, from = 0.1, grow = 1, fadeOut = 0.12, bright = 2.8, z = 6 })
 		Kit.floor("svd_ring_soft", gy, D * 1.15, P.main, { life = 0.35, from = 0.15, grow = 1, fadeOut = 0.2, bright = 2, t0 = 0.2, z = 5.8 })
-		Kit.emit(CFrame.new(g + V3(0, 0.25, 0)), {
-			tex = "svd_needle", n = math.ceil(26 * q), shape = "Cylinder", inout = "Outward", box = V3(r * 0.4, 0.1, r * 0.4), life = { 0.18, 0.3 }, size = { 0.55, 0.35, 0 },
-			color = { P.hot, P.main }, le = 0.4, bright = 2.8, speed = { r * 5, r * 7 }, drag = 6, orient = "VelocityParallel", rot = { 0, 0 }, squash = { 3, 2 }, z = 3,
-		})
+		St.burst(math.ceil(18 * q), function() -- 펼쳐지는 순간 바깥으로 쭉 뻗는 줄기
+			local p, out = St.rim(g + V3(0, St.rand(0.25, 0.6), 0), r * 0.2)
+			return p, (out + V3(0, St.rand(0, 0.15), 0)).Unit * r * St.rand(5, 7)
+		end, { P = P, w = 0.2, lenT = 0.05, minLen = 1, maxLen = 3.2, life = { 0.2, 0.32 }, drag = 6, dots = 20 })
 	end
 	-- 끝: 테두리에서 가루가 확 떠오르며 꺼짐
 	Kit.after(math.max(0.1, dur - 0.15), function()
@@ -420,7 +429,7 @@ function S.barrier(getCF: () -> CFrame, P, size: number, life: number, mine: boo
 			return nil
 		end
 		m.Material = mat
-		table.insert(items, { p = m, kind = "mesh", off = CFrame.Angles(0, 0, math.rad(roll or 0)) })
+		table.insert(items, { p = m, kind = "mesh", off = CFrame.Angles(0, 0, math.rad(roll or 0)), rim = name == "barrier_rim" })
 		table.insert(meshes, { m = m, sc = sc, t0 = t0 })
 		Kit.tween(m, 0.16, { Size = Kit.base(name) * k * sc * Kit.TONE.size }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		Kit.tween(m, 0.1, { Transparency = t0 })
@@ -428,13 +437,14 @@ function S.barrier(getCF: () -> CFrame, P, size: number, life: number, mine: boo
 		Kit.kill(m, life + 0.05)
 		return m
 	end
-	mesh("barrier_cap", 0.985, P.main, M.Glass, 0.55) -- 단단한 몸(방패 한 장이 「띵」 서 있는 느낌 — 12-18 사용자)
+	mesh("barrier_cap", 0.985, P.main, M.Glass, 0.66) -- 단단한 몸(방패 한 장이 「띵」 서 있는 느낌 — 12-18 사용자)
 	mesh("barrier_cap", 1.0, P.main, M.ForceField, 0)
 	mesh("barrier_cap", 1.05, P.hot, M.ForceField, 0.55)
 	local hex = mesh("barrier_hex", 1.0, P.main, M.Neon, 0.25)
 	mesh("barrier_hex", 0.93, P.deep, M.Neon, 0.55, 30)
-	mesh("barrier_rim", 1.0, P.hot, M.Neon, 0.05)
+	local rim = mesh("barrier_rim", 1.0, P.hot, M.Neon, 0.05)
 	mesh("barrier_rim", 1.03, P.main, M.ForceField, 0)
+	mesh("barrier_rim", 1.08, P.main, M.ForceField, 0.5) -- 가장자리 번짐 한 겹 더
 	-- ⑥ 뒤 번짐(막 가운데 뒤, 아주 옅게 — 흰 방에서도 색이 남게)
 	local glow = Kit.plane("glow", cf0, size * 1.1, P.main, { life = life, from = 0.5, grow = 1, fadeIn = 0.08, fadeOut = 0.3, bright = 1.2, double = true, t0 = 0.7 })
 	if glow then
@@ -452,6 +462,8 @@ function S.barrier(getCF: () -> CFrame, P, size: number, life: number, mine: boo
 		end
 	end
 	-- 따라다니기: 판 좌표(Y = 앞) → 메시 좌표(−Z = 앞). 메시 가운데는 꼭짓점에서 깊이/2 뒤
+	--   12-18 사용자 「몸 앞에 붙은 막하고 앞에 금색 링이 따로 논다」: 테두리 고리(barrier_rim)를 꼭짓점 자리에 두던 것 → 덮개 가장자리(뒤쪽)에 딱 맞춤
+	local capB, rimB = Kit.base("barrier_cap"), Kit.base("barrier_rim")
 	local function place()
 		local cf = getCF()
 		local pos, look = cf.Position, cf.UpVector
@@ -460,7 +472,11 @@ function S.barrier(getCF: () -> CFrame, P, size: number, life: number, mine: boo
 			local p = it.p
 			if p.Parent then
 				if it.kind == "mesh" then
-					p.CFrame = mcf * CFrame.new(0, 0, p.Size.Z * 0.5) * (it.off or CFrame.identity)
+					local z = p.Size.Z * 0.5
+					if it.rim then -- 가장자리 = 꼭짓점에서 덮개 깊이만큼 뒤
+						z = capB.Z / math.max(rimB.X, 0.01) * p.Size.X - p.Size.Z * 0.5
+					end
+					p.CFrame = mcf * CFrame.new(0, 0, z) * (it.off or CFrame.identity)
 				elseif it.kind == "plane" then
 					p.CFrame = Kit.planeCF(cf * (it.off or CFrame.identity))
 				else
@@ -473,14 +489,30 @@ function S.barrier(getCF: () -> CFrame, P, size: number, life: number, mine: boo
 	Kit.run(life, function()
 		place()
 	end)
-	-- 「띵」: 세워지는 순간 꼭짓점에서 흰 테가 한 번 번지고, 막 전체가 한 번 밝아짐
+	-- 「띵」: 따로 뜨는 큰 고리 없이 막 자체가 울림 — 꼭짓점 반짝 → 육각 결이 꼭짓점부터 밝아짐 → 가장자리 테가 한 번 번쩍(같은 자리·같은 크기)
+	local depth = capB.Z / math.max(capB.X, 0.01) * size
 	do
 		local cf = getCF()
-		local p = Kit.plane("ig_ring", cf, size * 0.5, P.hot, { life = 0.22, from = 0.2, grow = 1.25, fadeOut = 0.14, bright = 3, double = true })
-		if p then
-			table.insert(items, { p = p, kind = "plane", off = CFrame.new(0, 0.2, 0) })
+		Detail.pin(cf.Position + cf.UpVector * 0.15, P, 2.2, { lines = true })
+		local ring = Kit.plane("ig_ring", cf, size * 1.12, P.hot, { life = 0.26, from = 0.96, grow = 1.04, fadeOut = 0.18, bright = 3, double = true })
+		if ring then -- 가장자리 테와 같은 자리·같은 크기(덮개 깊이만큼 뒤)
+			table.insert(items, { p = ring, kind = "plane", off = CFrame.new(0, -depth, 0) })
 		end
-		Detail.pin(cf.Position + cf.UpVector * 0.2, P, 2.2, { lines = true })
+		Kit.after(0.06, function()
+			if rim and rim.Parent then
+				rim.Color = Kit.tone(Kit.WHITE)
+				rim.Transparency = 0
+				Kit.tween(rim, 0.3, { Color = Kit.tone(P.hot), Transparency = 0.05 })
+			end
+			St.burst(10, function() -- 테두리를 따라 옆으로 튀는 줄기(막 가장자리에서만)
+				local c = getCF()
+				local a = rng:NextNumber(0, math.pi * 2)
+				local rr = size * 0.5
+				local pp = (c * CFrame.new(math.cos(a) * rr, -depth, math.sin(a) * rr)).Position
+				local tan = c:VectorToWorldSpace(V3(-math.sin(a), 0, math.cos(a)) * (if rng:NextNumber() < 0.5 then 1 else -1) + V3(math.cos(a), 0, math.sin(a)) * 0.4).Unit
+				return pp, tan * St.rand(14, 22)
+			end, { P = P, w = 0.12, lenT = 0.06, minLen = 0.6, maxLen = 1.4, life = { 0.14, 0.22 }, drag = 6, dots = 12 })
+		end)
 		Kit.after(0.12, function()
 			if hex and hex.Parent then
 				hex.Color = Kit.tone(P.hot)
@@ -501,9 +533,11 @@ function S.barrier(getCF: () -> CFrame, P, size: number, life: number, mine: boo
 			if mine then
 				local cf = getCF()
 				local a = rng:NextNumber(0, math.pi * 2)
-				local edge = (cf * CFrame.new(math.cos(a) * size * 0.48, -size * 0.2, math.sin(a) * size * 0.48)).Position
-				local tangent = cf:VectorToWorldSpace(V3(-math.sin(a), 0.3, math.cos(a))).Unit
-				Detail.needles(edge, tangent, P, 3, { speed = 40, k = 0.6, spread = 20, drag = 8 })
+				local edge = (cf * CFrame.new(math.cos(a) * size * 0.5, -depth, math.sin(a) * size * 0.5)).Position
+				local tangent = cf:VectorToWorldSpace(V3(-math.sin(a), 0.2, math.cos(a))).Unit
+				St.burst(2, function()
+					return edge, (tangent + St.cone(tangent, 25) * 0.3).Unit * St.rand(10, 16)
+				end, { P = P, w = 0.1, lenT = 0.06, minLen = 0.5, maxLen = 1.1, life = { 0.14, 0.2 }, drag = 6, dots = 10 })
 			end
 		end)
 	end
