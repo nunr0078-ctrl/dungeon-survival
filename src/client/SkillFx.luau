@@ -1581,6 +1581,9 @@ H.M_FireballBoom = function(e, mine)
 	Layers.impact(pos, P, r * 0.5, 3)
 	Layers.shock(g, P, r * 1.15)
 	fireBurst(g, r, P, 8) -- v6: 뭉게 그림 대신 3D 조각 터짐
+	-- 12-17 마법사 LX 얹기(맞는 자리): Faultline 내리찍기(원래 주황이라 원본 그대로) + Crosscut 맞는 자리 터짐(ember)
+	LX.slam(g, 0.16 * r, { amt = 0.7, zb = 1.5 })
+	LX.burst(pos, 0.12 * r, P, "ember", { amt = 0.7, zb = 2 })
 	Kit.board("ig_streak", g + V3(0, r * 0.6, 0), r * 2, P.main, { life = 0.45, from = 0.6, grow = 1.2, fadeOut = 0.3, bright = 3 })
 	Layers.crack(g, P, r * 1.3, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.8 })
 	for i = 1, 6 do -- 튀는 돌 부스러기(조명 받는 돌 메시)
@@ -1747,6 +1750,7 @@ H.M_FrostFreeze = function(e)
 	end
 	Kit.floor("frost", g, 3.6, P.main, { life = e.dur or 1, fadeIn = 0.05, fadeOut = 0.3, bright = 1.4, t0 = 0.2, z = 2 })
 	Kit.emit(p, { tex = "ice_burst", n = 2, life = 0.6, size = { 3.2, 3.6 }, color = P.hot, bright = 1.6, le = 0.4, speed = 0, rot = { 0, 360 }, flip = "OneShot", fps = 24 })
+	LX.burst(p, 0.4, P, "frost", { amt = 0.7, zb = 2 }) -- 12-17 얼어붙는 몸에 LX 터짐(서리 파랑)
 end
 
 ---------------------------------------------------------------- 점멸
@@ -1986,6 +1990,7 @@ H.M_ChainHop = function(e, mine)
 	Kit.bolt(b + V3(qrng:NextNumber(-3, 3), 14 * S, qrng:NextNumber(-3, 3)), b, P.hot, 0.05 * S, 1.2 * S, 0.16, 2)
 	Kit.board("ig_streak", b + V3(0, 2 * S, 0), 6 * S, P.main, { life = 0.35, from = 0.6, grow = 1.2, fadeOut = 0.22, bright = 3 })
 	Layers.impact(b, P, 1.1 * S, 2)
+	LX.burst(b, 0.36 * S, P, "storm", { amt = 0.6, zb = 2 }) -- 12-17 번개가 꽂힌 몸에 LX 터짐(번개 보라)
 	Kit.flicker(SETS.bolt, function() -- 가운데 흰 심지 번개 한 줄 더(굵기)
 		return base * CFrame.Angles(0, qrng:NextNumber(0, 6), 0)
 	end, V3(0.3, len / 4, 0.3), P.hot, 0.14, 0.035, { origin = true, spin = false })
@@ -2128,6 +2133,7 @@ H.M_GravityEnd = function(e, mine)
 	local g = Kit.ground(e.pos + V3(0, 2, 0)) or e.pos
 	Kit.floor("circle_rune", g, r * 2.2, P.hot, { life = 0.35, from = 1, grow = 1.1, fadeOut = 0.25, bright = 2.4, z = 6 })
 	Layers.impact(g + V3(0, 1, 0), P, r * 0.5, 3)
+	LX.burst(g + V3(0, 1.2, 0), 0.09 * r, P, "storm", { amt = 0.8, zb = 2 }) -- 12-17 짓눌려 터지는 순간 LX 터짐(보라 — void 에 가장 가까운 storm 그림)
 	Kit.flicker(SETS.shell, CFrame.new(g + V3(0, 0.6, 0)), r * 0.55, { P.hot, P.main, P.deep }, 0.15, 0.05, { tumble = true, grow = 1.6 })
 	Layers.shock(g, P, r * 1.3)
 	Layers.crack(g, P, r * 1.7, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.8 })
@@ -2409,6 +2415,9 @@ H.M_Beam = function(e, mine, ch)
 			if t >= nextHit then
 				nextHit = t + 0.11
 				Kit.board("burst_star", to, 3, P.main, { life = 0.12, flip = true, bright = 2, double = true })
+				if hit and (math.floor(t / 0.11) % 3 == 0) then -- 12-17 광선이 닿는 자리에 LX 별 + 불티(3번에 한 번 — 계속이면 하얗게 덮임)
+					LX.burst(to, 0.3 * W, P, "arcane", { light = true, zb = 2 })
+				end
 				Kit.board(rcName("glint", 7), to, 3.2, P.hot, { life = 0.1, from = 0.6, grow = 1.2, rot = qrng:NextNumber(0, 90), fadeOut = 0.06, bright = 2.2 })
 				Kit.emit(to, { tex = "spark", n = 4, life = { 0.3, 0.5 }, size = { 0.45, 0 }, color = { P.hot, P.main }, bright = 2.2, le = 0.9, speed = { 8, 14 }, spread = 70, acc = V3(0, -30, 0), orient = "VelocityParallel", squash = { 2, 1 } })
 			end
@@ -2567,6 +2576,12 @@ H.M_MeteorHit = function(e, mine)
 	local g = Kit.ground(pos + V3(0, 3, 0)) or pos
 	Layers.impact(g + V3(0, 1, 0), P, r * 0.45, if small then 2 else 3)
 	fireBurst(g, r, P, if small then 6 else 12) -- v6: 뭉게 그림 대신 3D 조각 터짐
+	-- 12-17 LX 얹기: Faultline 내리찍기 + 맞는 자리 터짐, 큰 운석은 가운데 불기둥(Jet)까지 — 전부 원래 주황 그림
+	LX.slam(g, (if small then 0.1 else 0.14) * r, { amt = if small then 0.6 else 1, zb = 1.5 })
+	LX.burst(g + V3(0, 1.2, 0), (if small then 0.07 else 0.09) * r, P, "ember", { amt = if small then 0.6 else 0.9, zb = 2 })
+	if not small then
+		LX.jet(g, 0.2 * r, { amt = 0.8 })
+	end
 	if not small then
 		Kit.board("ig_streak", g + V3(0, r * 0.7, 0), r * 2.4, P.main, { life = 0.5, from = 0.6, grow = 1.2, fadeOut = 0.32, bright = 3 })
 	end

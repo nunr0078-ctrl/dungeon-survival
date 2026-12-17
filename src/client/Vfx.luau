@@ -1019,6 +1019,15 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 				conn:Disconnect()
 				if not fire then
 					boltShatter(pos, dir, P, big)
+					-- 12-17 마법사 LX 얹기(맞는 자리): 마력탄이 부서지는 자리에 LX — 보통 탄 = 별 + 불티 · 큰 탄(3타) = 맞는 자리 터짐
+					local pn = Layers.palName(P)
+					if pn and LX.has(pn) then
+						if big then
+							LX.burst(pos, 0.42, P, pn, { amt = 0.6, zb = 2 })
+						else
+							LX.burst(pos, 0.3, P, pn, { light = true, zb = 2 })
+						end
+					end
 				end
 				for _, tr in trails do
 					tr.Enabled = false
