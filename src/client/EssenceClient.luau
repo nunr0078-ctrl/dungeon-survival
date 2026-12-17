@@ -143,9 +143,9 @@ local function temple()
 	end
 	local free = player:GetAttribute("FreeEssenceRemoves") or 0
 	add("free", string.format("무료로 지운다 (남은 %d번)", free), free > 0)
-	add("ticket", string.format("정수 지우기권 %d장 (가진 %d)", R.ticket, tickets), tickets >= R.ticket)
-	add("soul", string.format("영혼석 %s (가진 %s)", comma(R.soulstone), comma(soul)), soul >= R.soulstone)
-	add("gold", string.format("%s G (가진 %s)", comma(R.gold), comma(gold)), gold >= R.gold)
+	add("ticket", string.format("정수 지우기권 %d장 (보유 %d장)", R.ticket, tickets), tickets >= R.ticket)
+	add("soul", string.format("영혼석 %s개 (보유 %s개)", comma(R.soulstone), comma(soul)), soul >= R.soulstone)
+	add("gold", string.format("%s G (보유 %s G)", comma(R.gold), comma(gold)), gold >= R.gold)
 	if #pays == 0 then
 		Dialogue.ask({
 			name = who.name, title = who.title, color = who.color,

@@ -231,8 +231,8 @@ function EssenceEnhWindow.open()
 		local function need(ok: boolean, text: string): string
 			return string.format('<font color="#%s">%s</font>', if ok then "E8E2D4" else BAD_HEX, text)
 		end
-		line(300, string.format('골드 %s <font color="#%s">(가진 %s)</font>', need(okGold, comma(cost.gold) .. " G"), DIM_HEX, comma(gold)), 18)
-		line(328, string.format('<font color="#%s">%s</font> %s <font color="#%s">(가진 %d)</font>', UIKit.gradeColor(cost.stoneGrade):ToHex(), Manastones.name(cost.stoneGrade), need(okStone, cost.stones .. "개"), DIM_HEX, stones), 18)
+		line(300, string.format('골드 %s <font color="#%s">(보유 %s)</font>', need(okGold, comma(cost.gold) .. " G"), DIM_HEX, comma(gold)), 18)
+		line(328, string.format('<font color="#%s">%s</font> %s <font color="#%s">(보유 %d)</font>', UIKit.gradeColor(cost.stoneGrade):ToHex(), Manastones.name(cost.stoneGrade), need(okStone, cost.stones .. "개"), DIM_HEX, stones), 18)
 		if cost.dupe then
 			line(356, string.format('%s <font color="#%s">(가방에 %d)</font>', need(okDupe, e.name .. "의 정수 1개"), DIM_HEX, dupes), 18)
 		end

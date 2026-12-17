@@ -1205,40 +1205,6 @@ end
 local castingPlayer: Player? = nil -- 스킬·정수 액티브를 쓰는 동안(동기 부분) 시전자 — 투사체 주인
 local castingPoint: Vector3? = nil -- 12-17 그때 조준점(화면 가운데가 닿은 자리)
 
--- 12-17 사용자 「스킬이 나가고 너무 오래 안 사라짐 — 맞거나 빗나가면 사라지게」: 투사체가 사거리 끝까지 가지 않고,
---   날아가는 줄 위(옆으로 몇 칸 안)에 있는 가장 가까운 몬스터를 지나치면(= 빗나감) 4칸 더 가서 끝. 줄 위에 없으면 조준점까지, 그것도 없으면 사거리
-local function missLimit(origin: Vector3, dir: Vector3, range: number, owner: Player?, point: Vector3?, wide: number?): number
-	if dir.Magnitude < 0.01 then
-		return range
-	end
-	dir = dir.Unit
-	local best = nil
-	for _, list in { MonsterService.active, pvpList(owner) } do
-		for _, rec in list do
-			if not rec.dead and rec.root then
-				local rel = rec.root.Position - origin
-				local t = rel:Dot(dir)
-				local rad = (rec.def and rec.def.radius) or 2
-				if t > 0 and t < range + rad then
-					local side = (rel - dir * t).Magnitude
-					if side <= rad + (wide or 3) and (best == nil or t + rad < best) then
-						best = t + rad
-					end
-				end
-			end
-		end
-	end
-	if best then
-		return math.min(range, best + 4)
-	end
-	if point then
-		local d = (point - origin).Magnitude
-		if d > 4 then
-			return math.min(range, d + 2)
-		end
-	end
-	return range
-end
 local function launch(origin: Vector3, dir: Vector3, opts)
 	-- 밀라옐 정수 [혜성분열](원작): 시전자의 모든 투사체가 복사된다(늘어난 것은 복제 판정 → 다시 복사되지 않음)
 	local owner = opts.owner or castingPlayer
@@ -1290,11 +1256,14 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 	params.FilterDescendantsInstances = exclude
 	params.RespectCanCollide = true
 
-	local limit = if opts.pierce or opts.fullRange then opts.range else missLimit(origin, dir, opts.range, owner, opts.point or castingPoint, if opts.homing then 8 else 3)
+	-- 12-17 사용자 「안 맞으면 적당히 날아가다 끝 사거리에서 바로 사라지게」: 사거리 끝까지 날고, 끝난 까닭(why)을 부품 속성 EndBy 로 남긴다
+	--   "hit"(맞음) · "wall"(벽) · "range"(끝 사거리) — 클라이언트 모양은 range 면 터짐 없이 그 자리에서 바로 지워진다
+	local limit = opts.range
 	task.spawn(function()
 		local pos, traveled, last = origin, 0, os.clock()
 		local hitSet = {}
 		local done = false
+		local why = "range"
 		while not done and traveled < limit do
 			local now = os.clock()
 			local dt = math.min(now - last, 0.1)
@@ -1322,8 +1291,12 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 			end
 
 			local step = dir * opts.speed * dt
-			if limit - traveled < step.Magnitude then
-				step = dir * (limit - traveled)
+			local lastStep = false
+			if limit - traveled <= step.Magnitude + 0.01 then
+				-- 12-17: 남은 거리가 아주 작으면 Vector3(소수 7자리)에서 0으로 뭉개져 traveled 가 안 늘고
+				--   투사체가 끝 사거리에 영영 멈춰 있었다(「스킬이 안 사라짐」의 진짜 원인) → 이번 걸음이 마지막
+				step = dir * math.max(0, limit - traveled)
+				lastStep = true
 			end
 			local newPos = pos + step
 
@@ -1331,6 +1304,7 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 			if wall then
 				newPos = wall.Position
 				done = true
+				why = "wall"
 			end
 
 			local stopped = false
@@ -1349,6 +1323,7 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 							if not opts.pierce then
 								newPos = closest
 								done = true
+								why = "hit"
 								stopped = true
 								break
 							end
@@ -1363,13 +1338,19 @@ local function launch(origin: Vector3, dir: Vector3, opts)
 			traveled += (newPos - pos).Magnitude
 			pos = newPos
 			part.CFrame = CFrame.lookAt(pos, pos + dir)
+			if lastStep and not done then
+				done = true -- why 는 "range" 그대로
+			end
 			if not done then
 				task.wait()
 			end
 		end
-		part:Destroy()
+		part:SetAttribute("EndBy", why)
+		task.delay(0.05, function() -- 속성이 클라이언트에 먼저 닿게 한 박자 뒤에 지운다(같은 순간에 지우면 속성이 안 넘어감)
+			part:Destroy()
+		end)
 		if opts.onEnd then
-			opts.onEnd(pos)
+			opts.onEnd(pos, why)
 		end
 	end)
 end
@@ -1382,7 +1363,6 @@ api.inRadius = monstersInRadius
 api.inCone = monstersInCone
 api.nearestMonster = nearestMonster
 api.launch = launch
-api.missLimit = missLimit -- 12-17: 클라이언트가 그리는 화살도 빗나가면 같은 자리에서 끝나게
 -- 12-12: 스킬을 쓰면(cast 이벤트) 준비 동작 동안 발을 묶는다 — 「움직이다가 딱 멈춰서 스킬이 나가고, 그다음 이펙트」
 --   (전에는 달리던 채로 동작이 미끄러지고 이펙트는 시전한 자리에 남아 「밀려」 보였다). 돌진·회전 베기·막기는 원래 움직이는 스킬이라 제외(wind 가 없음)
 local AnimsCfg = require(ReplicatedStorage.Shared.Config.Anims)
@@ -2008,8 +1988,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			local origin = rt.Position + Vector3.new(0, 1, 0) + look * 1.5
 			local bname = nil
 			if jobId == "Archer" then -- 12-13 밤: 화살 모양은 클라이언트가 매끄럽게 그린다(서버 부품은 판정만, 안 보이게)
-				local vis = missLimit(origin, aimDir, range, player, nil, 3) -- 12-17: 빗나가면 모양도 판정과 같은 자리에서 끝
-				toAll({ t = "arrow", a = origin, dir = aimDir, speed = Combat.BASIC_PROJECTILE_SPEED, range = vis, big = finisher, who = player })
+				toAll({ t = "arrow", a = origin, dir = aimDir, speed = Combat.BASIC_PROJECTILE_SPEED, range = range, big = finisher, who = player })
 			elseif isMage then -- 12-16 마력탄도 모양은 클라이언트(Vfx.follow) — 유도로 꺾이므로 서버 부품을 이름으로 따라감
 				bname = "Bolt_" .. tostring(math.random(1, 1e9))
 				toAll({ t = "bolt", name = bname, who = player, big = finisher })

@@ -638,17 +638,19 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 				end
 				-- 12-16: ForgeGUI 바람 연기(fg_smoke) 뺌 — 맞은 자리 타격은 Vfx.hit(전사와 같은 짜임)
 			end
-			if am then
-				if hit then -- 박힌 화살이 잠깐 남는다(촉이 0.35칸 들어간 채)
-					place(CFrame.lookAt(pos + dir * 0.35 - dir * len * 0.5, pos + dir))
-					task.delay(0.22, function()
-						if am.Parent then
-							arrowHide(am)
-						end
-					end)
+			if not hit then -- 12-17 끝 사거리: 꼬리째 그 자리에서 바로 사라짐
+				if am then
+					am:Destroy()
 				else
-					arrowHide(am)
+					body:Destroy()
 				end
+			elseif am then -- 박힌 화살이 잠깐 남는다(촉이 0.35칸 들어간 채)
+				place(CFrame.lookAt(pos + dir * 0.35 - dir * len * 0.5, pos + dir))
+				task.delay(0.22, function()
+					if am.Parent then
+						arrowHide(am)
+					end
+				end)
 				Debris:AddItem(am, 0.6)
 			else
 				body.Transparency = 1
@@ -890,7 +892,7 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 		local nextRing = 0
 		local gone = 0
 		conn = RunService.RenderStepped:Connect(function(dt)
-			local alive = srv.Parent ~= nil
+			local alive = srv.Parent ~= nil and srv:GetAttribute("EndBy") == nil -- 12-17: 서버가 끝난 까닭(EndBy)을 적으면 끝난 것
 			if alive then
 				prev = last
 				last = srv.Position
@@ -942,6 +944,31 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 				if hh and hh.Parent then
 					hh.CFrame = CFrame.new(pos)
 				end
+			end
+			-- 12-17: 끝 사거리(EndBy=range)면 맞은 게 없다 — 부서짐·꼬리·연기 없이 그 자리에서 바로 지운다
+			if not alive and srv:GetAttribute("EndBy") == "range" and (pos - last).Magnitude < 0.6 then
+				conn:Disconnect()
+				for _, tr in trails do
+					tr:Destroy()
+				end
+				light:Destroy()
+				for _, hh in { holder, runeH, smokeH } do
+					if hh then
+						hh:Destroy()
+					end
+				end
+				for _, fm in flames do
+					fm:Destroy()
+				end
+				for _, x in extra do
+					x:Destroy()
+				end
+				if model then
+					model:Destroy()
+				else
+					body:Destroy()
+				end
+				return
 			end
 			if not alive and (pos - last).Magnitude < 0.4 then
 				conn:Disconnect()
@@ -1068,10 +1095,11 @@ function Vfx.shuriken(a: Vector3, dir: Vector3, speed: number, range: number, P)
 				task.delay(0.3, function()
 					m:Destroy()
 				end)
-			else
+				Debris:AddItem(holder, 0.4)
+			else -- 12-17 끝 사거리: 꼬리째 바로 사라짐
 				m:Destroy()
+				holder:Destroy()
 			end
-			Debris:AddItem(holder, 0.4)
 		end
 	end)
 end

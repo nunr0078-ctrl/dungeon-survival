@@ -88,7 +88,7 @@ local function drawQty(parent)
 	local q = qty
 	local bar = UIKit.panel({ small = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 118), Parent = parent })
 	txt({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 22), TextSize = 16, TextXAlignment = L, Parent = bar,
-		Text = string.format('%s  <font color="#A09A8E">가진 %s개</font>', q.name, comma(q.held)) })
+		Text = string.format('%s  <font color="#A09A8E">보유 %s개</font>', q.name, comma(q.held)) })
 	local function set(n: number)
 		q.n = math.clamp(n, 0, q.held)
 		render()

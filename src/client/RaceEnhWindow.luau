@@ -208,7 +208,7 @@ function RaceEnhWindow.open(camera, onClose)
 			if cost.gold then
 				local gold = player:GetAttribute("Gold") or 0
 				ok = gold >= cost.gold
-				table.insert(lines, string.format('<font color="%s">%s G</font>  <font color="#A09A8E" size="15">(가진 골드 %s G)</font>', if ok then "#E8E2D4" else "#E2685C", comma(cost.gold), comma(gold)))
+				table.insert(lines, string.format('<font color="%s">%s G</font>  <font color="#A09A8E" size="15">(보유 %s G)</font>', if ok then "#E8E2D4" else "#E2685C", comma(cost.gold), comma(gold)))
 			else
 				local it = items()
 				local function req(name, have, need)

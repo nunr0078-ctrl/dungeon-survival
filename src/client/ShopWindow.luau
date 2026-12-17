@@ -139,31 +139,24 @@ function ShopWindow.open(camera, onClose, only: string?)
 		new("UIStroke", { Color = Color3.fromRGB(58, 53, 44), Thickness = 1, Parent = r })
 		new("Frame", { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = e.color, BorderSizePixel = 0, Parent = r })
 		GearUI.icon(r, e.icon, e.color, 36, UDim2.fromOffset(34, 27), 3)
-		local nameW = if e.kind == "buy" then -420 else -470
+		local nameW = -470
 		txt({ Position = UDim2.fromOffset(62, 5), Size = UDim2.new(1, nameW, 0, 24), Text = e.name, TextSize = 17, TextColor3 = C.TEXT, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
 		txt({ Position = UDim2.fromOffset(62, 28), Size = UDim2.new(1, nameW, 0, 20), Text = e.desc, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
 		local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 1, Parent = r }) -- 12-16 밤: ZIndex 2 이던 이 줄 전체 판이 「산다」·「판다」 버튼을 덮어 눌리지 않던 것 — 1로(뒤에 만드는 버튼이 위)
 		UIKit.hover(r, hit)
 		if e.kind == "buy" then
-			local q = qtys[e.id] or 1
+			-- 12-17 사용자 「한 번에 구매할 수 있게」: 팔기 줄과 같은 모양 — 개당 값 | [−][개수 칸(직접 입력)][+] | 구매 (합계)
+			local q = math.clamp(qtys[e.id] or 1, 1, Consumables.BUY_MAX)
 			local cost = e.price * q
 			local ok = gold() >= cost
-			txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -250, 0.5, 0), Size = UDim2.fromOffset(110, 24), Text = comma(e.price) .. " G", TextSize = 17, TextColor3 = C.GOLD, TextXAlignment = R, Parent = r })
-			button(r, UDim2.new(1, -230, 0, 10), UDim2.fromOffset(32, 34), "−", false, q > 1, function()
-				local shift = game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.LeftShift)
-				qtys[e.id] = math.max(1, q - (if shift then 10 else 1))
+			txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -296, 0.5, 0), Size = UDim2.fromOffset(150, 24), Text = string.format('<font color="#A09A8E">개당</font> %s G', comma(e.price)), TextSize = 15, TextColor3 = C.GOLD, TextXAlignment = R, Parent = r })
+			QtyBox.create(r, UDim2.new(1, -158 - 8 - QtyBox.W, 0, 10), q, Consumables.BUY_MAX, function(v)
+				qtys[e.id] = v
 				render()
-			end, 18)
-			local box = UIKit.panel({ small = true, Position = UDim2.new(1, -194, 0, 10), Size = UDim2.fromOffset(44, 34), Parent = r })
-			txt({ Size = UDim2.fromScale(1, 1), Text = tostring(q), TextSize = 18, TextColor3 = C.GOLD, Parent = box })
-			button(r, UDim2.new(1, -146, 0, 10), UDim2.fromOffset(32, 34), "+", false, q < Consumables.BUY_MAX, function()
-				local shift = game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.LeftShift)
-				qtys[e.id] = math.min(Consumables.BUY_MAX, q + (if shift then 10 else 1))
-				render()
-			end, 18)
-			button(r, UDim2.new(1, -106, 0, 8), UDim2.fromOffset(98, 38), if ok then "산다" else "골드 부족", true, ok, function()
+			end)
+			button(r, UDim2.new(1, -158, 0, 8), UDim2.fromOffset(150, 38), if ok then string.format("구매 (%s G)", comma(cost)) else "골드 부족", true, ok, function()
 				Remotes.ShopBuy:FireServer(e.id, q)
-			end, 16)
+			end, 14)
 			if e.have > 0 then
 				txt({ Position = UDim2.fromOffset(22, 36), Size = UDim2.fromOffset(30, 14), Text = "×" .. e.have, TextSize = 11, TextColor3 = C.GOLD, ZIndex = 4, Parent = r })
 			end
@@ -176,7 +169,7 @@ function ShopWindow.open(camera, onClose, only: string?)
 				sellQtys[key] = v
 				render()
 			end)
-			local sb = button(r, UDim2.new(1, -158, 0, 8), UDim2.fromOffset(150, 38), string.format("판다 (%s G)", comma(q * e.price)), true, true, function()
+			local sb = button(r, UDim2.new(1, -158, 0, 8), UDim2.fromOffset(150, 38), string.format("판매 (%s G)", comma(q * e.price)), true, true, function()
 				sellQtys[key] = nil
 				if e.kind == "stone" then
 					Remotes.SellManastone:FireServer(e.grade, q)
@@ -263,7 +256,7 @@ function ShopWindow.open(camera, onClose, only: string?)
 		-- 아래 띠
 		local bar = UIKit.panel({ small = true, Position = UDim2.new(0, 162, 1, -70), Size = UDim2.new(1, -162, 0, 70), Parent = body })
 		if tab == "buy" then
-			txt({ Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -360, 1, 0), Text = 'Shift 누른 채 <font color="#D6B46C">−/+</font> 하면 10개씩', TextSize = 15, TextColor3 = C.DIM, TextXAlignment = L, Parent = bar })
+			txt({ Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -360, 1, 0), Text = '개수 칸을 눌러 바로 입력 · Shift 누른 채 <font color="#D6B46C">−/+</font> 는 10개씩', TextSize = 15, TextColor3 = C.DIM, TextXAlignment = L, Parent = bar })
 		else
 			local all, allGold = 0, 0
 			for gg, c in Manastones.held(player) do
@@ -279,17 +272,17 @@ function ShopWindow.open(camera, onClose, only: string?)
 				end
 			end
 			-- 12-16 밤: 「소재 전부」 추가로 세 개 — 폭을 줄여 오른쪽 가진 골드와 안 겹치게
-			button(bar, UDim2.fromOffset(12, 14), UDim2.fromOffset(164, 42), string.format("마석 전부 (%s G)", comma(allGold)), false, all > 0, function()
+			button(bar, UDim2.fromOffset(12, 14), UDim2.fromOffset(164, 42), string.format("마석 모두 판매 · %s G", comma(allGold)), false, all > 0, function()
 				Remotes.SellManastone:FireServer(0)
 			end, 14)
-			button(bar, UDim2.fromOffset(184, 14), UDim2.fromOffset(164, 42), string.format("소재 전부 (%s G)", comma(mGold)), false, mn > 0, function()
+			button(bar, UDim2.fromOffset(184, 14), UDim2.fromOffset(164, 42), string.format("소재 모두 판매 · %s G", comma(mGold)), false, mn > 0, function()
 				Remotes.SellMaterials:FireServer()
 			end, 14)
-			button(bar, UDim2.fromOffset(356, 14), UDim2.fromOffset(164, 42), string.format("보물 전부 (%s G)", comma(value)), false, n > 0, function()
+			button(bar, UDim2.fromOffset(356, 14), UDim2.fromOffset(164, 42), string.format("보물 모두 판매 · %s G", comma(value)), false, n > 0, function()
 				Remotes.SellTreasures:FireServer()
 			end, 14)
 		end
-		txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(300, 30), Text = string.format('가진 골드 <font color="#D6B46C">%s G</font>', comma(gold())), TextSize = 18, TextXAlignment = R, Parent = bar })
+		txt({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(300, 30), Text = string.format('보유 골드 <font color="#D6B46C">%s G</font>', comma(gold())), TextSize = 18, TextXAlignment = R, Parent = bar })
 	end
 
 	render()

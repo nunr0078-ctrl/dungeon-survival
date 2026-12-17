@@ -186,7 +186,7 @@ local function drawBuy(body)
 			txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), Size = UDim2.fromOffset(120, 64), Text = "내 물건", TextSize = 14, TextColor3 = C.DIM, Parent = row })
 		else
 			local sure = confirmId == s.id
-			button(row, UDim2.new(1, -132, 0.5, -19), UDim2.fromOffset(122, 38), if sure then "정말 사기" else "사기", function()
+			button(row, UDim2.new(1, -132, 0.5, -19), UDim2.fromOffset(122, 38), if sure then "구매 확정" else "구매", function()
 				if gold < s.price then
 					Toast.show("골드가 모자라다", "warn")
 					return
@@ -291,7 +291,7 @@ local function drawSell(body)
 			button(pan, UDim2.fromOffset(bx, y), UDim2.fromOffset(64, 34), "전부", function()
 				set(pick.held or 1)
 			end, C.TEXT, false, 14)
-			txt({ Position = UDim2.fromOffset(bx + 72, y), Size = UDim2.fromOffset(100, 34), Text = "가진 " .. comma(pick.held or 0), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = pan })
+			txt({ Position = UDim2.fromOffset(bx + 72, y), Size = UDim2.fromOffset(100, 34), Text = "보유 " .. comma(pick.held or 0), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = pan })
 			y += 46
 		end
 		txt({ Position = UDim2.fromOffset(14, y), Size = UDim2.fromOffset(60, 38), Text = "값", TextSize = 15, TextColor3 = C.DIM, TextXAlignment = L, Parent = pan })
@@ -308,7 +308,7 @@ local function drawSell(body)
 			end)() })
 		y += 50
 		local can = price >= Market.MIN_PRICE and (mineData == nil or (mineData.count or 0) < Market.MAX_LISTINGS)
-		button(pan, UDim2.new(0, 14, 1, -52), UDim2.new(1, -28, 0, 40), if price < Market.MIN_PRICE then string.format("값을 정한다 (%s G 이상)", comma(Market.MIN_PRICE)) else "거래소에 올리기", function()
+		button(pan, UDim2.new(0, 14, 1, -52), UDim2.new(1, -28, 0, 40), if price < Market.MIN_PRICE then string.format("가격 입력 (최소 %s G)", comma(Market.MIN_PRICE)) else "거래소에 올리기", function()
 			if not can then
 				return
 			end

@@ -272,9 +272,12 @@ return function(api)
 			local name = rid("Fireball")
 			api.fx({ t = "bolt", name = name, who = ctx.player, kind = "fire", pal = "ember", rank = ctx.rank })
 			api.launch(origin, dir, {
-				owner = ctx.player, name = name, invisible = true, point = ctx.point, -- 12-17 빗나가면 조준점·지나친 몬스터 뒤에서 바로 터짐
+				owner = ctx.player, name = name, invisible = true,
 				speed = 49, range = 60, radius = 1, size = Vector3.new(1.8, 1.8, 1.8), color = FIRE, -- 12-16 밤 「잘 보이게 조금 느리게」: 70 → 49(70%)
-				onEnd = function(pos)
+				onEnd = function(pos, why)
+					if why == "range" then -- 12-17 사용자: 아무것도 안 맞고 끝 사거리에 닿으면 터지지 않고 그냥 사라진다
+						return
+					end
 					api.fx({ t = "cast", rank = ctx.rank, id = "M_FireballBoom", pos = pos, r = r })
 					for _, rec in api.inRadius(pos, r) do
 						api.hit(ctx, rec, 2.0, { element = "fire" })
@@ -527,11 +530,10 @@ return function(api)
 		opts = opts or {}
 		local r = range * (ctx.stats.rangeMult or 1)
 		local spd = opts.speed or 130
-		local vis = if opts.pierce then r else api.missLimit(from, dir, r, ctx.player, ctx.point, if opts.homing then 8 else 3) -- 12-17: 빗나가면 판정과 같은 자리에서 사라짐
-		api.fx({ t = "arrow", a = from, dir = dir, speed = spd, range = vis, big = opts.big == true, who = ctx.player, pal = opts.pal })
+		api.fx({ t = "arrow", a = from, dir = dir, speed = spd, range = r, big = opts.big == true, who = ctx.player, pal = opts.pal })
 		api.launch(from, dir, {
 			speed = spd, range = r, radius = opts.radius or 1.2,
-			pierce = opts.pierce, homing = opts.homing, invisible = true, owner = ctx.player, point = ctx.point, -- 늦게 쏘는 화살도 주인이 시전자
+			pierce = opts.pierce, homing = opts.homing, invisible = true, owner = ctx.player, -- 늦게 쏘는 화살도 주인이 시전자
 			size = opts.size or Vector3.new(0.3, 0.3, 3), shape = Enum.PartType.Block,
 			color = opts.color or ARROW,
 			onHit = opts.onHit,

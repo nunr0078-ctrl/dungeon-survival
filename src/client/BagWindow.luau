@@ -259,7 +259,7 @@ function BagWindow.open(camera, onClose)
 		elseif e.kind == "stone" then
 			line("던전 전리품 · 재료", 13, C.DIM)
 			line(Manastones.name(e.grade), 21, e.color, 30)
-			line(string.format("가진 수 %s · 개당 %s G", comma(e.count), comma(Manastones.PRICE[e.grade] or 0)), 15)
+			line(string.format("보유 %s개 · 개당 %s G", comma(e.count), comma(Manastones.PRICE[e.grade] or 0)), 15)
 			local tiers = {}
 			for t, g in Manastones.TIER_GRADE do
 				if g == e.grade then
@@ -275,7 +275,7 @@ function BagWindow.open(camera, onClose)
 			local m = Materials.list[e.id]
 			line(string.format("장비 소재 · %d단계 · %s", m.tier, ({ metal = "금속", leather = "가죽", wood = "나무" })[m.kind]), 13, C.DIM)
 			line(m.name, 21, e.color, 30)
-			line(string.format("가진 수 %d", e.count), 15)
+			line(string.format("보유 %d개", e.count), 15)
 			local use = if m.kind == "metal" then "무기(장검·철퇴·창·단검)·방패·반지·중갑" elseif m.kind == "leather" then "경갑(두건·갑옷·장갑·바지·장화)" else "장궁·지팡이"
 			line("대장간에서 만들 수 있는 것: " .. use, 14, C.TEXT, 44)
 			line(string.format("상점(잡화상 하르만)에 팔면 개당 %s G", comma(Materials.price(e.id))), 14, C.DIM)
@@ -286,7 +286,7 @@ function BagWindow.open(camera, onClose)
 			local info = Items.list[e.id]
 			line(if tr then "희귀 보물" elseif cons then ({ potion = "회복 물약", elixir = "비약", scroll = "스크롤", torch = "탐험 용품" })[cons.kind] elseif info and info.material then "소재" else "아이템", 13, C.DIM)
 			line(Items.name(e.id), 21, e.color, 30)
-			line(string.format("가진 수 %d", e.count), 15)
+			line(string.format("보유 %d개", e.count), 15)
 			if info and info.desc then
 				line(info.desc, 14, C.TEXT, 44)
 			end

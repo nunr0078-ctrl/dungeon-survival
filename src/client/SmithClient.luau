@@ -31,7 +31,7 @@ local function held(g: number): number
 end
 local function stoneLine(cost: number, g: number): string
 	local c = UIKit.gradeColor(g)
-	return string.format('<font color="#%s">%s</font> %d개 (가진 %d)', c:ToHex(), Manastones.name(g), cost, held(g))
+	return string.format('<font color="#%s">%s</font> %d개 (보유 %d)', c:ToHex(), Manastones.name(g), cost, held(g))
 end
 
 local SmithClient = {}
@@ -207,7 +207,7 @@ local function craftTab(left, right)
 	local have = SmithClient.data.mats[selMat] or 0
 	local stone = Equipment.enhanceCost(m.tier, 0) * Materials.CRAFT_STONE_MULT
 	local y = detailLines(right, {
-		{ text = string.format('<font color="#D6B46C">%s</font>  %d단계 · 가진 수 %d', m.name, m.tier, have), size = 20, h = 30 },
+		{ text = string.format('<font color="#D6B46C">%s</font>  %d단계 · 보유 %d개', m.name, m.tier, have), size = 20, h = 30 },
 		{ text = "만들 때 " .. stoneLine(stone, Manastones.forTier(m.tier)) .. " · 옵션은 무작위", color = C.DIM },
 	})
 	local job = player:GetAttribute("Job") or ""

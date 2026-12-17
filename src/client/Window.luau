@@ -6,6 +6,7 @@
 --   opts.side = { W = 560, title = "가방" } → 오른쪽에 판을 하나 더(거래 창 + 가방, 12-11 시안 B2). win.sideBody · win.setSideSub(text)
 --   12-11 사용자: 창이 열리면 뒤 화면(3D·HUD)이 살짝 작아진다(UIZoom)
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local UIKit = require(game:GetService("ReplicatedStorage").Shared.UIKit)
 local UIZoom = require(script.Parent.UIZoom)
@@ -126,6 +127,106 @@ function Window.open(opts)
 			Name = "SideBody", Position = UDim2.fromOffset(18, 62), Size = UDim2.new(1, -36, 1, -80), BackgroundTransparency = 1,
 			ZIndex = sp.ZIndex + 1, Parent = sp,
 		})
+	end
+
+	-- 12-17 사용자 「뭐 하나 누르면 왜 스크롤을 위로 올려 — 그 화면 그대로 둬야지(모든 창)」:
+	--   창들은 무엇을 누르면 내용을 지우고 다시 그린다 → 새 목록은 맨 위에서 시작했다. 여기서 한꺼번에 막는다.
+	--   ① 목록(ScrollingFrame)째 지우고 새로 만들 때: 지워지는 목록의 스크롤 자리를 이름 경로·순서로 기억했다가, 같은 자리에 새로 생긴 목록에 되돌림
+	--   ② 목록은 두고 안의 칸만 지우고 다시 채울 때: 칸이 빠지는 순간 자리를 기억했다가 다시 차면 되돌림
+	--   내용 높이가 30% 넘게 달라지면(다른 종류·탭으로 바꿈) 되돌리지 않는다 — 새 목록은 맨 위부터
+	do
+		local removed: { [string]: { any } } = {}
+		local added: { [string]: number } = {}
+		local removeT = 0
+		local function keyOf(sf: Instance): string
+			local parts = {}
+			local x: Instance? = sf
+			while x and x ~= content do
+				table.insert(parts, 1, x.Name)
+				x = x.Parent
+			end
+			return table.concat(parts, "/")
+		end
+		local function restore(sf: ScrollingFrame, rec)
+			if rec.pos.Magnitude < 1 or rec.h <= 0 then
+				return
+			end
+			-- 새 칸이 다 놓이고 내용 높이가 잡힐 때까지(신호가 안 오기도 해서) 0.5초 동안 매 프레임 확인해 맞춘다
+			task.spawn(function()
+				local untilT = os.clock() + 0.5
+				local lastH, steady = -1, 0
+				while os.clock() < untilT and sf.Parent do
+					local h = sf.AbsoluteCanvasSize.Y
+					if math.abs(h - rec.h) / rec.h <= 0.3 then
+						if (sf.CanvasPosition - rec.pos).Magnitude > 0.5 then
+							sf.CanvasPosition = rec.pos
+						end
+						steady = if h == lastH then steady + 1 else 0
+						if steady >= 3 then -- 높이가 3프레임 그대로 = 다 그려짐 → 손 뗌(그 뒤 굴리는 건 사용자 몫)
+							break
+						end
+					end
+					lastH = h
+					RunService.Heartbeat:Wait()
+				end
+			end)
+		end
+		-- 목록마다 마지막 스크롤 자리를 계속 기억한다. 칸이 빠지기 시작하면(다시 그림) 그 뒤 0.7초 동안 쪼그라들며 0으로 밀린 값은 기억하지 않음
+		local last: { [ScrollingFrame]: { pos: Vector2, h: number } } = setmetatable({}, { __mode = "k" }) :: any
+		local keys: { [ScrollingFrame]: string } = setmetatable({}, { __mode = "k" }) :: any
+		local function watch(sf: ScrollingFrame)
+			local rec = { pos = sf.CanvasPosition, h = sf.AbsoluteCanvasSize.Y }
+			last[sf] = rec
+			keys[sf] = keyOf(sf) -- 지워질 때는 위쪽 연결이 먼저 끊겨 경로를 못 읽는다 → 생길 때 적어 둔다
+			local busyUntil = 0
+			sf:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+				local h = sf.AbsoluteCanvasSize.Y
+				if os.clock() >= busyUntil then
+					rec.pos, rec.h = sf.CanvasPosition, h
+				end
+			end)
+			sf:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(function()
+				local h = sf.AbsoluteCanvasSize.Y
+				if os.clock() >= busyUntil then
+					rec.h = h
+				end
+			end)
+			sf.DescendantRemoving:Connect(function() -- 안의 칸이 빠지기 시작 = 다시 그림 → 그 순간부터 0.7초는 기억을 덮어쓰지 않음
+				local now = os.clock()
+				if now < busyUntil or not sf.Parent then
+					return
+				end
+				busyUntil = now + 0.7
+				restore(sf, { pos = rec.pos, h = rec.h })
+			end)
+		end
+		table.insert(conns, content.DescendantRemoving:Connect(function(d)
+			if d:IsA("ScrollingFrame") then
+				local now = os.clock()
+				if now - removeT > 0.2 then
+					removed, added = {}, {}
+				end
+				removeT = now
+				local k = keys[d] or keyOf(d)
+				local r = last[d] or { pos = d.CanvasPosition, h = d.AbsoluteCanvasSize.Y }
+				removed[k] = removed[k] or {}
+				table.insert(removed[k], { pos = r.pos, h = r.h })
+			end
+		end))
+		table.insert(conns, content.DescendantAdded:Connect(function(d)
+			if d:IsA("ScrollingFrame") then
+				watch(d)
+				if os.clock() - removeT < 1 then
+					local k = keys[d]
+					local n = (added[k] or 0) + 1
+					added[k] = n
+					local rec = removed[k] and removed[k][n]
+					if rec then
+						restore(d, rec)
+					end
+				end
+			end
+		end))
 	end
 
 	if opts.camera then
