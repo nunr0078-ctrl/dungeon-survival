@@ -91,6 +91,7 @@ function LX.preload()
 	task.spawn(function()
 		pcall(function()
 			ContentProvider:PreloadAsync(LX.ids())
+			Kit.warm(LX.ids()) -- 받기만으로는 첫 평타에 칼금·별이 빠짐(12-18 저녁) → 한 번 그려 둠
 		end)
 	end)
 end

@@ -32,6 +32,17 @@ function ROOM.enter(job, hands)
 		D:Fire(p, "/loadout") task.wait(0.5)
 		if not p:GetAttribute("DevGod") then D:Fire(p, "/god") end task.wait(0.3)
 		D:Fire(p, hands or HANDS[job]) task.wait(0.8)
+		-- 12-18 저녁: 무기가 손에 늦게 붙으면 첫 평타가 「방패만 든 판(방패 치기)」으로 나가 영상 첫 3연타가 다른 동작이 됐다 → 무기가 붙을 때까지 기다림
+		local want = hands or HANDS[job]
+		local t0 = os.clock()
+		while os.clock() - t0 < 8 do
+			local ch = p.Character
+			local okW = ch and ch:FindFirstChild("HeldWeapon")
+			local okS = (not string.find(want, "shield")) or (ch and ch:FindFirstChild("HeldShield"))
+			if okW and okS then break end
+			task.wait(0.2)
+		end
+		task.wait(0.5)
 	end
 	ROOM.build()
 	for _, m in workspace:GetDescendants() do if m:IsA("Model") and string.find(m.Name, "허수아비") then m:Destroy() end end

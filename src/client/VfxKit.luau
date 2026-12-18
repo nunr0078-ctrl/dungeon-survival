@@ -803,11 +803,92 @@ function Kit.rocks(ground: Vector3, r: number, n: number, color: Color3, o)
 	end
 end
 
--- 그림 미리 받기(처음 쓸 때 늦게 뜨지 않게)
+-- 미리 한 번 그리기 + 붙잡아 두기(12-18 저녁): 받기(PreloadAsync)만 해서는 처음 쓰는 판에서 그림이 안 뜬다 —
+--   화면에 한 번 그려야 쓸 수 있게 올라가고, 그 그림을 쓰는 물체가 하나도 없으면 얼마 뒤 다시 내려간다.
+--   그래서 접속 뒤 첫 평타 1·2타에 LX 칼금·별(0.1초짜리)이 통째로 빠졌다(2번째부터 정상).
+--   → 받기가 끝나면 화면 왼쪽 아래 구석에 옅게(투명 0.9·크기 0.3·0.15초) 모든 그림을 한 번씩 그리고,
+--     그 입자 뿜개·그림 칸은 지우지 않고 꺼 둔 채(더 안 뿜음·완전 투명) 붙잡아 둔다
+--   실험: 투명 0.97 → 아예 안 그려져 효과 없음 · 0.9 로 그리고 바로 지움 → 바로 쓰면 되나 15초 뒤엔 다시 빠짐
+local warmHolder: BasePart? = nil
+local warmGui: ScreenGui? = nil
+local warmSeen: { [string]: boolean } = {}
+function Kit.warm(ids: { string })
+	local cam = Workspace.CurrentCamera
+	local lp = Players.LocalPlayer
+	if not cam or not lp then
+		return
+	end
+	if not warmHolder or not warmHolder.Parent then
+		local h = Instance.new("Part")
+		h.Name = "VfxWarm"
+		h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = true, false, false, false, false
+		h.Transparency = 1
+		h.Size = Vector3.new(0.05, 0.05, 0.05)
+		h.CFrame = cam.CFrame * CFrame.new(-1.2, -0.8, -2.5)
+		h.Parent = Workspace
+		warmHolder = h
+		RunService.RenderStepped:Connect(function()
+			local c = Workspace.CurrentCamera
+			if c and h.Parent then
+				h.CFrame = c.CFrame * CFrame.new(-1.2, -0.8, -2.5)
+			end
+		end)
+	end
+	if not warmGui or not warmGui.Parent then
+		local g = Instance.new("ScreenGui")
+		g.Name = "VfxWarm"
+		g.ResetOnSpawn = false
+		g.IgnoreGuiInset = true
+		g.Parent = lp:WaitForChild("PlayerGui")
+		warmGui = g
+	end
+	local holder, gui = warmHolder :: BasePart, warmGui :: ScreenGui
+	local imgs = {}
+	local n = 0
+	for _, id in ids do
+		if not warmSeen[id] then
+			warmSeen[id] = true
+			local pe = Instance.new("ParticleEmitter")
+			pe.Texture = id
+			pe.Rate = 0
+			pe.Enabled = false
+			pe.Lifetime = NumberRange.new(0.15)
+			pe.Speed = NumberRange.new(0)
+			pe.Size = NumberSequence.new(0.3)
+			pe.Transparency = NumberSequence.new(0.9)
+			pe.LightInfluence = 0
+			pe.LightEmission = 0
+			pe.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2 -- 칸 그림(LX 칼금 등)과 같은 길로 그려 둠
+			pe.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+			pe.Parent = holder
+			pe:Emit(1)
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency = 1
+			img.Image = id
+			img.ImageTransparency = 0.9
+			img.Size = UDim2.fromOffset(1, 1)
+			img.Position = UDim2.fromOffset(0, 0)
+			img.Parent = gui
+			table.insert(imgs, img)
+			n += 1
+			if n % 40 == 0 then
+				RunService.RenderStepped:Wait()
+			end
+		end
+	end
+	task.wait(0.6)
+	for _, img in imgs do
+		img.ImageTransparency = 1 -- 붙잡아만 둠(안 보임)
+	end
+	Workspace:SetAttribute("VfxWarmed", (Workspace:GetAttribute("VfxWarmed") or 0) + n) -- 확인용: 몇 장 그려 뒀는지
+end
+
+-- 그림 미리 받기(처음 쓸 때 늦게 뜨지 않게) → 받은 뒤 한 번 그려 두기(Kit.warm)
 function Kit.preload()
 	task.spawn(function()
 		pcall(function()
 			ContentProvider:PreloadAsync(Assets.ids())
+			Kit.warm(Assets.ids())
 			local mf = meshes() -- 3D 조각(바위 가시 등)도
 			if mf then
 				ContentProvider:PreloadAsync({ mf })
