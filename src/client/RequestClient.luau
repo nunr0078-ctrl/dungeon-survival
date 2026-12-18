@@ -158,7 +158,7 @@ end
 ---------------------------------------------------------------- 대화(의뢰 시안 C)
 -- 교관·종족 강화 NPC 대화 맨 앞에 붙일 선택지들: { text, primary, run = function(line) } — line(text, choices) = Dialogue.ask
 function RequestClient.choices(giver: string)
-	local offers, ready = RequestClient.forGiver(giver)
+	local offers, ready, active = RequestClient.forGiver(giver)
 	local out = {}
 	for _, q in ready do
 		table.insert(out, {
@@ -193,6 +193,26 @@ function RequestClient.choices(giver: string)
 					})
 					if pick == 1 then
 						Remotes.RequestAction:FireServer("accept", q.id)
+						return
+					elseif pick == nil then
+						return
+					end
+				end
+			end,
+		})
+	end
+	if #active > 0 then -- 12-18 밤: 받은 의뢰 포기(서버엔 있었고 화면 길이 없었음) — 고른 뒤 한 번 더 묻고
+		table.insert(out, {
+			text = "의뢰 포기",
+			run = function(line)
+				for i, q in active do
+					local pick = line(string.format("「%s」(%d/%d) — 포기할 건가? 지금까지 한 것은 사라진다.", Requests.title(q), math.min(q.have or q.prog or 0, q.need), q.need), {
+						{ text = "포기한다" },
+						{ text = if i < #active then "다른 의뢰" else "그만둔다", primary = true },
+					})
+					if pick == 1 then
+						Remotes.RequestAction:FireServer("drop", q.id)
+						line("알겠다. 다른 일을 찾아보지.", { { text = "그래", primary = true } })
 						return
 					elseif pick == nil then
 						return
