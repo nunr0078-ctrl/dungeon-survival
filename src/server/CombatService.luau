@@ -320,6 +320,37 @@ local function regenLoop()
 						speedMult *= st.slowMult
 					end
 					hum.WalkSpeed = st.stats.moveSpeed * speedMult
+					do -- 12-18 몸에 붙는 상태 이상 표시: 캐릭터 속성 Status("stun,poison" 처럼 — 몬스터와 같은 이름) → 클라이언트 StatusFx
+						local parts = {}
+						local feared = now < (st.fearUntil or 0)
+						local charmed = now < (st.charmUntil or 0)
+						if now < st.stunUntil and not feared and not charmed then
+							table.insert(parts, "stun")
+						end
+						if feared then
+							table.insert(parts, "fear")
+						end
+						if charmed then
+							table.insert(parts, "charm")
+						end
+						if now < st.rootUntil then
+							table.insert(parts, "root")
+						end
+						if now < st.slowUntil then
+							table.insert(parts, "slow")
+						end
+						if st.pPoison and now < st.pPoison.untilT then
+							table.insert(parts, "poison")
+						end
+						if st.pBleed and now < st.pBleed.untilT then
+							table.insert(parts, "bleed")
+						end
+						local key = table.concat(parts, ",")
+						local chm = hum.Parent
+						if chm and chm:GetAttribute("Status") ~= key then
+							chm:SetAttribute("Status", key)
+						end
+					end
 					local pb = st.pBleed -- 출혈(짐승의 소굴 늑대·샤벨타이거·웨어울프)
 					if pb and (now < st.downedUntil or now >= pb.untilT) then
 						st.pBleed = nil
@@ -1198,10 +1229,12 @@ function CombatService.applyPlayerStatus(player: Player, status)
 	end
 	if status.fear and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 공포(10층 크립티드 [타락의 전조] 등): 몸이 굳는다(설계)
 		st.stunUntil = math.max(st.stunUntil, now + status.fear * keep)
+		st.fearUntil = math.max(st.fearUntil or 0, now + status.fear * keep) -- 12-18 몸에 붙는 상태 표시(Status 속성)
 		toPlayer(player, { t = "note", text = "공포" })
 	end
 	if status.charm and not (stats and stats.ccImmune) and now >= st.unyieldUntil then -- 드라이어드 「매혹」: 홀려서 꼼짝 못 함(끌려가는 건 몬스터 쪽)
 		st.stunUntil = math.max(st.stunUntil, now + status.charm * keep)
+		st.charmUntil = math.max(st.charmUntil or 0, now + status.charm * keep)
 		toPlayer(player, { t = "note", text = "매혹" })
 	end
 end

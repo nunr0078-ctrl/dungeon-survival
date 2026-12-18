@@ -1260,8 +1260,8 @@ function Vfx.zone(pos: Vector3, r: number, color: Color3, hold: number, dur: num
 end
 
 -- 부채꼴·직선 예고 · 날아가는 탄 · 상태 표시 (12-11 추가: 서버 이벤트 cone · lane · proj · aura · fx 로도 부를 수 있다)
-function Vfx.cone(pos: Vector3, dir: Vector3, r: number, deg: number, color: Color3, hold: number, dur: number)
-	Fx.cone(pos, dir, r, deg, color, hold, dur)
+function Vfx.cone(pos: Vector3, dir: Vector3, r: number, deg: number, color: Color3, hold: number, dur: number, soft: boolean?)
+	Fx.cone(pos, dir, r, deg, color, hold, dur, soft)
 end
 
 function Vfx.lane(a: Vector3, b: Vector3, w: number, color: Color3, hold: number, dur: number)

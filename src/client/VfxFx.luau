@@ -790,21 +790,34 @@ local function flatDir(dir: Vector3): Vector3
 end
 
 -- 부채꼴 예고: pos = 꼭짓점, dir = 가운데 방향, r = 길이(칸), deg = 벌어진 각(60 · 90 · 120 중 가까운 그림)
-function Fx.cone(pos: Vector3, dir: Vector3, r: number, deg: number, color: Color3, hold: number, dur: number)
+function Fx.cone(pos: Vector3, dir: Vector3, r: number, deg: number, color: Color3, hold: number, dur: number, soft: boolean?)
 	if Kit.lod(pos) == 0 then
 		return
 	end
+	-- 12-18 soft = 일반 몬스터의 짧은 평타(0.6초 안): 옅게 — 화면이 빨간 부채로 뒤덮이지 않게
+	local B = if soft then 0.55 else 1
 	local g = Kit.ground(pos + V3(0, 2, 0), 9) or (pos - V3(0, 2.2, 0))
 	local name = if deg <= 75 then "sector_60" elseif deg <= 105 then "sector_90" else "sector_120"
 	local f = flatDir(dir)
 	local yawDeg = math.deg(math.atan2(f.X, f.Z)) -- 그림 위쪽(= 판의 +Z)이 가운데 방향을 보게
 	local D = r * 2 / 0.955
-	Kit.floor(name, g, D, color, { life = hold + dur, fadeIn = 0.12, fadeOut = dur, bright = 1.7, t0 = 0.1, z = 2, yaw = yawDeg, canvas = 512 })
+	Kit.floor(name, g, D, color, { life = hold + dur, fadeIn = 0.12, fadeOut = dur, bright = 1.7 * B, t0 = if soft then 0.45 else 0.1, z = 2, yaw = yawDeg, canvas = 512 })
 	if hold >= 0.4 then -- 꼭짓점에서 바깥으로 차오르는 부채 = 남은 시간
-		Kit.floor(name, g, D, Kit.hot(color, 0.5), { life = hold, from = 0.04, grow = 1, ease = "lin", bright = 1.5, t0 = 0.5, z = 3, yaw = yawDeg, canvas = 512 })
+		Kit.floor(name, g, D, Kit.hot(color, 0.5), { life = hold, from = 0.04, grow = 1, ease = "lin", bright = 1.5 * B, t0 = if soft then 0.7 else 0.5, z = 3, yaw = yawDeg, canvas = 512 })
 		Kit.after(hold, function()
-			Kit.floor(name, g, D, Kit.hot(color, 0.7), { life = 0.16, fadeOut = 0.14, bright = 3, z = 4, yaw = yawDeg, canvas = 512 })
+			Kit.floor(name, g, D, Kit.hot(color, 0.7), { life = 0.16, fadeOut = 0.14, bright = 3 * B, z = 4, yaw = yawDeg, canvas = 512 })
 		end)
+	end
+	if not soft and hold >= 0.6 and Kit.lod(pos) >= 2 then -- 12-18 큰 공격: 테두리를 따라 일어나는 불티 + 꼭짓점 먼지(여러 겹)
+		local f2 = flatDir(dir)
+		local right = f2:Cross(Vector3.yAxis)
+		local half = math.rad(deg / 2)
+		Kit.emit(g + V3(0, 0.3, 0) + f2 * r * 0.55, { tex = "spark", rate = math.clamp(r * 2, 6, 24), dur = hold, box = V3(r * 0.9, 0.2, r * 0.9), life = { 0.3, 0.5 }, size = { 0.18, 0 }, color = { Kit.hot(color, 0.5), color }, bright = 2.4, le = 1, speed = { 2, 4 }, spread = 10, orient = "VelocityParallel", squash = { 1.6, 1 } })
+		for _, sg in { -1, 1 } do
+			local edge = (f2 * math.cos(half) + right * math.sin(half) * sg).Unit
+			local mid = g + V3(0, 0.25, 0) + edge * r * 0.5
+			Kit.emit(CFrame.lookAt(mid, mid + edge), { tex = "svd_dot", rate = math.clamp(r * 2.5, 6, 30), dur = hold, box = V3(0.3, 0.1, r * 0.95), life = { 0.35, 0.55 }, size = { 0.2, 0 }, color = Kit.hot(color, 0.4), bright = 2.4, le = 1, speed = { 0.5, 1.5 }, spread = 20 })
+		end
 	end
 end
 

@@ -779,7 +779,9 @@ function CombatClient.start()
 		elseif t == "crumble" then
 			Vfx.crumble(e.pos, tonumber(e.s) or 1)
 		elseif t == "cone" then -- 부채꼴 예고(12-11)
-			Vfx.cone(e.pos, e.dir, e.r, e.deg or 90, e.color or Color3.fromRGB(255, 90, 70), e.hold or 1, e.dur or 0.25)
+			Vfx.cone(e.pos, e.dir, e.r, e.deg or 90, e.color or Color3.fromRGB(255, 90, 70), e.hold or 1, e.dur or 0.25, e.soft == true)
+		elseif t == "charge" then -- 12-18 몬스터가 오래 모으는 공격: 몸으로 빨려 드는 빛(StatusFx)
+			require(script.Parent.StatusFx).charge(e.model, tonumber(e.hold) or 0.8, if typeof(e.color) == "Color3" then e.color else Color3.fromRGB(255, 80, 60), tonumber(e.s))
 		elseif t == "lane" then -- 직선 예고
 			Vfx.lane(e.a, e.b, e.w or 4, e.color or Color3.fromRGB(255, 90, 70), e.hold or 1, e.dur or 0.25)
 		elseif t == "proj" then -- 날아가는 탄(닿으면 r 크기로 터짐)

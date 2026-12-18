@@ -1657,6 +1657,18 @@ local function flash(rec, color: Color3)
 	end
 end
 
+-- 12-18 몬스터 공격 예고(STATUS 「상태 이상·몬스터 예고」): 바닥 범위(부채꼴·원·직선) + 오래 모으는 공격은 몸에 기 모임(charge)
+--   클라이언트: cone · zone · lane(VfxFx) · charge(StatusFx). 몬스터 3D 전이라 모양과 상관없이 읽히게
+local TELE_RED = Color3.fromRGB(255, 70, 55)
+local function tele(e)
+	Remotes.CombatEvent:FireAllClients(e)
+end
+local function charge(rec, hold: number, color: Color3)
+	if hold >= 0.6 then
+		tele({ t = "charge", model = rec.model, hold = hold, color = color, s = rec.def.scale or 1 })
+	end
+end
+
 ---------------------------------------------------------------- 공격
 local function throwStone(rec, target: Player)
 	local def = rec.def
@@ -1737,6 +1749,11 @@ local function startMelee(rec, target: Player, now: number, onHit: ((Player) -> 
 	rec.hum:MoveTo(rec.root.Position)
 	faceTowards(rec, tr.Position)
 	flash(rec, Color3.fromRGB(255, 70, 60)) -- 공격 예고
+	if def.windup >= 0.35 then -- 12-18 앞쪽 부채꼴(짧은 공격은 옅게)
+		local d = Vector3.new(tr.Position.X - rec.root.Position.X, 0, tr.Position.Z - rec.root.Position.Z)
+		tele({ t = "cone", pos = rec.root.Position, dir = if d.Magnitude > 0.1 then d.Unit else rec.root.CFrame.LookVector, r = def.attackRange + def.radius + 1, deg = 90, color = TELE_RED, hold = def.windup, dur = 0.18, soft = def.windup < 0.6 })
+	end
+	charge(rec, def.windup, TELE_RED)
 	task.delay(def.windup, function()
 		if rec.dead then
 			return
@@ -1835,6 +1852,8 @@ local function startWail(rec, now: number)
 	rec.nextAttack = now + def.windup + def.cooldown
 	rec.hum:MoveTo(rec.root.Position)
 	flash(rec, Color3.fromRGB(200, 220, 255))
+	tele({ t = "zone", pos = rec.root.Position, r = def.attackRange, color = Color3.fromRGB(190, 210, 255), hold = def.windup, dur = 0.25 }) -- 12-18 둘레 원
+	charge(rec, def.windup, Color3.fromRGB(190, 210, 255))
 	task.delay(def.windup, function()
 		if rec.dead then
 			return
@@ -1869,6 +1888,11 @@ local function startSlam(rec, now: number)
 	rec.nextAttack = now + slam.windup + def.cooldown
 	rec.hum:MoveTo(rec.root.Position)
 	flash(rec, Color3.fromRGB(255, 140, 40))
+	do -- 12-18 내려찍을 앞쪽 원
+		local c0 = rec.root.Position + rec.root.CFrame.LookVector * slam.reach * def.scale
+		tele({ t = "zone", pos = c0, r = slam.radius, color = Color3.fromRGB(255, 120, 50), hold = slam.windup, dur = 0.25 })
+	end
+	charge(rec, slam.windup, Color3.fromRGB(255, 140, 40))
 	task.delay(slam.windup, function()
 		if rec.dead then
 			return
@@ -1938,6 +1962,10 @@ local function startSuppress(rec, target: Player, now: number)
 		faceTowards(rec, tr.Position)
 	end
 	flash(rec, Color3.fromRGB(255, 160, 70))
+	if tr then -- 12-18 노리는 사람 발밑 원
+		tele({ t = "zone", pos = tr.Position, r = 2.6, color = Color3.fromRGB(255, 150, 70), hold = sp.windup, dur = 0.2 })
+	end
+	charge(rec, sp.windup, Color3.fromRGB(255, 160, 70))
 	task.delay(sp.windup, function()
 		if rec.dead then
 			return
@@ -1973,6 +2001,14 @@ local function startLunge(rec, target: Player, now: number)
 	rec.hum:MoveTo(rec.root.Position)
 	faceTowards(rec, tr.Position)
 	flash(rec, Color3.fromRGB(255, 70, 60))
+	do -- 12-18 돌진 줄
+		local d = Vector3.new(tr.Position.X - rec.root.Position.X, 0, tr.Position.Z - rec.root.Position.Z)
+		if d.Magnitude > 0.1 then
+			local len = (def.lungeSpeed or 40) * (def.lungeTime or 0.3) + def.radius + 2
+			tele({ t = "lane", a = rec.root.Position, b = rec.root.Position + d.Unit * len, w = def.radius * 2 + 1.5, color = TELE_RED, hold = def.windup, dur = 0.2 })
+		end
+	end
+	charge(rec, def.windup, TELE_RED)
 	task.delay(def.windup, function()
 		if rec.dead then
 			return
@@ -2365,6 +2401,10 @@ local function startCharm(rec, target: Player, now: number)
 		faceTowards(rec, tr.Position)
 	end
 	flash(rec, CHARM_FX)
+	if tr then -- 12-18 홀릴 사람 발밑
+		tele({ t = "zone", pos = tr.Position, r = 2.4, color = CHARM_FX, hold = ch.windup, dur = 0.2 })
+	end
+	charge(rec, ch.windup, CHARM_FX)
 	task.delay(ch.windup, function()
 		rec.attacking = false
 		if rec.dead or rec.status.stun or rec.status.fear then
