@@ -487,8 +487,8 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 	local imgs = {}
 	-- 12-18 오후: hd(칸당 512px 2×2 네 장)가 있으면 판은 늘 그걸로 — 화면에 크게 펴져도 뭉개지지 않게
 	local hd = if Workspace:GetAttribute("HdPlane") == false then nil else a.hd
-	local grid = if hd then 2 else a.grid
-	local cell = if hd then 512 elseif a.grid then a.px / a.grid else 0
+	local grid = if hd then (a.hdGrid or 2) else a.grid -- 12-18 밤: hdGrid 1 = 한 장이 한 프레임(1024px) — 운석·화염구 큰 불
+	local cell = if hd then (a.hdCell or 512) elseif a.grid then a.px / a.grid else 0
 	local function face(f: Enum.NormalId)
 		local g = Instance.new("SurfaceGui")
 		g.Face = f

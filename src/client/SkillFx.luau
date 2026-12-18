@@ -1678,7 +1678,7 @@ H.M_FireballBoom = function(e, mine)
 	Skin.field("ember", g, r * 0.9, P, 1.2, { mine = mine, k = 0.7 }) -- 12-18 바닥 장(그을린 땅·불씨)
 	fireBurst(g, r, P, 8, mine) -- v6: 뭉게 그림 대신 3D 조각 터짐
 	-- 12-17 마법사 LX 얹기(맞는 자리): Faultline 내리찍기(원래 주황이라 원본 그대로) + Crosscut 맞는 자리 터짐(ember)
-	LX.slam(g, 0.16 * r, { amt = 0.7, zb = 1.5 })
+	LX.slam(g, 0.16 * r, { amt = 0.7, zb = 1.5, hd = true }) -- 12-18 밤 hd: 부채 불꽃 우리 1024px 판
 	LX.burst(pos, 0.12 * r, P, "ember", { amt = 0.7, zb = 2 })
 	Kit.board("ig_streak", g + V3(0, r * 0.6, 0), r * 2, P.main, { life = 0.45, from = 0.6, grow = 1.2, fadeOut = 0.3, bright = 3 })
 	Layers.crack(g, P, r * 1.3, nil, { grow = 0.1, life = 0.5, bright = 2.4, scarLife = 1.8 })
@@ -2813,10 +2813,10 @@ H.M_MeteorHit = function(e, mine)
 	Detail.ground(g, nil, P, if small then 2 else 3, { mine = mine, chips = if small then 3 else 7 })
 	fireBurst(g, r, P, if small then 6 else 12, mine) -- v6: 뭉게 그림 대신 3D 조각 터짐
 	-- 12-17 LX 얹기: Faultline 내리찍기 + 맞는 자리 터짐, 큰 운석은 가운데 불기둥(Jet)까지 — 전부 원래 주황 그림
-	LX.slam(g, (if small then 0.1 else 0.14) * r, { amt = if small then 0.6 else 1, zb = 1.5 })
+	LX.slam(g, (if small then 0.1 else 0.14) * r, { amt = if small then 0.6 else 1, zb = 1.5, hd = true })
 	LX.burst(g + V3(0, 1.2, 0), (if small then 0.07 else 0.09) * r, P, "ember", { amt = if small then 0.6 else 0.9, zb = 2 })
 	if not small then
-		LX.jet(g, 0.2 * r, { amt = 0.8 })
+		LX.jet(g, 0.2 * r, { amt = 0.8, hd = true })
 	end
 	if not small then
 		Kit.board("ig_streak", g + V3(0, r * 0.7, 0), r * 2.4, P.main, { life = 0.5, from = 0.6, grow = 1.2, fadeOut = 0.32, bright = 3 })

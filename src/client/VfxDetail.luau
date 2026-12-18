@@ -349,7 +349,21 @@ function D.flourish(pos: Vector3, _dir: Vector3?, P, w: number, o)
 		tex = "svd_dot", n = 8 + w * 5, delay = 0.08, box = V3(r, r * 0.7, r) * 1.6, life = { 0.8, 1.5 }, size = { 0.11 * s, 0.09 * s, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
 		transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 0.5, 2.5 }, spread = 180, acc = V3(0, 3.2, 0), drag = 0.6, z = 1,
 	})
-	Kit.emit(pos, { tex = "svd_motes_b", n = 1, delay = 0.06, life = { 0.5, 0.65 }, size = { r * 1.6, r * 3 }, color = P.main, le = 0.6, bright = 2.4, transp = { 0.1, 0.4, 1 }, rot = { 0, 360 }, fps = 30, z = 0 })
+	if r * 3 > 7 and workspace:GetAttribute("HdLX") ~= false then
+		-- 12-18 밤: 마력 보호막처럼 크게(20칸 넘게) 펴지면 산 팩 티끌 무리 그림(4×4, 칸당 256)이 뭉개짐 →
+		--   같은 「흩어지는 티끌 무리」를 또렷한 빛 점 수십 개(작은 그림이라 커져도 선명)로 새로 그림: 가운데서 둥글게 퍼지며 반짝이다 사라짐
+		Kit.emit(pos, {
+			tex = "svd_dot", n = math.clamp(math.floor(r * 9), 30, 90), delay = 0.06, shape = "Sphere", box = V3(r, r, r) * 0.35, life = { 0.45, 0.7 },
+			size = { 0.16 * s, 0.13 * s, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2, transp = { 0.05, 0.6, 0.1, 0.5, 0.2, 1 },
+			speed = { r * 1.2, r * 2.6 }, spread = 180, drag = 3.2, z = 0,
+		})
+		Kit.emit(pos, {
+			tex = "svd_glint_b", n = math.clamp(math.floor(r * 1.5), 6, 16), delay = 0.1, shape = "Sphere", box = V3(r, r, r) * 1.1, life = { 0.12, 0.2 },
+			size = { 0, 0.7 * s, 0 }, color = P.hot, le = 0.45, bright = 3.2, rot = { 45, 45 }, z = 1,
+		})
+	else
+		Kit.emit(pos, { tex = "svd_motes_b", n = 1, delay = 0.06, life = { 0.5, 0.65 }, size = { r * 1.6, r * 3 }, color = P.main, le = 0.6, bright = 2.4, transp = { 0.1, 0.4, 1 }, rot = { 0, 360 }, fps = 30, z = 0 })
+	end
 end
 
 ---------------------------------------------------------------- 쏘는 순간(활 놓기 · 지팡이 끝 · 던지는 손): 앞으로 좁게 뻗는 바늘 + 반짝. big = 끝까지 당긴 한 발·큰 기술

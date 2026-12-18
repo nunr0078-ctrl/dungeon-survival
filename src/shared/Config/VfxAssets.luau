@@ -225,6 +225,10 @@ VfxAssets.tex = {
 	hex = { id = "rbxassetid://117176471657449", px = 512 }, -- 육각 보호막 무늬
 	chevron = { id = "rbxassetid://96885205196560", px = 128 }, -- 위로 꺾쇠(강화·약화 표시)
 	star5 = { id = "rbxassetid://105919233816115", px = 128 }, -- 별(기절)
+	-- 12-18 밤: 산 팩(LX Faultline) 땅에서 솟는 불꽃 부채·불 다발을 우리가 칸당 1024px 로 새로 그림(tools/vfx_flamefan_hd.py) — 한 장 = 한 프레임
+	--   밑동 = 그림 가운데. 운석·화염구처럼 크게(20칸 넘게) 펴지는 곳만 씀(LX.slam/jet 의 o.hd) — 전사 등 확정된 곳은 원본 그대로
+	flamefan_hd = { id = "rbxassetid://105146840697054", px = 1024, hd = { "rbxassetid://105146840697054", "rbxassetid://131537883390350", "rbxassetid://96235430378603", "rbxassetid://97899612446529", "rbxassetid://100887185043141", "rbxassetid://105563801345642", "rbxassetid://136353599057649", "rbxassetid://92061136304509" }, hdGrid = 1, hdCell = 1024 },
+	flamejet_hd = { id = "rbxassetid://114318137051787", px = 1024, hd = { "rbxassetid://114318137051787", "rbxassetid://135271782276799", "rbxassetid://111874670949550", "rbxassetid://106887160892130", "rbxassetid://92201559807274", "rbxassetid://74473003753983", "rbxassetid://140373540137080", "rbxassetid://93921501354923" }, hdGrid = 1, hdCell = 1024 },
 }
 
 -- 모양이 여러 벌인 3D 조각(몇 프레임마다 바꿔 끼워 번쩍이게)

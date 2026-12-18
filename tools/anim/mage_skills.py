@@ -14,17 +14,32 @@ REC = dict(ut=(-2, 6, 0), look=(0, 0), rhand=(0.3, -0.45, -0.6), relbow=(0.6, -0
            lgrip=(0,), lhand=(-0.34, -1.1, -0.25), lelbow=(-0.5, -0.8, 0.45))  # 회수 중간(지팡이가 위로 지나며 드는 자세로)
 
 
+# 12-18 밤: 12-17 지팡이 쥠이 손 X 축 −60° 로 바뀐 뒤(GearVisual) 12-16 에 짠 스킬 동작들의 지팡이가 게임에서 앞으로 50~60° 누움
+#   (운석 「하늘로 치켜듦」이 앞을 겨누고, 서리 고리 「세워 든」 지팡이가 비스듬) → 스킬 키 동안만 stilt 60 을 줘서 sup = 진짜 지팡이 방향.
+#   드는 자세(S0, 처음·끝)는 지금 쥠 그대로(stilt 0) — 사용자가 확정한 평소 자세·평타는 손대지 않음. beam2 는 자기 stilt 를 따로 씀
+STILT = 60.0
+SELF_TILT = {"m_beam2", "m_beam"}
+
+
 def body(name, full=True, end=None):
     b = Body(name, fps=FPS, full=full, legs=full)
     b.lag.update(LAG)
-    b.key(0.0, "lin", **S0, **(STANCE if full else {}))
+    b.key(0.0, "lin", **S0, **(STANCE if full else {}), **({} if name in SELF_TILT else {"stilt": (0,)}))
+    if name not in SELF_TILT:
+        orig = b.key
+
+        def key(t, ease, **kw):
+            kw.setdefault("stilt", (STILT,))
+            return orig(t, ease, **kw)
+
+        b.key = key
     return b
 
 
 def finish(b, t_rec, t_end):
     b.key(t_rec, "inout", **REC, **(dict(STANCE) if b.full else {}))
-    b.key(t_end - 0.1, "inout", **S0)
-    b.key(t_end, "lin", **S0)
+    b.key(t_end - 0.1, "inout", **S0, stilt=(0,))
+    b.key(t_end, "lin", **S0, stilt=(0,))
 
 
 def fireball():

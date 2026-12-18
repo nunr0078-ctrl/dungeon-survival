@@ -330,10 +330,22 @@ function LX.slam(ground: Vector3, k: number, o)
 	emit(att, { tex = GLOW, life = { 0.09 }, size = ns({ { 0, 2.5 * k }, { 1, 5 * k } }), color = cs({ { 0, rgb(255, 168, 76) }, { 1, rgb(107, 7, 1) } }),
 		transp = ns({ { 0, 0.45 }, { 1, 1 } }), le = 1, bright = 1.5, z = -2, delay = 0.06 }, 1)
 	-- 가시 폭발(2×2): 0.2초 → 0.42초, 그림자 겹 뒤에
-	emit(att, { tex = FL.B1, grid = 2, oneShot = true, life = { 0.205 }, size = NS(12 * k), bright = 3, z = 1, delay = 0.06 }, 1)
-	emit(att, { tex = FL.B1, grid = 2, oneShot = true, life = { 0.205 }, size = NS(12.54 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.35 } }), bright = 1, z = 0, delay = 0.06 }, 1)
-	emit(att, { tex = FL.B2, grid = 2, oneShot = true, life = { 0.42 }, size = NS(12 * k), bright = 3, z = 1, delay = 0.265 }, 1)
-	emit(att, { tex = FL.B2, grid = 2, oneShot = true, life = { 0.42 }, size = NS(12.54 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.35 } }), bright = 1, z = 0, delay = 0.265 }, 1)
+	if o.hd and Workspace:GetAttribute("HdLX") ~= false then -- 12-18 밤: 운석·화염구처럼 크게 펴지는 곳 = 우리가 새로 그린 1024px 부채(8 프레임 한 장씩, 그림자 겹 포함)
+		Kit.after(0.06, function()
+			local base = ground + V3(0, 0.05, 0)
+			local cam = Workspace.CurrentCamera
+			if cam and (o.zb or 0) > 0 then -- 맞는 몸에 가리지 않게 카메라 쪽으로 조금(LX ZB 와 같은 뜻)
+				base += (cam.CFrame.Position - base).Unit * o.zb
+			end
+			Kit.board("flamefan_hd", base, 12.5 * k, rgb(3, 1, 0), { life = 0.625, flip = true, ease = "lin", t0 = 0.25, bright = 1, z = 0, li = 0 })
+			Kit.board("flamefan_hd", base, 12 * k, rgb(255, 255, 255), { life = 0.625, flip = true, ease = "lin", bright = 2.4, z = 1 })
+		end)
+	else
+		emit(att, { tex = FL.B1, grid = 2, oneShot = true, life = { 0.205 }, size = NS(12 * k), bright = 3, z = 1, delay = 0.06 }, 1)
+		emit(att, { tex = FL.B1, grid = 2, oneShot = true, life = { 0.205 }, size = NS(12.54 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.35 } }), bright = 1, z = 0, delay = 0.06 }, 1)
+		emit(att, { tex = FL.B2, grid = 2, oneShot = true, life = { 0.42 }, size = NS(12 * k), bright = 3, z = 1, delay = 0.265 }, 1)
+		emit(att, { tex = FL.B2, grid = 2, oneShot = true, life = { 0.42 }, size = NS(12.54 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.35 } }), bright = 1, z = 0, delay = 0.265 }, 1)
+	end
 	emit(att, { tex = GLOW, life = { 0.24 }, size = ns({ { 0, 5 * k }, { 0.3, 13 * k }, { 1, 10 * k } }), color = cs({ { 0, rgb(255, 168, 76) }, { 0.3, rgb(255, 51, 3) }, { 1, rgb(107, 7, 1) } }),
 		transp = ns({ { 0, 0.45 }, { 0.35, 0.7 }, { 1, 1 } }), le = 1, bright = 2, z = -4, delay = 0.06 }, 1)
 	emit(att, { tex = FL.Dust, grid = 4, oneShot = true, life = { 0.8, 1.3 }, size = ns({ { 0, 2 * k, 0.5 * k }, { 0.35, 3.5 * k, 0.75 * k }, { 1, 5 * k, 0.75 * k } }),
@@ -353,8 +365,14 @@ function LX.jet(ground: Vector3, k: number, o)
 	ZB = o.zb or 0
 	TINT = o.tint
 	local att = holder(CFrame.new(ground + V3(0, 1.6 * k, 0)), 2)
-	emit(att, { tex = FL.Jet, grid = 4, oneShot = true, life = { 0.92 }, size = NS(3.438 * k), bright = 3, z = 1 }, 1)
-	emit(att, { tex = FL.Jet, grid = 4, oneShot = true, life = { 0.92 }, size = NS(3.678 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.4 } }), bright = 1, z = 0 }, 1)
+	if o.hd and Workspace:GetAttribute("HdLX") ~= false then -- 12-18 밤: 우리가 새로 그린 1024px 불 다발(8 프레임)
+		local base = ground + V3(0, 0.05, 0)
+		Kit.board("flamejet_hd", base, 4.6 * k, rgb(3, 1, 0), { life = 0.92, flip = true, ease = "lin", t0 = 0.3, bright = 1, z = 0 })
+		Kit.board("flamejet_hd", base, 4.4 * k, rgb(255, 255, 255), { life = 0.92, flip = true, ease = "lin", bright = 2.4, z = 1 })
+	else
+		emit(att, { tex = FL.Jet, grid = 4, oneShot = true, life = { 0.92 }, size = NS(3.438 * k), bright = 3, z = 1 }, 1)
+		emit(att, { tex = FL.Jet, grid = 4, oneShot = true, life = { 0.92 }, size = NS(3.678 * k), color = CS(rgb(3, 1, 0)), transp = ns({ { 0, 0.2 }, { 1, 0.4 } }), bright = 1, z = 0 }, 1)
+	end
 	local g = holder(CFrame.new(ground + V3(0, 0.2, 0)), 2)
 	emit(g, { tex = GLOW, life = { 0.2 }, size = ns({ { 0, 1.53 * k }, { 0.3, 3.67 * k }, { 1, 2.75 * k } }), color = cs({ { 0, rgb(255, 168, 76) }, { 0.35, rgb(255, 51, 3) }, { 1, rgb(107, 7, 1) } }),
 		transp = ns({ { 0, 0.5 }, { 0.35, 0.74 }, { 1, 1 } }), le = 1, bright = 1.5, z = -1 }, 1)
