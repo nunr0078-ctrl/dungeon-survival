@@ -26,52 +26,131 @@ local TIER_TEX = {
 	ring_tier2 = 136217582073669, ring_tier4 = 97506744863125, ring_tier6 = 115898122868288,
 }
 
--- 붙이는 자리(부위 크기 기준, 블록 R15). size = 조각 크기(스터드), at = 부위 중심에서 조각 중심까지
---   12-18 흰 방 시험: 둥근 갑옷은 네모난 블록 팔다리를 감싸지 못하고 모서리가 뚫고 나온다 → 갑옷이 덮는 몸 부위는 숨기고(HIDE)
---   조각이 그 부위를 대신한다. 그래서 크기는 부위 크기와 거의 같게(조금 크게)
+-- 붙이는 자리 — 12-18 밤 사용자 「몸 크기는 그대로, 그 부위 크기에 맞게 장비가 얹어지게」
+--   몸 부위 크기(블록 R15)는 절대 안 바꾼다. 조각마다 「몸이 들어가는 통」의 실제 굵기(CORE = 겉 상자 대비 비율,
+--   끈·버클·엄지·무릎판 같은 튀어나온 것 빼고 잰 값 — 블렌더에서 높이 띠별 3~97% 폭의 가운데값, assets/armor/core_fractions.json)가
+--   「몸 부위 + 여유(MARGIN)」가 되게 겉 크기를 정한다 → 어느 모양이든 몸 위에 같은 두께로 얹힘.
+--   덮는 몸 부위는 숨긴다(HIDE): 둥근 통은 네모난 블록 팔다리 모서리를 못 감싸서(모서리가 뚫고 나옴) — 통 굵기가 그 부위 크기라 겉 모습은 같다
+local CORE = {
+	armor_h_t1 = { 0.951, 0.895 },
+	armor_h_t2 = { 0.940, 0.893 },
+	armor_h_t3 = { 0.869, 0.933 },
+	armor_l_t1 = { 0.885, 0.901 },
+	armor_l_t2 = { 0.799, 0.912 },
+	armor_l_t3 = { 0.885, 0.896 },
+	boots_h_t1_L = { 0.837, 0.486 },
+	boots_h_t1_R = { 0.673, 0.505 },
+	boots_h_t2_L = { 0.857, 0.390 },
+	boots_h_t2_R = { 0.845, 0.429 },
+	boots_h_t3_L = { 0.742, 0.399 },
+	boots_h_t3_R = { 0.730, 0.423 },
+	boots_l_t1_L = { 0.656, 0.577 },
+	boots_l_t1_R = { 0.646, 0.577 },
+	boots_l_t2_L = { 0.710, 0.588 },
+	boots_l_t2_R = { 0.716, 0.588 },
+	boots_l_t3_L = { 0.835, 0.509 },
+	boots_l_t3_R = { 0.828, 0.509 },
+	gloves_h_t1_L = { 0.745, 0.776 },
+	gloves_h_t1_R = { 0.744, 0.776 },
+	gloves_h_t2_L = { 0.700, 0.799 },
+	gloves_h_t2_R = { 0.698, 0.799 },
+	gloves_h_t3_L = { 0.722, 0.834 },
+	gloves_h_t3_R = { 0.729, 0.834 },
+	gloves_l_t1_L = { 0.887, 0.778 },
+	gloves_l_t1_R = { 0.897, 0.778 },
+	gloves_l_t2_L = { 0.889, 0.806 },
+	gloves_l_t2_R = { 0.884, 0.806 },
+	gloves_l_t3_L = { 0.918, 0.709 },
+	gloves_l_t3_R = { 0.912, 0.709 },
+	helm_h_t1 = { 0.667, 0.698 },
+	helm_h_t2 = { 0.895, 0.806 },
+	helm_h_t3 = { 0.766, 0.840 },
+	helm_l_t1 = { 0.820, 0.838 },
+	helm_l_t2 = { 0.926, 0.882 },
+	helm_l_t3 = { 0.922, 0.920 },
+	legs_h_t1_L = { 0.840, 0.728 },
+	legs_h_t1_R = { 0.830, 0.654 },
+	legs_h_t2_L = { 0.865, 0.743 },
+	legs_h_t2_R = { 0.887, 0.694 },
+	legs_h_t3_L = { 0.808, 0.636 },
+	legs_h_t3_R = { 0.853, 0.804 },
+	legs_l_t1_L = { 0.850, 0.747 },
+	legs_l_t1_R = { 0.843, 0.747 },
+	legs_l_t2_L = { 0.766, 0.757 },
+	legs_l_t2_R = { 0.772, 0.757 },
+	legs_l_t3_L = { 0.836, 0.765 },
+	legs_l_t3_R = { 0.835, 0.765 },
+	ring_t1 = { 0.957, 0.914 },
+	ring_t2 = { 0.928, 0.894 },
+	ring_t3 = { 0.958, 0.919 },
+}
+local MARGIN = 0.06 -- 한쪽 여유(스터드)
 local FIT = {}
--- 투구별 따로: 폭(w) · 올림(lift) · 돌림(yaw — 트리포가 옆을 앞으로 뽑은 것: 가죽 모자 1단계 모양)
+local function coreSize(name: string, base: Vector3, wantX: number, wantZ: number): (number, number)
+	local c = CORE[name] or { 0.85, 0.85 }
+	return wantX / c[1], wantZ / c[2]
+end
+-- 투구: 머리(1.2)는 숨기지 않고 그 위에 씌운다. lift = 머리 윗면보다 투구 꼭대기가 얼마나 위 · yaw = 트리포가 옆을 앞으로 뽑은 것
 local HELM = {
-	helm_h_t1 = { w = 2.25, lift = 0.5 }, -- 철모: 챙까지 폭, 챙이 눈을 가려서 더 올림
-	helm_l_t1 = { w = 2.0, lift = 0.68, yaw = 90 }, -- 가죽 모자: 블렌더에서 챙이 옆(−X)을 봄 → 로블록스에서 90° 돌림 · 챙이 눈을 가려 0.68 올림
+	helm_h_t1 = { lift = 0.42 }, -- 철모: 챙이 눈을 가려서 더 올림
+	helm_l_t1 = { lift = 0.55, yaw = 90 }, -- 가죽 모자: 블렌더에서 챙이 옆(−X)을 봄 → 90° 돌림(그래서 CORE 가로·앞뒤를 바꿔 씀)
 }
 FIT.helm = function(head: BasePart, base: Vector3, name: string)
 	local h = HELM[name] or {}
-	local w = h.w or 1.95 -- 12-18 흰 방: 1.78 은 머리 윗면이 뚫고 나와 1.95
-	local s = w / math.max(base.X, base.Z)
-	local size = base * s
+	local want = head.Size.X + MARGIN * 4 -- 머리는 안 숨기니 조금 더 여유
+	local c = CORE[name] or { 0.85, 0.85 }
+	local cx, cz = c[1], c[2]
+	local bx, bz = base.X, base.Z
+	if h.yaw then
+		cx, cz, bx, bz = cz, cx, bz, bx
+	end
+	local sx, sz = want / (cx * bx), want / (cz * bz)
+	local size = Vector3.new(bx * sx, base.Y * (sx + sz) / 2, bz * sz)
+	if h.yaw then
+		size = Vector3.new(size.Z, size.Y, size.X)
+	end
 	return size, CFrame.new(0, head.Size.Y / 2 + (h.lift or 0.3) - size.Y / 2, 0.03) * CFrame.Angles(0, math.rad(h.yaw or 0), 0)
 end
-FIT.armor = function(torso: BasePart, base: Vector3, name: string)
-	local size = Vector3.new(2.25, 2.2, 1.3)
-	return size, CFrame.new(0, torso.Size.Y / 2 + 0.16 - size.Y / 2, 0)
+FIT.armor = function(torso: BasePart, base: Vector3, name: string, lower: BasePart?)
+	local ly = if lower then lower.Size.Y else 0.4
+	local x, z = coreSize(name, base, torso.Size.X + MARGIN * 2, torso.Size.Z + MARGIN * 2)
+	local h = torso.Size.Y + ly + 0.25 -- 윗몸 + 아랫몸 + 어깨끈
+	return Vector3.new(x, h, z), CFrame.new(0, torso.Size.Y / 2 + 0.2 - h / 2, 0)
 end
 FIT.gloves = function(arm: BasePart, base: Vector3, name: string, hand: BasePart?)
 	local hy = if hand then hand.Size.Y else 0.3
-	local size = Vector3.new(1.08, arm.Size.Y + hy + 0.05, 1.08)
-	return size, CFrame.new(0, -arm.Size.Y / 2 - hy + size.Y / 2 - 0.02, 0)
+	local x, z = coreSize(name, base, arm.Size.X + MARGIN * 2, arm.Size.Z + MARGIN * 2)
+	local h = arm.Size.Y + hy + 0.06
+	return Vector3.new(x, h, z), CFrame.new(0, -arm.Size.Y / 2 - hy + h / 2 - 0.03, 0)
 end
 FIT.legs = function(leg: BasePart, base: Vector3, name: string)
-	local size = Vector3.new(1.05, leg.Size.Y + 0.05, 1.08)
-	return size, CFrame.new(0, 0.02, 0)
+	local x, z = coreSize(name, base, leg.Size.X + MARGIN * 2, leg.Size.Z + MARGIN * 2)
+	return Vector3.new(x, leg.Size.Y + 0.06, z), CFrame.new(0, 0.02, 0)
 end
-FIT.boots = function(foot: BasePart, base: Vector3, name: string)
-	local size = Vector3.new(1.12, 1.0, 1.42)
-	return size, CFrame.new(0, -foot.Size.Y / 2 + size.Y / 2, -0.18)
+-- 장화: 각반이 없으면 아래다리도 숨기고 무릎까지 올라오는 장화 · 각반이 있으면 발 + 정강이 아래만(각반 아랫단을 덮음)
+FIT.boots = function(foot: BasePart, base: Vector3, name: string, leg: BasePart?, eq)
+	local ly = if leg then leg.Size.Y else 1.2
+	local x, z = coreSize(name, base, foot.Size.X + MARGIN * 2, foot.Size.Z + MARGIN * 2)
+	x = math.min(x, 1.5) -- 밑창이 넓게 퍼진 모양은 너무 넓어지지 않게
+	z = math.min(z, 1.8) -- 앞코
+	local h = if eq.legs then foot.Size.Y + ly * 0.55 else foot.Size.Y + ly + 0.04
+	local bottom = -foot.Size.Y / 2 - 0.02
+	return Vector3.new(x, h, z), CFrame.new(0, bottom + h / 2, -(z - foot.Size.Z) * 0.35)
 end
-FIT.ring = function(arm: BasePart, base: Vector3, name: string) -- 손목 띠(블록 손에는 손가락이 없어서) · 장갑과 같이 아래팔에 붙여 손 동작에 안 흔들리게
-	local size = Vector3.new(1.18, 0.3, 1.18)
-	return size, CFrame.new(0, -arm.Size.Y / 2 + 0.05, 0)
+FIT.ring = function(arm: BasePart, base: Vector3, name: string, _x, eq) -- 손목 띠(블록 손에는 손가락이 없어서) · 장갑과 같이 아래팔에 붙여 손 동작에 안 흔들리게
+	-- 장갑을 끼면 손목 통(팔 + 여유)에 맞게, 맨팔이면 네모난 팔 모서리를 감싸게(대각선 √2배)
+	local w = if eq.gloves then arm.Size.X + MARGIN * 2 + 0.16 else arm.Size.X * 1.48
+	return Vector3.new(w, 0.3, w), CFrame.new(0, -arm.Size.Y / 2 + 0.05, 0)
 end
 ArmorVisual.FIT = FIT
 
 -- 부위 → (붙일 몸 부위, 좌우)
 local PARTS = {
 	helm = { { "Head" } },
-	armor = { { "UpperTorso" } },
+	armor = { { "UpperTorso", nil, "LowerTorso" } },
 	gloves = { { "RightLowerArm", "_R", "RightHand" }, { "LeftLowerArm", "_L", "LeftHand" } },
 	legs = { { "RightLowerLeg", "_R" }, { "LeftLowerLeg", "_L" } },
-	boots = { { "RightFoot", "_R" }, { "LeftFoot", "_L" } },
+	boots = { { "RightFoot", "_R", "RightLowerLeg" }, { "LeftFoot", "_L", "LeftLowerLeg" } },
 	ring = { { "RightLowerArm" } },
 }
 -- 갑옷이 덮어 숨기는 몸 부위(좌우는 PARTS 순서와 같게) — 투구는 머리 장식(모자·머리카락·얼굴 장식·종족 머리 장식)을 숨긴다
@@ -114,7 +193,7 @@ local function equippedArmor(d): { [string]: any }
 end
 
 -- 한 부위 조각을 붙인다(개발 미리보기에서도 씀: ArmorVisual.put(char, "helm", item))
-function ArmorVisual.put(char: Model, folder: Instance, item)
+function ArmorVisual.put(char: Model, folder: Instance, item, eq: { [string]: any }?)
 	local lib = ReplicatedStorage:FindFirstChild("Armor")
 	if not lib then
 		return
@@ -127,7 +206,7 @@ function ArmorVisual.put(char: Model, folder: Instance, item)
 			local p = src:Clone()
 			local base = src:GetAttribute("BaseSize") or src.Size
 			local extra = spec[3] and char:FindFirstChild(spec[3]) or nil
-			local size, at = FIT[item.slot](body, base, name, extra)
+			local size, at = FIT[item.slot](body, base, name .. (spec[2] or ""), extra, eq or {})
 			p.Size = size
 			if texKey and TIER_TEX[texKey] then
 				p.TextureID = "rbxassetid://" .. TIER_TEX[texKey]
@@ -223,6 +302,14 @@ function ArmorVisual.refresh(player: Player, force: boolean?)
 			end
 		end
 	end
+	if eq.boots and not eq.legs then -- 각반 없이 장화만: 무릎까지 오는 장화가 아래다리를 대신함
+		for _, n in { "RightLowerLeg", "LeftLowerLeg" } do
+			local b = char:FindFirstChild(n)
+			if b then
+				hide(b)
+			end
+		end
+	end
 	if eq.helm then
 		hideHeadDeco(char)
 	end
@@ -230,7 +317,7 @@ function ArmorVisual.refresh(player: Player, force: boolean?)
 	folder.Name = "ArmorGear"
 	for _, slot in SLOTS do
 		if eq[slot] then
-			ArmorVisual.put(char, folder, eq[slot])
+			ArmorVisual.put(char, folder, eq[slot], eq)
 		end
 	end
 	folder.Parent = char

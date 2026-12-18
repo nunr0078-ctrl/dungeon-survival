@@ -1039,7 +1039,9 @@ return function(api)
 				d.CanCollide = false
 				d.CanQuery = false
 				d.CanTouch = false
-				if d.Name ~= "HumanoidRootPart" then
+				if d:GetAttribute("ArmorOrigT") ~= nil then
+					d.Transparency = 1 -- 12-18 밤: 방어구가 덮어 숨긴 몸 부위·투구 밑 머리 장식은 분신에서도 숨김(전엔 맨몸 아바타가 보였음)
+				elseif d.Name ~= "HumanoidRootPart" then
 					d.Transparency = math.min(d.Transparency, 0.3)
 				end
 			elseif d:IsA("Decal") then
