@@ -18,8 +18,10 @@ local player = Players.LocalPlayer
 local RequestClient = {}
 RequestClient.changed = Instance.new("BindableEvent")
 
-local ICON_OFFER = "rbxassetid://114726629565438" -- 양피지 말풍선 + 깃펜 (tools/ui/request_icon.py)
-local ICON_READY = "rbxassetid://135901662501124" -- 금빛(보고할 게 있음)
+-- 12-18 저녁 사용자 「촌스럽다 → 검정 반투명 + 금테, 시안 여러 개」 → B(마름모 — 왼쪽 위 퀘스트 표식과 같은 결) + 「아래에 살짝 뾰족 말풍선처럼」 (tools/ui/request_icon_b2.py)
+--   예전 양피지 말풍선: 114726629565438 · 135901662501124
+local ICON_OFFER = "rbxassetid://78297347779880" -- 검정 반투명 마름모 + 금테 + 금 깃펜
+local ICON_READY = "rbxassetid://72385639735752" -- 금빛이 번지는 판(보고할 게 있음)
 
 local data = { list = {}, nextAt = 0, now = 0 }
 local recvAt = os.time()
@@ -251,8 +253,8 @@ local function refreshMarks()
 			end
 			bb = Instance.new("BillboardGui")
 			bb.Name = "RequestMark"
-			bb.Size = UDim2.fromScale(1.15, 1.15) -- 작게(시안 2)
-			bb.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
+			bb.Size = UDim2.fromScale(1.25, 1.25) -- 작게(시안 2 크기)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0)
 			bb.AlwaysOnTop = false
 			bb.LightInfluence = 0
 			bb.MaxDistance = 90
@@ -268,7 +270,7 @@ local function refreshMarks()
 			task.spawn(function()
 				local t0 = os.clock()
 				while bb.Parent do
-					bb.StudsOffsetWorldSpace = Vector3.new(0, 2.6 + math.sin((os.clock() - t0) * 2.2) * 0.12, 0)
+					bb.StudsOffsetWorldSpace = Vector3.new(0, 3.2 + math.sin((os.clock() - t0) * 2.2) * 0.12, 0)
 					task.wait(1 / 30)
 				end
 			end)

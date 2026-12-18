@@ -9,6 +9,8 @@ local Workspace = game:GetService("Workspace")
 
 local Assets = require(ReplicatedStorage.Shared.Config.VfxAssets)
 local Kit = require(script.Parent.VfxKit)
+local St = require(script.Parent.VfxStreak) -- 12-18 밤 예고 겹(테두리 줄기)
+local Detail = require(script.Parent.VfxDetail)
 
 local Fx = {}
 local rng = Kit.rng
@@ -736,6 +738,61 @@ function Fx.beam(a: Vector3, b: Vector3, w: number, h: number, color: Color3, ho
 end
 
 ---------------------------------------------------------------- 바닥 예고 · 장판
+-- 12-18 밤 사용자 「공격 예고도 한 겹이면 장난감 — 제대로」: 예고 셋(원·부채꼴·띠)에 같은 겹을 얹는다(VFX_GUIDE ★ 예고 겹)
+--   그늘(바닥에서 떼어 읽히게) · 안쪽 번짐 · 또렷한 테두리 두 줄(가는 선) · 바깥 점선 고리(돎) · 차오르는 번짐(남은 시간)
+--   · 테두리에서 솟는 겹 빛줄기 + 빛 가루 · 치기 직전 조여 드는 고리 · 치는 순간 테두리 반짝
+local function teleP(color: Color3)
+	return { hot = Kit.hot(color, 0.6), main = color, deep = Kit.dark(color, 0.7), dark = Kit.dark(color, 0.12) }
+end
+-- 두 점을 잇는 빛 선(번짐 + 또렷한 심지 두 겹) — life 초 동안, 끝 dur 초에 사라짐
+local function teleEdge(a: Vector3, b: Vector3, P, w: number, life: number, fadeOut: number)
+	local terrain = Workspace.Terrain
+	local a0 = Instance.new("Attachment")
+	local a1 = Instance.new("Attachment")
+	a0.WorldPosition = a
+	a1.WorldPosition = b
+	a0.Parent = terrain
+	a1.Parent = terrain
+	local soft = Assets.tex.beam_soft and Assets.tex.beam_soft.id or ""
+	local beams = {}
+	for i, L in { { tex = soft, w = w * 3, c = P.main, t = 0.55, le = 0.5 }, { tex = "", w = w * 0.6, c = P.hot, t = 0.05, le = 0.6 } } do
+		local bm = Instance.new("Beam")
+		bm.Attachment0, bm.Attachment1 = a0, a1
+		bm.Texture = L.tex
+		bm.Width0, bm.Width1 = L.w, L.w
+		bm.FaceCamera = false
+		bm.Segments = 1
+		bm.Color = ColorSequence.new(Kit.tone(L.c))
+		bm.Transparency = NumberSequence.new(1)
+		bm.LightEmission = L.le
+		bm.LightInfluence = 0
+		bm.Brightness = 2.2
+		-- 바닥에 눕힘: 너비는 SecondaryAxis 쪽(옆으로 눕힌 수평 방향)
+		local fwd = (b - a).Unit
+		local sideAx = fwd:Cross(Vector3.yAxis)
+		if sideAx.Magnitude < 0.01 then
+			sideAx = Vector3.xAxis
+		end
+		a0.Axis, a0.SecondaryAxis = fwd, sideAx.Unit
+		a1.Axis, a1.SecondaryAxis = fwd, sideAx.Unit
+		bm.Parent = a0
+		beams[i] = { bm = bm, t = L.t }
+	end
+	Kit.run(life, function(_, t)
+		local k = math.min(1, t / 0.12)
+		if t > life - fadeOut then
+			k = math.max(0, (life - t) / fadeOut)
+		end
+		for _, x in beams do
+			x.bm.Transparency = NumberSequence.new(1 - (1 - x.t) * k)
+		end
+	end, function()
+		a0:Destroy()
+		a1:Destroy()
+	end)
+end
+Fx.teleP = teleP
+
 function Fx.zone(pos: Vector3, r: number, color: Color3, hold: number, dur: number, el: string?)
 	local lod = Kit.lod(pos)
 	if lod == 0 then
@@ -745,6 +802,32 @@ function Fx.zone(pos: Vector3, r: number, color: Color3, hold: number, dur: numb
 	local g = Kit.ground(pos + V3(0, 2, 0), 9) or (pos - V3(0, 2.2, 0))
 	local life = hold + dur
 	local D = r * 2 / 0.955
+	do -- 12-18 밤 예고 겹(위 설명)
+		local P = teleP(color)
+		local RR = r * 2
+		Kit.floor("glow", g, RR * 1.25, P.dark, { life = life, fadeIn = 0.12, fadeOut = dur, t0 = 0.28, li = 0.6, z = 0.2 })
+		Kit.floor("glow", g, RR * 0.9, P.main, { life = life, fadeIn = 0.12, fadeOut = dur, t0 = 0.72, bright = 1.6, z = 0.4 })
+		Kit.floor("ig_ring", g, RR, P.hot, { life = life, fadeIn = 0.08, fadeOut = dur, t0 = 0.05, bright = 3, z = 5 })
+		Kit.floor("ig_ring", g, RR * 0.93, P.main, { life = life, fadeIn = 0.1, fadeOut = dur, t0 = 0.5, bright = 2, z = 4.8 })
+		Kit.floor("rc_ring_05", g, RR * 1.12, P.main, { life = life, fadeIn = 0.15, fadeOut = dur, t0 = 0.55, bright = 1.8, spin = 24, z = 4.4 })
+		if hold >= 0.3 then
+			Kit.floor("glow", g, RR * 0.95, P.main, { life = hold + 0.05, from = 0.05, grow = 1, ease = "lin", t0 = 0.55, bright = 1.8, z = 0.6 })
+			Kit.after(math.max(0, hold - 0.14), function() -- 치기 직전 조여 드는 고리
+				Kit.floor("ig_ring", g, RR, P.hot, { life = 0.14, from = 1.3, grow = 1, fadeIn = 0.03, bright = 3, t0 = 0.05, z = 6 })
+			end)
+		end
+		if lod >= 2 and hold >= 0.3 then
+			Kit.emit(CFrame.new(g + V3(0, 0.15, 0)), { tex = "svd_dot", rate = math.clamp(r * 7, 10, 60), dur = hold, shape = "Cylinder", style = "Surface", box = V3(RR, 0.1, RR), life = { 0.5, 0.8 }, size = { 0.12, 0.09, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2, speed = { 0.2, 0.5 }, acc = V3(0, 3.5, 0), transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, z = 2 })
+			if St.on() then
+				St.stream(math.clamp(r * 2.6, 4, 22), hold, function()
+					return St.rim(g + V3(0, 0.15, 0), r), V3(0, St.rand(2, 4), 0)
+				end, { P = P, w = 0.11, len = 1.0, life = { 0.3, 0.5 }, acc = V3(0, 8, 0), dots = 10 })
+			end
+			Kit.after(hold, function()
+				Detail.glints(g + V3(0, 0.5, 0), P, math.clamp(math.floor(r), 3, 8), r * 0.9, { dur = 0.15, size = 0.9 })
+			end)
+		end
+	end
 	-- 테두리·눈금(천천히 돈다)
 	Kit.floor("circle_warn", g, D, color, { life = life, fadeIn = 0.12, fadeOut = dur, spin = 14, bright = 1.7, t0 = 0.1, z = 2, canvas = 512 })
 	-- 안에서 바깥으로 차오르는 고리 = 남은 시간
@@ -807,6 +890,29 @@ function Fx.cone(pos: Vector3, dir: Vector3, r: number, deg: number, color: Colo
 		Kit.after(hold, function()
 			Kit.floor(name, g, D, Kit.hot(color, 0.7), { life = 0.16, fadeOut = 0.14, bright = 3 * B, z = 4, yaw = yawDeg, canvas = 512 })
 		end)
+	end
+	do -- 12-18 밤 예고 겹: 그늘 · 또렷한 양옆 선(번짐 + 심지) · 호를 따라 솟는 겹 줄기 · 치는 순간 호 반짝
+		local P = teleP(color)
+		local f3 = flatDir(dir)
+		local right = f3:Cross(Vector3.yAxis)
+		local half = math.rad(deg / 2)
+		local life = hold + dur
+		Kit.floor(name, g, D * 1.04, P.dark, { life = life, fadeIn = 0.12, fadeOut = dur, t0 = if soft then 0.6 else 0.3, li = 0.6, z = 1, yaw = yawDeg, canvas = 512 })
+		local lift = V3(0, 0.12, 0)
+		for _, sg in { -1, 1 } do
+			local edge = (f3 * math.cos(half) + right * math.sin(half) * sg).Unit
+			teleEdge(g + lift, g + lift + edge * r, P, if soft then 0.1 else 0.16, life, dur)
+		end
+		if not soft and hold >= 0.4 and St.on() and Kit.lod(pos) >= 2 then
+			St.stream(math.clamp(r * 2, 4, 18), hold, function()
+				local a = St.rand(-half, half)
+				local d2 = (f3 * math.cos(a) + right * math.sin(a)).Unit
+				return g + lift + d2 * r * St.rand(0.92, 1.0), V3(0, St.rand(2, 4), 0)
+			end, { P = P, w = 0.1, len = 0.9, life = { 0.3, 0.5 }, acc = V3(0, 8, 0), dots = 10 })
+			Kit.after(hold, function()
+				Detail.glints(g + V3(0, 0.5, 0) + f3 * r * 0.8, P, 4, r * 0.4, { dur = 0.15, size = 0.9 })
+			end)
+		end
 	end
 	if not soft and hold >= 0.6 and Kit.lod(pos) >= 2 then -- 12-18 큰 공격: 테두리를 따라 일어나는 불티 + 꼭짓점 먼지(여러 겹)
 		local f2 = flatDir(dir)
@@ -872,6 +978,49 @@ function Fx.lane(a: Vector3, b: Vector3, w: number, color: Color3, hold: number,
 	fill.BorderSizePixel = 0
 	fill.Parent = frame
 	local life = hold + dur
+	do -- 12-18 밤 예고 겹: 그늘 띠 · 양옆 또렷한 선 · 끝 자리 고리 · 진행 방향으로 달리는 겹 줄기(돌진 방향이 읽히게)
+		local P = teleP(color)
+		local fu = f.Unit
+		local side = fu:Cross(Vector3.yAxis)
+		local a2 = V3(a.X, g.Y + 0.12, a.Z)
+		local b2 = V3(b.X, g.Y + 0.12, b.Z)
+		local dark = Kit.part({ Transparency = 1, Size = V3(len, 0.05, w * 1.2), CFrame = CFrame.lookAt(at - V3(0, 0.03, 0), at - V3(0, 0.03, 0) + fu) * CFrame.Angles(0, math.rad(-90), 0) })
+		local dg = Instance.new("SurfaceGui")
+		dg.Face = Enum.NormalId.Top
+		dg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		dg.PixelsPerStud = 8
+		dg.LightInfluence = 0.6
+		dg.Parent = dark
+		local df = Instance.new("Frame")
+		df.Size = UDim2.fromScale(1, 1)
+		df.BackgroundColor3 = P.dark
+		df.BackgroundTransparency = 1
+		df.BorderSizePixel = 0
+		df.Parent = dg
+		local grad = Instance.new("UIGradient") -- 가장자리로 갈수록 옅게
+		grad.Rotation = 90
+		grad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.4), NumberSequenceKeypoint.new(0.75, 0.4), NumberSequenceKeypoint.new(1, 1) })
+		grad.Parent = df
+		Kit.run(life, function(_, t)
+			local k = math.min(1, t / 0.12)
+			if t > hold then
+				k = math.max(0, 1 - (t - hold) / math.max(dur, 0.01))
+			end
+			df.BackgroundTransparency = 1 - 0.72 * k
+		end, function()
+			dark:Destroy()
+		end)
+		for _, sg in { -1, 1 } do
+			teleEdge(a2 + side * w * 0.5 * sg, b2 + side * w * 0.5 * sg, P, 0.15, life, dur)
+		end
+		Kit.floor("ig_ring", b2, w * 1.3, P.hot, { life = life, fadeIn = 0.1, fadeOut = dur, t0 = 0.25, bright = 2.4, z = 5 })
+		Kit.floor("glow", b2, w * 1.6, P.main, { life = life, fadeIn = 0.1, fadeOut = dur, t0 = 0.7, bright = 1.6, z = 1 })
+		if St.on() and Kit.lod(mid) >= 2 and hold >= 0.25 then
+			St.stream(math.clamp(len * 0.9, 6, 26), hold, function()
+				return a2 + side * St.rand(-w * 0.4, w * 0.4) + V3(0, 0.2, 0), fu * St.rand(len * 2.2, len * 3)
+			end, { P = P, w = 0.1, lenT = 0.06, minLen = 0.8, maxLen = 2.6, life = { 0.3, 0.42 }, dots = 8 })
+		end
+	end
 	Kit.run(life, function(alpha, t)
 		local show = math.min(1, t / 0.12)
 		local k = 1
@@ -880,9 +1029,9 @@ function Fx.lane(a: Vector3, b: Vector3, w: number, color: Color3, hold: number,
 			sg.Brightness = Kit.gain(color, 1.7) * (1 + 1.2 * k)
 		end
 		local vis = show * k
-		frame.BackgroundTransparency = 1 - 0.12 * vis
+		frame.BackgroundTransparency = 1 - 0.3 * vis -- 12-18 2차: 밝은 바닥에서 돌진 줄이 안 읽혀 진하게
 		stroke.Transparency = 1 - vis
-		arrows.ImageTransparency = 1 - 0.45 * vis
+		arrows.ImageTransparency = 1 - 0.7 * vis
 		fill.BackgroundTransparency = 1 - 0.38 * vis
 		fill.Size = UDim2.fromScale(1, math.min(1, t / math.max(hold, 0.01)))
 	end, function()
