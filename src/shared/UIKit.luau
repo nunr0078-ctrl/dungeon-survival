@@ -403,20 +403,30 @@ function UIKit.fadeOut(g: GuiObject, onDone: (() -> ())?)
 end
 
 -- 금화 아이콘
+-- 12-19 사용자 「돈이랑 영혼석은 약간 픽셀 느낌에 땡그란 동전 — 평면으로 앞에서」: 32픽셀 그림(tools/ui/pixel_coins.py)을 픽셀 그대로 키워 씀
+UIKit.COIN_IMAGE = "rbxassetid://133097261665266"
+UIKit.SOUL_IMAGE = "rbxassetid://76688267431109" -- 영혼석(보라 동전 + 영혼 불꽃, 사용자 「영혼석 1」)
+local function pixelIcon(parent: Instance, name: string, image: string, pos: UDim2, s: number)
+	return new("ImageLabel", {
+		Name = name, Position = pos, Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = image,
+		ResampleMode = Enum.ResamplerMode.Pixelated, Parent = parent,
+	})
+end
 function UIKit.coin(parent: Instance, pos: UDim2, s: number)
-	local c = new("Frame", { Name = "Coin", Position = pos, Size = UDim2.fromOffset(s, s), BackgroundColor3 = C.COIN, BorderSizePixel = 0, Parent = parent })
-	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = c })
-	new("UIStroke", { Color = C.COIN_DARK, Thickness = 2, Parent = c })
-	local inner = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Parent = c })
-	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = inner })
-	new("UIStroke", { Color = C.COIN_DARK, Thickness = 1.5, Parent = inner })
-	return c
+	return pixelIcon(parent, "Coin", UIKit.COIN_IMAGE, pos, s)
 end
 
 -- 메뉴 아이콘(흰 선 그림 한 장, assets/ui/icons/menu_icons.png — 128칸 4×2). 색은 ImageColor3로 칠한다
 UIKit.ICONS = "rbxassetid://84999000979224"
 UIKit.ICON_INDEX = { bag = 0, equip = 1, stats = 2, skill = 3, essence = 4, race = 5, shop = 6, settings = 7 }
+UIKit.ICON_IMAGES = { quest = "rbxassetid://99736103145847" } -- 따로 올린 한 장짜리(같은 그림체 — 12-19 퀘스트 두루마리, tools/ui/quest_icon.py)
 function UIKit.icon(parent: Instance, name: string, pos: UDim2, s: number, color: Color3?)
+	if UIKit.ICON_IMAGES[name] then
+		return new("ImageLabel", {
+			Name = "Icon", Position = pos, Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = UIKit.ICON_IMAGES[name],
+			ImageColor3 = color or C.GOLD, Parent = parent,
+		})
+	end
 	local i = UIKit.ICON_INDEX[name] or 0
 	return new("ImageLabel", {
 		Name = "Icon", Position = pos, Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = UIKit.ICONS,
@@ -425,13 +435,54 @@ function UIKit.icon(parent: Instance, name: string, pos: UDim2, s: number, color
 	})
 end
 
--- 마석 아이콘
+-- 영혼석 아이콘(이름은 예전 그대로 gem — 오른쪽 위 영혼석 칸·영혼석 상점이 씀)
 function UIKit.gem(parent: Instance, pos: UDim2, s: number)
-	local h = new("Frame", { Name = "Gem", Position = pos, Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Parent = parent })
-	local d = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72), Rotation = 45, BackgroundColor3 = C.GEM, BorderSizePixel = 0, Parent = h })
-	new("UIStroke", { Color = C.GEM_DARK, Thickness = 2, Parent = d })
-	new("Frame", { Size = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C.GEM_SHINE, BorderSizePixel = 0, Parent = d })
-	return h
+	return pixelIcon(parent, "Gem", UIKit.SOUL_IMAGE, pos, s)
+end
+
+-- 진행 막대(12-19 사용자 「막대 C 좋다 — 앞으로 게이지는 이런 느낌」): 양 끝 금빛 마름모 + 가는 금테 안에 광택 채움
+--   local g = UIKit.gauge({ Position, Width, Color = "gold"|"green"|"violet", Parent })  g.set(0~1)  (높이 24 고정)
+UIKit.GAUGE = {
+	tip = "rbxassetid://91635395579621", -- 마름모 꼭지(tools/ui/bar_diamond.py)
+}
+UIKit.GAUGE_COLORS = { -- 위 · 가운데 · 아래
+	gold = { Color3.fromRGB(255, 226, 150), Color3.fromRGB(224, 172, 78), Color3.fromRGB(150, 98, 34) },
+	green = { Color3.fromRGB(176, 240, 140), Color3.fromRGB(96, 196, 92), Color3.fromRGB(40, 118, 54) },
+	violet = { Color3.fromRGB(214, 190, 255), Color3.fromRGB(150, 110, 236), Color3.fromRGB(84, 52, 170) },
+}
+function UIKit.gauge(props: { Position: UDim2, Width: number, Color: string?, Parent: Instance, ZIndex: number? })
+	-- 12-19 막대 C: 양 끝 금빛 마름모 + 가는 금테 어두운 홈 + 위 밝고 아래 진한 채움.
+	--   처음엔 한 장 그림을 9-slice 로 늘렸는데 로블록스에서 꼭지가 깨져서 → 꼭지만 그림(UIKit.GAUGE.tip), 홈·채움은 판+그라데이션
+	local z = props.ZIndex or 2
+	local w = props.Width
+	local box = new("Frame", { Name = "Gauge", Position = props.Position, Size = UDim2.fromOffset(w, 24), BackgroundTransparency = 1, ZIndex = z, Parent = props.Parent })
+	local track = new("Frame", {
+		Position = UDim2.fromOffset(11, 7), Size = UDim2.new(1, -22, 0, 10), BackgroundColor3 = Color3.fromRGB(10, 9, 12),
+		BorderSizePixel = 0, ClipsDescendants = true, ZIndex = z, Parent = box,
+	})
+	new("UIStroke", { Color = Color3.fromRGB(184, 152, 92), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = track })
+	local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z + 1, Parent = track })
+	local grad = new("UIGradient", { Rotation = 90, Parent = fill })
+	new("Frame", { Position = UDim2.fromOffset(0, 1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.6, BorderSizePixel = 0, ZIndex = z + 2, Parent = fill })
+	for _, x in { 0, 1 } do
+		new("ImageLabel", {
+			AnchorPoint = Vector2.new(x, 0), Position = UDim2.fromScale(x, 0), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1,
+			Image = UIKit.GAUGE.tip, ZIndex = z + 3, Parent = box,
+		})
+	end
+	local function paint(color: string)
+		local c = UIKit.GAUGE_COLORS[color] or UIKit.GAUGE_COLORS.gold
+		grad.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, c[1]), ColorSequenceKeypoint.new(0.5, c[2]), ColorSequenceKeypoint.new(1, c[3]) })
+	end
+	paint(props.Color or "gold")
+	local g = { frame = box, fill = fill, border = track }
+	function g.set(frac: number, color: string?)
+		fill.Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1)
+		if color then
+			paint(color)
+		end
+	end
+	return g
 end
 
 -- ── 12-05 UI 효과(모든 창 공통) ──────────────────────────────────────────

@@ -16,6 +16,7 @@ local GearUI = require(script.Parent.GearUI)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
+local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
@@ -98,6 +99,7 @@ local tab = "craft"
 local onlyTab: string? = nil -- 12-16 밤 사용자 「NPC 선택지(강화하겠다/승계하겠다)로 그 창만」: 볼그림 대화로 열면 그 칸 하나만
 local selMat, selItem, selFrom, selTo = nil, nil, nil, nil
 local useUp, useGuard = false, false -- 강화 확률 상승권 · 강화 보호권 쓰기(8단계 과금, 12-11)
+local rateT, guardT = nil :: string?, nil :: string? -- 12-19 강화에 넣는 보물(칸 두 개: 성공률 · 보호) — 누를 때마다 가진 보물을 차례로 바꿔 넣음
 
 local function button(parent, pos: UDim2, size: UDim2, text: string, enabled: boolean, primary: boolean?, onClick)
 	local f = UIKit.panel({ small = true, Position = pos, Size = size, Parent = parent })
@@ -286,9 +288,26 @@ local function enhanceTab(left, right)
 	useGuard = useGuard and guardN > 0
 	local upOn = useUp and upN > 0 and row[1] < 100
 	local guardOn = useGuard and guardN > 0 and row[3] > 0
-	local chance = math.min(100, row[1] + (if upOn then 10 else 0))
-	local destroyText = if row[3] > 0 then (if guardOn then ' · <font color="#96C878">파괴 막음</font>' else string.format(' · <font color="#E2685C">파괴 %d%%</font>', row[3])) else ""
-	table.insert(lines, { text = string.format('성공 <font color="#96C878">%d%%</font>%s · %s%s', chance, if upOn then " (+10%)" else "", fail, destroyText) })
+	-- 12-19 보물 칸: 가진 것만 · 다 쓰면 비움 · 그 단계에 소용없는 보호 보물은 효과 없음 표시
+	local items = (SmithClient.data and SmithClient.data.items) or {}
+	if rateT and (items[rateT] or 0) < 1 then
+		rateT = nil
+	end
+	if guardT and (items[guardT] or 0) < 1 then
+		guardT = nil
+	end
+	local rt = rateT and Treasures.list[rateT]
+	local gt = guardT and Treasures.list[guardT]
+	local gtUse = gt and ((gt.enh.guard == "destroy" and row[3] > 0) or (gt.enh.guard == "down" and (row[2] > 0 or row[3] > 0)))
+	local bonus = (if rt then rt.enh.rate else 0) + (if gtUse and gt.enh.rate then gt.enh.rate else 0)
+	local chance = math.min(100, row[1] + (if upOn then 10 else 0) + bonus)
+	local destroySafe = guardOn or (gtUse and gt.enh.guard == "destroy")
+	local destroyText = if row[3] > 0 then (if destroySafe then ' · <font color="#96C878">파괴 막음</font>' else string.format(' · <font color="#E2685C">파괴 %d%%</font>', row[3])) else ""
+	if gtUse and gt.enh.guard == "down" and row[2] > 0 then
+		fail = '<font color="#96C878">실패해도 그대로</font>'
+	end
+	local plus = (if upOn then 10 else 0) + bonus
+	table.insert(lines, { text = string.format('성공 <font color="#96C878">%d%%</font>%s · %s%s', chance, if plus > 0 then string.format(" (+%d)", plus) else "", fail, destroyText) })
 	local sg = Manastones.forTier(it.tier, it.numbers ~= nil)
 	table.insert(lines, { text = stoneLine(cost, sg), color = C.DIM })
 	local y = detailLines(right, lines)
@@ -313,8 +332,49 @@ local function enhanceTab(left, right)
 		useGuard = not useGuard
 	end)
 	y += 50
+	-- 12-19 보물 넣기(시안 A: 칸 두 개) — 강화 연출 만들 때 이 자리를 다시 꾸밈(강화권도 같이)
+	local function cycle(cur: string?, want: string): string?
+		local ids = {}
+		for id, t in Treasures.list do
+			if t.enh and (items[id] or 0) > 0 and ((want == "rate" and t.enh.rate and not t.enh.guard) or (want == "guard" and t.enh.guard)) then
+				table.insert(ids, id)
+			end
+		end
+		table.sort(ids, function(a, b)
+			return (Treasures.list[a].price or 0) < (Treasures.list[b].price or 0)
+		end)
+		if #ids == 0 then
+			return nil
+		end
+		local i = table.find(ids, cur or "")
+		if i == nil then
+			return ids[1]
+		elseif i < #ids then
+			return ids[i + 1]
+		end
+		return nil
+	end
+	local function slotText(id: string?, label: string, eff: string): string
+		if not id then
+			return string.format('◇ %s <font color="#A09A8E">· 비어 있음</font>', label)
+		end
+		return string.format('◆ %s <font color="#96C878">%s</font> <font color="#A09A8E">%d개</font>', Treasures.list[id].name, eff, items[id] or 0)
+	end
+	local rEff = rt and string.format("+%d%%p", rt.enh.rate) or ""
+	local gEff = gt and (if not gtUse then "이 단계엔 효과 없음" elseif gt.enh.guard == "destroy" then "파괴 막음" else "하락 막음") or ""
+	-- 칸 하나에 한 줄씩(이름·효과·개수가 길어서 두 칸 나란히는 넘침)
+	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(402, 40), slotText(rateT, "성공률 보물", rEff), true, rateT ~= nil, function()
+		rateT = cycle(rateT, "rate")
+		render()
+	end)
+	y += 48
+	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(402, 40), slotText(guardT, "보호 보물", gEff), true, guardT ~= nil, function()
+		guardT = cycle(guardT, "guard")
+		render()
+	end)
+	y += 50
 	local eb = button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(200, 50), "강화하기", held(sg) >= cost, true, function()
-		Remotes.EquipAction:FireServer("enhance", selItem, { up = upOn, guard = guardOn })
+		Remotes.EquipAction:FireServer("enhance", selItem, { up = upOn, guard = guardOn, rateT = rateT, guardT = if gtUse then guardT else nil })
 	end)
 	TutorTag.set(eb, "smith_enhance")
 end

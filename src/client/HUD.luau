@@ -612,7 +612,7 @@ function HUD.start(camera)
 		showRaceReveal(raceId)
 	end)
 
-	-- 메뉴 줄: 가방·장비·스탯·스킬·정수·종족·상점·설정.
+	-- 메뉴 줄: 가방·장비·스탯·스킬·퀘스트(12-19)·정수·종족·상점·설정.
 	-- 단축키(12-05 사용자 확정, 12-02 「단축키 없음」을 바꿈): 가방 I · 장비 K · 스탯 J · 정수 L 딱 넷. 같은 키를 다시 누르면 닫힘
 	local function menuWindow(mod)
 		return function()
@@ -627,6 +627,7 @@ function HUD.start(camera)
 		{ name = "장비", icon = "equip", open = menuWindow(EquipWindow), key = Enum.KeyCode.K, keyText = "K", win = "EquipWindow" }, -- 12-04 컨펌 시안 A-1
 		{ name = "스탯", icon = "stats", open = menuWindow(StatWindow), key = Enum.KeyCode.J, keyText = "J", win = "StatWindow" },
 		{ name = "스킬", icon = "skill", open = menuWindow(SkillWindow) },
+		{ name = "퀘스트", icon = "quest", open = menuWindow(require(script.Parent.QuestWindow)), win = "QuestWindow" }, -- 12-19 퀘스트 창(시안 3): 오늘의 목표 · 받은 의뢰 · 안내 칸 고정 · 단축키 없음(사용자 「굳이 단축키까지 필요없을듯」)
 		{ name = "정수", icon = "essence", open = menuWindow(EssenceWindow), key = Enum.KeyCode.L, keyText = "L", win = "EssenceWindow" },
 		{ name = "파티", icon = "party", open = menuWindow(PartyClient), key = Enum.KeyCode.P, keyText = "P", win = "PartyWindow" }, -- 12-11 7단계 시안 A
 		{ name = "종족", icon = "race", open = showRacePanel },

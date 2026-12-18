@@ -428,6 +428,7 @@ DungeonRun.clearListeners = {} :: { (Player) -> () } -- 10층 클리어(하드 �
 DungeonRun.transferOut = nil :: ((Player, any) -> boolean)? -- 던전 서버에서 판이 끝나면 마을 서버로(ServerService, 12-11)
 DungeonRun.downListeners = {} :: { (Player) -> () } -- 쓰러질 때(PvP 쓰러뜨린 사람 판정, 12-11)
 DungeonRun.deathListeners = {} :: { (Player) -> () } -- 실제로 죽었을 때(쓰러져 15초·바로 사망 — 플레이어 처치·파티원 사망 업적, 12-11)
+DungeonRun.finishListeners = {} :: { (Player, string) -> () } -- 판이 끝남(이유와 함께 — 오늘의 목표, 12-19)
 DungeonRun.reviveListeners = {} :: { (Player, Player?) -> () } -- 일으켜 세워졌을 때(누가)
 function DungeonRun.setFloor(player: Player, floor: number, region: string?)
 	local run = runs[player]
@@ -604,6 +605,9 @@ function DungeonRun.finish(player: Player, reason: string)
 		for _, f in DungeonRun.clearListeners do
 			task.spawn(f, player)
 		end
+	end
+	for _, f in DungeonRun.finishListeners do -- 12-19 오늘의 목표 「살아 돌아오기」
+		task.spawn(f, player, reason)
 	end
 	if reason ~= "leave" then
 		local ch = player.Character

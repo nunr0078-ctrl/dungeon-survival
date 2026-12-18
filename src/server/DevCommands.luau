@@ -12,6 +12,7 @@
 --   /ecast 액티브id  정수 액티브를 비용·쿨 없이 바로 써 보기(예: E_OrcHero_3)
 --   /gear [단계] [부위]  장비 하나 받기(부위 없으면 무작위) · /gearset [단계]  내 직업 무기+방패+방어구 5+반지 한 벌
 --   /consumables [개수]  소모품 13종 전부 받기
+--   /daily <종류|all> [수]  오늘의 목표 진행 올리기(시험용)
 --   /mats [단계] [개수]  그 단계 소재 전부 받기(음수면 빼기) · /numbers [번호]  넘버스 받기(번호 없으면 1차 20종 전부)
 --   /setess id[:색],...  흡수한 정수를 바로 바꿔 끼우기(테스트, 칸 제한 없음) — 비우면 지금 목록·패시브만
 --   /droprate 배수   정수 드롭률 배수(테스트용, 기본 1)
@@ -529,6 +530,17 @@ local function handle(player: Player, message: string)
 			end
 		end
 		say(player, "소모품 전부 +" .. n, "reward")
+	elseif cmd == "daily" then -- /daily <종류> [수]  오늘의 목표 진행 올리기(시험용, 12-19) · /daily all = 셋 다 채우기
+		local DailyService = require(script.Parent.DailyService)
+		local kind, n = string.match(rest or "", "^(%S+)%s*(%d*)")
+		if kind == "all" then
+			for _, k in { "run", "kill", "elite", "enhance", "request", "treasure" } do
+				DailyService.bump(player, k, 999)
+			end
+		elseif kind then
+			DailyService.bump(player, kind, tonumber(n) or 1)
+		end
+		say(player, "오늘의 목표 진행 +", "reward")
 	elseif cmd == "soulstone" then
 		PlayerData.update(player, function(d)
 			d.soulstone = (d.soulstone or 0) + (tonumber(rest) or 100)

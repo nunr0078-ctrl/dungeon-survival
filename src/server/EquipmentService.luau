@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
+local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local CombatService = require(script.Parent.CombatService)
@@ -408,7 +409,28 @@ local function enhance(player: Player, uid: any, opts: any)
 	opts = if type(opts) == "table" then opts else {}
 	local useUp = opts.up == true and ((d.items or {}).enhance_up_ticket or 0) > 0 and row[1] < 100
 	local useGuard = opts.guard == true and ((d.items or {}).enhance_guard_ticket or 0) > 0 and row[3] > 0
-	local chance = math.min(100, row[1] + (if useUp then 10 else 0))
+	-- 12-19 보물 넣기(칸 두 개): rateT = 성공률 보물 · guardT = 보호 보물(머큐리얼 하락 막음 · 심연의 파편 파괴 막음 + 성공률)
+	local function treasureOk(id: any, want: string): any
+		local t = type(id) == "string" and Treasures.list[id] or nil
+		if not t or not t.enh or ((d.items or {})[id] or 0) < 1 then
+			return nil
+		end
+		if want == "rate" and t.enh.rate and not t.enh.guard then
+			return t
+		elseif want == "guard" and t.enh.guard then
+			return t
+		end
+		return nil
+	end
+	local rateT = treasureOk(opts.rateT, "rate")
+	local guardT = treasureOk(opts.guardT, "guard")
+	if guardT and guardT.enh.guard == "destroy" and row[3] <= 0 then
+		guardT = nil -- 부서질 일이 없는 단계엔 안 씀
+	elseif guardT and guardT.enh.guard == "down" and row[2] <= 0 and row[3] <= 0 then
+		guardT = nil
+	end
+	local bonus = (if rateT then rateT.enh.rate else 0) + (if guardT and guardT.enh.rate then guardT.enh.rate else 0)
+	local chance = math.min(100, row[1] + (if useUp then 10 else 0) + bonus)
 	local roll = rng:NextNumber() * 100
 	local result
 	local guarded = false
@@ -420,6 +442,14 @@ local function enhance(player: Player, uid: any, opts: any)
 		if useGuard then
 			data.items.enhance_guard_ticket -= 1
 		end
+		for _, t in { rateT and opts.rateT, guardT and opts.guardT } do
+			if t then
+				data.items[t] -= 1
+				if data.items[t] <= 0 then
+					data.items[t] = nil
+				end
+			end
+		end
 		local target, idx = findItem(data, uid)
 		if not target then
 			return
@@ -427,7 +457,7 @@ local function enhance(player: Player, uid: any, opts: any)
 		if roll < chance then
 			target.level = level + 1
 			result = "success"
-		elseif row[3] > 0 and roll < chance + row[3] and useGuard then
+		elseif row[3] > 0 and roll < chance + row[3] and (useGuard or (guardT and guardT.enh.guard == "destroy")) then
 			-- 보호권: 부서질 자리를 −1강으로
 			target.level = math.max(0, level - math.max(1, row[2]))
 			result = "down"
@@ -442,7 +472,10 @@ local function enhance(player: Player, uid: any, opts: any)
 			end
 			result = "destroyed"
 		else
-			if row[2] > 0 then
+			if row[2] > 0 and guardT and guardT.enh.guard == "down" then
+				result = "fail" -- 머큐리얼 리퀴드: 떨어질 자리를 그대로
+				guarded = true
+			elseif row[2] > 0 then
 				target.level = math.max(0, level - row[2])
 				result = "down"
 			else
@@ -454,14 +487,15 @@ local function enhance(player: Player, uid: any, opts: any)
 	if result == "success" then
 		notify(player, string.format("강화 성공! %s +%d", name, level + 1), "reward")
 	elseif result == "down" then
-		notify(player, string.format("강화 실패 · %s +%d로 떨어졌다%s", name, math.max(0, level - math.max(1, row[2])), if guarded then " · 보호권이 파괴를 막았다" else ""), "warn")
+		notify(player, string.format("강화 실패 · %s +%d로 떨어졌다%s", name, math.max(0, level - math.max(1, row[2])), if guarded then " · 파괴를 막았다" else ""), "warn")
 	elseif result == "destroyed" then
 		notify(player, string.format("강화 실패 · %s이(가) 부서졌다", name), "warn")
 	else
-		notify(player, "강화 실패 · 단계는 그대로", "warn")
+		notify(player, "강화 실패 · 단계는 그대로" .. (if guarded then " · 머큐리얼 리퀴드가 하락을 막았다" else ""), "warn")
 	end
 	Remotes.EquipSync:FireClient(player, { enhanceResult = result, uid = uid })
 	require(script.Parent.QuestService).progress(player, "enhance") -- 12-16 튜토리얼: 볼그림에게 강화 한 번
+	require(script.Parent.DailyService).bump(player, "enhance", 1) -- 12-19 오늘의 목표
 	if isEquipped(d, uid) or result == "destroyed" then
 		statsChanged(player)
 	else

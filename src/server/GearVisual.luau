@@ -190,6 +190,10 @@ local function attach(char: Model, model: Model, item, name: string, offhand: bo
 	else
 		rot = CFrame.Angles(math.rad(-90), 0, 0) -- 날이 앞으로
 	end
+	-- 12-19 사용자 「무기가 너무 작다」 → 무기 전부 1.4배 · 방패는 전사만 1.4배, 마법사·도적이 든 방패는 1.2배(흰 방 비교 사진에서 고름)
+	local sc = if item.slot == "shield" then (if char:GetAttribute("GearJob") == "Warrior" then 1.4 else 1.2) else 1.4
+	model:ScaleTo(sc)
+	model:SetAttribute("GearScale", sc)
 	model.Name = name
 	model:SetAttribute("Kind", item.kind)
 	model:SetAttribute("HandC0", grip * rot) -- 12-14 활 메기: 손에 쥘 때의 자리(BowCarry 가 등 ↔ 손을 오갈 때 씀)
@@ -225,7 +229,8 @@ function GearVisual.refresh(player: Player, force: boolean?)
 		return if it then string.format("%s:%s:%s:%s", it.uid, tostring(it.kind), tostring(it.tier), tostring(it.numbers)) else "-"
 	end
 	-- (12-12 밤 쌍단검 시험 → 사용자: 「양손으로 하면 장비 제한이 생긴다, 다 들 수 있게」 → 되돌림. 도적 평타는 오른손 하나로)
-	local s = sig(weapon) .. "|" .. sig(shield) .. "|" .. sig(offhand) .. "|" .. sig(shieldR)
+	local s = sig(weapon) .. "|" .. sig(shield) .. "|" .. sig(offhand) .. "|" .. sig(shieldR) .. "|" .. tostring(d.job)
+	char:SetAttribute("GearJob", d.job) -- 방패 크기가 직업 따라 달라서(attach 가 읽음)
 	char:SetAttribute("Grip", grip) -- 드는 방식(2h·1h·ws·dual·s1·s2·none) — 클라이언트 동작 고르기
 	if not force and signatures[player] == s and (weapon == nil or char:FindFirstChild("HeldWeapon")) and (shield == nil or char:FindFirstChild("HeldShield"))
 		and (offhand == nil or char:FindFirstChild("HeldOffhand")) and (shieldR == nil or char:FindFirstChild("HeldShieldR")) then

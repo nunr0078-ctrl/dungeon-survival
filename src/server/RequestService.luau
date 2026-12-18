@@ -154,6 +154,7 @@ local function accept(p: Player, id: any)
 		end
 	end)
 	notify(p, "의뢰를 받았다 — " .. Requests.title(q), "info")
+	require(script.Parent.DailyService).autoPin(p, "req_" .. q.id) -- 12-19 안내 칸에 자리가 있으면 고정
 	publish(p)
 end
 
@@ -206,6 +207,7 @@ local function turnin(p: Player, id: any)
 		PlayerData.addExp(p, q.exp)
 	end
 	notify(p, "의뢰 완료 — " .. Requests.title(q), "reward")
+	require(script.Parent.DailyService).bump(p, "request", 1) -- 12-19 오늘의 목표
 	notify(p, "+" .. Requests.rewardText(q), "reward")
 	if q.kind ~= "hunt" then
 		pcall(function() -- 가방·장비창 소재 수 다시 보내기(있으면)

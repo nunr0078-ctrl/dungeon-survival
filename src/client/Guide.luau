@@ -11,6 +11,8 @@ local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local QuestTracker = require(script.Parent.QuestTracker)
 local Toast = require(script.Parent.Toast)
 local RequestClient = require(script.Parent.RequestClient)
+local QuestPins = require(script.Parent.QuestPins)
+local Daily = require(ReplicatedStorage.Shared.Config.Daily)
 
 local player = Players.LocalPlayer
 
@@ -75,8 +77,25 @@ local function refresh()
 			key = "beginner" .. stepN
 		end
 	end
+	-- 12-19 퀘스트 창 고정 핀: 고정한 것만(기본 = 받은 의뢰 전부) · 오늘의 목표도 고정하면 여기에
+	local pins = QuestPins.list()
+	for _, key in pins do
+		if string.sub(key, 1, 6) == "daily_" then
+			local i = tonumber(string.sub(key, 7))
+			local g = i and QuestPins.daily().goals and QuestPins.daily().goals[i]
+			if g and not g.claimed then
+				local done = (g.prog or 0) >= g.need
+				table.insert(list, {
+					id = key, group = "오늘의 목표", step = if done then "완료 · 오른쪽 퀘스트 창에서 보상" else QuestPins.resetText(),
+					title = Daily.title(g), progress = if done then nil else { g.prog or 0, g.need },
+				})
+			end
+		end
+	end
 	for _, e in RequestClient.entries() do -- 12-18 주기 의뢰: 퀘스트 줄 아래(의뢰 시안 A)
-		table.insert(list, e)
+		if table.find(pins, e.id) then
+			table.insert(list, e)
+		end
 	end
 	QuestTracker.set(list)
 	if key and key ~= lastKey then
@@ -107,6 +126,7 @@ function Guide.start()
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	RequestClient.changed.Event:Connect(refresh)
+	QuestPins.changed.Event:Connect(refresh)
 	-- 직업이 이미 있으면(재접속) 연출을 기다릴 필요 없음
 	if job() ~= "" then
 		refresh()

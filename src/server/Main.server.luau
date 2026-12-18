@@ -104,6 +104,27 @@ do -- 주기 의뢰(12-18 저녁): 30분마다 하나 · 최대 3개 · 교관 +
 	end)
 	RequestService.start()
 end
+do -- 오늘의 목표(12-19): 아침 6시 새로 3개 · 퀘스트 창 고정 핀
+	local DailyService = require(script.Parent.DailyService)
+	table.insert(MonsterService.killListeners, function(rec, rewardees)
+		local def = rec and rec.def
+		local strong = (rec and rec.elite) or (def and (def.boss or def.rank == "elite" or def.rank == "guardian"))
+		for p in rewardees or {} do
+			if DungeonRun.inRun(p) then
+				DailyService.bump(p, "kill", 1)
+				if strong then
+					DailyService.bump(p, "elite", 1)
+				end
+			end
+		end
+	end)
+	table.insert(DungeonRun.finishListeners, function(p: Player, reason: string)
+		if reason == "wait" or reason == "clear" or reason == "timeout" then
+			DailyService.bump(p, "run", 1)
+		end
+	end)
+	DailyService.start()
+end
 RaceEnhService.dungeonCheck = DungeonRun.inRun
 RaceEnhService.start() -- 종족 고유 강화(12-10): 종족 NPC에게 단계 새기기 · 종족 액티브 · 던전의 영혼수·정령
 SettingsService.start() -- 설정 저장(12-10 설정 창)

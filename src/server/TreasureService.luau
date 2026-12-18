@@ -280,6 +280,7 @@ local function spawnTreasure(t, pos: Vector3, mimic: boolean, parent: Instance, 
 			d.items[t.id] = (d.items[t.id] or 0) + 1
 		end)
 		notify(p, string.format("희귀 보물 · %s (%s)", t.name, tier.name), "reward")
+		require(script.Parent.DailyService).bump(p, "treasure", 1) -- 12-19 오늘의 목표
 		TreasureService.syncAttrs(p)
 	end)
 	if not mimic then
