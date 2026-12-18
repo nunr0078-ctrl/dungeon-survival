@@ -233,6 +233,15 @@ local function handle(player: Player, message: string)
 		local n = math.clamp(tonumber(rest:match("%d+")) or 1, 1, 3)
 		player:SetAttribute("RollSfx", n)
 		say(player, "구르기 소리 " .. n .. "번")
+	elseif cmd == "request" then -- /request [clear]  주기 의뢰 바로 채우기(12-18 확인용) · clear = 모두 지움
+		local RequestService = require(script.Parent.RequestService)
+		if rest:match("clear") then
+			PlayerData.update(player, function(d)
+				d.requests = { list = {}, nextAt = 0, seq = (d.requests and d.requests.seq) or 0 }
+			end)
+		end
+		RequestService.devFill(player)
+		say(player, "주기 의뢰 채움")
 	elseif cmd == "quest" then -- /quest n  초보자 퀘스트 n단계로(12-10 튜토리얼 확인용, 0 = 시작 전)
 		local n = tonumber(rest:match("%d+")) or 1
 		local Quests = require(ReplicatedStorage.Shared.Config.Quests)

@@ -27,7 +27,32 @@ local KINDS = {
 	info = { text = K.TEXT, line = K.DIM },
 	reward = { text = K.GOLD, line = K.GOLD },
 	warn = { text = K.BAD, line = K.BAD },
+	request = { text = K.GOLD, line = K.GOLD, chime = true }, -- 12-18 주기 의뢰: 새 의뢰·목표 달성 「또롱」
 }
+-- 12-18 저녁 주기 의뢰 「또롱」: 직접 만든 종 두 번(B5 → E6, 부드러운 울림 · tools/ui/request_chime 참고)
+local CHIME = "rbxassetid://127542744588507"
+local chimeAt = 0
+local function chime()
+	if os.clock() - chimeAt < 0.8 then
+		return
+	end
+	chimeAt = os.clock()
+	local SoundService = game:GetService("SoundService")
+	local s = Instance.new("Sound")
+	s.SoundId = CHIME
+	s.Volume = 0.55
+	s.SoundGroup = SoundService:FindFirstChild("SFX") :: SoundGroup?
+	s.Parent = SoundService
+	s:Play()
+	s.Ended:Once(function()
+		s:Destroy()
+	end)
+	task.delay(4, function()
+		if s.Parent then
+			s:Destroy()
+		end
+	end)
+end
 
 local gui
 local items = {} -- 최신이 1번(맨 아래)
@@ -69,6 +94,9 @@ end
 function Toast.show(text: string, kind: string?)
 	ensureGui()
 	local k = KINDS[kind or "info"] or KINDS.info
+	if k.chime then
+		chime()
+	end
 
 	local f = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = slot(1, RISE), Size = UDim2.fromOffset(460, 34), BackgroundTransparency = 1, Parent = gui })
 	local band = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = f })

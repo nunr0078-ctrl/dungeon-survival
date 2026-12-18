@@ -24,6 +24,7 @@ local NAMES = {
 	"StatsSnapshot", -- 서버 → 클라이언트: 세부 스탯 합계·출처·메인·전투 지수·전투 수치
 	"SkillAction", -- 클라이언트 → 서버: 스킬 ("learn", id) / ("rankup", id)
 	"QuestReport", -- 클라이언트 → 서버: 교관에게 퀘스트 보고
+	"RequestAction", -- 클라이언트 → 서버: 주기 의뢰 ("accept"|"turnin"|"drop", 의뢰 id) — 12-18
 	"QuestEvent", -- 클라이언트 → 서버: 초보자 퀘스트 사건 ("ui", "equip"|"bag") / ("talk", npcId) / ("firstWeapon", 무기 종류) — 12-10
 	"CombatEvent", -- 서버 → 클라이언트: 전투 이벤트 (쿨타임·피해 숫자·이펙트·대시 등, 표 하나)
 	"RunEvent", -- 서버 → 클라이언트: 던전 판 ({t="floor"}, {t="down"}, {t="revived"}, {t="end", reason, lostMs, lostEss})

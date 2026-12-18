@@ -9,6 +9,7 @@ local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
+local RequestClient = require(script.Parent.RequestClient)
 
 local player = Players.LocalPlayer
 
@@ -88,6 +89,23 @@ local function talk(jobId: string)
 
 	local myJob = player:GetAttribute("Job") or ""
 	if myJob == jobId then
+		-- 12-18 주기 의뢰: 받을 의뢰·보고할 의뢰가 있으면 그것부터(의뢰 시안 C)
+		local reqs = RequestClient.choices("job")
+		if #reqs > 0 then
+			local cs = {}
+			for _, r in reqs do
+				table.insert(cs, { text = r.text, primary = r.primary })
+			end
+			table.insert(cs, { text = "다른 이야기" })
+			table.insert(cs, { text = "나중에" })
+			local pick = line(info.requestGreet or "왔군. 길드에 들어온 일이 있다.", cs)
+			if not pick or pick > #reqs + 1 then
+				return
+			elseif pick <= #reqs then
+				reqs[pick].run(line)
+				return
+			end
+		end
 		local steps = #Quests.beginner.steps
 		local stepN = player:GetAttribute("BeginnerStep") or 0
 		local RESET = { text = "직업을 바꾸고 싶다" }

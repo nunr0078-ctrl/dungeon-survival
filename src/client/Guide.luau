@@ -10,6 +10,7 @@ local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local QuestTracker = require(script.Parent.QuestTracker)
 local Toast = require(script.Parent.Toast)
+local RequestClient = require(script.Parent.RequestClient)
 
 local player = Players.LocalPlayer
 
@@ -74,6 +75,9 @@ local function refresh()
 			key = "beginner" .. stepN
 		end
 	end
+	for _, e in RequestClient.entries() do -- 12-18 주기 의뢰: 퀘스트 줄 아래(의뢰 시안 A)
+		table.insert(list, e)
+	end
 	QuestTracker.set(list)
 	if key and key ~= lastKey then
 		lastKey = key
@@ -102,6 +106,7 @@ function Guide.start()
 	for _, name in { "Job", "BeginnerStep", "BeginnerProg" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
+	RequestClient.changed.Event:Connect(refresh)
 	-- 직업이 이미 있으면(재접속) 연출을 기다릴 필요 없음
 	if job() ~= "" then
 		refresh()

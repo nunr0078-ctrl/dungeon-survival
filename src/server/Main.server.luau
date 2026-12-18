@@ -89,6 +89,19 @@ do -- 12-10: 마을(광장 모델, 부품 약 600개)은 늘 받아 둔다 — �
 	end
 end
 QuestService.start()
+do -- 주기 의뢰(12-18 저녁): 30분마다 하나 · 최대 3개 · 교관 + 종족 강화 NPC
+	local RequestService = require(script.Parent.RequestService)
+	RequestService.floorOf = function(p: Player): number?
+		local run = DungeonRun.get(p)
+		return run and run.floor or nil
+	end
+	table.insert(MonsterService.killListeners, function(_rec, rewardees)
+		for p in rewardees or {} do
+			RequestService.onKill(p)
+		end
+	end)
+	RequestService.start()
+end
 RaceEnhService.dungeonCheck = DungeonRun.inRun
 RaceEnhService.start() -- 종족 고유 강화(12-10): 종족 NPC에게 단계 새기기 · 종족 액티브 · 던전의 영혼수·정령
 SettingsService.start() -- 설정 저장(12-10 설정 창)

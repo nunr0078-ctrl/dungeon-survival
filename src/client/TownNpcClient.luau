@@ -14,6 +14,7 @@ local CodexWindow = require(script.Parent.CodexWindow)
 local BountyClient = require(script.Parent.BountyClient)
 local MarketClient = require(script.Parent.MarketClient)
 local RaceEnhWindow = require(script.Parent.RaceEnhWindow)
+local RequestClient = require(script.Parent.RequestClient)
 local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
@@ -243,8 +244,25 @@ local function raceTalk(info)
 		return
 	end
 	local maxed = (player:GetAttribute("RaceEnhStage") or 0) >= RaceEnh.MAX
-	local choices = { { text = info.action, primary = true }, { text = "그게 뭐지?" }, { text = "다음에" } }
+	local function line(text, cs)
+		return Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = text, choices = cs })
+	end
+	-- 12-18 주기 의뢰: 받을 의뢰·보고할 의뢰가 있으면 맨 앞에(의뢰 시안 C)
+	local reqs = RequestClient.choices("race")
+	local choices = {}
+	for _, r in reqs do
+		table.insert(choices, { text = r.text, primary = r.primary })
+	end
+	local base = #choices
+	table.insert(choices, { text = info.action, primary = #reqs == 0 })
+	table.insert(choices, { text = "그게 뭐지?" })
+	table.insert(choices, { text = "다음에" })
 	local pick = Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = if maxed then info.maxed else info.greet, choices = choices })
+	if pick and pick <= base then
+		reqs[pick].run(line)
+		return
+	end
+	pick = if pick then pick - base else nil
 	if pick == 1 then
 		RaceEnhWindow.open()
 	elseif pick == 2 then

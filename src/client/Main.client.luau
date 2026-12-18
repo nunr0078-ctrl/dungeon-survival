@@ -48,6 +48,7 @@ ScreenFx.start()
 Vfx.start() -- 레벨 업 이펙트(모든 플레이어)
 QuestTracker.start() -- HUD보다 먼저(첫 접속 안내가 바로 목표를 띄움)
 Guide.start()
+require(script.Parent.RequestClient).start() -- 주기 의뢰(12-18): 왼쪽 위 줄 · NPC 머리 위 말풍선
 HUD.start(ShoulderCamera)
 CombatClient.start()
 DungeonClient.start()
