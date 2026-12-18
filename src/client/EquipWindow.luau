@@ -376,9 +376,9 @@ function EquipWindow.open(camera, onClose)
 			local x = if side == "L" then 18 else 580 - 18 - TILE
 			local tile = new("Frame", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = if it then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = doll })
 			new("UIStroke", { Color = if pickSlot == slot then C.GOLD else color, Thickness = if pickSlot == slot then 3 else 2, Parent = tile })
-			GearUI.icon(tile, if it then it.slot else slot, color, 42) -- 손 칸엔 무기·방패 어느 쪽이든 들어가므로 든 것의 그림으로
-			if it and (it.level or 0) > 0 then
-				txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 1), Size = UDim2.fromOffset(40, 14), Text = "+" .. it.level, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = tile })
+			GearUI.itemArt(tile, it, if it then it.slot else slot, color, 42) -- 손 칸엔 무기·방패 어느 쪽이든 들어가므로 든 것의 그림으로(12-18 밤: 무기·방패는 3D 모델 그림)
+			if it then
+				GearUI.levelLabel(tile, it.level, TILE, 6) -- 12-18 밤: 오른쪽 아래 +N, 강마다 숫자 색
 			end
 			local labX = if side == "L" then x + TILE + 10 else x - 10 - 170
 			local align = if side == "L" then L else R

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
+local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -39,6 +40,62 @@ function GearUI.subline(it): string
 	end
 	table.insert(parts, if it.numbers then "넘버스 No." .. it.numbers else string.format("%d단계", it.tier or 1))
 	return table.concat(parts, " · ")
+end
+
+---------------------------------------------------------------- 강화 수치(12-18 밤 사용자 확정: 오른쪽 아래 +N, 숫자 색만 강마다 다르게 — 안1 한 줄기)
+-- 흰 → 금 → 주황 → 빨강, +10부터 숫자에 은은한 빛(장비 단계 이름 색 회·흰·초록·파랑·보라·주황과 겹치지 않게)
+GearUI.LEVEL_COLORS = {
+	Color3.fromRGB(236, 236, 236), Color3.fromRGB(242, 236, 214), Color3.fromRGB(246, 230, 188), Color3.fromRGB(250, 222, 160), Color3.fromRGB(255, 212, 128),
+	Color3.fromRGB(255, 198, 100), Color3.fromRGB(255, 182, 82), Color3.fromRGB(255, 162, 70), Color3.fromRGB(255, 140, 62), Color3.fromRGB(255, 118, 58),
+	Color3.fromRGB(255, 96, 62), Color3.fromRGB(250, 76, 74), Color3.fromRGB(242, 58, 92), Color3.fromRGB(232, 50, 122), Color3.fromRGB(255, 70, 56),
+}
+function GearUI.levelColor(n: number): Color3
+	return GearUI.LEVEL_COLORS[math.clamp(n, 1, #GearUI.LEVEL_COLORS)]
+end
+
+-- 칸 오른쪽 아래 +N(0강이면 아무것도 안 그림). size: 칸 크기(px) — 글자 크기를 칸에 맞춤
+function GearUI.levelLabel(parent: Instance, level: number?, size: number, z: number?)
+	local n = level or 0
+	if n <= 0 then
+		return nil
+	end
+	local col = GearUI.levelColor(n)
+	local ts = math.max(12, math.floor(size * 0.24))
+	local zi = z or 6
+	local box = new("Frame", {
+		Name = "Level", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -math.floor(size * 0.07), 1, -math.floor(size * 0.06)), Size = UDim2.fromOffset(ts * 2.4, ts + 4),
+		BackgroundTransparency = 1, ZIndex = zi, Parent = parent,
+	})
+	if n >= 10 then -- 빛(뒤에 번진 같은 색 글자)
+		local glow = new("TextLabel", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "+" .. n, TextSize = ts, FontFace = UIKit.FontHeavy, TextColor3 = col,
+			TextTransparency = 0.35, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = zi, Parent = box,
+		})
+		new("UIStroke", { Color = col, Thickness = if n >= 15 then 4 else 3, Transparency = if n >= 13 then 0.45 else 0.6, Parent = glow })
+	end
+	local lab = new("TextLabel", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "+" .. n, TextSize = ts, FontFace = UIKit.FontHeavy, TextColor3 = col,
+		TextXAlignment = Enum.TextXAlignment.Right, ZIndex = zi + 1, Parent = box,
+	})
+	new("UIStroke", { Color = Color3.fromRGB(14, 9, 6), Thickness = 1.6, Parent = lab })
+	return box
+end
+
+---------------------------------------------------------------- 장비 그림(12-18 밤: 무기·방패는 게임 3D 모델을 찍은 그림, 방어구·반지는 아직 선 아이콘)
+function GearUI.hasArt(it): boolean
+	return IconAssets.gearOf(it) ~= nil
+end
+
+-- it 의 그림이 있으면 칸을 꽉 채우는 그림, 없으면 GearUI.icon(선 아이콘). 반환: 그림(또는 선 아이콘 틀), 그림이었는지
+function GearUI.itemArt(parent: Instance, it, slot: string, color: Color3, lineSize: number, pos: UDim2?, z: number?, artSize: UDim2?)
+	local img = IconAssets.gearOf(it)
+	if img then
+		return new("ImageLabel", {
+			Name = "Art", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos or UDim2.fromScale(0.5, 0.5), Size = artSize or UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Fit, ZIndex = z or 2, Parent = parent,
+		}), true
+	end
+	return GearUI.icon(parent, slot, color, lineSize, pos, z), false
 end
 
 ---------------------------------------------------------------- 아이콘

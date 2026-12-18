@@ -468,8 +468,14 @@ function BagWindow.open(camera, onClose)
 			local cell = new("Frame", { LayoutOrder = i, BackgroundColor3 = if e then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = scroll })
 			new("UIStroke", { Color = if picked then GearUI.BAD elseif on then C.GOLD else Color3.fromRGB(58, 53, 44), Thickness = if on or picked then 2 else 1, Parent = cell })
 			if e then
-				GearUI.icon(cell, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48))
-				txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 1), Size = UDim2.fromOffset(40, 14), Text = e.lv, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = cell })
+				if e.kind == "gear" then
+					-- 12-18 밤: 무기·방패 그림 + 오른쪽 아래 +N(강마다 숫자 색)
+					GearUI.itemArt(cell, e.it, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48), 2)
+					GearUI.levelLabel(cell, e.it.level, CELL, 6)
+				else
+					GearUI.icon(cell, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48))
+					txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 1), Size = UDim2.fromOffset(40, 14), Text = e.lv, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = cell })
+				end
 				txt({ Position = UDim2.fromOffset(4, 1), Size = UDim2.fromOffset(14, 14), Text = e.eq, TextSize = 11, TextColor3 = GearUI.GOOD, TextXAlignment = L, ZIndex = 4, Parent = cell })
 				new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = e.color, BorderSizePixel = 0, ZIndex = 3, Parent = cell })
 				if picked then

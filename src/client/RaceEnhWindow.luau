@@ -262,7 +262,7 @@ function RaceEnhWindow.open(camera, onClose)
 				local on = runeItem == uid
 				local cell = UIKit.panel({ small = true, Position = UDim2.fromOffset(x, 36), Size = UDim2.fromOffset(70, 70), Parent = box })
 				Window.select(cell, on)
-				GearUI.icon(cell, slot, GearUI.color(it), 40, UDim2.fromOffset(15, 6))
+				GearUI.itemArt(cell, it, slot, GearUI.color(it), 40, if GearUI.hasArt(it) then UDim2.new(0.5, 0, 0.5, -9) else UDim2.fromOffset(15, 6), nil, UDim2.fromOffset(46, 46)) -- 12-18 밤: 무기·방패는 그림
 				local r = runes[uid]
 				txt({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -2), Size = UDim2.new(1, -4, 0, 18), Text = if r then RaceEnh.RUNES[r].name else Equipment.SLOT_NAMES[slot], TextSize = 12, TextColor3 = if r then C.GOLD else C.DIM, Parent = cell })
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })

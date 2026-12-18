@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 
 local new = UIKit.new
 
@@ -39,6 +40,11 @@ local function colorOf(skill): Color3
 	end
 	local job = Jobs.list[Players.LocalPlayer:GetAttribute("Job") or ""]
 	return job and job.color or UIKit.C.GOLD
+end
+
+-- 12-18 밤: 직업 스킬 48개는 그림(IconAssets.skill — 게임 속 이펙트를 찍어 틀 A 에 넣은 것). 정수 스킬 등 그림이 없으면 예전 임시 그림
+local function iconOf(skill): string?
+	return skill.icon or (skill.id and IconAssets.skill[skill.id]) or nil
 end
 
 -- parent 안에 아이콘 칸을 만든다. 반환: { frame, set(skill?) }
@@ -82,10 +88,18 @@ function SkillIcon.createFill(parent: Instance, props)
 		frame.Visible = true
 		local c = colorOf(skill)
 		frame.BackgroundColor3 = c:Lerp(Color3.new(0, 0, 0), 0.72)
-		if skill.icon then
-			image.Image = skill.icon
+		local icon = iconOf(skill)
+		for _, e in frame:GetChildren() do
+			if e.Name == "Edge" then
+				e.Visible = icon == nil -- 그림엔 틀 A 가 있으니 가장자리 띠는 뺀다
+			end
+		end
+		frame.BackgroundTransparency = if icon then 1 else 0
+		if icon then
+			image.Image = icon
+			image.ScaleType = Enum.ScaleType.Fit
 			image.Visible = true
-			image.ImageTransparency = if dim then 0.8 else 0.5
+			image.ImageTransparency = if dim then 0.55 else 0 -- 12-18 밤: 진짜 그림은 또렷하게(예전 0.5 는 임시 그림용)
 			glyph.Text = ""
 		else
 			image.Visible = false
@@ -116,8 +130,9 @@ return SkillIcon.createFill(parent, props)
 		end
 		frame.Visible = true
 		local c = colorOf(skill)
-		if skill.icon then
-			image.Image = skill.icon
+		local icon = iconOf(skill)
+		if icon then
+			image.Image = icon
 			image.Visible = true
 			glyph.Text = ""
 		else
@@ -127,7 +142,8 @@ return SkillIcon.createFill(parent, props)
 		end
 		frame.BackgroundColor3 = c:Lerp(Color3.new(0, 0, 0), 0.55)
 		stroke.Color = c
-		frame.BackgroundTransparency = if dim then 0.5 else 0
+		stroke.Enabled = icon == nil -- 그림엔 금테가 있으니 칸 선은 뺀다
+		frame.BackgroundTransparency = if icon then 1 elseif dim then 0.5 else 0
 		glyph.TextTransparency = if dim then 0.5 else 0
 		image.ImageTransparency = if dim then 0.5 else 0
 	end

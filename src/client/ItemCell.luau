@@ -199,8 +199,14 @@ function ItemCell.cell(parent, line, order: number, onClick, dim: boolean?, mark
 	local lk = ItemCell.look(line)
 	local f = new("Frame", { LayoutOrder = order, BackgroundColor3 = C.SLOT, BorderSizePixel = 0, Parent = parent })
 	new("UIStroke", { Color = Color3.fromRGB(58, 53, 44), Thickness = 1, Parent = f })
-	GearUI.icon(f, lk.icon, lk.color, 40, UDim2.fromScale(0.5, 0.48))
-	txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 2), Size = UDim2.fromOffset(60, 15), Text = lk.corner, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = f })
+	if line.k == "gear" and line.it then
+		-- 12-18 밤: 무기·방패는 게임 3D 모델을 찍은 그림으로 칸을 꽉 채우고, 강화 수치는 오른쪽 아래 +N(강마다 숫자 색)
+		GearUI.itemArt(f, line.it, lk.icon, lk.color, 40, UDim2.fromScale(0.5, 0.48), 2)
+		GearUI.levelLabel(f, line.it.level, CELL, 6)
+	else
+		GearUI.icon(f, lk.icon, lk.color, 40, UDim2.fromScale(0.5, 0.48))
+		txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 2), Size = UDim2.fromOffset(60, 15), Text = lk.corner, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = f })
+	end
 	new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = lk.color, BorderSizePixel = 0, ZIndex = 3, Parent = f })
 	if dim then
 		new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 5, Parent = f })
