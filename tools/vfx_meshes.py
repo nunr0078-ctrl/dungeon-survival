@@ -551,3 +551,59 @@ def build_quake(fbx_path=None):
         bpy.context.view_layer.objects.active = obs[0]
         bpy.ops.export_scene.fbx(filepath=fbx_path, use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", bake_space_transform=True, axis_forward="-Z", axis_up="Y")
     return info
+
+
+# ---------------------------------------------------------------- 12-18 밤 상태 이상 조각(사용자 「기절 별·독 방울을 그림 한 장으로 쓰지 말라」)
+#   star_puff: 다섯 갈래 깎은 별(테두리 날 + 앞뒤 가운데가 솟은 결정 면 20장 + 두께 띠) — 앞 = −Y(로블록스 −Z)
+#   bubble_a/b: 살짝 일렁이는 방울(정이십면체 3단 + 잡음) — 유리 + 막 + 속 심지로 겹쳐 씀
+def star_puff(name, arms=5, R=1.0, r=0.43, d=0.36, rim=0.07):
+    verts, faces = [], []
+    ring = []
+    for i in range(arms * 2):
+        a = math.pi / 2 + i / (arms * 2) * math.tau
+        rr = R if i % 2 == 0 else r
+        ring.append((math.cos(a) * rr, math.sin(a) * rr))
+    n = len(ring)
+    for x, z in ring:  # 앞 테두리
+        verts.append(Vector((x, -rim, z)))
+    for x, z in ring:  # 뒤 테두리
+        verts.append(Vector((x, rim, z)))
+    cf = len(verts); verts.append(Vector((0, -d, 0)))
+    cb = len(verts); verts.append(Vector((0, d, 0)))
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append((cf, j, i))
+        faces.append((cb, n + i, n + j))
+        faces.append((i, j, n + j, n + i))
+    return make(name, verts, faces)
+
+
+def bubble(name, seed, R=0.5, wob=0.035, squash=1.0):
+    rng = random.Random(seed)
+    off = Vector((rng.uniform(0, 50), rng.uniform(0, 50), rng.uniform(0, 50)))
+    vs, fs = ico(R, 3)
+    out = []
+    for v in vs:
+        k = 1 + wob * noise.noise(v * 2.6 + off) * 2
+        out.append(Vector((v.x * k, v.y * k, v.z * k * squash)))
+    ob = make(name, out, fs)
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    return ob
+
+
+def build_status(fbx_path=None):
+    collection()
+    obs = [star_puff("star_puff"), bubble("bubble_a", 31), bubble("bubble_b", 32, wob=0.05, squash=0.92)]
+    info = []
+    for k, o in enumerate(obs):
+        me = o.data
+        xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]; zs = [v.co.z for v in me.vertices]
+        info.append("%s tris=%d size=(%.2f,%.2f,%.2f)" % (o.name, sum(len(p.vertices) - 2 for p in me.polygons), max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)))
+        o.location = (k * 2.5, 0, 0)
+    if fbx_path:
+        for o in bpy.data.objects:
+            o.select_set(o.name in _col.objects)
+        bpy.context.view_layer.objects.active = obs[0]
+        bpy.ops.export_scene.fbx(filepath=fbx_path, use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", bake_space_transform=True, axis_forward="-Z", axis_up="Y")
+    return info

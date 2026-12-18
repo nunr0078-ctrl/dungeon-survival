@@ -81,6 +81,19 @@ local SKIN = {
 		{ mat = M.ForceField, c = "main", w = 1.0, h = 1.0, t = 0 },
 		{ mat = M.ForceField, c = "hot", w = 1.08, h = 1.03, t = 0.3 },
 	},
+	-- 12-18 밤 3판(사용자 「기절 별·독 방울 같은 걸 그림 한 장으로 쓰지 말라 했지」): 블렌더 조각 star_puff · bubble_a/b
+	star = {
+		{ mat = M.Neon, c = "hot", w = 0.5, h = 0.5, t = 0.05 }, -- 속 심지(희게 타는 별)
+		{ mat = M.Glass, c = "main", w = 0.92, h = 0.92, t = 0.15 }, -- 금 유리 몸(깎인 면마다 빛 다르게)
+		{ mat = M.ForceField, c = "deep", w = 1.0, h = 1.0, t = 0 }, -- 결 무늬 겹
+		{ mat = M.ForceField, c = "hot", w = 1.14, h = 1.14, t = 0.35 }, -- 바깥 빛 막
+	},
+	bubble = {
+		{ mat = M.Neon, c = "hot", w = 0.32, h = 0.32, t = 0.55 }, -- 속 빛
+		{ mat = M.Glass, c = "main", w = 0.96, h = 0.96, t = 0.45 }, -- 독물 막(유리)
+		{ mat = M.ForceField, c = "main", w = 1.0, h = 1.0, t = 0 }, -- 막 결
+		{ mat = M.ForceField, c = "hot", w = 1.07, h = 1.07, t = 0.45 }, -- 가장자리 반사
+	},
 	thorn = {
 		{ mat = M.Neon, c = "main", w = 0.3, h = 0.7, t = 0.55 },
 		{ mat = M.Slate, c = "dark", w = 0.95, h = 0.98, t = 0 },
@@ -125,6 +138,47 @@ local function boxFor(b, kx: number, ky: number): Vector3
 end
 
 -- 몸 둘레(원통 겉) 무작위 한 점 · 바깥 방향
+-- 3D 독 방울 한 알(겹 4장): 몸 껍질에서 생겨 커지며 일렁이며 떠오르다 터짐(고리 + 튐 + 가루 + 번쩍)
+local function bubble3d(at: Vector3, size: number, P, life: number, vel: Vector3)
+	local name = if rng:NextNumber() < 0.5 then "bubble_a" else "bubble_b"
+	local parts = {}
+	for _, L in SKIN.bubble do
+		local col = P[L.c] or P.main
+		local m = Kit.mesh(name, CFrame.new(at), size * L.w, col)
+		if m then
+			m.Material = L.mat
+			m.Transparency = L.t
+			m.Color = Kit.tone(col)
+			table.insert(parts, { m = m, full = m.Size, t = L.t })
+		end
+	end
+	if #parts == 0 then
+		return
+	end
+	local spin = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
+	local ph = rng:NextNumber(0, 6)
+	Kit.run(life, function(a, t)
+		local grow = math.min(1, a / 0.35)
+		grow = 1 - (1 - grow) ^ 3
+		local wob = 1 + math.sin(t * 13 + ph) * 0.06
+		local pos = at + vel * t + V3(math.sin(t * 5 + ph) * 0.12, 0, math.cos(t * 4 + ph) * 0.12)
+		local cf = CFrame.new(pos) * spin * CFrame.Angles(0, t * 1.5, 0)
+		for _, x in parts do
+			x.m.Size = V3(x.full.X * wob, x.full.Y / wob, x.full.Z * wob) * math.max(grow, 0.05)
+			x.m.CFrame = cf
+		end
+	end, function()
+		local pos = parts[1].m.Position
+		for _, x in parts do
+			x.m:Destroy()
+		end
+		Detail.ring(pos, nil, P, size * 1.6, { tex = "ig_ring", life = 0.18, color = P.hot, from = 0.5 })
+		Kit.emit(pos, { tex = "splat", n = 1, life = 0.22, size = { size * 1.2, size * 2.2 }, color = P.main, bright = 1.6, le = 0.3, rot = { 0, 360 }, z = 1.5 })
+		Kit.emit(pos, { tex = "svd_dot", n = 5, life = { 0.25, 0.45 }, size = { 0.12, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3, speed = { 3, 6 }, spread = 180, acc = V3(0, -14, 0), z = 2 })
+		Detail.pin(pos, P, size * 0.9, { life = 0.04 })
+	end)
+end
+
 local function shellPoint(c: Vector3, b, yk0: number, yk1: number, rk: number?): (Vector3, Vector3)
 	local a = rng:NextNumber(0, math.pi * 2)
 	local out = V3(math.cos(a), 0, math.sin(a))
@@ -180,7 +234,10 @@ end
 -- 독: 방울(떠오르며 톡 터짐 — 가는 고리 + 튐) + 몸에서 흘러 떨어지는 겹 독 방울 + 옅은 독기 + 깜빡이는 티끌 + 독 웅덩이 바닥 장(거품) + 초록 물듦
 MAKE.poison = function(fx, b)
 	local P = PAL.poison
-	stream(fx, { tex = "bubble", rate = 9 * b.s, box = boxFor(b, 0.8, 0.7), life = { 0.6, 1.0 }, size = { 0.25 * b.s, 0.6 * b.s, 0.75 * b.s, 0 }, color = P.hot, bright = 1.8, le = 0.35, speed = { 1.2, 2.6 }, spread = 14, rot = { 0, 0 }, z = 1 }, V3())
+	every(fx, 0.16 / math.max(1, b.s * 0.7), function(c) -- 3D 방울(겹 4장) — 몸 껍질에서 부풀어 떠올라 터짐
+		local p = shellPoint(c, b, -0.35, 0.4, 0.75)
+		bubble3d(p, rng:NextNumber(0.32, 0.6) * math.max(1, b.s * 0.8), P, rng:NextNumber(0.6, 0.95), V3(0, rng:NextNumber(1.2, 2.4), 0))
+	end)
 	stream(fx, { tex = "glow", rate = 6 * b.s, box = boxFor(b, 0.7, 0.7), life = { 1.0, 1.5 }, size = { 2.2 * b.s, 4 * b.s }, color = P.deep, le = 0.25, bright = 1.4, transp = { 0.86, 0.78, 1 }, speed = { 0.3, 1 }, acc = V3(0, 0.6, 0), spread = 60, z = -0.5 }, V3())
 	stream(fx, { tex = "svd_dot", rate = 22 * b.s, box = boxFor(b, 0.8, 0.8), life = { 0.6, 1.1 }, size = { 0.11, 0.08, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3, transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 0.4, 1.4 }, acc = V3(0, 1.4, 0), drag = 0.8, z = 1 }, V3())
 	stream(fx, { tex = "svd_motes", rate = 1.4 * b.s, box = boxFor(b, 0.6, 0.6), life = { 0.6, 0.9 }, size = { 2.4 * b.s, 3.2 * b.s }, color = P.main, le = 0.6, bright = 2.2, transp = { 0.25, 1 }, z = 0 }, V3())
@@ -197,7 +254,11 @@ MAKE.poison = function(fx, b)
 		local g = Kit.ground(c, b.h + 4)
 		if g then
 			floorField(g, b.w * 0.85, P, "splat", 2.2, { flipT = 0.3, texT = 0.25, texColor = P.deep, texLi = 0.3, ringSpin = 25 })
-			Kit.emit(CFrame.new(g + V3(0, 0.2, 0)), { tex = "bubble", n = 5, shape = "Cylinder", box = V3(b.w * 1.4, 0.1, b.w * 1.4), life = { 0.5, 0.9 }, size = { 0.15, 0.35, 0 }, color = P.hot, bright = 1.6, le = 0.3, speed = { 0.4, 1 }, rot = { 0, 0 } })
+			for _ = 1, 3 do -- 웅덩이에서 끓어오르는 방울
+				local a = rng:NextNumber(0, math.pi * 2)
+				local r = rng:NextNumber(0.1, 0.7) * b.w
+				bubble3d(g + V3(math.cos(a) * r, 0.15, math.sin(a) * r), rng:NextNumber(0.25, 0.42), P, rng:NextNumber(0.45, 0.7), V3(0, 0.6, 0))
+			end
 		end
 	end)
 	fx.tint = { color = P.main, t = 0.84 }
@@ -272,7 +333,7 @@ MAKE.stun = function(fx, b)
 	local P = PAL.stun
 	local k = math.max(1, b.s * 0.6)
 	local y = b.h * 0.5 + 0.8
-	fx.orbit = { tex = "star5", n = 3, r = 1.15 * k, y = y, speed = 4.4, size = 0.95 * k, color = P.main } -- 12-18 2차: 1.25는 장난감처럼 커 보여 줄임
+	fx.orbit = { mesh = "star_puff", n = 3, r = 1.15 * k, y = y, speed = 4.4, size = 0.95 * k, color = P.main, P = P } -- 3판: 그림 한 장 별 → 블렌더 깎은 별 겹 4장
 	every(fx, 0.45, function(c)
 		Kit.plane("ig_ring", CFrame.new(c + V3(0, y - 0.1, 0)), 2.9 * k, P.hot, { life = 0.5, from = 0.85, grow = 1.05, fadeIn = 0.05, fadeOut = 0.25, t0 = 0.25, bright = 2.2, spin = 160, double = true, z = 1 })
 		Kit.plane("rc_ring_05", CFrame.new(c + V3(0, y - 0.15, 0)), 3.4 * k, P.main, { life = 0.5, fadeIn = 0.05, fadeOut = 0.25, t0 = 0.5, bright = 1.8, spin = -120, double = true, z = 0.8 })
@@ -466,32 +527,55 @@ local function start(rec, kind: string)
 	end
 	if fx.orbit then
 		local o = fx.orbit
-		local a = Assets.tex[o.tex]
 		fx.orbitParts = {}
-		for _ = 1, o.n do -- 머리 위를 도는 별(빛나는 그림 + 뒤 번짐 + 꼬리 반짝 입자)
+		local P = o.P
+		for i = 1, o.n do -- 머리 위를 도는 별: 블렌더 깎은 별 겹 4장(심지·금 유리·결·빛 막) + 뒤 번짐 + 빛 꼬리(Trail) + 꼬리 가루
 			local p = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(rec.root.Position) })
-			local bb = Instance.new("BillboardGui")
-			bb.Size = UDim2.fromScale(o.size * 2.2, o.size * 2.2)
+			local bb = Instance.new("BillboardGui") -- 뒤 번짐(별 몸은 메시, 이건 빛만)
+			bb.Size = UDim2.fromScale(o.size * 2.4, o.size * 2.4)
 			bb.LightInfluence = 0
-			bb.Brightness = 1.6 -- 밝은 방에서도 별 모양이 하얗게 날아가지 않게(12-18 2차)
+			bb.Brightness = 1.4
 			bb.Parent = p
 			local glow = Instance.new("ImageLabel")
 			glow.BackgroundTransparency = 1
 			glow.Size = UDim2.fromScale(1, 1)
 			glow.Image = Assets.tex.glow and Assets.tex.glow.id or ""
-			glow.ImageColor3 = Kit.tone(o.color)
-			glow.ImageTransparency = 0.35
+			glow.ImageColor3 = Kit.tone(P.main)
+			glow.ImageTransparency = 0.5
 			glow.Parent = bb
-			local img = Instance.new("ImageLabel")
-			img.Name = "Star"
-			img.BackgroundTransparency = 1
-			img.AnchorPoint = Vector2.new(0.5, 0.5)
-			img.Position = UDim2.fromScale(0.5, 0.5)
-			img.Size = UDim2.fromScale(0.6, 0.6)
-			img.Image = a and a.id or ""
-			img.ImageColor3 = Kit.tone(PAL.stun.deep)
-			img.ZIndex = 2
-			img.Parent = bb
+			local layers = {}
+			for _, L in SKIN.star do
+				local col = P[L.c] or P.main
+				local m = Kit.mesh(o.mesh, CFrame.new(), o.size * 0.55 * L.w, col)
+				if m then
+					m.Material = L.mat
+					m.Transparency = L.t
+					m.Color = Kit.tone(col)
+					m.Parent = p
+					table.insert(layers, m)
+				end
+			end
+			p:SetAttribute("Phase", i * 1.3)
+			fx.orbitMeshes = fx.orbitMeshes or {}
+			fx.orbitMeshes[p] = layers
+			local a0 = Instance.new("Attachment")
+			a0.Position = V3(0, 0.16 * o.size, 0)
+			a0.Parent = p
+			local a1 = Instance.new("Attachment")
+			a1.Position = V3(0, -0.16 * o.size, 0)
+			a1.Parent = p
+			local tr = Instance.new("Trail") -- 도는 길을 따라 남는 금빛 꼬리
+			tr.Attachment0 = a0
+			tr.Attachment1 = a1
+			tr.Lifetime = 0.22
+			tr.LightEmission = 0.8
+			tr.LightInfluence = 0
+			tr.Brightness = 2
+			tr.FaceCamera = true
+			tr.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.deep))
+			tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+			tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
+			tr.Parent = p
 			local at = Instance.new("Attachment")
 			at.Parent = p
 			local e = Instance.new("ParticleEmitter")
@@ -503,7 +587,7 @@ local function start(rec, kind: string)
 			e.LightEmission = 0.6
 			e.LightInfluence = 0
 			e.Brightness = 3
-			e.Color = ColorSequence.new(Kit.tone(PAL.stun.hot), Kit.tone(PAL.stun.main))
+			e.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
 			e.Parent = at
 			table.insert(fx.orbitParts, p)
 		end
@@ -637,11 +721,13 @@ local function step(dt: number)
 				local n = #fx.orbitParts
 				for i, p in fx.orbitParts do
 					local a = fx.t * o.speed + (i / n) * math.pi * 2
-					p.CFrame = CFrame.new(pos + V3(math.cos(a) * o.r, o.y + math.sin(fx.t * 6 + i) * 0.15, math.sin(a) * o.r))
-					local bb = p:FindFirstChildOfClass("BillboardGui")
-					local img = bb and bb:FindFirstChild("Star")
-					if img then
-						img.Rotation = fx.t * 140 + i * 40
+					local at = pos + V3(math.cos(a) * o.r, o.y + math.sin(fx.t * 6 + i) * 0.15, math.sin(a) * o.r)
+					p.CFrame = CFrame.new(at)
+					local ph = p:GetAttribute("Phase") or 0
+					-- 별 몸: 도는 방향을 보고 서서 제자리에서 돌며 까딱(깎인 면에 빛이 번갈아 걸림)
+					local cf = CFrame.new(at) * CFrame.Angles(0, -a + fx.t * 3.2 + ph, 0) * CFrame.Angles(math.sin(fx.t * 4 + ph) * 0.35, 0, math.sin(fx.t * 3 + ph) * 0.25)
+					for _, m in (fx.orbitMeshes and fx.orbitMeshes[p]) or {} do
+						m.CFrame = cf
 					end
 				end
 			end

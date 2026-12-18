@@ -231,6 +231,25 @@ local function head(m: Model): BasePart?
 	return m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
 end
 
+-- 표시가 머리 바로 위를 차지하니 NPC 이름표(서버가 만든 Nameplate, 오프셋 1.7)를 표시 위로 올림 — 내 화면에서만
+local NAME_UP = 1.5
+local function liftName(h: Instance?, on: boolean)
+	local m = h and h:FindFirstAncestorOfClass("Model")
+	if not m then
+		return
+	end
+	for _, g in m:GetDescendants() do
+		if g:IsA("BillboardGui") and g.Name == "Nameplate" then
+			local orig = g:GetAttribute("BaseOffsetY")
+			if orig == nil then
+				orig = g.StudsOffset.Y
+				g:SetAttribute("BaseOffsetY", orig)
+			end
+			g.StudsOffset = Vector3.new(g.StudsOffset.X, orig + (if on then NAME_UP else 0), g.StudsOffset.Z)
+		end
+	end
+end
+
 local function refreshMarks()
 	for _, giver in { "job", "race" } do
 		local offers, ready = RequestClient.forGiver(giver)
@@ -239,6 +258,7 @@ local function refreshMarks()
 		if not want then
 			if bb then
 				bb.Enabled = false
+				liftName(bb.Adornee, false)
 			end
 			continue
 		end
@@ -254,7 +274,9 @@ local function refreshMarks()
 			bb = Instance.new("BillboardGui")
 			bb.Name = "RequestMark"
 			bb.Size = UDim2.fromScale(1.25, 1.25) -- 작게(시안 2 크기)
-			bb.StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0)
+			-- 12-18 밤: 사용자 「딱 캐릭터 머리 위에, 애매하게 이상한 곳에 뜨지 말고」 → 머리 꼭대기 바로 위(꼬리가 머리를 가리킴), 이름표는 그 위로 올림
+			local base = h.Size.Y * 0.5 + 1.05
+			bb.StudsOffsetWorldSpace = Vector3.new(0, base, 0)
 			bb.AlwaysOnTop = false
 			bb.LightInfluence = 0
 			bb.MaxDistance = 90
@@ -270,12 +292,13 @@ local function refreshMarks()
 			task.spawn(function()
 				local t0 = os.clock()
 				while bb.Parent do
-					bb.StudsOffsetWorldSpace = Vector3.new(0, 3.2 + math.sin((os.clock() - t0) * 2.2) * 0.12, 0)
+					bb.StudsOffsetWorldSpace = Vector3.new(0, base + math.sin((os.clock() - t0) * 2.2) * 0.08, 0)
 					task.wait(1 / 30)
 				end
 			end)
 		end
 		bb.Enabled = true
+		liftName(bb.Adornee, true)
 		;(bb:FindFirstChild("Icon") :: ImageLabel).Image = want
 	end
 end
