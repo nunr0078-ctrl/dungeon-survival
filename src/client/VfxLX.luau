@@ -172,16 +172,19 @@ end
 
 -- 맞는 자리 크게 터짐(Crosscut 「RIP」 순간 그대로): 흰 별 · 본색 별 앞뒤 · 큰 번짐 · 불꽃 혀 · 부스러기
 --   d0: 늦게 터질 초 · amt: 혀·부스러기 개수 배율(1 = 원본)
-local function hitBurst(att: Attachment, k: number, set, P, d0: number, amt: number)
+local function hitBurst(att: Attachment, k: number, set, P, d0: number, amt: number, tk: number?)
 	local S = 13 * k
 	local sc = k
 	local hot, main, deep = P.hot, P.main, P.deep
 	-- 12-18 디테일 층(사용자 「효과 하나 빡 크게 넣으니까 촌스럽다」): 화면을 덮던 큰 흰 별은 작게·본색 심지로, 길게 남던 혀는 줄이고 짧게
 	--   → 그 자리를 VfxDetail 의 잔 층(바늘·반짝·조각·금가루)이 채운다
-	local det = Detail.trim() -- (비교 스위치 BasicTrim = false 면 예전 크기)
-	local WS, CSz, TK, TL, TN = (if det then 0.5 else 1), (if det then 0.72 else 1), (if det then 0.65 else 1), (if det then 0.6 else 1), (if det then 0.45 else 1)
+	--   12-18 오후: 줄임 정도 t(0 = 예전 크기 · 1 = 줄인 크기) — 평타는 Vfx 가 직업별 값(Detail.tk)을 넘기고, 기술은 지금처럼 1
+	local t = tk or (if Detail.trim() then 1 else 0)
+	local det = Detail.on() and t > 0 -- 혀 끝이 가늘어지며 사라지는 모양(t = 0 이면 예전 그대로 — 전사 D안 그대로)
+	local mx = Detail.mix
+	local WS, CSz, TK, TL, TN = mx(1, 0.5, t), mx(1, 0.72, t), mx(1, 0.65, t), mx(1, 0.6, t), mx(1, 0.45, t)
 	-- 맞는 순간 흰 별(Flash 0.085초) + 본색 별 앞뒤(RF1·RB1 0.13초)
-	emit(att, { tex = WHITE_STAR, grid = 2, oneShot = true, life = { if det then 0.06 else 0.085 }, size = NS(S * WS), color = if det then CS(hot) else nil, bright = 3, z = 6, delay = d0 }, 1)
+	emit(att, { tex = WHITE_STAR, grid = 2, oneShot = true, life = { mx(0.085, 0.06, t) }, size = NS(S * WS), color = if t >= 0.5 then CS(hot) else nil, bright = 3, z = 6, delay = d0 }, 1)
 	emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S * CSz), bright = 3, z = 4, delay = d0 }, 1)
 	emit(att, { tex = tex(set, 92), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S * CSz), bright = 3, z = 0, delay = d0 }, 1)
 	emit(att, { tex = tex(set, 95), grid = 2, oneShot = true, life = { 0.36 * TL }, size = ns({ { 0, S * CSz }, { 1, S * CSz * 1.06 } }), bright = 3, z = 4, delay = d0 + 0.13 }, 1)
@@ -202,10 +205,10 @@ local function hitBurst(att: Attachment, k: number, set, P, d0: number, amt: num
 	emit(att, { tex = tex(set, 98), grid = 4, oneShot = true, life = { 0.42 * TL, 0.72 * TL }, size = tongueSize(5.5, 7), transp = tongueTr,
 		bright = 3, z = 3, speed = { 38 * sc, 70 * sc }, spread = 102, drag = 5.2, acc = V3(0, -12, 0), orient = Enum.ParticleOrientation.VelocityParallel, delay = d0 }, math.ceil(6 * amt * TN))
 	-- 굴러 떨어지는 부스러기(ScrD)
-	local DK, DL = (if det then 0.62 else 1), (if det then 0.7 else 1) -- 디테일 층: 부스러기도 잘게·짧게
+	local DK, DL = mx(1, 0.62, t), mx(1, 0.7, t) -- 디테일 층: 부스러기도 잘게·짧게
 	emit(att, { tex = tex(set, 96), grid = 4, life = { 0.6 * DL, 1.2 * DL }, size = ns({ { 0, 2.3 * k * DK, 1.4 * k * DK }, { 0.6, 1.8 * k * DK, 1.1 * k * DK }, { 1, 0 } }),
 		bright = 4, z = 3, speed = { 8 * sc, 34 * sc }, spread = 102, drag = 2.6, acc = V3(0, -18, 0), rot = { 0, 360 }, rotSpeed = { -110, 110 }, delay = d0 },
-		math.ceil(8 * amt * (if det then 0.6 else 1)))
+		math.ceil(8 * amt * mx(1, 0.6, t)))
 end
 
 -- 칼 한 번 그음(LX Crosscut 한 획 그대로) ─────────────────────────────────────────────
@@ -263,7 +266,7 @@ function LX.cut(at: Vector3, dir: Vector3, sweep: Vector3, k: number, P, palName
 		emit(att, { tex = tex(set, 94), grid = 2, oneShot = true, life = { 0.13 }, size = NS(S * 0.75), bright = 3, z = 4, delay = 0.08 }, 1)
 	end
 	if big then
-		hitBurst(att, k * (o.bk or 1), set, P, 0.1, o.ba or 1) -- bk·ba: 터짐 크기·양(도적은 몸이 작아 줄여 씀)
+		hitBurst(att, k * (o.bk or 1), set, P, 0.1, o.ba or 1, o.tk) -- bk·ba: 터짐 크기·양(도적은 몸이 작아 줄여 씀) · tk: 평타 줄임 정도
 	end
 	return true
 end
@@ -312,7 +315,7 @@ function LX.burst(at: Vector3, k: number, P, palName: string, o)
 			speed = { 10 * k, 42 * k }, spread = 102, drag = 2.8, acc = V3(0, -24, 0), orient = Enum.ParticleOrientation.VelocityParallel }, 6)
 		return true
 	end
-	hitBurst(att, k, set, P, 0, o.amt or 1)
+	hitBurst(att, k, set, P, 0, o.amt or 1, o.tk)
 	return true
 end
 
@@ -486,7 +489,7 @@ function LX.rcut(at: Vector3, along: Vector3, k: number, P, palName: string, o)
 			local y = along:Dot(cam.CFrame.UpVector)
 			chop = math.abs(y) > math.abs(x) * 1.6
 		end
-		return LX.cut(at, along, along, k * 0.6, P, palName, { big = o.fin, bk = 0.7, ba = 0.5, zb = o.zb, tint = o.tint, noHush = true, chop = chop, sparks = 3 })
+		return LX.cut(at, along, along, k * 0.6, P, palName, { big = o.fin, bk = 0.7, ba = 0.5, zb = o.zb, tint = o.tint, noHush = true, chop = chop, sparks = 3, tk = o.tk })
 	end
 	local set = SETS[palName]
 	if not (set and set[306]) then
@@ -528,7 +531,7 @@ function LX.rcut(at: Vector3, along: Vector3, k: number, P, palName: string, o)
 		emit(att, { tex = GLOW, life = { 0.5 }, size = ns({ { 0, 11 * k }, { 0.25, 18 * k }, { 1, 20 * k } }), color = cs({ { 0, P.main }, { 1, P.deep } }),
 			transp = ns({ { 0, 0.62 }, { 0.25, 0.78 }, { 1, 1 } }), le = 1, bright = if o.tint then 0.6 else 1.1, z = -8, delay = 0.1 }, 1)
 		if set[94] then
-			hitBurst(att, k * (if o.tint then 0.6 else 0.75), set, P, 0.1, if o.tint then 0.45 else 0.6) -- 2차: 도적 몸 크기에 맞게 조금 작게
+			hitBurst(att, k * (if o.tint then 0.6 else 0.75), set, P, 0.1, if o.tint then 0.45 else 0.6, o.tk) -- 2차: 도적 몸 크기에 맞게 조금 작게
 		end
 	end
 	return true

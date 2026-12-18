@@ -31,6 +31,30 @@ function D.trim(): boolean
 	return D.on() and Workspace:GetAttribute("BasicTrim") ~= false
 end
 
+-- 평타 큰 덩어리 줄임 정도(0 = 12-17 예전 크기 · 1 = 12-18 아침 줄인 크기). 잔 층은 어느 값이든 그대로 얹는다
+--   12-18 오후 사용자: 전사 = D안(예전 크기 + 잔 층) 「완전 전에 시원하게 나온 거 — 지금 왜 이렇게 옹졸해졌냐」
+--   도적·궁수 = 「너무 키우진 말고 적정하게 여러 개」 → 비교 뒤 확정(비교 스위치: workspace 속성 BasicTk_<직업> = 숫자)
+D.TK = { Warrior = 0, Rogue = 1, Archer = 1, Mage = 1 }
+function D.tk(job: string?): number
+	if not D.on() then
+		return 0
+	end
+	local lp = game:GetService("Players").LocalPlayer
+	job = job or (lp and lp:GetAttribute("Job")) or "Warrior"
+	local a = Workspace:GetAttribute("BasicTk_" .. tostring(job))
+	if type(a) == "number" then
+		return math.clamp(a, 0, 1)
+	end
+	if Workspace:GetAttribute("BasicTrim") == false then
+		return 0
+	end
+	return D.TK[job :: string] or 1
+end
+
+function D.mix(a: number, b: number, t: number): number -- t=0 → a(예전) · t=1 → b(줄인 것)
+	return a + (b - a) * t
+end
+
 -- 내 것이 아니고 멀거나 사람이 많으면 줄인다(0 = 안 그림 · 1 = 절반 · 2 = 전부)
 local function level(pos: Vector3, mine: boolean?): number
 	if Settings.get("lowFx") then
