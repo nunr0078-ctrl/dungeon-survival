@@ -318,7 +318,7 @@ function Kit.emit(at: CFrame | Vector3, spec)
 	--   칸당 512px hd 네 장을 수명 1/4 씩 이어 뿜는다(크기·투명도·색 흐름은 그대로 잘라 넣음). 흩어지는 입자는 예전 그대로
 	local spd = spec.speed
 	local still = spd == nil or (type(spd) == "number" and spd == 0) or (type(spd) == "table" and (spd[2] or spd[1] or 0) == 0)
-	if a.hd and not spec.rate and (spec.n or 1) == 1 and still and not spec.shape and not spec.box and (spec.flip or a.mode) == "OneShot" and not spec.hdOff then
+	if a.hd and Workspace:GetAttribute("HdEmit") == true and not spec.rate and (spec.n or 1) == 1 and still and not spec.shape and not spec.box and (spec.flip or a.mode) == "OneShot" and not spec.hdOff then
 		local cf = if typeof(at) == "Vector3" then CFrame.new(at) else at
 		local holder = Kit.part({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2), CFrame = cf })
 		local life = spec.life or { 0.4, 0.4 }
@@ -486,7 +486,7 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 	local p = Kit.part({ Transparency = 1, Size = Vector3.new(size * from, 0.05, size * from), CFrame = cf * PLANE_FIX })
 	local imgs = {}
 	-- 12-18 오후: hd(칸당 512px 2×2 네 장)가 있으면 판은 늘 그걸로 — 화면에 크게 펴져도 뭉개지지 않게
-	local hd = a.hd
+	local hd = if Workspace:GetAttribute("HdPlane") == false then nil else a.hd
 	local grid = if hd then 2 else a.grid
 	local cell = if hd then 512 elseif a.grid then a.px / a.grid else 0
 	local function face(f: Enum.NormalId)
@@ -499,19 +499,23 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 		g.Brightness = Kit.gain(color, o.bright or 1) * (if (o.li or 0) >= 0.3 then 1 else Kit.TONE.bright)
 		g.ZOffset = o.z or 0
 		g.Parent = p
-		local img = Instance.new("ImageLabel")
-		img.BackgroundTransparency = 1
-		img.Size = UDim2.fromScale(1, 1)
-		img.Image = if hd then hd[1] else a.id
-		img.ImageColor3 = color
-		img.ImageTransparency = if o.fadeIn then 1 else (o.t0 or 0)
-		img.Rotation = o.rot or 0
-		if grid then
-			img.ImageRectSize = Vector2.new(cell, cell)
-			img.ImageRectOffset = Vector2.zero
+		-- hd: 장마다 그림 칸을 하나씩 겹쳐 두고 지금 장만 보이게(그림을 바꿔 끼우면 바뀌는 순간 한두 프레임 비어 호가 깜빡이며 옅어졌다 — 12-18 저녁)
+		for k = 1, (if hd then #hd else 1) do
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency = 1
+			img.Size = UDim2.fromScale(1, 1)
+			img.Image = if hd then hd[k] else a.id
+			img.ImageColor3 = color
+			img.ImageTransparency = if k > 1 then 1 elseif o.fadeIn then 1 else (o.t0 or 0)
+			img.Rotation = o.rot or 0
+			if grid then
+				img.ImageRectSize = Vector2.new(cell, cell)
+				img.ImageRectOffset = Vector2.zero
+			end
+			img:SetAttribute("Sheet", k)
+			img.Parent = g
+			table.insert(imgs, img)
 		end
-		img.Parent = g
-		table.insert(imgs, img)
 	end
 	face(Enum.NormalId.Top)
 	if o.double then
@@ -547,19 +551,14 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 				fr = math.floor(t * o.loop) % frames
 			end
 		end
+		local sheet = math.floor(fr / per) + 1
 		for _, img in imgs do
-			img.ImageTransparency = tr
+			img.ImageTransparency = if hd and img:GetAttribute("Sheet") ~= sheet then 1 else tr
 			if o.spin then
 				img.Rotation = (o.rot or 0) + o.spin * t
 			end
 			if grid then
 				local lf = fr % per
-				if hd then
-					local sid = hd[math.floor(fr / per) + 1]
-					if sid and img.Image ~= sid then
-						img.Image = sid
-					end
-				end
 				img.ImageRectOffset = Vector2.new((lf % grid) * cell, math.floor(lf / grid) * cell)
 			end
 			if color2 then
