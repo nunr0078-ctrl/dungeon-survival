@@ -42,6 +42,7 @@ local TextScale = require(script.Parent.TextScale)
 TextScale.start() -- 12-16 밤 모든 UI 글자 1.35배
 Settings.start() -- 설정(소리·감도·흔들림·그래픽·피해 숫자) 먼저 적용(12-10)
 ShoulderCamera.start()
+require(script.Parent.ArmorWrist).start() -- 12-19 장갑 손 조각이 손목 꺾임을 30%만 따라가게(손이 팔에서 떨어져 보이지 않게)
 StealthLook.start() -- 12-16 은신 모습(옷·무기까지 같은 반투명 + 그림자 막)
 Locomotion.start() -- 대기·네 방향 걷기/달리기·구르기 등 공통 동작(기본 Animate 대신, 12-11)
 ScreenFx.start()

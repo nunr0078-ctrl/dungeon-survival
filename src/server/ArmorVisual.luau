@@ -62,7 +62,11 @@ end
 FIT.gloves = function(part: BasePart, base: Vector3, name: string)
 	-- 아래팔 조각: 아래팔 아래끝 0.02 밑부터 · 손 조각: 손 상자 위아래 0.02 여유(가운데 맞춤)
 	if string.sub(name, -1) == "H" then
-		return base, CFrame.new(0, 0, 0)
+		-- 손 조각(12-19 새벽 사용자 「손목이 이상하다」): 블록 손은 두께 0.3 판이라 손목이 꺾이면 아래팔 조각과 사이가 쐐기처럼 벌어지고
+		--   손이 얇은 판때기처럼 보였음 → 손목 쪽(+Y)으로 0.16 길게 올려 아래팔 조각 속으로 겹쳐 넣고(가로는 0.02 좁게 — 곧게 펴면 안에 숨음)
+		--   주먹처럼 두툼하게
+		local w = base.X - 0.02
+		return Vector3.new(w, base.Y + 0.16, base.Z - 0.02), CFrame.new(0, 0.08, 0)
 	end
 	return base, CFrame.new(0, -part.Size.Y / 2 - 0.02 + base.Y / 2, 0)
 end
@@ -73,7 +77,8 @@ FIT.boots = function(part: BasePart, base: Vector3, name: string)
 	if string.sub(name, -1) == "S" then -- 정강이 조각: 아래다리 아래끝부터 위로
 		return base, CFrame.new(0, -part.Size.Y / 2 + base.Y / 2, 0)
 	end
-	return base, CFrame.new(0, 0, 0) -- 발 조각: 발 상자 가운데(위아래 0.02 여유)
+	-- 발 조각: 발목 쪽(+Y)으로 0.14 올려 정강이 조각 속으로 겹침(가로 0.02 좁게) — 발목이 꺾여도 틈이 안 보이게
+	return Vector3.new(base.X - 0.02, base.Y + 0.14, base.Z - 0.02), CFrame.new(0, 0.07, 0)
 end
 FIT.ring = function(arm: BasePart, base: Vector3, name: string, _x, eq) -- 손목 띠(블록 손에는 손가락이 없어서) · 장갑과 같이 아래팔에 붙여 손 동작에 안 흔들리게
 	-- 장갑을 끼면 손목 통(팔 + 여유)에 맞게, 맨팔이면 네모난 팔 모서리를 감싸게(대각선 √2배)
@@ -91,8 +96,10 @@ local PARTS = {
 	boots = { { "RightFoot", "_R" }, { "LeftFoot", "_L" }, { "RightLowerLeg", "_RS" }, { "LeftLowerLeg", "_LS" } },
 	ring = { { "RightLowerArm" } },
 }
--- 몸 부위는 숨기지 않는다(12-19, 장갑·장화도 관절마다 조각이라 안 삐져나옴). 투구는 머리 장식(모자·머리카락·얼굴 장식·종족 머리 장식)을 숨긴다
-local HIDE = {}
+-- 몸 부위는 거의 숨기지 않는다(12-19, 장갑·장화도 관절마다 조각이라 안 삐져나옴). 투구는 머리 장식(모자·머리카락·얼굴 장식·종족 머리 장식)을 숨긴다
+-- 단, 장갑을 끼면 맨손(Hand)만 숨긴다(12-19 새벽): 장갑 손 조각은 손목 꺾임의 30%만 따라가서(클라 ArmorWrist) 아래팔과 이어져 보이는데,
+--   맨손은 100% 꺾여서 장갑 밖으로 삐져나옴 — 장갑 손 조각이 손 자리를 대신한다(무기는 원래대로 손에 붙어 있음)
+local HIDE = { gloves = { "RightHand", "LeftHand" } }
 local SLOTS = { "helm", "armor", "gloves", "legs", "boots", "ring" }
 
 local function shapeTier(item): number
