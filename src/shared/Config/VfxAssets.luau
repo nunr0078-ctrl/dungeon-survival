@@ -64,19 +64,20 @@ VfxAssets.tex = {
 	blot = { id = "rbxassetid://72787244817293", px = 512 }, -- 얼룩(그을음·독 웅덩이)
 	ring = { id = "rbxassetid://104731962338350", px = 512 }, -- 가는 고리
 	glow = { id = "rbxassetid://93430779332959", px = 256 }, -- 부드러운 빛 점
-	spark = { id = "rbxassetid://86028243236988", px = 128 }, -- 불티(위가 머리)
+	spark = { id = "rbxassetid://74424065576195", px = 512 }, -- 불티(위가 머리)
 	twinkle = { id = "rbxassetid://139309037001328", px = 128 }, -- 네 갈래 반짝임
 	-- 12-12 IlluGen 출력으로 만든 것(tools/vfx_illugen.py, 원본 문서/DungeonAssets/vfx_illugen) — 릴스 수준 시험(대지 가르기)
-	ig_crack_grow = { id = "rbxassetid://70794072167827", px = 1024, grid = 4, mode = "OneShot" }, -- 가운데서 뻗어 나가는 균열(흰 심지 + 빛 번짐)
+	ig_crack_grow = { id = "rbxassetid://70794072167827", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://73794590281743", "rbxassetid://101817370453309", "rbxassetid://80113967624284", "rbxassetid://81151050491091" } }, -- 가운데서 뻗어 나가는 균열(흰 심지 + 빛 번짐)
 	ig_crack_scar = { id = "rbxassetid://96510858811488", px = 1024 }, -- 다 자란 균열 흉터(어두운 색으로)
 	ig_dust = { id = "rbxassetid://104429066917497", px = 1024, grid = 4, mode = "OneShot" }, -- 만화풍 흙먼지 덩어리(윗면 밝은 2단)
 	ig_streak = { id = "rbxassetid://140142124397710", px = 1024 }, -- 바닥에서 솟는 세로 빛줄기 묶음(아래 진함)
 	ig_ring = { id = "rbxassetid://71114818082410", px = 1024 }, -- 부드러운 충격파 고리(밝은 바깥 테 + 옅은 안쪽)
-	-- 12-18 오후(사용자 「평타 칠 때 화질이 뭉개져 보인다」): 4×4 한 장(칸당 256px) → 2×2 네 장(칸당 512px, sheets). 예전 한 장 id 는 old 에 남김
-	ig_slash_body = { id = "rbxassetid://113355180175431", px = 1024, grid = 2, mode = "OneShot", old = "rbxassetid://121089082177319",
-		sheets = { "rbxassetid://113355180175431", "rbxassetid://129286863148372", "rbxassetid://139296396909539", "rbxassetid://78704146154134" } }, -- 평타 베기 잔상 몸통(결 있는 호, 바깥 테 밝음, 꼬리부터 흩어짐) — 위로 볼록·왼→오른 쓸림
-	ig_slash_core = { id = "rbxassetid://137484226122119", px = 1024, grid = 2, mode = "OneShot", old = "rbxassetid://94021535959690",
-		sheets = { "rbxassetid://137484226122119", "rbxassetid://127335062121401", "rbxassetid://129697475022263", "rbxassetid://134496032405296" } }, -- 같은 호의 흰 심지(바깥 가는 선 + 머리 빛)
+	-- 12-18 오후(사용자 「평타 칠 때 화질이 뭉개져 보인다」·「스킬 이펙트는 뭉개지거나 흐려지는 거 없게」): 4×4 한 장(칸당 256px) 그림에 hd = 칸당 512px 2×2 네 장(tools/vfx_hd.py)
+	--   판(Kit.plane)은 늘 hd 로, 입자(Kit.emit)는 한 자리에 하나만 뿜는 것(n=1·움직임 없음)만 hd 로 네 번 이어 뿜고, 흩어지는 입자는 예전 4×4 그대로
+	ig_slash_body = { id = "rbxassetid://121089082177319", px = 1024, grid = 4, mode = "OneShot",
+		hd = { "rbxassetid://113355180175431", "rbxassetid://129286863148372", "rbxassetid://139296396909539", "rbxassetid://78704146154134" } }, -- 평타 베기 잔상 몸통(결 있는 호, 바깥 테 밝음, 꼬리부터 흩어짐) — 위로 볼록·왼→오른 쓸림
+	ig_slash_core = { id = "rbxassetid://94021535959690", px = 1024, grid = 4, mode = "OneShot",
+		hd = { "rbxassetid://137484226122119", "rbxassetid://127335062121401", "rbxassetid://129697475022263", "rbxassetid://134496032405296" } }, -- 같은 호의 흰 심지(바깥 가는 선 + 머리 빛)
 	-- 12-12 밤 도적 「칼금」(tools/vfx_cut.py): 넓은 초승달(전사) 대신 가늘고 날카로운 선이 왼→오른 그어졌다 가늘어지며 사라짐. 카메라를 보는 판 + 회전(Vfx.cut)
 	-- 12-13 밤 ForgeGUI 로 뽑은 흰색 결 그림(엔진에서 물들임). _fb 플립북 = 꼬리→머리로 그어졌다 가늘어지며 사라짐(4x4, 256칸)
 	fg_cut_1 = { id = "rbxassetid://79413118757481", px = 1024, grid = 4, mode = "OneShot" },
@@ -94,8 +95,8 @@ VfxAssets.tex = {
 	fg_smoke_1 = { id = "rbxassetid://133652883527403", px = 512 },
 	fg_smoke_2 = { id = "rbxassetid://75702402659391", px = 512 },
 	fg_smoke_3 = { id = "rbxassetid://91436490828680", px = 512 },
-	ig_cut = { id = "rbxassetid://112268469275362", px = 1024, grid = 4, mode = "OneShot" }, -- 가는 흰 심지(끝 뾰족·머리 밝음) → P.hot
-	ig_cut_glow = { id = "rbxassetid://106048090173181", px = 1024, grid = 4, mode = "OneShot" }, -- 같은 선의 넓은 번짐 → P.main
+	ig_cut = { id = "rbxassetid://112268469275362", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://70387950118036", "rbxassetid://133716623156201", "rbxassetid://72653226497727", "rbxassetid://113481009432859" } }, -- 가는 흰 심지(끝 뾰족·머리 밝음) → P.hot
+	ig_cut_glow = { id = "rbxassetid://106048090173181", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://129602472979900", "rbxassetid://120837979411180", "rbxassetid://94029769078439", "rbxassetid://130931111992525" } }, -- 같은 선의 넓은 번짐 → P.main
 	-- 12-12 밤 v5 「애니풍 타격 별」(tools/vfx_hitstar.py): 4겹(먹선 → 본색 → 밝은 결 → 흰 심지)으로 그린 뾰족한 별, 색을 구워 넣음 → 흰색으로 칠한다(Layers.hitStar)
 	ig_hit_arcane = { id = "rbxassetid://121145015275663", px = 1024, grid = 4, mode = "OneShot" },
 	ig_hit_blood = { id = "rbxassetid://74627095438317", px = 1024, grid = 4, mode = "OneShot" },
@@ -130,13 +131,13 @@ VfxAssets.tex = {
 	ig_hitx_wind = { id = "rbxassetid://106389735207091", px = 1024, grid = 4, mode = "OneShot" },
 	-- 12-13 새벽 B안(사용자 「만화풍이 들어가는 순간 이펙트가 튄다」): 타격 별도 휘두르기처럼 흑백 「심지 + 번짐」 두 장, 색은 엔진에서(§11.3)
 	--   s 큰 별 · x 십자 번쩍 · b 둥근 터짐 + 빛 고리 (tools/vfx_hitglow.py). 먹선 들어간 ig_hit*_<색> 은 더 쓰지 않음
-	ig_burstlines_soft = { id = "rbxassetid://91521097011206", px = 1024, grid = 4, mode = "OneShot" },
-	ig_glowb_core = { id = "rbxassetid://130151699740476", px = 1024, grid = 4, mode = "OneShot" },
-	ig_glowb_glow = { id = "rbxassetid://112381872663238", px = 1024, grid = 4, mode = "OneShot" },
-	ig_glows_core = { id = "rbxassetid://133232822737793", px = 1024, grid = 4, mode = "OneShot" },
-	ig_glows_glow = { id = "rbxassetid://115164666163016", px = 1024, grid = 4, mode = "OneShot" },
-	ig_glowx_core = { id = "rbxassetid://123233913046049", px = 1024, grid = 4, mode = "OneShot" },
-	ig_glowx_glow = { id = "rbxassetid://71332011280627", px = 1024, grid = 4, mode = "OneShot" },
+	ig_burstlines_soft = { id = "rbxassetid://91521097011206", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://94429210892107", "rbxassetid://112918914720671", "rbxassetid://102630726031105", "rbxassetid://129553429681871" } },
+	ig_glowb_core = { id = "rbxassetid://130151699740476", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://129632825640822", "rbxassetid://77325204953672", "rbxassetid://109257824387567", "rbxassetid://86402232199094" } },
+	ig_glowb_glow = { id = "rbxassetid://112381872663238", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://116905227704333", "rbxassetid://91875028411631", "rbxassetid://123030846736447", "rbxassetid://90468567967334" } },
+	ig_glows_core = { id = "rbxassetid://133232822737793", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://134338301811356", "rbxassetid://112437606461415", "rbxassetid://83738073565022", "rbxassetid://132549536495692" } },
+	ig_glows_glow = { id = "rbxassetid://115164666163016", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://84496970733250", "rbxassetid://122127419366002", "rbxassetid://120121730206428", "rbxassetid://117787046351850" } },
+	ig_glowx_core = { id = "rbxassetid://123233913046049", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://126125415201400", "rbxassetid://100265512792670", "rbxassetid://115845862428026", "rbxassetid://129547991975939" } },
+	ig_glowx_glow = { id = "rbxassetid://71332011280627", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://114498868429553", "rbxassetid://88409263633428", "rbxassetid://91617884315882", "rbxassetid://89144826149646" } },
 	-- 12-13 새벽 「여러 겹」 재료: roclicks 무료 VFX 텍스처 팩(스프라이트)에서 B안 결(부드러운 흰빛)만 65장 골라 흰색+투명으로 바꿔 올림(tools/rc_ids*.json)
 	--   rc_burst_* 타격 터짐 16 · rc_flare_* 섬광 14 · rc_glint_* 네 갈래 반짝 7 · rc_ring_* 부드러운 고리 16 · rc_arc_* 부드러운 베기 호 12 — 매 타격 무작위로 골라 반복이 안 보이게(VfxLayers.RC)
 	rc_arc_00 = { id = "rbxassetid://92823728404574" },
@@ -205,7 +206,7 @@ VfxAssets.tex = {
 	rc_ring_14 = { id = "rbxassetid://104762744022819" },
 	rc_ring_15 = { id = "rbxassetid://133420463953966" },
 	ig_burstlines = { id = "rbxassetid://90083127709454", px = 1024, grid = 4, mode = "OneShot" }, -- 흰 집중선(가운데서 바깥으로 뻗는 선) — 타격 순간 테두리
-	windline = { id = "rbxassetid://108258135572145", px = 256 }, -- 바람선(호 세 가닥)
+	windline = { id = "rbxassetid://122096819386115", px = 1024 }, -- 바람선(호 세 가닥)
 	rays = { id = "rbxassetid://76312785952446", px = 512 }, -- 사방으로 뻗는 빛살
 	swirl = { id = "rbxassetid://76632584478707", px = 512 }, -- 소용돌이 팔
 	-- 광선(Beam)에 입히는 그림은 「세로」가 길이 방향이어야 한다(12-11 확인: 가로로 구우면 띠가 토막 나 보임)
@@ -287,7 +288,8 @@ function VfxAssets.ids(): { string }
 	for _, k in VfxAssets.FIRST do
 		local t = VfxAssets.tex[k]
 		if t then
-			for _, id in t.sheets or { t.id } do
+			table.insert(list, t.id)
+			for _, id in t.hd or {} do
 				table.insert(list, id)
 			end
 			seen[k] = true
@@ -295,7 +297,8 @@ function VfxAssets.ids(): { string }
 	end
 	for k, t in VfxAssets.tex do
 		if not seen[k] then
-			for _, id in t.sheets or { t.id } do
+			table.insert(list, t.id)
+			for _, id in t.hd or {} do
 				table.insert(list, id)
 			end
 		end

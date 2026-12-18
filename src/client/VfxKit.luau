@@ -266,10 +266,111 @@ end
 --       z(ZOffset) · flip(재생 방식 덮어쓰기) · fps · orient(이름) · squash(숫자열) · box(나오는 영역 크기) · delay
 --       shape("Sphere" 등) · inout("Inward"|"Outward") · style("Surface"|"Volume")
 --       rate + dur 를 주면 그동안 계속 나온다(n 대신)
+local function seqAt(ns: NumberSequence, t: number): number
+	local k = ns.Keypoints
+	for i = 1, #k - 1 do
+		local a, b = k[i], k[i + 1]
+		if t <= b.Time then
+			local u = if b.Time > a.Time then (t - a.Time) / (b.Time - a.Time) else 0
+			return a.Value + (b.Value - a.Value) * u
+		end
+	end
+	return k[#k].Value
+end
+local function cseqAt(cs: ColorSequence, t: number): Color3
+	local k = cs.Keypoints
+	for i = 1, #k - 1 do
+		local a, b = k[i], k[i + 1]
+		if t <= b.Time then
+			local u = if b.Time > a.Time then (t - a.Time) / (b.Time - a.Time) else 0
+			return a.Value:Lerp(b.Value, u)
+		end
+	end
+	return k[#k].Value
+end
+local function subSeq(ns: NumberSequence, t0: number, t1: number): NumberSequence
+	local pts = { NumberSequenceKeypoint.new(0, seqAt(ns, t0)) }
+	for _, kp in ns.Keypoints do
+		if kp.Time > t0 and kp.Time < t1 then
+			table.insert(pts, NumberSequenceKeypoint.new((kp.Time - t0) / (t1 - t0), kp.Value))
+		end
+	end
+	table.insert(pts, NumberSequenceKeypoint.new(1, seqAt(ns, t1)))
+	return NumberSequence.new(pts)
+end
+local function subCSeq(cs: ColorSequence, t0: number, t1: number): ColorSequence
+	local pts = { ColorSequenceKeypoint.new(0, cseqAt(cs, t0)) }
+	for _, kp in cs.Keypoints do
+		if kp.Time > t0 and kp.Time < t1 then
+			table.insert(pts, ColorSequenceKeypoint.new((kp.Time - t0) / (t1 - t0), kp.Value))
+		end
+	end
+	table.insert(pts, ColorSequenceKeypoint.new(1, cseqAt(cs, t1)))
+	return ColorSequence.new(pts)
+end
+
 function Kit.emit(at: CFrame | Vector3, spec)
 	local a = Assets.tex[spec.tex]
 	if not a then
 		return nil
+	end
+	-- 12-18 오후(사용자 「스킬 이펙트는 뭉개지거나 흐려지는 거 없게」): 한 자리에서 하나만 뿜는 4×4 그림 입자(타격 별 등)는
+	--   칸당 512px hd 네 장을 수명 1/4 씩 이어 뿜는다(크기·투명도·색 흐름은 그대로 잘라 넣음). 흩어지는 입자는 예전 그대로
+	local spd = spec.speed
+	local still = spd == nil or (type(spd) == "number" and spd == 0) or (type(spd) == "table" and (spd[2] or spd[1] or 0) == 0)
+	if a.hd and not spec.rate and (spec.n or 1) == 1 and still and not spec.shape and not spec.box and (spec.flip or a.mode) == "OneShot" and not spec.hdOff then
+		local cf = if typeof(at) == "Vector3" then CFrame.new(at) else at
+		local holder = Kit.part({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2), CFrame = cf })
+		local life = spec.life or { 0.4, 0.4 }
+		if type(life) == "number" then
+			life = { life, life }
+		end
+		local L = rng:NextNumber(life[1], life[2])
+		local size = Kit.seq(spec.size or 2, 0.5 * Kit.TONE.size)
+		local tr = Kit.seq(spec.transp or 0)
+		local col = toneAny(spec.color or Kit.WHITE)
+		local cs = Kit.cseq(col)
+		local bright = Kit.gain(if typeof(col) == "Color3" then col elseif typeof(col) == "ColorSequence" then col.Keypoints[1].Value else col[1], spec.bright or 1) * (if (spec.li or 0) >= 0.3 then 1 else Kit.TONE.bright)
+		local rot = spec.rot or { 0, 360 }
+		local r0 = rng:NextNumber(rot[1], rot[2])
+		local rsr = spec.rotSpeed or { 0, 0 }
+		local rs = rng:NextNumber(rsr[1], rsr[2])
+		local q = L / 4
+		for k = 0, 3 do
+			local e = Instance.new("ParticleEmitter")
+			e.Enabled = false
+			e.Rate = 0
+			e.Texture = a.hd[k + 1]
+			e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2
+			e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+			e.Lifetime = NumberRange.new(q + 0.012)
+			local t0, t1 = k / 4, (k + 1) / 4
+			e.Size = subSeq(size, t0, t1)
+			e.Transparency = subSeq(tr, t0, t1)
+			e.Color = subCSeq(cs, t0, t1)
+			e.Brightness = bright
+			e.LightInfluence = spec.li or 0
+			e.LightEmission = spec.le or 0
+			e.Speed = NumberRange.new(0)
+			e.Acceleration = Vector3.zero
+			local rk = r0 + rs * q * k
+			e.Rotation = NumberRange.new(rk)
+			e.RotSpeed = NumberRange.new(rs)
+			e.ZOffset = (spec.z or 0) + Kit.ZBIAS
+			if spec.orient then
+				e.Orientation = (Enum.ParticleOrientation :: any)[spec.orient]
+			end
+			if spec.squash then
+				e.Squash = subSeq(Kit.seq(spec.squash), t0, t1)
+			end
+			e.TimeScale = 1 / Kit.SLOW
+			e.Parent = holder
+			Kit.after((spec.delay or 0) + q * k, function()
+				e:Emit(1)
+			end)
+		end
+		Kit.kill(holder, (spec.delay or 0) + L + 0.2)
+		return holder, nil
 	end
 	local cf = if typeof(at) == "Vector3" then CFrame.new(at) else at
 	local holder = Kit.part({ Transparency = 1, Size = spec.box or Vector3.new(0.2, 0.2, 0.2), CFrame = cf })
@@ -384,12 +485,15 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 	local grow = o.grow or 1
 	local p = Kit.part({ Transparency = 1, Size = Vector3.new(size * from, 0.05, size * from), CFrame = cf * PLANE_FIX })
 	local imgs = {}
-	local cell = if a.grid then a.px / a.grid else 0
+	-- 12-18 오후: hd(칸당 512px 2×2 네 장)가 있으면 판은 늘 그걸로 — 화면에 크게 펴져도 뭉개지지 않게
+	local hd = a.hd
+	local grid = if hd then 2 else a.grid
+	local cell = if hd then 512 elseif a.grid then a.px / a.grid else 0
 	local function face(f: Enum.NormalId)
 		local g = Instance.new("SurfaceGui")
 		g.Face = f
 		g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-		local cv = o.canvas or (if a.grid then cell else math.min(a.px or 512, 512)) -- 12-14: rc_* 그림엔 px 가 없어 타격 이펙트가 여기서 멈췄다
+		local cv = o.canvas or (if grid then cell else math.min(a.px or 512, 512)) -- 12-14: rc_* 그림엔 px 가 없어 타격 이펙트가 여기서 멈췄다
 		g.CanvasSize = Vector2.new(cv, cv)
 		g.LightInfluence = o.li or 0
 		g.Brightness = Kit.gain(color, o.bright or 1) * (if (o.li or 0) >= 0.3 then 1 else Kit.TONE.bright)
@@ -398,11 +502,11 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 		local img = Instance.new("ImageLabel")
 		img.BackgroundTransparency = 1
 		img.Size = UDim2.fromScale(1, 1)
-		img.Image = a.id
+		img.Image = if hd then hd[1] else a.id
 		img.ImageColor3 = color
 		img.ImageTransparency = if o.fadeIn then 1 else (o.t0 or 0)
 		img.Rotation = o.rot or 0
-		if a.grid then
+		if grid then
 			img.ImageRectSize = Vector2.new(cell, cell)
 			img.ImageRectOffset = Vector2.zero
 		end
@@ -414,8 +518,8 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 		face(Enum.NormalId.Bottom)
 	end
 	local t0 = o.t0 or 0
-	local per = if a.grid then a.grid * a.grid else 1
-	local frames = per * (if a.sheets then #a.sheets else 1) -- 12-18 오후: 여러 장(sheets)에 나눠 담은 그림(칸당 해상도 ↑)
+	local per = if grid then grid * grid else 1
+	local frames = per * (if hd then #hd else 1) -- 12-18 오후: 여러 장(hd)에 나눠 담은 그림(칸당 해상도 ↑)
 	local lin = o.ease == "lin"
 	Kit.run(life, function(alpha, t)
 		local e = if lin then alpha else 1 - (1 - alpha) ^ 3
@@ -434,7 +538,7 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 			end
 		end
 		local fr = 0
-		if a.grid then
+		if grid then
 			if o.flipT then -- flipT 초 동안 한 번 돌고 마지막 칸 유지(뻗어 나간 뒤 남는 균열)
 				fr = math.min(frames - 1, math.floor(t / o.flipT * frames))
 			elseif o.flip then
@@ -448,15 +552,15 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 			if o.spin then
 				img.Rotation = (o.rot or 0) + o.spin * t
 			end
-			if a.grid then
+			if grid then
 				local lf = fr % per
-				if a.sheets then
-					local sid = a.sheets[math.floor(fr / per) + 1]
+				if hd then
+					local sid = hd[math.floor(fr / per) + 1]
 					if sid and img.Image ~= sid then
 						img.Image = sid
 					end
 				end
-				img.ImageRectOffset = Vector2.new((lf % a.grid) * cell, math.floor(lf / a.grid) * cell)
+				img.ImageRectOffset = Vector2.new((lf % grid) * cell, math.floor(lf / grid) * cell)
 			end
 			if color2 then
 				img.ImageColor3 = color:Lerp(color2, alpha)

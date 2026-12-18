@@ -55,10 +55,10 @@ def shape(f, spec, ring, core):
     im = im.resize((C, C), Image.LANCZOS)
     if core:
         # 심지: 아주 살짝만 번져 가장자리가 부드럽게(만화 선처럼 딱 끊기지 않게)
-        im = Image.fromarray(np.maximum(np.array(im), np.array(im.filter(ImageFilter.GaussianBlur(1.2)))))
+        im = Image.fromarray(np.maximum(np.array(im), np.array(im.filter(ImageFilter.GaussianBlur(1.2 * C / 256)))))
     else:
-        a1 = np.array(im.filter(ImageFilter.GaussianBlur(5)), np.float32)
-        a2 = np.array(im.filter(ImageFilter.GaussianBlur(14)), np.float32)
+        a1 = np.array(im.filter(ImageFilter.GaussianBlur(5 * C / 256)), np.float32)
+        a2 = np.array(im.filter(ImageFilter.GaussianBlur(14 * C / 256)), np.float32)
         im = Image.fromarray(np.clip(a1 * 0.75 + a2 * 1.1, 0, 255).astype(np.uint8))
     return im
 
