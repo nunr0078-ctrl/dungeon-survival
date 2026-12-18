@@ -560,6 +560,11 @@ end
 local function attackMult(player: Player, st, opts): number
 	local stats = st.stats
 	local m = 1
+	-- 12-18 저녁 사용자 「방패는 마법사도 들 만하지 않나 — 끼면 방어력, 안 끼고 지팡이만 들면 마법을 좀 더」: 마법사 드는 방식별 최종 피해
+	local mg = stats.gear and stats.gear.grip
+	if stats.gear and stats.gear.mage and mg then
+		m *= Equipment.MAGE_GRIP[mg] or 1
+	end
 	if opts.element then
 		m *= stats.elemMult[opts.element] or 1
 		local af = st.jobPassives.M_Affinity -- 원소 친화: 속성 피해 랭크당 +4%

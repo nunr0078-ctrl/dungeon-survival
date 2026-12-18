@@ -274,7 +274,7 @@ Anims.skill = {
 	M_Chain = { id = "rbxassetid://111728597166749", at = 0.26 }, -- 지팡이를 치켜든 채 왼손을 앞으로 뻗어 손끝에서 번개(윗몸)
 	M_Gravity = { id = "rbxassetid://107714443970926", at = 0.42, hold = true }, -- 하늘로 치켜들어 모았다가 움켜쥐며 끌어내림
 	M_Shield = { id = "rbxassetid://75519018570733", at = 0.28 }, -- 지팡이를 앞에 세우고 왼손바닥을 펼쳐 막(윗몸)
-	M_Beam = { id = "rbxassetid://135602211246970", at = 0.32, hold = true, holdFor = 2.05 }, -- 두 손으로 앞으로 겨눠 2초 버팀
+	M_Beam = { id = "rbxassetid://85771819052050", at = 0.32, hold = true, holdFor = 2.05 }, -- 12-18 저녁 v5 m_beam2(올린 이름 m_beam7): 지팡이를 머리 위로 곧게 세워 치켜듦 + 왼손바닥을 과녁으로 내밀어 겨눔 · 앞발에 무게, 허리 낮춤(뒤로 눕지 않음) · 지팡이 쥠 −60° 따짐(rig stilt) · 이전: 껄렁한 판 78261935877482, 가로로 누운 판 72567227766623, 두 손 든 판 125858174866340, 옛 앞으로 겨눔 135602211246970
 	M_Meteor = { id = "rbxassetid://94105040354527", at = 0.5, hold = true, holdFor = 0.75, fall = 0.7 }, -- 하늘로 치켜듦(0.5) → 운석이 떨어질 때(+0.7) 내리 가리킴
 }
 local SKILL_PREFIX = { Warrior = "W_", Mage = "M_", Archer = "A_", Rogue = "R_" }

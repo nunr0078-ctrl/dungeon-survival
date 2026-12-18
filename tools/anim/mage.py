@@ -8,7 +8,7 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
-from rig import Body, fk, ORDER, PARENT, OFFSET, BONES, REST_ANKLE_Y, SOLE
+from rig import Body, _rx, fk, ORDER, PARENT, OFFSET, BONES, REST_ANKLE_Y, SOLE
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "anim")
 FPS = 60
@@ -33,7 +33,8 @@ def staff_pts(b, t):
     P = b.pose_at(t)
     p = fk(P)
     R = hand_rot(P)["RightHand"]
-    y = R[:, 1]
+    tilt = float(b._sample("stilt", t)[0]) if "stilt" in b.ch else getattr(b, "staff_tilt", 0.0)
+    y = (R @ _rx(-tilt))[:, 1] if tilt else R[:, 1]  # 12-18 저녁: 진짜 지팡이는 손에 −60° 기울어 붙음
     g = p["RightGrip"]
     return p, P, g + y * STAFF[0], g + y * STAFF[1], g + y * STAFF[2], y
 

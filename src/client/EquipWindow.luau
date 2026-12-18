@@ -102,7 +102,7 @@ function EquipWindow.open(camera, onClose)
 			local g = if okG and derived then derived.gear else nil
 			if g then
 				s.atk, s.def = g.atk, g.def
-				local desc = Equipment.gripDesc(g.grip)
+				local desc = Equipment.gripDesc(g.grip, g.kind)
 				if desc then
 					local f = new("Frame", { LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Parent = list })
 					txt({ Size = UDim2.fromScale(1, 1), Text = desc, TextSize = 14, TextColor3 = C.GOLD, TextXAlignment = L, TextWrapped = true, Parent = f })

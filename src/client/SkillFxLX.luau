@@ -139,7 +139,7 @@ local function tgtCF(e, fallback: Vector3): () -> CFrame
 	end
 end
 
-local N: { [string]: (e: any, mine: boolean, ch: Model?, root: BasePart?) -> () } = {}
+local N: { [string]: (e: any, mine: boolean, ch: Model?, root: BasePart?, old: (() -> ())?) -> () } = {}
 
 -- 12-18 새벽 사용자: LX 무브를 통째로 넣은 건 비전 광선·연쇄 번개만 남기고 전부 뺌(「따와서 비슷하게 만들라 했지 그대로 때려박으라곤 안 했다」)
 
@@ -168,17 +168,23 @@ N.M_ChainHop = function(e)
 	end, nil, 0.5)
 end
 -- 비전 광선: 빛 매듭을 움켜쥐었다 찢긴 창으로 쏨(NovaLance 를 비전 파랑으로)
-N.M_Beam = function(e, mine, _, root)
-	if mine then
+-- 12-18 저녁 사용자 「비전 광선 너무 쪼만해」(내 카메라에선 NovaLance 가 몸 앞에서 터지는 것만 보였음) →
+--   예전 굵은 광선(30m 까지 2초 · 세 겹 + 휘감는 촉수 · SkillFx H.M_Beam, 동작도 거기서)을 다시 깔고 NovaLance 는 시작 터짐으로 위에 얹음
+N.M_Beam = function(e, mine, _, root, old)
+	if old then
+		old()
+	elseif mine then
 		AnimPlay.skill("M_Beam")
 	end
 	local d = flatDir(e)
+	-- 12-18 저녁: 지팡이를 머리 위로 → 시작 폭발도 머리 위 지팡이 머리 앞에서 앞 땅 쪽으로
 	on("NovaLance_arcane", at("M_Beam"), function()
 		local p = if root and root.Parent then root.Position else e.pos
-		return CFrame.lookAt(p, p + d)
+		local top = p + Vector3.new(0, 5.2, 0) + d * 1.0
+		return CFrame.lookAt(top, p + d * 30 - Vector3.new(0, 2.7, 0))
 	end, function()
 		local p = if root and root.Parent then root.Position else e.pos
-		return p + d * 22
+		return p + d * 30 - Vector3.new(0, 2.7, 0)
 	end)
 end
 

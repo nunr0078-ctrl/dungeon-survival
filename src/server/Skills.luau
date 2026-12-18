@@ -354,7 +354,7 @@ return function(api)
 
 	S.M_Chain = function(ctx) -- 연쇄 번개: 대상 160% 후 주변 4명에게 튕김 / 각성: 6명, 0.5초 감전
 		local origin = ctx.root.Position
-		local first = pickTarget(origin, aimDir(ctx), 25, 30)
+		local first = pickTarget(origin, aimDir(ctx), 40, 30) -- 12-18 저녁 사용자 「연쇄 번개 사거리가 너무 짧다」: 25 → 40m, 튕김 8 → 14m
 		if not first then
 			api.toPlayer(ctx.player, { t = "note", text = "대상 없음" })
 			return false
@@ -377,9 +377,9 @@ return function(api)
 				if aw then
 					api.applyStun(cur, 0.5)
 				end
-				-- 다음: 이번 대상 주변 8m 안에서 아직 안 맞은 가장 가까운 적
+				-- 다음: 이번 대상 주변 14m 안에서 아직 안 맞은 가장 가까운 적
 				local nxt, bestD = nil, math.huge
-				for _, rec in api.inRadius(to, 8) do
+				for _, rec in api.inRadius(to, 14) do
 					if not hit[rec] then
 						local d = (rec.root.Position - to).Magnitude
 						if d < bestD then
@@ -467,7 +467,7 @@ return function(api)
 		end)
 	end
 
-	S.M_Beam = function(ctx) -- 비전 광선: 2초 집중, 전방 20m 광선 초당 160% / 각성: 3초
+	S.M_Beam = function(ctx) -- 비전 광선: 2초 집중, 전방 30m 광선 초당 160% / 각성(5랭크): 3초 + 광선 3줄
 		local dir = aimDir(ctx)
 		local dur = if awakened(ctx) then 3 else 2
 		api.fx({ t = "cast", rank = ctx.rank, id = "M_Beam", who = ctx.player, pos = ctx.root.Position, dir = dir, dur = dur })
@@ -482,14 +482,22 @@ return function(api)
 				if not root.Parent then
 					break
 				end
+				-- 12-18 저녁: 머리 위에서 앞 30m 땅으로 내리꽂는 광선(클라 SkillFx 와 같은 줄) · 5랭크(각성)면 좌우 15° 두 줄 더 — 한 틱에 한 대상은 한 번만
 				local from = root.Position + Vector3.new(0, 0.6, 0)
-				local len = 20
-				local wall = Workspace:Raycast(from, dir * 20, params)
-				if wall then
-					len = (wall.Position - from).Magnitude
-				end
-				for _, rec in inLine(from, dir, len, 1.3) do
-					api.hit(ctx, rec, 0.4, { magic = true })
+				local got = {}
+				for _, deg in (if awakened(ctx) then { 0, 15, -15 } else { 0 }) do
+					local d = (CFrame.Angles(0, math.rad(deg), 0) * dir)
+					local len = 30 -- 12-18 저녁 사용자 「비전 광선 너무 쪼만해」: 20 → 30m
+					local wall = Workspace:Raycast(from, d * 30, params)
+					if wall then
+						len = (wall.Position - from).Magnitude
+					end
+					for _, rec in inLine(from, d, len, 1.3) do
+						if not got[rec] then
+							got[rec] = true
+							api.hit(ctx, rec, 0.4, { magic = true })
+						end
+					end
 				end
 				task.wait(0.25)
 			end

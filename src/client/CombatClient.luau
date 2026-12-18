@@ -758,7 +758,7 @@ function CombatClient.start()
 			local ch = typeof(who) == "Instance" and who:IsA("Player") and who.Character or nil
 			local pal = (typeof(e.pal) == "string" and Layers.PAL[e.pal]) or Layers.PAL.arcane
 			if typeof(e.name) == "string" then
-				local sc = if e.kind == "fire" then 1.6 * (1 + 0.3 * (math.clamp(tonumber(e.rank) or 1, 1, 5) - 1) / 4) else nil -- 12-16 밤 화염구 탄 1.6배 × 랭크
+				local sc = if e.kind == "fire" then 2.2 * (1 + 0.3 * (math.clamp(tonumber(e.rank) or 1, 1, 5) - 1) / 4) else nil -- 12-16 밤 화염구 탄 1.6배 × 랭크 → 12-18 저녁 2.2배(사용자 「내 화면에서 볼품없다」 — 뒤에서 보면 금방 작아짐)
 				Vfx.follow(e.name, pal, if e.kind == "fire" then "fire" else "bolt", e.big == true, ch, sc)
 			end
 		elseif t == "arrow" then

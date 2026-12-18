@@ -149,6 +149,38 @@ def beam():
     return b
 
 
+def beam2():
+    """비전 광선 v5(2.6, 온몸) — 12-18 저녁 사용자 「껄렁하게 허리 앞으로 빼고 몸은 눕고 · 왼팔 저게 뭐냐 · 대마법사 자세 찾아봐」:
+    참고(포즈 자료 posemy.art 「spell casting poses」: 마법이 어디서 나오는지부터 · 몸을 비틀고 무게를 실어야 힘이 보임):
+    몸을 낮추며 지팡이를 뒤 아래로 당기고 왼손을 가슴으로 모음(0.18) →
+    한 손으로 지팡이를 머리 위로 곧게 세워 치켜듦 + 왼손바닥을 과녁(앞 아래)으로 쭉 내밀어 겨눔 · 앞발에 무게를 싣고 몸은 살짝 앞으로(뒤로 눕지 않음) ·
+    허리를 낮춰 버팀 · 눈은 과녁(0.32) → 2초 내내 반동에 떨림 → 풀며 드는 자세"""
+    b = body("m_beam2")
+    # 게임 속 지팡이 쥠(GripWeld −60°)까지 따져 sup = 진짜 지팡이 방향(stilt 60) — 안 하면 하늘로 든 지팡이가 앞으로 눕는다(사용자 「왜 가로로 드냐, 세로로 세워」)
+    #   처음·끝(드는 자세 S0)은 stilt 0 그대로 → 이어지는 데서 손이 튀지 않음
+    b.key(0.0, "lin", stilt=(0,))
+    b.key(0.18, "in", ut=(-4, 14, 0), look=(-4, 0), rhand=(0.62, -0.5, 0.05), relbow=(0.8, -0.5, 0.4), sup=(0.35, -0.45, 0.82), blade=(0, 0.9, 0.4),
+          lhand=(0.0, -0.45, -0.4), lelbow=(-0.8, -0.5, 0.2), pelvis=(0, -0.2, 0.0, -2, 8, 0))
+    U = dict(rhand=(0.75, 1.3, 0.0), relbow=(0.95, 0.1, 0.3), sup=(0.1, 0.99, 0.04), blade=(0, 0.1, -1),
+             lhand=(-0.2, -0.5, -1.2), lelbow=(-0.85, -0.35, 0.2))
+    b.key(0.32, "out", stilt=(60,), ut=(-8, -12, 0), look=(-10, 6), **U, pelvis=(0, -0.3, -0.04, -5, -10, 0),
+          lfoot=(-0.18, 0, -0.62, -14, 0), rfoot=(0.26, 0, 0.58, -36, 0))
+    k = 0
+    t = 0.5
+    while t < 2.3:
+        s = 1 if k % 2 == 0 else -1
+        b.key(t, "inout", ut=(-8 + s * 0.8, -12 + s * 1.0, s * 0.6), rhand=(0.75 + s * 0.02, 1.3 + s * 0.015, 0.0), lhand=(-0.2 + s * 0.02, -0.5 + s * 0.02, -1.2),
+              pelvis=(0, -0.3 - 0.02 * (k % 2), -0.04, -5, -10, 0))
+        t += 0.22
+        k += 1
+    hold(b, 2.32)
+    finish(b, 2.48, 2.62)
+    b.key(2.48, "inout", stilt=(0,))
+    b.key(2.62, "lin", stilt=(0,))
+    b.mark(0.32, "Hit")
+    return b
+
+
 def meteor():
     """운석 낙하(1.5, 온몸): 지팡이와 왼손을 하늘로 곧게 치켜들고 올려다봄(0.5 하늘이 갈라짐) → 버팀(떨림) →
     운석이 떨어질 때 지팡이로 그 자리를 내리 가리킴(1.1) → 떨어지는 충격에 버팀 → 드는 자세"""
@@ -170,7 +202,7 @@ def meteor():
 
 
 ALL = {"m_fireball": fireball, "m_frostring": frostring, "m_blink": blink, "m_firewall": firewall, "m_chain": chain,
-       "m_gravity": gravity, "m_shield": shield, "m_beam": beam, "m_meteor": meteor}
+       "m_gravity": gravity, "m_shield": shield, "m_beam": beam, "m_beam2": beam2, "m_meteor": meteor}
 
 if __name__ == "__main__":
     run(ALL)

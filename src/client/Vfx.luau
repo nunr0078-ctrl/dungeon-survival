@@ -975,9 +975,9 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 		local trails = {}
 		if fire then
 			local sc = scale or 1
-			table.insert(trails, trail(Vector3.new(0, 0.6 * sc, 0), Vector3.new(0, -0.6 * sc, 0), P.hot, P.deep, 0.3, 0.05, 0.6))
+			table.insert(trails, trail(Vector3.new(0, 0.6 * sc, 0), Vector3.new(0, -0.6 * sc, 0), P.hot, P.deep, 0.45, 0.05, 0.6)) -- 12-18 저녁: 꼬리 길게(뒤에서 봐도 날아가는 줄이 남게)
 			if Skin.on() then -- 넓고 옅은 겉 꼬리(심지 꼬리 뒤로 번지는 열기)
-				table.insert(trails, trail(Vector3.new(0, 1.3 * sc, 0), Vector3.new(0, -1.3 * sc, 0), P.main, P.dark, 0.42, 0.6, 0.45))
+				table.insert(trails, trail(Vector3.new(0, 1.3 * sc, 0), Vector3.new(0, -1.3 * sc, 0), P.main, P.dark, 0.65, 0.6, 0.45))
 			end
 		else
 			table.insert(trails, trail(Vector3.new(0, 0.1 * K, 0), Vector3.new(0, -0.1 * K, 0), P.hot, P.main, 0.16, 0, 0.7)) -- 심지

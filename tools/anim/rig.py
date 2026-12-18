@@ -232,9 +232,9 @@ ARM = {"R": dict(side=1, u0=np.array([0.34, -0.65, 0.0])), "L": dict(side=-1, u0
 F0 = np.array([0, -0.68, 0.0])
 REACH = 1.36
 BODY_CH = {"pelvis": 6, "lfoot": 5, "rfoot": 5, "lair": 4, "rair": 4, "ut": 3, "look": 2,
-           "rhand": 3, "blade": 3, "relbow": 3, "lhand": 3, "lelbow": 3, "lgrip": 1, "lblade": 3, "lup": 3, "rfree": 1, "sup": 3}
+           "rhand": 3, "blade": 3, "relbow": 3, "lhand": 3, "lelbow": 3, "lgrip": 1, "lblade": 3, "lup": 3, "rfree": 1, "sup": 3, "stilt": 1}
 BODY_DEFAULT = dict(CONTROL_DEFAULT, ut=(0, 0, 0), look=(0, 0), rhand=(0.3, -1.25, -0.2), blade=(0, -0.15, -1),
-                    relbow=(0.5, -0.8, 0.45), lhand=(-0.3, -1.25, -0.2), lelbow=(-0.5, -0.8, 0.45), lgrip=(0,), lblade=(0, -0.15, -1), lup=(0, 1, 0), rfree=(0,), sup=(0, 1, 0))
+                    relbow=(0.5, -0.8, 0.45), lhand=(-0.3, -1.25, -0.2), lelbow=(-0.5, -0.8, 0.45), lgrip=(0,), lblade=(0, -0.15, -1), lup=(0, 1, 0), rfree=(0,), sup=(0, 1, 0), stilt=(0,))
 ARC = {"rhand", "lhand"}
 UNIT = {"blade", "lblade", "lup", "sup"}
 UPPER_PARTS = ["UpperTorso", "Head", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand"]
@@ -286,6 +286,7 @@ class Body:
         self.name, self.fps, self.loop, self.priority, self.legs, self.full = name, fps, loop, priority, legs, full
         self.ch = {}
         self.lag = {"blade": 0.012, "look": 0.02, "lblade": 0.012}
+        self.staff_tilt = 0.0  # 12-18 저녁: GearVisual 지팡이 쥠(GripWeld C0)이 손 X 축으로 −60° 기울어 붙음(12-17) — 이 값을 주면 sup 가 「손 +Y」가 아니라 「진짜 지팡이 방향」이 되게 손을 돌림
         self.local = False  # True: 손·팔꿈치·칼날·머리 목표를 「윗몸 기준」으로 본다(구르기처럼 몸이 뒤집히는 동작)
         self.markers = []
         self.end = 0.0
@@ -352,6 +353,9 @@ class Body:
                 Zh = Zh - (Zh @ Yh) * Yh
                 Zh = _norm(Zh) if np.linalg.norm(Zh) > 1e-4 else _norm(np.cross(Yh, Rfore[:, 0]))
                 Rh = np.column_stack([np.cross(Yh, Zh), Yh, Zh])
+                tl = float(c["stilt"][0]) if "stilt" in self.ch else self.staff_tilt
+                if tl:
+                    Rh = Rh @ _rx(tl)  # 지팡이 틀(= 손 @ Rx(−tilt))이 위 Rh 가 되게
             elif side == "L" and "lup" in self.ch:  # 12-13 밤 궁수: 왼손 「위」를 직접 정한다(활이 늘 세로로 서게 — 팔 비틀림에 안 휘둘림)
                 Zh = -_norm(F @ c[bl])
                 Yh = F @ c["lup"]

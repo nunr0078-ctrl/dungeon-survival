@@ -274,10 +274,11 @@ function StatCalc.derive(d, extra)
 		atk += w * (if id == "str" then strEff else v(id))
 	end
 	-- 장비 기본 능력치(공격력·방어력·체력·이동·회피·막기)
-	local gear = { atk = 0, def = 0, hp = 0, move = 0, dodge = 0, block = 0, speed = 1, reach = 1, kind = nil :: string?, kindL = nil :: string?, grip = "none" }
+	local gear = { atk = 0, def = 0, hp = 0, move = 0, dodge = 0, block = 0, speed = 1, reach = 1, kind = nil :: string?, kindL = nil :: string?, grip = "none", mage = false }
 	local handR, handL, grip = StatCalc.hands(d)
 	local G = Equipment.GRIP
 	gear.grip = grip -- 12-16 드는 방식(두 손·쌍수·무기+방패·방패만) — 동작과 역할이 갈린다
+	gear.mage = d.job == "Mage" -- 12-18 저녁: 마법사는 드는 방식별 최종 피해(Equipment.MAGE_GRIP)
 	for _, it in StatCalc.equippedItems(d) do
 		local s = Equipment.statsOf(it)
 		local atk, def = s.atk, s.def

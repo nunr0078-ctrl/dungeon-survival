@@ -46,7 +46,7 @@ Equipment.JOB_WEAPONS = {
 	Archer = { bow = true },
 	Mage = { staff = true },
 }
-Equipment.JOB_SHIELD = { Warrior = true, Rogue = true }
+Equipment.JOB_SHIELD = { Warrior = true, Rogue = true, Mage = true } -- 12-18 저녁 사용자 「방패는 마법사도 들 만하지 않나」
 
 -- 12-16 양손 자유 장착(사용자 「방패도 주무기에, 장검 두 개도, 자유롭게 — 오른손이 주손, 하나만 들면 두 손으로, 둘이면 양손에」)
 --   저장 칸 이름은 그대로 쓴다: "weapon" = 오른손 · "shield" = 왼손. 두 칸 모두 무기·방패를 넣을 수 있다(직업별 무기 제한은 그대로 — 사용자 확인)
@@ -54,23 +54,29 @@ Equipment.JOB_SHIELD = { Warrior = true, Rogue = true }
 --   역할(사용자 확인 「역할이 갈리게」): 한 자루(근접 무기 하나, 왼손 빔) = 무기 공격력 ×SOLO · 쌍수 = 왼손 무기 공격력 ×DUAL_OFF 를 더하고 공격 간격 ×DUAL_SPEED · 방패 = 막기·방어
 --     방패로 치기 = 같은 단계 무기 공격력 ×SHIELD_ATK(둘째 방패는 ×SHIELD_SECOND 더, 방어력도 ×SHIELD_SECOND)
 Equipment.HAND_NAMES = { weapon = "오른손", shield = "왼손" }
-Equipment.ONE_HAND = { sword = true, mace = true, dagger = true } -- 왼손에도 들 수 있는 무기(창·활·지팡이는 오른손만)
-Equipment.NO_OFFHAND = { bow = true, staff = true } -- 왼손을 비워야 하는 무기
+Equipment.ONE_HAND = { sword = true, mace = true, dagger = true } -- 왼손에도 들 수 있는 무기(창·활·지팡이는 오른손만 · 창·지팡이는 왼손에 방패 가능)
+Equipment.NO_OFFHAND = { bow = true } -- 왼손을 비워야 하는 무기
+Equipment.SHIELD_ONLY_OFFHAND = { staff = true, spear = true } -- 왼손엔 방패만(12-18 저녁: 지팡이 + 방패 허용)
 -- 12-16 드는 방식별 성능(사용자 「역할이 갈리게」, 수치는 Claude 가 정해 보고): 3단계 장검(공격 36) 기준
 --   한 자루 = 한 방 48.6(×1.35) + 맞은 적이 조금 밀림(12-16 모션은 한 손으로 바꿈, 수치는 유지) · 쌍수 = 한 방 43.2(오른손 + 왼손의 20%)에 간격 ×0.85(초당 피해는 두 손보다 4%쯤 위, 대신 무기 두 자루 값)
 --   무기 + 방패 = 한 방 36 + 방패 방어 · 방패만 = 공격은 무기의 45%, 밀쳐 냄 · 방패 둘 = 둘째 방패의 공격·방어 40%가 더해짐
 Equipment.GRIP = { SOLO = 1.35, DUAL_OFF = 0.2, DUAL_SPEED = 0.85, SHIELD_ATK = 0.45, SHIELD_SECOND = 0.4 }
+-- 12-18 저녁 마법사 드는 방식별 최종 피해(평타·스킬 모두): 지팡이만(1h) = 마법 +15% · 지팡이 + 방패(ws) = 그대로 + 방패 방어·막기 ·
+--   방패만(s1·s2) = 지팡이가 없어 마력탄 공격력이 방패 값(무기의 45%)이라 따로 깎지 않음
+Equipment.MAGE_GRIP = { ["1h"] = 1.15, ws = 1.0 }
 Equipment.SHIELD_WEAPON = { name = "방패", speed = 1.05, reach = 0.8 } -- 방패로 칠 때의 무기 성질
 Equipment.GRIP_NAMES = { solo = "한 자루", ["1h"] = "한 손", ws = "무기 + 방패", dual = "쌍수", s1 = "방패", s2 = "방패 둘" }
 -- 장비 창에 보여 줄 한 줄 설명(수치는 Equipment.GRIP 에서)
-function Equipment.gripDesc(grip: string?): string?
+function Equipment.gripDesc(grip: string?, kind: string?): string?
 	local G = Equipment.GRIP
 	if grip == "solo" then
 		return string.format("무기 한 자루 · 무기 공격력 +%d%% · 맞은 적이 밀려남", math.floor((G.SOLO - 1) * 100 + 0.5))
 	elseif grip == "dual" then
 		return string.format("쌍수 · 왼손 무기 공격력의 %d%% 더함 · 공격 간격 −%d%%", math.floor(G.DUAL_OFF * 100 + 0.5), math.floor((1 - G.DUAL_SPEED) * 100 + 0.5))
 	elseif grip == "ws" then
-		return "무기 + 방패 · 방패 방어력과 막기"
+		return if kind == "staff" then "지팡이 + 방패 · 방패 방어력과 막기(마법 피해 보너스 없음)" else "무기 + 방패 · 방패 방어력과 막기"
+	elseif grip == "1h" and kind == "staff" then
+		return string.format("지팡이만 · 마법 피해 +%d%%(마법사)", math.floor((Equipment.MAGE_GRIP["1h"] - 1) * 100 + 0.5))
 	elseif grip == "s1" then
 		return string.format("방패로 침 · 공격력은 무기의 %d%% · 적을 밀쳐 냄", math.floor(G.SHIELD_ATK * 100 + 0.5))
 	elseif grip == "s2" then
@@ -120,13 +126,13 @@ function Equipment.hands(job: string?, right, left, prefer: string?)
 	end
 	if right and left then
 		local rw, lw = right.slot == "weapon", left.slot == "weapon"
-		if rw and Equipment.NO_OFFHAND[right.kind] then -- 활·지팡이
+		if rw and Equipment.NO_OFFHAND[right.kind] then -- 활(12-18 저녁: 지팡이는 왼손 방패 허용)
 			if prefer == "shield" then
 				right = nil
 			else
 				left = nil
 			end
-		elseif rw and lw and not (Equipment.ONE_HAND[left.kind] and right.kind ~= "spear") then -- 창 + 왼손 무기는 안 됨
+		elseif rw and lw and not (Equipment.ONE_HAND[left.kind] and not Equipment.SHIELD_ONLY_OFFHAND[right.kind]) then -- 창·지팡이 + 왼손 무기는 안 됨(방패는 됨)
 			if prefer == "shield" and Equipment.ONE_HAND[left.kind] then
 				right = nil
 			else
@@ -148,7 +154,7 @@ function Equipment.hands(job: string?, right, left, prefer: string?)
 	local grip = "none"
 	if right and right.slot == "weapon" then
 		if not left then
-			grip = if Equipment.NO_OFFHAND[right.kind] then "1h" else "solo" -- 12-16 사용자: 무기 하나면 한 손으로 친다(두 손 동작 뺌), 한 자루 보너스는 유지 · 활·지팡이는 그대로
+			grip = if Equipment.NO_OFFHAND[right.kind] or right.kind == "staff" then "1h" else "solo" -- 12-16 사용자: 무기 하나면 한 손으로 친다(두 손 동작 뺌), 한 자루 보너스는 유지 · 활·지팡이는 그대로
 		else
 			grip = if left.slot == "shield" then "ws" else "dual"
 		end
