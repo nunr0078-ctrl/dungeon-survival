@@ -147,11 +147,14 @@ def _smooth(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 
-def slash():
+def slash(hires=False):
+    # hd(12-18 오후, 사용자 「평타 칠 때 화질이 뭉개져 보인다 — 1080 이 아니라 480·360 같다」):
+    #   예전엔 4×4 한 장(칸당 256px)이라 화면에서 크게 펼치면 뭉개짐 → 1024 로 그려 칸당 512px, 2×2 네 장(_hd_0~3)으로 나눔
     pack = np.array(Image.open("/mnt/user-data/uploads/DungeonAssets/vfx_illugen/sword_slash_3D_pack_1.png")).astype(np.float32) / 255
-    streak_src = cv2.GaussianBlur(pack[..., 2], (0, 0), 1.2)
+    streak_src = cv2.GaussianBlur(pack[..., 2], (0, 0), 0.8 if hires else 1.2)
     noise_src = pack[..., 1]
-    n = 512
+    n = 1024 if hires else 512
+    cell = 512 if hires else 256
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
     cx, cy, R = 0.5, 0.62, 0.45
     dx, dy = xx - cx, cy - yy
@@ -197,9 +200,18 @@ def slash():
             a = np.clip(arr, 0, 1)
             rgb = (np.dstack([v, v, v]) * 255).astype(np.uint8)
             rgba = np.dstack([rgb, (a * 255).astype(np.uint8)])
-            lst.append(cv2.resize(rgba, (256, 256), interpolation=cv2.INTER_AREA))
+            lst.append(cv2.resize(rgba, (cell, cell), interpolation=cv2.INTER_AREA))
+    if hires:
+        for k in range(4):
+            save("ig_slash_body_hd_%d" % k, sheet(bodies[k * 4:(k + 1) * 4], 2))
+            save("ig_slash_core_hd_%d" % k, sheet(cores[k * 4:(k + 1) * 4], 2))
+        return
     save("ig_slash_body_4x4", sheet(bodies, 4))
     save("ig_slash_core_4x4", sheet(cores, 4))
+
+
+def slash_hd():
+    slash(True)
 
 
 if __name__ == "__main__":

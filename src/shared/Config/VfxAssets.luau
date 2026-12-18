@@ -72,8 +72,11 @@ VfxAssets.tex = {
 	ig_dust = { id = "rbxassetid://104429066917497", px = 1024, grid = 4, mode = "OneShot" }, -- 만화풍 흙먼지 덩어리(윗면 밝은 2단)
 	ig_streak = { id = "rbxassetid://140142124397710", px = 1024 }, -- 바닥에서 솟는 세로 빛줄기 묶음(아래 진함)
 	ig_ring = { id = "rbxassetid://71114818082410", px = 1024 }, -- 부드러운 충격파 고리(밝은 바깥 테 + 옅은 안쪽)
-	ig_slash_body = { id = "rbxassetid://121089082177319", px = 1024, grid = 4, mode = "OneShot" }, -- 평타 베기 잔상 몸통(결 있는 호, 바깥 테 밝음, 꼬리부터 흩어짐) — 위로 볼록·왼→오른 쓸림
-	ig_slash_core = { id = "rbxassetid://94021535959690", px = 1024, grid = 4, mode = "OneShot" }, -- 같은 호의 흰 심지(바깥 가는 선 + 머리 빛)
+	-- 12-18 오후(사용자 「평타 칠 때 화질이 뭉개져 보인다」): 4×4 한 장(칸당 256px) → 2×2 네 장(칸당 512px, sheets). 예전 한 장 id 는 old 에 남김
+	ig_slash_body = { id = "rbxassetid://113355180175431", px = 1024, grid = 2, mode = "OneShot", old = "rbxassetid://121089082177319",
+		sheets = { "rbxassetid://113355180175431", "rbxassetid://129286863148372", "rbxassetid://139296396909539", "rbxassetid://78704146154134" } }, -- 평타 베기 잔상 몸통(결 있는 호, 바깥 테 밝음, 꼬리부터 흩어짐) — 위로 볼록·왼→오른 쓸림
+	ig_slash_core = { id = "rbxassetid://137484226122119", px = 1024, grid = 2, mode = "OneShot", old = "rbxassetid://94021535959690",
+		sheets = { "rbxassetid://137484226122119", "rbxassetid://127335062121401", "rbxassetid://129697475022263", "rbxassetid://134496032405296" } }, -- 같은 호의 흰 심지(바깥 가는 선 + 머리 빛)
 	-- 12-12 밤 도적 「칼금」(tools/vfx_cut.py): 넓은 초승달(전사) 대신 가늘고 날카로운 선이 왼→오른 그어졌다 가늘어지며 사라짐. 카메라를 보는 판 + 회전(Vfx.cut)
 	-- 12-13 밤 ForgeGUI 로 뽑은 흰색 결 그림(엔진에서 물들임). _fb 플립북 = 꼬리→머리로 그어졌다 가늘어지며 사라짐(4x4, 256칸)
 	fg_cut_1 = { id = "rbxassetid://79413118757481", px = 1024, grid = 4, mode = "OneShot" },
@@ -284,13 +287,17 @@ function VfxAssets.ids(): { string }
 	for _, k in VfxAssets.FIRST do
 		local t = VfxAssets.tex[k]
 		if t then
-			table.insert(list, t.id)
+			for _, id in t.sheets or { t.id } do
+				table.insert(list, id)
+			end
 			seen[k] = true
 		end
 	end
 	for k, t in VfxAssets.tex do
 		if not seen[k] then
-			table.insert(list, t.id)
+			for _, id in t.sheets or { t.id } do
+				table.insert(list, id)
+			end
 		end
 	end
 	return list

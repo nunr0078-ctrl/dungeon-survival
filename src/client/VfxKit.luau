@@ -414,7 +414,8 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 		face(Enum.NormalId.Bottom)
 	end
 	local t0 = o.t0 or 0
-	local frames = if a.grid then a.grid * a.grid else 1
+	local per = if a.grid then a.grid * a.grid else 1
+	local frames = per * (if a.sheets then #a.sheets else 1) -- 12-18 오후: 여러 장(sheets)에 나눠 담은 그림(칸당 해상도 ↑)
 	local lin = o.ease == "lin"
 	Kit.run(life, function(alpha, t)
 		local e = if lin then alpha else 1 - (1 - alpha) ^ 3
@@ -448,7 +449,14 @@ function Kit.plane(tex: string, cf: CFrame, size: number, color: Color3, o)
 				img.Rotation = (o.rot or 0) + o.spin * t
 			end
 			if a.grid then
-				img.ImageRectOffset = Vector2.new((fr % a.grid) * cell, math.floor(fr / a.grid) * cell)
+				local lf = fr % per
+				if a.sheets then
+					local sid = a.sheets[math.floor(fr / per) + 1]
+					if sid and img.Image ~= sid then
+						img.Image = sid
+					end
+				end
+				img.ImageRectOffset = Vector2.new((lf % a.grid) * cell, math.floor(lf / a.grid) * cell)
 			end
 			if color2 then
 				img.ImageColor3 = color:Lerp(color2, alpha)
