@@ -77,9 +77,9 @@ def g2(c, fill):
     return np.clip(rgb, 0, 1), np.clip(np.maximum(a, line), 0, 1)
 
 
-def compose(rgb, a, tier, fill):
+def compose(rgb, a, tier, fill, neutral=False):
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); d = np.sqrt((xx - S / 2) ** 2 + (yy - S / 2) ** 2) / (S / 2)
-    col = np.array(TC[tier][::-1], np.float32)
+    col = np.array([.16, .15, .14] if neutral else TC[tier][::-1], np.float32)
     bg = col[None, None, :] * np.clip(.62 - .55 * d, 0, 1)[..., None]
     o = (S - fill) // 2
     bg[o:o + fill, o:o + fill] = bg[o:o + fill, o:o + fill] * (1 - a[..., None]) + rgb * a[..., None]
