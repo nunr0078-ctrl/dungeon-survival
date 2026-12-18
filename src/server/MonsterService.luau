@@ -1064,8 +1064,25 @@ local function buildModel(def, cf: CFrame)
 		end
 		piece("Spine", Vector3.new(0.6, 0.8, 4.0), CFrame.new(0, 1.7, 0.3), Color3.fromRGB(255, 100, 30), ember)
 		piece("Tail", Vector3.new(0.6, 0.6, 2.6), CFrame.new(0, 1.0, 3.4) * CFrame.Angles(0.5, 0, 0), Color3.fromRGB(255, 110, 40), ember)
+	elseif def.kind == "dummy" and game:GetService("ServerStorage"):FindFirstChild("MonsterMeshes") and game:GetService("ServerStorage").MonsterMeshes:FindFirstChild("TrainingDummy") then
+		-- 12-18 밤: 트리포 3D 허수아비(사용자 시안 5 「가죽 흉갑 과녁 + 받침」) — 밑면이 땅(뿌리 아래 3칸)에 닿게, 앞(과녁)이 −Z
+		local mp = game:GetService("ServerStorage").MonsterMeshes.TrainingDummy:Clone()
+		mp.Name = "Body"
+		mp.Size = mp.Size * s
+		mp.Anchored = false
+		mp.CanCollide = false
+		mp.CanQuery = false
+		mp.CanTouch = false
+		mp.Massless = true
+		mp.CFrame = cf * CFrame.new(0, -3 * s + mp.Size.Y / 2, 0)
+		mp.Parent = model
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = root
+		w.Part1 = mp
+		w.Parent = mp
+		table.insert(visual, mp)
 	elseif def.kind == "dummy" then
-		-- 훈련장 허수아비: 나무 기둥 + 짚 몸통 + 가로 막대 팔
+		-- 훈련장 허수아비(예비): 나무 기둥 + 짚 몸통 + 가로 막대 팔
 		local wood = Color3.fromRGB(110, 78, 48)
 		piece("Post", Vector3.new(0.5, 5, 0.5), CFrame.new(0, -0.5, 0), wood, { Material = Enum.Material.Wood })
 		piece("Body", Vector3.new(1.8, 2.2, 1.2), CFrame.new(0, 0.6, 0), c, { Material = Enum.Material.Fabric })
@@ -1118,7 +1135,7 @@ local function buildModel(def, cf: CFrame)
 	for _, p in visual do
 		local rel = root.CFrame:PointToObjectSpace(p.Position)
 		local bottom = rel.Y - p.Size.Y / 2
-		if p.Shape == Enum.PartType.Ball then
+		if p:IsA("Part") and p.Shape == Enum.PartType.Ball then
 			bottom = rel.Y - p.Size.X / 2
 		end
 		lowest = math.min(lowest, bottom)

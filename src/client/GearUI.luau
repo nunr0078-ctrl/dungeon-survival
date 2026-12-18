@@ -43,7 +43,7 @@ function GearUI.subline(it): string
 end
 
 ---------------------------------------------------------------- 강화 수치(12-18 밤 사용자 확정: 오른쪽 아래 +N, 숫자 색만 강마다 다르게 — 안1 한 줄기)
--- 흰 → 금 → 주황 → 빨강, +10부터 숫자에 은은한 빛(장비 단계 이름 색 회·흰·초록·파랑·보라·주황과 겹치지 않게)
+-- 흰 → 금 → 주황 → 빨강(장비 단계 이름 색 회·흰·초록·파랑·보라·주황과 겹치지 않게) · 테두리는 모든 강이 같은 얇은 검정
 GearUI.LEVEL_COLORS = {
 	Color3.fromRGB(236, 236, 236), Color3.fromRGB(242, 236, 214), Color3.fromRGB(246, 230, 188), Color3.fromRGB(250, 222, 160), Color3.fromRGB(255, 212, 128),
 	Color3.fromRGB(255, 198, 100), Color3.fromRGB(255, 182, 82), Color3.fromRGB(255, 162, 70), Color3.fromRGB(255, 140, 62), Color3.fromRGB(255, 118, 58),
@@ -66,13 +66,7 @@ function GearUI.levelLabel(parent: Instance, level: number?, size: number, z: nu
 		Name = "Level", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -math.floor(size * 0.07), 1, -math.floor(size * 0.06)), Size = UDim2.fromOffset(ts * 2.4, ts + 4),
 		BackgroundTransparency = 1, ZIndex = zi, Parent = parent,
 	})
-	if n >= 10 then -- 빛(뒤에 번진 같은 색 글자)
-		local glow = new("TextLabel", {
-			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "+" .. n, TextSize = ts, FontFace = UIKit.FontHeavy, TextColor3 = col,
-			TextTransparency = 0.35, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = zi, Parent = box,
-		})
-		new("UIStroke", { Color = col, Thickness = if n >= 15 then 4 else 3, Transparency = if n >= 13 then 0.45 else 0.6, Parent = glow })
-	end
+	-- 12-18 밤 사용자 「+15 도 색은 좋은데 겉 테두리는 진해지지 않게」 → 높은 강도 번짐 뺌, 숫자 색만 바뀜
 	local lab = new("TextLabel", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "+" .. n, TextSize = ts, FontFace = UIKit.FontHeavy, TextColor3 = col,
 		TextXAlignment = Enum.TextXAlignment.Right, ZIndex = zi + 1, Parent = box,
