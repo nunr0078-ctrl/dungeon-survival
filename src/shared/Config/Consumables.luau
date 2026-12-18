@@ -1,4 +1,4 @@
--- 소모품 1차 13종(12-04 컨펌): 회복 물약 4 · 비약 4 · 스크롤 4 · 횃불
+-- 소모품 1차 13종(12-04 컨펌): 회복 물약 4 · 비약 4 · 스크롤 4 · 횃불 → 12-19 라이트닝 스크롤 뺌(12종, 스크롤 3 = 보조만)
 --   얻는 곳: 광장 상점(잡화상 하르만, 12-10 상점 창에서 사기) · 시작 퀘스트 보상(하급 물약)
 --   쓰는 법: 가방 소모품 탭 「사용」, 또는 스킬 바 옆 빠른 칸 2개(R·T, 폰은 칸 터치)
 --   원작: 포션은 먹거나 상처에 바르고, 바르면 아파서 전투 중엔 잘 안 씀 · 등급이 높을수록 잘 낫고 비쌈
@@ -23,7 +23,7 @@ Consumables.list = {
 	scroll_guard = { name = "물리 방어 보조 스크롤", kind = "scroll", stat = "physRes", value = 10, dur = 120, color = Color3.fromRGB(150, 150, 160), price = 2500, desc = "2분 동안 물리 내성 +10" },
 	scroll_endure = { name = "상급 지구력 보조 스크롤", kind = "scroll", effect = "staminaCost", value = 0.7, dur = 120, color = Color3.fromRGB(196, 170, 90), price = 2500, desc = "2분 동안 기력 소모 −30%" },
 	scroll_regen = { name = "기력 재생 보조 스크롤", kind = "scroll", effect = "staminaRegen", value = 2, dur = 60, color = Color3.fromRGB(220, 196, 96), price = 2500, desc = "1분 동안 기력 재생 2배" },
-	scroll_lightning = { name = "라이트닝 스크롤", kind = "scroll", effect = "lightning", value = 2.5, range = 30, color = Color3.fromRGB(226, 210, 96), price = 4000, desc = "바라보는 쪽 가장 가까운 적에게 번개(공격력 250%, 번개 속성)" },
+	scroll_lightning = { retired = true, name = "라이트닝 스크롤", kind = "scroll", effect = "lightning", value = 2.5, range = 30, color = Color3.fromRGB(226, 210, 96), price = 4000, desc = "바라보는 쪽 가장 가까운 적에게 번개(공격력 250%, 번개 속성)" },
 	-- 횃불
 	torch = { name = "횃불", kind = "torch", color = Color3.fromRGB(232, 150, 70), price = 1000, desc = "이번 판 내내 내 주변을 밝힌다(던전 안에서만)" },
 }
@@ -32,7 +32,7 @@ Consumables.list = {
 Consumables.ORDER = {
 	"hp_potion", "hp_potion2", "hp_potion3", "hp_potion4",
 	"elixir_str", "elixir_agi", "elixir_end", "elixir_mind",
-	"scroll_guard", "scroll_endure", "scroll_regen", "scroll_lightning",
+	"scroll_guard", "scroll_endure", "scroll_regen", -- 12-19 사용자: 라이트닝 스크롤(공격 마법 스크롤)은 자리가 애매해 뺌 — 상점에서 안 팖(정의는 예전 저장 표시용으로만 남김)
 	"torch",
 }
 Consumables.KIND_NAMES = { potion = "회복 물약", elixir = "비약", scroll = "스크롤", torch = "탐험 용품" }

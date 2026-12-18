@@ -139,6 +139,8 @@ local function refreshStats(player: Player, fillUp: boolean?)
 		end
 	end
 	st.stats = StatCalc.derive(d, extra) -- 세부 스탯(종족·레벨·정수·업적·종족 강화) → 전투 수치
+	-- 12-19 사용자 「직업 바꾸고 빈손이면 바로 스킬·평타 안 써지게」: 손에 든 게 없으면 화면도 알게 속성으로
+	player:SetAttribute("Unarmed", (st.stats.gear and st.stats.gear.grip or "none") == "none")
 	-- 배운 직업 패시브 랭크(강철 피부·최후의 저항 등) — 전투 계산에서 바로 읽는다
 	local jp = {}
 	local job = Jobs.list[d.job]
@@ -2461,6 +2463,13 @@ local function onAction(player: Player, kind: any, arg: any, aim: any, point: an
 		aimDir = (pt - root.Position).Unit
 	end
 
+	-- 12-19 빈손(무기·방패 둘 다 없음)이면 평타·직업 스킬이 안 나간다(정수 스킬은 무기와 상관없어 그대로). 안내는 화면이 띄움
+	if (kind == "basic" or kind == "skill") and (st.stats.gear and st.stats.gear.grip or "none") == "none" then
+		local sid = kind == "skill" and type(arg) == "number" and data.skillBar and data.skillBar[arg] or nil
+		if kind == "basic" or not (sid and Essences.getActive(sid)) then
+			return
+		end
+	end
 	if kind == "basic" or kind == "skill" then -- 12-14 활 메기: 쏘거나 스킬을 쓰면 등의 활을 손으로
 		BowCarry.draw(player.Character)
 	end

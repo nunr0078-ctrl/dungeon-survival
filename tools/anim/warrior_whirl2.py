@@ -4,6 +4,9 @@
 #        칼은 허리 높이로 바깥에 뻗되 칼끝이 살짝 뒤로 처져 「베고 지나가는」 느낌 · 한 바퀴에 두 번 낮게 내려앉았다 올라옴(발을 굴러 도는 박자)
 #     장검만(W_Whirl)     왼팔은 반대쪽 바깥 아래로 벌려 균형
 #     장검+방패(W_Whirl_s) 방패를 가슴 앞에 바짝 붙여 세움(돌면서 몸을 가림)
+#   12-19 쌍수판(W_Whirl_d, 사용자 「회전 베기 한손 철퇴 + 한손 장검이면 모션 이상 — 가렌 E 느낌」):
+#     가렌 E 처럼 허리를 세우고(덜 기울임) 두 팔을 양옆 허리~가슴 높이로 쭉 뻗어 두 무기를 수평으로 눕힌 채 팽이처럼 빠르게 돎
+#     무기 끝은 도는 반대쪽으로 살짝 처짐(끌고 가는 느낌) · 발은 그대로 굴러 박자
 #   python3 tools/anim/warrior_whirl2.py [preview|save]
 import math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -38,6 +41,29 @@ def _whirl(name, shield):
     return b
 
 
+def whirl_d():
+    b = Body("w_whirl2_d", loop=True, full=True)
+    b.lag = {"blade": 0.0, "look": 0.0, "lblade": 0.0}
+    for i in range(N + 1):
+        ph = i / N
+        s2 = math.sin(math.tau * ph * 2)
+        c2 = math.cos(math.tau * ph * 2)
+        lift_l = max(0.0, s2) * 0.14
+        lift_r = max(0.0, -s2) * 0.14
+        b.key(T * ph, "lin",
+              pelvis=(0, -0.3 + 0.05 * s2, 0, -4, -360 * ph, -4),
+              lfoot=Z5, rfoot=Z5,
+              lair=(1, -0.5, -1.08 + lift_l, 0.0), rair=(1, 0.5, -1.08 + lift_r, 0.0),
+              ut=(-6 + 2 * c2, -14 + 4 * s2, -3),
+              look=(-14, -4),
+              # 오른팔: 오른쪽 옆으로 쭉 · 무기는 바깥 수평, 끝이 뒤(+Z)로 살짝 처짐
+              rhand=(1.18, -0.32 + 0.04 * s2, 0.05), blade=(0.92, -0.06 + 0.04 * c2, 0.36), relbow=(0.2, -0.6, 0.55),
+              # 왼팔: 반대쪽 옆으로 쭉 · 무기는 바깥 수평, 끝이 앞(−Z)으로 처짐(돌면 같은 쪽으로 끌림)
+              lhand=(-1.18, -0.32 - 0.04 * s2, -0.05), lblade=(-0.92, -0.06 - 0.04 * c2, -0.36), lelbow=(-0.2, -0.6, -0.55))
+    b.mark(0.0, "Sfx", "swing").mark(0.25, "Sfx", "swing")
+    return b
+
+
 def whirl():
     return _whirl("w_whirl2", False)
 
@@ -46,7 +72,7 @@ def whirl_s():
     return _whirl("w_whirl2_s", True)
 
 
-ALL = [whirl, whirl_s]
+ALL = [whirl, whirl_s, whirl_d]
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "preview"

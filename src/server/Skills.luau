@@ -1048,6 +1048,21 @@ return function(api)
 				d.Transparency = 0
 			end
 		end
+		-- 12-19 장갑 손 조각: 화면(ArmorWrist)처럼 손목 꺾임의 30%만 — 분신은 굳은 자세라 여기서 한 번 맞춤
+		local gear = c:FindFirstChild("ArmorGear")
+		for _, side in { "Right", "Left" } do
+			local piece = gear and gear:FindFirstChild(if side == "Right" then "gloves_RH" else "gloves_LH")
+			local hand = c:FindFirstChild(side .. "Hand")
+			local m = hand and hand:FindFirstChild(side .. "Wrist")
+			local w = piece and piece:FindFirstChildWhichIsA("Weld")
+			if piece and m and m:IsA("Motor6D") and m.Part0 and w then
+				local p0 = m.Part0.CFrame * m.C0
+				local t = p0:Inverse() * (hand.CFrame * m.C1)
+				local wc0 = w.C0
+				w:Destroy() -- 굳은 분신이라 용접은 필요 없음(남아 있으면 자리를 되돌릴 수 있어서)
+				piece.CFrame = p0 * CFrame.new():Lerp(t, 0.3) * m.C1:Inverse() * wc0
+			end
+		end
 		local hum = c:FindFirstChildOfClass("Humanoid")
 		if hum then
 			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None

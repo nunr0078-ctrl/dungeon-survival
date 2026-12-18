@@ -84,7 +84,10 @@ function AnimPlay.skill(id: string, o: { loopFor: number?, speed: number?, fade:
 	-- 12-18 방패를 들었으면(드는 방식 ws) 방패 든 판(_s)이 있으면 그것: 무기별 방패 판 → 무기별 → 방패 판 → 기본
 	local shield = hum0 and hum0.Parent and hum0.Parent:GetAttribute("Grip") == "ws"
 	local k = if typeof(kind) == "string" then kind else nil
+	-- 12-19 쌍수(양손에 무기)면 쌍수판(_d)이 있으면 그것 — 무기 종류와 상관없이 두 팔을 다 씀
+	local dual = hum0 and hum0.Parent and hum0.Parent:GetAttribute("Grip") == "dual"
 	local a = (k and shield and Anims.skill[id .. "_" .. k .. "_s"])
+		or (dual and Anims.skill[id .. "_d"])
 		or (k and Anims.skill[id .. "_" .. k])
 		or (shield and Anims.skill[id .. "_s"])
 		or Anims.skill[id]

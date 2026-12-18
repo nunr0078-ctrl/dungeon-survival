@@ -423,12 +423,25 @@ function CombatClient.start()
 		end
 	end
 
+	-- 12-19 빈손 안내(평타를 누르고 있으면 계속 불리니 2초에 한 번만)
+	local lastUnarmedSay = 0
+	local function unarmedSay()
+		if os.clock() - lastUnarmedSay > 2 then
+			lastUnarmedSay = os.clock()
+			say("손에 든 무기가 없다 · 장비 창(K)에서 무기를 드세요", "warn")
+		end
+	end
+
 	local function useSlot(i: number)
 		local s = slots[i]
 		if s.id == "" then
 			return
 		end
 		local skill = slotSkill(i)
+		if player:GetAttribute("Unarmed") == true and not (skill and skill.essence) then -- 12-19 빈손이면 직업 스킬 안 나감(정수는 됨)
+			unarmedSay()
+			return
+		end
 		-- 정수 액티브는 전부 서버에 구현돼 있다. 예전엔 직업 스킬 목록만 봐서 정수 스킬이 늘 「준비 중」으로 막혔다
 		if not (skill and (skill.essence or skill.numbersUse or skill.raceActive or Combat.IMPLEMENTED_SKILLS[s.id])) then
 			say("준비 중인 스킬", "warn")
@@ -521,7 +534,13 @@ function CombatClient.start()
 			local now = os.clock()
 			if now - lastAttackSend >= 0.05 then -- 12-12: 0.12 → 0.05초마다 보냄(서버가 간격을 지킴) — 다음 타가 최대 0.12초 늦게 나가 답답했다
 				lastAttackSend = now
-				send("basic")
+				if player:GetAttribute("Unarmed") == true then -- 12-19 빈손이면 평타 안 나감
+					if player:GetAttribute("Job") ~= nil and player:GetAttribute("Job") ~= "" then
+						unarmedSay()
+					end
+				else
+					send("basic")
+				end
 			end
 		end
 	end)

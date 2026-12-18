@@ -22,7 +22,13 @@ local function publishQuick(player: Player)
 	local d = PlayerData.get(player)
 	local q = d and d.quickSlots or {}
 	for i = 1, Consumables.QUICK_SLOTS do
-		player:SetAttribute("Quick" .. i, q[i] or "")
+		local id = q[i] or ""
+		local c = Consumables.list[id]
+		if c and c.retired then -- 12-19 뺀 소모품(라이트닝 스크롤)이 빠른 칸에 남아 있으면 비움
+			q[i] = ""
+			id = ""
+		end
+		player:SetAttribute("Quick" .. i, id)
 	end
 end
 

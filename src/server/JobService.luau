@@ -27,6 +27,11 @@ function JobService.start()
 		player:SetAttribute("RaceJustRolled", nil)
 		QuestService.startBeginner(player) -- 전직하면 바로 초보자 퀘스트 시작
 		Remotes.Notify:FireClient(player, "전직 · " .. Jobs.list[jobId].name, "reward")
+		-- 12-19 직업 초기화 뒤 새 직업: 못 드는 무기·방패는 내려서 가방으로(순환 require 피하려고 여기서 부름)
+		local dropped = require(script.Parent.EquipmentService).settleHandsFor(player)
+		if dropped > 0 then
+			Remotes.Notify:FireClient(player, "이 직업이 못 드는 무기는 가방에 넣었다", "info")
+		end
 		PlayerData.save(player)
 	end)
 

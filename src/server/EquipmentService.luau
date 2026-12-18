@@ -285,6 +285,19 @@ local function equip(player: Player, uid: any, hand: any)
 	end
 end
 
+-- 12-19 직업을 바꾸면(직업 초기화 → 새 직업) 새 직업이 못 드는 무기·방패는 손에서 내려 가방으로(사용자 「직업에 안 맞는 무기는 자동 해제」)
+function EquipmentService.settleHandsFor(player: Player): number
+	local before, after = 0, 0
+	PlayerData.update(player, function(data)
+		local eq = data.equipped or {}
+		before = (if eq.weapon then 1 else 0) + (if eq.shield then 1 else 0)
+		settleHands(data)
+		after = (if data.equipped.weapon then 1 else 0) + (if data.equipped.shield then 1 else 0)
+	end)
+	statsChanged(player)
+	return before - after
+end
+
 -- 다른 서버 모듈이 바로 착용시킬 때(튜토리얼 첫 무기 등)
 function EquipmentService.equipUid(player: Player, uid: string, hand: string?)
 	equip(player, uid, hand)

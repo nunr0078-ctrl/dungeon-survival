@@ -138,20 +138,9 @@ function RequestClient.entries()
 			})
 		end
 	end
-	for _, giver in { "job", "race" } do
-		local n = offerBy[giver]
-		if n then
-			table.insert(out, {
-				id = "reqoffer_" .. giver,
-				group = "새 의뢰",
-				title = string.format("%s에게 의뢰 %d개", RequestClient.giverName(giver), n),
-				target = function()
-					return if inTown() then giverPos(giver) else nil
-				end,
-				place = RequestClient.giverName(giver),
-			})
-		end
-	end
+	-- 12-19 사용자 「왼쪽 위 『클라크에게 의뢰 3개』는 안 띄우고, 받은 의뢰만 무슨 의뢰인지」 → NPC 가 들고 있는 의뢰 줄은 뺌
+	--   (새 의뢰는 NPC 머리 위 표시 · 「또롱」 알림으로 안다)
+	local _ = offerBy
 	return out
 end
 
@@ -253,7 +242,10 @@ end
 
 -- 표시가 머리 바로 위를 차지하니 NPC 이름표(서버가 만든 Nameplate, 오프셋 1.7)를 표시 위로 올림 — 내 화면에서만
 local NAME_UP = 1.5
-local function liftName(h: Instance?, on: boolean)
+-- 12-19 표시 크기(화면 픽셀): 가까이(NEAR_D 안) NEAR_PX → 멀리(FAR_D 밖) FAR_PX
+local NEAR_PX, FAR_PX, NEAR_D, FAR_D = 46, 92, 14, 90
+-- top: 이름표 아래끝을 둘 높이(머리 가운데 기준 스터드) — 주면 표시 바로 위로, 안 주면 NAME_UP 만큼
+local function liftName(h: Instance?, on: boolean, top: number?)
 	local m = h and h:FindFirstAncestorOfClass("Model")
 	if not m then
 		return
@@ -265,7 +257,8 @@ local function liftName(h: Instance?, on: boolean)
 				orig = g.StudsOffset.Y
 				g:SetAttribute("BaseOffsetY", orig)
 			end
-			g.StudsOffset = Vector3.new(g.StudsOffset.X, orig + (if on then NAME_UP else 0), g.StudsOffset.Z)
+			local up = if not on then 0 elseif top then math.max(0, top - orig + 0.3) else NAME_UP
+			g.StudsOffset = Vector3.new(g.StudsOffset.X, orig + up, g.StudsOffset.Z)
 		end
 	end
 end
@@ -293,13 +286,25 @@ local function refreshMarks()
 			end
 			bb = Instance.new("BillboardGui")
 			bb.Name = "RequestMark"
-			bb.Size = UDim2.fromScale(1.25, 1.25) -- 작게(시안 2 크기)
+			-- 12-19 사용자 「멀리서는 대빵 크게 보이다가 가까이 가면 작아지게 — 지금은 너무 작다」:
+			--   화면 픽셀 크기로 두고 거리에 따라 NEAR_PX(가까이) → FAR_PX(멀리)로 키움(아래 떠 있는 루프에서) · 멀리서도 보이게 MaxDistance 늘림
+			bb.Size = UDim2.fromOffset(NEAR_PX, NEAR_PX)
+			bb.SizeOffset = Vector2.new(0, 0.5) -- 그림 아래끝(꼬리)이 기준점에 오게 — 커져도 머리를 안 덮음
 			-- 12-18 밤: 사용자 「딱 캐릭터 머리 위에, 애매하게 이상한 곳에 뜨지 말고」 → 머리 꼭대기 바로 위(꼬리가 머리를 가리킴), 이름표는 그 위로 올림
-			local base = h.Size.Y * 0.5 + 1.05
+			-- 12-19: 모자(마법사 교관 고깔모자 등)가 있으면 모자 꼭대기 위 — 머리 위에 두면 가까이서 모자 속에 묻혀 안 보였음
+			local topY = h.Position.Y + h.Size.Y * 0.5
+			local mdl = h:FindFirstAncestorOfClass("Model")
+			for _, a in (mdl and mdl:GetChildren()) or {} do
+				local hd = a:IsA("Accessory") and a:FindFirstChild("Handle")
+				if hd and hd:IsA("BasePart") and (hd.Position - h.Position).Magnitude < 4 then
+					topY = math.max(topY, hd.Position.Y + hd.Size.Y * 0.5)
+				end
+			end
+			local base = topY - h.Position.Y + 0.15
 			bb.StudsOffsetWorldSpace = Vector3.new(0, base, 0)
 			bb.AlwaysOnTop = false
 			bb.LightInfluence = 0
-			bb.MaxDistance = 90
+			bb.MaxDistance = 400
 			bb.Adornee = h
 			local img = Instance.new("ImageLabel")
 			img.Name = "Icon"
@@ -311,8 +316,20 @@ local function refreshMarks()
 			-- 살짝 위아래로 떠 있음
 			task.spawn(function()
 				local t0 = os.clock()
+				local hh = h
 				while bb.Parent do
 					bb.StudsOffsetWorldSpace = Vector3.new(0, base + math.sin((os.clock() - t0) * 2.2) * 0.08, 0)
+					local cam = workspace.CurrentCamera
+					if cam and hh.Parent and bb.Enabled then
+						local dist = (cam.CFrame.Position - hh.Position).Magnitude
+						local a = math.clamp((dist - NEAR_D) / (FAR_D - NEAR_D), 0, 1)
+						local px = math.floor(NEAR_PX + (FAR_PX - NEAR_PX) * a + 0.5)
+						bb.Size = UDim2.fromOffset(px, px)
+						-- 이 크기가 세상에선 몇 스터드인지 → 이름표를 그만큼 위로(표시와 안 겹치게)
+						local vh = math.max(cam.ViewportSize.Y, 1)
+						local studs = px * 2 * dist * math.tan(math.rad(cam.FieldOfView) / 2) / vh
+						liftName(hh, true, base + studs + 0.35)
+					end
 					task.wait(1 / 30)
 				end
 			end)

@@ -523,10 +523,12 @@ local function handle(player: Player, message: string)
 		local ConsumableService = require(script.Parent.ConsumableService)
 		local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 		local n = tonumber(rest) or 5
-		for id in Consumables.list do
-			ConsumableService.give(player, id, n)
+		for id, c in Consumables.list do
+			if not c.retired then
+				ConsumableService.give(player, id, n)
+			end
 		end
-		say(player, "소모품 13종 +" .. n, "reward")
+		say(player, "소모품 전부 +" .. n, "reward")
 	elseif cmd == "soulstone" then
 		PlayerData.update(player, function(d)
 			d.soulstone = (d.soulstone or 0) + (tonumber(rest) or 100)
