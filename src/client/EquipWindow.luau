@@ -14,6 +14,7 @@ local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local SmithClient = require(script.Parent.SmithClient)
+local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 local GearUI = require(script.Parent.GearUI)
 
 local new = UIKit.new
@@ -376,7 +377,15 @@ function EquipWindow.open(camera, onClose)
 			local x = if side == "L" then 18 else 580 - 18 - TILE
 			local tile = new("Frame", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = if it then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = doll })
 			new("UIStroke", { Color = if pickSlot == slot then C.GOLD else color, Thickness = if pickSlot == slot then 3 else 2, Parent = tile })
-			GearUI.itemArt(tile, it, if it then it.slot else slot, color, 42) -- 손 칸엔 무기·방패 어느 쪽이든 들어가므로 든 것의 그림으로(12-18 밤: 무기·방패는 3D 모델 그림)
+			local sil = (not it) and IconAssets.slotEmpty[slot]
+			if sil then -- 12-18 밤 사용자 시안 C: 안 낀 칸은 그 부위 모양을 옅은 실루엣 + 테두리로
+				new("ImageLabel", {
+					Name = "EmptySil", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.9),
+					BackgroundTransparency = 1, Image = sil, ImageColor3 = Color3.fromRGB(214, 206, 190), ImageTransparency = 0.72, ScaleType = Enum.ScaleType.Fit, ZIndex = 2, Parent = tile,
+				})
+			else
+				GearUI.itemArt(tile, it, if it then it.slot else slot, color, 42) -- 손 칸엔 무기·방패 어느 쪽이든 들어가므로 든 것의 그림으로(12-18 밤: 무기·방패는 3D 모델 그림)
+			end
 			if it then
 				GearUI.levelLabel(tile, it.level, TILE, 6) -- 12-18 밤: 오른쪽 아래 +N, 강마다 숫자 색
 			end

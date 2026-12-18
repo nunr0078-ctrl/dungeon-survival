@@ -45,6 +45,7 @@ function EquipmentService.push(player: Player)
 	end
 	Remotes.EquipSync:FireClient(player, { equipment = d.equipment or {}, equipped = d.equipped or {}, mats = mats, items = items })
 	GearVisual.refresh(player) -- 든 무기·방패 모양(바뀐 게 없으면 그대로)
+	require(script.Parent.ArmorVisual).refresh(player) -- 12-18 밤: 방어구 3D 조각
 	-- 무게: 가방 창 제목 줄이 읽고, 넘치면 이동 속도가 바로 바뀌게 전투 수치를 다시 계산
 	local weight = Equipment.carried(d)
 	if math.abs((player:GetAttribute("Weight") or -1) - weight) > 0.001 then

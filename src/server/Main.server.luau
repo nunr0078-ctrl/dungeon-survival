@@ -51,6 +51,7 @@ local PvPService = require(script.Parent.PvPService)
 local TradeService = require(script.Parent.TradeService)
 local MarketService = require(script.Parent.MarketService)
 
+require(script.Parent.BodyStandard).start() -- 12-18 밤: 몸 규격(머리만 아바타, 몸은 기본) — 장식·무기보다 먼저
 RaceService.start() -- 데이터 로드 이벤트를 먼저 듣고
 JobService.start()
 CodeService.start()
@@ -77,6 +78,7 @@ MarketService.start() -- 7단계 거래소(모든 서버 · 값 정해 올리기
 HardService.start(MonsterService, EquipmentService) -- 9단계 하드 던전: 하드 전용 서버·몬스터 배율·네임드(12-11)
 ConsumableService.start() -- 소모품 사용·빠른 칸 2개·횃불
 GearVisual.start() -- 착용한 무기·방패를 손에 든다(임시 모양, 진짜 모델은 6.5단계)
+require(script.Parent.ArmorVisual).start() -- 12-18 밤: 투구·갑옷·장갑·각반·장화·반지 3D 조각을 몸 부위에 붙인다
 Floor1Service.damagePlayer = CombatService.damagePlayer
 Floor1Service.statusPlayer = CombatService.applyPlayerStatus
 DevCommands.start()

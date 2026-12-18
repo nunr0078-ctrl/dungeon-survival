@@ -1,7 +1,7 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
 > 갱신: **2026-12-18 밤** · 플레이스 저장 버전 **686** · 마지막 커밋은 `git log -1`
-> **읽는 순서:** 이 파일 → `docs/STATUS.md`(전체 진행·남은 것) → 지금 하는 일이 이펙트·애니메이션이면 `docs/VFX_GUIDE.md`(기준) → `docs/VFX_PLAN.md`(어디까지·순서) → 무기를 건드리면 `docs/WEAPON_SPEC.md` → 아이콘은 `docs/ICON_PLAN.md` → 재화는 `docs/ECONOMY.md`. 그래픽 수치 기록은 `docs/ART_STYLE.md`, 지난 이펙트 기록 원문은 `docs/VFX_HISTORY.md`(참고만).
+> **읽는 순서:** 이 파일 → `docs/STATUS.md`(전체 진행·남은 것) → 지금 하는 일이 이펙트·애니메이션이면 `docs/VFX_GUIDE.md`(기준) → `docs/VFX_PLAN.md`(어디까지·순서) → 무기를 건드리면 `docs/WEAPON_SPEC.md` → 방어구·반지·몸 규격은 `docs/ARMOR_SPEC.md` → 아이콘은 `docs/ICON_PLAN.md` → 재화는 `docs/ECONOMY.md`. 그래픽 수치 기록은 `docs/ART_STYLE.md`, 지난 이펙트 기록 원문은 `docs/VFX_HISTORY.md`(참고만).
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
 ---

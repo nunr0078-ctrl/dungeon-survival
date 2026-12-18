@@ -161,6 +161,7 @@ local function meshAccents(folder: Instance, character: Model, head: BasePart, r
 end
 
 local function applyAppearance(player: Player, character: Model)
+	require(script.Parent.BodyStandard).wait(character) -- 12-18 밤: 몸 규격(머리만 아바타) 맞춘 뒤 장식
 	local head = character:WaitForChild("Head", 10) :: BasePart?
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
 	if not head or not humanoid then

@@ -80,4 +80,12 @@ function IconAssets.gearOf(it): string?
 	return IconAssets.gear[kind .. "_" .. tier]
 end
 
+-- 장비창 빈 칸 실루엣(12-18 밤 사용자 시안 C 「옅은 실루엣 + 테두리」) — 흰 그림, 쓰는 쪽에서 옅게(ImageTransparency)
+--   만드는 법: tools/ui/slot_silhouettes.py(방어구 컨셉 v2 1~2단계 모양 · 무기 장검 1 · 방패 1) · 원본 assets/ui/slots/
+IconAssets.slotEmpty = {
+	helm = "rbxassetid://100785156008001", armor = "rbxassetid://128313663849683", gloves = "rbxassetid://126734532639366",
+	legs = "rbxassetid://84388655039116", boots = "rbxassetid://93781735702333", ring = "rbxassetid://119547266595755",
+	weapon = "rbxassetid://99540055651548", shield = "rbxassetid://78748738025534",
+}
+
 return IconAssets
