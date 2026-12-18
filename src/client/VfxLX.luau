@@ -178,7 +178,7 @@ local function hitBurst(att: Attachment, k: number, set, P, d0: number, amt: num
 	local hot, main, deep = P.hot, P.main, P.deep
 	-- 12-18 디테일 층(사용자 「효과 하나 빡 크게 넣으니까 촌스럽다」): 화면을 덮던 큰 흰 별은 작게·본색 심지로, 길게 남던 혀는 줄이고 짧게
 	--   → 그 자리를 VfxDetail 의 잔 층(바늘·반짝·조각·금가루)이 채운다
-	local det = Detail.on()
+	local det = Detail.trim() -- (비교 스위치 BasicTrim = false 면 예전 크기)
 	local WS, CSz, TK, TL, TN = (if det then 0.5 else 1), (if det then 0.72 else 1), (if det then 0.65 else 1), (if det then 0.6 else 1), (if det then 0.45 else 1)
 	-- 맞는 순간 흰 별(Flash 0.085초) + 본색 별 앞뒤(RF1·RB1 0.13초)
 	emit(att, { tex = WHITE_STAR, grid = 2, oneShot = true, life = { if det then 0.06 else 0.085 }, size = NS(S * WS), color = if det then CS(hot) else nil, bright = 3, z = 6, delay = d0 }, 1)

@@ -321,7 +321,7 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 				end
 			end
 		else
-			lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { big = big and not (lxo and lxo.small), rich = rich, chop = chop, zb = 3, bk = if Detail.on() then 0.72 else nil }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
+			lxOn = LX.cut(center + flat * R * 0.85 + Vector3.new(0, 0.6, 0), flat, sweepW, R * 0.13 * (if big then 1.15 else 1) * (lxo and lxo.k or 1), P, palName, { big = big and not (lxo and lxo.small), rich = rich, chop = chop, zb = 3, bk = if Detail.trim() then 0.72 else nil }) -- 맞는 몸에 안 가리게 앞으로·위로·카메라 쪽으로 3칸
 		end
 	end
 	if lxOn and lxMode == "only" then
@@ -330,13 +330,14 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	-- 12-16 2차(사용자 「너무 딱 붙어서 나오니까 이펙트가 없다」): 앞에 뜨는 호를 예전 세기로 되돌림. 흰 심지만 직업 색을 조금 섞어 둠(색 진하게)
 	-- 12-18 디테일 층(FxMode ~= "old"): 큰 호는 조금 눌러 두고(넓고 옅은 겹은 막타만), 칼길을 따라 바늘·불씨·반짝을 차례로 흩뿌린다
 	local det = Detail.on() and not isRogue
+	local trim = det and Detail.trim()
 	local mineish = Detail.near(pos)
 	if size > 0 then
-		Kit.plane("ig_slash_body", cf2, size, P.main, { life = life, flip = true, bright = if det then 2.2 else 2.6, double = true, color2 = P.deep })
+		Kit.plane("ig_slash_body", cf2, size, P.main, { life = life, flip = true, bright = if trim then 2.2 else 2.6, double = true, color2 = P.deep })
 		Kit.plane("ig_slash_core", cf2 * CFrame.new(0, 0.03, 0), size, P.hot, { life = life * 0.85, flip = true, bright = 3, double = true })
 	end
-	if size > 0 and (big or rich) and not (det and not big) then -- 한 겹 더 넓고 옅게(두께감)
-		Kit.plane("ig_slash_body", cf2 * CFrame.new(0, -0.08, R * 0.06), size * 1.12, P.deep, { life = life * 1.15, flip = true, bright = if det then 1.2 else 1.5, double = true, t0 = if det then 0.5 else 0.35 })
+	if size > 0 and (big or rich) and not (trim and not big) then -- 한 겹 더 넓고 옅게(두께감)
+		Kit.plane("ig_slash_body", cf2 * CFrame.new(0, -0.08, R * 0.06), size * 1.12, P.deep, { life = life * 1.15, flip = true, bright = if trim then 1.2 else 1.5, double = true, t0 = if trim then 0.5 else 0.35 })
 	end
 	if det then
 		Detail.basic(Detail.sweep, base * CFrame.new(0, 0, -R * 0.5), R * 1.15, sign, P, big, { mine = mineish })
@@ -349,7 +350,7 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	end
 	Layers.sparks(center + flat * R * 0.85, P, if big then 10 else 5, if big then 26 else 18, { life = { 0.14, 0.3 }, spread = { 50, 50 } })
 	if big then
-		if det then
+		if trim then
 			Kit.flash(center + flat * R * 0.6, P.main, R * 1.2, 0.07, 0.9)
 		else
 			Kit.flash(center + flat * R * 0.6, P.main, R * 2, 0.09, 1.6)
@@ -358,8 +359,8 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 	if chop then -- 칼끝이 닿는 바닥: §11 층 그대로 작게(번쩍 · 균열 → 흉터 · 충격 테 · 낮은 흙먼지 · 불티 · 돌)
 		local g = Kit.ground(pos + flat * R * 0.9 + Vector3.new(0, 2, 0), 9)
 		if g then
-			Kit.board("flare", g + Vector3.new(0, 1, 0), if det then 3.4 else 6, P.hot, { life = 0.1, fadeOut = 0.07, bright = 3, double = true })
-			Kit.board("burst_star", g + Vector3.new(0, 0.9, 0), if det then 3.6 else 5.5, P.main, { life = 0.18, flip = true, bright = 3, double = true })
+			Kit.board("flare", g + Vector3.new(0, 1, 0), if trim then 3.4 else 6, P.hot, { life = 0.1, fadeOut = 0.07, bright = 3, double = true })
+			Kit.board("burst_star", g + Vector3.new(0, 0.9, 0), if trim then 3.6 else 5.5, P.main, { life = 0.18, flip = true, bright = 3, double = true })
 			if det then
 				Detail.basic(Detail.ground, g, flat, P, 2, { mine = mineish })
 			end
@@ -425,7 +426,7 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	-- 12-16 사용자 영상: 큰 몬스터에 붙어 때리면 타격 별이 카메라 코앞에서 터져 화면이 하얗게 탐 → 카메라에 가까울수록 작게
 	local near = math.clamp((cam.CFrame.Position - p0).Magnitude / 9, 0.35, 1)
 	local det = Detail.on()
-	Layers.impact(p0, P, (if crit then 2.8 else 1.7) * near * (if det then 0.72 else 1), if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
+	Layers.impact(p0, P, (if crit then 2.8 else 1.7) * near * (if Detail.trim() then 0.72 else 1), if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
 	if det then -- 12-18 디테일 층: 번쩍 · 바늘 · 반짝 · 불씨(치명타는 고리·달궈진 조각까지)
 		local job = Players.LocalPlayer and Players.LocalPlayer:GetAttribute("Job")

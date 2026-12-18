@@ -25,6 +25,12 @@ function D.on(): boolean
 	return Workspace:GetAttribute("FxMode") ~= "old"
 end
 
+-- 큰 덩어리를 눌러 둘지(12-18 아침 디테일 층의 「큰 것 하나 빡 → 촌스럽다」 대응). 비교용 스위치: workspace 속성 BasicTrim = false 면
+--   디테일 잔 층은 그대로 얹고 큰 호·번쩍·LX 별·혀 크기만 예전(12-17 「풍성하고 괜찮네」) 크기로
+function D.trim(): boolean
+	return D.on() and Workspace:GetAttribute("BasicTrim") ~= false
+end
+
 -- 내 것이 아니고 멀거나 사람이 많으면 줄인다(0 = 안 그림 · 1 = 절반 · 2 = 전부)
 local function level(pos: Vector3, mine: boolean?): number
 	if Settings.get("lowFx") then
