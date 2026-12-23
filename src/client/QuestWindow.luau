@@ -375,27 +375,27 @@ local function dailyTab(main, W)
 		end)
 	end
 	-- 상자
-	local opened = d.bonus == true
-	local ready = done >= #d.goals and not opened
+	local got = d.bonus == true -- 상자를 받았나(가방으로) · d.box = 오늘 연 것
+	local opened = got and d.box ~= nil
 	label(main, 94, "셋을 다 끝내면")
 	local t = label(main, 118, "오늘의 상자", 26, if opened then GREY else IVORY)
+	new("ImageLabel", { Position = UDim2.fromOffset(SIDE_X + SIDE_W - 60, 94), Size = UDim2.fromOffset(60, 60), BackgroundTransparency = 1, Image = IconAssets.itemOf(if opened then "daily_box_open" else "daily_box") :: string, Parent = main })
 	if opened then
 		strike(t, 2, isFresh("box"))
 		label(main, 176, "오늘 나온 것")
 		local b = d.box or {}
 		label(main, 200, b.text or "골드", 20, if (b.tier or 0) >= 2 then C.GOLD else IVORY)
 		label(main, 240, "내일 또 하나", 15, DARK)
+	elseif got then
+		label(main, 176, "가방에 들어왔다")
+		label(main, 200, "마을에서 가방을 열고", 17, C.TEXT)
+		label(main, 226, "「열기」를 누르자", 17, C.TEXT)
 	else
 		for i, e in DailyBox.list do
 			local ey = 166 + (i - 1) * 26
 			local col = if e.tier >= 3 then C.GOLD elseif e.tier == 2 then IVORY elseif e.tier == 1 then C.TEXT else DARK
 			txt({ Position = UDim2.fromOffset(SIDE_X, ey), Size = UDim2.fromOffset(160, 24), Text = e.name, TextSize = 13, TextColor3 = col, Parent = main })
 			txt({ Position = UDim2.fromOffset(SIDE_X + SIDE_W - 70, ey), Size = UDim2.fromOffset(70, 24), Text = DailyBox.percent(e), TextSize = 13, TextColor3 = col, TextXAlignment = R, Parent = main })
-		end
-		if ready then
-			button(main, 390, "상자 열기", function()
-				Remotes.DailyAction:FireServer("box")
-			end, true)
 		end
 	end
 end
@@ -673,9 +673,6 @@ local function tabNote(id: string): (string, boolean)
 			end
 		end
 		local n = #(d.goals or {})
-		if n > 0 and done >= n and not d.bonus then
-			return "상자를 열 수 있다", true
-		end
 		return string.format("%d / %d", done, n), false
 	elseif id == "attend" then
 		local n, ready = attendState()

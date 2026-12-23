@@ -567,6 +567,11 @@ local function handle(player: Player, message: string)
 			DailyService.bump(player, kind, tonumber(n) or 1)
 		end
 		say(player, "오늘의 목표 진행 +", "reward")
+	elseif cmd == "box" then -- /box [종류]  오늘의 상자를 하나 주고 바로 연다(시험용, 12-23) — 종류: gold mat soul30 up guard essUp essGuard soul1000
+		PlayerData.update(player, function(d)
+			d.items.daily_box = (d.items.daily_box or 0) + 1
+		end)
+		require(script.Parent.DailyService).openBox(player, rest:match("%S+"))
 	elseif cmd == "soulstone" then
 		PlayerData.update(player, function(d)
 			d.soulstone = (d.soulstone or 0) + (tonumber(rest) or 100)

@@ -2,7 +2,7 @@
 --   뜻: 골드·소재가 꽝, 영혼석·강화권은 희귀, 맨 위 둘만 극악(0.1% · 0.05%).
 --       하루 하나라 강화권까지 0.1%면 평균 1,000일 → 가운데 칸(2주 · 40일에 한 번)을 둬서 매일 열 맛이 나게
 --   값어치: 상점 값으로 하루 평균 영혼석 약 11개(≈ 34원) — 강화권 판매를 해치지 않음(docs/ECONOMY.md 6장)
---   여는 연출은 대장간·정수 강화 연출(PLAN ②)과 같이 만든다. 지금은 창에 결과 글만
+--   상자는 가방에 들어오고 마을에서만 연다 — 연출은 client/BoxClient
 local Economy = require(script.Parent.Economy)
 local Manastones = require(script.Parent.Manastones)
 local Materials = require(script.Parent.Materials)
@@ -10,6 +10,7 @@ local Materials = require(script.Parent.Materials)
 local DailyBox = {}
 
 DailyBox.TOTAL = 100000 -- 확률 합(1 = 0.001%)
+DailyBox.OPEN_AT = { [0] = 1.45, [1] = 1.65, [2] = 2.0, [3] = 2.6 } -- 등급별 「팡」 하는 시각(초) — 연출과 지급이 같이 씀
 DailyBox.JUNK_HOURS = 1 / 6 -- 꽝 = 내 레벨 사냥 10분치
 
 -- w = 확률(÷ 1,000 = %) · tier: 0 꽝 · 1 가끔 · 2 희귀 · 3 극악

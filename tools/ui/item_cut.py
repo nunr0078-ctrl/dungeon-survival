@@ -9,6 +9,10 @@ TK = "enhance_up_ticket enhance_guard_ticket ess_enh_up_ticket ess_enh_guard_tic
 SHEETS = {
     # 이용권·상자 2차(12-23 「별로, 싹 다 다시」 → 물건 하나 · 윤곽 하나 · 색 하나): 물건 A_ · 나무 패 B_ · 두루마리 C_ / 상자 R_ 붉은 궤 · G_ 주머니 · N_ 보자기
     "u_tkthing": ["A_" + n for n in TK], "u_tktag": ["B_" + n for n in TK], "u_tkscroll": ["C_" + n for n in TK],
+    # 정수 세 장만 다시(12-23 사용자 「정수는 둥근 구 모양이잖아」): D_ 연한 칠 구슬 · E_ 보랏빛 돌 구슬
+    "u_tkess_a": "_a1 _a2 D_essence_remove_ticket _a4 _a5 E_ess_enh_guard_ticket E_essence_remove_ticket _a8".split(),
+    "u_tkess_c": "F_ess_enh_up_ticket _c2 _c3 _c4 H_ess_enh_up_ticket _c6 _c7".split(), # 상승권에서 화살표를 뺀 것(「정수 상승권이라고 해서 굳이 저렇게 하지 말고」)
+    "u_tkess_b": "D_ess_enh_up_ticket D_ess_enh_guard_ticket _b3 _b4 E_ess_enh_up_ticket _b6 _b7".split(),
     "u_tkbox": "R_closed G_closed N_closed _1 R_open _2 _3 _4 _5 G_open N_open _6".split(),
     "stones_a": ["A_stone_%d" % g for g in range(9, 0, -1)], "stones_b": ["stone_%d" % g for g in (9, 8, 7, 6, 5, 3, 4, 2, 1)],
     "w_metals_a": ["mat_" + n for n in METAL], "w_hides": ["mat_" + n for n in HIDE],

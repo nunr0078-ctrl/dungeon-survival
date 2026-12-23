@@ -374,3 +374,9 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 ## 아이콘 (12-23)
 - 스킬 48 · 무기·방패 42 · 방어구·반지 66 · 소모품 12 · 마석 9 · 소재 20+균열석 · 보물 13 — 정한 것·만든 법·남은 것은 모두 `ICON_PLAN.md`, 그림 id 는 `src/shared/Config/IconAssets.luau` 한 곳
 - 공통 결: **낡고 무광, 물건마다 고유색**. 유리·속빛·흰 반사 금지
+
+## 오늘의 상자 (12-23, v761)
+- 그림: 고른 아이콘 ㄱ 만 참고로 붙이고(템플릿 없이) 「이 상자 하나만 크게」 → 사용자 오른쪽 2번(`assets/props/daily_box/concept_2.webp`). 템플릿을 붙이면 여러 개짜리 표가 나와서 3D 용으로 못 씀
+- 3D: Tripo MCP `image_to_model` HD v3.5 · standard · face 60000 · 2K · delight · PBR 끔. 작업 공간 셸에서는 트리포 저장소가 막혀 있어 로그인된 트리포 탭 안에서 올림
+- **여닫는 소품은 통째로 뽑아 블렌더에서 자른다**(뚜껑·몸통을 따로 뽑을 필요 없었음): 이음선 높이에서 bisect → 자른 면 메움(테 색) → 불리언으로 안을 팜(널빤지 무늬 재질) → 각각 4,300면 · 1024 EMIT 베이크 → FBX. 원본 `DungeonAssets\props_raw\daily_box\daily_box.blend`
+- 스튜디오: 모델 기준점 = 바닥 가운데(앞 = 자물쇠), 뚜껑 `PivotOffset` = 경첩 → `lid:PivotTo(경첩 * Angles(각도, 0, 0))` 만으로 열림. 새로 만든 모델은 **자리를 잡은 뒤 화면에 넣기**(원점에서 나타나면 `StreamFade` 가 흐리게 함)

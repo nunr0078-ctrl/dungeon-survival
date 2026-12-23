@@ -1,7 +1,7 @@
 -- 오늘의 목표(일일 퀘스트, 12-19) · 퀘스트 창 고정 핀 — 규칙·문구는 Config/Daily
---   매일 아침 6시(한국 시간) 새 목록 3개 · 셈은 저절로(DailyService.bump(p, 종류, n)) · 목표마다 보상은 끝내는 순간 · 셋 다 끝내면 상자(Config/DailyBox)
+--   매일 아침 6시(한국 시간) 새 목록 3개 · 셈은 저절로(DailyService.bump(p, 종류, n)) · 목표마다 보상은 끝내는 순간 · 셋 다 끝내면 가방에 상자(Items daily_box · Config/DailyBox)
 --   고정 핀: 왼쪽 위 안내 칸에 띄울 것(최대 3) — d.questPins = { "daily_1", "req_r12", … } · 속성 "QuestPins"(JSON)
--- Remotes.DailyAction(client→server): ("box") 상자 열기 / ("pin", 키, 켜기 true|false, 처음이면 화면 기본 고정 목록)
+-- Remotes.DailyAction(client→server): ("box") 가방의 상자 하나 열기(마을에서만) / ("pin", 키, 켜기 true|false, 처음이면 화면 기본 고정 목록)
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -78,6 +78,8 @@ end
 DailyService.publish = publish
 
 -- 끝낸 목표의 보상을 바로 준다(12-23 — 예전엔 퀘스트 창에서 하나씩 「보상 받기」)
+local giveBox, payPending
+
 local function payGoals(p: Player)
 	local d = PlayerData.get(p)
 	if not d or not d.daily then
@@ -94,6 +96,7 @@ local function payGoals(p: Player)
 		end
 	end)
 	if #paid == 0 then
+		giveBox(p) -- 예전 방식(창에서 열기)일 때 다 끝내고 안 연 상자
 		return
 	end
 	for _, g in paid do
@@ -106,13 +109,7 @@ local function payGoals(p: Player)
 		end
 		notify(p, string.format("오늘의 목표 · %s 완료 · %s 골드 · 경험치 %s", Daily.title(g), comma(gold), comma(exp)), "request")
 	end
-	local all = true
-	for _, g in d.daily.goals do
-		all = all and g.claimed == true
-	end
-	if all and not d.daily.bonus then
-		notify(p, "오늘의 목표를 다 끝냈다 · 퀘스트 창에서 상자를 열자", "reward")
-	end
+	giveBox(p)
 	MainQuestService.publish(p) -- 붉은 줄 표시
 	task.spawn(PlayerData.save, p)
 end
@@ -126,6 +123,13 @@ local function refresh(p: Player)
 	PlayerData.update(p, function(data)
 		changed = ensure(p, data)
 	end)
+	if d.boxPending and p:GetAttribute("BoxPendingChecked") == nil then -- 지난번에 상자를 여는 사이에 나갔으면 지금 줌
+		local r = payPending(p)
+		if r then
+			notify(p, "지난번에 연 오늘의 상자 · " .. r.text, "reward")
+		end
+	end
+	p:SetAttribute("BoxPendingChecked", true)
 	payGoals(p) -- 예전 방식으로 끝내 두고 안 받은 보상
 	publish(p)
 	if changed then
@@ -157,25 +161,42 @@ function DailyService.bump(p: Player, kind: string, n: number?)
 	publish(p)
 end
 
--- 상자(12-23): 셋을 다 끝내면 하루에 하나 — 확률은 Config/DailyBox. 여는 연출은 대장간 강화 연출(PLAN ②) 때 같이
-local rng = Random.new()
-local function openBox(p: Player)
+-- 상자(12-23): 셋을 다 끝내면 하루에 하나, 가방으로(사용자 「가방에서 열기 누르면 … 마을에서만 사용할 수 있고」) — 확률은 Config/DailyBox
+--   d.daily.bonus = 오늘 상자를 받았나 · d.daily.box = 오늘 연 것에서 나온 것
+giveBox = function(p: Player)
 	local d = PlayerData.get(p)
-	if not d or not d.daily or d.daily.bonus then
+	if not d or not d.daily or d.daily.bonus or #(d.daily.goals or {}) == 0 then
 		return
 	end
 	for _, g in d.daily.goals do
-		if (g.prog or 0) < g.need then
+		if not g.claimed then
 			return
 		end
 	end
-	local r = DailyBox.reward(DailyBox.pick(rng), d.level or 1, rng)
-	if r.gold then
-		r.text = comma(r.gold) .. " 골드"
-	end
 	PlayerData.update(p, function(data)
 		data.daily.bonus = true
-		data.daily.box = { id = r.id, tier = r.tier, text = r.text }
+		data.items.daily_box = (data.items.daily_box or 0) + 1
+	end)
+	notify(p, "오늘의 목표를 다 끝냈다 · 가방에 오늘의 상자가 들어왔다", "reward")
+	pcall(function()
+		require(script.Parent.EquipmentService).push(p)
+	end)
+end
+
+local rng = Random.new()
+-- 여는 순서: 누르는 순간 상자를 쓰고 나올 것을 정해 d.boxPending 에 적어 둠 → 연출이 「팡」 하는 때(DailyBox.OPEN_AT)에 지급
+--   그 사이에 나가도 다음에 들어올 때 받는다(결과를 보고 나가서 다시 뽑는 것도 안 됨)
+payPending = function(p: Player)
+	local d = PlayerData.get(p)
+	local r = d and d.boxPending
+	if not r then
+		return
+	end
+	PlayerData.update(p, function(data)
+		data.boxPending = nil
+		if data.daily then
+			data.daily.box = { id = r.id, tier = r.tier, text = r.text }
+		end
 		data.gold += r.gold or 0
 		data.soulstone = (data.soulstone or 0) + (r.soul or 0)
 		if r.item then
@@ -189,15 +210,70 @@ local function openBox(p: Player)
 			Manastones.add(data, r.stone[1], r.stone[2])
 		end
 	end)
-	notify(p, "오늘의 상자 · " .. r.text, "reward")
-	if r.mat or r.item then
-		pcall(function()
-			require(script.Parent.EquipmentService).push(p)
-		end)
-	end
-	PlayerData.save(p)
+	pcall(function()
+		require(script.Parent.EquipmentService).push(p)
+	end)
 	publish(p)
+	task.spawn(PlayerData.save, p)
+	return r
 end
+
+local function openBox(p: Player, forced: string?)
+	local d = PlayerData.get(p)
+	if not d or not d.daily or d.boxPending or (d.items.daily_box or 0) < 1 then
+		return
+	end
+	local ServerService = require(script.Parent.ServerService)
+	if ServerService.role() == "dungeon" or p:GetAttribute("RunFloor") or ServerService.isLeaving(p) then
+		notify(p, "오늘의 상자는 마을에서만 열 수 있다", "warn")
+		return
+	end
+	local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local pick = DailyBox.pick(rng)
+	for _, e in DailyBox.list do
+		if forced and e.id == forced then -- 개발 명령 /box <종류>
+			pick = e
+		end
+	end
+	local r = DailyBox.reward(pick, d.level or 1, rng)
+	if r.gold then
+		r.text = comma(r.gold) .. " 골드"
+	end
+	PlayerData.update(p, function(data)
+		data.items.daily_box = if data.items.daily_box > 1 then data.items.daily_box - 1 else nil
+		data.boxPending = r
+	end)
+	pcall(function()
+		require(script.Parent.EquipmentService).push(p)
+	end)
+	-- 내 앞 오른쪽 땅에(뒤에서 보는 카메라라 바로 앞이면 내 몸에 가림), 자물쇠가 나를 보게. 막혔으면 그만큼 가까이 · 오른쪽이 좁으면 왼쪽
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { p.Character }
+	params.RespectCanCollide = true
+	local right = look:Cross(Vector3.yAxis)
+	local at, best = root.Position + look * 3, -1
+	for _, side in { 1, -1 } do
+		local to = look * 5 + right * 5 * side
+		local hit = workspace:Raycast(root.Position - Vector3.new(0, 1, 0), to.Unit * 9.5, params)
+		local free = if hit then hit.Distance - 2.4 else to.Magnitude
+		if free > best + 0.5 then
+			best = free
+			at = root.Position + to.Unit * math.clamp(free, 2.8, to.Magnitude)
+		end
+	end
+	Remotes.BoxOpened:FireAllClients(p, {
+		cf = CFrame.lookAt(at, root.Position * Vector3.new(1, 0, 1) + Vector3.new(0, at.Y, 0) - look * 2), tier = r.tier, text = r.text,
+		icon = if r.gold then "coin" elseif r.soul then "gem" elseif r.item then r.item elseif r.mat then Materials.itemId(r.mat[1]) else "stone_" .. r.stone[1],
+	})
+	task.delay(DailyBox.OPEN_AT[r.tier] or 1.45, payPending, p)
+end
+DailyService.openBox = openBox
 
 local function pin(p: Player, key: any, on: any, defaults: any)
 	if type(key) ~= "string" or #key > 40 then

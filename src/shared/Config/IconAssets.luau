@@ -159,6 +159,16 @@ IconAssets.item = {
 	DawnDew = "rbxassetid://97458899834315",
 	GoldenSand = "rbxassetid://97796935565873",
 	AbyssShard = "rbxassetid://117843272323482",
+	-- 이용권(12-23 사용자 확정 「2번」 색칠한 나무 패) · 오늘의 상자(「ㄱ」 붉은 궤). race_ticket 은 아이템이 아니라 상점 그림 열쇠
+	enhance_up_ticket = "rbxassetid://91045885968383",
+	enhance_guard_ticket = "rbxassetid://96134287412821",
+	job_reset_ticket = "rbxassetid://106134244568050",
+	race_ticket = "rbxassetid://119748976063389",
+	ess_enh_up_ticket = "rbxassetid://132919013907200", -- 정수 세 장은 「B 둥근 구슬」(정수 = 둥근 구, 무늬 하나만)
+	ess_enh_guard_ticket = "rbxassetid://131456909027154",
+	essence_remove_ticket = "rbxassetid://116150825210591",
+	daily_box = "rbxassetid://106811900821917",
+	daily_box_open = "rbxassetid://86189848933965",
 } :: { [string]: string }
 function IconAssets.itemOf(key: string?): string?
 	return if key then IconAssets.item[key] else nil

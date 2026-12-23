@@ -26,6 +26,7 @@ local NAMES = {
 	"QuestReport", -- 클라이언트 → 서버: 교관에게 퀘스트 보고
 	"RequestAction", -- 클라이언트 → 서버: 주기 의뢰 ("accept"|"turnin"|"drop", 의뢰 id) — 12-18
 	"DailyAction", -- 클라이언트 → 서버: 오늘의 목표·퀘스트 창 ("claim", 번호) / ("bonus") / ("pin", 키, 켜기, 기본 목록) — 12-19
+	"BoxOpened", -- 서버 → 클라이언트 모두: 오늘의 상자를 열었다 (연 사람, { cf, tier, icon, text }) — 12-23 땅에 나타나 열리는 연출
 	"QuestEvent", -- 클라이언트 → 서버: 초보자 퀘스트 사건 ("ui", "equip"|"bag") / ("talk", npcId) / ("firstWeapon", 무기 종류) — 12-10
 	"CombatEvent", -- 서버 → 클라이언트: 전투 이벤트 (쿨타임·피해 숫자·이펙트·대시 등, 표 하나)
 	"RunEvent", -- 서버 → 클라이언트: 던전 판 ({t="floor"}, {t="down"}, {t="revived"}, {t="end", reason, lostMs, lostEss})

@@ -179,6 +179,7 @@ function PlayerData.sync(player: Player)
 	end
 	table.sort(achList)
 	player:SetAttribute("Ach", table.concat(achList, ","))
+	player:SetAttribute("DailyBoxes", d.items.daily_box or 0) -- 오늘의 상자(12-23): 가방 단추의 금빛 점
 	player:SetAttribute("JobResetTickets", d.items.job_reset_ticket or 0)
 	player:SetAttribute("EnhanceUpTickets", d.items.enhance_up_ticket or 0) -- 강화 확률 상승권(12-11 8단계)
 	player:SetAttribute("EnhanceGuardTickets", d.items.enhance_guard_ticket or 0) -- 강화 보호권

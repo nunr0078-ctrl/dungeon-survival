@@ -353,6 +353,16 @@ function BagWindow.open(camera, onClose)
 			if info and info.desc then
 				line(info.desc, 14, C.TEXT, 44)
 			end
+			if e.id == "daily_box" then -- 12-23 오늘의 상자: 마을에서만 연다
+				local town = player:GetAttribute("RunFloor") == nil
+				local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = parent })
+				button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.new(1, 0, 1, 0), textSize = 17 }, if town then "열기" else "마을에서만 열 수 있다", town, function()
+					if town then
+						Remotes.DailyAction:FireServer("box")
+						win.close() -- 상자가 내 앞 땅에 나타나니 창을 닫음
+					end
+				end)
+			end
 			if cons then
 				-- 소모품: 설명 + 사용 · 빠른 칸(R·T)에 넣기
 				line(cons.desc, 14, C.TEXT, 44)
@@ -579,7 +589,7 @@ function BagWindow.open(camera, onClose)
 	table.insert(win.conns, SmithClient.changed:Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Weight"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
-	for _, a in { "EssenceInvList", "EssenceCount", "EssenceSlots" } do
+	for _, a in { "EssenceInvList", "EssenceCount", "EssenceSlots", "RunFloor" } do
 		table.insert(win.conns, player:GetAttributeChangedSignal(a):Connect(render))
 	end
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick1"):Connect(render))

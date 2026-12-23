@@ -53,6 +53,7 @@ Guide.start()
 require(script.Parent.RequestClient).start() -- 주기 의뢰(12-18): 왼쪽 위 줄 · NPC 머리 위 말풍선
 require(script.Parent.QuestPins).start() -- 12-19 오늘의 목표 · 안내 칸 고정 핀(퀘스트 창 O)
 require(script.Parent.StatusFx).start() -- 몸에 붙는 상태 이상 표시(12-18)
+require(script.Parent.BoxClient).start() -- 12-23 오늘의 상자 여는 연출(누가 열든 보임)
 HUD.start(ShoulderCamera)
 CombatClient.start()
 DungeonClient.start()

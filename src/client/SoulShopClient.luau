@@ -10,6 +10,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Shop = require(ReplicatedStorage.Shared.Config.Shop)
+local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -158,7 +159,14 @@ local function card(parent, item, x: number, y: number, cw: number, ch: number)
 		pile(art, item.coins or 1, math.floor(ART * 0.34), UIKit.coin, if multi then 0.2 else 0.5)
 	else
 		local x = if multi then UDim2.new(0, 16, 0.5, -ART * 0.28) else UDim2.new(0.5, -ART * 0.28, 0.5, -ART * 0.28)
-		UIKit.icon(art, item.icon or "shop", x, math.floor(ART * 0.56), C.GOLD)
+		local g = item.grant or {}
+		local img = IconAssets.itemOf(if g.item then g.item[1] elseif g.raceRerolls then "race_ticket" else nil) -- 12-23 이용권 그림
+		if img then
+			local s = math.floor(ART * 0.92)
+			new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = if multi then UDim2.new(0, 8 + s / 2, 0.5, 0) else UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = img, Parent = art })
+		else
+			UIKit.icon(art, item.icon or "shop", x, math.floor(ART * 0.56), C.GOLD)
+		end
 	end
 	local bonus = Shop.bonus(item)
 	if bonus > 0 then

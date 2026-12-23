@@ -119,6 +119,11 @@ Sfx.KIT = {
 	swing = { id = 9126229280, from = 0.08, to = 0.55, pk = -6.3, role = "swing", fade = 0.12, gap = 0.04 }, -- PSE 빠르게 휙 + 둔탁(평타·베기)
 	dash = { id = 9126233950, from = 0.45, to = 1.9, pk = -12.7, role = "move", fade = 0.35 }, -- PSE 묵직하게 지나가는 바람(돌진)
 	chain = { id = 9114792334, from = 0.5, to = 1.12, pk = -22, role = "move", fade = 0.15 }, -- PSE 무거운 쇠사슬
+	-- 오늘의 상자(12-23): 전부 PSE
+	boxLand = { id = 9113769181, from = 0, to = 0.4, pk = -11.3, role = "body", fade = 0.12 }, -- 묵직한 나무 떨어짐
+	boxKnock = { id = 9120876086, from = 0, to = 0.28, pk = -20.3, role = "shock", fade = 0.1 }, -- 나무 덧문 쾅(덜컹)
+	boxOpen = { id = 9120829478, from = 2.78, to = 3.55, pk = -12.8, role = "body", fade = 0.2 }, -- 나무 삐걱 + 덜컥(뚜껑)
+	coins = { id = 9113849583, from = 0.25, to = 1.9, pk = -9.1, role = "spread", fade = 0.5 }, -- 동전 여러 개 떨어짐
 	rise = { id = 9120734010, from = 0.34, to = 1.2, pk = -13, role = "antic", fade = 0.3 }, -- PSE 솟는 바람(방패 세움)
 }
 -- 색 묶음 → ③ 음색 (VfxLayers.core 가 저절로 붙인다). 다른 직업 색은 그 직업 작업 때 정해 여기 적는다.
