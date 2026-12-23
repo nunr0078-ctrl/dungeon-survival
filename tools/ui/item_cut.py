@@ -4,17 +4,18 @@ import os, sys, importlib.util
 import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, "../../assets/ui/item_src2")  # item_src = 12-23 첫 트리포판(회화풍, 안 씀) / item_src2 = 소모품 「나」에 맞춘 판(확정 방향)
 sp = importlib.util.spec_from_file_location("ai", os.path.join(HERE, "armor_icons.py")); ai = importlib.util.module_from_spec(sp); sp.loader.exec_module(ai)
+METAL = "Steel Laitinum Idium Moonstone Mithril Adamantium Mystium".split(); HIDE = "BladeWolfHide WyvernHide SaberHide TrollHide GigaWolfHide OgreHide DrakeHide".split()
 SHEETS = {
     "stones_a": ["A_stone_%d" % g for g in range(9, 0, -1)], "stones_b": ["stone_%d" % g for g in (9, 8, 7, 6, 5, 3, 4, 2, 1)],
-    "metals": ["mat_" + n for n in "Steel Laitinum Idium Moonstone Mithril Adamantium Mystium".split()],
-    "hides": ["mat_" + n for n in "BladeWolfHide WyvernHide SaberHide TrollHide GigaWolfHide OgreHide DrakeHide".split()],
+    "metals_a": ["mat_" + n for n in METAL], "metals_b": ["B_mat_" + n for n in METAL],
+    "hides_a": ["mat_" + n for n in HIDE], "hides_b": ["B_mat_" + n for n in HIDE],
     "woods": ["mat_" + n for n in "Ash Redwood TrollBone Bortal MithrilRod WorldTree RiftStone".split()],
 }
 LIFT = {"stone_9": (.72, 1.1), "stone_8": (.76, 1.1), "stone_7": (.80, 1.1), "stone_6": (.84, 1.1), "stone_5": (.95, 1), "stone_2": (1.12, .85), "stone_1": (1.08, .85),
         "A_stone_9": (.80, 1.1), "A_stone_8": (1.15, .85), "A_stone_7": (.86, 1.1), "A_stone_6": (1.05, .9), "A_stone_5": (.9, 1.05), "A_stone_4": (.92, 1.05),
-        "mat_Adamantium": (1.25, .82), "mat_DrakeHide": (1.15, .85), "mat_TrollHide": (1.12, .92), "mat_Laitinum": (.88, 1), "mat_Mithril": (.86, 1), "mat_MithrilRod": (.88, 1), "mat_Redwood": (1.1, .92)}
-_R = (22, 20, 96); RIM = {"stone_4": _R, "stone_3": _R, "stone_2": _R, "stone_1": _R, "mat_Adamantium": (70, 34, 58), "mat_DrakeHide": (16, 40, 58)}
-TILT = {"mat_" + n: -17 for n in "BladeWolfHide WyvernHide SaberHide TrollHide GigaWolfHide OgreHide DrakeHide MithrilRod TrollBone".split()}  # 길쭉한 것은 대각선으로 눕혀 칸을 채움
+        **{p + n: v for p in ("mat_", "B_mat_") for n, v in {"Steel": (.66, 1), "Adamantium": (1.0, 1.0), "Mystium": (.95, 1.05), "Moonstone": (1.05, .95), "TrollHide": (1.15, .9), "Laitinum": (.86, 1), "Mithril": (.9, 1), "WyvernHide": (.88, 1), "Bortal": (1.12, .88)}.items()}}
+_R = (22, 20, 96); RIM = {"stone_4": _R, "stone_3": _R, "stone_2": _R, "stone_1": _R}
+TILT = {**{"mat_" + n: -14 for n in HIDE}, "mat_MithrilRod": -8, "mat_TrollBone": -16, "mat_Ash": -14, "mat_Redwood": -14, "mat_Bortal": -14}  # 길쭉한 것은 대각선으로 눕혀 칸을 채움
 def tilt(o, deg):
     P = 200; o = cv2.copyMakeBorder(o, P, P, P, P, cv2.BORDER_CONSTANT); n = o.shape[0]; f = o.astype(np.float32); f[..., :3] *= f[..., 3:] / 255
     f = cv2.warpAffine(f, cv2.getRotationMatrix2D((n / 2, n / 2), deg, 1), (n, n), flags=cv2.INTER_LINEAR); f[..., :3] /= np.maximum(f[..., 3:] / 255, 1e-3); f = np.clip(f, 0, 255)
@@ -26,8 +27,8 @@ def cut(name):
     ok = np.abs(im - np.median(im[:12].reshape(-1, 3), 0)).max(-1) < 14
     bg = np.stack([X @ np.linalg.lstsq(X[ok][::37], im[..., k][ok][::37], rcond=None)[0] for k in range(3)], -1)
     d = np.abs(im - bg).max(-1); d = cv2.GaussianBlur(d, (0, 0), .7)
-    m = (d > 13).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
-    if name == "hides": m = cv2.medianBlur(m * 255, 9) // 255  # 털끝 톱니 다듬기
+    m = (d > (7 if name == "metals_a" else 13)).astype(np.uint8); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    if name.startswith("hides"): m = cv2.medianBlur(m * 255, 9) // 255  # 털끝 톱니 다듬기
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); cs = [c for c in cs if cv2.contourArea(c) > 250]
     big = sorted(cs, key=cv2.contourArea, reverse=True)[:len(SHEETS[name])]; box = [cv2.boundingRect(c) for c in big]
     groups = [[c] for c in big]
@@ -42,10 +43,11 @@ def cut(name):
     order = [i for r in R for i in sorted(r, key=lambda i: box[i][0])]; out = []
     for i in order:
         a = np.zeros((H, W), np.uint8); cv2.drawContours(a, groups[i], -1, 255, -1)
-        if SHEETS[name][len(out)] == "mat_GigaWolfHide": a[(d < 20) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < 22)] = 0; a = cv2.medianBlur(a, 5)  # 털 사이로 비친 바탕(흰 점) 빼기
+        if SHEETS[name][len(out)].endswith("GigaWolfHide"): a[(d < 75) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < 26)] = 0; a = cv2.medianBlur(a, 5)  # 털 사이로 비친 바탕(흰 점) 빼기
+        if name == "metals_b": a[(d < 9) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < 14)] = 0; a = cv2.medianBlur(a, 5)
         ys, xs = np.where(a); P = 6
         y0, y1, x0, x1 = max(ys.min() - P, 0), min(ys.max() + P, H), max(xs.min() - P, 0), min(xs.max() + P, W)
-        c = im[y0:y1, x0:x1]; a = a[y0:y1, x0:x1]; e = 7 if name == "hides" else 5; core = cv2.erode(a, np.ones((e, e), np.uint8))
+        c = im[y0:y1, x0:x1]; a = a[y0:y1, x0:x1]; e = 7 if name.startswith("hides") else 5; core = cv2.erode(a, np.ones((e, e), np.uint8))
         _, lab = cv2.distanceTransformWithLabels((core == 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)  # 가장자리에 밴 밝은 회색 바탕 → 바로 안쪽 색으로
         c = np.clip(c, 0, 255).astype(np.uint8); pal = np.zeros((lab.max() + 1, 3), np.uint8); pal[lab[core > 0]] = c[core > 0]; c = np.where(core[..., None] > 0, c, pal[lab])
         n = max(c.shape[:2]); k = 512 / n; c = cv2.resize(c, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC); a = cv2.resize(cv2.GaussianBlur(cv2.erode(a, np.ones((3, 3), np.uint8)), (0, 0), .8), (c.shape[1], c.shape[0]), interpolation=cv2.INTER_CUBIC)
@@ -62,8 +64,10 @@ if __name__ == "__main__":
             if k in RIM:
                 a = o[..., 3].astype(np.float32) / 255; rim = np.clip(a - cv2.GaussianBlur(cv2.erode(a, np.ones((15, 15))), (0, 0), 6), 0, 1)[..., None] * a[..., None]
                 o[..., :3] = np.clip(o[..., :3] + rim * np.array(RIM[k], np.float32), 0, 255).astype(np.uint8)
+            if k.endswith("Adamantium"):  # 미스릴(옅은 은보라)과 갈리게 짙은 보라로
+                h = cv2.cvtColor(o[..., :3], cv2.COLOR_BGR2HSV); h[..., 0] = 136; h[..., 1] = np.clip(h[..., 1].astype(np.int32) * 2, 0, 170); o[..., :3] = cv2.cvtColor(h, cv2.COLOR_HSV2BGR)
             if k in TILT: o = tilt(o, TILT[k])
             p = os.path.join(out, "cut", k + ".png"); cv2.imwrite(p, o)
             f = 452
             if "stone_" in k: f = int(352 + 110 * (n / mx - .35) / .65)      # 마석: 등급이 높을수록 큼
-            ai.s.to_png(ai.icon2(p, f, sat=.92), os.path.join(out, k + ".png"))
+            ai.s.to_png(ai.icon2(p, f, **(dict(sat=.92) if "stones" in sh else dict(sat=1.3, edge=.08, crisp=.4) if "metals" in sh else dict(sat=.98, edge=0, crisp=.45))), os.path.join(out, k + ".png"))

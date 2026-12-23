@@ -113,6 +113,16 @@ IconAssets.item = {
 	scroll_endure = "rbxassetid://71225335124496",
 	scroll_regen = "rbxassetid://82196098948264",
 	torch = "rbxassetid://124097684826997",
+	-- 마석 9~1등급(12-23 사용자 확정 「가」: 원작대로 붉은 각진 돌, 등급이 높을수록 크고 속빛이 셈) — 트리포 그림, tools/ui/item_cut.py
+	stone_9 = "rbxassetid://77914599607400",
+	stone_8 = "rbxassetid://78009720899167",
+	stone_7 = "rbxassetid://115728226585200",
+	stone_6 = "rbxassetid://106766525372376",
+	stone_5 = "rbxassetid://118122550168599",
+	stone_4 = "rbxassetid://103286332872949",
+	stone_3 = "rbxassetid://96480861597440",
+	stone_2 = "rbxassetid://119256037772770",
+	stone_1 = "rbxassetid://130888259105541",
 } :: { [string]: string }
 function IconAssets.itemOf(key: string?): string?
 	return if key then IconAssets.item[key] else nil

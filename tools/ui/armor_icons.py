@@ -31,7 +31,7 @@ def kuwahara(c, r=4):
                 q = v < bv; best[q] = m[q]; bv = np.minimum(v, bv)
     return best
 
-def g1b(im, fill, sat=.72, brush=0, deep=1.0):
+def g1b(im, fill, sat=.72, brush=0, deep=1.0, edge=.35, crisp=.7):
     """무기와 같은 결(12-23 다시): 무광 렌더 + 채도 낮춤 + 거친 결을 살려 또렷하게 + 옅은 왼쪽 위 윤곽"""
     im = cv2.resize(im, (fill, fill), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     a = im[..., 3]; c = im[..., :3]
@@ -42,8 +42,8 @@ def g1b(im, fill, sat=.72, brush=0, deep=1.0):
     if m < .34: hsv[..., 2] = hsv[..., 2] ** (1 - (.34 - m) * 1.1)  # 어두운 장비(5·6단계 등)가 58px 칸에서 묻히지 않게 그것만 살짝 올림
     c = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
     er = cv2.erode(a, np.ones((5, 5))); rim = np.clip(a - er, 0, 1); sh = np.roll(np.roll(a, 4, 0), 4, 1)
-    c = c + np.clip(rim * (a - sh), 0, 1)[..., None] * .35
-    c = cv2.addWeighted(c, 1.7, cv2.GaussianBlur(c, (0, 0), 1.6), -.7, 0)
+    c = c + np.clip(rim * (a - sh), 0, 1)[..., None] * edge
+    c = cv2.addWeighted(c, 1 + crisp, cv2.GaussianBlur(c, (0, 0), 1.6), -crisp, 0)
     oa = cv2.dilate(a, np.ones((9, 9))); line = np.clip(oa - a, 0, 1)
     rgb = c * a[..., None] + np.array([.04, .03, .03]) * line[..., None]
     return np.clip(rgb, 0, 1).astype(np.float32), np.clip(np.maximum(a, line), 0, 1).astype(np.float32)
