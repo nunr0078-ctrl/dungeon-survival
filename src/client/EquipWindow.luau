@@ -1,7 +1,7 @@
 -- 장비 창 (12-04 컨펌 시안 A-1, 12-05 가운데를 내 캐릭터 3D로): 가운데 내 캐릭터 양옆으로 부위 아이콘 칸 8개(테두리 색 = 소재 단계),
 -- 오른쪽은 합계 / 옵션 / 넘버스 탭. 칸을 누르면 오른쪽이 그 부위 후보(가방 속, 착용 중인 것과 비교)로 바뀐다.
 -- 단축키 없음(메뉴 「장비」 버튼)
---   12-23 밤 사용자 그림: 창 왼쪽 책갈피 탭 「장비 ↔ 치장」(SideTabs). 장비 = 원래 창 그대로, 치장 = 옷
+--   12-23 밤 사용자 그림: 창 왼쪽 책갈피 탭 「장비 ↔ 치장」(SideTabs). 장비 = 원래 창 그대로, 치장 = 모자 · 옷 · 등 + 「갑옷 숨기기」
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,8 +19,8 @@ local SmithClient = require(script.Parent.SmithClient)
 local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 local GearUI = require(script.Parent.GearUI)
 local SideTabs = require(script.Parent.SideTabs)
-local OutfitView = require(script.Parent.OutfitView)
-local Outfits = require(ReplicatedStorage.Shared.Config.Outfits)
+local LookView = require(script.Parent.LookView)
+local Looks = require(ReplicatedStorage.Shared.Config.Looks)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -59,7 +59,7 @@ function EquipWindow.open(camera, onClose)
 	local body = win.body
 	local tab, pickSlot = "sum", nil
 	local page = "gear" -- gear 장비 · look 치장
-	local lookId, bare = nil, true -- 치장에서 보고 있는 옷 · 갑옷을 벗긴 모습으로 볼지
+	local lookSlot, trying = "outfit", nil -- 치장에서 고른 칸 · 입어 보는 중인 것(아직 안 입음)
 	local candKeepY = 0
 	local render
 
@@ -286,7 +286,12 @@ function EquipWindow.open(camera, onClose)
 			LightDirection = Vector3.new(-0.6, -0.8, -0.5), ZIndex = 2, Parent = holder,
 		})
 		local wm = new("WorldModel", { Parent = vp })
-		local model = OutfitView.model(if page == "look" and lookId then lookId else Outfits.worn(player), page == "look" and bare)
+		local model
+		if page == "look" then -- 입어 보는 중이거나 갑옷을 숨겼으면 갑옷 없이
+			model = LookView.model(if trying then { [lookSlot] = trying } else nil, trying ~= nil or player:GetAttribute("HideArmor") == true, true)
+		else
+			model = LookView.model(nil, false)
+		end
 		if not model then
 			return
 		end
@@ -338,45 +343,75 @@ function EquipWindow.open(camera, onClose)
 		table.insert(win.conns, spinConn)
 	end
 
-	-- 치장: 가운데 옷 입은 내 캐릭터 · 오른쪽 가진 옷
+	-- 치장: 왼쪽 칸 셋(모자·옷·등) + 가운데 내 캐릭터 + 아래 「갑옷 숨기기」 · 오른쪽 그 칸에 가진 것
 	local function lookPage()
-		local worn = Outfits.worn(player)
-		lookId = lookId or worn
 		win.setSub("")
-		local doll = new("Frame", { Size = UDim2.new(0, 520, 1, 0), BackgroundColor3 = C.WELL, BorderSizePixel = 0, ClipsDescendants = true, Parent = body })
+		local hidden = player:GetAttribute("HideArmor") == true
+		local doll = new("Frame", { Size = UDim2.new(0, 580, 1, 0), BackgroundColor3 = C.WELL, BorderSizePixel = 0, ClipsDescendants = true, Parent = body })
 		new("UIStroke", { Color = C.INNER, Thickness = 1, Parent = doll })
 		new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(44, 40, 34), Color3.fromRGB(14, 13, 15)), Rotation = 90, Parent = doll })
 		charView(doll)
-		button(doll, UDim2.new(0.5, -75, 1, -46), UDim2.fromOffset(150, 34), if bare then "갑옷 입고 보기" else "옷만 보기", false, function()
-			bare = not bare
-			render()
-		end, 15)
-		local panel = UIKit.panel({ small = true, Position = UDim2.fromOffset(536, 0), Size = UDim2.new(1, -536, 1, 0), Parent = body })
+		for i, slot in Looks.SLOTS do
+			local worn = Looks.worn(player, slot)
+			local on = slot == lookSlot
+			local y = 18 + (i - 1) * (TILE + 40)
+			local tile = new("Frame", { Position = UDim2.fromOffset(18, y), Size = UDim2.fromOffset(TILE, TILE), BackgroundColor3 = if worn then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = doll })
+			new("UIStroke", { Color = if on then C.GOLD elseif worn then C.BRACKET else Color3.fromRGB(110, 104, 94), Thickness = if on then 3 else 2, Parent = tile })
+			if worn then
+				LookView.thumb(tile, worn, 2)
+			else
+				LookView.empty(tile, slot)
+			end
+			txt({ Position = UDim2.fromOffset(18 + TILE + 10, y + 14), Size = UDim2.fromOffset(170, 16), Text = Looks.SLOT_NAMES[slot], TextSize = 12, TextColor3 = C.DIM, TextXAlignment = L, ZIndex = 4, Parent = doll })
+			txt({ Position = UDim2.fromOffset(18 + TILE + 10, y + 32), Size = UDim2.fromOffset(170, 20), Text = if worn then Looks.list[worn].name else "비어 있음", TextSize = 14, TextColor3 = if worn then C.TEXT else C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = doll })
+			local hit = new("TextButton", { Position = UDim2.fromOffset(18, y), Size = UDim2.fromOffset(TILE + 180, TILE), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = doll })
+			hit.Activated:Connect(function()
+				lookSlot, trying = slot, nil
+				render()
+			end)
+		end
+		button(doll, UDim2.new(0.5, -75, 1, -48), UDim2.fromOffset(150, 34), "갑옷 숨기기", hidden, function()
+			Remotes.LookAction:FireServer("hide", not hidden)
+		end, 15).ZIndex = 5
+
+		local worn = Looks.worn(player, lookSlot)
+		local pick = trying or worn
+		local owned = Looks.owned(player, lookSlot)
+		local panel = UIKit.panel({ small = true, Position = UDim2.fromOffset(596, 0), Size = UDim2.new(1, -596, 1, 0), Parent = body })
 		local inner = new("Frame", { Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 1, -28), BackgroundTransparency = 1, Parent = panel })
-		txt({ Size = UDim2.new(1, 0, 0, 30), Text = Outfits.list[lookId].name, TextSize = 21, TextColor3 = C.GOLD, TextXAlignment = L, Parent = inner })
-		local grid = new("ScrollingFrame", { Name = "Looks", Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 1, -100), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = inner })
-		new("UIGridLayout", { CellSize = UDim2.fromOffset(108, 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-		new("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2), Parent = grid })
-		local owned = Outfits.owned(player)
-		for i = 1, math.max(9, #owned) do
+		txt({ Size = UDim2.new(1, 0, 0, 18), Text = Looks.SLOT_NAMES[lookSlot], TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = inner })
+		txt({ Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 30), Text = if pick then Looks.list[pick].name else "비어 있음", TextSize = 21, TextColor3 = if pick then C.GOLD else C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = inner })
+		local grid = new("ScrollingFrame", { Name = "Looks", Position = UDim2.fromOffset(-2, 58), Size = UDim2.new(1, 8, 1, -114), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = inner })
+		new("UIGridLayout", { CellSize = UDim2.fromOffset(90, 108), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+		new("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2), Parent = grid })
+		for i = 1, math.max(9, math.ceil(#owned / 3) * 3) do
 			local id = owned[i]
-			local on = id ~= nil and id == lookId
+			local on = id ~= nil and id == pick
 			local cell = new("Frame", { LayoutOrder = i, BackgroundColor3 = if id then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = grid })
 			new("UIStroke", { Color = if on then C.GOLD else Color3.fromRGB(58, 53, 44), Thickness = if on then 2 else 1, Parent = cell })
 			if id then
-				OutfitView.thumb(cell, id, 2)
+				LookView.thumb(cell, id, 2)
 				if id == worn then
-					txt({ Position = UDim2.fromOffset(6, 3), Size = UDim2.fromOffset(60, 18), Text = "입음", TextSize = 13, TextColor3 = C.GOLD, TextXAlignment = L, ZIndex = 4, Parent = cell })
+					txt({ Position = UDim2.fromOffset(4, 1), Size = UDim2.fromOffset(14, 14), Text = "E", TextSize = 11, TextColor3 = GearUI.GOOD, TextXAlignment = L, ZIndex = 4, Parent = cell }) -- 가방의 착용 표시와 같음
 				end
 				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
 				UIKit.hover(cell, hit)
 				hit.Activated:Connect(function()
-					lookId = id
+					trying = if id == worn then nil else id
 					render()
 				end)
 			end
 		end
-		button(inner, UDim2.new(0, 0, 1, -46), UDim2.new(1, 0, 0, 46), if lookId == worn then "입고 있음" else "입기", lookId ~= worn, function() end, 18)
+		if pick then
+			local basic = pick == worn and pick == Looks.DEFAULT -- 기본 옷은 벗을 수 없다
+			button(inner, UDim2.new(0, 0, 1, -46), UDim2.new(1, 0, 0, 46), if basic then "입고 있음" elseif pick == worn then "벗기" else "입기", pick ~= worn, function()
+				if pick ~= worn then
+					Remotes.LookAction:FireServer("wear", pick)
+				elseif not basic then
+					Remotes.LookAction:FireServer("off", lookSlot)
+				end
+			end, 18)
+		end
 	end
 
 	render = function()
@@ -452,13 +487,26 @@ function EquipWindow.open(camera, onClose)
 
 	table.insert(win.conns, SmithClient.changed:Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Power"):Connect(render))
-	SideTabs.attach(win, {
-		{ id = "gear", text = "장비", art = IconAssets.gearOf({ slot = "weapon", kind = "sword", tier = 2 }) },
-		{ id = "look", text = "치장", art = IconAssets.gearOf({ slot = "armor", tier = 1 }) },
-	}, page, function(id)
-		page, pickSlot = id, nil
+	SideTabs.attach(win, { { id = "gear", text = "장비" }, { id = "look", text = "치장" } }, page, function(id)
+		page, pickSlot, trying = id, nil, nil
+		win.setTitle(if id == "look" then "치장" else "장비")
 		render()
 	end)
+	for _, a in { "Looks", "Look_outfit", "Look_hat", "Look_back", "HideArmor" } do
+		table.insert(win.conns, player:GetAttributeChangedSignal(a):Connect(function()
+			trying = nil
+			render()
+		end))
+	end
+	-- 서버가 갑옷·모자·등 장식을 새로 붙이면 가운데 모습도 다시
+	local char = player.Character
+	if char then
+		table.insert(win.conns, char.ChildAdded:Connect(function(c)
+			if c.Name == "ArmorGear" then
+				task.defer(render)
+			end
+		end))
+	end
 	render()
 	win.show()
 	Remotes.EquipAction:FireServer("sync")

@@ -452,6 +452,22 @@ local function handle(player: Player, message: string)
 		local d2 = PlayerData.get(player)
 		local _, _, grip = StatCalc.hands(d2)
 		say(player, "드는 방식 → " .. (Equipment.GRIP_NAMES[grip] or grip))
+	elseif cmd == "look" then -- /look all 치장 전부 얻기 · /look clear 다 없애기 · /look <id> 하나
+		local Looks = require(ReplicatedStorage.Shared.Config.Looks)
+		local LookService = require(script.Parent.LookService)
+		if rest == "clear" then
+			PlayerData.update(player, function(d)
+				d.looks = { own = {}, on = {}, hide = false }
+			end)
+			require(script.Parent.ArmorVisual).refresh(player)
+		else
+			for id in Looks.list do
+				if rest == "all" or rest == id then
+					LookService.give(player, id)
+				end
+			end
+		end
+		say(player, "치장 → " .. (player:GetAttribute("Looks") or ""))
 	elseif cmd == "gear" or cmd == "gearset" or cmd == "mats" or cmd == "numbers" then
 		local EquipmentService = require(script.Parent.EquipmentService)
 		local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)

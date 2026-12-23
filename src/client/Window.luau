@@ -2,7 +2,7 @@
 -- 한 번에 하나만 열린다. 열 때 화면이 살짝 어두워지고 창이 페이드 + 살짝 커지며 나타난다. 단축키 없음(오른쪽 메뉴로만 연다).
 --   local win = Window.open({ name = "EssenceWindow", title = "정수", W = 900, H = 560, camera = camera, onClose = fn })
 --   ... win.body 안에 내용을 만든 뒤 win.show()
---   win.setSub(text)  제목 띠 오른쪽 글자,  win.close()
+--   win.setTitle(text) · win.setSub(text)  제목 · 제목 띠 오른쪽 글자,  win.close()
 --   opts.side = { W = 560, title = "가방" } → 오른쪽에 판을 하나 더(거래 창 + 가방, 12-11 시안 B2). win.sideBody · win.setSideSub(text)
 --   12-11 사용자: 창이 열리면 뒤 화면(3D·HUD)이 살짝 작아진다(UIZoom)
 local Players = game:GetService("Players")
@@ -77,7 +77,7 @@ function Window.open(opts)
 
 	local panel = UIKit.panel({ Size = UDim2.new(0, W, 1, 0), BackgroundTransparency = 0.04, Active = true, noFx = true, Parent = content })
 	UIKit.texture(panel)
-	local header = UIKit.header(panel, opts.title or "", 46, 25)
+	local header, titleLabel = UIKit.header(panel, opts.title or "", 46, 25)
 	-- 12-05 효과: 열 때 판 전체에 광택 한 번 + 제목 띠에 가끔 은은한 광택, 금테가 천천히 숨 쉼
 	local shinePanel = UIKit.shine(panel, { width = 0.4, strength = 0.96, time = 2 })
 	UIKit.shine(header, { width = 0.25, strength = 0.95, time = 2.6, every = 10, delay = 3 })
@@ -238,6 +238,9 @@ function Window.open(opts)
 		if sideSub then
 			sideSub.Text = text
 		end
+	end
+	function win.setTitle(text: string)
+		titleLabel.Text = text
 	end
 	local closed = false
 	function win.setSub(text: string)

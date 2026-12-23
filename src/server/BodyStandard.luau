@@ -2,12 +2,12 @@
 --   사용자: 「우리 게임은 몸 규격을 정해 두자 — 사용자 아바타 머리만 적용되는 느낌」 「지금 내 아바타마냥 기본으로(그거에 맞춰 이펙트·애니메이션 만들었잖아)」
 --   남기는 것(사용자 선택): 얼굴·머리 모양·머리 장식(모자·안경 등) · 피부색
 --   빼는 것: 몸 부위(→ 로블록스 기본 네모 몸) · 체형/비율(→ 기본 1배) · 2D 옷(셔츠·바지·티셔츠) · 3D 옷(레이어드) · 목·어깨·등·허리·앞 장식
---   12-23 피드백 3차: 맨몸 대신 기본 탐험가 옷을 입힌다(Config/Outfits — 갑옷 아래). 몸통·다리는 옷 그림을 받기 전에 비치지 않게 어두운 천 색
+--   12-23 피드백 3차: 맨몸 대신 옷을 입힌다(Config/Looks — 갑옷 아래, 고른 옷이 없으면 기본 탐험가 옷). 몸통·다리는 옷 그림을 받기 전에 비치지 않게 어두운 천 색
 --   다 끝나면 캐릭터에 BodyStd = true — 손·머리에 무엇을 붙이는 쪽(GearVisual·RaceService·방어구)은 이걸 기다렸다 붙인다
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Outfits = require(ReplicatedStorage.Shared.Config.Outfits)
+local Looks = require(ReplicatedStorage.Shared.Config.Looks)
 
 local BodyStandard = {}
 
@@ -83,7 +83,12 @@ end
 
 -- 옷 한 벌 입히기(없는 id 면 기본 옷)
 function BodyStandard.wear(char: Model, id: string?)
-	local o = Outfits.list[id or ""] or Outfits.list[Outfits.DEFAULT]
+	local o = Looks.get(id)
+	if not o or o.slot ~= "outfit" then
+		id = Looks.DEFAULT
+		o = Looks.list[Looks.DEFAULT]
+	end
+	char:SetAttribute("Outfit", id)
 	for _, c in char:GetChildren() do
 		if c:IsA("Shirt") or c:IsA("Pants") or c:IsA("ShirtGraphic") then
 			c:Destroy()
@@ -114,7 +119,7 @@ function BodyStandard.apply(player: Player, char: Model)
 		end
 	end
 	if char.Parent then
-		BodyStandard.wear(char, nil)
+		BodyStandard.wear(char, player:GetAttribute("Look_outfit"))
 		char:SetAttribute("BodyStd", true)
 	end
 end

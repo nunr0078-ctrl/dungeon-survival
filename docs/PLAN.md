@@ -12,17 +12,22 @@
 
 ---
 
-## 치장 칸 → 옷 뽑기 (지금)
-사용자 그림: `docs/refs/ui_tabs_sketch1.png`(고르면 튀어나옴) · `2`(가방: 소재·장비·정수…, 「선택된 창에 커지면서」 「전환할 때 부드럽게」) · `3`(장비 창: 장비/치장 「왔다 갔다」, 안은 「원래 장비창」, 「레이어마냥」). 뜻은 `DECISIONS` 16장.
+## 치장 칸 → 옷 뽑기 (지금: 옷 뽑기)
+탭·치장 칸은 끝(12-23 밤). 정한 내용은 `DECISIONS` 16장.
 
-1. **왼쪽 탭 부품 하나**(`client/SideTabs`)를 만들어 가방·장비 창이 같이 쓴다. 판·금테는 `UIKit.panel` 것 그대로, 새 장식 없음
-   - 고른 탭: 창과 같은 바탕, 창 왼쪽 금테가 탭 둘레로 이어져 돌아 나감(사이에 선이 없음) / 안 고른 탭: 어둡고 작게, 창 뒤로 들어감
-   - 그림은 `tools/ui/side_tab.py` 한 장(창 테두리 세 줄을 탭 둘레로 이어 그림). 창 판 뒤·앞 두 겹을 겹쳐, 고르면 앞 겹이 나타나며 창 옆선을 덮는다
-   - 바뀔 때 0.2초쯤: 옛 탭이 들어가고 새 탭이 나오며, 내용은 살짝 흐려졌다 나타남. 창 크기·자리는 안 변함
-2. **가방**: 위쪽 가로 탭 다섯을 왼쪽으로 + 「치장」. 튜토리얼이 가리키는 꼬리표(`TutorTag bag_tab_*`)를 새 탭에 옮겨 달 것
-3. **장비 창**: 장비 = 지금 그림 그대로 / 치장 = 가운데 내 캐릭터(옷 입은 모습) + 가진 옷 목록. 정할 것은 `STATUS` 2장
-4. **저장**: `PlayerData` 에 `outfits`(가진 옷) · `outfit`(입은 옷), `BodyStandard.wear` 가 읽음. 남의 화면에서도 보여야 함
-5. **옷 뽑기**: 등급(흔함~전설)과 등급마다 옷 디자인 시안 → 컨펌 → 상자 연출은 오늘의 상자 것(`BoxClient`) → 확률표를 창에 보이기 → `PolicyService:GetPolicyInfoForPlayerAsync().ArePaidRandomItemsRestricted` 인 나라는 막기(종족 다시 뽑기·강화권에도 같이)
+**만들어 둔 것**
+- 왼쪽 탭 = `client/SideTabs.attach(win, {{id, text}…}, 처음, 고르면)` → `set · cell · dot`. 그림 한 장 `tools/ui/side_tab.py`(창 뒤·앞 두 겹, 고르면 앞 겹이 창 옆선을 덮음). 다른 창에도 그대로 쓸 수 있음
+- 치장 목록 = `shared/Config/Looks.list`. **새 물건은 여기 한 줄**만 넣으면 가방·장비 창·입기·저장이 다 됨
+  - 옷: `slot="outfit"`, `shirt`·`pants` 그림 id(그리는 법은 `tools/explorer_clothes.py`)
+  - 모자·등: `slot="hat"|"back"`, `model` = `ReplicatedStorage.LookModels` 안 부품 이름, `at` = 머리(등은 윗몸통)에서 본 자리. 폴더·모형은 아직 없음 — 시험 부품으로 붙는 것만 확인
+- 주기 = 서버 `LookService.give(player, id)`(이미 있으면 false → 뽑기에서 중복 처리) · 시험 `/look all|clear|<id>`
+- 작은 그림 = `client/LookView.thumb`, 빈 칸 실루엣 = `tools/ui/look_slots.py`
+
+**남은 것: 옷 뽑기**
+1. 등급(흔함~전설)과 등급마다 옷·모자·등 장식 **디자인 시안 먼저** → 컨펌. 옷은 그림(트리포 크레딧 안 씀), 모자·등은 3D 라서 트리포를 쓰려면 **크레딧을 말하고 물어본 뒤**
+2. 뽑는 곳·값(영혼석 상점 「치장」 탭), 중복이면 무엇을 줄지 정하기
+3. 연출은 오늘의 상자 것(`BoxClient`) → 확률표를 창에 보이기
+4. `PolicyService:GetPolicyInfoForPlayerAsync().ArePaidRandomItemsRestricted` 인 나라는 막기(종족 다시 뽑기·강화권에도 같이)
 
 ## 끝난 피드백에서 남길 것 (2차 v770 · 3차 v783 — 정한 내용은 `DECISIONS` 12·15장)
 - **새 화면 요소는 새 장식을 만들지 말고 `UIKit.panel` 의 금줄·꺾쇠를 그대로 쓴다**(막대 시안에서 미늘·창날이 두 번 퇴짜)

@@ -22,9 +22,8 @@ local Window = require(script.Parent.Window)
 local SmithClient = require(script.Parent.SmithClient)
 local GearUI = require(script.Parent.GearUI)
 local SideTabs = require(script.Parent.SideTabs)
-local OutfitView = require(script.Parent.OutfitView)
-local Outfits = require(ReplicatedStorage.Shared.Config.Outfits)
-local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
+local LookView = require(script.Parent.LookView)
+local Looks = require(ReplicatedStorage.Shared.Config.Looks)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -146,8 +145,8 @@ local function entries(tab: string, sortBy: string)
 			table.insert(list, { key = x.uid, kind = "ess", ess = x, icon = "essence", color = c.color, lv = x.def.grade .. "등급", eq = "" })
 		end
 	elseif tab == "look" then
-		for _, id in Outfits.owned(player) do
-			table.insert(list, { key = id, kind = "look", id = id, icon = "armor", color = C.GOLD, lv = "", eq = if Outfits.worn(player) == id then "E" else "" })
+		for _, id in Looks.owned(player) do
+			table.insert(list, { key = id, kind = "look", id = id, icon = "armor", color = C.GOLD, lv = "", eq = if Looks.worn(player, Looks.list[id].slot) == id then "E" else "" })
 		end
 	else
 		for id, c in SmithClient.data.items or {} do
@@ -327,14 +326,22 @@ function BagWindow.open(camera, onClose)
 					render()
 				end
 			end)
-		elseif e.kind == "look" then
-			line("옷", 13, C.DIM)
-			line(Outfits.list[e.id].name, 21, e.color, 30)
+		elseif e.kind == "look" then -- 치장(12-23): 여기서도 바로 입고 벗는다
+			local def = Looks.list[e.id]
+			line(Looks.SLOT_NAMES[def.slot], 13, C.DIM)
+			line(def.name, 21, e.color, 30)
 			local stage = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 1, -(y + 58)), BackgroundTransparency = 1, Parent = parent })
-			OutfitView.thumb(stage, e.id, 2)
-			local on = Outfits.worn(player) == e.id
+			LookView.thumb(stage, e.id, 2, true)
+			local on = Looks.worn(player, def.slot) == e.id
 			local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = parent })
-			button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.fromScale(1, 1), textSize = 17 }, if on then "입고 있음" else "입기", not on, function() end)
+			local basic = on and e.id == Looks.DEFAULT -- 기본 옷은 벗을 수 없다
+			button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.fromScale(1, 1), textSize = 17 }, if basic then "입고 있음" elseif on then "벗기" else "입기", not on, function()
+				if on and not basic then
+					Remotes.LookAction:FireServer("off", def.slot)
+				elseif not on then
+					Remotes.LookAction:FireServer("wear", e.id)
+				end
+			end)
 		elseif e.kind == "stone" then
 			line("던전 전리품 · 재료", 13, C.DIM)
 			line(Manastones.name(e.grade), 21, e.color, 30)
@@ -512,7 +519,8 @@ function BagWindow.open(camera, onClose)
 				TutorTag.set(cell, if id == tab then "" else "bag_tab_" .. id) -- 튜토리얼: 아직 안 열린 탭만 가리킴
 			end
 		end
-		local cnt = ({ gear = nGear, mat = nMat, item = nItem, treasure = nTr, ess = player:GetAttribute("EssenceInv") or 0, look = #Outfits.owned(player) })[tab]
+		tabs.dot("item", (player:GetAttribute("DailyBoxes") or 0) > 0 and player:GetAttribute("RunFloor") == nil) -- 안 연 오늘의 상자
+		local cnt = ({ gear = nGear, mat = nMat, item = nItem, treasure = nTr, ess = player:GetAttribute("EssenceInv") or 0, look = #Looks.owned(player) })[tab]
 		local head = txt({ Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(260, 34), Text = string.format('%s  <font size="16" color="#A09A8E">%d</font>', TAB_NAMES[tab], cnt), TextSize = 22, TextXAlignment = L, Parent = body })
 		head.RichText = true
 		if tab == "gear" then
@@ -557,7 +565,7 @@ function BagWindow.open(camera, onClose)
 			new("UIStroke", { Color = if picked then GearUI.BAD elseif on then C.GOLD else Color3.fromRGB(58, 53, 44), Thickness = if on or picked then 2 else 1, Parent = cell })
 			if e then
 				if e.kind == "look" then
-					OutfitView.thumb(cell, e.id, 2)
+					LookView.thumb(cell, e.id, 2)
 				elseif e.kind == "gear" then
 					-- 12-18 밤: 무기·방패 그림 + 오른쪽 아래 +N(강마다 숫자 색)
 					GearUI.itemArt(cell, e.it, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48), 2)
@@ -606,21 +614,17 @@ function BagWindow.open(camera, onClose)
 	table.insert(win.conns, SmithClient.changed:Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Weight"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
-	for _, a in { "EssenceInvList", "EssenceCount", "EssenceSlots", "RunFloor" } do
+	for _, a in { "EssenceInvList", "EssenceCount", "EssenceSlots", "RunFloor", "Looks", "Look_outfit", "Look_hat", "Look_back" } do
 		table.insert(win.conns, player:GetAttributeChangedSignal(a):Connect(render))
 	end
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick1"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick2"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("WeightCap"):Connect(render))
-	local I = IconAssets.itemOf
-	tabs = SideTabs.attach(win, {
-		{ id = "gear", text = "장비", art = IconAssets.gearOf({ slot = "weapon", kind = "sword", tier = 2 }) },
-		{ id = "mat", text = "소재", art = I("mat_Steel") },
-		{ id = "item", text = "소모품", art = I("hp_potion") },
-		{ id = "treasure", text = "보물", art = I("GobQuartz") },
-		{ id = "ess", text = "정수", art = I("ess_enh_up_ticket") },
-		{ id = "look", text = "치장", art = IconAssets.gearOf({ slot = "armor", tier = 1 }) },
-	}, tab, function(id)
+	local list = {}
+	for _, id in { "gear", "mat", "item", "treasure", "ess", "look" } do
+		table.insert(list, { id = id, text = TAB_NAMES[id] })
+	end
+	tabs = SideTabs.attach(win, list, tab, function(id)
 		tab, selected = id, nil
 		picking, confirm = false, false
 		table.clear(picks)

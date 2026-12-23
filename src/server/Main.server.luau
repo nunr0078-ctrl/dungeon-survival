@@ -78,6 +78,7 @@ HardService.start(MonsterService, EquipmentService) -- 9단계 하드 던전: �
 ConsumableService.start() -- 소모품 사용·빠른 칸 2개·횃불
 GearVisual.start() -- 착용한 무기·방패를 손에 든다(임시 모양, 진짜 모델은 6.5단계)
 require(script.Parent.ArmorVisual).start() -- 12-18 밤: 투구·갑옷·장갑·각반·장화·반지 3D 조각을 몸 부위에 붙인다
+require(script.Parent.LookService).start() -- 12-23 치장: 옷 · 모자 · 등 장식 · 갑옷 숨기기
 Floor1Service.damagePlayer = CombatService.damagePlayer
 Floor1Service.statusPlayer = CombatService.applyPlayerStatus
 DevCommands.start()

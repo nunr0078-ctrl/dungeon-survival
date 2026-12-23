@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
+local BodyStandard = require(script.Parent.BodyStandard)
+local Looks = require(ReplicatedStorage.Shared.Config.Looks)
 
 local ArmorVisual = {}
 
@@ -207,6 +209,38 @@ local function hideHeadDeco(char: Model)
 end
 ArmorVisual.restoreAll = restoreAll
 
+-- 치장의 모자·등 장식(12-23): 갑옷과 같은 묶음(ArmorGear)에 「look_칸」으로 넣는다 → 은신·분신·다른 플레이어 화면에 같이 따라감
+--   모델은 부품 하나(MeshPart). 자리는 Config/Looks 의 part(몸 부위) · at(그 부위 기준)
+function ArmorVisual.putLook(char: Model, folder: Instance, id: string)
+	local def = Looks.get(id)
+	local lib = ReplicatedStorage:FindFirstChild("LookModels")
+	local src = def and def.model and lib and lib:FindFirstChild(def.model)
+	local body = def and char:FindFirstChild(def.part or (if def.slot == "hat" then "Head" else "UpperTorso"))
+	if not (def and src and src:IsA("BasePart") and body and body:IsA("BasePart")) then
+		return
+	end
+	local p = src:Clone()
+	p.Name = "look_" .. def.slot
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
+	p.CastShadow = def.slot ~= "hat" -- 모자 그림자가 얼굴을 덮지 않게(투구와 같음)
+	local at = def.at or CFrame.new()
+	p.CFrame = body.CFrame * at
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1, w.C0 = body, p, at
+	w.Parent = p
+	p.Parent = folder
+end
+
+local function hideHats(char: Model) -- 치장 모자를 쓰면 아바타가 원래 쓰던 모자만 숨김(머리카락·안경은 그대로)
+	for _, a in char:GetChildren() do
+		if a:IsA("Accessory") and a.AccessoryType == Enum.AccessoryType.Hat then
+			for _, p in a:GetDescendants() do
+				hide(p)
+			end
+		end
+	end
+end
+
 local signatures: { [Player]: string } = {}
 
 function ArmorVisual.refresh(player: Player, force: boolean?)
@@ -215,8 +249,9 @@ function ArmorVisual.refresh(player: Player, force: boolean?)
 	if not char or not d or not char:GetAttribute("BodyStd") then
 		return
 	end
-	local eq = equippedArmor(d)
-	local parts = {}
+	local looks = d.looks
+	local eq = if looks.hide then {} else equippedArmor(d) -- 12-23 「갑옷 숨기기」: 능력치는 그대로, 겉모습만
+	local parts = { tostring(looks.on.outfit), tostring(looks.on.hat), tostring(looks.on.back) }
 	for _, slot in SLOTS do
 		local it = eq[slot]
 		table.insert(parts, if it then string.format("%s:%s:%s:%s", it.uid, tostring(it.tier), tostring(it.heavy), tostring(it.numbers)) else "-")
@@ -251,14 +286,26 @@ function ArmorVisual.refresh(player: Player, force: boolean?)
 			ArmorVisual.put(char, folder, eq[slot], eq)
 		end
 	end
+	if looks.on.hat and not eq.helm then
+		ArmorVisual.putLook(char, folder, looks.on.hat)
+		if folder:FindFirstChild("look_hat") then
+			hideHats(char)
+		end
+	end
+	if looks.on.back then
+		ArmorVisual.putLook(char, folder, looks.on.back)
+	end
 	folder.Parent = char
+	if char:GetAttribute("Outfit") ~= (looks.on.outfit or Looks.DEFAULT) then
+		BodyStandard.wear(char, looks.on.outfit)
+	end
 end
 
 function ArmorVisual.start()
 	local function onPlayer(player: Player)
 		player.CharacterAdded:Connect(function(char)
 			char:WaitForChild("Humanoid", 10)
-			require(script.Parent.BodyStandard).wait(char)
+			BodyStandard.wait(char)
 			task.wait(0.2)
 			ArmorVisual.refresh(player, true)
 		end)

@@ -51,6 +51,7 @@ local NAMES = {
 	"SoulShopAction", -- 클라이언트 → 서버: 영혼석 상점 ("buyStone", 상품 키) — 영혼석으로 사기(12-11 8단계)
 	"MarketAction", -- 클라이언트 → 서버: 거래소 ("browse", {cat, sort, q}) / ("mine") / ("list", {k, uid|id|g, n, price}) / ("buy", 매물 id, 값) / ("cancel", 매물 id) / ("claim") — 12-11
 	"MarketSync", -- 서버 → 클라이언트: { browse = {cat, list} } / { mine = {list, ess, claim, count} } / { refresh = true }
+	"LookAction", -- 클라이언트 → 서버: 치장 ("wear", id) / ("off", 칸) / ("hide", 켤까) — 12-23
 	"RaceEnhAction", -- 클라이언트 → 서버: 종족 강화 ("engrave", {el?, beast?}) / ("choose", "el"|"beast", 값) / ("rune", uid, 룬 종류 또는 "") — 12-10
 }
 
