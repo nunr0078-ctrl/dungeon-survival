@@ -31,11 +31,12 @@ def kuwahara(c, r=4):
                 q = v < bv; best[q] = m[q]; bv = np.minimum(v, bv)
     return best
 
-def g1b(im, fill, sat=.72, brush=0):
+def g1b(im, fill, sat=.72, brush=0, deep=1.0):
     """무기와 같은 결(12-23 다시): 무광 렌더 + 채도 낮춤 + 거친 결을 살려 또렷하게 + 옅은 왼쪽 위 윤곽"""
     im = cv2.resize(im, (fill, fill), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     a = im[..., 3]; c = im[..., :3]
     if brush: c = kuwahara(c, brush)
+    if deep != 1: c = np.clip(c, 0, 1) ** deep  # 마석: 색을 깊게(어두운 면은 더 어둡게)
     hsv = cv2.cvtColor(c, cv2.COLOR_BGR2HSV); hsv[..., 1] = np.clip(hsv[..., 1] * sat, 0, 1)
     v = hsv[..., 2]; m = np.median(v[a > .9]); hsv[..., 2] = np.clip((v - m) * 1.25 + m * 1.12, 0, 1)
     if m < .34: hsv[..., 2] = hsv[..., 2] ** (1 - (.34 - m) * 1.1)  # 어두운 장비(5·6단계 등)가 58px 칸에서 묻히지 않게 그것만 살짝 올림

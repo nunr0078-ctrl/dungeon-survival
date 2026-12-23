@@ -98,6 +98,26 @@ function IconAssets.gearOf(it): string?
 	return IconAssets.gear[kind .. "_" .. tier]
 end
 
+-- 장비 말고 가방에 드는 것(12-23): 열쇠 = 소모품·보물 id · 소재 "mat_<id>" · 마석 "stone_<등급>". 없는 것은 선 아이콘으로 나옴
+--   소모품 12종 = 블렌더 모델(tools/ui/item_models.py, 사용자 확정 「나」: 철테 두른 병·나무 축 스크롤·쇠테 횃불) + 방어구와 같은 B-3 결
+IconAssets.item = {
+	hp_potion = "rbxassetid://86370826167638",
+	hp_potion2 = "rbxassetid://129618254231887",
+	hp_potion3 = "rbxassetid://123122951993701",
+	hp_potion4 = "rbxassetid://99095110243401",
+	elixir_str = "rbxassetid://127628308554094",
+	elixir_agi = "rbxassetid://138289172456855",
+	elixir_end = "rbxassetid://85743334762973",
+	elixir_mind = "rbxassetid://70931051825755",
+	scroll_guard = "rbxassetid://135903376373265",
+	scroll_endure = "rbxassetid://71225335124496",
+	scroll_regen = "rbxassetid://82196098948264",
+	torch = "rbxassetid://124097684826997",
+} :: { [string]: string }
+function IconAssets.itemOf(key: string?): string?
+	return if key then IconAssets.item[key] else nil
+end
+
 -- 장비창 빈 칸 실루엣(12-18 밤 사용자 시안 C 「옅은 실루엣 + 테두리」) — 흰 그림, 쓰는 쪽에서 옅게(ImageTransparency)
 --   만드는 법: tools/ui/slot_silhouettes.py(방어구 컨셉 v2 1~2단계 모양 · 무기 장검 1 · 방패 1) · 원본 assets/ui/slots/
 IconAssets.slotEmpty = {

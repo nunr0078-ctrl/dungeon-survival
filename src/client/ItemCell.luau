@@ -65,18 +65,18 @@ function ItemCell.look(line)
 		local col = essColor(e.id or "", e.color)
 		return { icon = "essence", color = col, corner = "" }
 	elseif line.k == "stone" then
-		return { icon = "treasure", color = if line.g <= 5 then UIKit.gradeColor(line.g) else C.GEM, corner = "×" .. comma(line.n or 0) }
+		return { art = "stone_" .. tostring(line.g), icon = "treasure", color = if line.g <= 5 then UIKit.gradeColor(line.g) else C.GEM, corner = "×" .. comma(line.n or 0) }
 	else
 		local id = line.id or ""
 		local mid = Materials.fromItemId(id)
 		if mid then
 			local m = Materials.list[mid]
 			local t = Equipment.TIERS[m.tier]
-			return { icon = "mat_" .. m.kind, color = t and t.color or C.TEXT, corner = "×" .. comma(line.n or 0) }
+			return { art = id, icon = "mat_" .. m.kind, color = t and t.color or C.TEXT, corner = "×" .. comma(line.n or 0) }
 		end
 		local tr = Treasures.list[id]
 		local info = Items.list[id]
-		return { icon = "treasure", color = (tr and tr.color) or (info and info.color) or C.GOLD, corner = "×" .. comma(line.n or 0) }
+		return { art = id, icon = "treasure", color = (tr and tr.color) or (info and info.color) or C.GOLD, corner = "×" .. comma(line.n or 0) }
 	end
 end
 
@@ -204,7 +204,7 @@ function ItemCell.cell(parent, line, order: number, onClick, dim: boolean?, mark
 		GearUI.itemArt(f, line.it, lk.icon, lk.color, 40, UDim2.fromScale(0.5, 0.48), 2)
 		GearUI.levelLabel(f, line.it.level, CELL, 6)
 	else
-		GearUI.icon(f, lk.icon, lk.color, 40, UDim2.fromScale(0.5, 0.48))
+		GearUI.stuffArt(f, lk.art, lk.icon, lk.color, 40, UDim2.fromScale(0.5, 0.48))
 		txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 2), Size = UDim2.fromOffset(60, 15), Text = lk.corner, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = f })
 	end
 	new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = lk.color, BorderSizePixel = 0, ZIndex = 3, Parent = f })

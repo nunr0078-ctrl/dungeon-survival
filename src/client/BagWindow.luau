@@ -113,7 +113,7 @@ local function entries(tab: string, sortBy: string)
 			local m = Materials.list[id]
 			if m then
 				local t = Equipment.TIERS[m.tier]
-				table.insert(list, { key = id, kind = "mat", id = id, icon = "mat_" .. m.kind, color = t and t.color or C.TEXT, lv = "×" .. c, eq = "", tier = m.tier, count = c })
+				table.insert(list, { key = id, kind = "mat", id = id, art = Materials.itemId(id), icon = "mat_" .. m.kind, color = t and t.color or C.TEXT, lv = "×" .. c, eq = "", tier = m.tier, count = c })
 			end
 		end
 		table.sort(list, function(a, b)
@@ -124,14 +124,14 @@ local function entries(tab: string, sortBy: string)
 		for g = 9, 1, -1 do
 			local ms = held[g]
 			if ms then
-				table.insert(list, 1, { key = "manastone" .. g, kind = "stone", id = "manastone", grade = g, icon = "treasure", color = if g <= 5 then UIKit.gradeColor(g) else UIKit.C.GEM, lv = "×" .. comma(ms), eq = "", count = ms })
+				table.insert(list, 1, { key = "manastone" .. g, kind = "stone", id = "manastone", grade = g, art = "stone_" .. g, icon = "treasure", color = if g <= 5 then UIKit.gradeColor(g) else UIKit.C.GEM, lv = "×" .. comma(ms), eq = "", count = ms })
 			end
 		end
 		-- 균열석 등 소재 아이템(12-10): 맨 앞
 		for id, c in SmithClient.data.items or {} do
 			local it = Items.list[id]
 			if it and it.material and c > 0 then
-				table.insert(list, 1, { key = id, kind = "item", id = id, icon = "treasure", color = it.color or C.GOLD, lv = "×" .. comma(c), eq = "", count = c })
+				table.insert(list, 1, { key = id, kind = "item", id = id, art = id, icon = "treasure", color = it.color or C.GOLD, lv = "×" .. comma(c), eq = "", count = c })
 			end
 		end
 	elseif tab == "ess" then
@@ -145,7 +145,7 @@ local function entries(tab: string, sortBy: string)
 			local matItem = Items.list[id] and Items.list[id].material
 			if (tab == "treasure") == (tr ~= nil) and not matItem then
 				local cons = Consumables.get(id)
-				table.insert(list, { key = id, kind = "item", id = id, icon = if cons then cons.kind else "treasure", color = if tr then tr.color elseif cons then cons.color else C.GOLD, lv = "×" .. c, eq = "", count = c })
+				table.insert(list, { key = id, kind = "item", id = id, art = id, icon = if cons then cons.kind else "treasure", color = if tr then tr.color elseif cons then cons.color else C.GOLD, lv = "×" .. c, eq = "", count = c })
 			end
 		end
 		table.sort(list, function(a, b)
@@ -536,7 +536,7 @@ function BagWindow.open(camera, onClose)
 					GearUI.itemArt(cell, e.it, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48), 2)
 					GearUI.levelLabel(cell, e.it.level, CELL, 6)
 				else
-					GearUI.icon(cell, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48))
+					GearUI.stuffArt(cell, e.art, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48))
 					txt({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 1), Size = UDim2.fromOffset(40, 14), Text = e.lv, TextSize = 12, TextColor3 = C.GOLD, TextXAlignment = R, ZIndex = 4, Parent = cell })
 				end
 				txt({ Position = UDim2.fromOffset(4, 1), Size = UDim2.fromOffset(14, 14), Text = e.eq, TextSize = 11, TextColor3 = GearUI.GOOD, TextXAlignment = L, ZIndex = 4, Parent = cell })

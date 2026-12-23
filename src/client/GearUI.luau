@@ -92,6 +92,18 @@ function GearUI.itemArt(parent: Instance, it, slot: string, color: Color3, lineS
 	return GearUI.icon(parent, slot, color, lineSize, pos, z), false
 end
 
+-- 장비가 아닌 것(소모품·소재·마석·보물): 그림이 있으면 칸을 채우는 그림, 없으면 선 아이콘(12-23)
+function GearUI.stuffArt(parent: Instance, key: string?, icon: string, color: Color3, lineSize: number, pos: UDim2?, z: number?, artSize: UDim2?)
+	local img = IconAssets.itemOf(key)
+	if img then
+		return new("ImageLabel", {
+			Name = "Art", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos or UDim2.fromScale(0.5, 0.5), Size = artSize or UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Fit, ZIndex = z or 2, Parent = parent,
+		})
+	end
+	return GearUI.icon(parent, icon, color, lineSize, pos, z)
+end
+
 ---------------------------------------------------------------- 아이콘
 local function piece(parent, props)
 	props.BorderSizePixel = 0

@@ -138,7 +138,7 @@ function ShopWindow.open(camera, onClose, only: string?)
 		local r = new("Frame", { LayoutOrder = i, Size = UDim2.new(1, -8, 0, 54), BackgroundColor3 = C.SLOT, BorderSizePixel = 0, Parent = list })
 		new("UIStroke", { Color = Color3.fromRGB(58, 53, 44), Thickness = 1, Parent = r })
 		new("Frame", { Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = e.color, BorderSizePixel = 0, Parent = r })
-		GearUI.icon(r, e.icon, e.color, 36, UDim2.fromOffset(34, 27), 3)
+		GearUI.stuffArt(r, if e.kind == "stone" then "stone_" .. e.grade elseif e.kind == "mat" then Materials.itemId(e.id) else e.id, e.icon, e.color, 36, UDim2.fromOffset(34, 27), 3, UDim2.fromOffset(46, 46))
 		local nameW = -470
 		txt({ Position = UDim2.fromOffset(62, 5), Size = UDim2.new(1, nameW, 0, 24), Text = e.name, TextSize = 17, TextColor3 = C.TEXT, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })
 		txt({ Position = UDim2.fromOffset(62, 28), Size = UDim2.new(1, nameW, 0, 20), Text = e.desc, TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = r })

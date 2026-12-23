@@ -158,22 +158,23 @@ def scroll(k, style):
         for i in range(n - 1): bm.faces.new((A[i], A[i + 1], B[i + 1], B[i]))
         me = bpy.data.meshes.new("r"); bm.to_mesh(me); bm.free(); o = add(me, par); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = .018; o.location = loc
         dg = bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update(); me2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me2; return o
-    os_ = [roll(.21, 1.5, (0, 0, 0))]
+    q = .33 if style == "b" else .21; dq = q - .21  # 12-23 나 확정: 작은 칸에서 가늘어 보여 종이를 굵게
+    os_ = [roll(q, 1.42 if style == "b" else 1.5, (0, 0, 0))]
     if style == "b":
         for sx in (-1, 1):
-            bpy.ops.mesh.primitive_cylinder_add(radius=.075, depth=.26, location=(sx * .86, 0, 0), rotation=(0, P / 2, 0)); bpy.context.object.data.materials.append(wood)
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=.125, location=(sx * 1.02, 0, 0)); bpy.context.object.data.materials.append(iron)
-            bpy.ops.mesh.primitive_torus_add(major_radius=.10, minor_radius=.035, location=(sx * .80, 0, 0), rotation=(0, P / 2, 0)); bpy.context.object.data.materials.append(iron)
+            bpy.ops.mesh.primitive_cylinder_add(radius=.085, depth=.24, location=(sx * .82, 0, 0), rotation=(0, P / 2, 0)); bpy.context.object.data.materials.append(wood)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=.135, location=(sx * .96, 0, 0)); bpy.context.object.data.materials.append(iron)
+            bpy.ops.mesh.primitive_torus_add(major_radius=.17, minor_radius=.05, location=(sx * .74, 0, 0), rotation=(0, P / 2, 0)); bpy.context.object.data.materials.append(iron)
     for dx in ((0,) if style != "c" else (-.42, .42)):
-        bpy.ops.mesh.primitive_cylinder_add(radius=.226, depth=.17 if style != "c" else .09, location=(dx, 0, 0), rotation=(0, P / 2, 0), vertices=64); o = bpy.context.object; o.data.materials.append(rib)
+        bpy.ops.mesh.primitive_cylinder_add(radius=.226 + dq, depth=.17 if style != "c" else .09, location=(dx, 0, 0), rotation=(0, P / 2, 0), vertices=64); o = bpy.context.object; o.data.materials.append(rib)
     if style == "a":  # 묶은 끈 꼬리
         for s_, a in ((-1, .5), (1, -.35)):
             bpy.ops.mesh.primitive_plane_add(size=1, location=(s_ * .10, -.235, -.30), rotation=(P / 2 + .1, 0, a)); o = bpy.context.object; o.scale = (.09, .36, 1); o.data.materials.append(rib); m = o.modifiers.new("s", "SOLIDIFY"); m.thickness = .015
-    w = lathe([(.01, 0), (.17, .0), (.19, .02), (.17, .045), (.13, .04), (.02, .04)], wax); rough(w, .03, 6, len(k)); w.rotation_euler = (P / 2, 0, 0); w.location = (0, -.225, 0)
+    w = lathe([(.01, 0), (.17, .0), (.19, .02), (.17, .045), (.13, .04), (.02, .04)], wax); rough(w, .03, 6, len(k)); w.rotation_euler = (P / 2, 0, 0); w.location = (0, -.225 - dq, 0); w.scale = (1 + dq * 2.4,) * 3
     # 봉인 무늬: 방패 / 물방울 / 위로 도는 화살
     sh = {"guard": [(-.07, .07), (0, .09), (.07, .07), (.065, -.02), (0, -.095), (-.065, -.02)], "endure": [(0, .10), (.055, .0), (.05, -.06), (0, -.085), (-.05, -.06), (-.055, .0)], "regen": [(0, .10), (.08, .01), (.03, .01), (.03, -.09), (-.03, -.09), (-.03, .01), (-.08, .01)]}[k]
     bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y, 0)) for x, y in sh]); e = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[g for g in e["geom"] if isinstance(g, bmesh.types.BMVert)], vec=(0, 0, .03)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new("e"); bm.to_mesh(me); bm.free(); o = add(me, mat("emb", tuple(min(1, c * 2.4 + .10) for c in SEAL[k])), smooth=False); o.rotation_euler = (P / 2, 0, 0); o.location = (0, -.262, 0)
+    me = bpy.data.meshes.new("e"); bm.to_mesh(me); bm.free(); o = add(me, mat("emb", tuple(min(1, c * 2.4 + .10) for c in SEAL[k])), smooth=False); o.rotation_euler = (P / 2, 0, 0); o.location = (0, -.262 - dq * 1.1, 0); o.scale = (1 + dq * 2.4,) * 3
 
 def torch(style):
     wood = mat("wood", (.17, .095, .045)); cloth = mat("cloth", (.30, .23, .15)); iron = mat("iron", (.20, .20, .22)); tar = mat("tar", (.05, .035, .03))
@@ -214,21 +215,25 @@ def make(spec, out):
     if k in BODY: bottle(k, style)
     elif k in SEAL: scroll(k, style)
     else: torch(style)
+    frame(s, out, k + "_" + style, {"torch": 38}.get(k, -24 if k in SEAL else 10), -22, 14)
+
+def frame(s, out, name, lean, yaw, pitch, pitch_up=None):
+    """기울이고 · 꽉 차게 카메라 · 무기 촬영과 같은 빛 · 무광 재질 · 저장"""
+    if pitch_up: pitch = pitch_up
     bpy.context.view_layer.update()
     ms = [o for o in s.objects if o.type == "MESH"]
-    lean = {"torch": 38}.get(k, -24 if k in SEAL else 10)
     M = Matrix.Rotation(math.radians(lean), 4, "Y")
     for o in ms: o.matrix_world = M @ o.matrix_world
     bpy.context.view_layer.update()
     lo, hi, pts = R.bounds(ms); c = (lo + hi) / 2; r = (hi - lo).length / 2
-    y, p = math.radians(-22), math.radians(14); d = Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p)))
+    y, p = math.radians(yaw), math.radians(pitch); d = Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p)))
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); bpy.context.collection.objects.link(cam); s.camera = cam; cam.data.type = "ORTHO"; cam.location = c + d * r * 6; cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler(); bpy.context.view_layer.update()
     im = cam.matrix_world.inverted(); q = [im @ v for v in pts]; x0, x1, y0, y1 = min(v.x for v in q), max(v.x for v in q), min(v.y for v in q), max(v.y for v in q)
     cam.data.ortho_scale = max(x1 - x0, y1 - y0) * 1.04; cam.location = cam.matrix_world @ Vector(((x0 + x1) / 2, (y0 + y1) / 2, 0))
     right = cam.matrix_world.to_3x3() @ Vector((1, 0, 0)); up = cam.matrix_world.to_3x3() @ Vector((0, 1, 0))
     R.matte(ms, r)
     R.light("k", c + (d * 1.8 - right * 1.5 + up * 1.8) * r * 1.6, c, 170 * r * r, r * 1.2, (1, .97, .93)); R.light("f", c + (d * 2 + right * 2) * r * 1.6, c, 75 * r * r, r * 3, (.92, .95, 1))
-    s.render.filepath = os.path.join(out, k + "_" + style + ".png"); bpy.ops.render.render(write_still=True)
+    s.render.filepath = os.path.join(out, name + ".png"); bpy.ops.render.render(write_still=True)
 
 if __name__ == "__main__":
     os.makedirs(sys.argv[2], exist_ok=True)

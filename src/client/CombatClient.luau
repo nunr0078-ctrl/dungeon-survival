@@ -20,6 +20,7 @@ local Dialogue = require(script.Parent.Dialogue)
 local Window = require(script.Parent.Window)
 local Toast = require(script.Parent.Toast)
 local SkillIcon = require(script.Parent.SkillIcon)
+local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 local SmithClient = require(script.Parent.SmithClient)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
@@ -323,7 +324,7 @@ function CombatClient.start()
 			local c = Consumables.get(player:GetAttribute("Quick" .. i) or "")
 			local n = c and items[c.id] or 0
 			if c then
-				q.icon.set({ name = c.name, iconColor = c.color, icon = c.icon }, n <= 0)
+				q.icon.set({ name = c.name, iconColor = c.color, icon = IconAssets.itemOf(c.id) }, n <= 0)
 				q.name.Text = c.name
 				q.count.Text = "×" .. n
 				q.count.TextColor3 = if n > 0 then K.TEXT else K.DIM
