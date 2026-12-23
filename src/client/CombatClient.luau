@@ -748,7 +748,7 @@ function CombatClient.start()
 				end
 				-- 12-23 사용자 「이펙트가 너무 캐릭터 중심에서 나옴, 전사 도적 마찬가지, 좀 앞에서 나오게」: 자리만 앞으로(모양·색·판정은 그대로)
 				if entry then
-					local fwd = player:GetAttribute("SlashFwd") or (if entry.fx == "bash" or entry.fx == "bash_slam" then 0 elseif entry.fx == "chop" then 1.8 elseif job == "Rogue" then 1.4 else 3)
+					local fwd = if entry.fx == "bash" or entry.fx == "bash_slam" then 0 elseif entry.fx == "chop" then 1.8 elseif job == "Rogue" then 1.4 else 3
 					local fl = Vector3.new(dir.X, 0, dir.Z)
 					if fl.Magnitude > 0.01 then
 						pos += fl.Unit * fwd
@@ -831,22 +831,14 @@ function CombatClient.start()
 				local speed = AnimPlay.speedFor(e.gap, job)
 				local rel = (entry.hit or 0.1) / speed
 				local mage = job == "Mage"
-				local mageFx = player:GetAttribute("MageFx") or "가" -- 고르기 전 비교용(가 · 나 · 옛)
 				if not mage then
 					Vfx.nock(ch, P, rel)
-				elseif mageFx == "가" then -- 12-23: 쏘기 직전 지팡이 끝 자리에 마법진이 한 번 열림
+				else -- 12-23 사용자 「가」: 쏘기 직전 지팡이 끝 자리에 마법진이 한 번 열림(따라다니는 반짝이·지팡이 잔상은 뺌)
 					Vfx.staffOpen(ch, e.dir or Vector3.new(0, 0, -1), P, rel, e.big == true, e.n or 1)
-				elseif mageFx == "옛" then
-					Vfx.staffCharge(ch, P, rel, e.big == true)
-					AnimPlay.trail(ch, P.main, rel + 0.18, 0)
 				end
 				local function release()
 					if mage then -- 12-16 마법사: 지팡이 머리에서 쏘는 순간(마력탄 모양은 bolt 이벤트가 따로)
-						if mageFx == "옛" then
-							Vfx.staffFlash(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
-						else
-							Vfx.staffShot(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine, e.n or 1, mageFx == "가")
-						end
+						Vfx.staffShot(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine, e.n or 1)
 					else
 						Vfx.bowRelease(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
 					end

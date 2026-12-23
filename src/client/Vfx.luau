@@ -814,8 +814,7 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 end
 
 -- 12-16 v2 마법사(사용자 「기본공격 그냥 동그라미 딸랑 하나는 뭐야 — 퀄리티 높여, 정성을 들이라고」):
---   ① 기 모으기(staffCharge): 쏘기 전 지팡이 머리에 빛이 모이고 바깥에서 반짝이가 빨려 듦 + 작은 마법진이 조여 듦
---   ② 쏘는 순간(staffFlash): 지팡이 머리 앞에 겨눈 쪽을 보는 마법진(룬 고리)이 돌며 터지고, 섬광·빛 고리·앞으로 튀는 불티(큰 탄은 발밑 마법진 + 충격파)
+--   ①② 쏘기 전·쏘는 순간은 12-23 에 아래 staffOpen·staffShot 으로 바꿈
 --   ③ 날아가는 마력탄(follow bolt): 블렌더 「비전 수정 창」(tools/arcane_missile.py — 깎인 유리 수정 + 빛나는 속 심지 + 뒤로 감겨 도는 리본 두 가닥)
 --      + 심지 꼬리 · 넓은 빛 꼬리 · 리본 끝 나선 꼬리 둘 · 반짝이·룬 글자 부스러기 · 빛(큰 탄은 1.45배 + 허리 룬 고리 + 지나는 자리마다 마법진 고리)
 --   ④ 닿은 자리(shatter): 여러 겹 타격(전사와 같은 Layers.impact) + 수정 조각이 깨져 흩어짐 + 룬 고리 번쩍
@@ -829,8 +828,7 @@ local function muzzleOf(ch: Model?, dir: Vector3): Vector3?
 end
 
 -- 12-23 사용자 「요란하게 지팡이에 이펙트 계속 따라가지 말고 깔끔하게 한 번에 뜨던가, 쏘기 전 지팡이 끝에 마법진 열리고 나가던가」
---   따라다니는 반짝이(staffCharge)·지팡이 잔상을 빼고 둘 중 하나:
---   (가) staffOpen → staffShot: 지팡이 끝이 올 자리에 마법진이 한 번 딱 열리고, 거기서 탄이 나가며 닫힘   (나) staffShot 만: 나가는 순간 번쩍 한 번
+--   고른 것 「가」: staffOpen(지팡이 끝이 올 자리에 마법진이 한 번 딱 열림) → staffShot(거기서 탄이 나가며 닫힘). 따라다니던 반짝이·잔상·바닥 마법진은 뺌
 --   지팡이가 휘둘리는 동안 마법진이 끌려다니지 않게, 타마다 「쏘는 순간 지팡이 끝이 있던 자리(몸 기준)」를 기억해 그 자리에 연다
 local muzzleAt: { [string]: Vector3 } = {}
 local function aimFrame(r: BasePart, dir: Vector3): CFrame -- 몸이 도는 중이어도 흔들리지 않게 겨눈 쪽 기준
@@ -870,7 +868,7 @@ function Vfx.staffOpen(ch: Model?, dir: Vector3, P, lead: number, big: boolean, 
 		end)
 	end)
 end
-function Vfx.staffShot(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean, n: number, circle: boolean)
+function Vfx.staffShot(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean, n: number)
 	local m = muzzleOf(ch, dir)
 	local r = ch and ch:FindFirstChild("HumanoidRootPart")
 	if not m then
@@ -885,10 +883,6 @@ function Vfx.staffShot(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean,
 	local G = P.glow or 1
 	local k = if big then 1.45 else 1
 	Kit.board("rc_glint_0" .. tostring(rng:NextInteger(0, 6)), m + dir * 0.6, 2.3 * k, P.hot, { life = 0.12, from = 0.5, grow = 1.2, rot = rng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.3 * G })
-	if not circle then
-		local face = CFrame.lookAt(m + dir * 0.6, m + dir * 2.6) * CFrame.Angles(math.rad(-90), 0, 0)
-		Kit.plane("ig_ring", face, 2.4 * k, P.main, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 1.9 * G, double = true })
-	end
 	Kit.emit(CFrame.lookAt(m, m + dir), { -- 앞으로 튀는 빛 가시 몇 가닥
 		tex = "spark", n = if big then 7 else 4, life = { 0.1, 0.17 }, size = { 0.36, 0 }, color = { P.hot, P.main }, bright = 2 * G, le = 0.9,
 		speed = { 22, 36 }, dir = "Front", spread = 16, orient = "VelocityParallel", squash = { 3, 1 }, drag = 5,
@@ -897,67 +891,7 @@ function Vfx.staffShot(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean,
 	Sfx.layer("swing", m, { pitch = if big then 1.1 else 1.5, vol = if big then 0.8 else 0.5, mine = mine })
 end
 
-function Vfx.staffCharge(ch: Model?, P, dur: number, big: boolean)
-	if not ch or dur <= 0.02 then
-		return
-	end
-	local m0 = muzzleOf(ch, Vector3.new(0, 0, -1))
-	if not m0 then
-		return
-	end
-	local G = P.glow or 1
-	local k = if big then 1.5 else 1
-	local holder = Kit.emit(CFrame.new(m0), {
-		tex = "twinkle", rate = if big then 70 else 40, dur = dur, shape = "Sphere", inout = "Inward", box = Vector3.one * 2.6 * k, life = { 0.12, 0.18 },
-		size = { 0.45, 0.15, 0 }, color = { P.hot, P.main }, bright = 2 * G, le = 0.8, speed = { 14 * k, 18 * k },
-	})
-	Kit.board("glow", m0, 1.6 * k, P.main, { life = dur + 0.04, from = 0.25, grow = 1, fadeIn = 0.04, bright = 2 * G, t0 = 0.15 })
-	Kit.board("circle_rune", m0, 2.6 * k, P.main, { life = dur + 0.04, from = 1.3, grow = 0.45, fadeIn = 0.05, spin = 400, bright = 1.8 * G, t0 = 0.2 })
-	local t0 = os.clock()
-	local conn
-	conn = RunService.RenderStepped:Connect(function()
-		local p = WeaponMarks.pos(ch, "Muzzle")
-		if not p or os.clock() - t0 > dur then
-			conn:Disconnect()
-			return
-		end
-		if holder and holder.Parent then -- 빨려 드는 반짝이만 지팡이 머리를 따라감(빛·마법진 판은 짧아서 그 자리)
-			holder.CFrame = CFrame.new(p)
-		end
-	end)
-end
 
-function Vfx.staffFlash(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean)
-	local m = muzzleOf(ch, dir)
-	if not m then
-		return
-	end
-	local G = P.glow or 1
-	local k = if big then 1.6 else 1
-	local face = CFrame.lookAt(m + dir * 0.5, m + dir * 2) * CFrame.Angles(math.rad(-90), 0, 0) -- 판의 보이는 면이 겨눈 쪽
-	-- 겨눈 쪽을 보는 마법진: 커지며 돌다 흩어짐(두 겹 — 바깥 룬 고리 + 안쪽 빛 고리)
-	Kit.plane("circle_rune", face, 2.6 * k, P.main, { life = 0.3, from = 0.45, grow = 1.15, spin = 520, fadeIn = 0.03, fadeOut = 0.16, bright = 2 * G, double = true })
-	Kit.plane("rc_ring_0" .. tostring(rng:NextInteger(0, 7)), face * CFrame.new(0, 0.05, 0), 3.2 * k, P.hot, { life = 0.2, from = 0.3, grow = 1, fadeOut = 0.12, bright = 2.2 * G, double = true })
-	Kit.board("rc_glint_0" .. tostring(rng:NextInteger(0, 6)), m + dir * 0.4, 2.8 * k, P.hot, { life = 0.12, from = 0.6, grow = 1.25, rot = rng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.4 * G })
-	Kit.board("glow", m, 2.6 * k, P.main, { life = 0.14, from = 0.6, grow = 1.3, fadeOut = 0.08, bright = 2 * G, t0 = 0.1 })
-	Kit.emit(CFrame.lookAt(m, m + dir), { -- 앞으로 튀는 빛 가시
-		tex = "spark", n = if big then 14 else 7, life = { 0.12, 0.22 }, size = { 0.5, 0 }, color = { P.hot, P.main }, bright = 2.4 * G, le = 0.9,
-		speed = { 18, 34 }, dir = "Front", spread = 28, orient = "VelocityParallel", squash = { 3, 1 }, drag = 4,
-	})
-	Kit.emit(m, { tex = "runes", n = if big then 6 else 3, life = { 0.35, 0.55 }, size = { 0.7, 0.4 }, color = P.main, bright = 1.8 * G, le = 0.6, speed = { 2, 4 }, drag = 2, transp = { 0, 1 } })
-	Kit.flash(m, P.main, if big then 12 else 7, 0.12, if big then 1.4 else 0.8)
-	if big then -- 큰 탄: 발밑 마법진 + 충격파 + 공기 일그러짐
-		local r = ch and ch:FindFirstChild("HumanoidRootPart")
-		local g = r and r:IsA("BasePart") and (Kit.ground(r.Position) or (r.Position - Vector3.new(0, 2.8, 0)))
-		if g then
-			Kit.floor("circle_rune", g, 7, P.main, { life = 0.5, from = 0.6, grow = 1, spin = -160, fadeIn = 0.04, fadeOut = 0.28, bright = 1.8 * G, z = 3 })
-			Layers.shock(g, P, 5, { wind = true })
-		end
-		Layers.distort(m, P, 4, 0.25)
-	end
-	Detail.basic(Detail.muzzle, m + dir * 0.5, dir, P, big, { mine = mine, tier = 2, spread = 24 }) -- 12-18 디테일 층(마법사 등급): 바늘·반짝 + 떠오르는 티끌
-	Sfx.layer("swing", m, { pitch = if big then 1.1 else 1.5, vol = if big then 0.8 else 0.5, mine = mine })
-end
 
 local missileTpl: Model? = nil
 local function missileModel(big: boolean): Model?
