@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local RequestClient = require(script.Parent.RequestClient)
 local UIKit = require(game:GetService("ReplicatedStorage").Shared.UIKit)
 
 local player = Players.LocalPlayer
@@ -212,6 +213,12 @@ local function step()
 		local sy = if dy > 0 then (b - cy) / dy elseif dy < 0 then (t - cy) / dy else math.huge
 		local s = math.min(sx, sy)
 		x, y = cx + dx * s, cy + dy * s
+	end
+	if inside then -- 12-23 같은 NPC 머리 위에 의뢰 표시(깃펜)가 떠 있으면 그 아래로 — 둘이 안 겹치게
+		local tip = RequestClient.tipNear(pos)
+		if tip then
+			y = math.max(y, cam:WorldToViewportPoint(tip).Y + 34)
+		end
 	end
 	marker.Position = UDim2.fromOffset(x, y)
 	markerText.Text = (q.place or q.title) .. " · " .. d .. "m"

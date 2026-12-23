@@ -405,56 +405,44 @@ local function talk(info)
 	end
 end
 
--- 사서 머리 위 표시: 받을 도감 보상이 있을 때만
-local function watchLibrarianMark()
-	local mark: BillboardGui? = nil
-	local function findLibrarian(): BasePart?
+-- 받을 도감 보상이 있으면 사서 이름표 윗줄을 금빛 「받을 도감 보상 있음」으로(12-23: 머리 위 깃펜 마름모는 의뢰만 쓰기로 해서 표시 대신 이름표로)
+local function watchLibrarianPlate()
+	local function line(): TextLabel?
 		for _, d in workspace:GetDescendants() do
 			if d:IsA("ProximityPrompt") and d:GetAttribute("TownNpc") == "Librarian" then
-				local p = d.Parent
-				while p and not p:IsA("BasePart") do
-					p = p.Parent
+				local model = d:FindFirstAncestorOfClass("Model")
+				local bb = model and model:FindFirstChild("Nameplate", true)
+				for _, t in (bb and bb:GetChildren()) or {} do
+					if t:IsA("TextLabel") and t.Position.Y.Offset == 0 then
+						return t
+					end
 				end
-				local model = p and p:FindFirstAncestorOfClass("Model")
-				local head = model and model:FindFirstChild("Head")
-				return (head and head:IsA("BasePart") and head) or p
 			end
 		end
 		return nil
 	end
 	local function refresh()
-		local n = player:GetAttribute("CodexReward") or 0
-		if n > 0 then
-			if not (mark and mark.Parent) then
-				local part = findLibrarian()
-				if not part then
-					return
-				end
-				mark = RequestClient.mark(part, "ready") -- 12-23 노란 「!」 → 의뢰 표시와 같은 금빛 마름모
-			end
-		elseif mark then
-			RequestClient.unmark(mark)
-			mark = nil
+		local t = line()
+		if not t then
+			return
 		end
+		if not t:GetAttribute("Base") then
+			t:SetAttribute("Base", t.Text)
+			t:SetAttribute("BaseColor", t.TextColor3)
+		end
+		local on = (player:GetAttribute("CodexReward") or 0) > 0
+		t.Text = if on then "받을 도감 보상 있음" else t:GetAttribute("Base")
+		t.TextColor3 = if on then Color3.fromRGB(255, 206, 96) else t:GetAttribute("BaseColor")
 	end
 	player:GetAttributeChangedSignal("CodexReward"):Connect(refresh)
-	task.spawn(function()
-		-- 스트리밍으로 사서가 늦게 들어오거나(던전에 있다가 돌아옴) 빠질 수 있어 받을 게 있는 동안 계속 본다
-		while true do
-			if mark and not (mark.Adornee and mark.Adornee:IsDescendantOf(workspace)) then
-				mark:Destroy()
-				mark = nil
-			end
-			if (player:GetAttribute("CodexReward") or 0) > 0 and not mark then
-				refresh()
-			end
-			task.wait(3)
-		end
-	end)
+	while true do -- 스트리밍으로 사서가 늦게 들어오거나 다시 만들어질 수 있음
+		refresh()
+		task.wait(4)
+	end
 end
 
 function TownNpcClient.start()
-	task.spawn(watchLibrarianMark)
+	task.spawn(watchLibrarianPlate)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)
 		local info = who == player and TownNpcs.byId[prompt:GetAttribute("TownNpc")]
 		if not info or Dialogue.isOpen() then

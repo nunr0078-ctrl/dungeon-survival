@@ -166,38 +166,6 @@ function MainQuestClient.favorAt(npcId: string)
 	return nil
 end
 
--- NPC 머리 위 표시: 부탁이 있으면 깃펜, 알릴 게 있으면 금빛(교관·종족 스승은 RequestClient 가)
-local marks: { [string]: { bb: BillboardGui, want: string } } = {}
-local function npcHead(id: string): BasePart?
-	for _, d in workspace:GetDescendants() do
-		if d:IsA("ProximityPrompt") and d:GetAttribute("TownNpc") == id then
-			local m = d:FindFirstAncestorOfClass("Model")
-			local h = m and m:FindFirstChild("Head")
-			return if h and h:IsA("BasePart") then h else nil
-		end
-	end
-	return nil
-end
-local function refreshNpcMarks()
-	local RequestClient = require(script.Parent.RequestClient)
-	for _, id in { "Librarian", "Priest", "BountyClerk", "Merchant", "Broker", "Smith", "HallKeeper" } do
-		local _, kind = MainQuestClient.favorAt(id)
-		local want = if kind == "back" then "ready" elseif kind == "ask" then "offer" else nil
-		local cur = marks[id]
-		if cur and (cur.want ~= want or not cur.bb.Parent or not (cur.bb.Adornee and cur.bb.Adornee:IsDescendantOf(workspace))) then
-			RequestClient.unmark(cur.bb)
-			marks[id] = nil
-			cur = nil
-		end
-		if want and not cur then
-			local h = npcHead(id)
-			if h then
-				marks[id] = { bb = RequestClient.mark(h, want), want = want }
-			end
-		end
-	end
-end
-
 ---------------------------------------------------------------- 교관 대화
 local function waitUntil(fn: () -> boolean): boolean
 	local t0 = os.clock()
@@ -274,20 +242,6 @@ function MainQuestClient.start()
 			MainQuestClient.changed:Fire()
 		end)
 	end
-	local RequestClient = require(script.Parent.RequestClient)
-	RequestClient.mainState = MainQuestClient.state
-	MainQuestClient.changed.Event:Connect(function()
-		task.defer(RequestClient.refreshMarks)
-	end)
-	MainQuestClient.changed.Event:Connect(function()
-		task.defer(refreshNpcMarks)
-	end)
-	task.spawn(function() -- 마을이 늦게 받아지거나 던전에서 돌아왔을 때
-		while true do
-			task.wait(4)
-			refreshNpcMarks()
-		end
-	end)
 	MainQuestClient.changed:Fire()
 end
 

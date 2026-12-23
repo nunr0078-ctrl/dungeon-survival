@@ -268,7 +268,7 @@ local function openBox(p: Player, forced: string?)
 		end
 	end
 	Remotes.BoxOpened:FireAllClients(p, {
-		cf = CFrame.lookAt(at, root.Position * Vector3.new(1, 0, 1) + Vector3.new(0, at.Y, 0) - look * 2), tier = r.tier, text = r.text,
+		cf = CFrame.lookAt(at, root.Position * Vector3.new(1, 0, 1) + Vector3.new(0, at.Y, 0) - look * 2), tier = r.tier, text = r.text, soul = r.soul,
 		icon = if r.gold then "coin" elseif r.soul then "gem" elseif r.item then r.item elseif r.mat then Materials.itemId(r.mat[1]) else "stone_" .. r.stone[1],
 	})
 	task.delay(DailyBox.OPEN_AT[r.tier] or 1.45, payPending, p)

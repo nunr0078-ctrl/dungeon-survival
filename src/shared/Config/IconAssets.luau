@@ -174,6 +174,13 @@ function IconAssets.itemOf(key: string?): string?
 	return if key then IconAssets.item[key] else nil
 end
 
+-- 상점 게임패스 그림(12-23 사용자 확정 「다 동전 + ×2 글자」): 금화·영혼석과 같은 32픽셀 동전(tools/ui/pixel_pass.py) → 쓰는 쪽에서 ResampleMode = Pixelated
+IconAssets.pass = {
+	VIP = "rbxassetid://87890859809234", -- 붉은 동전 + 왕관 + 별 셋
+	Exp2x = "rbxassetid://135617957486336", -- 초록 동전 + 위로 화살표 둘 + ×2
+	EssenceDrop2x = "rbxassetid://79781535175062", -- 청록 동전 + 정수 구슬 둘 + ×2
+} :: { [string]: string }
+
 -- 장비창 빈 칸 실루엣(12-18 밤 사용자 시안 C 「옅은 실루엣 + 테두리」) — 흰 그림, 쓰는 쪽에서 옅게(ImageTransparency)
 --   만드는 법: tools/ui/slot_silhouettes.py(방어구 컨셉 v2 1~2단계 모양 · 무기 장검 1 · 방패 1) · 원본 assets/ui/slots/
 IconAssets.slotEmpty = {

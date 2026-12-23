@@ -243,9 +243,11 @@ end
 
 -- 표시가 머리 바로 위를 차지하니 NPC 이름표(서버가 만든 Nameplate, 오프셋 1.7)를 표시 위로 올림 — 내 화면에서만
 local NAME_UP = 1.5
--- 12-19 표시 크기(화면 픽셀): 가까이(NEAR_D 안) NEAR_PX → 멀리(FAR_D 밖) FAR_PX
-local NEAR_PX, FAR_PX, NEAR_D, FAR_D = 46, 92, 14, 90
--- top: 이름표 아래끝을 둘 높이(머리 가운데 기준 스터드) — 주면 표시 바로 위로, 안 주면 NAME_UP 만큼
+-- 표시 크기: 머리 위에 떠 있는 실제 물건처럼 studs 크기로 보이되(가까우면 크고 멀면 작음), 화면에서 min~max 픽셀을 벗어나지 않음
+--   12-23 사용자 「가까이 가면 너무 작아짐, 적당한 크기로 머리 위에 · 멀리 있는데 엄청 크게 하지 말고」 (12-19 「멀수록 크게」는 거둠)
+--   시안 작게(1.6·36·70) / 보통(2.1·46·92) / 크게 중 사용자 확정 「3 크게」
+local MARK = { studs = 2.8, min = 58, max = 124 }
+-- top: 이름표 가운데를 둘 높이(머리 가운데 기준 스터드) — 주면 표시 바로 위로, 안 주면 NAME_UP 만큼
 local function liftName(h: Instance?, on: boolean, top: number?)
 	local m = h and h:FindFirstAncestorOfClass("Model")
 	if not m then
@@ -258,19 +260,17 @@ local function liftName(h: Instance?, on: boolean, top: number?)
 				orig = g.StudsOffset.Y
 				g:SetAttribute("BaseOffsetY", orig)
 			end
-			local up = if not on then 0 elseif top then math.max(0, top - orig + 0.3) else NAME_UP
+			local up = if not on then 0 elseif top then math.max(0, top - orig) else NAME_UP
 			g.StudsOffset = Vector3.new(g.StudsOffset.X, orig + up, g.StudsOffset.Z)
 		end
 	end
 end
 
--- 머리 위 표시 하나 만들기(의뢰 NPC · 사서가 같이 씀): 마름모 그림, 가까우면 작게 멀면 크게, 살짝 떠 있음
+-- 머리 위 표시 하나 만들기: 깃펜 마름모, 살짝 떠 있음. 이 표시는 「의뢰」만 쓴다(12-23 사용자 「저건 무조건 의뢰 표시」 — 메인 퀘스트 자리는 안내 표식 QuestTracker)
 local function makeMark(h: BasePart): BillboardGui
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "RequestMark"
-	-- 12-19 사용자 「멀리서는 대빵 크게 보이다가 가까이 가면 작아지게 — 지금은 너무 작다」:
-	--   화면 픽셀 크기로 두고 거리에 따라 NEAR_PX(가까이) → FAR_PX(멀리)로 키움(아래 떠 있는 루프에서) · 멀리서도 보이게 MaxDistance 늘림
-	bb.Size = UDim2.fromOffset(NEAR_PX, NEAR_PX)
+	bb.Size = UDim2.fromOffset(MARK.min, MARK.min) -- 거리에 맞춰 아래 떠 있는 루프에서 바꿈(MARK)
 	bb.SizeOffset = Vector2.new(0, 0.5) -- 그림 아래끝(꼬리)이 기준점에 오게 — 커져도 머리를 안 덮음
 	-- 12-18 밤: 사용자 「딱 캐릭터 머리 위에, 애매하게 이상한 곳에 뜨지 말고」 → 머리 꼭대기 바로 위(꼬리가 머리를 가리킴), 이름표는 그 위로 올림
 	-- 12-19: 모자(마법사 교관 고깔모자 등)가 있으면 모자 꼭대기 위 — 머리 위에 두면 가까이서 모자 속에 묻혀 안 보였음
@@ -303,13 +303,11 @@ local function makeMark(h: BasePart): BillboardGui
 			local cam = workspace.CurrentCamera
 			if cam and hh.Parent and bb.Enabled then
 				local dist = (cam.CFrame.Position - hh.Position).Magnitude
-				local a = math.clamp((dist - NEAR_D) / (FAR_D - NEAR_D), 0, 1)
-				local px = math.floor(NEAR_PX + (FAR_PX - NEAR_PX) * a + 0.5)
+				local perPx = 2 * dist * math.tan(math.rad(cam.FieldOfView) / 2) / math.max(cam.ViewportSize.Y, 1) -- 이 거리에서 1픽셀이 몇 스터드인지
+				local px = math.floor(math.clamp(MARK.studs / perPx, MARK.min, MARK.max) + 0.5)
 				bb.Size = UDim2.fromOffset(px, px)
-				-- 이 크기가 세상에선 몇 스터드인지 → 이름표를 그만큼 위로(표시와 안 겹치게)
-				local vh = math.max(cam.ViewportSize.Y, 1)
-				local studs = px * 2 * dist * math.tan(math.rad(cam.FieldOfView) / 2) / vh
-				liftName(hh, true, base + studs + 0.35)
+				-- 이름표(높이 50px, 가운데 기준)는 표시 바로 위 4px — 가깝든 멀든 같은 틈
+				liftName(hh, true, base + (px + 27) * perPx)
 			end
 			task.wait(1 / 30)
 		end
@@ -317,26 +315,21 @@ local function makeMark(h: BasePart): BillboardGui
 	return bb
 end
 
--- 다른 NPC 도 같은 표시를 쓴다(12-23 사서: 받을 도감 보상). want: "offer" | "ready"
-function RequestClient.mark(h: BasePart, want: string): BillboardGui
-	local bb = makeMark(h)
-	;(bb:FindFirstChild("Icon") :: ImageLabel).Image = if want == "ready" then ICON_READY else ICON_OFFER
-	liftName(h, true)
-	return bb
-end
-function RequestClient.unmark(bb: BillboardGui)
-	liftName(bb.Adornee, false)
-	bb:Destroy()
+-- 안내 표식(QuestTracker)이 이 자리 NPC 에 겹치지 않게: pos 둘레에 켜진 의뢰 표시가 있으면 그 꼬리 끝 자리를 돌려줌
+function RequestClient.tipNear(pos: Vector3): Vector3?
+	for _, bb in marks do
+		local h = bb.Adornee
+		if bb.Enabled and bb.Parent and h and h.Parent and ((h.Position - pos) * Vector3.new(1, 0, 1)).Magnitude < 4 and math.abs(h.Position.Y - pos.Y) < 12 then
+			return h.Position + bb.StudsOffsetWorldSpace
+		end
+	end
+	return nil
 end
 
 local function refreshMarks()
 	for _, giver in { "job", "race" } do
 		local offers, ready = RequestClient.forGiver(giver)
 		local want = if #ready > 0 then ICON_READY elseif #offers > 0 then ICON_OFFER else nil
-		if giver == "job" and RequestClient.mainState then -- 12-23 메인 퀘스트: 보고할 게 있으면 금빛, 줄 일이 있으면 깃펜
-			local st = RequestClient.mainState()
-			want = if st == "ready" then ICON_READY elseif st == "offer" then want or ICON_OFFER else want
-		end
 		local bb = marks[giver]
 		if not want then
 			if bb then
@@ -363,7 +356,6 @@ local function refreshMarks()
 	end
 end
 
-RequestClient.mainState = nil :: (() -> string)? -- MainQuestClient 가 넣음
 RequestClient.refreshMarks = refreshMarks
 
 function RequestClient.start()

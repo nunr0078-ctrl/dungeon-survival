@@ -161,7 +161,11 @@ local function card(parent, item, x: number, y: number, cw: number, ch: number)
 		local x = if multi then UDim2.new(0, 16, 0.5, -ART * 0.28) else UDim2.new(0.5, -ART * 0.28, 0.5, -ART * 0.28)
 		local g = item.grant or {}
 		local img = IconAssets.itemOf(if g.item then g.item[1] elseif g.raceRerolls then "race_ticket" else nil) -- 12-23 이용권 그림
-		if img then
+		local pass = IconAssets.pass[item.key]
+		if pass then -- 게임패스: 픽셀 동전(32칸 그림이라 32의 배수일 때 칸이 고름)
+			local s = if ART >= 72 then 64 else math.floor(ART * 0.88)
+			new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = pass, ResampleMode = Enum.ResamplerMode.Pixelated, Parent = art })
+		elseif img then
 			local s = math.floor(ART * 0.92)
 			new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = if multi then UDim2.new(0, 8 + s / 2, 0.5, 0) else UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = img, Parent = art })
 		else
@@ -213,7 +217,7 @@ local function drawVip(body)
 	-- 그림 자리(왼쪽)
 	local art = new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(0, 260, 1, -20), BackgroundColor3 = C.WELL, BorderSizePixel = 0, Parent = f })
 	new("UIStroke", { Color = C.INNER, Thickness = 1, Transparency = 0.5, Parent = art })
-	UIKit.icon(art, "shop", UDim2.new(0.5, -48, 0.5, -48), 96, C.GOLD)
+	new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(128, 128), BackgroundTransparency = 1, Image = IconAssets.pass.VIP, ResampleMode = Enum.ResamplerMode.Pixelated, Parent = art })
 	-- 글
 	txt({ Position = UDim2.fromOffset(294, 16), Size = UDim2.fromOffset(300, 44), Text = "VIP", TextSize = 40, FontFace = UIKit.FontHeavy, TextColor3 = C.GOLD, TextXAlignment = L, Parent = f })
 	txt({ Position = UDim2.fromOffset(380, 26), Size = UDim2.fromOffset(300, 28), Text = "영구", TextSize = 17, TextColor3 = C.DIM, TextXAlignment = L, Parent = f })
