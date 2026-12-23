@@ -11,4 +11,22 @@ Outfits.list = {
 	explorer_gambeson = { name = "용병의 누빈 옷", shirt = 130226972260530, pants = 120992352296614 },
 }
 
+-- 가진 옷 · 입은 옷(서버가 플레이어 속성으로 알려 준다). 아직 저장이 없어 기본 옷만 — 스튜디오에서는 모두 보임(시안용)
+function Outfits.owned(player: Player): { string }
+	local out = { Outfits.DEFAULT }
+	local have = player:GetAttribute("Outfits")
+	if type(have) == "string" then
+		for id in string.gmatch(have, "[^,]+") do
+			if Outfits.list[id] and id ~= Outfits.DEFAULT then
+				table.insert(out, id)
+			end
+		end
+	end
+	return out
+end
+function Outfits.worn(player: Player): string
+	local w = player:GetAttribute("Outfit")
+	return if type(w) == "string" and Outfits.list[w] then w else Outfits.DEFAULT
+end
+
 return Outfits

@@ -1,6 +1,7 @@
 -- 장비 창 (12-04 컨펌 시안 A-1, 12-05 가운데를 내 캐릭터 3D로): 가운데 내 캐릭터 양옆으로 부위 아이콘 칸 8개(테두리 색 = 소재 단계),
 -- 오른쪽은 합계 / 옵션 / 넘버스 탭. 칸을 누르면 오른쪽이 그 부위 후보(가방 속, 착용 중인 것과 비교)로 바뀐다.
 -- 단축키 없음(메뉴 「장비」 버튼)
+--   12-23 밤 사용자 그림: 창 왼쪽 책갈피 탭 「장비 ↔ 치장」(SideTabs). 장비 = 원래 창 그대로, 치장 = 옷
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,6 +18,9 @@ local Window = require(script.Parent.Window)
 local SmithClient = require(script.Parent.SmithClient)
 local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 local GearUI = require(script.Parent.GearUI)
+local SideTabs = require(script.Parent.SideTabs)
+local OutfitView = require(script.Parent.OutfitView)
+local Outfits = require(ReplicatedStorage.Shared.Config.Outfits)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -54,6 +58,8 @@ function EquipWindow.open(camera, onClose)
 	local win = Window.open({ name = "EquipWindow", title = "장비", W = 960, H = 620, camera = camera, onClose = onClose })
 	local body = win.body
 	local tab, pickSlot = "sum", nil
+	local page = "gear" -- gear 장비 · look 치장
+	local lookId, bare = nil, true -- 치장에서 보고 있는 옷 · 갑옷을 벗긴 모습으로 볼지
 	local candKeepY = 0
 	local render
 
@@ -280,27 +286,9 @@ function EquipWindow.open(camera, onClose)
 			LightDirection = Vector3.new(-0.6, -0.8, -0.5), ZIndex = 2, Parent = holder,
 		})
 		local wm = new("WorldModel", { Parent = vp })
-		local char = player.Character
-		local model = nil
-		if char then
-			local was = char.Archivable
-			char.Archivable = true
-			model = char:Clone()
-			char.Archivable = was
-		end
+		local model = OutfitView.model(if page == "look" and lookId then lookId else Outfits.worn(player), page == "look" and bare)
 		if not model then
 			return
-		end
-		for _, d in model:GetDescendants() do
-			if d:IsA("BaseScript") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("ParticleEmitter") or d:IsA("ForceField") then
-				d:Destroy()
-			elseif d:IsA("BasePart") then
-				d.Anchored = true
-			end
-		end
-		local hum = model:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		end
 		model.Parent = wm
 		-- 언제 열어도 같은 자세: 똑바로 선 채 앞모습이 카메라(−Z 쪽)를 본다(CharPose)
@@ -350,8 +338,54 @@ function EquipWindow.open(camera, onClose)
 		table.insert(win.conns, spinConn)
 	end
 
+	-- 치장: 가운데 옷 입은 내 캐릭터 · 오른쪽 가진 옷
+	local function lookPage()
+		local worn = Outfits.worn(player)
+		lookId = lookId or worn
+		win.setSub("")
+		local doll = new("Frame", { Size = UDim2.new(0, 520, 1, 0), BackgroundColor3 = C.WELL, BorderSizePixel = 0, ClipsDescendants = true, Parent = body })
+		new("UIStroke", { Color = C.INNER, Thickness = 1, Parent = doll })
+		new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(44, 40, 34), Color3.fromRGB(14, 13, 15)), Rotation = 90, Parent = doll })
+		charView(doll)
+		button(doll, UDim2.new(0.5, -75, 1, -46), UDim2.fromOffset(150, 34), if bare then "갑옷 입고 보기" else "옷만 보기", false, function()
+			bare = not bare
+			render()
+		end, 15)
+		local panel = UIKit.panel({ small = true, Position = UDim2.fromOffset(536, 0), Size = UDim2.new(1, -536, 1, 0), Parent = body })
+		local inner = new("Frame", { Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 1, -28), BackgroundTransparency = 1, Parent = panel })
+		txt({ Size = UDim2.new(1, 0, 0, 30), Text = Outfits.list[lookId].name, TextSize = 21, TextColor3 = C.GOLD, TextXAlignment = L, Parent = inner })
+		local grid = new("ScrollingFrame", { Name = "Looks", Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 1, -100), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.GOLD, Parent = inner })
+		new("UIGridLayout", { CellSize = UDim2.fromOffset(108, 132), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+		new("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2), Parent = grid })
+		local owned = Outfits.owned(player)
+		for i = 1, math.max(9, #owned) do
+			local id = owned[i]
+			local on = id ~= nil and id == lookId
+			local cell = new("Frame", { LayoutOrder = i, BackgroundColor3 = if id then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = grid })
+			new("UIStroke", { Color = if on then C.GOLD else Color3.fromRGB(58, 53, 44), Thickness = if on then 2 else 1, Parent = cell })
+			if id then
+				OutfitView.thumb(cell, id, 2)
+				if id == worn then
+					txt({ Position = UDim2.fromOffset(6, 3), Size = UDim2.fromOffset(60, 18), Text = "입음", TextSize = 13, TextColor3 = C.GOLD, TextXAlignment = L, ZIndex = 4, Parent = cell })
+				end
+				local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = cell })
+				UIKit.hover(cell, hit)
+				hit.Activated:Connect(function()
+					lookId = id
+					render()
+				end)
+			end
+		end
+		button(inner, UDim2.new(0, 0, 1, -46), UDim2.new(1, 0, 0, 46), if lookId == worn then "입고 있음" else "입기", lookId ~= worn, function() end, 18)
+	end
+
 	render = function()
 		if not win.gui.Parent then
+			return
+		end
+		if page == "look" then
+			body:ClearAllChildren()
+			lookPage()
 			return
 		end
 		local old = body:FindFirstChild("Cands", true)
@@ -418,6 +452,13 @@ function EquipWindow.open(camera, onClose)
 
 	table.insert(win.conns, SmithClient.changed:Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Power"):Connect(render))
+	SideTabs.attach(win, {
+		{ id = "gear", text = "장비", art = IconAssets.gearOf({ slot = "weapon", kind = "sword", tier = 2 }) },
+		{ id = "look", text = "치장", art = IconAssets.gearOf({ slot = "armor", tier = 1 }) },
+	}, page, function(id)
+		page, pickSlot = id, nil
+		render()
+	end)
 	render()
 	win.show()
 	Remotes.EquipAction:FireServer("sync")

@@ -1,4 +1,5 @@
 -- 가방 창 (12-04 컨펌 시안 A-1): 아이콘 칸 8×5(넘치면 아래로 넘김) + 오른쪽 자세히(착용 중인 것과 비교)
+--   12-23 밤: 위에 가로로 있던 탭을 창 왼쪽 책갈피로(SideTabs, 사용자 그림) + 「치장」
 --   탭: 장비 · 소재 · 소모품 · 보물 · 정수(12-23 — 주워서 「가방에 넣어 둔다」 한 정수, 여기서 흡수·버리기) / 정렬: 단계순 ↔ 부위순. 단축키 없음(메뉴 「가방」 버튼)
 --   「골라 버리기」(12-04): 장비 탭에서 켜면 칸을 눌러 여러 개 고르고 한 번에 버린다(착용 중·넘버스는 못 고름, 두 번 눌러 확정)
 --   제목 줄: 무게 / 들 수 있는 무게(근력 연동, 넘치면 빨갛게·이동 %). 아래 설명 줄 같은 군더더기는 붙이지 않는다(12-04)
@@ -20,6 +21,10 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local SmithClient = require(script.Parent.SmithClient)
 local GearUI = require(script.Parent.GearUI)
+local SideTabs = require(script.Parent.SideTabs)
+local OutfitView = require(script.Parent.OutfitView)
+local Outfits = require(ReplicatedStorage.Shared.Config.Outfits)
+local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 
 local new = UIKit.new
 local C = UIKit.C
@@ -29,6 +34,7 @@ local player = Players.LocalPlayer
 local BagWindow = {}
 
 local COLS, CELL, GAP = 8, 62, 6
+local TAB_NAMES = { gear = "장비", mat = "소재", item = "소모품", treasure = "보물", ess = "정수", look = "치장" }
 local SLOT_ORDER = { weapon = 1, shield = 2, helm = 3, armor = 4, gloves = 5, legs = 6, boots = 7, ring = 8 }
 
 local function txt(props)
@@ -139,6 +145,10 @@ local function entries(tab: string, sortBy: string)
 			local c = x.def.colors[x.color] or x.def.colors[1]
 			table.insert(list, { key = x.uid, kind = "ess", ess = x, icon = "essence", color = c.color, lv = x.def.grade .. "등급", eq = "" })
 		end
+	elseif tab == "look" then
+		for _, id in Outfits.owned(player) do
+			table.insert(list, { key = id, kind = "look", id = id, icon = "armor", color = C.GOLD, lv = "", eq = if Outfits.worn(player) == id then "E" else "" })
+		end
 	else
 		for id, c in SmithClient.data.items or {} do
 			local tr = Treasures.list[id]
@@ -162,6 +172,7 @@ function BagWindow.open(camera, onClose)
 	local tab, sortBy, selected = "gear", "tier", nil
 	local picking, picks, confirm = false, {}, false -- 골라 버리기
 	local render
+	local tabs
 	local dropConfirm = nil -- 12-16 마석·소재 「전부 버리기」 두 번 눌러 확정(누른 칸 키)
 
 	local function button(parent, props, text: string, on: boolean, onClick)
@@ -316,6 +327,14 @@ function BagWindow.open(camera, onClose)
 					render()
 				end
 			end)
+		elseif e.kind == "look" then
+			line("옷", 13, C.DIM)
+			line(Outfits.list[e.id].name, 21, e.color, 30)
+			local stage = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 1, -(y + 58)), BackgroundTransparency = 1, Parent = parent })
+			OutfitView.thumb(stage, e.id, 2)
+			local on = Outfits.worn(player) == e.id
+			local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = parent })
+			button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.fromScale(1, 1), textSize = 17 }, if on then "입고 있음" else "입기", not on, function() end)
 		elseif e.kind == "stone" then
 			line("던전 전리품 · 재료", 13, C.DIM)
 			line(Manastones.name(e.grade), 21, e.color, 30)
@@ -486,20 +505,16 @@ function BagWindow.open(camera, onClose)
 		else
 			win.setSub(string.format("무게 %s / %d", fmtW(w), cap))
 		end
-		-- 탭 + 정렬
-		for i, t in { { "gear", "장비", nGear }, { "mat", "소재", nMat }, { "item", "소모품", nItem }, { "treasure", "보물", nTr }, { "ess", "정수", player:GetAttribute("EssenceInv") or 0 } } do
-			local tb = button(body, { pos = UDim2.fromOffset((i - 1) * 71, 0), size = UDim2.fromOffset(67, 34), textSize = 14 }, string.format("%s %d", t[2], t[3]), tab == t[1], function()
-				if tab ~= t[1] then
-					tab, selected = t[1], nil
-					picking, confirm = false, false
-					table.clear(picks)
-					render()
-				end
-			end)
-			if tab ~= t[1] then
-				TutorTag.set(tb, "bag_tab_" .. t[1]) -- 튜토리얼: 아직 안 열린 탭만 가리킴
+		-- 지금 탭 이름 + 개수(왼쪽), 정렬(오른쪽)
+		for id, name in TAB_NAMES do
+			local cell = tabs.cell(id)
+			if cell then
+				TutorTag.set(cell, if id == tab then "" else "bag_tab_" .. id) -- 튜토리얼: 아직 안 열린 탭만 가리킴
 			end
 		end
+		local cnt = ({ gear = nGear, mat = nMat, item = nItem, treasure = nTr, ess = player:GetAttribute("EssenceInv") or 0, look = #Outfits.owned(player) })[tab]
+		local head = txt({ Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(260, 34), Text = string.format('%s  <font size="16" color="#A09A8E">%d</font>', TAB_NAMES[tab], cnt), TextSize = 22, TextXAlignment = L, Parent = body })
+		head.RichText = true
 		if tab == "gear" then
 			local right = COLS * (CELL + GAP) + 14
 			button(body, { pos = UDim2.fromOffset(right - 100, 0), size = UDim2.fromOffset(100, 34), textSize = 13, color = C.TEXT }, if sortBy == "tier" then "정렬 · 단계순" else "정렬 · 부위순", false, function()
@@ -541,7 +556,9 @@ function BagWindow.open(camera, onClose)
 			local cell = new("Frame", { LayoutOrder = i, BackgroundColor3 = if e then C.SLOT else Color3.fromRGB(21, 20, 23), BorderSizePixel = 0, Parent = scroll })
 			new("UIStroke", { Color = if picked then GearUI.BAD elseif on then C.GOLD else Color3.fromRGB(58, 53, 44), Thickness = if on or picked then 2 else 1, Parent = cell })
 			if e then
-				if e.kind == "gear" then
+				if e.kind == "look" then
+					OutfitView.thumb(cell, e.id, 2)
+				elseif e.kind == "gear" then
 					-- 12-18 밤: 무기·방패 그림 + 오른쪽 아래 +N(강마다 숫자 색)
 					GearUI.itemArt(cell, e.it, e.icon, e.color, 34, UDim2.fromScale(0.5, 0.48), 2)
 					GearUI.levelLabel(cell, e.it.level, CELL, 6)
@@ -595,6 +612,20 @@ function BagWindow.open(camera, onClose)
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick1"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick2"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("WeightCap"):Connect(render))
+	local I = IconAssets.itemOf
+	tabs = SideTabs.attach(win, {
+		{ id = "gear", text = "장비", art = IconAssets.gearOf({ slot = "weapon", kind = "sword", tier = 2 }) },
+		{ id = "mat", text = "소재", art = I("mat_Steel") },
+		{ id = "item", text = "소모품", art = I("hp_potion") },
+		{ id = "treasure", text = "보물", art = I("GobQuartz") },
+		{ id = "ess", text = "정수", art = I("ess_enh_up_ticket") },
+		{ id = "look", text = "치장", art = IconAssets.gearOf({ slot = "armor", tier = 1 }) },
+	}, tab, function(id)
+		tab, selected = id, nil
+		picking, confirm = false, false
+		table.clear(picks)
+		render()
+	end)
 	render()
 	win.show()
 	Remotes.EquipAction:FireServer("sync")
