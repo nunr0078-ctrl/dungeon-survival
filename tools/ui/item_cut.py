@@ -28,7 +28,7 @@ HUE = {
     "EternalDew": [((80, 130), 97, .56, 1.2), ("warm", 14, .22, .95)], "DawnDew": [((8, 24), 16, .84, 1.2)], "GoldenSand": [((19, 34), 21, .80, 1.35), ((0, 18), 9, .52, 1.0)], "AbyssShard": [("all", 134, .62, 1.0)],
 }
 def paint(o, rules):
-    P = float(os.environ.get("COLOR", "1")); h = cv2.cvtColor(o[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV); H, S0, V0 = h[..., 0] / 2, h[..., 1].copy(), h[..., 2].copy(); N, S, V = h[..., 0].copy(), S0.copy(), V0.copy()
+    P = float(os.environ.get("COLOR", "0.6")); h = cv2.cvtColor(o[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV); H, S0, V0 = h[..., 0] / 2, h[..., 1].copy(), h[..., 2].copy(); N, S, V = h[..., 0].copy(), S0.copy(), V0.copy()
     for part, hue, sat, val in rules:
         w = np.ones_like(H) if part == "all" else np.clip((.16 - S0) / .06, 0, 1) if part == "grey" else np.clip((.10 - S0 + ((H < 60) | (H > 150)) * .2) / .06, 0, 1) * (~((H >= 80) & (H <= 130) & (S0 > .06))) if part == "warm" else ((H >= part[0]) & (H <= part[1])).astype(np.float32) * np.clip((S0 - .07) / .08, 0, 1)
         w = cv2.GaussianBlur(w.astype(np.float32), (0, 0), 2.2); m = np.median(S0[(w > .5) & (o[..., 3] > 200)]) if ((w > .5) & (o[..., 3] > 200)).any() else .2

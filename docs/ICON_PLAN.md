@@ -73,7 +73,7 @@
   - **아이콘 질감 기준(사용자): 무기·방어구처럼 낡고 무광** — 어둡고 색이 빠짐(밝기 중앙값 .3~.45) · 잔 부식 자국과 긁힘 · 이 나간 가장자리 · 구석에 때. 매끈한 그라데이션·밝은 새 금속 금지
   - 이번 판: 참고 그림 = 확정된 무기·방어구 8개만, 문구 「old, used, battered, dirty, completely dull and matte … fine grey corrosion pitting … NOT new, NOT clean, NOT polished」. 금속은 너무 울퉁불퉁하면 돌이 되므로 「FLAT straight faces, NOT stone」 필요
   - 원본 `assets/ui/item_src2/w_*.webp` · 자르기·마감·색 맞춤 `python3 tools/ui/item_cut.py <출력>`(LIFT 밝기 · TINT 단계 색)
-- [ ] **희귀 보물 13 — 무광 + 고유색, 컨펌 대기(12-23)** — 시안 `assets/ui/희귀보물_아이콘_시안3_색.png`, 고를 것: 가 은은하게(`COLOR=0.6`) / 나 진하게(`COLOR=0.85`)
+- [x] **희귀 보물 13(12-23, v741)** — 사용자 확정 **가 은은하게**(`COLOR=0.6`, 기본값). `IconAssets.item.<보물 id>`, 원본 `assets/ui/items/`, 시안 `assets/ui/희귀보물_아이콘_시안3_색.png`
   - 무광 판(시안2)은 그림체·질감 확정, 「너무 무색, 특색이 있어야지」 → 그림은 그대로 두고 물건마다 고유색을 입힘(`item_cut.py` 의 HUE·paint, 밝은 면은 색을 덜 넣어 광이 안 남)
   - 탈락: 첫 판(`희귀보물_아이콘_시안.png`) — 사용자 「그림체는 괜찮은데 너무 AI티, 너무 빤짝빤짝」. 원인 = 유리·물방울·속빛(번들거리는 재질) + 센 반사 + 과한 장식(심장·가시 고리·사슬)
   - **앞으로 뽑는 아이콘 공통(사용자): 유리·투명·속빛·흰 반사 금지, 장식 적고 덩어리 큰 수수한 물건.** 문구 「Plain humble simple objects a tired explorer would dig out of the dirt … OPAQUE, dry, chalky … no glass, no glow, no white highlights」, 참고 그림 = 확정 방어구 4 + 소재 8, 마감에서 밝은 면을 반으로 누름(`item_cut.py` 의 `u_` 시트)
@@ -81,5 +81,5 @@
   - 원본 `assets/ui/item_src2/u_*.webp`. 넣을 때 열쇠 = 보물 id
 - [ ] 흡수 전 정수 그림 — 지금 선 아이콘
 - [ ] 정수 스킬 아이콘 — 정수 원형 연출(몬스터 3D 뒤) 때 같은 방식으로 찍기
-- [ ] 스킬·직업 미리보기(움짤) — STATUS ★ 「지금 남은 것」 1번
+- [ ] 스킬·직업 미리보기(움짤) — **던전 소품·몬스터 3D 가 다 된 뒤**, 던전 안에서 실제로 싸우는 장면으로 찍기(12-23 사용자)
 - [ ] 패시브와 액티브를 틀로 구분할지(지금은 둘 다 틀 A) — 사용자에게 물어볼 것

@@ -145,6 +145,20 @@ IconAssets.item = {
 	mat_MithrilRod = "rbxassetid://122626734073150",
 	mat_WorldTree = "rbxassetid://118765967062369",
 	RiftStone = "rbxassetid://105972093612012",
+	-- 희귀 보물 13(12-23 사용자 확정: 무광 · 수수한 물건 · 은은한 고유색) — 열쇠 = Config/Treasures 의 id
+	CrystalShard = "rbxassetid://117538363833673",
+	GobQuartz = "rbxassetid://97134192929578",
+	ManaIce = "rbxassetid://85964758664385",
+	Mercurial = "rbxassetid://112011963937583",
+	DesertRose = "rbxassetid://125612709614357",
+	EarthShard = "rbxassetid://140319361320527",
+	SealedMalice = "rbxassetid://116432840645620",
+	CooledLavaHeart = "rbxassetid://131186068306648",
+	OriginalSin = "rbxassetid://104766747579001",
+	EternalDew = "rbxassetid://100108033380769",
+	DawnDew = "rbxassetid://97458899834315",
+	GoldenSand = "rbxassetid://97796935565873",
+	AbyssShard = "rbxassetid://117843272323482",
 } :: { [string]: string }
 function IconAssets.itemOf(key: string?): string?
 	return if key then IconAssets.item[key] else nil
