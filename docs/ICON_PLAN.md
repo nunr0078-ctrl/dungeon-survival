@@ -68,10 +68,11 @@
 - [x] **마석 9(12-23, v738)** — 사용자 확정 「가」(얼룩진 거친 붉은 돌, 등급이 높을수록 크고 속빛이 셈). `IconAssets.item.stone_<등급>`, 원본 `assets/ui/items/stone_*.png`. 가방 소재 칸에서 확인
   - **원작 마석(찾은 것):** 나무위키 설정 2.2 의 웹툰 그림 = 위아래가 뾰족하고 길쭉한 각진 돌 **하나**, 진홍색 몸 + 속에서 비치는 주황~노란빛(무더기·받침돌·무지개색 아님). 등급이 높을수록 크고(7등급 = 주먹만 함) 색이 짙을수록 마력이 진함
   - 뽑는 법: 트리포 「이미지」 → 「동일 스타일 파생」 + 참고 그림 = 게임 소모품 아이콘 8개를 모은 판(페이지 안에서 `tr.rbxcdn.com` 썸네일을 불러 캔버스로 합쳐 붙임 — 내 컴퓨터 주소는 브라우저가 막음) → 같은 종류끼리 한 장에(Nano Banana Pro, 무료). 문구 핵심: 「same matte rough surface with soft blotchy mottled color patches, chunky simplified solid shapes, rough dark iron and rope details, NOT a painting, no ink outlines」
-- [ ] **소재 20(균열석 포함) — 질감 고친 판, 컨펌 대기(12-23)** — 시안 `assets/ui/소재_아이콘_시안4_질감수정.png`. 고를 것: 금속 가(주괴 하나 `mat_`)/나(주괴 세 개 `B_mat_`) · 가죽 가(말아 묶음)/나(접어 묶음)
-  - 탈락: 블렌더 코드 모델(「AI티」) → 트리포 회화풍(`item_src`) → 「나」에 맞춘 얼룩판(「질감이 이상」 — 금속까지 얼룩이 들어가 점박이 돌처럼 보였음)
-  - 이번 판: 참고 그림 = 확정된 무기·방어구 8 + 소모품 4, 문구에 「EVERY MATERIAL MUST LOOK LIKE THE REAL MATERIAL … NO random blotches, NO dark spots, NO cloudy stains」. 쇠는 빗질 결·긁힘, 가죽은 털·비늘 결, 나무는 껍질 골·나이테
-  - 원본 `assets/ui/item_src2/*.webp` · 자르기·마감 `python3 tools/ui/item_cut.py <출력>`(재질별 `icon2` 값이 다름). 넣을 때 균열석 열쇠는 `mat_` 이 아니라 아이템 id(`RiftStone`)인지 확인
+- [ ] **소재 20(균열석 포함) — 헌 갑옷 느낌 판, 컨펌 대기(12-23)** — 시안 `assets/ui/소재_아이콘_시안5_낡은느낌.png`. 모양은 확정: **금속 = 주괴 하나 · 가죽 = 접어서 버클로 묶음**
+  - 탈락: 블렌더 코드 모델(「AI티」) → 트리포 회화풍 → 얼룩판(「질감이 이상」) → 깨끗한 재질판(「너무 새거처럼 빤딱빤딱, 갑옷·무기 쪽처럼 보이면 좋겠다」)
+  - **아이콘 질감 기준(사용자): 무기·방어구처럼 낡고 무광** — 어둡고 색이 빠짐(밝기 중앙값 .3~.45) · 잔 부식 자국과 긁힘 · 이 나간 가장자리 · 구석에 때. 매끈한 그라데이션·밝은 새 금속 금지
+  - 이번 판: 참고 그림 = 확정된 무기·방어구 8개만, 문구 「old, used, battered, dirty, completely dull and matte … fine grey corrosion pitting … NOT new, NOT clean, NOT polished」. 금속은 너무 울퉁불퉁하면 돌이 되므로 「FLAT straight faces, NOT stone」 필요
+  - 원본 `assets/ui/item_src2/w_*.webp` · 자르기·마감·색 맞춤 `python3 tools/ui/item_cut.py <출력>`(LIFT 밝기 · TINT 단계 색). 넣을 때 균열석 열쇠가 `mat_` 이 아니라 아이템 id(`RiftStone`)인지 확인
 - [ ] 희귀 보물 · 흡수 전 정수 그림 — 지금 선 아이콘
 - [ ] 정수 스킬 아이콘 — 정수 원형 연출(몬스터 3D 뒤) 때 같은 방식으로 찍기
 - [ ] 스킬·직업 미리보기(움짤) — STATUS ★ 「지금 남은 것」 1번
