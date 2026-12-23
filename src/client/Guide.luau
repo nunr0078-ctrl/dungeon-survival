@@ -12,6 +12,7 @@ local QuestTracker = require(script.Parent.QuestTracker)
 local Toast = require(script.Parent.Toast)
 local RequestClient = require(script.Parent.RequestClient)
 local QuestPins = require(script.Parent.QuestPins)
+local MainQuestClient = require(script.Parent.MainQuestClient)
 local Daily = require(ReplicatedStorage.Shared.Config.Daily)
 
 local player = Players.LocalPlayer
@@ -75,6 +76,12 @@ local function refresh()
 			end
 			table.insert(list, entry)
 			key = "beginner" .. stepN
+		else -- 12-23 초보자 퀘스트가 끝나면 메인 퀘스트 한 줄
+			local entry, k = MainQuestClient.entry()
+			if entry then
+				table.insert(list, entry)
+				key = k
+			end
 		end
 	end
 	-- 12-19 퀘스트 창 고정 핀: 고정한 것만(기본 = 받은 의뢰 전부) · 오늘의 목표도 고정하면 여기에
@@ -86,7 +93,7 @@ local function refresh()
 			if g and not g.claimed then
 				local done = (g.prog or 0) >= g.need
 				table.insert(list, {
-					id = key, group = "오늘의 목표", step = if done then "완료 · 오른쪽 퀘스트 창에서 보상" else QuestPins.resetText(),
+					id = key, group = "오늘의 목표", step = if done then "완료" else QuestPins.resetText(),
 					title = Daily.title(g), progress = if done then nil else { g.prog or 0, g.need },
 				})
 			end
@@ -126,6 +133,7 @@ function Guide.start()
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	RequestClient.changed.Event:Connect(refresh)
+	MainQuestClient.changed.Event:Connect(refresh)
 	QuestPins.changed.Event:Connect(refresh)
 	-- 직업이 이미 있으면(재접속) 연출을 기다릴 필요 없음
 	if job() ~= "" then

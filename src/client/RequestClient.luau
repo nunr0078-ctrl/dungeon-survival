@@ -333,6 +333,10 @@ local function refreshMarks()
 	for _, giver in { "job", "race" } do
 		local offers, ready = RequestClient.forGiver(giver)
 		local want = if #ready > 0 then ICON_READY elseif #offers > 0 then ICON_OFFER else nil
+		if giver == "job" and RequestClient.mainState then -- 12-23 메인 퀘스트: 보고할 게 있으면 금빛, 줄 일이 있으면 깃펜
+			local st = RequestClient.mainState()
+			want = if st == "ready" then ICON_READY elseif st == "offer" then want or ICON_OFFER else want
+		end
 		local bb = marks[giver]
 		if not want then
 			if bb then
@@ -358,6 +362,9 @@ local function refreshMarks()
 		;(bb:FindFirstChild("Icon") :: ImageLabel).Image = want
 	end
 end
+
+RequestClient.mainState = nil :: (() -> string)? -- MainQuestClient 가 넣음
+RequestClient.refreshMarks = refreshMarks
 
 function RequestClient.start()
 	parse()

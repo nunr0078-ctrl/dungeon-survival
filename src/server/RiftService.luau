@@ -1239,6 +1239,7 @@ function RiftService.enter(player: Player, inst): boolean
 	end
 	where[player] = inst
 	player:SetAttribute("RiftType", inst.typeId)
+	require(script.Parent.MainQuestService).event(player, "rift") -- 12-23 메인 퀘스트
 	if DungeonRun.inRun(player) then
 		player:SetAttribute("RunFloorName", "균열 · " .. inst.def.name)
 	end

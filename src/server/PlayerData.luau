@@ -47,6 +47,7 @@ local DEFAULT = {
 	codex = { kills = {}, ess = {}, done = {} }, -- 도서관 도감(12-05): [몬스터]=처치 수, [정수]=얻어 봄, [장]=완성 시각
 	requests = { list = {}, nextAt = 0, seq = 0 }, -- 주기 의뢰(12-18, Config/Requests · RequestService)
 	quests = { beginner = { step = 0, prog = 0 } }, -- 초보자 퀘스트(0 시작 전, 1~4 진행, 5 완료)
+	maxFloor = 0, -- 가장 깊이 가 본 층(12-23 메인 퀘스트)
 	hof = { clears = 0, robux = 0 }, -- 명예의 전당(12-05): 10층 클리어 횟수 · 결제한 로벅스 합
 	curse = { stacks = 0 }, -- 저주 흔적(12-10): 던전 저주마다 +1, 판이 끝나도 남음 · 신전 아델린이 정화(Config/Curses)
 	settings = {}, -- 설정 창(12-10): 소리·감도·흔들림·그림자·효과 줄이기·피해 숫자(Config/GameSettings)
@@ -171,6 +172,12 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("BeginnerStep", d.quests.beginner.step)
 	player:SetAttribute("BeginnerProg", d.quests.beginner.prog)
 	player:SetAttribute("Title", d.title)
+	local achList = {} -- 달성한 업적(12-23 퀘스트 창 업적 탭)
+	for id in d.ach do
+		table.insert(achList, id)
+	end
+	table.sort(achList)
+	player:SetAttribute("Ach", table.concat(achList, ","))
 	player:SetAttribute("JobResetTickets", d.items.job_reset_ticket or 0)
 	player:SetAttribute("EnhanceUpTickets", d.items.enhance_up_ticket or 0) -- 강화 확률 상승권(12-11 8단계)
 	player:SetAttribute("EnhanceGuardTickets", d.items.enhance_guard_ticket or 0) -- 강화 보호권

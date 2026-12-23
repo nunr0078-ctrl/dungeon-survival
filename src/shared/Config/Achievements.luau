@@ -44,7 +44,7 @@ Achievements.list = {
 Achievements.order = {
 	"hp2", "hp01", "revived", "stamina5", "firstPK", "pk10", "partyDeath", "grade3", "grade1",
 	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand",
-	"firstGuardian", "firstElite", "fireOrb", "floor10Clear", "hardClear", "firstBounty", "firstTrade", "firstSale",
+	"firstGuardian", "firstElite", "fireOrb", "doomEnter", "doomBeast", "floor10Clear", "hardClear", "firstBounty", "firstTrade", "firstSale",
 	"namedFirst", "named10", "lv100",
 }
 for id, a in Achievements.list do

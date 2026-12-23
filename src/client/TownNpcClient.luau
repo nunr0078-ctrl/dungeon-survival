@@ -14,6 +14,7 @@ local CodexWindow = require(script.Parent.CodexWindow)
 local BountyClient = require(script.Parent.BountyClient)
 local MarketClient = require(script.Parent.MarketClient)
 local RaceEnhWindow = require(script.Parent.RaceEnhWindow)
+local MainQuestClient = require(script.Parent.MainQuestClient)
 local RequestClient = require(script.Parent.RequestClient)
 local RaceEnh = require(ReplicatedStorage.Shared.Config.RaceEnh)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -272,6 +273,24 @@ local function raceTalk(info)
 end
 
 local function talk(info)
+	-- 12-23 메인 퀘스트 「만나기」: 서버에 들렀다고 알리고 한마디(종족 스승은 원래 인사 그대로)
+	local visit = MainQuestClient.visiting(info.id)
+	if visit then
+		Remotes.QuestEvent:FireServer("talk", info.id)
+		if visit.say then
+			local act = ACTIONS[info.id]
+			local pick = Dialogue.ask({
+				name = info.name, title = info.title, color = TownNpcs.NAME_COLOR, text = visit.say,
+				choices = { { text = info.action or "둘러본다", primary = true }, { text = "알겠다" } },
+			})
+			if pick ~= 1 then
+				return
+			elseif act then
+				act()
+				return
+			end
+		end
+	end
 	if info.race then
 		raceTalk(info)
 		return

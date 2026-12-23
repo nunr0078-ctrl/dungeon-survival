@@ -10,6 +10,7 @@ local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dialogue = require(script.Parent.Dialogue)
 local RequestClient = require(script.Parent.RequestClient)
+local MainQuestClient = require(script.Parent.MainQuestClient)
 
 local player = Players.LocalPlayer
 
@@ -89,6 +90,9 @@ local function talk(jobId: string)
 
 	local myJob = player:GetAttribute("Job") or ""
 	if myJob == jobId then
+		if MainQuestClient.instructor(line, info) then -- 12-23 메인 퀘스트: 줄 일·보고할 일이 있으면 그것부터
+			return
+		end
 		-- 12-18 주기 의뢰: 받을 의뢰·보고할 의뢰가 있으면 그것부터(의뢰 시안 C)
 		local reqs = RequestClient.choices("job")
 		if #reqs > 0 then

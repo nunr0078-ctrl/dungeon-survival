@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RequestClient = require(script.Parent.RequestClient)
+local MainQuestClient = require(script.Parent.MainQuestClient)
 
 local player = Players.LocalPlayer
 local QuestPins = {}
@@ -78,6 +79,9 @@ function QuestPins.start()
 		QuestPins.changed:Fire()
 	end)
 	RequestClient.changed.Event:Connect(function()
+		QuestPins.changed:Fire()
+	end)
+	MainQuestClient.changed.Event:Connect(function()
 		QuestPins.changed:Fire()
 	end)
 	readDaily()

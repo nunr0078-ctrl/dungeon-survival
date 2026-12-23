@@ -391,6 +391,11 @@ local function craft(player: Player, args: any)
 	local item = Equipment.roll(rng, slot, m.tier, if slot == "weapon" then kind else nil, heavy, matId)
 	EquipmentService.give(player, item, true)
 	notify(player, Equipment.displayName(item) .. "을(를) 만들었다", "reward")
+	do -- 12-23 메인 퀘스트
+		local MainQuestService = require(script.Parent.MainQuestService)
+		MainQuestService.event(player, "gear")
+		MainQuestService.event(player, "craft")
+	end
 	task.spawn(PlayerData.save, player)
 end
 
@@ -415,6 +420,7 @@ local function buyGear(player: Player, key: any)
 	local item = SmithShop.item(e, rng)
 	EquipmentService.give(player, item, true)
 	notify(player, Equipment.displayName(item) .. " 구매", "reward")
+	require(script.Parent.MainQuestService).event(player, "gear") -- 12-23 메인 퀘스트
 	task.spawn(PlayerData.save, player)
 end
 

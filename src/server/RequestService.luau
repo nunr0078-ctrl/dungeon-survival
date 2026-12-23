@@ -208,6 +208,7 @@ local function turnin(p: Player, id: any)
 	end
 	notify(p, "의뢰 완료 — " .. Requests.title(q), "reward")
 	require(script.Parent.DailyService).bump(p, "request", 1) -- 12-19 오늘의 목표
+	require(script.Parent.MainQuestService).event(p, "request") -- 12-23 메인 퀘스트
 	notify(p, "+" .. Requests.rewardText(q), "reward")
 	if q.kind ~= "hunt" then
 		pcall(function() -- 가방·장비창 소재 수 다시 보내기(있으면)

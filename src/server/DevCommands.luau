@@ -544,10 +544,17 @@ local function handle(player: Player, message: string)
 			end
 		end
 		say(player, "소모품 전부 +" .. n, "reward")
+	elseif cmd == "mainq" then -- /mainq <레벨 5~50> [on]  메인 퀘스트를 그 묶음으로(on = 이미 받은 상태, 12-23)
+		require(script.Parent.MainQuestService).dev(player, tonumber(rest:match("%d+")) or 10, rest:match("on") ~= nil)
+		say(player, "메인 퀘스트 " .. (rest or ""))
 	elseif cmd == "daily" then -- /daily <종류> [수]  오늘의 목표 진행 올리기(시험용, 12-19) · /daily all = 셋 다 채우기
 		local DailyService = require(script.Parent.DailyService)
 		local kind, n = string.match(rest or "", "^(%S+)%s*(%d*)")
-		if kind == "all" then
+		if kind == "new" then -- /daily new  오늘 목록을 새로 뽑고 상자도 다시(시험용)
+			PlayerData.update(player, function(d)
+				d.daily = nil
+			end)
+		elseif kind == "all" then
 			for _, k in { "run", "kill", "elite", "enhance", "request", "treasure" } do
 				DailyService.bump(player, k, 999)
 			end

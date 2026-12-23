@@ -48,6 +48,7 @@ Locomotion.start() -- 대기·네 방향 걷기/달리기·구르기 등 공통 
 ScreenFx.start()
 Vfx.start() -- 레벨 업 이펙트(모든 플레이어)
 QuestTracker.start() -- HUD보다 먼저(첫 접속 안내가 바로 목표를 띄움)
+require(script.Parent.MainQuestClient).start() -- 12-23 메인 퀘스트(안내 줄·교관 대화·퀘스트 창이 같이 씀)
 Guide.start()
 require(script.Parent.RequestClient).start() -- 주기 의뢰(12-18): 왼쪽 위 줄 · NPC 머리 위 말풍선
 require(script.Parent.QuestPins).start() -- 12-19 오늘의 목표 · 안내 칸 고정 핀(퀘스트 창 O)
