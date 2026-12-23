@@ -40,7 +40,7 @@ local NAMES = {
 	"EquipAction", -- 클라이언트 → 서버: 장비 ("equip", uid) / ("unequip", 부위) / ("craft", {mat, slot, kind}) / ("enhance", uid) / ("inherit", {from, to}) / ("discard", uid)
 	"PartyAction", -- 클라이언트 → 서버: 파티 ("invite", userId) / ("accept"|"decline", 보낸 userId) / ("leave") / ("kick"|"leader", userId) / ("sync") — 12-11
 	"PartySync", -- 서버 → 클라이언트: 파티 ({ members, leader, max }) / 초대 받음({ invite = { from, name, level, job, time } })
-	"MatchAction", -- 클라이언트 → 서버: 던전 매칭 ("start", "normal"|"hard", "random"|"party") / ("cancel") — 12-23
+	"MatchAction", -- 클라이언트 → 서버: 던전 매칭 ("start", "normal"|"hard") / ("cancel") — 12-23
 	"MatchSync", -- 서버 → 클라이언트: { state = "wait", mode, how, close, n, max, ids } / { state = "go" } / { state = "idle" }
 	"BoardAction", -- 클라이언트 → 서버: 파티 모집 게시판 ("list") / ("post", 목표 번호, 레벨 범위 번호) / ("remove") / ("join", 올린 사람 userId) — 12-11
 	"BoardSync", -- 서버 → 클라이언트: 모집 글 목록 { {leader, name, level, job, goal, min, max, n, max} … }

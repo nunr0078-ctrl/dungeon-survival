@@ -4,7 +4,7 @@
 --   · 랜덤 매칭: 모든 마을에서 5초 동안 모인 사람이 **새로 연 던전 하나에 동시에** 들어간다. 40명이 차면 바로
 --       MemoryStore 정렬 맵에 「지금 모으는 던전」(접속 코드 → 모드·인원·문 닫는 시각)을 적고, 다른 마을은 그 줄을 찾아 합류한다
 --       문이 닫히면 그 코드는 아무도 다시 안 쓴다 → 열려 있는 던전에 나중에 끼어드는 일이 없다. 마지막 사람이 나가면 로블록스가 그 서버를 닫는다
---   · 우리끼리: 파티(혼자면 혼자)만 새 던전으로
+--   · 파티도 늘 다른 사람들과 다 같이 들어간다(12-23 밤 사용자 「우리 파티원끼리 시작해도 다른 사람들하고 다같이 들어가야하니까, 근데 너무 오래걸리면 5초까지만 기다리고 간다」) → 「우리끼리」는 없앰
 --   · 발판에서 내려오면 취소
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +20,6 @@ local StoreName = require(script.Parent.StoreName)
 
 local MatchService = {}
 MatchService.WAIT = 5 -- 랜덤 매칭: 사람이 모자라면 최대 이만큼 기다린다(초)
-MatchService.PARTY_WAIT = 1.5 -- 우리끼리: 바로(숫자만 잠깐)
 MatchService.RADIUS = 11 -- 발판 반지름(모델에서 다시 잰다)
 local ENTRY_TTL = 60 -- 모집 줄이 남아 있는 시간 — 던전 서버가 「몇 명이 오는지」 읽는다
 local JOIN_MARGIN = 1.2 -- 닫히기 이만큼 전까지만 다른 마을 모집에 합류
@@ -38,7 +37,7 @@ local function notify(player: Player, text: string, kind: string?)
 	Remotes.Notify:FireClient(player, text, kind)
 end
 
-type Gather = { mode: string, how: string, members: { Player }, close: number, code: string?, posted: number, n: number, sent: boolean?, alone: boolean? }
+type Gather = { mode: string, members: { Player }, close: number, code: string?, posted: number, n: number, sent: boolean?, alone: boolean? }
 local open: { [string]: Gather } = {} -- 이 마을에서 지금 모으는 랜덤 매칭(모드마다 하나)
 local gatherOf: { [Player]: Gather } = {}
 
@@ -71,7 +70,7 @@ local function sync(g: Gather)
 		table.insert(ids, p.UserId)
 	end
 	for _, p in g.members do
-		Remotes.MatchSync:FireClient(p, { state = "wait", mode = g.mode, how = g.how, close = g.close, n = math.max(g.n, #g.members), max = ServerService.DUNGEON_MAX, ids = ids })
+		Remotes.MatchSync:FireClient(p, { state = "wait", mode = g.mode, close = g.close, total = MatchService.WAIT, n = math.max(g.n, #g.members), max = ServerService.DUNGEON_MAX, ids = ids })
 	end
 end
 
@@ -154,7 +153,7 @@ end
 
 local function run(g: Gather)
 	local town = ServerService.role() == "town"
-	if town and g.how == "random" and map then
+	if town and map then
 		local code, close = findOther(g.mode, #g.members)
 		if not (code and follow(g, code, close :: number)) then
 			local c = ServerService.reserve()
@@ -193,7 +192,7 @@ local function run(g: Gather)
 		task.wait(0.1)
 		if os.clock() - last >= 1 then
 			last = os.clock()
-			if g.how == "random" and g.code and map then
+			if g.code and map then
 				local delta = #g.members - g.posted
 				if delta ~= 0 then
 					local v = addTo(g.code, delta)
@@ -216,7 +215,7 @@ local function run(g: Gather)
 			end
 		end
 	end
-	if g.how == "random" and g.code and map and #g.members ~= g.posted then
+	if g.code and map and #g.members ~= g.posted then
 		local delta = #g.members - g.posted
 		local v = addTo(g.code, delta)
 		if v then
@@ -275,7 +274,7 @@ local function groupFor(player: Player, mode: string): { Player }?
 	return group
 end
 
-local function start(player: Player, mode: string, how: string)
+local function start(player: Player, mode: string)
 	if gatherOf[player] or ServerService.isLeaving(player) or not player:GetAttribute("OnPad") then
 		return
 	end
@@ -291,7 +290,7 @@ local function start(player: Player, mode: string, how: string)
 	if not group then
 		return
 	end
-	local g = if how == "random" then open[mode] else nil
+	local g = open[mode]
 	if g and not g.sent and g.close - now() > 0.4 and g.n + #group <= ServerService.DUNGEON_MAX then
 		for _, p in group do
 			table.insert(g.members, p)
@@ -302,15 +301,12 @@ local function start(player: Player, mode: string, how: string)
 		return
 	end
 	local fresh: Gather = {
-		mode = mode, how = how, members = group, posted = 0, n = #group,
-		close = now() + (if how == "random" then MatchService.WAIT else MatchService.PARTY_WAIT),
+		mode = mode, members = group, posted = 0, n = #group, close = now() + MatchService.WAIT,
 	}
 	for _, p in group do
 		gatherOf[p] = fresh
 	end
-	if how == "random" then
-		open[mode] = fresh
-	end
+	open[mode] = fresh
 	sync(fresh)
 	task.spawn(run, fresh)
 end
@@ -349,9 +345,9 @@ local function padLoop()
 end
 
 function MatchService.start()
-	Remotes.MatchAction.OnServerEvent:Connect(function(player, action, mode, how)
-		if action == "start" and (mode == "normal" or mode == "hard") and (how == "random" or how == "party") then
-			start(player, mode, how)
+	Remotes.MatchAction.OnServerEvent:Connect(function(player, action, mode)
+		if action == "start" and (mode == "normal" or mode == "hard") then
+			start(player, mode)
 		elseif action == "cancel" then
 			leaveGather(player)
 		end
