@@ -23,11 +23,11 @@ local PartyService = require(script.Parent.PartyService)
 local ServerService = {}
 
 ServerService.DUNGEON_MAX = 40 -- 던전 서버 하나에 모이는 최대 인원 — 일반·하드 똑같이(12-23 사용자)
--- 마을과 던전은 같은 게임 안의 다른 「장소」(12-23 사용자: 마을 12명 정도 · 던전 40명 — 최대 인원은 장소마다 하나라서 나눔)
+-- 마을과 던전은 같은 게임 안의 다른 「장소」(12-23 사용자: 마을 20명 · 던전 40명 — 최대 인원은 장소마다 하나라서 나눔)
 --   두 장소에 같은 파일을 퍼블리시한다. 저장 데이터·MemoryStore 는 게임 전체가 같이 쓴다
---   DUNGEON_PLACE 가 0 이면 던전 장소를 아직 안 만든 것 → 예전처럼 마을과 같은 장소에 예약 서버를 연다
+--   DUNGEON_PLACE 를 0 으로 두면 예전처럼 마을과 같은 장소에 예약 서버를 연다
 local TOWN_PLACE = 118303083161025
-local DUNGEON_PLACE = 0
+local DUNGEON_PLACE = 80800208180995
 local dungeonPlace = if DUNGEON_PLACE ~= 0 then DUNGEON_PLACE else game.PlaceId
 local townPlace = if DUNGEON_PLACE ~= 0 then TOWN_PLACE else game.PlaceId
 local REG_TTL = 90 -- 던전 서버 목록 한 줄이 살아 있는 시간(초) — 던전 서버가 20초마다 새로 적는다
@@ -178,6 +178,25 @@ function ServerService.toDungeon(player: Player, mode: string, together: string?
 	return true
 end
 
+-- 모집 게시판(12-23 모든 마을 공용): 다른 마을의 모집 글에 참가 → 파티장이 있는 마을로
+local function toPartyTown(player: Player, jobId: string, leaderId: number)
+	if role ~= "town" or leaving[player] then
+		return
+	end
+	leaving[player] = true
+	notify(player, "파티장이 있는 마을로 간다…")
+	teleportGui(player, "party")
+	PlayerData.save(player)
+	local opts = Instance.new("TeleportOptions")
+	opts.ServerInstanceId = jobId
+	opts:SetTeleportData({ transfer = true, join = leaderId })
+	if not doTeleport(player, townPlace, opts) then
+		leaving[player] = nil
+		notify(player, "그 마을로 가지 못했다 · 다른 모집을 골라 보자", "warn")
+		Remotes.RunEvent:FireClient(player, { t = "teleportFail" })
+	end
+end
+
 -- 판 끝: 던전 서버 → 원래 마을 서버(DungeonRun.finish 가 부른다). 던전 서버가 아니면 false
 local function toTown(player: Player, endEvent): boolean
 	if role ~= "dungeon" then
@@ -229,7 +248,12 @@ TeleportService.TeleportInitFailed:Connect(function(player: Player, result, msg,
 	end
 	leaving[player] = nil
 	refilled[player] = nil
-	notify(player, "서버를 옮기지 못했다 · 잠시 뒤 다시", "warn")
+	local data = opts and opts:GetTeleportData()
+	if type(data) == "table" and data.join then
+		notify(player, "그 마을이 꽉 찼거나 닫혔다 · 다른 모집을 골라 보자", "warn")
+	else
+		notify(player, "서버를 옮기지 못했다 · 잠시 뒤 다시", "warn")
+	end
 	Remotes.RunEvent:FireClient(player, { t = "teleportFail" })
 end)
 
@@ -256,6 +280,9 @@ local function onArrive(player: Player)
 		PartyService.import(player, td.party)
 	end
 	if role ~= "dungeon" then
+		if type(td) == "table" and type(td.join) == "number" then
+			task.spawn(PartyService.arriveJoin, player, td.join)
+		end
 		return
 	end
 	if type(td) == "table" and type(td.code) == "string" and not myCode then
@@ -270,6 +297,10 @@ end
 -- 던전 서버: 데이터·캐릭터가 준비되면 바로 1층으로(판 시작)
 local function startHere(player: Player)
 	if role ~= "dungeon" then
+		return
+	end
+	if game.PrivateServerId == "" then
+		toTown(player, nil) -- 포탈을 안 거치고 던전 장소로 바로 들어온 사람은 마을로
 		return
 	end
 	local ch = player.Character or player.CharacterAdded:Wait()
@@ -297,6 +328,8 @@ end
 ---------------------------------------------------------------- 시작
 function ServerService.start()
 	DungeonRun.transferOut = toTown
+	PartyService.goTown = toPartyTown
+	PartyService.boardShared = role ~= "dungeon" and game.PrivateServerId == "" -- 비공개 서버에는 남이 못 들어오니 글을 나누지 않는다
 	PartyService.isTransferring = function(p: Player): boolean
 		return leaving[p] == true
 	end

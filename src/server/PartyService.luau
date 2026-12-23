@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
+local MemoryStoreService = game:GetService("MemoryStoreService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PartyBoard = require(ReplicatedStorage.Shared.Config.PartyBoard)
@@ -339,9 +340,23 @@ function PartyService.rewardees(damagers: { [Player]: number }, claimKey: string
 end
 
 ---------------------------------------------------------------- 광장 파티 모집 게시판(12-11 시안 A)
+--   12-23 사용자: 마을 서버가 달라도 공용 → 글은 올린 마을이 갖고, 요약을 메모리 저장소(PartyBoard_v1)에 적어 모든 마을이 같이 본다
+--   다른 마을 글에 참가하면 파티장이 있는 마을로 옮겨 가서(ServerService.toPartyTown) 도착한 서버가 다시 확인하고 파티에 넣는다
 local posts: { [number]: { goal: number, min: number, max: number, t: number } } = {} -- 올린 사람 userId → 글
+local BOARD_TTL = 120 -- 글 요약이 살아 있는 시간(초) — 올린 마을이 40초마다 새로 적는다(서버가 갑자기 닫혀도 저절로 사라짐)
+local BOARD_REFRESH = 40
+local BOARD_CACHE = 5
+PartyService.boardShared = true -- 비공개 서버·던전 서버는 ServerService 가 끈다(남이 옮겨 올 수 없음)
+PartyService.goTown = nil :: ((Player, string, number) -> ())? -- ServerService 가 넣는다(마을 JobId, 파티장 userId)
+local boardMap = nil
+pcall(function()
+	boardMap = MemoryStoreService:GetSortedMap("PartyBoard_v1")
+end)
+local remote: { any } = {} -- 다른 마을 글(잠깐 기억)
+local remoteAt = -math.huge
+local boardDirty = false
 
-local function boardList()
+local function localBoard()
 	local list = {}
 	local t = os.clock()
 	for uid, post in posts do
@@ -357,19 +372,149 @@ local function boardList()
 			})
 		end
 	end
+	return list
+end
+
+local function boardList()
+	local list = localBoard()
+	for _, e in remote do
+		if not plr(e.leader) then -- 그새 이 마을로 온 사람의 옛 글은 뺀다
+			table.insert(list, e)
+		end
+	end
 	table.sort(list, function(a, b)
-		return a.goal < b.goal
+		if a.goal ~= b.goal then
+			return a.goal < b.goal
+		end
+		return (a.far and 1 or 0) < (b.far and 1 or 0) -- 같은 목표면 이 마을 글 먼저
 	end)
 	return list
 end
 
+local function validEntry(v: any): boolean
+	return type(v) == "table" and type(v.leader) == "number" and type(v.srv) == "string" and type(v.name) == "string"
+		and PartyBoard.GOALS[v.goal] ~= nil and type(v.min) == "number" and type(v.max) == "number" and type(v.n) == "number"
+end
+
+local function toFar(v: any)
+	return { leader = v.leader, name = v.name, level = v.level or 1, job = v.job or "", goal = v.goal, min = v.min, max = v.max, n = v.n, cap = PartyService.MAX, srv = v.srv, far = true }
+end
+
+local function fetchRemote()
+	if not boardMap or not PartyService.boardShared or os.clock() - remoteAt < BOARD_CACHE then
+		return
+	end
+	remoteAt = os.clock()
+	local ok, items = pcall(boardMap.GetRangeAsync, boardMap, Enum.SortDirection.Ascending, 100)
+	if not ok or not items then
+		return
+	end
+	local list = {}
+	for _, it in items do
+		if validEntry(it.value) and it.value.srv ~= game.JobId then
+			table.insert(list, toFar(it.value))
+		end
+	end
+	remote = list
+end
+
+-- 이 마을 글을 메모리 저장소에 적는다(한 줄로 차례차례 → 올리자마자 내려도 순서가 안 꼬인다)
+local function pushLoop()
+	local written: { [string]: boolean } = {}
+	local last = 0
+	while true do
+		task.wait(1)
+		if boardMap and PartyService.boardShared and (boardDirty or os.clock() - last > BOARD_REFRESH) then
+			boardDirty = false
+			last = os.clock()
+			local now = {}
+			for _, e in localBoard() do
+				local key = tostring(e.leader)
+				now[key] = true
+				e.srv = game.JobId
+				pcall(boardMap.SetAsync, boardMap, key, e, BOARD_TTL)
+			end
+			for key in written do
+				if not now[key] then
+					-- 그새 다른 마을에서 새로 올린 글이면 건드리지 않는다
+					pcall(boardMap.UpdateAsync, boardMap, key, function(v)
+						if type(v) == "table" and v.srv == game.JobId then
+							v.goal = 0 -- 내린 글(목록에서 빠짐)
+							return v
+						end
+						return nil
+					end, 1)
+				end
+			end
+			written = now
+		end
+	end
+end
+
 local function boardBroadcast()
+	boardDirty = true
 	Remotes.BoardSync:FireAllClients(boardList())
 end
 PartyService.boardChanged = boardBroadcast
 
+-- 이 마을 글에 참가(다른 마을에서 옮겨 온 사람도 여기서 다시 확인한다)
+local function joinHere(player: Player, leaderId: number)
+	local post = posts[leaderId]
+	local leader = plr(leaderId)
+	if not post or not leader then
+		notify(player, "그 모집 글은 이미 내려갔다", "warn")
+		return
+	end
+	local lv = player:GetAttribute("Level") or 1
+	if lv < post.min or lv > post.max then
+		notify(player, string.format("레벨이 맞지 않는다 (%s)", PartyBoard.rangeText(post.min, post.max)), "warn")
+		return
+	end
+	if byUser[player.UserId] then
+		notify(player, "이미 파티 중이다 · 먼저 파티에서 나가자", "warn")
+		return
+	end
+	if PartyService.joinDirect(player, leader) then
+		boardBroadcast()
+	end
+end
+
+-- 다른 마을 글에 참가: 아직 살아 있는 글인지 바로 확인하고 그 마을로 옮긴다
+local function joinFar(player: Player, leaderId: number)
+	local ok, v = false, nil
+	if boardMap and PartyService.boardShared then
+		ok, v = pcall(boardMap.GetAsync, boardMap, tostring(leaderId))
+	end
+	if not ok or not validEntry(v) or v.srv == game.JobId then
+		notify(player, "그 모집 글은 이미 내려갔다", "warn")
+		return
+	end
+	local lv = player:GetAttribute("Level") or 1
+	if lv < v.min or lv > v.max then
+		notify(player, string.format("레벨이 맞지 않는다 (%s)", PartyBoard.rangeText(v.min, v.max)), "warn")
+	elseif byUser[player.UserId] then
+		notify(player, "이미 파티 중이다 · 먼저 파티에서 나가자", "warn")
+	elseif v.n >= PartyService.MAX then
+		notify(player, "모집이 다 찼다", "warn")
+	elseif PartyService.goTown then
+		PartyService.goTown(player, v.srv, leaderId)
+	end
+end
+
+-- 다른 마을에서 모집 글을 보고 옮겨 온 사람(ServerService.onArrive) — 데이터가 준비되면 파티에 넣는다
+function PartyService.arriveJoin(player: Player, leaderId: number)
+	local t0 = os.clock()
+	while player.Parent and not (PlayerData.get(player) and player:GetAttribute("Level")) and os.clock() - t0 < 60 do
+		task.wait(0.5)
+	end
+	if player.Parent then
+		joinHere(player, leaderId)
+	end
+end
+
 local function boardAction(player: Player, action: any, a: any, b: any)
 	if action == "list" then
+		fetchRemote()
 		Remotes.BoardSync:FireClient(player, boardList())
 	elseif action == "post" then
 		local goal, range = tonumber(a), tonumber(b)
@@ -396,23 +541,12 @@ local function boardAction(player: Player, action: any, a: any, b: any)
 		end
 	elseif action == "join" then
 		local leaderId = tonumber(a)
-		local post = leaderId and posts[leaderId]
-		local leader = leaderId and plr(leaderId)
-		if not post or not leader then
-			notify(player, "그 모집 글은 이미 내려갔다", "warn")
+		if not leaderId then
 			return
-		end
-		local lv = player:GetAttribute("Level") or 1
-		if lv < post.min or lv > post.max then
-			notify(player, string.format("레벨이 맞지 않는다 (%s)", PartyBoard.rangeText(post.min, post.max)), "warn")
-			return
-		end
-		if byUser[player.UserId] then
-			notify(player, "이미 파티 중이다 · 먼저 파티에서 나가자", "warn")
-			return
-		end
-		if PartyService.joinDirect(player, leader) then
-			boardBroadcast()
+		elseif posts[leaderId] or plr(leaderId) then
+			joinHere(player, leaderId)
+		else
+			joinFar(player, leaderId)
 		end
 	end
 end
@@ -420,6 +554,7 @@ end
 ---------------------------------------------------------------- 시작
 function PartyService.start()
 	Remotes.BoardAction.OnServerEvent:Connect(boardAction)
+	task.spawn(pushLoop)
 	-- 광장 한가운데 쪽 알림판(noticeboard)을 파티 모집 게시판으로 — 현상수배소 앞 것은 수배 게시판(PvPService)
 	task.spawn(function()
 		local plaza = workspace:WaitForChild("Plaza", 30)

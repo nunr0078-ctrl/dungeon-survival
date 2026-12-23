@@ -1,7 +1,8 @@
 -- 광장 파티 모집 게시판 창 (7단계, 12-11 사용자 확정: 시안 A 줄 목록 · 자유 글 없이 목표·레벨 범위만 고르기)
---   광장 알림판에서 E → 이 마을 모집 글 목록(참가) · 「모집 글 올리기」(목표 6 · 레벨 범위 4) · 내 글 내리기
+--   광장 알림판에서 E → 모든 마을 모집 글 목록(참가 — 다른 마을 글이면 그 마을로 옮겨 가 합류, 12-23) · 「모집 글 올리기」(목표 6 · 레벨 범위 4) · 내 글 내리기
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
@@ -61,7 +62,7 @@ render = function()
 			mine = e
 		end
 	end
-	win.setSub(string.format("이 마을 %d건", #list))
+	win.setSub(string.format("모든 마을 %d건", #list))
 	txt({ Size = UDim2.new(1, -220, 0, 36), Text = "파티 모집", TextSize = 19, TextColor3 = C.GOLD, TextXAlignment = L, Parent = body })
 	if mine then
 		button(body, UDim2.new(1, -200, 0, 0), UDim2.fromOffset(200, 36), "내 글 내리기", function()
@@ -116,7 +117,7 @@ render = function()
 		txt({ Size = UDim2.fromScale(1, 1), Text = PartyBoard.GOALS[e.goal] or "?", TextSize = 13, TextColor3 = C.GOLD, Parent = tag })
 		txt({
 			Position = UDim2.fromOffset(126, 0), Size = UDim2.new(1, -240, 1, 0), TextSize = 15, TextXAlignment = L, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
-			Text = string.format('%s  <font color="#A09A8E">Lv %d %s · %d/%d · %s</font>', e.name, e.level, jobName(e.job), e.n, e.cap, PartyBoard.rangeText(e.min, e.max)),
+			Text = string.format('%s  <font color="#A09A8E">Lv %d %s · %d/%d · %s%s</font>', e.name, e.level, jobName(e.job), e.n, e.cap, PartyBoard.rangeText(e.min, e.max), if e.far then " · 다른 마을" else ""),
 		})
 		local reason = if e.leader == player.UserId then "내 글"
 			elseif inParty then "파티 중"
@@ -137,14 +138,23 @@ function PartyBoardClient.open()
 	win = Window.open({ name = "PartyBoard", title = "파티 모집 게시판", W = 860, H = 520, camera = ShoulderCamera })
 	render()
 	win.show()
-	Remotes.BoardAction:FireServer("list")
+	local mine = win
+	task.spawn(function() -- 열려 있는 동안 다른 마을 글도 새로 받는다
+		while win == mine and mine.gui.Parent do
+			Remotes.BoardAction:FireServer("list")
+			task.wait(8)
+		end
+	end)
 end
 
 function PartyBoardClient.start()
 	Remotes.BoardSync.OnClientEvent:Connect(function(l)
 		if type(l) == "table" then
+			local same = HttpService:JSONEncode(l) == HttpService:JSONEncode(list)
 			list = l
-			render()
+			if not same then -- 바뀐 게 없으면 다시 안 그린다(내려 보던 자리가 안 튀게)
+				render()
+			end
 		end
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, who: Player)

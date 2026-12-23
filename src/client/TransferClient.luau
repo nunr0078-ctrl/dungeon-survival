@@ -23,6 +23,7 @@ local TEXT = {
 	dungeon = "던전으로 들어가는 중…",
 	hard = "하드 던전으로 들어가는 중…",
 	town = "마을로 돌아가는 중…",
+	party = "파티장이 있는 마을로 가는 중…",
 }
 
 local function makeCover(to: string): ScreenGui
