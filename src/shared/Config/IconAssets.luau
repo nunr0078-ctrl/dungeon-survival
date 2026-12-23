@@ -64,19 +64,37 @@ IconAssets.gear = {
 	bow_1 = "rbxassetid://114231940470265", bow_2 = "rbxassetid://125035093517154", bow_3 = "rbxassetid://96586727271720", bow_4 = "rbxassetid://132384031262791", bow_5 = "rbxassetid://91577486543369", bow_6 = "rbxassetid://112126548466014",
 	staff_1 = "rbxassetid://108639219204734", staff_2 = "rbxassetid://104609094359853", staff_3 = "rbxassetid://136562262332075", staff_4 = "rbxassetid://72779450196156", staff_5 = "rbxassetid://135039997536394", staff_6 = "rbxassetid://126043366602820",
 	shield_1 = "rbxassetid://125258429707455", shield_2 = "rbxassetid://87598366799459", shield_3 = "rbxassetid://82841514142266", shield_4 = "rbxassetid://106261137560307", shield_5 = "rbxassetid://93115510414904", shield_6 = "rbxassetid://117534155004319",
+	-- 방어구 5부위 × 중갑 h/경갑 l × 6단계 + 반지 6단계(12-23 사용자: 구도 B·그림체 B-3 무광 낡은 결) — tools/ui/armor_render.py → armor_icons.py
+	helm_h_1 = "rbxassetid://85817154970723", helm_h_2 = "rbxassetid://131938633663851", helm_h_3 = "rbxassetid://135577387738081", helm_h_4 = "rbxassetid://73206962300851", helm_h_5 = "rbxassetid://82392363650903", helm_h_6 = "rbxassetid://117303095472258",
+	helm_l_1 = "rbxassetid://88814328022092", helm_l_2 = "rbxassetid://117001729232205", helm_l_3 = "rbxassetid://91629113377140", helm_l_4 = "rbxassetid://139077112243457", helm_l_5 = "rbxassetid://117529588480520", helm_l_6 = "rbxassetid://131041439209577",
+	armor_h_1 = "rbxassetid://121451508770961", armor_h_2 = "rbxassetid://139019125505563", armor_h_3 = "rbxassetid://96596453353976", armor_h_4 = "rbxassetid://120843384101114", armor_h_5 = "rbxassetid://115211281829037", armor_h_6 = "rbxassetid://102435920419841",
+	armor_l_1 = "rbxassetid://80782424956323", armor_l_2 = "rbxassetid://111608896805895", armor_l_3 = "rbxassetid://140549388042076", armor_l_4 = "rbxassetid://110652119216451", armor_l_5 = "rbxassetid://117906673533840", armor_l_6 = "rbxassetid://87709240554028",
+	gloves_h_1 = "rbxassetid://96817843249419", gloves_h_2 = "rbxassetid://82349597803251", gloves_h_3 = "rbxassetid://88590436255390", gloves_h_4 = "rbxassetid://123879282961997", gloves_h_5 = "rbxassetid://76478674067658", gloves_h_6 = "rbxassetid://109037555249298",
+	gloves_l_1 = "rbxassetid://76795902161107", gloves_l_2 = "rbxassetid://139300836868611", gloves_l_3 = "rbxassetid://75517834631808", gloves_l_4 = "rbxassetid://85333689377493", gloves_l_5 = "rbxassetid://91557896945191", gloves_l_6 = "rbxassetid://96184371849341",
+	legs_h_1 = "rbxassetid://135912638604534", legs_h_2 = "rbxassetid://87923635163071", legs_h_3 = "rbxassetid://137616000537714", legs_h_4 = "rbxassetid://137021362260439", legs_h_5 = "rbxassetid://90769720672505", legs_h_6 = "rbxassetid://91567215325479",
+	legs_l_1 = "rbxassetid://87091707363346", legs_l_2 = "rbxassetid://87013192039186", legs_l_3 = "rbxassetid://70641192458981", legs_l_4 = "rbxassetid://137434848086419", legs_l_5 = "rbxassetid://82141302322599", legs_l_6 = "rbxassetid://91136156196144",
+	boots_h_1 = "rbxassetid://124971393167790", boots_h_2 = "rbxassetid://77190950058381", boots_h_3 = "rbxassetid://81461077064901", boots_h_4 = "rbxassetid://111613472693657", boots_h_5 = "rbxassetid://109607326235944", boots_h_6 = "rbxassetid://119253030635953",
+	boots_l_1 = "rbxassetid://97975746542073", boots_l_2 = "rbxassetid://121642603173567", boots_l_3 = "rbxassetid://140492655457544", boots_l_4 = "rbxassetid://93507317080066", boots_l_5 = "rbxassetid://114526996137559", boots_l_6 = "rbxassetid://115566578031604",
+	ring_1 = "rbxassetid://81040219836105", ring_2 = "rbxassetid://134731425850251", ring_3 = "rbxassetid://82634630318861", ring_4 = "rbxassetid://102407510265223", ring_5 = "rbxassetid://88933181552828", ring_6 = "rbxassetid://117185361241650",
 }
 
--- 장비 하나의 그림(없으면 nil — 방어구·반지는 아직 선 아이콘)
+local ARMOR = { helm = true, armor = true, gloves = true, legs = true, boots = true }
+-- 장비 하나의 그림(없으면 nil)
 --   넘버스는 단계가 없어서 그 종류의 6단계 모델 그림
 function IconAssets.gearOf(it): string?
 	if type(it) ~= "table" then
 		return nil
 	end
+	local tier = if it.numbers then 6 else math.clamp(it.tier or 1, 1, 6)
+	if it.slot == "ring" then
+		return IconAssets.gear["ring_" .. tier]
+	elseif ARMOR[it.slot or ""] then
+		return IconAssets.gear[it.slot .. (if it.heavy then "_h_" else "_l_") .. tier]
+	end
 	local kind = if it.slot == "shield" or it.kind == "shield" then "shield" else it.kind
 	if not kind then
 		return nil
 	end
-	local tier = if it.numbers then 6 else math.clamp(it.tier or 1, 1, 6)
 	return IconAssets.gear[kind .. "_" .. tier]
 end
 

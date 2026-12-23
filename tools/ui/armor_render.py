@@ -54,7 +54,7 @@ def matte(ms, r):
     for o in ms:
         for sl in o.material_slots:
             m = sl.material
-            if not m or m.name in seen: continue
+            if not m or m.name in seen or m.name.startswith("raw_"): continue  # raw_ = 유리·액체·불처럼 따로 짠 재질
             seen.add(m.name); nt = m.node_tree; N, L = nt.nodes, nt.links
             bs = next(n for n in N if n.type == "BSDF_PRINCIPLED"); src = bs.inputs["Base Color"].links[0].from_socket
             out = next(n for n in N if n.type == "OUTPUT_MATERIAL")

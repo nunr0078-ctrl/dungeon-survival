@@ -38,6 +38,7 @@ def g1b(im, fill, sat=.72, brush=0):
     if brush: c = kuwahara(c, brush)
     hsv = cv2.cvtColor(c, cv2.COLOR_BGR2HSV); hsv[..., 1] = np.clip(hsv[..., 1] * sat, 0, 1)
     v = hsv[..., 2]; m = np.median(v[a > .9]); hsv[..., 2] = np.clip((v - m) * 1.25 + m * 1.12, 0, 1)
+    if m < .34: hsv[..., 2] = hsv[..., 2] ** (1 - (.34 - m) * 1.1)  # 어두운 장비(5·6단계 등)가 58px 칸에서 묻히지 않게 그것만 살짝 올림
     c = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
     er = cv2.erode(a, np.ones((5, 5))); rim = np.clip(a - er, 0, 1); sh = np.roll(np.roll(a, 4, 0), 4, 1)
     c = c + np.clip(rim * (a - sh), 0, 1)[..., None] * .35
@@ -54,3 +55,8 @@ def icon(png, fill=472):
     im = cv2.imread(png, -1)
     rgb, a = g1a(im, fill)
     return g.compose(rgb, a, 1, fill, neutral=True)
+
+if __name__ == "__main__":  # python3 armor_icons.py <렌더 폴더> <출력 폴더> → <부위>_<h|l>_<단계>.png · ring_<단계>.png (256)
+    import sys, glob
+    for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.png"))):
+        s.to_png(icon2(f), os.path.join(sys.argv[2], os.path.basename(f).split("~")[0] + ".png"))

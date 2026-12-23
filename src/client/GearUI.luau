@@ -75,7 +75,7 @@ function GearUI.levelLabel(parent: Instance, level: number?, size: number, z: nu
 	return box
 end
 
----------------------------------------------------------------- 장비 그림(12-18 밤: 무기·방패는 게임 3D 모델을 찍은 그림, 방어구·반지는 아직 선 아이콘)
+---------------------------------------------------------------- 장비 그림(12-18 밤 무기·방패 · 12-23 방어구·반지: 3D 모델을 찍은 그림)
 function GearUI.hasArt(it): boolean
 	return IconAssets.gearOf(it) ~= nil
 end
