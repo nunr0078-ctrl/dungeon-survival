@@ -117,12 +117,16 @@ function ScreenFx.shake(amount: number)
 	if Settings.get("shake") == false then -- 설정 「화면 흔들림」 끔
 		return
 	end
+	if ScreenFx.hold then
+		return
+	end
 	trauma = math.min(1, trauma + amount)
 end
 
 -- 타격 순간(12-12 대지 가르기 v3): 화면이 한 번 밝게 튀고(색 보정) 카메라가 살짝 당겼다 돌아온다
 --   strength 0~1 · tint: 번쩍 색. 흔들림 설정을 끄면 카메라 당김도 끈다(번쩍은 아주 짧아 유지)
 local punchOn = false
+ScreenFx.hold = false -- 연출 방(대장간)이 카메라를 쥐고 있는 동안: 번쩍만 하고 화각·흔들림은 손대지 않음(둘이 다투면 화면이 떨림)
 function ScreenFx.impact(strength: number, tint: Color3?)
 	local Lighting = game:GetService("Lighting")
 	local cc = Lighting:FindFirstChild("DS_ImpactFlash") :: ColorCorrectionEffect?
@@ -140,7 +144,7 @@ function ScreenFx.impact(strength: number, tint: Color3?)
 	c.Contrast = 0.35 * strength
 	c.Saturation = 0.25 * strength
 	TweenService:Create(c, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }):Play()
-	if Settings.get("shake") == false or punchOn then
+	if Settings.get("shake") == false or punchOn or ScreenFx.hold then
 		return
 	end
 	local cam = Workspace.CurrentCamera

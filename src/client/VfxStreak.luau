@@ -45,8 +45,9 @@ type Streak = {
 	P: any,
 	fin: number?,
 	wk: number,
+	born: number,
 }
-type Stream = { rate: number, dur: number, t: number, acc: number, spawn: () -> (Vector3, Vector3), o: any, dead: boolean }
+type Stream = { rate: number, dur: number, t: number, acc: number, spawn: () -> (Vector3, Vector3), o: any, dead: boolean, born: number }
 
 local live: { Streak } = {}
 local streams: { Stream } = {}
@@ -113,10 +114,12 @@ local function kill(s: Streak)
 	end)
 end
 
-local function step(dt: number)
+local function step(real: number)
+	local warp = Kit.warp -- 시간 멈춤·되감기(강화 보호권)
 	-- 흐름(초당 rate 개씩 계속 뿜음)
 	for i = #streams, 1, -1 do
 		local f = streams[i]
+		local dt = if warp and f.born <= warp.upto then math.max(0, real * warp.k) else real
 		f.t += dt
 		if f.dead or f.t >= f.dur then
 			table.remove(streams, i)
@@ -136,8 +139,34 @@ local function step(dt: number)
 	end
 	for i = #live, 1, -1 do
 		local s = live[i]
+		local back = warp ~= nil and s.born <= warp.upto
+		local dt = if back then real * (warp :: any).k else real
 		s.t += dt
-		if s.fin then
+		if back and s.em then
+			s.em.TimeScale = math.max(0, (warp :: any).k)
+		end
+		if back and dt <= 0 then -- 온 길을 거꾸로: 태어난 자리로 돌아가면 사라짐
+			if s.em and dt < 0 then
+				s.em:Clear()
+				s.em.Enabled = false
+			end
+			s.fin = nil
+			s.pos += s.vel * dt
+			if s.drag > 0 then
+				s.vel /= math.max(0.2, 1 + s.drag * dt)
+			end
+			s.vel += s.acc * dt
+			if s.vel.Magnitude > 0.05 then
+				s.dir = s.vel.Unit
+			end
+			if s.t <= 0 then
+				kill(s)
+				table.remove(live, i)
+			else
+				s.head.WorldPosition = s.pos
+				s.tail.WorldPosition = s.pos - s.dir * s.len * math.min(1, s.t / 0.05)
+			end
+		elseif s.fin then
 			s.fin -= dt
 			local u = math.max(0, s.fin / 0.07)
 			s.tail.WorldPosition = s.pos - s.dir * s.len * u
@@ -271,6 +300,7 @@ function St.one(pos: Vector3, vel: Vector3, o)
 		P = P,
 		fin = nil,
 		wk = 1,
+		born = os.clock(),
 	}
 	table.insert(live, s)
 	ensure()
@@ -286,7 +316,7 @@ end
 
 -- dur 초 동안 초당 rate 개 — 반환값의 stop() 으로 일찍 끝냄
 function St.stream(rate: number, dur: number, spawn: () -> (Vector3, Vector3), o)
-	local f: Stream = { rate = rate, dur = dur, t = 0, acc = 0, spawn = spawn, o = o, dead = false }
+	local f: Stream = { rate = rate, dur = dur, t = 0, acc = 0, spawn = spawn, o = o, dead = false, born = os.clock() }
 	table.insert(streams, f)
 	ensure()
 	return {
@@ -294,6 +324,21 @@ function St.stream(rate: number, dur: number, spawn: () -> (Vector3, Vector3), o
 			f.dead = true
 		end,
 	}
+end
+
+-- upto 까지 생긴 줄기·흐름을 바로 치움(되감기 끝)
+function St.purge(upto: number)
+	for i = #streams, 1, -1 do
+		if streams[i].born <= upto then
+			table.remove(streams, i)
+		end
+	end
+	for i = #live, 1, -1 do
+		if live[i].born <= upto then
+			kill(live[i])
+			table.remove(live, i)
+		end
+	end
 end
 
 ---------------------------------------------------------------- 자주 쓰는 자리

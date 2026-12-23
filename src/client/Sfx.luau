@@ -125,6 +125,26 @@ Sfx.KIT = {
 	boxOpen = { id = 9120829478, from = 2.78, to = 3.55, pk = -12.8, role = "body", fade = 0.2 }, -- 나무 삐걱 + 덜컥(뚜껑)
 	coins = { id = 9113849583, from = 0.25, to = 1.9, pk = -9.1, role = "spread", fade = 0.5 }, -- 동전 여러 개 떨어짐
 	rise = { id = 9120734010, from = 0.34, to = 1.2, pk = -13, role = "antic", fade = 0.3 }, -- PSE 솟는 바람(방패 세움)
+	-- 시간 되감기(12-24 강화 보호권): 끝이 「챙」 순간에 딱 맞게 뒤에서부터 lead 초
+	backWind = { id = 9120698917, from = 2.6, to = 4.34, pk = -13.8, role = "move", endAligned = true }, -- PSE 거꾸로 빨려 오는 두꺼운 바람(쉬유유융)
+	backSuck = { id = 1843028572, from = 3.4, to = 5.22, pk = -18.2, role = "move", endAligned = true }, -- APM 길고 높은 빨아들임
+	backCymbal = { id = 9114023924, from = 2.8, to = 4.47, pk = -13.5, role = "body", endAligned = true }, -- PSE 거꾸로 울리는 심벌(쇳조각)
+	backGlass = { id = 9120984699, from = 0, to = 0.9, pk = -18.6, role = "spread", endAligned = true }, -- PSE 유리 같은 거꾸로 휙
+	-- 대장간 강화(12-24): 전부 PSE
+	anvilA = { id = 9113445305, from = 0, to = 0.7, pk = -15, role = "crack", fade = 0.35, gap = 0.01 }, -- 대장간 모루 땅(맑게 울림)
+	anvilB = { id = 9113445306, from = 0, to = 0.7, pk = -19.6, role = "crack", fade = 0.35, gap = 0.01 },
+	anvilC = { id = 9113445644, from = 0, to = 0.7, pk = -20, role = "crack", fade = 0.35, gap = 0.01 },
+	anvilTap = { id = 9113446174, from = 0, to = 0.45, pk = -31.5, role = "spread", fade = 0.25, gap = 0.01 }, -- 되튀며 토독
+	anvilBig = { id = 9125672562, from = 0, to = 0.8, pk = -11.9, role = "core", fade = 0.4, gap = 0.01 }, -- 큰 망치로 쇠빔(마지막 일격)
+	clank = { id = 9116541944, from = 0, to = 0.4, pk = -10.9, role = "body", fade = 0.2, gap = 0.01 }, -- 쇠가 떨어져 덜그럭
+	handBell = { id = 9113585009, from = 0.02, to = 1.7, pk = -15.6, role = "body", fade = 1.0 }, -- 놋쇠 종 띵
+	chime = { id = 9114133612, from = 0.07, to = 3.0, pk = -23, role = "body", fade = 1.8 }, -- 길게 남는 맑은 울림
+	knell = { id = 9113804171, from = 0, to = 2.2, pk = -24.6, role = "cool", fade = 1.2 }, -- 둔한 종(파괴 뒤)
+	hiss = { id = 9120560481, from = 0.07, to = 0.6, pk = -13.4, role = "spread", fade = 0.3 }, -- 물·김 뿜는 치익
+	iceTick = { id = 9114858761, from = 0.12, to = 0.34, pk = -15.2, role = "crack", fade = 0.08, gap = 0.01 }, -- 금 가는 틱
+	iceCrack = { id = 9114858583, from = 0.18, to = 0.85, pk = -6.4, role = "crack", fade = 0.2, gap = 0.01 }, -- 쩌적
+	shatter = { id = 9114591515, from = 1.05, to = 2.1, pk = -2.7, role = "crack", fade = 0.4 }, -- 산산조각
+	shatterBig = { id = 9113966327, from = 0.18, to = 1.6, pk = -2.8, role = "core", fade = 0.6 }, -- 쇠·유리 더미 와장창
 }
 -- 색 묶음 → ③ 음색 (VfxLayers.core 가 저절로 붙인다). 다른 직업 색은 그 직업 작업 때 정해 여기 적는다.
 Sfx.PAL_BODY = { ember = "fire", steel = "metal", holy = "shimmer", rally = "shimmer", blood = "heart", crimson = "heart", shadow = "shadowB" }
@@ -157,20 +177,21 @@ for _, id in Sfx.IDS do
 	keep(id)
 end
 
+-- 반환: 그 Sound(중간에 늦추거나 끊을 때만 씀)
 -- name: KIT 이름 · pos: 소리 날 곳(없으면 내 귀) · o.vol: 크기 배수 · o.pitch · o.lead(① 끝 맞춤 초) · o.mine=false 면 남의 기술(작게) · o.gap
-function Sfx.layer(name: string, pos: Vector3?, o: any?)
+function Sfx.layer(name: string, pos: Vector3?, o: any?): Sound?
 	local k = Sfx.KIT[name]
 	if not k then
-		return
+		return nil
 	end
 	o = o or {}
 	local now = os.clock()
 	local key = "k_" .. name
 	if now - (last[key] or 0) < (o.gap or k.gap or 0.05) then
-		return
+		return nil
 	end
 	if active >= MAX_VOICES and LOW[k.role] then
-		return
+		return nil
 	end
 	last[key] = now
 	local speed = PITCH * (k.pitch or 1) * (o.pitch or 1) * (0.97 + math.random() * 0.06)
@@ -213,6 +234,7 @@ function Sfx.layer(name: string, pos: Vector3?, o: any?)
 		active -= 1
 		holder:Destroy()
 	end)
+	return s
 end
 
 -- ② 절정 소리 묶음: 쿵(센 기술은 깊은 쿵) + 색 묶음 음색 + (땅을 치면) 바위 깨짐

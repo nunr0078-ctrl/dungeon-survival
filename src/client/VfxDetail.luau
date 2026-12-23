@@ -413,9 +413,11 @@ function D.grand(pos: Vector3, P, o)
 		D.ring(pos, nil, P, R * 1.3, { life = 0.2, color = P.hot, tex = "ig_ring", bright = 2.8 })
 		D.ring(pos, (right * 0.6 + up * 0.8).Unit, P, R * 1.7, { life = 0.26, color = P.main, tex = "ig_ring", bright = 2.2, t0 = 0.15 })
 		D.ring(pos, (right * -0.7 + up * 0.7).Unit, P, R * 1.7, { life = 0.3, color = P.main, tex = "ig_ring", bright = 2.0, t0 = 0.2 })
-		Kit.after(0.1, function()
-			D.ring(pos, nil, P, R * 2.3, { life = 0.36, color = P.deep, tex = "ig_ring", bright = 1.6, t0 = 0.35 })
-		end)
+		if o.wide ~= false then
+			Kit.after(0.1, function()
+				D.ring(pos, nil, P, R * 2.3, { life = 0.36, color = P.deep, tex = "ig_ring", bright = 1.6, t0 = 0.35 })
+			end)
+		end
 		-- ⑧~⑪ 바늘 물결 4번(사방 → 위 → 사방 느리게 → 옆으로 낮게)
 		D.needles(pos, dir, P, 26, { speed = 110 * (0.5 + 0.5 * s), k = 1.2 * s, spread = if dir then 70 else nil })
 		Kit.after(0.04, function()
@@ -444,12 +446,14 @@ function D.grand(pos: Vector3, P, o)
 			end
 		end
 		-- ⑯⑰ 조각 두 물결(달궈진 것 먼저, 돌은 조금 늦게 크게)
-		Kit.after(0.03, function()
-			D.chips(pos, dir, P, 8, { hot = 1, size = 0.9 * s, ground = g })
-		end)
-		Kit.after(0.1, function()
-			D.chips(pos, dir, P, 7, { hot = 0.2, size = 1.4 * s, ground = g })
-		end)
+		if o.chips ~= false then -- 강화(ForgeFx)는 어두운 방이라 달궈진 조각이 둥근 점으로 번져서 뺌
+			Kit.after(0.03, function()
+				D.chips(pos, dir, P, 8, { hot = 1, size = 0.9 * s, ground = g })
+			end)
+			Kit.after(0.1, function()
+				D.chips(pos, dir, P, 7, { hot = 0.2, size = 1.4 * s, ground = g })
+			end)
+		end
 		-- ⑱~⑳ 불티 · 금가루 덩이 · 떠오르는 티끌
 		D.motes(pos, dir, P, 26, { k = 1.5 * s, clumps = 3 })
 		Kit.emit(pos, {

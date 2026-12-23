@@ -87,8 +87,13 @@ function Kit.part(props): Part
 	return p
 end
 
+-- 시간 멈춤·되감기(12-24 강화 보호권 「쉬유유융 하고 다시 붙는」): upto 까지 생긴 것들의 시간만 k 배(0 = 멈춤, 음수 = 거꾸로).
+-- 그 뒤에 생긴 것은 그대로 흐른다. 줄기(VfxStreak)도 같은 값을 본다. 다 쓰면 Kit.unwarp()
+Kit.warp = nil :: { k: number, upto: number }?
+Kit.linger = 0 -- 이 초만큼 늦게 치움(멈춰 있는 동안 사라지지 않게)
+
 function Kit.kill(o: Instance, after: number)
-	Debris:AddItem(o, after * Kit.SLOW)
+	Debris:AddItem(o, (after + Kit.linger) * Kit.SLOW)
 end
 
 -- delay 를 주면 그때 가서 트윈을 만든다. (TweenInfo 의 DelayTime 으로 미리 걸어 두면, 같은 속성을 움직이는
@@ -172,7 +177,7 @@ end
 -- 매 프레임 불러 주는 짧은 동작: fn(0~1 진행도, 지난 시간) — 끝나면 onEnd
 local running: { any } = {}
 function Kit.run(life: number, fn: (number, number) -> (), onEnd: (() -> ())?)
-	table.insert(running, { t = 0, life = math.max(life, 0.001), fn = fn, onEnd = onEnd })
+	table.insert(running, { t = 0, life = math.max(life, 0.001), fn = fn, onEnd = onEnd, born = os.clock() })
 end
 
 RunService.RenderStepped:Connect(function(dt: number)
@@ -182,8 +187,18 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local sdt = dt / Kit.SLOW
 	for i = #running, 1, -1 do
 		local r = running[i]
-		r.t += sdt
-		local a = math.min(1, r.t / r.life)
+		local w = Kit.warp
+		local back = w ~= nil and r.born <= w.upto
+		r.t += if back then sdt * (w :: any).k else sdt
+		local a = math.clamp(r.t / r.life, 0, 1)
+		if back and r.t <= 0 and (w :: any).k < 0 then -- 태어나기 전으로 돌아감 = 없던 일
+			r.t, a = 0, 1
+			table.remove(running, i)
+			if r.onEnd then
+				pcall(r.onEnd)
+			end
+			continue
+		end
 		local ok, err = pcall(r.fn, a, r.t)
 		if not ok then
 			warn("[VfxKit]", err)
@@ -197,6 +212,23 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 	end
 end)
+
+-- 되감기 끝: 되감던 것들을 치우고 시간을 되돌려 놓음
+function Kit.unwarp()
+	local w = Kit.warp
+	Kit.warp, Kit.linger = nil, 0
+	if w then
+		for i = #running, 1, -1 do
+			local r = running[i]
+			if r.born <= w.upto then
+				table.remove(running, i)
+				if r.onEnd then
+					pcall(r.onEnd)
+				end
+			end
+		end
+	end
+end
 
 ---------------------------------------------------------------- 거리·설정에 따른 양 줄이기
 -- 2 = 전부, 1 = 줄여서(연기·부스러기 생략), 0 = 그리지 않음
