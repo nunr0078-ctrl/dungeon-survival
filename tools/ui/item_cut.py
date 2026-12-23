@@ -16,9 +16,25 @@ LIFT = {"stone_9": (.72, 1.1), "stone_8": (.76, 1.1), "stone_7": (.80, 1.1), "st
         "mat_Laitinum": (.76, 1.05), "mat_Mithril": (.80, 1.1), "mat_MithrilRod": (.82, 1), "mat_TrollBone": (.78, 1.05), "mat_WyvernHide": (.80, 1.05), "mat_Adamantium": (1.12, .92), "mat_TrollHide": (1.1, .95), "mat_Idium": (.95, 1), "mat_SaberHide": (.88, 1),
         "CrystalShard": (.80, 1.05), "ManaIce": (.66, 1.05), "DesertRose": (.72, 1.05), "EarthShard": (.80, 1.05), "EternalDew": (.70, 1.05), "Mercurial": (.86, 1), "GobQuartz": (.88, 1), "OriginalSin": (.92, 1), "DawnDew": (.84, 1), "GoldenSand": (.92, 1), "SealedMalice": (1.05, .95), "AbyssShard": (.95, 1)}
 # (색상, 채도 더하기, 채도 배율) — 단계 색이 서로 갈리게(라이티늄 = 찬 은색, 미스릴 = 옅은 보라, 오우거 = 바랜 보라)
-TINT = {"mat_Laitinum": (105, 4, .25), "mat_Mithril": (128, 26, .5), "mat_MithrilRod": (128, 30, .5), "mat_OgreHide": (138, 42, .5), "mat_Adamantium": (134, 14, 1), "mat_Idium": (66, 14, .8), "mat_GigaWolfHide": (107, 62, .8), "mat_BladeWolfHide": (105, 4, .3), "CrystalShard": (134, 18, .5), "AbyssShard": (134, 16, .7)}
+TINT = {"mat_Laitinum": (105, 4, .25), "mat_Mithril": (128, 26, .5), "mat_MithrilRod": (128, 30, .5), "mat_OgreHide": (138, 42, .5), "mat_Adamantium": (134, 14, 1), "mat_Idium": (66, 14, .8), "mat_GigaWolfHide": (107, 62, .8), "mat_BladeWolfHide": (105, 4, .3)}
 _R = (22, 20, 96); RIM = {"stone_4": _R, "stone_3": _R, "stone_2": _R, "stone_1": _R}
 TILT = {"mat_MithrilRod": -8, "mat_TrollBone": -16, "mat_Ash": -14, "mat_Redwood": -14, "mat_Bortal": -14}  # 길쭉한 것은 대각선으로 눕혀 칸을 채움
+# 보물 고유색(12-23 사용자 「너무 무색이다, 특색이 있어야지」): [(고를 부분, 색상 0~179, 채도 0~1, 밝기 배율)] — 질감(밝기)은 그대로 두고 색만 입힘. COLOR 환경변수 = 세기
+#   부분: all 전체 · grey 무채색(채도 낮은 곳) · col 원래 색이 있는 곳 · (h0, h1) 그 색상만 · bright 밝은 곳
+HUE = {
+    "CrystalShard": [("all", 135, .50, 1.10)], "GobQuartz": [((42, 110), 68, .58, 1.05), ((15, 41), 31, .66, 1.0)], "ManaIce": [("all", 101, .50, 1.18)],
+    "Mercurial": [((0, 40), 12, .46, .98), ("grey", 108, .20, 1.18)], "DesertRose": [("all", 7, .46, 1.12)], "EarthShard": [("all", 14, .62, 1.05)],
+    "SealedMalice": [("all", 176, .44, 1.0)], "CooledLavaHeart": [("grey", 10, .16, 1.0), ((0, 12), 6, .92, 1.5), ((165, 179), 6, .92, 1.5)], "OriginalSin": [((0, 11), 178, .74, 1.08), ((165, 179), 178, .74, 1.08)],
+    "EternalDew": [((80, 130), 97, .56, 1.2), ("warm", 14, .22, .95)], "DawnDew": [((8, 24), 16, .84, 1.2)], "GoldenSand": [((19, 34), 21, .80, 1.35), ((0, 18), 9, .52, 1.0)], "AbyssShard": [("all", 134, .62, 1.0)],
+}
+def paint(o, rules):
+    P = float(os.environ.get("COLOR", "1")); h = cv2.cvtColor(o[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV); H, S0, V0 = h[..., 0] / 2, h[..., 1].copy(), h[..., 2].copy(); N, S, V = h[..., 0].copy(), S0.copy(), V0.copy()
+    for part, hue, sat, val in rules:
+        w = np.ones_like(H) if part == "all" else np.clip((.16 - S0) / .06, 0, 1) if part == "grey" else np.clip((.10 - S0 + ((H < 60) | (H > 150)) * .2) / .06, 0, 1) * (~((H >= 80) & (H <= 130) & (S0 > .06))) if part == "warm" else ((H >= part[0]) & (H <= part[1])).astype(np.float32) * np.clip((S0 - .07) / .08, 0, 1)
+        w = cv2.GaussianBlur(w.astype(np.float32), (0, 0), 2.2); m = np.median(S0[(w > .5) & (o[..., 3] > 200)]) if ((w > .5) & (o[..., 3] > 200)).any() else .2
+        tgt = np.clip(sat * P * (.55 + .45 * np.clip(S0 / max(m, .03), 0, 1.8)), 0, .95) * (1 - .35 * np.clip((V0 - .55) / .4, 0, 1))  # 밝은 면은 색을 조금 덜(플라스틱처럼 안 보이게)
+        N = np.where(w > .5, hue * 2 + (h[..., 0] - np.median(h[..., 0][(w > .5)]) if (w > .5).any() and part != "all" else 0) * .45 + np.clip(.42 - V0, -.3, .3) * (34 if 20 < hue < 160 else -16), N); S = S * (1 - w) + tgt * w; V = V * (1 - w) + np.clip(V0 * val, 0, 1) * w
+    h[..., 0], h[..., 1], h[..., 2] = N % 360, S, V; o[..., :3] = (np.clip(cv2.cvtColor(h.astype(np.float32), cv2.COLOR_HSV2BGR), 0, 1) * 255).astype(np.uint8); return o
 def tilt(o, deg):
     P = 200; o = cv2.copyMakeBorder(o, P, P, P, P, cv2.BORDER_CONSTANT); n = o.shape[0]; f = o.astype(np.float32); f[..., :3] *= f[..., 3:] / 255
     f = cv2.warpAffine(f, cv2.getRotationMatrix2D((n / 2, n / 2), deg, 1), (n, n), flags=cv2.INTER_LINEAR); f[..., :3] /= np.maximum(f[..., 3:] / 255, 1e-3); f = np.clip(f, 0, 255)
@@ -77,6 +93,7 @@ if __name__ == "__main__":
             if k in TINT:
                 q = o[..., :3].copy(); h = cv2.cvtColor(q, cv2.COLOR_BGR2HSV).astype(np.int32); T = TINT[k]; w = (~((h[..., 0] < 20) & (h[..., 1] > 70)))[..., None] if "Hide" in k else 1  # 가죽끈은 그대로
                 h[..., 0] = T[0]; h[..., 1] = np.clip(h[..., 1] * T[2] + T[1], 0, 200); q2 = cv2.cvtColor(h.astype(np.uint8), cv2.COLOR_HSV2BGR); o[..., :3] = np.where(w, q2, q)
+            if k in HUE and sh[:2] == "u_": o = paint(o, HUE[k])
             if k in RIM:
                 a = o[..., 3].astype(np.float32) / 255; rim = np.clip(a - cv2.GaussianBlur(cv2.erode(a, np.ones((15, 15))), (0, 0), 6), 0, 1)[..., None] * a[..., None]
                 o[..., :3] = np.clip(o[..., :3] + rim * np.array(RIM[k], np.float32), 0, 255).astype(np.uint8)
