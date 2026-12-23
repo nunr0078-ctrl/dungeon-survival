@@ -102,7 +102,8 @@ end
 
 ---------------------------------------------------------------- 주기
 -- 장비 하나를 가방에 넣는다(uid 를 붙여서)
-function EquipmentService.give(player: Player, item, silent: boolean?)
+-- from(12-23): 「정예 고블린」처럼 떨어뜨린 몬스터 — 일반 몬스터가 준 줄 아는 일이 없게 알림에 같이 적는다
+function EquipmentService.give(player: Player, item, silent: boolean?, from: string?)
 	item.uid = item.uid or newUid()
 	local ok = PlayerData.update(player, function(d)
 		d.equipment = d.equipment or {}
@@ -111,7 +112,7 @@ function EquipmentService.give(player: Player, item, silent: boolean?)
 	if ok then
 		if not silent then
 			local name = Equipment.displayName(item)
-			notify(player, (if item.numbers then string.format("넘버스 No.%d 「%s」를 얻었다!", item.numbers, name) else name .. "을(를) 얻었다"), "reward")
+			notify(player, (if item.numbers then string.format("넘버스 No.%d 「%s」를 얻었다!", item.numbers, name) elseif from then string.format("%s에게서 %s을(를) 얻었다", from, name) else name .. "을(를) 얻었다"), "reward")
 		end
 		EquipmentService.push(player)
 	end
@@ -203,7 +204,8 @@ local function dropFor(rec, top: Player, isTop: boolean)
 		if rng:NextNumber() < six then
 			tier = 6
 		end
-		EquipmentService.give(top, Equipment.rollDrop(rng, tier))
+		local who = if class == "elite" and not def.named then "정예 " .. def.name else def.name
+		EquipmentService.give(top, Equipment.rollDrop(rng, tier), nil, who)
 	end
 	-- 넘버스: 균열 수호자(원작 33%)
 	if isTop and def.rank == "guardian" and rng:NextNumber() < Equipment.NUMBERS_RIFT_GUARDIAN then
