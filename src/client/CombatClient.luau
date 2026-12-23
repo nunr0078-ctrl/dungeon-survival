@@ -166,6 +166,7 @@ local function applyDash(dir: Vector3, dist: number, dur: number)
 end
 
 ---------------------------------------------------------------- 화면
+local bow: any = nil -- 궁수 꾹 누르기 상태(입력 쪽에서 채움)
 function CombatClient.start()
 	local gui = new("ScreenGui", { Name = "CombatHUD", ResetOnSpawn = false, IgnoreGuiInset = true, Parent = player:WaitForChild("PlayerGui") })
 
@@ -173,17 +174,21 @@ function CombatClient.start()
 	local K = UIKit.C
 	local SLOT_SIZE, SLOT_GAP = 62, 8
 	local width = SLOTS * SLOT_SIZE + (SLOTS - 1) * SLOT_GAP
+	local BARS_H = 62 -- 막대 두 줄 높이(스킬 줄까지)
+	local BOTTOM = -36 -- 맨 아래 경험치 줄(HUD) 자리만큼 올림(12-23)
 	local bottom = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(width, 76 + 14 + SLOT_SIZE),
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, BOTTOM), Size = UDim2.fromOffset(width, BARS_H + SLOT_SIZE),
 		BackgroundTransparency = 1, Parent = gui,
 	})
-	-- 12-16 밤 사용자 시안 B(살짝 둥글게): 체력은 위에 굵게 한 줄, 영혼력·기력은 아래 반반. 잔상·광택·반짝·깜빡(UIKit.liveBar)
-	local hpBar = UIKit.liveBar({ Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 36), Color = Color3.fromRGB(196, 58, 48), Trail = Color3.fromRGB(255, 224, 200), Edge = Color3.fromRGB(110, 95, 62), Label = "체력", TextSize = 15, ValueSize = 17, Ticks = 10, LowAt = 0.25, Parent = bottom })
-	local soulBar = UIKit.liveBar({ Position = UDim2.fromOffset(0, 44), Size = UDim2.new(0.5, -5, 0, 27), Color = Color3.fromRGB(120, 92, 214), Trail = Color3.fromRGB(228, 220, 255), Edge = Color3.fromRGB(94, 82, 114), Label = "영혼력", TextSize = 13, ValueSize = 14, Parent = bottom })
-	local stBar = UIKit.liveBar({ Position = UDim2.new(0.5, 5, 0, 44), Size = UDim2.new(0.5, -5, 0, 27), Color = Color3.fromRGB(212, 180, 84), Trail = Color3.fromRGB(255, 242, 196), Edge = Color3.fromRGB(110, 98, 54), Label = "기력", TextSize = 13, ValueSize = 14, LowAt = 0.2, Parent = bottom })
+	-- 12-23 사용자 시안 「다」(가는 금줄 두 겹) + 「2. 픽셀 그림만」: 체력 한 줄, 영혼력·기력 반반. 바깥 끝을 스킬 줄 바깥 테두리(±3)에 맞춤
+	local BAR_X = 25 -- 그림 자리
+	local HALF = (width + 6 - 10) / 2 -- 아래 두 막대 한 칸 폭(그림 포함, 사이 10)
+	local hpBar = UIKit.slimBar({ Position = UDim2.fromOffset(BAR_X, 4), Width = width + 3 - BAR_X, big = true, kind = "hp", ValueSize = 17, LowAt = 0.25, Parent = bottom })
+	local soulBar = UIKit.slimBar({ Position = UDim2.fromOffset(BAR_X, 32), Width = HALF - BAR_X - 3, kind = "mp", ValueSize = 15, Parent = bottom })
+	local stBar = UIKit.slimBar({ Position = UDim2.fromOffset(HALF + 10 + BAR_X, 32), Width = width + 3 - (HALF + 10 + BAR_X), kind = "sp", ValueSize = 15, LowAt = 0.2, Parent = bottom })
 
 	-- 스킬 바 9칸(1~6 + Z·X·C): 번호(왼쪽 위) · 영혼력 소모(오른쪽 위) · 이름(아래), 쿨타임이면 칸 전체가 어두워지고 남은 시간이 가운데
-	local row = new("Frame", { Position = UDim2.fromOffset(0, 76 + 14), Size = UDim2.new(1, 0, 0, SLOT_SIZE), BackgroundTransparency = 1, Parent = bottom })
+	local row = new("Frame", { Position = UDim2.fromOffset(0, BARS_H), Size = UDim2.new(1, 0, 0, SLOT_SIZE), BackgroundTransparency = 1, Parent = bottom })
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, SLOT_GAP), Parent = row })
 	local slots = {}
 	for i = 1, SLOTS do
@@ -205,7 +210,7 @@ function CombatClient.start()
 	-- 소모품 빠른 칸 2개(R·T): 스킬 바 오른쪽. 가방에서 넣은 소모품 · 남은 개수(오른쪽 아래) · 물약 대기 시간(12-04)
 	local QUICK_KEYS = { "R", "T" }
 	local quickFrame = new("Frame", {
-		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, width / 2 + 16, 1, -16), Size = UDim2.fromOffset(Consumables.QUICK_SLOTS * SLOT_SIZE + (Consumables.QUICK_SLOTS - 1) * SLOT_GAP, SLOT_SIZE),
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, width / 2 + 16, 1, BOTTOM), Size = UDim2.fromOffset(Consumables.QUICK_SLOTS * SLOT_SIZE + (Consumables.QUICK_SLOTS - 1) * SLOT_GAP, SLOT_SIZE),
 		BackgroundTransparency = 1, Parent = gui,
 	})
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, SLOT_GAP), Parent = quickFrame })
@@ -265,16 +270,20 @@ function CombatClient.start()
 		return Essences.getActive(id) or Jobs.getSkill(job, id) or Equipment.numbersSkill(id) or RaceEnh.getActive(id) -- 정수 액티브·넘버스 사용 효과·종족 액티브(12-10)도 스킬 바에 들어감
 	end
 
+	local function comma(n: number): string
+		local s = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+		return (s:gsub("^,", ""))
+	end
 	local function refreshBars()
 		local char = player.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		local hp, maxHp = hum and hum.Health or 0, hum and hum.MaxHealth or 1
-		hpBar.set(hp / math.max(maxHp, 1), string.format("%d / %d", math.ceil(hp), math.ceil(maxHp)))
+		hpBar.set(hp / math.max(maxHp, 1), comma(math.ceil(hp)) .. " / " .. comma(math.ceil(maxHp)))
 		local soul, soulMax = player:GetAttribute("Soul") or 0, player:GetAttribute("SoulMax") or 1
-		soulBar.set(soul / math.max(soulMax, 1), string.format("%d / %d", soul, soulMax))
+		soulBar.set(soul / math.max(soulMax, 1), comma(soul) .. " / " .. comma(soulMax))
 		local stMax = player:GetAttribute("StaminaMax") or 0
 		stBar.frame.Visible = stMax > 0
-		soulBar.frame.Size = if stMax > 0 then UDim2.new(0.5, -5, 0, 27) else UDim2.new(1, 0, 0, 27) -- 기력이 없는 방식이면 영혼력이 한 줄 다 씀
+		soulBar.resize(if stMax > 0 then HALF - BAR_X - 3 else width + 3 - BAR_X) -- 기력이 없는 방식이면 영혼력이 한 줄 다 씀
 		if stMax > 0 then
 			local st = player:GetAttribute("Stamina") or 0
 			stBar.set(st / stMax, string.format("%d / %d", math.floor(st), stMax))
@@ -386,7 +395,7 @@ function CombatClient.start()
 				return
 			end
 		end
-		if (kind == "basic" or kind == "skill") and Locomotion.rolling() then
+		if (kind == "basic" or kind == "skill" or kind == "draw") and Locomotion.rolling() then
 			-- 12-12: 구르는 중엔 공격 안 함. 평타는 누르고 있으면 끝나자마자 이어서 치고, 스킬은 한 번 눌러도 끝나자마자 나가게 미뤄 둔다
 			if kind == "skill" then
 				task.delay(Locomotion.rollLeft() + 0.03, function()
@@ -396,7 +405,7 @@ function CombatClient.start()
 			return
 		end
 		local look, point = aimInfo()
-		if kind == "basic" or kind == "skill" then
+		if kind == "basic" or kind == "skill" or kind == "draw" or kind == "loose" then
 			-- 12-11 밤: 평소엔 가는 쪽을 보다가 칠 때만 조준 쪽으로(12-14: 조준점 쪽 — 에임 풀림이면 마우스 포인터 쪽)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local dir = if root then point - root.Position else look
@@ -461,6 +470,8 @@ function CombatClient.start()
 		Remotes.ItemAction:FireServer("use", id, look)
 	end
 
+	-- 궁수 꾹 누르기 상태: press 누른 시각 · t0 당기기 시작(서버가 받아 준 순간) · full 가득 차는 시간 · tapUntil 톡 누른 한 발을 이때까지 보냄
+	bow = { press = nil :: number?, t0 = nil :: number?, full = 1, tapUntil = 0, off = function() end }
 	local mouseHeld = false -- 월드를 좌클릭으로 누르고 있음
 	local buttonHeld = false -- 화면의 공격 버튼을 누르고 있음 (마우스·터치)
 	local keyToSlot = {
@@ -516,7 +527,62 @@ function CombatClient.start()
 	end
 
 	local lastAttackSend = 0
+	-- 12-23 궁수 꾹 누르기: 0.2초 넘게 누르면 당기기(서버가 받아 주면 bow.t0), 놓으면 발사. 톡 누르면 놓는 순간 한 발 — 앞 화살 쉬는 시간에 눌렀으면 0.35초까지 기다렸다 나감
+	--   조준점 아래 가는 금줄이 차오름(가득이면 밝게)
+	local gauge = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.fromOffset(72, 5), BackgroundColor3 = K.EDGE, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false, Parent = gui })
+	new("UIStroke", { Color = K.BRACKET, Thickness = 1, Transparency = 0.25, Parent = gauge })
+	local gaugeFill = new("Frame", { Position = UDim2.fromOffset(1, 1), Size = UDim2.new(0, 0, 1, -2), BackgroundColor3 = K.GOLD, BorderSizePixel = 0, Parent = gauge })
+	bow.off = function()
+		bow.t0 = nil
+		gauge.Visible = false
+	end
+	local function archerInput(now: number)
+		local held = mouseHeld or buttonHeld
+		if held and not bow.press then
+			bow.press = now
+			bow.tapUntil = 0
+		end
+		if bow.t0 then
+			local f = math.clamp((now - bow.t0) / bow.full, 0, 1)
+			gauge.Visible = true
+			gauge.Position = if ShoulderCamera.aimLocked() then UDim2.new(0.5, 0, 0.5, 26) else UDim2.fromOffset(UserInputService:GetMouseLocation().X, UserInputService:GetMouseLocation().Y + 26)
+			gaugeFill.Size = UDim2.new(f, -2 * f, 1, -2)
+			gaugeFill.BackgroundColor3 = if f >= 1 then Color3.fromRGB(255, 244, 214) else K.GOLD
+		end
+		if held then
+			if now - lastAttackSend < 0.05 then
+				return
+			end
+			if bow.t0 then -- 당긴 채 조준 쪽을 계속 봄
+				lastAttackSend = now
+				local _, point = aimInfo()
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if root then
+					ShoulderCamera.faceAim(0.3, point - root.Position)
+					ShoulderCamera.setAimPoint(point)
+				end
+			elseif now - bow.press >= Combat.CHARGE.HOLD then
+				lastAttackSend = now
+				send("draw")
+			end
+		elseif bow.press then -- 놓음
+			bow.press = nil
+			if bow.t0 then
+				send("loose")
+			else
+				bow.tapUntil = now + 0.35
+			end
+		end
+		if now < bow.tapUntil and now - lastAttackSend >= 0.05 then
+			lastAttackSend = now
+			send("basic")
+		end
+	end
 	RunService.Heartbeat:Connect(function()
+		if player:GetAttribute("Job") == "Archer" and player:GetAttribute("Unarmed") ~= true then
+			archerInput(os.clock())
+			return
+		end
 		if mouseHeld or buttonHeld then
 			local now = os.clock()
 			if now - lastAttackSend >= 0.05 then -- 12-12: 0.12 → 0.05초마다 보냄(서버가 간격을 지킴) — 다음 타가 최대 0.12초 늦게 나가 답답했다
@@ -680,6 +746,14 @@ function CombatClient.start()
 					local v = r.AssemblyLinearVelocity
 					pos += Vector3.new(v.X, 0, v.Z) * 0.1
 				end
+				-- 12-23 사용자 「이펙트가 너무 캐릭터 중심에서 나옴, 전사 도적 마찬가지, 좀 앞에서 나오게」: 자리만 앞으로(모양·색·판정은 그대로)
+				if entry then
+					local fwd = player:GetAttribute("SlashFwd") or (if entry.fx == "bash" or entry.fx == "bash_slam" then 0 elseif entry.fx == "chop" then 1.8 elseif job == "Rogue" then 1.4 else 3)
+					local fl = Vector3.new(dir.X, 0, dir.Z)
+					if fl.Magnitude > 0.01 then
+						pos += fl.Unit * fwd
+					end
+				end
 				Vfx.slash(pos, dir, e.range or 7, e.big == true, color, entry and entry.fx, entry ~= nil, Layers.palFor(job, color))
 				if entry and mine then
 					local landed = lastDmgAt >= os.clock() - 0.03 -- 이번 공격이 벌써 뭔가 맞혔다
@@ -720,6 +794,28 @@ function CombatClient.start()
 				end
 				fx()
 			end
+		elseif t == "draw" or t == "loose" then -- 12-23 궁수 꾹 누르기: 당기기 시작·그만둠(off) / 놓음(화살은 arrow 로 따로 옴)
+			local who = e.who
+			local ch = typeof(who) == "Instance" and who:IsA("Player") and who.Character or nil
+			local mine = who == player
+			local P = Layers.palFor("Archer", nil)
+			if t == "draw" and not e.off then
+				if mine then
+					bow.t0, bow.full = os.clock(), e.full or 1
+					AnimPlay.drawHold("Archer", "bow")
+				end
+				Vfx.drawHold(ch, P, e.full or 1, mine)
+			else
+				if mine then
+					bow.off()
+					AnimPlay.drawEnd(t == "loose")
+				end
+				if t == "loose" then
+					Vfx.drawLoose(ch, e.dir or Vector3.new(0, 0, -1), P, tonumber(e.f) or 0, mine)
+				else
+					Vfx.drawEnd(ch)
+				end
+			end
 		elseif t == "shot" then -- 12-13 밤 궁수 평타: 당기는 동작 + 시위에 건 화살 → 놓는 순간 바람(화살은 서버가 그때 쏘고 arrow 로 옴)
 			local who = e.who
 			local isPlayer = typeof(who) == "Instance" and who:IsA("Player")
@@ -728,19 +824,29 @@ function CombatClient.start()
 			local ch = isPlayer and who.Character
 			if entry and ch then
 				local mine = who == player
+				if mine then
+					bow.tapUntil = 0
+				end
 				local P = Layers.palFor(job, nil)
 				local speed = AnimPlay.speedFor(e.gap, job)
 				local rel = (entry.hit or 0.1) / speed
 				local mage = job == "Mage"
+				local mageFx = player:GetAttribute("MageFx") or "가" -- 고르기 전 비교용(가 · 나 · 옛)
 				if not mage then
 					Vfx.nock(ch, P, rel)
-				else -- 12-16 v2: 쏘기 전 지팡이 머리에 기가 모이고, 휘두르는 동안 지팡이 머리 잔상
+				elseif mageFx == "가" then -- 12-23: 쏘기 직전 지팡이 끝 자리에 마법진이 한 번 열림
+					Vfx.staffOpen(ch, e.dir or Vector3.new(0, 0, -1), P, rel, e.big == true, e.n or 1)
+				elseif mageFx == "옛" then
 					Vfx.staffCharge(ch, P, rel, e.big == true)
 					AnimPlay.trail(ch, P.main, rel + 0.18, 0)
 				end
 				local function release()
 					if mage then -- 12-16 마법사: 지팡이 머리에서 쏘는 순간(마력탄 모양은 bolt 이벤트가 따로)
-						Vfx.staffFlash(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
+						if mageFx == "옛" then
+							Vfx.staffFlash(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
+						else
+							Vfx.staffShot(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine, e.n or 1, mageFx == "가")
+						end
 					else
 						Vfx.bowRelease(ch, e.dir or Vector3.new(0, 0, -1), P, e.big == true, mine)
 					end
@@ -771,7 +877,7 @@ function CombatClient.start()
 			local who = e.who
 			local job = if typeof(who) == "Instance" and who:IsA("Player") then (who:GetAttribute("Job") or "Archer") else "Archer"
 			local pal = (typeof(e.pal) == "string" and Layers.PAL[e.pal]) or Layers.palFor(job, nil) -- 12-16 스킬 화살 색(frost·blood)
-			Vfx.arrow(e.a, e.dir, e.speed or 90, e.range or 40, pal, e.big == true, typeof(who) == "Instance" and who:IsA("Player") and who.Character or nil)
+			Vfx.arrow(e.a, e.dir, e.speed or 90, e.range or 40, pal, e.big == true, typeof(who) == "Instance" and who:IsA("Player") and who.Character or nil, e.pierce == true)
 		elseif t == "beam" then
 			Vfx.beam(e.a, e.b, e.w or 0.5, e.h or 0.5, e.color or Color3.new(1, 1, 1), e.hold or 0, e.dur or 0.3, e.el)
 		elseif t == "zone" then

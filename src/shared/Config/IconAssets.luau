@@ -181,6 +181,18 @@ IconAssets.pass = {
 	EssenceDrop2x = "rbxassetid://79781535175062", -- 청록 동전 + 정수 구슬 둘 + ×2
 } :: { [string]: string }
 
+-- 오른쪽 메뉴 열 칸(12-23 사용자 「정수 2배·골드·영혼석 그림마냥」 → 색감 「가. 살짝」 죽임): 32픽셀 동전 열 개를 한 장(5×2, 칸 34)에
+--   셋째 줄은 화면 막대 그림 셋(심장 HP · 영혼 불꽃 MP · 번개 SP, 16픽셀, 칸 18) — 글자 대신 그림(「2. 픽셀 그림만」)이라 외국인도 알아봄
+--   만드는 법: tools/ui/pixel_vital.py → pixel_menu.py · 원본 assets/ui/items/menu_coins.png · 띄울 때 ResampleMode = Pixelated
+IconAssets.menu = {
+	image = "rbxassetid://83520857683964", cell = 34, size = 32,
+	at = { bag = { 0, 0 }, equip = { 1, 0 }, stats = { 2, 0 }, skill = { 3, 0 }, quest = { 4, 0 }, essence = { 0, 1 }, party = { 1, 1 }, race = { 2, 1 }, shop = { 3, 1 }, settings = { 4, 1 } },
+	vital = { hp = 1, mp = 19, sp = 37, y = 69, size = 16 }, -- 셋째 줄(왼쪽 x)
+}
+-- 화면 막대(tools/ui/hud_bars.py): 2배 크기 · 줄마다 왼쪽 끝 64 | 가운데 8 | 오른쪽 끝 64 · 줄 간격 66
+--   줄: 체력 0 바탕 1 색 2 흰 판 3 금줄 · 영혼력·기력 4 바탕 5 보라 6 노랑 7 흰 판 8 금줄 → UIKit.slimBar
+IconAssets.bars = "rbxassetid://114120402872351"
+
 -- 장비창 빈 칸 실루엣(12-18 밤 사용자 시안 C 「옅은 실루엣 + 테두리」) — 흰 그림, 쓰는 쪽에서 옅게(ImageTransparency)
 --   만드는 법: tools/ui/slot_silhouettes.py(방어구 컨셉 v2 1~2단계 모양 · 무기 장검 1 · 방패 1) · 원본 assets/ui/slots/
 IconAssets.slotEmpty = {

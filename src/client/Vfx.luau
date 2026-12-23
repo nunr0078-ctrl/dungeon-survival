@@ -525,7 +525,8 @@ local function arrowHide(m: Model)
 end
 
 -- 당기는 동안 시위(오른손)에서 활(Rest)까지 화살 한 대 + 꺾인 시위. dur 뒤 사라짐(놓는 순간 — 시위는 곧게 돌아감)
-function Vfx.nock(ch: Model?, P, dur: number)
+-- alive(있으면) 가 false 가 되면 바로 끝(꾹 누르기)
+function Vfx.nock(ch: Model?, P, dur: number, alive: (() -> boolean)?)
 	if not ch or not ch.Parent then
 		return
 	end
@@ -537,7 +538,7 @@ function Vfx.nock(ch: Model?, P, dur: number)
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local a, b = grip(ch, "Right"), bowRest(ch)
-		if os.clock() - t0 > dur or not a or not b or not ch.Parent then
+		if os.clock() - t0 > dur or not a or not b or not ch.Parent or (alive and not alive()) then
 			conn:Disconnect()
 			if am then
 				am:Destroy()
@@ -609,7 +610,83 @@ end
 -- 날아가는 화살(모양만 — 판정은 서버): 연두 꼬리 두 겹, 3타는 회오리 바람이 감긴다. 벽·몬스터에 닿으면 그 자리에 바람 한 줌
 local arrowParams = RaycastParams.new()
 arrowParams.FilterType = Enum.RaycastFilterType.Exclude
-function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, big: boolean, ch: Model?)
+-- 궁수 꾹 누르기(12-23): 당기는 동안 화살 끝에 바람이 두 번 빨려 들고, 가득 차는 순간 딱 한 번 고리가 터진다(그 뒤엔 촉만 가끔 반짝 — 요란하게 계속 따라다니지 않게)
+local drawing: { [Model]: { on: boolean } } = {}
+local function arrowHead(ch: Model): (Vector3?, Vector3)
+	local r = ch:FindFirstChild("HumanoidRootPart")
+	local b, h = bowRest(ch), grip(ch, "Right")
+	local d = if b and h and (b - h).Magnitude > 0.3 then (b - h).Unit elseif r and r:IsA("BasePart") then r.CFrame.LookVector else Vector3.new(0, 0, -1)
+	return b and b + d * 0.9, d
+end
+function Vfx.drawEnd(ch: Model?)
+	if ch and drawing[ch] then
+		drawing[ch].on = false
+		drawing[ch] = nil
+	end
+end
+function Vfx.drawHold(ch: Model?, P, full: number, mine: boolean)
+	if not ch then
+		return
+	end
+	Vfx.drawEnd(ch)
+	local rec = { on = true }
+	drawing[ch] = rec
+	Vfx.nock(ch, P, 30, function()
+		return rec.on
+	end)
+	local G = (P.glow or 1) * 0.7
+	for _, k in { 0.35, 0.7 } do
+		task.delay(full * k, function()
+			local p = rec.on and arrowHead(ch)
+			if p then
+				Layers.converge(p, P, 1.5, 7)
+			end
+		end)
+	end
+	Sfx.play("whoosh", bowRest(ch), 0.62, 0.35)
+	task.delay(full, function()
+		local first = true
+		while rec.on and ch.Parent do
+			local p, d = arrowHead(ch)
+			if p then
+				if first then -- 가득!
+					local perp = CFrame.lookAt(p, p + d) * CFrame.Angles(math.rad(-90), 0, 0)
+					Kit.plane("ig_ring", perp, 2.4, P.hot, { life = 0.22, from = 0.25, grow = 1, fadeOut = 0.14, bright = 2.2 * G, double = true })
+					Kit.plane("windline", perp, 2, P.main, { life = 0.3, from = 0.4, grow = 1.2, spin = 600, fadeOut = 0.18, t0 = 0.2, bright = 1.7 * G, double = true })
+					Kit.board("burst_star", p, 1.3, P.hot, { life = 0.14, flip = true, bright = 2.4 * G, double = true, rot = rng:NextNumber(0, 360) })
+					Detail.basic(Detail.glints, p, P, 4, 0.8, { size = 0.6, dur = 0.14 })
+					Sfx.play("zap", p, 1.7, 0.3)
+					if mine then
+						ScreenFx.shake(0.04)
+					end
+					first = false
+				else
+					Kit.board("rc_glint_0" .. tostring(rng:NextInteger(0, 6)), p, 0.9, P.hot, { life = 0.22, from = 0.5, grow = 1.1, rot = rng:NextNumber(0, 90), fadeOut = 0.12, bright = 1.8 * G })
+				end
+			end
+			task.wait(0.45)
+		end
+	end)
+end
+-- 당겼다 놓는 순간: 평타 놓는 바람(당긴 만큼 큼) + 가득이면 앞으로 서는 고리 둘(관통 화살과 같은 결, 작게)
+function Vfx.drawLoose(ch: Model?, dir: Vector3, P, f: number, mine: boolean)
+	Vfx.drawEnd(ch)
+	Vfx.bowRelease(ch, dir, P, f >= 0.6, mine)
+	local b = ch and bowRest(ch)
+	if not b or f < 0.98 then
+		return
+	end
+	local G = P.glow or 1
+	local front = b + dir * 2.2
+	local perp = CFrame.lookAt(front, front + dir) * CFrame.Angles(math.rad(-90), 0, 0)
+	Kit.plane("ig_ring", perp, 3.4, P.hot, { life = 0.22, from = 0.2, grow = 1, fadeOut = 0.14, bright = 2.2 * G, double = true })
+	Kit.plane("ig_ring", perp * CFrame.new(0, 2.4, 0), 2.4, P.main, { life = 0.28, from = 0.2, grow = 1, fadeOut = 0.18, bright = 1.9 * G, double = true, t0 = 0.15 })
+	if mine then
+		ScreenFx.shake(0.16)
+	end
+end
+
+function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, big: boolean, ch: Model?, pierce: boolean?)
 	if dir.Magnitude < 0.01 or Kit.lod(a) == 0 then
 		return
 	end
@@ -669,6 +746,9 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 		if pl.Character then
 			table.insert(ex, pl.Character)
 		end
+	end
+	if pierce then -- 꿰뚫는 화살은 몬스터 몸에서 안 멈춤(맞는 이펙트는 피해가 들어갈 때 따로)
+		table.insert(ex, Workspace:FindFirstChild("Monsters"))
 	end
 	arrowParams.FilterDescendantsInstances = ex
 	local pos, gone, nextRing = a, 0, 0
@@ -746,6 +826,75 @@ local function muzzleOf(ch: Model?, dir: Vector3): Vector3?
 	end
 	local r = ch and ch:FindFirstChild("HumanoidRootPart")
 	return if r and r:IsA("BasePart") then r.Position + Vector3.new(0, 1.2, 0) + dir * 1.5 else nil
+end
+
+-- 12-23 사용자 「요란하게 지팡이에 이펙트 계속 따라가지 말고 깔끔하게 한 번에 뜨던가, 쏘기 전 지팡이 끝에 마법진 열리고 나가던가」
+--   따라다니는 반짝이(staffCharge)·지팡이 잔상을 빼고 둘 중 하나:
+--   (가) staffOpen → staffShot: 지팡이 끝이 올 자리에 마법진이 한 번 딱 열리고, 거기서 탄이 나가며 닫힘   (나) staffShot 만: 나가는 순간 번쩍 한 번
+--   지팡이가 휘둘리는 동안 마법진이 끌려다니지 않게, 타마다 「쏘는 순간 지팡이 끝이 있던 자리(몸 기준)」를 기억해 그 자리에 연다
+local muzzleAt: { [string]: Vector3 } = {}
+local function aimFrame(r: BasePart, dir: Vector3): CFrame -- 몸이 도는 중이어도 흔들리지 않게 겨눈 쪽 기준
+	local f = Vector3.new(dir.X, 0, dir.Z)
+	return CFrame.lookAt(r.Position, r.Position + (if f.Magnitude > 0.01 then f else r.CFrame.LookVector))
+end
+function Vfx.staffOpen(ch: Model?, dir: Vector3, P, lead: number, big: boolean, n: number)
+	local r = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not (r and r:IsA("BasePart")) then
+		return
+	end
+	local G = P.glow or 1
+	local k = if big then 1.45 else 1
+	local off = muzzleAt[tostring(n)] or Vector3.new(0.6, 1.2, -2.2)
+	local open = math.min(0.15, lead)
+	task.delay(lead - open, function()
+		if not r.Parent then
+			return
+		end
+		local function face(d: number): CFrame
+			local m = aimFrame(r, dir):PointToWorldSpace(off)
+			return CFrame.lookAt(m + dir * d, m + dir * (d + 2)) * CFrame.Angles(math.rad(-90), 0, 0)
+		end
+		local life = open + 0.2
+		local a = Kit.plane("circle_rune", face(0.7), 3.1 * k, P.main, { life = life, from = 0.15, grow = 1, spin = 200, fadeIn = 0.04, fadeOut = 0.14, bright = 2.1 * G, double = true })
+		local b = Kit.plane("ig_ring", face(0.75), 3.3 * k, P.hot, { life = life, from = 0.15, grow = 1, fadeIn = 0.04, fadeOut = 0.14, bright = 1.7 * G, double = true, t0 = 0.15 })
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			if not (a and a.Parent and r.Parent) then
+				conn:Disconnect()
+				return
+			end
+			a.CFrame = Kit.planeCF(face(0.7))
+			if b and b.Parent then
+				b.CFrame = Kit.planeCF(face(0.75))
+			end
+		end)
+	end)
+end
+function Vfx.staffShot(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean, n: number, circle: boolean)
+	local m = muzzleOf(ch, dir)
+	local r = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not m then
+		return
+	end
+	if r and r:IsA("BasePart") then
+		local o = aimFrame(r, dir):PointToObjectSpace(m)
+		if math.abs(o.X) < 2 and o.Z < -0.8 and o.Z > -5 then -- 몸이 아직 덜 돌아 엉뚱한 자리면 기억하지 않음
+			muzzleAt[tostring(n)] = o
+		end
+	end
+	local G = P.glow or 1
+	local k = if big then 1.45 else 1
+	Kit.board("rc_glint_0" .. tostring(rng:NextInteger(0, 6)), m + dir * 0.6, 2.3 * k, P.hot, { life = 0.12, from = 0.5, grow = 1.2, rot = rng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.3 * G })
+	if not circle then
+		local face = CFrame.lookAt(m + dir * 0.6, m + dir * 2.6) * CFrame.Angles(math.rad(-90), 0, 0)
+		Kit.plane("ig_ring", face, 2.4 * k, P.main, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 1.9 * G, double = true })
+	end
+	Kit.emit(CFrame.lookAt(m, m + dir), { -- 앞으로 튀는 빛 가시 몇 가닥
+		tex = "spark", n = if big then 7 else 4, life = { 0.1, 0.17 }, size = { 0.36, 0 }, color = { P.hot, P.main }, bright = 2 * G, le = 0.9,
+		speed = { 22, 36 }, dir = "Front", spread = 16, orient = "VelocityParallel", squash = { 3, 1 }, drag = 5,
+	})
+	Kit.flash(m, P.main, if big then 9 else 6, 0.1, if big then 1 else 0.6)
+	Sfx.layer("swing", m, { pitch = if big then 1.1 else 1.5, vol = if big then 0.8 else 0.5, mine = mine })
 end
 
 function Vfx.staffCharge(ch: Model?, P, dur: number, big: boolean)

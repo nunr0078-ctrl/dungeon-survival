@@ -304,12 +304,14 @@ function StatCalc.derive(d, extra)
 	if handR and handR.slot == "weapon" then
 		local w = Equipment.WEAPONS[handR.kind]
 		gear.speed = w and w.speed or 1
+		gear.swing = w and w.swing or 1 -- 평타 한 방 배수(무기마다 다른 빠르기를 맞춤)
 		gear.reach = w and w.reach or 1
 		gear.kind = handR.kind -- 기본 공격 모양(창·철퇴·장검·단검)
 		if grip == "dual" and handL then
 			local wl = Equipment.WEAPONS[handL.kind]
 			gear.kindL = handL.kind
 			gear.speed = (gear.speed + (wl and wl.speed or 1)) / 2 * G.DUAL_SPEED
+			gear.swing = (gear.swing + (wl and wl.swing or 1)) / 2
 		end
 	elseif grip == "s1" or grip == "s2" then
 		gear.kind = "shield"

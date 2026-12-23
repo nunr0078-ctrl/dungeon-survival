@@ -105,7 +105,7 @@ H.W_Charge = function(e, mine, ch)
 	Kit.after(at("W_Charge"), function()
 		local gb = Kit.ground(b + V3(0, 1, 0)) or (b + FEET)
 		Layers.core(gb + dir * 1.5, P, 0.5, mine, { stop = 0.06, h = 1.6, flare = 0.45, light = 0.4 }) -- 12-16 하얗게 타던 번쩍·바닥 빛 줄임
-		Vfx.slash(b - dir * 2.5, dir, 10, true, P.main, "l2r", true, P, nil, { k = 1.15 })
+		Vfx.slash(b + dir * 1.5, dir, 10, true, P.main, "l2r", true, P, nil, { k = 1.15 }) -- 12-23 「좀 앞에서 이펙트가 나오게」: 몸 뒤 2.5칸에서 시작하던 것을 앞으로
 		Layers.shock(gb + dir * 2, P, 6, { wind = true })
 		Layers.distort(gb + dir * 2 + V3(0, 1.5, 0), P, 8, 0.25) -- 12-16 공기 일그러짐(공개 이펙트에서 배움)
 		Layers.dustSkirt(gb + dir * 2, P, 0.6, 6, { r0 = 1.2 })

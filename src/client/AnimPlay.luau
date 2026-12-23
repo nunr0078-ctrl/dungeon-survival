@@ -209,9 +209,79 @@ function AnimPlay.basic(job: string, n: number, gap: number?, onHit: (() -> ())?
 	return true
 end
 
+-- 궁수 꾹 누르기(12-23): 3타 동작(귀까지 당겨 버티다 놓음)을 놓기 직전에서 멈춰 두었다가, 놓으면 이어서 튼다
+local holding: AnimationTrack? = nil
+function AnimPlay.drawHold(job: string, kind: string?): boolean
+	local a = AnimPlay.entry(job, 3, kind)
+	local hum = humanoid()
+	local up = a and track(a.up)
+	if not a or not hum or not up or up.Length <= 0 then
+		return false
+	end
+	if AnimPlay.beforeAction then
+		AnimPlay.beforeAction()
+	end
+	stopToken += 1
+	for _, t in playing do
+		t:Stop(0.1)
+	end
+	playing = { up }
+	playSpeed = 1
+	holding = up
+	up:Play(0.1, 1, 1)
+	local legs = nil
+	if hum.MoveDirection.Magnitude < 0.1 and hum.FloorMaterial ~= Enum.Material.Air then
+		legs = track(a.legs)
+		if legs and legs.Length > 0 then
+			legs:Play(0.1, 1, 1)
+			table.insert(playing, legs)
+		else
+			legs = nil
+		end
+	end
+	local stopAt = math.max(a.hit - 0.03, 0.05)
+	task.spawn(function()
+		local frozen = false
+		while holding == up and up.IsPlaying do
+			if not frozen and up.TimePosition >= stopAt then
+				frozen = true
+				up:AdjustSpeed(0)
+				if legs then
+					legs:AdjustSpeed(0)
+				end
+			end
+			if legs and hum.MoveDirection.Magnitude > 0.1 then -- 당긴 채 걷기 시작하면 다리는 걷는 동작으로
+				legs:Stop(0.15)
+				legs = nil
+			end
+			task.wait()
+		end
+	end)
+	return true
+end
+-- fire = 쏨(반동까지 이어 감) · false = 그만둠
+function AnimPlay.drawEnd(fire: boolean)
+	local up = holding
+	holding = nil
+	if not up or not up.IsPlaying or not table.find(playing, up) then
+		return
+	end
+	for _, t in playing do
+		if t.IsPlaying then
+			if fire then
+				t:AdjustSpeed(1.1)
+				fadeOutAtEnd(t, 1.1)
+			else
+				t:Stop(0.18)
+			end
+		end
+	end
+	playSpeed = 1.1
+end
+
 -- 타격 정지: 지금 도는 내 공격 동작을 dur 초 동안 거의 멈췄다 다시 이어 간다(맞힌 순간의 묵직함)
 function AnimPlay.hitStop(dur: number)
-	if dur <= 0 or #playing == 0 then
+	if dur <= 0 or #playing == 0 or holding then -- 당겨 버티는 동작은 건드리지 않음(앞 화살이 맞아도)
 		return
 	end
 	stopToken += 1

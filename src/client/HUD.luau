@@ -11,6 +11,8 @@ local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local TutorTag = require(script.Parent.TutorTag)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
+local Progression = require(ReplicatedStorage.Shared.Config.Progression)
+local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 local Curses = require(ReplicatedStorage.Shared.Config.Curses)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -71,7 +73,7 @@ function HUD.start(camera)
 
 	-- 상태 패널(왼쪽 위): 큰 레벨 칸 · 종족·직업 · 경험치 막대
 	local K = UIKit.C
-	local panel = UIKit.panel({ Name = "Status", Position = UDim2.fromOffset(18, 62), Size = UDim2.fromOffset(300, 92), Parent = gui })
+	local panel = UIKit.panel({ Name = "Status", Position = UDim2.fromOffset(18, 62), Size = UDim2.fromOffset(300, 82), Parent = gui })
 	local lvBox = new("Frame", { Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = K.WELL, BorderSizePixel = 0, Parent = panel })
 	new("UIStroke", { Color = K.INNER, Thickness = 1, Parent = lvBox })
 	UIKit.text({ Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 14), Text = "LV", TextSize = 12, TextColor3 = K.DIM, Parent = lvBox })
@@ -99,8 +101,11 @@ function HUD.start(camera)
 		titleDot.Position = UDim2.fromOffset(x, 27)
 		jobHolder.Position = UDim2.fromOffset(x + 10, 14)
 	end
-	local expBack = new("Frame", { Position = UDim2.new(0, 12, 1, -13), Size = UDim2.new(1, -24, 0, 4), BackgroundColor3 = Color3.fromRGB(40, 38, 42), BorderSizePixel = 0, Parent = panel })
-	local expFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = K.EXP, BorderSizePixel = 0, Parent = expBack })
+	-- 경험치(12-23 사용자 「화면 맨 아래 얇은 반투명 흰색, 76 / 300 이런 식으로 몇 퍼인지도」): 왼쪽 위 흰 줄을 없애고 화면 맨 아래 끝에서 끝까지
+	local expHold = new("Frame", { Name = "Exp", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui }) -- 화면 크기 칸에 담아야 창이 열릴 때(UIZoom) 줄이 안 줄어듦
+	local expBack = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.86, BorderSizePixel = 0, Parent = expHold })
+	local expFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = expBack })
+	local expText = UIKit.outline(UIKit.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(320, 16), TextSize = 13, TextColor3 = K.EXP, TextTransparency = 0.1, Parent = expHold }))
 	local noSave = new("Frame", { -- 스튜디오에서 저장이 꺼져 있을 때만 보이는 빨간 점
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = K.BAD, Visible = false, ZIndex = 10, Parent = panel,
 	}, { corner(4) })
@@ -174,7 +179,18 @@ function HUD.start(camera)
 			end
 		end
 		levelText.Text = tostring(player:GetAttribute("Level") or 1)
-		expFill.Size = UDim2.fromScale(math.clamp((player:GetAttribute("Exp") or 0) / (player:GetAttribute("ExpNext") or 1), 0, 1), 1)
+		do
+			local have, need = player:GetAttribute("Exp") or 0, player:GetAttribute("ExpNext") or 1
+			local top = (player:GetAttribute("Level") or 1) >= Progression.MAX_LEVEL
+			local f = if top then 1 else math.clamp(have / math.max(need, 1), 0, 1)
+			local size = UDim2.fromScale(f, 1)
+			if f > expFill.Size.X.Scale then -- 오를 때만 스르륵(레벨이 올라 처음으로 돌아갈 땐 바로)
+				TweenService:Create(expFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = size }):Play()
+			else
+				expFill.Size = size
+			end
+			expText.Text = if top then "최대 레벨" else string.format("%s / %s  (%d%%)", comma(have), comma(need), math.floor(f * 100))
+		end
 		goldText.Text = short(player:GetAttribute("Gold") or 0)
 		stoneText.Text = short(player:GetAttribute("Soulstone") or 0)
 		noSave.Visible = player:GetAttribute("DataSaving") == false
@@ -619,26 +635,19 @@ function HUD.start(camera)
 	local menuCells = {}
 	for i, item in menuItems do
 		local cell = UIKit.panel({ small = true, Size = UDim2.fromOffset(MENU_W, MENU_H), LayoutOrder = i, Parent = menuRow })
-		-- 왼쪽 작은 금빛 아이콘 + 이름
-		local icon
-		if item.icon == "party" then
-			-- 아이콘 그림판에 파티 그림이 없어서 금빛 사람 둘을 칸으로 그린다(12-11)
-			icon = new("Frame", { Position = UDim2.new(0, 13, 0.5, 0), Size = UDim2.fromOffset(22, 22), BackgroundTransparency = 1, Parent = cell })
-			for _, o in { { 3, 0.55 }, { 11, 1 } } do
-				local head = new("Frame", { Position = UDim2.fromOffset(o[1] + 1, 3), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = UIKit.C.GOLD, BackgroundTransparency = 1 - o[2], BorderSizePixel = 0, Parent = icon })
-				new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = head })
-				local body = new("Frame", { Position = UDim2.fromOffset(o[1] - 1, 12), Size = UDim2.fromOffset(11, 8), BackgroundColor3 = UIKit.C.GOLD, BackgroundTransparency = 1 - o[2], BorderSizePixel = 0, Parent = icon })
-				new("UICorner", { CornerRadius = UDim.new(0, 4), Parent = body })
-			end
-		else
-			icon = UIKit.icon(cell, item.icon, UDim2.new(0, 13, 0.5, 0), 22)
-		end
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		local nameLbl = UIKit.label({ Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 1, 0), Text = item.name, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
+		-- 왼쪽 픽셀 동전 + 이름(12-23: 금빛 선 아이콘 22 → 게임패스·영혼석과 같은 픽셀 동전 32)
+		local M = IconAssets.menu
+		local at = M.at[item.icon]
+		new("ImageLabel", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0), Size = UDim2.fromOffset(M.size, M.size), BackgroundTransparency = 1,
+			Image = M.image, ImageRectOffset = Vector2.new(at[1] * M.cell + 1, at[2] * M.cell + 1), ImageRectSize = Vector2.new(M.size, M.size),
+			ResampleMode = Enum.ResamplerMode.Pixelated, Parent = cell,
+		})
+		UIKit.label({ Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -54, 1, 0), Text = item.name, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
 		-- 단축키: 칸 오른쪽(가장자리에서 조금 안쪽)에 키 글자
 		if item.keyText then
 			UIKit.label({
-				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(24, 20),
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(20, 20),
 				Text = item.keyText, TextSize = 16, TextColor3 = UIKit.C.DIM,
 				TextXAlignment = Enum.TextXAlignment.Center, Parent = cell,
 			})

@@ -32,12 +32,15 @@ Equipment.SLOT_NAMES = {
 
 -- 무기 6종. atk: 단계 기본 공격력 배수, speed: 공격 간격 배수(작을수록 빠름)
 Equipment.WEAPONS = {
-	sword = { name = "장검", mat = "metal", atk = 1.0, speed = 1.0, style = "앞쪽을 고르게 벤다" },
-	mace = { name = "철퇴", mat = "metal", atk = 1.15, speed = 1.15, style = "느리지만 넓게 휩쓸어 밀쳐 내고, 마무리 일격은 땅을 울린다" }, -- 무겁고 느림
-	spear = { name = "창", mat = "metal", atk = 1.05, speed = 1.05, reach = 1.3, style = "길게 휩쓸고, 마무리 일격은 멀리 찔러 한 줄의 적을 꿰뚫는다" }, -- 원작 비중이 커서 추가(12-04)
-	dagger = { name = "단검", mat = "metal", atk = 0.8, speed = 0.85, style = "빠르게 찌르고, 등 뒤를 노리면 더 아프다" },
+	-- speed = 평타 간격 배수(직업 간격 Combat.ATTACK_INTERVAL 에 곱함) · swing = 평타 한 방 피해 배수
+	--   12-23 사용자 「무기마다 공격 속도가 다르면 — 단검 빠르고 창도 빠른 편, 검은 묵직하고 마법도 살짝 느리게」: 간격을 바꾼 만큼 한 방(swing)을 같이 바꿔 1초당 피해는 예전 그대로
+	--   전사 장검 0.45→0.52 · 철퇴 0.52→0.65 · 창 0.47→0.38 · 도적 단검 0.27→0.26 · 마법사 0.42→0.52 · 활 그대로(꾹 누르면 차징)
+	sword = { name = "장검", mat = "metal", atk = 1.0, speed = 1.15, swing = 1.15, style = "앞쪽을 고르게 벤다" },
+	mace = { name = "철퇴", mat = "metal", atk = 1.15, speed = 1.45, swing = 1.26, style = "느리지만 넓게 휩쓸어 밀쳐 내고, 마무리 일격은 땅을 울린다" }, -- 무겁고 느림
+	spear = { name = "창", mat = "metal", atk = 1.05, speed = 0.85, swing = 0.81, reach = 1.3, style = "길고 빠르게 휩쓸고, 마무리 일격은 멀리 찔러 한 줄의 적을 꿰뚫는다" }, -- 원작 비중이 커서 추가(12-04)
+	dagger = { name = "단검", mat = "metal", atk = 0.8, speed = 0.81, swing = 0.95, style = "빠르게 찌르고, 등 뒤를 노리면 더 아프다" },
 	bow = { name = "장궁", mat = "wood", atk = 1.0, speed = 1.0 },
-	staff = { name = "지팡이", mat = "wood", atk = 1.0, speed = 1.0 },
+	staff = { name = "지팡이", mat = "wood", atk = 1.0, speed = 1.24, swing = 1.24 },
 }
 -- 직업별로 들 수 있는 무기·방패(12-04 확정: 기본 공격이 직업별이라 두 번 일하지 않게)
 Equipment.JOB_WEAPONS = {

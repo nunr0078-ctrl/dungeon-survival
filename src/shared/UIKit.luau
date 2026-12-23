@@ -5,6 +5,7 @@
 --   막대: 눈금 10칸, 숫자는 막대 안에 / 재화: 금화·보석 아이콘 + 큰 숫자
 local UITheme = require(script.Parent.Config.UITheme)
 local LabelAtlas = require(script.Parent.Config.LabelAtlas)
+local IconAssets = require(script.Parent.Config.IconAssets)
 
 local UIKit = {}
 
@@ -207,80 +208,121 @@ function UIKit.bar(props: { Position: UDim2, Size: UDim2, Color: Color3, TextSiz
 	}
 end
 
--- 12-16 밤 사용자 시안 B(살짝 둥근 모서리) — 살아 있는 바: 깎이면 밝은 잔상이 0.35초 뒤 따라 줄고,
---   위로 광택이 천천히 지나가고, 크게 차오르면 반짝, 낮으면(LowAt 아래) 깜빡. 왼쪽 이름 · 오른쪽 숫자
-local function shade(c: Color3, k: number): Color3
-	return if k >= 0 then c:Lerp(Color3.new(1, 1, 1), k) else c:Lerp(Color3.new(0, 0, 0), -k)
-end
-function UIKit.liveBar(props: { Position: UDim2, Size: UDim2, Color: Color3, Trail: Color3?, Edge: Color3?, Label: string, TextSize: number?, ValueSize: number?, Ticks: number?, LowAt: number?, Parent: Instance, ZIndex: number? })
+-- 화면 아래 막대(12-23 사용자: 1차 장식 「치장이 과해」 → 「얇은 금테처럼 두르라고, 지금 UI들하고 통일」 → 「모양은 다」): 양 끝이 뾰족한 얇은 막대에 가는 금줄 두 겹
+--   그림 IconAssets.bars 를 왼쪽 끝 · 가운데(늘이는 곳) · 오른쪽 끝 세 조각으로 이어 붙임(폭이 얼마든 끝 모양 그대로, 9-slice 안 씀)
+--   움직임은 예전 막대 그대로: 깎이면 밝은 잔상이 0.35초 뒤 따라 줄고, 크게 차오르면 반짝, 낮으면(LowAt 아래) 깜빡
+--   숫자는 가운데. Width = 양 끝 꼭짓점까지 길이(칸), big = 체력(높이 16) · 아니면 13
+local BAR = { cap = 64, mid = 8, row = 66, mx = 12, my = 8, tip = 4.8 }
+function UIKit.slimBar(props: { Position: UDim2, Width: number, big: boolean?, kind: string, ValueSize: number?, LowAt: number?, Parent: Instance, ZIndex: number? })
 	local TweenService = game:GetService("TweenService")
 	local RunService = game:GetService("RunService")
 	local z = props.ZIndex or 1
-	local back = new("Frame", { Position = props.Position, Size = props.Size, BackgroundColor3 = rgb(10, 9, 10), BackgroundTransparency = 0.08, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = z, Parent = props.Parent })
-	new("UICorner", { CornerRadius = UDim.new(0, 7), Parent = back })
-	new("UIStroke", { Color = props.Edge or C.INNER, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = back })
-	local trail = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = props.Trail or rgb(255, 226, 204), BorderSizePixel = 0, ZIndex = z, Parent = back })
-	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = trail })
-	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z + 1, Parent = back })
-	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = fill })
-	local col = props.Color
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, shade(col, 0.22)), ColorSequenceKeypoint.new(0.55, col), ColorSequenceKeypoint.new(1, shade(col, -0.32)) }), Parent = fill })
-	local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z + 2, Parent = fill })
-	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = flash })
-	local ticks = props.Ticks or 0
-	for i = 1, ticks - 1 do
-		if i / ticks > 0.78 then
-			break -- 12-16 밤: 오른쪽 숫자(169 / 169) 뒤로 눈금이 지나가 숫자가 갈라져 보이던 것 — 숫자 자리엔 눈금 없음
+	local h = if props.big then 16 else 13
+	local rows = if props.big then { back = 0, fill = 1, white = 2, line = 3 } else { back = 4, fill = if props.kind == "mp" then 5 else 6, white = 7, line = 8 }
+	local width = props.Width
+	local frame = new("Frame", { Position = props.Position, Size = UDim2.fromOffset(width, h), BackgroundTransparency = 1, ZIndex = z, Parent = props.Parent })
+	local mids, rights = {}, {}
+	-- 세 조각을 이어 붙인 한 겹(부모 = 자르는 칸 또는 막대). 반환: 투명도를 바꿀 그림들
+	local function layer(parent: Instance, row: number, zi: number, ox: number, oy: number, color: Color3?, transp: number?): { ImageLabel }
+		local capW, hh = BAR.cap / 2, h + BAR.my * 2
+		local list = {}
+		for i, part in { { 0, BAR.cap }, { BAR.cap, BAR.mid }, { BAR.cap + BAR.mid, BAR.cap } } do
+			local im = new("ImageLabel", {
+				BackgroundTransparency = 1, Image = IconAssets.bars, ImageRectOffset = Vector2.new(part[1], row * BAR.row), ImageRectSize = Vector2.new(part[2], hh * 2),
+				ImageColor3 = color or Color3.new(1, 1, 1), ImageTransparency = transp or 0, Position = UDim2.fromOffset(ox + (if i == 1 then 0 else capW), oy), Size = UDim2.fromOffset(capW, hh), ZIndex = zi, Parent = parent,
+			}) :: ImageLabel
+			if i == 2 then
+				table.insert(mids, im)
+			elseif i == 3 then
+				table.insert(rights, { im, ox })
+			end
+			list[i] = im
 		end
-		new("Frame", { Position = UDim2.new(i / ticks, -1, 0, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = z + 2, Parent = back })
+		return list
 	end
-	-- 12-16 밤 사용자 「광택이 지나가지 말고 은은하게 비치게」: 위쪽 절반에 옅은 빛막 — 천천히 아주 조금 밝아졌다 어두워짐(숨 쉬듯)
-	local sheen = new("Frame", { Size = UDim2.new(1, 0, 0.55, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = z + 3, Parent = back })
-	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = sheen })
-	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) }), Parent = sheen })
-	UIKit.outline(UIKit.text({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.5, -14, 1, 0), Text = props.Label, TextSize = props.TextSize or 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = back }))
-	local valL = UIKit.outline(UIKit.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0.6, -14, 1, 0), Text = "", TextSize = props.ValueSize or 16, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 4, Parent = back }))
-	local cur = 1
-	local trailFrac = 1
+	-- 색 겹은 자르는 칸 안에 온 길이로 두고 칸 폭만 줄인다
+	local function clip(zi: number): Frame
+		return new("Frame", { Position = UDim2.fromOffset(0, -1), Size = UDim2.fromOffset(width, h + 2), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = zi, Parent = frame }) :: Frame
+	end
+	layer(frame, rows.back, z, -BAR.mx, -BAR.my)
+	local trail = clip(z + 1)
+	layer(trail, rows.white, z + 1, -BAR.mx, 1 - BAR.my, rgb(255, 232, 214), 0.12)
+	local fill = clip(z + 2)
+	layer(fill, rows.fill, z + 2, -BAR.mx, 1 - BAR.my)
+	local flash = layer(fill, rows.white, z + 3, -BAR.mx, 1 - BAR.my, nil, 1)
+	local edge = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2), Size = UDim2.new(0, 1, 1, -4), BackgroundColor3 = rgb(255, 236, 214), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = z + 3, Visible = false, Parent = fill })
+	layer(frame, rows.line, z + 4, -BAR.mx, -BAR.my)
+	local function resize(w: number)
+		width = w
+		frame.Size = UDim2.fromOffset(w, h)
+		local capW = BAR.cap / 2
+		for _, im in mids do
+			im.Size = UDim2.fromOffset(w + BAR.mx * 2 - capW * 2, h + BAR.my * 2)
+		end
+		for _, r in rights do
+			r[1].Position = UDim2.fromOffset(r[2] + w + BAR.mx * 2 - capW, r[1].Position.Y.Offset)
+		end
+	end
+	resize(width)
+	-- 심장 · 영혼 불꽃 · 번개(막대 왼쪽)
+	local V, M = IconAssets.menu.vital, IconAssets.menu
+	new("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, -17, 0.5, 0), Size = UDim2.fromOffset(V.size, V.size), BackgroundTransparency = 1, Image = M.image,
+		ImageRectOffset = Vector2.new((V :: any)[props.kind], V.y), ImageRectSize = Vector2.new(V.size, V.size), ResampleMode = Enum.ResamplerMode.Pixelated, ZIndex = z + 4, Parent = frame,
+	})
+	local val = UIKit.outline(UIKit.text({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = props.ValueSize or 14, ZIndex = z + 5, Parent = frame }))
+	local function span(f: number): UDim2
+		return UDim2.fromOffset(if f <= 0 then 0 elseif f >= 1 then width else BAR.tip + (width - BAR.tip * 2) * f, h + 2)
+	end
+	local function setFlash(t: number)
+		for _, im in flash do
+			im.ImageTransparency = t
+		end
+	end
+	local cur, trailFrac = 1, 1
 	local pending = false
 	local lowAt = props.LowAt or 0
-	local t0 = os.clock() + math.random() * 3
+	local pulseUntil, lit = 0, false
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
-		if not back.Parent then
+		if not frame.Parent then
 			conn:Disconnect()
 			return
 		end
-		sheen.BackgroundTransparency = 0.8 + 0.07 * math.sin((os.clock() - t0) * 1.8) -- 은은하게 비침(숨 쉬듯)
+		local now = os.clock()
 		if cur < lowAt and cur > 0 then -- 낮으면 깜빡
-			flash.BackgroundTransparency = 1 - 0.38 * (0.5 + 0.5 * math.sin(os.clock() * 9))
-		elseif flash:GetAttribute("Pulse") ~= true then
-			flash.BackgroundTransparency = 1
+			setFlash(1 - 0.38 * (0.5 + 0.5 * math.sin(now * 9)))
+			lit = true
+		elseif now < pulseUntil then -- 크게 차오르면 반짝
+			setFlash(1 - 0.55 * ((pulseUntil - now) / 0.4))
+			lit = true
+		elseif lit then
+			setFlash(1)
+			lit = false
 		end
 	end)
-	local function setTrail(f: number, tween: boolean)
-		trailFrac = f
-		if tween then
-			TweenService:Create(trail, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromScale(f, 1) }):Play()
-		else
-			trail.Size = UDim2.fromScale(f, 1)
-		end
-	end
 	return {
-		frame = back,
-		fill = fill,
-		label = valL,
+		frame = frame,
+		label = val,
+		resize = function(w: number)
+			if w ~= width then
+				resize(w)
+				fill.Size, trail.Size = span(cur), span(trailFrac)
+			end
+		end,
 		set = function(frac: number, text: string?)
 			frac = math.clamp(frac, 0, 1)
-			valL.Text = text or ""
+			val.Text = text or ""
 			local d = frac - cur
 			if math.abs(d) < 1e-4 then
 				return
 			end
+			cur = frac
+			edge.Visible = frac > 0.03 and frac < 0.97
 			if math.abs(d) < 0.03 then
-				fill.Size = UDim2.fromScale(frac, 1)
+				fill.Size = span(frac)
 			else
-				TweenService:Create(fill, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(frac, 1) }):Play()
+				TweenService:Create(fill, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = span(frac) }):Play()
 			end
 			if d < 0 then -- 깎임: 잔상은 남았다가 0.35초 뒤 따라 줄어듦(계속 깎이면 0.9초마다 따라잡음)
 				if not pending then
@@ -288,25 +330,20 @@ function UIKit.liveBar(props: { Position: UDim2, Size: UDim2, Color: Color3, Tra
 					task.delay(0.35, function()
 						pending = false
 						if cur < trailFrac then
-							setTrail(cur, true)
+							trailFrac = cur
+							TweenService:Create(trail, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = span(cur) }):Play()
 						end
 					end)
 				end
 			else
 				if frac > trailFrac then
-					setTrail(frac, false)
+					trailFrac = frac
+					trail.Size = span(frac)
 				end
-				if d > 0.08 then -- 크게 차오르면 반짝
-					flash:SetAttribute("Pulse", true)
-					flash.BackgroundTransparency = 0.45
-					local tw = TweenService:Create(flash, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 })
-					tw.Completed:Connect(function()
-						flash:SetAttribute("Pulse", false)
-					end)
-					tw:Play()
+				if d > 0.08 then
+					pulseUntil = os.clock() + 0.4
 				end
 			end
-			cur = frac
 		end,
 	}
 end

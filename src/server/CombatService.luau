@@ -314,6 +314,13 @@ local function regenLoop()
 							end
 						end
 					end
+					if st.drawAt then -- 궁수가 시위를 당기는 중: 천천히 걸음. 기절·무기 바꿈·너무 오래면 그만둠
+						speedMult = math.min(speedMult, 1) * Combat.CHARGE.walk
+						if now < st.stunUntil or (st.stats.gear and st.stats.gear.kind) ~= "bow" or now - st.drawAt > 20 then
+							st.drawAt = nil
+							toAll({ t = "draw", who = player, off = true })
+						end
+					end
 					if now < (st.castHoldUntil or 0) then -- 스킬 준비 동작 중(12-12)
 						speedMult *= 0.12
 					end
@@ -1925,8 +1932,91 @@ function api.dash(ctx, dir: Vector3, dist: number, duration: number, onTick: ((V
 end
 
 ---------------------------------------------------------------- 기본 공격·회피·스킬
+-- 궁수 꾹 누르기: 당기던 것을 그만둠(구르기·스킬·기절·무기 바꿈)
+local function endDraw(player: Player, st)
+	if st.drawAt then
+		st.drawAt = nil
+		toAll({ t = "draw", who = player, off = true })
+	end
+end
+
+-- 평타 한 번 값의 기력이 있는지(있으면 use 를 돌려줌, 모자라면 nil)
+local function basicCost(st, now: number): number?
+	local mode = modeCfg()
+	if mode.basicStamina <= 0 then
+		return 0
+	end
+	local use = mode.basicStamina * (st.stats.costMult or 1) * (st.stats.staminaCost or 1) * curseOf(st, now)
+	return if st.stamina < use or now < st.exhaustedUntil then nil else use
+end
+
+-- 당기기 시작: 여기서부터 서버가 시간을 잰다(클라이언트가 보낸 시간은 안 믿음)
+local function doDraw(player: Player, st, data)
+	local now = os.clock()
+	if st.drawAt or data.job ~= "Archer" or (st.stats.gear and st.stats.gear.kind) ~= "bow" then
+		return
+	end
+	if now < st.nextBasic or now < st.stunUntil or now < (st.painUntil or 0) or now < (st.rollLockUntil or 0) or not basicCost(st, now) then
+		return
+	end
+	st.drawAt = now
+	st.drawFull = Combat.CHARGE.full / math.clamp(st.stats.attackSpeed, 1, 1.6)
+	toAll({ t = "draw", who = player, full = st.drawFull })
+end
+
+-- 놓기: 당긴 만큼 센 한 발
+local function doLoose(player: Player, st, data, aimDir: Vector3)
+	local now = os.clock()
+	local t0 = st.drawAt
+	if not t0 then
+		return
+	end
+	local _, _, root = getChar(player)
+	local use = basicCost(st, now)
+	if not root or not use or now < st.stunUntil then
+		endDraw(player, st)
+		return
+	end
+	st.drawAt = nil
+	if use > 0 then
+		st.stamina -= use
+		st.lastStaminaUse = now
+		CombatService.afterStaminaUse(player, st)
+	end
+	local G = Combat.CHARGE
+	local f = math.clamp((now - t0) / st.drawFull, 0, 1)
+	local full = f >= 0.98
+	local mult = G.min + (G.max - G.min) * f
+	st.nextBasic = now + G.after / st.stats.attackSpeed
+	st.combo = 0
+	st.lastBasic = now
+	local look = flat(aimDir)
+	if look.Magnitude < 0.5 then
+		look = flat(root.CFrame.LookVector)
+	end
+	local range = Jobs.list[data.job].basic.range * st.stats.rangeMult * (1 + (G.range - 1) * f)
+	local speed = Combat.BASIC_PROJECTILE_SPEED * (1 + (G.speed - 1) * f)
+	local origin = root.Position + Vector3.new(0, 1, 0) + look * 1.5
+	toAll({ t = "loose", who = player, dir = look, f = f })
+	toAll({ t = "arrow", a = origin, dir = aimDir, speed = speed, range = range, big = f >= 0.6, pierce = full, who = player })
+	hitOwner, basicOwner = player, player
+	launch(origin, aimDir, {
+		owner = player, speed = speed, range = range, radius = 0.8 + 0.3 * f, invisible = true, light = false, pierce = full,
+		size = Vector3.new(0.25, 0.25, 2.2), shape = Enum.PartType.Block,
+		onHit = function(rec)
+			hitMonster(player, st, rec, mult, {})
+			local bp = st.stats.passives.bowPoison
+			if bp and not rec.dead and not rec.def.dummy then
+				api.applyPoison(rec, player, st.stats.atk * bp.ratio, bp.dur)
+			end
+		end,
+	})
+	hitOwner, basicOwner = nil, nil
+end
+
 local function doBasic(player: Player, st, data, aimDir: Vector3)
 	local now = os.clock()
+	endDraw(player, st) -- 당기려다 톡 누른 것이면 그냥 한 발
 	if now < st.nextBasic or now < st.stunUntil or now < (st.painUntil or 0) or now < (st.rollLockUntil or 0) then -- 12-12: 구르는 중엔 못 침
 		return
 	end
@@ -1953,7 +2043,7 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 	st.lastBasic = now
 	local hits = job.basic.hits
 	st.combo = st.combo % #hits + 1
-	local mult = hits[st.combo]
+	local mult = hits[st.combo] * (st.stats.gear and st.stats.gear.swing or 1) -- 무기 빠르기를 바꾼 만큼 한 방을 맞춤(Equipment.WEAPONS.swing)
 	local finisher = st.combo == #hits
 	local look = flat(aimDir) -- 12-11 밤: 몸이 가는 쪽을 보게 바뀌어 몸 방향 대신 조준 방향으로 친다(클라이언트도 칠 때 조준 쪽으로 돌림)
 	if look.Magnitude < 0.5 then
@@ -2113,6 +2203,7 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	local qh = st.jobPassives.R_QuickHands or 0
 	local dodgeCd = math.max(0.4, mode.dodgeCd - 0.2 * qh) -- 빠른 손: 회피 쿨 랭크당 −0.2초
 	st.nextDodge = now + dodgeCd
+	endDraw(player, st)
 	if qh >= 5 then
 		st.qhUntil = now + 1
 	end
@@ -2474,24 +2565,31 @@ local function onAction(player: Player, kind: any, arg: any, aim: any, point: an
 	end
 
 	-- 12-19 빈손(무기·방패 둘 다 없음)이면 평타·직업 스킬이 안 나간다(정수 스킬은 무기와 상관없어 그대로). 안내는 화면이 띄움
-	if (kind == "basic" or kind == "skill") and (st.stats.gear and st.stats.gear.grip or "none") == "none" then
+	if (kind == "basic" or kind == "skill" or kind == "draw") and (st.stats.gear and st.stats.gear.grip or "none") == "none" then
 		local sid = kind == "skill" and type(arg) == "number" and data.skillBar and data.skillBar[arg] or nil
-		if kind == "basic" or not (sid and Essences.getActive(sid)) then
+		if kind ~= "skill" or not (sid and Essences.getActive(sid)) then
 			return
 		end
 	end
-	if st.beaming and (kind == "basic" or kind == "skill") then -- 12-23 비전 광선을 쏘는 동안은 구르기로만 끊는다(동작이 뒤엉켰다)
+	if st.beaming and (kind == "basic" or kind == "skill" or kind == "draw") then -- 12-23 비전 광선을 쏘는 동안은 구르기로만 끊는다(동작이 뒤엉켰다)
 		return
 	end
-	if kind == "basic" or kind == "skill" then -- 12-14 활 메기: 쏘거나 스킬을 쓰면 등의 활을 손으로
+	if kind == "basic" or kind == "skill" or kind == "draw" then -- 12-14 활 메기: 쏘거나 스킬을 쓰면 등의 활을 손으로
 		BowCarry.draw(player.Character)
 	end
 	if kind == "basic" then
 		doBasic(player, st, data, aimDir)
+	elseif kind == "draw" then
+		doDraw(player, st, data)
+	elseif kind == "loose" then
+		doLoose(player, st, data, aimDir)
 	elseif kind == "dodge" then
 		doDodge(player, st, cleanDir(arg))
 	elseif kind == "skill" then
 		if type(arg) == "number" and arg >= 1 and arg <= Progression.SKILL_BAR_SLOTS and arg == math.floor(arg) then
+			if (st.cds[data.skillBar[arg]] or 0) <= os.clock() then -- 쿨이 도는 스킬을 잘못 눌러 당기던 게 풀리지 않게
+				endDraw(player, st)
+			end
 			doSkill(player, st, data, arg, aimDir, pt)
 		end
 	end

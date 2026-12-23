@@ -80,7 +80,7 @@ Jobs.list = {
 		desc = "멀리서 하나씩",
 		mainStats = { "민첩", "시야" },
 		color = Color3.fromRGB(90, 180, 90),
-		basic = { name = "화살 3연사", hits = { 0.9, 0.9, 1.4 }, range = 40, note = "꾹 누르면 차지샷(최대 250%)" },
+		basic = { name = "화살 3연사", hits = { 0.9, 0.9, 1.4 }, range = 40, note = "톡톡 누르면 연사, 꾹 누르면 당겨서 최대 250% · 가득 당기면 꿰뚫음" },
 		skills = {
 			{ id = "A_Pierce", name = "관통 화살", kind = "active", cd = 6, cost = 15, dmg = 2.2,
 				desc = "직선으로 꿰뚫는 화살 220%", awaken = "관통한 적마다 피해 +10%" },
