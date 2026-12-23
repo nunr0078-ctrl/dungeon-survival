@@ -92,6 +92,17 @@ function GearUI.itemArt(parent: Instance, it, slot: string, color: Color3, lineS
 	return GearUI.icon(parent, slot, color, lineSize, pos, z), false
 end
 
+-- 가방을 처음 열 때 그림이 1~2초 비는 것 막기(12-23): 들어오고 조금 뒤 아이템 그림을 뒤에서 미리 받아 둠(장비 그림은 많아서 빼고)
+task.delay(6, function()
+	local list = {}
+	for _, id in IconAssets.item do
+		table.insert(list, id)
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
+end)
+
 -- 장비가 아닌 것(소모품·소재·마석·보물): 그림이 있으면 칸을 채우는 그림, 없으면 선 아이콘(12-23)
 function GearUI.stuffArt(parent: Instance, key: string?, icon: string, color: Color3, lineSize: number, pos: UDim2?, z: number?, artSize: UDim2?)
 	local img = IconAssets.itemOf(key)

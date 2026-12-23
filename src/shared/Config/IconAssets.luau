@@ -123,6 +123,28 @@ IconAssets.item = {
 	stone_3 = "rbxassetid://96480861597440",
 	stone_2 = "rbxassetid://119256037772770",
 	stone_1 = "rbxassetid://130888259105541",
+	-- 장비 소재 20 + 균열석(12-23 사용자 확정: 헌 갑옷처럼 낡고 무광, 금속 = 주괴 하나 · 가죽 = 접어 묶음) — 트리포 그림, tools/ui/item_cut.py
+	mat_Steel = "rbxassetid://128755341057416",
+	mat_Laitinum = "rbxassetid://127412891113068",
+	mat_Idium = "rbxassetid://98348207936182",
+	mat_Moonstone = "rbxassetid://94235397306198",
+	mat_Mithril = "rbxassetid://74354582766394",
+	mat_Adamantium = "rbxassetid://99731113030873",
+	mat_Mystium = "rbxassetid://93433878399258",
+	mat_BladeWolfHide = "rbxassetid://97245725793429",
+	mat_WyvernHide = "rbxassetid://92377197924483",
+	mat_SaberHide = "rbxassetid://116591192810903",
+	mat_TrollHide = "rbxassetid://109325393990918",
+	mat_GigaWolfHide = "rbxassetid://100536885438130",
+	mat_OgreHide = "rbxassetid://108013634245156",
+	mat_DrakeHide = "rbxassetid://87409716023983",
+	mat_Ash = "rbxassetid://119769487480479",
+	mat_Redwood = "rbxassetid://82620882854805",
+	mat_TrollBone = "rbxassetid://81520537958874",
+	mat_Bortal = "rbxassetid://89289953030421",
+	mat_MithrilRod = "rbxassetid://122626734073150",
+	mat_WorldTree = "rbxassetid://118765967062369",
+	RiftStone = "rbxassetid://105972093612012",
 } :: { [string]: string }
 function IconAssets.itemOf(key: string?): string?
 	return if key then IconAssets.item[key] else nil
