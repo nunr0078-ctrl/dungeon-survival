@@ -6,55 +6,74 @@
 --   target: "npc:<id>" · "npc:race"(내 종족 스승) · "gate"(던전 입구) · "instructor" · say = 들렀을 때 그 NPC 가 하는 말
 -- 교관이 하는 말은 Config/MainQuestLines
 -- 부탁(favor, 12-23 사용자 「튜토리얼 끝나면 여기 뭐가 있는지 최대한 빨리 소개 — 교관이 가 보라 하면 마침 그 NPC 가 도와 달라고」):
+--   12-23 사용자 「교관이 한 명씩 지정해서 『사서가 고민이 있다던데 한번 가 봐라』」 → NPC 한 명 = 한 묶음(send). 교관이 보내고, NPC 에게 알리면 끝 → 다시 교관이 다음 사람을 짚어 줌
 --   한 단계가 세 토막: 만나기(1) → 해 주기(2) → 돌아가 알리기(3). prog[id] = 지난 토막 수, prog[id .. "_n"] = 사건으로 세는 수
 --   task = { kind, need, title } — kinds(도감에 남은 서로 다른 몬스터) · stone(마석 등급 g, 건넴) · mat(아무 소재, 건넴) · floor(층) · elite(사건) · deliver(to = 받을 NPC, 거기서 끝)
---   hello = 여기가 뭐 하는 곳인지 · ask = 부탁 · thanks = 고맙다는 말 · gift = 바로 주는 것
+--   hello = 여기가 뭐 하는 곳인지 · ask = 부탁 · thanks = 고맙다는 말
 local MainQuests = {}
 
 MainQuests.BIG = { 10, 20, 30, 40, 50 }
 
 MainQuests.list = {
 	{
-		id = "m1", lv = 1, num = 1, small = true, name = "마을의 부탁", unlock = "도감 · 신전 · 현상금",
-		exp = 700, gold = 10000,
-		steps = {
+		id = "f1", lv = 1, num = 1, send = true, name = "사서의 고민", unlock = "도서관", exp = 100, gold = 8000, item = { "hp_potion", 3 },
+		steps = { 
 			{ id = "library", favor = true, npc = "Librarian", title = "도서관 오르벨 만나기", back = "오르벨에게 알려 주기",
 				task = { kind = "kinds", need = 3, title = "서로 다른 몬스터 3종 잡기" },
 				hello = "여긴 도서관이에요. 쓰러뜨린 몬스터가 전부 책에 기록되고, 한 곳을 다 채우면 사례를 드려요.",
-				ask = "그런데 1층 기록이 자꾸 비어서 큰일이에요. 서로 다른 몬스터 셋만 잡아서 채워 주실래요?",
-				thanks = "세 장이나 채워졌네요! 덕분에 살았어요. 다음 장도 기대할게요.", gift = { gold = 8000, item = { "hp_potion", 3 } } },
+				ask = "그런데 요즘 1층 기록이 자꾸 비어서 잠이 안 와요. 서로 다른 몬스터 셋만 잡아서 채워 주실래요?",
+				thanks = "세 장이나 채워졌네요! 오늘은 푹 자겠어요. 책은 언제든 보러 오세요." },
+		 },
+	},
+	{
+		id = "f2", lv = 1, num = 2, send = true, name = "꺼져 가는 불", unlock = "신전", exp = 200, gold = 8000, item = { "hp_potion", 3 },
+		steps = { 
 			{ id = "temple", favor = true, npc = "Priest", title = "신전 아델린 만나기", back = "아델린에게 마석 건네기",
 				task = { kind = "stone", g = 9, need = 5, title = "9등급 마석 5개 모으기" },
 				hello = "여긴 신전이에요. 몬스터가 남긴 정수를 단련하고, 몸에 밴 저주를 씻어 드려요.",
-				ask = "저주를 씻는 불이 꺼져 가요. 9등급 마석 다섯 개만 구해다 주시겠어요?",
-				thanks = "불이 다시 살아났어요. 저주가 묻으면 언제든 오세요. 제가 씻어 드릴게요.", gift = { gold = 8000, item = { "hp_potion", 3 } } },
+				ask = "그 저주를 씻는 불이 꺼져 가요. 9등급 마석 다섯 개만 구해다 주시겠어요?",
+				thanks = "불이 다시 살아났어요. 저주가 묻으면 언제든 오세요. 제가 씻어 드릴게요." },
+		 },
+	},
+	{
+		id = "f3", lv = 1, num = 3, send = true, name = "모자란 손", unlock = "현상수배소", exp = 400, gold = 15000,
+		steps = { 
 			{ id = "bounty", favor = true, npc = "BountyClerk", title = "현상수배소 카일 만나기", back = "카일에게 보고하기",
 				task = { kind = "elite", need = 1, title = "정예(◆) 하나 쓰러뜨리기" },
 				hello = "여긴 현상수배소야. 사람을 해친 놈들 얼굴이 저 벽에 붙지. 잡으면 돈을 줘.",
-				ask = "마침 손이 모자라. 이름 앞에 ◆ 붙은 정예 하나만 처리해 줘. 센 놈이니까 물약은 챙기고.",
-				thanks = "깔끔하네. 자, 약속한 돈. 정예는 좋은 장비도 떨구니까 보이면 놓치지 마.", gift = { gold = 15000 } },
-		},
+				ask = "요새 손이 모자라 죽겠어. 이름 앞에 ◆ 붙은 정예 하나만 처리해 줘. 센 놈이니 물약은 챙기고.",
+				thanks = "깔끔하네. 자, 약속한 돈. 정예는 좋은 장비도 떨구니까 보이면 놓치지 마." },
+		 },
 	},
 	{
-		id = "m5", lv = 1, num = 5, small = true, name = "손이 모자란 사람들", unlock = "거래소 · 제작 · 순위",
-		exp = 2400, gold = 15000,
-		steps = {
+		id = "f4", lv = 1, num = 4, send = true, name = "전하지 못한 장부", unlock = "잡화점 · 거래소", exp = 600, gold = 12000,
+		steps = { 
 			{ id = "ledger", favor = true, npc = "Merchant", title = "잡화상 하르만 만나기",
 				task = { kind = "deliver", to = "Broker", need = 1, title = "거래소 페릭스에게 장부 전하기" },
-				hello = "마침 잘 왔네. 내가 가게를 비울 수가 없어서 말이야.",
-				ask = "이 장부를 거래소의 페릭스에게 전해 주게. 탐험가끼리 물건을 사고파는 데니 자네도 알아 두면 좋아.",
-				thanks = "하르만의 장부군, 고맙네. 안 쓰는 물건은 여기 맡기게. 레벨 10부터 모든 마을에 팔 수 있지.", gift = { gold = 12000 } },
+				hello = "마침 잘 왔네. 물약이랑 스크롤은 여기서 팔고, 마석과 보물은 내가 사 주지.",
+				ask = "그런데 가게를 비울 수가 없어서 말이야. 이 장부를 거래소의 페릭스에게 전해 주겠나?",
+				thanks = "하르만의 장부군, 고맙네. 여긴 탐험가끼리 사고파는 거래소일세. 레벨 10부터 모든 마을에 팔 수 있지." },
+		 },
+	},
+	{
+		id = "f5", lv = 1, num = 5, send = true, name = "식어 버린 화로", unlock = "대장간", exp = 800, gold = 0, stone = { 9, 12 },
+		steps = { 
 			{ id = "ore", favor = true, npc = "Smith", title = "대장간 볼그림 만나기", back = "볼그림에게 소재 건네기",
 				task = { kind = "mat", need = 3, title = "아무 소재나 3개 모으기" },
 				hello = "왔냐. 무기는 쓸 만하고? 소재랑 마석만 있으면 내가 장비를 만들어 준다.",
-				ask = "그 소재가 다 떨어졌다. 가죽이든 나무든 쇠든 상관없으니 세 개만 주워 와라.",
-				thanks = "이거면 됐다. 마석을 좀 챙겨 주마. 그걸로 무기를 더 두드려 봐라.", gift = { stone = { 9, 12 } } },
+				ask = "그 소재가 떨어져서 화로가 식었다. 가죽이든 나무든 쇠든 상관없으니 세 개만 주워 와라.",
+				thanks = "이거면 불을 때겠다. 마석을 좀 챙겨 주마. 그걸로 무기를 더 두드려 봐라." },
+		 },
+	},
+	{
+		id = "f6", lv = 1, num = 6, send = true, name = "늙은 가렛의 이야기", unlock = "명예의 전당", exp = 1000, gold = 12000, item = { "hp_potion", 3 },
+		steps = { 
 			{ id = "tale", favor = true, npc = "HallKeeper", title = "명예의 전당 가렛 만나기", back = "가렛에게 이야기해 주기",
 				task = { kind = "floor", floor = 2, need = 1, title = "던전 2층 밟고 오기" },
 				hello = "저 받침대 위가 이 도시 최고들의 자리라네. 가장 강한 자, 가장 많이 잡은 자, 10층을 가장 많이 깬 자.",
 				ask = "내 다리로는 이제 1층도 힘들어. 자네가 2층을 보고 와서 어떤지 이야기해 주겠나?",
-				thanks = "허허, 거긴 아직 그대로구먼. 언젠가 자네 석상도 저 위에 세워 주지.", gift = { gold = 12000, item = { "hp_potion", 3 } } },
-		},
+				thanks = "허허, 거긴 아직 그대로구먼. 언젠가 자네 석상도 저 위에 세워 주지." },
+		 },
 	},
 	{
 		id = "m10", lv = 10, name = "첫 장비", unlock = "대장간 · 거래소",
@@ -138,6 +157,14 @@ MainQuests.list = {
 		},
 	},
 }
+
+-- 교관이 한 명씩 보내는 부탁들(창에서 여섯 줄을 한 번에 보여 줌)
+MainQuests.SEND = {}
+for _, q in MainQuests.list do
+	if q.send then
+		table.insert(MainQuests.SEND, q)
+	end
+end
 
 -- 칭호 순서(새 칭호를 얻으면, 달고 있던 게 이 줄의 앞 칭호일 때만 바꿔 단다 — 직접 고른 다른 칭호는 그대로)
 MainQuests.TITLES = { "새내기 탐험가" }

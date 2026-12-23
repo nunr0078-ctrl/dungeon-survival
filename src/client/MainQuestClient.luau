@@ -45,7 +45,7 @@ function MainQuestClient.state(): string
 	if not q then
 		return if data.open then "end" else "none"
 	elseif data.on then
-		return if not q.small and MainQuests.ready(q, data.prog) then "ready" else "active"
+		return if not q.small and not q.send and MainQuests.ready(q, data.prog) then "ready" else "active"
 	end
 	return if level() >= q.lv then "offer" else "locked"
 end
@@ -127,7 +127,7 @@ function MainQuestClient.entry()
 	local title, tg, have, need = MainQuests.view(s, data.prog)
 	local pos, place = MainQuestClient.target(tg)
 	return {
-		id = "main", group = "메인 퀘스트", step = if #q.steps > 1 then string.format("%s  %d / %d", q.name, done, #q.steps) else q.name, title = title,
+		id = "main", group = "메인 퀘스트", step = if q.send then string.format("%s  %d / %d", q.name, q.num, #MainQuests.SEND) elseif #q.steps > 1 then string.format("%s  %d / %d", q.name, done, #q.steps) else q.name, title = title,
 		progress = if need and need > 1 then { have, need } else nil, target = pos, place = place,
 	}, q.id .. s.id .. (if s.favor then MainQuests.stepProg(data.prog, s) else "")
 end
@@ -207,6 +207,13 @@ local function waitUntil(fn: () -> boolean): boolean
 	return fn()
 end
 
+-- 초보자 퀘스트를 막 보고한 그 자리에서 이어서 첫 사람을 짚어 준다
+function MainQuestClient.waitOffer(): boolean
+	return waitUntil(function()
+		return MainQuestClient.state() == "offer"
+	end)
+end
+
 -- 줄 일·보고할 일이 있으면 먼저 말한다. true = 대화가 끝남 · false = 할 말 없음(또는 「다른 이야기」)
 function MainQuestClient.instructor(line, info): boolean
 	local q = MainQuestClient.current()
@@ -231,7 +238,7 @@ function MainQuestClient.instructor(line, info): boolean
 		end
 		return true
 	end
-	local pick = line(L.offer, { { text = "맡겠습니다", primary = true }, { text = "다른 이야기" }, { text = "나중에" } })
+	local pick = line(L.offer, { { text = if q.send then "가 보겠습니다" else "맡겠습니다", primary = true }, { text = "다른 이야기" }, { text = "나중에" } })
 	if pick == 1 then
 		Remotes.QuestEvent:FireServer("mainAccept")
 		waitUntil(function()

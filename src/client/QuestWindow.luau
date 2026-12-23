@@ -15,6 +15,8 @@ local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 local Daily = require(ReplicatedStorage.Shared.Config.Daily)
 local DailyBox = require(ReplicatedStorage.Shared.Config.DailyBox)
 local Hard = require(ReplicatedStorage.Shared.Config.Hard)
+local Items = require(ReplicatedStorage.Shared.Config.Items)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local MainQuests = require(ReplicatedStorage.Shared.Config.MainQuests)
 local Requests = require(ReplicatedStorage.Shared.Config.Requests)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
@@ -235,6 +237,14 @@ local function rewards(main, y: number, o): number
 		txt({ Position = UDim2.fromOffset(SIDE_X + 32, y), Size = UDim2.fromOffset(170, 28), Text = "영혼석 " .. o.soul, TextColor3 = IVORY, TextSize = 17, Parent = main })
 		y += 34
 	end
+	if o.item then
+		label(main, y, Items.name(o.item[1]) .. " " .. o.item[2] .. "개", 17, IVORY)
+		y += 34
+	end
+	if o.stone then
+		label(main, y, Manastones.name(o.stone[1]) .. " " .. o.stone[2] .. "개", 17, IVORY)
+		y += 34
+	end
 	if o.title then
 		label(main, y + 4, "칭호 「" .. o.title .. "」", 17, IVORY)
 		y += 34
@@ -261,8 +271,8 @@ local function mainTab(main, W)
 	local list = {}
 	for i, lv in MainQuests.BIG do
 		table.insert(list, {
-			text = if i == slot and q then tostring(q.num or q.lv) else tostring(lv), prefix = "Lv", key = "m" .. lv,
-			state = if i < slot then "done" elseif i == slot then "now" else "later",
+			text = if i == slot and q and not q.send then tostring(q.lv) else tostring(lv), prefix = if q and q.send then nil else "Lv", key = "m" .. lv,
+			state = if i < slot then "done" elseif i == slot and not (q and q.send) then "now" else "later",
 		})
 	end
 	numbers(main, W, list)
@@ -279,6 +289,7 @@ local function mainTab(main, W)
 		return
 	end
 	local line = MainQuestClient.line(q)
+	local giver = MainQuestClient.giverName()
 	local todo, done = {}, 0
 	local nxt = if d.on then MainQuestClient.nextStep(q) else nil
 	for _, s in q.steps do
@@ -295,7 +306,16 @@ local function mainTab(main, W)
 			right = if fin or s.report or not have then (if s.favor and phase == 2 then "돌아가기" else nil) elseif s ~= nxt and need <= 1 then nil else string.format("%d / %d", have, need),
 		})
 	end
-	heading(main, q.name, if d.on then string.format("%d / %d", done, #q.steps) elseif st == "offer" then "새 임무" else string.format("Lv %d 에 열림", q.lv),
+	if q.send then -- 교관이 한 명씩 보내는 부탁: 여섯 줄을 한 번에(지난 것은 줄, 다음 것은 아직 모름)
+		local cur = if d.on then todo[1] else { title = giver .. "에게 가 보기", state = "now" }
+		todo = {}
+		for _, x in MainQuests.SEND do
+			local place = x.steps[1].title:gsub(" 만나기$", "")
+			table.insert(todo, if x.index < q.index then { title = place .. " · " .. x.name, state = "done", key = x.id } elseif x == q then cur else { title = "?", state = "todo" })
+		end
+		done = q.num - 1
+	end
+	heading(main, q.name, if q.send then string.format("%d / %d", done, #MainQuests.SEND) elseif d.on then string.format("%d / %d", done, #q.steps) elseif st == "offer" then "새 임무" else string.format("Lv %d 에 열림", q.lv),
 		string.format("%s   “%s”", MainQuestClient.giverName(), line.quote or ""))
 	rows(main, todo)
 	rewards(main, 94, q)
@@ -639,6 +659,9 @@ local function tabNote(id: string): (string, boolean)
 			if not s.report and MainQuests.stepProg(MainQuestClient.data().prog, s) >= s.need then
 				done += 1
 			end
+		end
+		if q.send then
+			return string.format("%d / %d", q.num - 1, #MainQuests.SEND), false
 		end
 		return (if q.num then "" else "Lv " .. q.lv .. " · ") .. string.format("%d / %d", done, #q.steps), false
 	elseif id == "daily" then

@@ -5,17 +5,17 @@ import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, "../../assets/ui/item_src2")  # item_src = 12-23 첫 트리포판(회화풍, 안 씀) / item_src2 = 소모품 「나」에 맞춘 판(확정 방향)
 sp = importlib.util.spec_from_file_location("ai", os.path.join(HERE, "armor_icons.py")); ai = importlib.util.module_from_spec(sp); sp.loader.exec_module(ai)
 METAL = "Steel Laitinum Idium Moonstone Mithril Adamantium Mystium".split(); HIDE = "BladeWolfHide WyvernHide SaberHide TrollHide GigaWolfHide OgreHide DrakeHide".split()
+TK = "enhance_up_ticket enhance_guard_ticket ess_enh_up_ticket ess_enh_guard_ticket essence_remove_ticket job_reset_ticket race_ticket".split()
 SHEETS = {
-    # 이용권·상자(12-23): 종이 안 / 놋쇠 패 안 / 상자 2안 + 종족 변경권 2안
-    "u_tkpaper": ["P_" + n for n in "enhance_up_ticket enhance_guard_ticket ess_enh_up_ticket ess_enh_guard_ticket essence_remove_ticket job_reset_ticket".split()],
-    "u_tktoken": ["T_" + n for n in "enhance_up_ticket enhance_guard_ticket ess_enh_up_ticket ess_enh_guard_ticket essence_remove_ticket job_reset_ticket".split()],
-    "u_tkbox": "W_box_closed W_box_open I_box_closed I_box_open P_race_ticket T_race_ticket".split(),
+    # 이용권·상자 2차(12-23 「별로, 싹 다 다시」 → 물건 하나 · 윤곽 하나 · 색 하나): 물건 A_ · 나무 패 B_ · 두루마리 C_ / 상자 R_ 붉은 궤 · G_ 주머니 · N_ 보자기
+    "u_tkthing": ["A_" + n for n in TK], "u_tktag": ["B_" + n for n in TK], "u_tkscroll": ["C_" + n for n in TK],
+    "u_tkbox": "R_closed G_closed N_closed _1 R_open _2 _3 _4 _5 G_open N_open _6".split(),
     "stones_a": ["A_stone_%d" % g for g in range(9, 0, -1)], "stones_b": ["stone_%d" % g for g in (9, 8, 7, 6, 5, 3, 4, 2, 1)],
     "w_metals_a": ["mat_" + n for n in METAL], "w_hides": ["mat_" + n for n in HIDE],
     "u_one": "CrystalShard GobQuartz ManaIce _x1 DesertRose EarthShard SealedMalice".split(), "u_two": "CooledLavaHeart _x2 _x3 _x4 GoldenSand AbyssShard".split(), "u_four": "Mercurial EternalDew DawnDew OriginalSin".split(),  # 보물 13
     "w_woods": ["mat_" + n for n in "Ash Redwood TrollBone Bortal MithrilRod WorldTree RiftStone".split()],
 }
-LIFT = {"stone_9": (.72, 1.1), "stone_8": (.76, 1.1), "stone_7": (.80, 1.1), "stone_6": (.84, 1.1), "stone_5": (.95, 1), "stone_2": (1.12, .85), "stone_1": (1.08, .85),
+LIFT = {"A_essence_remove_ticket": (1.35, .8), "A_enhance_up_ticket": (1.12, .92), "A_job_reset_ticket": (1.1, .92), "stone_9": (.72, 1.1), "stone_8": (.76, 1.1), "stone_7": (.80, 1.1), "stone_6": (.84, 1.1), "stone_5": (.95, 1), "stone_2": (1.12, .85), "stone_1": (1.08, .85),
         "A_stone_9": (.80, 1.1), "A_stone_8": (1.15, .85), "A_stone_7": (.86, 1.1), "A_stone_6": (1.05, .9), "A_stone_5": (.9, 1.05), "A_stone_4": (.92, 1.05),
         "mat_Laitinum": (.76, 1.05), "mat_Mithril": (.80, 1.1), "mat_MithrilRod": (.82, 1), "mat_TrollBone": (.78, 1.05), "mat_WyvernHide": (.80, 1.05), "mat_Adamantium": (1.12, .92), "mat_TrollHide": (1.1, .95), "mat_Idium": (.95, 1), "mat_SaberHide": (.88, 1),
         "CrystalShard": (.80, 1.05), "ManaIce": (.66, 1.05), "DesertRose": (.72, 1.05), "EarthShard": (.80, 1.05), "EternalDew": (.70, 1.05), "Mercurial": (.86, 1), "GobQuartz": (.88, 1), "OriginalSin": (.92, 1), "DawnDew": (.84, 1), "GoldenSand": (.92, 1), "SealedMalice": (1.05, .95), "AbyssShard": (.95, 1)}
@@ -74,6 +74,10 @@ def cut(name):
                 if sts[q, 4] >= (12 if nm in ("OriginalSin", "AbyssShard", "CooledLavaHeart") else 60): a[lb == q] = 0
             a = cv2.erode(a, np.ones((3, 3), np.uint8)) if nm in ("OriginalSin", "AbyssShard") else a
             nl, lb, sts, _ = cv2.connectedComponentsWithStats((a > 0).astype(np.uint8)); a[np.isin(lb, [q for q in range(1, nl) if sts[q, 4] < 40])] = 0
+        if name in ("u_tkthing", "u_tkbox"):  # 고리·창살·눈구멍으로 비친 바탕 뚫기
+            hole = ((d < 9) & (a > 0)).astype(np.uint8); nl, lb, sts, _ = cv2.connectedComponentsWithStats(hole, connectivity=4)
+            for q in range(1, nl):
+                if sts[q, 4] >= 45: a[cv2.dilate((lb == q).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
         ys, xs = np.where(a); P = 6
         y0, y1, x0, x1 = max(ys.min() - P, 0), min(ys.max() + P, H), max(xs.min() - P, 0), min(xs.max() + P, W)
         c = im[y0:y1, x0:x1]; a = a[y0:y1, x0:x1]; e = 7 if "hides" in name else 5; core = cv2.erode(a, np.ones((e, e), np.uint8))

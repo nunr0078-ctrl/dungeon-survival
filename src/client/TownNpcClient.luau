@@ -308,6 +308,17 @@ local function talk(info)
 		local pick = say(fav.ask, { { text = "도와줄게", primary = true }, { text = "다른 볼일" }, { text = "나중에" } })
 		if pick == 1 then
 			Remotes.QuestEvent:FireServer("favor", fav.id)
+			-- 이미 갖고 있거나 해 본 일이면 그 자리에서 바로 끝
+			local t0 = os.clock()
+			local again, now
+			repeat
+				task.wait(0.1)
+				again, now = MainQuestClient.favorAt(info.id)
+			until now == "back" or os.clock() - t0 > 1.2
+			if again == fav and now == "back" then
+				Remotes.QuestEvent:FireServer("favor", fav.id)
+				say(fav.thanks, { { text = "별말씀을", primary = true } })
+			end
 			return
 		elseif pick ~= 2 then
 			return

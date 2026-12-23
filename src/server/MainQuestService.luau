@@ -39,11 +39,11 @@ local function store(d)
 	d.quests = d.quests or {}
 	local m = d.quests.main
 	if not m then
-		m = { v = 2, i = 1, on = false, prog = {} }
+		m = { v = 3, i = 1, on = false, prog = {} }
 		d.quests.main = m
 	end
-	if m.v ~= 2 then -- 12-23 앞에 「마을의 부탁」을 넣어 번호가 밀림(공개 전이라 처음부터)
-		m = { v = 2, i = 1, on = false, prog = {} }
+	if m.v ~= 3 then -- 12-23 앞에 「마을의 부탁」을 넣어 번호가 밀림(공개 전이라 처음부터)
+		m = { v = 3, i = 1, on = false, prog = {} }
 		d.quests.main = m
 	end
 	m.prog = m.prog or {}
@@ -140,6 +140,9 @@ local TASK = {
 	floor = function(d, t)
 		return if maxFloor(d) >= t.floor then 1 else 0
 	end,
+	elite = function(d) -- 업적 「첫 정예」로 앎(부탁받기 전에 잡았어도 인정)
+		return if (d.ach or {}).firstElite then 1 else 0
+	end,
 }
 
 function MainQuestService.publish(p: Player)
@@ -186,6 +189,12 @@ local function complete(p: Player, q)
 		MainQuestService.markFresh(data, q.id)
 		data.gold += q.gold or 0
 		data.soulstone = (data.soulstone or 0) + (q.soul or 0)
+		if q.item then
+			data.items[q.item[1]] = (data.items[q.item[1]] or 0) + q.item[2]
+		end
+		if q.stone then
+			Manastones.add(data, q.stone[1], q.stone[2])
+		end
 		if q.title and not data.titles[q.title] then
 			data.titles[q.title] = os.time()
 			newTitle = true
@@ -205,7 +214,19 @@ local function complete(p: Player, q)
 	if (q.soul or 0) > 0 then
 		table.insert(parts, "영혼석 " .. q.soul)
 	end
+	if q.item then
+		table.insert(parts, Items.name(q.item[1]) .. " " .. q.item[2] .. "개")
+	end
+	if q.stone then
+		table.insert(parts, Manastones.name(q.stone[1]) .. " " .. q.stone[2] .. "개")
+	end
 	notify(p, "+" .. table.concat(parts, " · "), "reward")
+	if q.send then
+		pcall(function() -- 건넨 소재·받은 물약을 가방·빠른 칸에
+			require(script.Parent.EquipmentService).push(p)
+			require(script.Parent.ConsumableService).publish(p)
+		end)
+	end
 	if newTitle then
 		notify(p, "칭호 「" .. q.title .. "」 획득", "reward")
 	end
@@ -221,7 +242,7 @@ end
 local function stepDone(p: Player, d, q, s)
 	local m = store(d)
 	notify(p, string.format("메인 퀘스트 · %s 완료", s.title), "request")
-	if not q.small and MainQuests.ready(q, m.prog) then
+	if not q.small and not q.send and MainQuests.ready(q, m.prog) then
 		notify(p, string.format("다 끝냈다. %s에게 보고하자", giver(d)), "info")
 	end
 end
@@ -248,7 +269,7 @@ recheck = function(p: Player)
 				mm.on = true
 			end
 		end)
-		notify(p, if q.small then "새 메인 퀘스트 · " .. q.name else string.format("레벨 %d · %s이(가) 부른다", q.lv, giver(d)), "request")
+		notify(p, if q.small then "새 메인 퀘스트 · " .. q.name elseif q.send then giver(d) .. "이(가) 찾는다" else string.format("레벨 %d · %s이(가) 부른다", q.lv, giver(d)), "request")
 		publish(p)
 		if not q.small then
 			return
@@ -296,7 +317,7 @@ recheck = function(p: Player)
 		end
 		publish(p)
 	end
-	if q.small and MainQuests.ready(q, store(d).prog) then
+	if (q.small or q.send) and MainQuests.ready(q, store(d).prog) then
 		complete(p, q)
 	end
 end
@@ -318,14 +339,6 @@ function MainQuestService.event(p: Player, ev: string, arg: any?, n: number?)
 	local touched, done = false, {}
 	for _, s in q.steps do
 		local cur = m.prog[s.id] or 0
-		if s.favor and cur == 1 and s.task.kind == ev then -- 부탁 중 사건으로 세는 것(정예)
-			touched = true
-			PlayerData.update(p, function(data)
-				local pr = store(data).prog
-				pr[s.id .. "_n"] = math.min(s.task.need, (pr[s.id .. "_n"] or 0) + (n or 1))
-			end)
-			task.defer(recheck, p)
-		end
 		if s.ev == ev and cur < s.need and (s.arg == nil or s.arg == arg) then
 			local v = math.min(s.need, cur + (n or 1))
 			touched = true
@@ -395,7 +408,7 @@ local function report(p: Player)
 	end
 	local m = store(d)
 	local q = MainQuests.list[m.i]
-	if q and m.on and not q.small and MainQuests.ready(q, m.prog) then
+	if q and m.on and not q.small and not q.send and MainQuests.ready(q, m.prog) then
 		complete(p, q)
 	end
 end
@@ -472,38 +485,10 @@ local function favor(p: Player, id: any)
 			return
 		end
 		store(data).prog[s.id] = 3
-		MainQuestService.markFresh(data, q.id .. ":" .. s.id)
-		local g = s.gift or {}
-		data.gold += g.gold or 0
-		if g.item then
-			data.items[g.item[1]] = (data.items[g.item[1]] or 0) + g.item[2]
-		end
-		if g.stone then
-			Manastones.add(data, g.stone[1], g.stone[2])
-		end
 	end)
 	if not ok then
 		recheck(p)
 		return
-	end
-	local parts, g = {}, s.gift or {}
-	if g.gold then
-		table.insert(parts, comma(g.gold) .. " G")
-	end
-	if g.item then
-		table.insert(parts, Items.name(g.item[1]) .. " " .. g.item[2] .. "개")
-	end
-	if g.stone then
-		table.insert(parts, Manastones.name(g.stone[1]) .. " " .. g.stone[2] .. "개")
-	end
-	notify(p, "+" .. table.concat(parts, " · "), "reward")
-	pcall(function()
-		require(script.Parent.EquipmentService).push(p)
-	end)
-	if g.item then
-		pcall(function()
-			require(script.Parent.ConsumableService).publish(p)
-		end)
 	end
 	publish(p)
 	recheck(p)
@@ -515,7 +500,7 @@ function MainQuestService.dev(p: Player, lv: number, on: boolean)
 	PlayerData.update(p, function(d)
 		for i, q in MainQuests.list do
 			if (q.num or q.lv) == lv then
-				d.quests.main = { v = 2, i = i, on = on, called = on, prog = {} }
+				d.quests.main = { v = 3, i = i, on = on, called = on, prog = {} }
 			end
 		end
 	end)

@@ -548,7 +548,7 @@ local function handle(player: Player, message: string)
 		require(script.Parent.AttendanceService).dev(player, tonumber(rest) or 0)
 	elseif cmd == "ach" then -- /ach id  업적 하나 달성(밝혀지는 모습 확인용, 12-23)
 		require(script.Parent.AchievementService).unlock(player, rest:match("%S+") or "")
-	elseif cmd == "mainq" then -- /mainq <레벨 5~50> [on]  메인 퀘스트를 그 묶음으로(on = 이미 받은 상태, 12-23)
+	elseif cmd == "mainq" then -- /mainq <부탁 1~6 · 레벨 10~50> [on]  메인 퀘스트를 그 묶음으로(on = 이미 받은 상태, 12-23)
 		require(script.Parent.MainQuestService).dev(player, tonumber(rest:match("%d+")) or 10, rest:match("on") ~= nil)
 		say(player, "메인 퀘스트 " .. (rest or ""))
 	elseif cmd == "daily" then -- /daily <종류> [수]  오늘의 목표 진행 올리기(시험용, 12-19) · /daily all = 셋 다 채우기

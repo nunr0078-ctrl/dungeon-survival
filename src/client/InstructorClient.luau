@@ -93,8 +93,10 @@ local function talk(jobId: string)
 		if MainQuestClient.instructor(line, info) then -- 12-23 메인 퀘스트: 줄 일·보고할 일이 있으면 그것부터
 			return
 		end
+		local steps = #Quests.beginner.steps
+		local stepN = player:GetAttribute("BeginnerStep") or 0
 		-- 12-18 주기 의뢰: 받을 의뢰·보고할 의뢰가 있으면 그것부터(의뢰 시안 C)
-		local reqs = RequestClient.choices("job")
+		local reqs = if stepN == steps then {} else RequestClient.choices("job") -- 12-23 초보자 보고가 남았으면 보고부터
 		if #reqs > 0 then
 			local cs = {}
 			for _, r in reqs do
@@ -110,8 +112,6 @@ local function talk(jobId: string)
 				return
 			end
 		end
-		local steps = #Quests.beginner.steps
-		local stepN = player:GetAttribute("BeginnerStep") or 0
 		local RESET = { text = "직업을 바꾸고 싶다" }
 		if stepN == steps then -- 마지막 단계: 교관에게 보고
 			local pick = line(info.reportAsk, { { text = "보고한다", primary = true }, DUNGEON, RESET, { text = "나중에" } })
@@ -123,6 +123,9 @@ local function talk(jobId: string)
 					return (player:GetAttribute("BeginnerStep") or 0) > steps
 				end) then
 					line(info.reportDone, { { text = "감사합니다", primary = true } })
+					if MainQuestClient.waitOffer() then -- 12-23 바로 이어서 「사서가 고민이 있다던데 가 봐라」
+						MainQuestClient.instructor(line, info)
+					end
 				else
 					line(info.fail, { { text = "알겠습니다", primary = true } })
 				end
