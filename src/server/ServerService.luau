@@ -53,11 +53,34 @@ local function notify(player: Player, text: string, kind: string?)
 end
 
 ---------------------------------------------------------------- MemoryStore
-local servers, partyMap = nil, nil
+local servers, partyMap, towns = nil, nil, nil
 pcall(function()
 	servers = MemoryStoreService:GetSortedMap("DungeonServers_v3_" .. dungeonPlace)
 	partyMap = MemoryStoreService:GetSortedMap("DungeonParty_v2_" .. dungeonPlace)
+	towns = MemoryStoreService:GetSortedMap("TownServers_v1") -- 열려 있는 마을 서버(JobId → 인원)
 end)
+local TOWN_TTL = 45 -- 마을 서버가 15초마다 새로 적는다. 마지막 사람이 나가면 바로 지운다
+
+-- 그 마을이 아직 열려 있고 자리가 있나 — 닫힌 마을로 보내면 로블록스 오류 창(711)이 떠서 먼저 확인한다(12-23)
+local function townOpen(jobId: string): boolean
+	if not towns then
+		return false
+	end
+	local ok, v = pcall(towns.GetAsync, towns, jobId)
+	return ok and type(v) == "table" and (v.n or 0) < (v.max or 20)
+end
+
+local function noteTown()
+	if role ~= "town" or not towns or game.PrivateServerId ~= "" then
+		return
+	end
+	local n = #Players:GetPlayers()
+	if n > 0 then
+		pcall(towns.SetAsync, towns, game.JobId, { n = n, max = Players.MaxPlayers }, TOWN_TTL)
+	else
+		pcall(towns.RemoveAsync, towns, game.JobId)
+	end
+end
 
 -- 자리 남은 던전 서버(같은 모드, need 명이 다 들어갈 곳) — 없으면 nil. skip = 방금 꽉 차서 못 들어간 곳
 local function findServer(mode: string, need: number, skip: string?): string?
@@ -103,6 +126,7 @@ end
 local leaving: { [Player]: boolean } = {}
 local refilled: { [Player]: boolean } = {} -- 꽉 찬 던전에서 한 번 돌려보낸 사람
 local joinData: { [Player]: any } = {}
+local homeTries: { [Player]: number } = {} -- 마을로 돌아가기 다시 해 본 횟수
 
 local function teleportGui(player: Player, to: string)
 	Remotes.RunEvent:FireClient(player, { t = "teleport", to = to }) -- 클라이언트가 옮겨 가는 화면을 건다
@@ -183,6 +207,10 @@ local function toPartyTown(player: Player, jobId: string, leaderId: number)
 	if role ~= "town" or leaving[player] then
 		return
 	end
+	if not townOpen(jobId) then
+		notify(player, "그 마을이 꽉 찼거나 닫혔다 · 다른 모집을 골라 보자", "warn")
+		return
+	end
 	leaving[player] = true
 	notify(player, "파티장이 있는 마을로 간다…")
 	teleportGui(player, "party")
@@ -210,8 +238,8 @@ local function toTown(player: Player, endEvent): boolean
 	PlayerData.save(player)
 	local jd = joinData[player]
 	local opts = Instance.new("TeleportOptions")
-	if type(jd) == "table" and type(jd.from) == "string" and jd.from ~= "" then
-		opts.ServerInstanceId = jd.from -- 원래 마을 서버
+	if type(jd) == "table" and type(jd.from) == "string" and jd.from ~= "" and townOpen(jd.from) then
+		opts.ServerInstanceId = jd.from -- 원래 마을 서버(혼자였으면 이미 닫혔으니 아무 마을로)
 	end
 	opts:SetTeleportData({ transfer = true, party = PartyService.export(player), summary = endEvent and endEvent.summary })
 	task.delay(1.2, function() -- 쓰러짐 연출·떨군 파밍물이 보일 틈
@@ -234,6 +262,16 @@ TeleportService.TeleportInitFailed:Connect(function(player: Player, result, msg,
 		local any = Instance.new("TeleportOptions")
 		any:SetTeleportData(opts:GetTeleportData())
 		task.delay(1, doTeleport, player, townPlace, any)
+		return
+	end
+	-- 판이 끝난 사람이 던전에 갇히지 않게 마을로 세 번까지 더 보내 본다
+	if role == "dungeon" and (homeTries[player] or 0) < 3 then
+		homeTries[player] = (homeTries[player] or 0) + 1
+		task.delay(3, function()
+			if player.Parent then
+				doTeleport(player, townPlace, opts)
+			end
+		end)
 		return
 	end
 	-- 던전 서버가 그 사이 꽉 찼으면 다른 던전 서버로 한 번 더(12-23)
@@ -345,9 +383,17 @@ function ServerService.start()
 			leaving[p] = nil
 			refilled[p] = nil
 			joinData[p] = nil
+			homeTries[p] = nil
+			noteTown() -- 마지막 사람이 나갔으면 마을 목록에서 바로 뺀다
 		end)
 	end)
 	task.spawn(registerLoop)
+	task.spawn(function()
+		while true do
+			noteTown()
+			task.wait(15)
+		end
+	end)
 	print("[Server] 역할", role)
 end
 
