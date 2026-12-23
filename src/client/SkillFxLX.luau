@@ -167,32 +167,45 @@ N.M_ChainHop = function(e)
 		return CFrame.new(b)
 	end, nil, 0.5)
 end
--- 비전 광선: 빛 매듭을 움켜쥐었다 찢긴 창으로 쏨(NovaLance 를 비전 파랑으로)
--- 12-18 저녁 사용자 「비전 광선 너무 쪼만해」(내 카메라에선 NovaLance 가 몸 앞에서 터지는 것만 보였음) →
---   예전 굵은 광선(30m 까지 2초 · 세 겹 + 휘감는 촉수 · SkillFx H.M_Beam, 동작도 거기서)을 다시 깔고 NovaLance 는 시작 터짐으로 위에 얹음
-N.M_Beam = function(e, mine, _, root, old)
-	if old then
-		old()
-	elseif mine then
-		AnimPlay.skill("M_Beam")
-	end
-	if mine then -- 12-23 「사용 느낌이 이상함」: 내 카메라(어깨 뒤)에선 이 시작 폭발이 눈앞을 1.5초쯤 덮어 광선도 과녁도 안 보였다 → 남의 화면에서만
+-- 비전 광선: 동작·광선은 SkillFx H.M_Beam 이 하고, 줄마다 LX 창 하나를 얹는다
+--   12-23 사용자 「이펙트가 나올 때 같이 나와야지, 왜 먼저 빔이 나오고 이펙트가 나오냐 · 너무 무거우면 렉」 →
+--   모으는 1초를 뺀 유지판(NovaLive2·3)을 광선이 켜지는 바로 그 순간 줄마다 하나씩 — 끝까지 유지되고 follow 로 조준을 따라감
+--   (그 전엔 완성 무브를 겹쳐 쏴서 늦게 나오고, 한 덩어리로 뭉치고, 무거웠음)
+-- 그림 미리 부르기(굵은 줄 full · 곁줄 phone 둘 다). Core.run 은 안 불러 둔 그림이 있으면 멈춰 기다리므로, 이걸 안 하면 첫 발의 창이 늦게 나옴
+function M.warmLance(pin: boolean?)
+	local V = lx()
+	if not V then
 		return
 	end
-	-- 12-18 저녁: 지팡이를 머리 위로 → 시작 폭발도 머리 위 지팡이 머리 앞에서 · 12-23: 조준점(BeamAim) 쪽으로
-	local function aimOf(): (Vector3, Vector3)
-		local p = if root and root.Parent then root.Position else e.pos
-		local at0 = root and root.Parent and root.Parent:GetAttribute("BeamAim")
-		return p, (if typeof(at0) == "Vector3" then at0 else p + flatDir(e) * 30) - Vector3.new(0, 2.7, 0)
+	local ok, Core = pcall(require, ReplicatedStorage.LX_CombatVFX.VFX.Core)
+	if not ok then
+		return
 	end
-	on("NovaLance_arcane", at("M_Beam"), function()
-		local p, a = aimOf()
-		local f = (a - p) * Vector3.new(1, 0, 1)
-		return CFrame.lookAt(p + Vector3.new(0, 5.2, 0) + (if f.Magnitude > 0.1 then f.Unit else flatDir(e)), a)
-	end, function()
-		local _, a = aimOf()
-		return a
-	end)
+	for _, n in { "NovaLive2", "NovaLive3" } do
+		for _, q in { "full", "phone" } do
+			task.spawn(function()
+				pcall((Core :: any).preload, n, q, pin == true)
+			end)
+		end
+	end
+end
+function M.lance(dur: number, follow: () -> (Vector3?, Vector3?), k: number, side: boolean): any
+	if not M.enabled() then
+		return nil
+	end
+	local V = lx()
+	local a, b = follow()
+	if not (V and a and b) then
+		return nil
+	end
+	local ok, h = pcall(V.play, if dur > 2.4 then "NovaLive3" else "NovaLive2", CFrame.lookAt(a, b), {
+		to = b, follow = follow, k = k, light = side, volume = if side then 0 else 0.8, quality = if side then "phone" else "full", -- 곁줄은 입자·돌·가닥을 절반만(무게)
+	})
+	if not ok then
+		warn("[SkillFxLX] lance", h)
+		return nil
+	end
+	return h
 end
 
 function M.has(id: string): boolean
@@ -213,7 +226,7 @@ end
 
 -- 직업이 정해지면 그 직업이 쓰는 무브를 미리 불러 둠(첫 사용 때 흰 네모·소리 늦음 없게)
 local USES = {
-	Mage = { "Flicker_arcane", "Clash", "NovaLance_arcane" },
+	Mage = { "Flicker_arcane", "Clash" } -- 비전 광선의 창은 warmLance,
 }
 function M.preloadFor(job: string?)
 	local V = lx()
@@ -225,6 +238,9 @@ function M.preloadFor(job: string?)
 		task.spawn(function()
 			pcall(V.preload, n)
 		end)
+	end
+	if job == "Mage" then
+		M.warmLance(true)
 	end
 end
 task.spawn(function()

@@ -151,7 +151,8 @@ Jobs.DODGE = { cd = 4, iframes = 0.3, distance = 15 }
 --   lanes: 광선마다 { 옆으로 떨어진 자리, 높이, 꽂히는 자리의 옆 거리(45칸 기준, 가까우면 줄어듦) } — 첫 줄이 가운데
 Jobs.BEAM = {
 	range = 45, min = 7, dur = 2, durAwaken = 3,
-	lanes = { { x = 0, y = 5.6, spread = 0 }, { x = 7, y = 6.4, spread = 12 }, { x = -7, y = 6.4, spread = -12 } },
+	gate = 10.5, -- 머리 위 마법진 높이(뿌리 기준, 천장이 낮으면 낮아짐) — 어깨 뒤 카메라에서 광선이 위에서 아래로 길게 보이게
+	lanes = { { x = 0, y = 0.9, spread = 0 }, { x = 3.6, y = -1.1, spread = 5 }, { x = -3.6, y = -1.1, spread = -5 } }, -- y = 마법진 가운데 기준 -- 12-23 사용자 「좀 가깝게 세 갈래로」
 }
 -- 뿌리 자리 from, 조준점 aim → 이 줄의 시작(높이 뺀 바닥 자리)·끝
 function Jobs.beamLane(from: Vector3, aim: Vector3, lane): (Vector3, Vector3)

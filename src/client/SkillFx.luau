@@ -2337,8 +2337,7 @@ H.M_ShieldOn = function(e, mine, ch)
 	end
 	local dur = e.dur or 6
 	-- 12-23 사용자 「캐릭터 주변에 좀 작은 구로 돌게, 좀 더 연한 느낌 — 너무 진함」: 7 → 5.6칸, 막은 훨씬 옅게, 큰 고리·발밑 마법진은 뺌
-	--   시안: A = 작고 옅은 막 · B = 막 없이 작은 구 셋이 몸 둘레를 돎(workspace 속성 ShieldLook 으로 비교)
-	local look = workspace:GetAttribute("ShieldLook") or "A"
+	--   시안 A(작고 옅은 막) 확정 — B(작은 구 셋이 돎)는 뺌
 	local size = 5.6 * math.min(e.fxk or 1, 1.2)
 	local g = Kit.ground(root.Position) or (root.Position + FEET)
 	Kit.floor("circle_rune", g, 5, P.main, { life = 0.5, from = 0.4, grow = 1, spin = 200, fadeIn = 0.04, fadeOut = 0.3, bright = 1.6, t0 = 0.3, z = 4 })
@@ -2350,7 +2349,7 @@ H.M_ShieldOn = function(e, mine, ch)
 	Kit.board("ig_ring", root.Position, size * 1.4, P.hot, { life = 0.25, from = 0.3, grow = 1, fadeOut = 0.12, bright = 2 })
 	Detail.hit(root.Position, nil, P, 2, { mine = mine, tier = 2, s = size / 7, r = size * 0.42 }) -- 12-18 디테일 층(마법사 등급): 막이 펴지는 순간 겉면에서 튀는 바늘·반짝·떠오르는 티끌
 	-- 12-18 질감 층: 육각 판 12장(스티커) → 일렁이는 구 두 겹 + 육각 격자 구 두 벌(블렌더, 반대로 돎)
-	local orb = if Skin.on() then Skin.orb(P, size, if look == "B" then { t = 1, shell = 1, hexT = 0.97, deepT = 1 } elseif mine then { t = 0.84, shell = 0.94, hexT = 0.8, deepT = 0.92 } else { t = 0.78, shell = 0.9, hexT = 0.72, deepT = 0.88 }) else nil -- 막 너머가 보이게 옅게(진하면 파란 공) · 12-18 저녁: 내 화면에선 더 옅게(카메라 앞을 통째로 가림)
+	local orb = if Skin.on() then Skin.orb(P, size, if mine then { t = 0.84, shell = 0.94, hexT = 0.8, deepT = 0.92 } else { t = 0.78, shell = 0.9, hexT = 0.72, deepT = 0.88 }) else nil -- 막 너머가 보이게 옅게(진하면 파란 공) · 12-18 저녁: 내 화면에선 더 옅게(카메라 앞을 통째로 가림)
 	if orb then
 		ball.Transparency = 1
 		inner.Transparency = 1
@@ -2364,28 +2363,6 @@ H.M_ShieldOn = function(e, mine, ch)
 		local hp = Kit.plane("hex", CFrame.new(), 2.4, P.main, { life = dur + 0.2, from = 0.2, grow = 1, fadeIn = 0.15, fadeOut = 0.2, bright = 1.6, t0 = 0.45, double = true })
 		if hp then
 			table.insert(hexes, { p = hp, yaw = yaw, pitch = pitch })
-		end
-	end
-	-- B: 육각 결이 있는 작은 구 셋이 꼬리를 끌며 돎
-	local minis = {}
-	if look == "B" and Skin.on() then
-		for k = 1, 3 do
-			local o = Skin.orb(P, 0.95, { t = 0.35, shell = 0.7, hexT = 0.25, deepT = 0.5 })
-			local tp = Kit.part({ Transparency = 1, Size = V3(0.1, 0.1, 0.1), CFrame = root.CFrame })
-			local u, d = Instance.new("Attachment"), Instance.new("Attachment")
-			u.Position, d.Position = V3(0, 0.26, 0), V3(0, -0.26, 0)
-			u.Parent, d.Parent = tp, tp
-			local tr = Instance.new("Trail")
-			tr.Attachment0, tr.Attachment1 = u, d
-			tr.Lifetime = 0.28
-			tr.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
-			tr.Transparency = NumberSequence.new(0.45, 1)
-			tr.WidthScale = NumberSequence.new(1, 0)
-			tr.LightEmission = 0.6
-			tr.LightInfluence = 0
-			tr.FaceCamera = true
-			tr.Parent = tp
-			table.insert(minis, { o = o, tp = tp, ph = k / 3 * math.pi * 2 })
 		end
 	end
 	local inside = Kit.emit(root.CFrame, {
@@ -2409,10 +2386,6 @@ H.M_ShieldOn = function(e, mine, ch)
 			if h.p.Parent then
 				h.p:Destroy()
 			end
-		end
-		for _, m in minis do
-			m.o.fade(0.2)
-			Kit.kill(m.tp, 0.25)
 		end
 		if inside and inside.Parent then
 			inside:Destroy()
@@ -2445,18 +2418,12 @@ H.M_ShieldOn = function(e, mine, ch)
 			local cf = CFrame.new(root.Position) * CFrame.Angles(0, h.yaw + t * 0.6, 0) * CFrame.Angles(h.pitch, 0, 0) * CFrame.new(0, 0, -R)
 			h.p.CFrame = Kit.planeCF(cf * CFrame.Angles(math.rad(-90), 0, 0))
 		end
-		for _, m in minis do
-			local a = m.ph + t * 3.4
-			local cf = CFrame.new(root.Position + V3(math.cos(a) * 2.6, 0.4 + math.sin(a * 2 + m.ph) * 0.45, math.sin(a) * 2.6))
-			m.o.set(cf, math.min(1, 0.1 + t / 0.2 * 0.9))
-			m.tp.CFrame = cf
-		end
 		if inside and inside.Parent then
 			inside.CFrame = CFrame.new(root.Position + V3(0, -1.6, 0))
 		end
 		if t >= nextPulse and t < dur - 0.3 then -- 막이 숨 쉬듯 한 번씩 물결
 			nextPulse = t + 1.6
-			if orb and look ~= "B" then
+			if orb then
 				orb.pulse(P)
 			end
 		end
@@ -2505,6 +2472,7 @@ H.M_Beam = function(e, mine, ch)
 			end)
 		end
 	end
+	SkillFxLX.warmLance() -- 남이 쏘는 걸 볼 때도 모으는 동안 그림을 불러 둠(내 직업이 마법사면 이미 불러 둔 상태)
 	gather(ch, "muzzle", P, T, 1.8)
 	for k = 0, 2 do -- 당겨 모을 때 바깥에서 빨려 드는 속도선
 		Kit.after(T * (0.2 + k * 0.25), function()
@@ -2524,7 +2492,8 @@ H.M_Beam = function(e, mine, ch)
 	local started = os.clock()
 	local fired = false
 	local rays = {}
-	local nextSend, nextRing, nextHit, nextCircle = 0, 0, 0, 0
+	local nextSend, nextRing, nextHit, nextCircle, nextBlast, nextStreak = 0, 0, 0, 0, 0.05, 0
+	local blastN = 0
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.RespectCanCollide = true
@@ -2538,9 +2507,21 @@ H.M_Beam = function(e, mine, ch)
 		params.FilterDescendantsInstances = ex
 	end
 
+	-- 머리 위 마법진 자리: 천장이 낮으면 그 아래로(땅굴·탑 안)
+	local gateY = BEAM.gate
+	do
+		local up = workspace:Raycast(root.Position, V3(0, BEAM.gate + 3, 0), params)
+		if up then
+			gateY = math.clamp(up.Distance - 3, 5.4, BEAM.gate)
+		end
+	end
+	local feed: Beam? = nil -- 지팡이 머리 → 마법진으로 차오르는 빛
+	local feedA: BasePart? = nil
+	local feedB: BasePart? = nil
+
 	-- 광선 한 줄 만들기: 심지·몸·번짐 세 겹 + 휘감는 촉수 둘 + 닿는 자리 불티
 	local function build(idx: number, lane)
-		local w = W * (if idx == 1 then 1 else 0.72)
+		local w = W * (if idx == 1 then 1 else 0.88)
 		local pa = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = root.CFrame })
 		local pb = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = root.CFrame })
 		local function beam(tex: string, width: number, c0: Color3, c1: Color3, tr: number, speed: number, le: number, len: number?)
@@ -2554,9 +2535,13 @@ H.M_Beam = function(e, mine, ch)
 			b.TextureSpeed = speed
 			b.Width0, b.Width1 = 0, 0
 			b.FaceCamera = true
-			b.Segments = 1
+			b.Segments = 12
 			b.Color = ColorSequence.new(Kit.tone(c0), Kit.tone(c1))
-			b.Transparency = NumberSequence.new(tr)
+			-- 12-23 사용자 「나가는 곳에서 광선 끝이 일자로 평면처럼 보인다」: 양 끝은 투명에서 스며 나오게(잘린 모서리가 안 보임)
+			b.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.035, 1 - (1 - tr) * 0.45), NumberSequenceKeypoint.new(0.1, tr),
+				NumberSequenceKeypoint.new(0.94, tr), NumberSequenceKeypoint.new(1, 1),
+			})
 			b.LightEmission = le
 			b.LightInfluence = 0
 			b.Brightness = 2
@@ -2566,8 +2551,40 @@ H.M_Beam = function(e, mine, ch)
 		local R = { lane = lane, w = w, pa = pa, pb = pb, main = idx == 1, tw = {}, beams = {
 			{ beam("beam_soft", 1.4, P.hot, P.main, 0, 3, 0.6), 1.4 },
 			{ beam("beam_energy", 2.4, P.main, P.deep, 0.15, 7, 0.5), 2.4 },
-			{ beam("beam_glow", 4.2, P.deep, P.deep, 0.5, 1, 0.3), 4.0 },
+			{ beam("beam_energy", 3, P.deep, P.dark, 0.3, 11, 0, 6), 3.1 }, -- 겉을 감싸 흐르는 짙은 파란 결(처음부터 끝까지)
+			{ beam("beam_glow", 4.2, P.deep, P.deep, 0.5, 1, 0.3), if rank5 then 3.0 else 4.2 }, -- 세 줄일 땐 번짐을 좁혀 줄 사이가 보이게
 		} }
+		-- 속을 채우는 둥근 기둥 두 겹(어느 쪽에서 봐도 둥긂) + 나가는 자리 빛 덩어리(심지 공·겉 공·번짐)와 앞이 벌어지는 원뿔 꼴 공들
+		local function solid(shape, col: Color3, tr: number, mat)
+			local p = Kit.part({ Shape = shape, Size = V3(0.1, 0.1, 0.1), Color = col, Transparency = tr, CFrame = root.CFrame })
+			p.Material = mat or Enum.Material.Neon
+			return p
+		end
+		R.rods = {
+			{ p = solid(Enum.PartType.Cylinder, P.hot, 0.1), d = 0.42 },
+			{ p = solid(Enum.PartType.Cylinder, P.main, 0.72), d = 0.85 },
+		}
+		R.balls = { -- 둥근 기둥의 마개(기둥과 같은 굵기 — 잘린 원판이 안 보이게). 빛 덩어리는 아래 부드러운 번짐이 맡음
+			{ p = solid(Enum.PartType.Ball, P.hot, 0.1), d = 0.46, f = 0 },
+			{ p = solid(Enum.PartType.Ball, P.main, 0.72), d = 0.87, f = 0 },
+		}
+		-- 나가는 자리: 부드러운 빛 두 겹 + 도는 가시 빛 + 안으로 빨려 드는 바늘 + 앞으로 뿜는 결(R.src 를 매 프레임 따라 옮김)
+		R.src = {}
+		local function src(spec)
+			spec.dur = dur + 0.1
+			local h = Kit.emit(CFrame.new(root.Position), spec)
+			if h then
+				table.insert(R.src, h)
+			end
+		end
+		src({ tex = "glow", rate = 20, life = { 0.12, 0.16 }, size = { 2.4 * w, 3 * w }, color = P.main, le = 0.4, bright = 1.6, transp = { 1, 0.68, 1 }, rot = { 0, 360 }, z = 0.4 })
+		src({ tex = "glow", rate = 24, life = { 0.1, 0.14 }, size = { 1.1 * w, 1.4 * w }, color = P.hot, le = 0.6, bright = 2.2, transp = { 1, 0.4, 1 }, rot = { 0, 360 }, z = 0.8 })
+		src({ tex = "svd_spikes", rate = 14, life = { 0.16, 0.22 }, size = { 1.2 * w, 2.4 * w }, color = P.main, le = 0.3, bright = 2, transp = { 0.4, 0.6, 1 }, rot = { 0, 360 }, rotSpeed = { -260, 260 }, z = 1 })
+		src({
+			tex = "svd_needle", rate = 34, shape = "Sphere", style = "Surface", inout = "Inward", box = Vector3.one * 4.2 * w, life = { 0.12, 0.2 }, size = { 0.5 * w, 0.2 * w },
+			color = { P.hot, P.main }, le = 0.5, bright = 2.8, speed = { 10, 16 }, orient = "VelocityParallel", rot = { 0, 0 }, squash = { 3, 1.5 }, transp = { 0.7, 0.1, 1 },
+		})
+		src({ tex = "spark", rate = 46, box = V3(0.9, 0.9, 0.9) * w, life = { 0.16, 0.3 }, size = { 0.5 * w, 0 }, color = { P.hot, P.main }, le = 0.9, bright = 2.4, speed = { 26, 44 }, spread = 7, dir = "Front", orient = "VelocityParallel", squash = { 3, 1 } })
 		for k = 1, 2 do
 			local b, s0, s1 = beam("beam_energy", 0.4, P.hot, P.main, 0.05, 9, 0.8, 3)
 			b.Segments = 24
@@ -2590,10 +2607,38 @@ H.M_Beam = function(e, mine, ch)
 	end
 
 	local conn
-	local function finish()
+	local function finish(full: boolean)
 		conn:Disconnect()
+		for _, R in rays do -- 구르기·기절로 끊기면 창도 바로 끔(끝까지 쐈으면 창이 스스로 사그라듦 — 늦게 시작한 창은 여기서 끔)
+			R.dead = true
+			if R.handle and (not full or R.late) then
+				pcall(R.handle.destroy)
+			end
+		end
+		if full and fired and Kit.ground(aim + V3(0, 3, 0)) then -- 끝까지 쐈으면 꽂힌 자리들이 한꺼번에 크게 터짐(그림만 — 피해는 서버 틱 그대로)
+			for i, R in rays do
+				local p = R.pb.Position
+				Kit.after((i - 1) * 0.06, function()
+					local g = Kit.ground(p + V3(0, 1, 0)) or p
+					Layers.core(g, P, if R.main then 0.75 else 0.45, mine, { stop = 0, h = 1.2, flare = 0.5, light = 0.6, sfx = R.main })
+					Layers.crack(g, P, (if R.main then 11 else 7) * W, nil, { hotLayer = true })
+					Layers.shock(g, P, (if R.main then 6 else 4) * W, { sfx = R.main })
+					LX.burst(g + V3(0, 1, 0), (if R.main then 0.7 else 0.45) * W, P, "arcane", { light = true, zb = 2 })
+					if R.main then
+						Skin.field("arcane", g, 5 * W, P, 1.4, { mine = mine, k = 0.8 })
+						Layers.embers(g + V3(0, 1, 0), P, V3(6, 1, 6))
+						shake(mine, g, 0.14)
+					end
+				end)
+			end
+		end
 		if track and track.IsPlaying then
 			track:Stop(0.18)
+		end
+		if feed and feedA and feedB then
+			Kit.tween(feed, 0.15, { Width0 = 0, Width1 = 0 })
+			Kit.kill(feedA, 0.2)
+			Kit.kill(feedB, 0.2)
 		end
 		for _, R in rays do
 			for _, b in R.beams do
@@ -2601,6 +2646,19 @@ H.M_Beam = function(e, mine, ch)
 			end
 			for _, w in R.tw do
 				Kit.tween(w.b, 0.15, { Width0 = 0, Width1 = 0 })
+			end
+			for _, x in R.rods do
+				Kit.tween(x.p, 0.15, { Size = V3(x.p.Size.X, 0.02, 0.02), Transparency = 1 })
+				Kit.kill(x.p, 0.2)
+			end
+			for _, h in R.src do
+				if h.Parent then
+					h:Destroy()
+				end
+			end
+			for _, x in R.balls do
+				Kit.tween(x.p, 0.15, { Size = V3(0.02, 0.02, 0.02), Transparency = 1 })
+				Kit.kill(x.p, 0.2)
 			end
 			if R.holder and R.holder.Parent then
 				R.holder:Destroy()
@@ -2614,7 +2672,7 @@ H.M_Beam = function(e, mine, ch)
 		local t = now - T
 		local seen = ch:GetAttribute("BeamAim")
 		if not root.Parent or t > dur or (now > 0.3 and typeof(seen) ~= "Vector3") then -- 끝났거나 구르기·기절로 끊김
-			finish()
+			finish(root.Parent ~= nil and t > dur - 0.12)
 			return
 		end
 		-- 조준 따라가기
@@ -2638,19 +2696,44 @@ H.M_Beam = function(e, mine, ch)
 			for i, lane in lanes do
 				table.insert(rays, build(i, lane))
 			end
-			local top = muzzle(ch, root.Position + V3(0, 4.6, 0))
-			Layers.core(top, P, if mine then 0.3 else 0.5, mine, { stop = 0, h = 1, flare = if mine then 0.2 else 0.4, light = 0.5, ground = false, sfx = false })
-			if not mine then
-				Layers.distort(top, P, 5, 0.3)
+			local top = root.Position + V3(0, gateY, 0) + flatDir(e) * 2.5
+			do
+				local pa = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = root.CFrame })
+				local pb = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(top) })
+				local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+				a0.Parent, a1.Parent = pa, pb
+				local b = Instance.new("Beam")
+				b.Attachment0, b.Attachment1 = a0, a1
+				b.Texture = VfxAssets.tex.beam_energy.id
+				b.TextureMode = Enum.TextureMode.Wrap
+				b.TextureLength, b.TextureSpeed = 3, 6
+				b.Width0, b.Width1 = 0.6 * W, 1.6 * W
+				b.FaceCamera = true
+				b.Segments = 1
+				b.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
+				b.Transparency = NumberSequence.new(0.15, 0.5)
+				b.LightEmission, b.LightInfluence, b.Brightness = 0.7, 0, 2
+				b.Parent = pa
+				feed, feedA, feedB = b, pa, pb
 			end
+			Layers.core(top, P, 0.5, mine, { stop = 0, h = 1, flare = 0.4, light = 0.5, ground = false, sfx = false })
+			Layers.distort(top, P, 5, 0.3)
+			Detail.hit(top + flatDir(e) * 2, flatDir(e), P, 3, { mine = mine, tier = 2, s = 1.2 }) -- 쏘는 순간 바늘·반짝·조각이 앞으로 튐
 			Sfx.layer("rise", root.Position, { pitch = 1.3, vol = 0.8, mine = mine })
 			shake(mine, root.Position, 0.08)
 		end
 		local open = math.clamp(t / 0.12, 0, 1) -- 켜질 때 확 벌어짐
 		local pulse = open * (1 + 0.1 * math.sin(t * 38))
-		local doRing, doHit, doCircle = t >= nextRing, t >= nextHit, t >= nextCircle
+		local doRing, doHit, doCircle, doBlast, doStreak = t >= nextRing, t >= nextHit, t >= nextCircle, t >= nextBlast, t >= nextStreak
+		if doBlast then -- 줄마다 돌아가며 터짐(한꺼번에 셋이면 순간 끊김)
+			nextBlast = t + (if rank5 then 0.17 else 0.34)
+			blastN = blastN % #lanes + 1
+		end
+		if doStreak then
+			nextStreak = t + 0.07
+		end
 		if doRing then
-			nextRing = t + 0.16
+			nextRing = t + 0.14
 		end
 		if doHit then
 			nextHit = t + 0.12
@@ -2660,26 +2743,67 @@ H.M_Beam = function(e, mine, ch)
 		end
 		local fwd = (aim - root.Position) * V3(1, 0, 1)
 		fwd = if fwd.Magnitude > 0.1 then fwd.Unit else flatDir(e)
+		-- 마법진(문) 하나: 큰 원 두 겹 + 앞에 뜬 한 장 — 세 줄은 이 원 안 세모 꼭짓점에서 나간다
+		local gate = root.Position + V3(0, gateY, 0) + fwd * 2.5
+		local gdir = (aim - V3(0, 2.7, 0) - gate).Unit
+		if feedA and feedB then
+			feedA.CFrame = CFrame.new(muzzle(ch, root.Position + V3(0, 5, 0)))
+			feedB.CFrame = CFrame.new(gate)
+		end
+		if doCircle then
+			local gf = CFrame.lookAt(gate, gate + gdir) * CFrame.Angles(math.rad(-90), 0, 0)
+			local gs = (if rank5 then 4.4 else 3.4) * W * math.clamp(gateY / BEAM.gate, 0.65, 1) -- 천장이 낮으면 작게
+			Kit.plane("circle_rune", gf, gs, P.main, { life = 0.34, from = 0.95, grow = 1.05, spin = 360, fadeIn = 0.04, fadeOut = 0.08, bright = 1.8, double = true })
+			Kit.plane("circle_rune", gf + gdir * 0.5, gs * 0.6, P.hot, { life = 0.34, from = 0.95, grow = 1.05, spin = -600, fadeIn = 0.04, fadeOut = 0.08, bright = 2, double = true })
+			Kit.plane("circle_rune", gf + gdir * 2.4, gs * 0.72, P.deep, { life = 0.34, from = 0.9, grow = 1.1, spin = 240, fadeIn = 0.04, fadeOut = 0.1, bright = 1.8, t0 = 0.2, double = true })
+			Layers.converge(gate, P, 3.4, 5)
+		end
 		for _, R in rays do
 			local a, b = Jobs.beamLane(root.Position, aim, R.lane)
-			local from = a + V3(0, R.lane.y, 0) + fwd * 1.2
-			if R.main then -- 가운데는 머리 위 지팡이 머리에서
-				local mz = muzzle(ch, from)
-				if mz.Y > root.Position.Y + 3 then
-					from = mz + fwd * 0.6
-				end
-			end
+			local from = a + V3(0, gateY + (if rank5 then R.lane.y else 0), 0) + fwd * 2.5
 			local ground = Kit.ground(b + V3(0, 3, 0)) or (b - V3(0, 2.7, 0))
 			local target = ground + V3(0, 0.3, 0)
 			local hit = workspace:Raycast(from, target - from, params)
 			local to = if hit then hit.Position else target
 			local bd = (to - from).Unit
 			local len = (to - from).Magnitude
+			R.from, R.to = from, to
+			if not R.lance then -- 광선이 켜지는 그 프레임에 창도 같이
+				R.lance = true
+				task.spawn(function() -- 그림이 아직이면 lance 가 기다림 → 이 프레임이 멈추거나 매 프레임 또 쏘지 않게 따로
+					local born = os.clock()
+					local h = SkillFxLX.lance(dur, function()
+						return R.from, R.to
+					end, if not rank5 then 0.62 elseif R.main then 0.46 else 0.4, not R.main)
+					R.handle, R.late = h, os.clock() - born > 0.15
+					if h and R.dead then
+						pcall(h.destroy)
+					end
+				end)
+			end
 			R.pa.CFrame = CFrame.lookAt(from, to)
 			R.pb.CFrame = CFrame.lookAt(to, to + bd)
 			for _, bb in R.beams do
 				local ww = bb[#bb] * R.w * pulse
-				bb[1].Width0, bb[1].Width1 = ww * 0.8, ww
+				bb[1].Width0, bb[1].Width1 = ww * 0.45, ww -- 나가는 쪽이 좁고 앞으로 벌어짐
+			end
+			do
+				local rodCF = CFrame.lookAt(from:Lerp(to, 0.5), to) * CFrame.Angles(0, math.rad(90), 0)
+				for _, x in R.rods do
+					local d = x.d * R.w * pulse
+					x.p.Size = V3(math.max(len, 0.1), d, d)
+					x.p.CFrame = rodCF
+				end
+				for _, x in R.balls do
+					local d = x.d * R.w * pulse
+					x.p.Size = V3(d, d, d)
+					x.p.CFrame = CFrame.new(from + bd * x.f * R.w)
+				end
+				for _, h in R.src do
+					if h.Parent then
+						h.CFrame = CFrame.lookAt(from, to)
+					end
+				end
 			end
 			for _, w in R.tw do
 				w.b.Width0, w.b.Width1 = 0.3 * R.w * open, 0.4 * R.w * open
@@ -2692,16 +2816,33 @@ H.M_Beam = function(e, mine, ch)
 				R.holder.CFrame = CFrame.new(to)
 			end
 			local face = CFrame.lookAt(from, to) * CFrame.Angles(math.rad(-90), 0, 0)
-			if doCircle then -- 줄마다 자기 마법진(서로 떨어진 자리)
-				local size = (if R.main then 2.6 else 1.9) * (if mine then 0.62 else 1) -- 내 화면에선 작게·옅게(어깨 뒤 카메라 앞을 가려 광선이 안 보였음)
-				Kit.plane("circle_rune", face, size * W, P.main, { life = 0.34, from = 0.95, grow = 1.05, spin = 360, fadeIn = 0.04, fadeOut = 0.08, bright = 1.8, t0 = if mine then 0.3 else 0, double = true })
-				Kit.plane("circle_rune", face + bd * 0.5, size * 0.58, P.hot, { life = 0.34, from = 0.95, grow = 1.05, spin = -600, fadeIn = 0.04, fadeOut = 0.08, bright = 2, double = true })
+			if doCircle then -- 줄마다 나가는 자리에 작은 마법진
+				if rank5 then
+					Kit.plane("circle_rune", face + bd * 0.8, 1.25 * W, P.hot, { life = 0.34, from = 0.95, grow = 1.05, spin = 500, fadeIn = 0.04, fadeOut = 0.08, bright = 2, double = true })
+				end
 				if R.main then
 					Layers.distort(to, P, 3.5, 0.2)
 				end
 			end
+			if doStreak then -- 광선 겉을 스치며 앞으로 쏘아지는 겹 빛줄기
+				local rx = CFrame.lookAt(from, to)
+				St.burst(1, function()
+					local an = qrng:NextNumber(0, math.pi * 2)
+					local off = rx.RightVector * math.cos(an) + rx.UpVector * math.sin(an)
+					return from + bd * qrng:NextNumber(1, len * 0.55) + off * qrng:NextNumber(0.7, 1.5) * R.w, bd * qrng:NextNumber(55, 85) + off * qrng:NextNumber(0, 3)
+				end, { P = P, w = 0.12, lenT = 0.05, minLen = 1.4, maxLen = 3.6, life = { 0.16, 0.28 }, dots = 3, glow = 0.8 })
+			end
+			if doBlast and rays[blastN] == R then -- 닿는 자리: LX 별 터짐 + 바늘·조각·고리 + 땅 갈라짐 + 충격파(예전엔 벽에 닿을 때만 터졌음)
+				LX.burst(to, (if R.main then 0.42 else 0.36) * W, P, "arcane", { light = true, zb = 2 })
+				Detail.hit(to + V3(0, 0.6, 0), V3(0, 1, 0), P, 2, { mine = mine, tier = 2, s = R.w })
+				Layers.crack(ground, P, (if R.main then 6.5 else 5.5) * W, nil, { grow = 0.12, life = 0.6, bright = 2.6, scarLife = 1.6 })
+				Layers.shock(ground, P, (if R.main then 3.6 else 2.4) * W, { wind = R.main, sfx = R.main })
+				if R.main then
+					Layers.dustSkirt(ground, P, 0.45, 5, { r0 = 1 })
+				end
+			end
 			if doRing then -- 광선을 따라 앞으로 밀려가는 룬 고리
-				local rp = Kit.plane(rcName("ring", 16), face + bd * (if mine then 5 else 0), (if mine then 1.1 else 2.2) * R.w, P.main, { life = 0.3, from = 0.8, grow = 1.3, fadeOut = 0.12, bright = 1.8, t0 = if mine then 0.35 else 0, double = true })
+				local rp = Kit.plane(rcName("ring", 16), face + bd * 3, 1.9 * R.w, P.main, { life = 0.3, from = 0.8, grow = 1.3, fadeOut = 0.12, bright = 1.8, double = true })
 				if rp then
 					Kit.tween(rp, 0.3, { CFrame = rp.CFrame + bd * math.min(len * 0.7, 16) }, Enum.EasingStyle.Linear)
 				end

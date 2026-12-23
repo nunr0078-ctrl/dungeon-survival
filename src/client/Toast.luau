@@ -56,9 +56,13 @@ end
 
 local gui
 local items = {} -- 최신이 1번(맨 아래)
+local lifted = 0 -- 아래에 다른 띠(스킬 배우기 알림)가 있으면 그만큼 위에서
+function Toast.lift(px: number)
+	lifted = px
+end
 
 local function slot(i: number, extra: number?)
-	return UDim2.new(0.5, 0, 1, -BOTTOM - (i - 1) * GAP + (extra or 0))
+	return UDim2.new(0.5, 0, 1, -BOTTOM - lifted - (i - 1) * GAP + (extra or 0))
 end
 
 -- 보이기(0) ↔ 숨기기(1) 사이를 원래 투명도 기준으로 트윈
