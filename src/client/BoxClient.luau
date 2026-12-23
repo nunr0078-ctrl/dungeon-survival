@@ -218,6 +218,8 @@ local function littlePops(top: Vector3, cf: CFrame, P, S, W: number, n: number, 
 	end
 end
 
+BoxClient.fx = { fan = lightFan, ribbons = ribbons, pops = littlePops } -- 강화 성공(ForgeStage)에서도 그대로 씀
+
 -- 떠오르는 아이템 그림 + 뒤에서 도는 빛살 + 이름
 local function rewardBoard(at: Attachment, data, T)
 	local gui = Instance.new("BillboardGui")
