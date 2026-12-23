@@ -288,6 +288,7 @@ class Body:
         self.lag = {"blade": 0.012, "look": 0.02, "lblade": 0.012}
         self.staff_tilt = 0.0  # 12-18 저녁: GearVisual 지팡이 쥠(GripWeld C0)이 손 X 축으로 −60° 기울어 붙음(12-17) — 이 값을 주면 sup 가 「손 +Y」가 아니라 「진짜 지팡이 방향」이 되게 손을 돌림
         self.staff_hand = None  # 12-23: 지팡이 두 손일 때 왼손이 잡는 자리(쥔 점에서 진짜 지팡이 방향으로 몇 칸, + 머리 쪽 / − 자루 끝). None = 예전 방식(손 +Y 로 0.85 아래)
+        self.auto_blade = False
         self.local = False  # True: 손·팔꿈치·칼날·머리 목표를 「윗몸 기준」으로 본다(구르기처럼 몸이 뒤집히는 동작)
         self.markers = []
         self.end = 0.0
@@ -352,6 +353,9 @@ class Body:
             if side == "R" and "sup" in self.ch:  # 12-16 마법사 지팡이: 손 +Y(= 지팡이 머리 쪽, GearVisual 지팡이는 회전 없이 붙음)를 직접 정한다
                 Yh = _norm(F @ c["sup"])
                 Zh = -_norm(F @ c[bl])
+                if self.auto_blade:  # 12-23 밤: 손목이 가장 덜 꺾이게 손바닥 쪽을 팔뚝에서 구한다(blade 는 팔뚝과 지팡이가 나란할 때만 거드는 값)
+                    fd = -Rfore[:, 1]
+                    Zh = -(fd - (fd @ Yh) * Yh) + 0.22 * (Zh - (Zh @ Yh) * Yh)
                 Zh = Zh - (Zh @ Yh) * Yh
                 Zh = _norm(Zh) if np.linalg.norm(Zh) > 1e-4 else _norm(np.cross(Yh, Rfore[:, 0]))
                 Rh = np.column_stack([np.cross(Yh, Zh), Yh, Zh])

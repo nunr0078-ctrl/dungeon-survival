@@ -72,7 +72,7 @@
 - 한두 줄 고칠 땐 `multi_edit` 도 됨. 새 스크립트는 반드시 위 방식.
 
 ### 동작(애니메이션) 올리는 법
-1. `python3 tools/anim/<직업>.py` → `.rbxmx` (미리보기: `… preview`)
+1. `python3 tools/anim/<직업>.py` → `.rbxmx` (미리보기: `… preview` · 네모 몸으로 뒤·옆·앞 보기: `tools/anim/blockview.py` 의 `sheet` — **뒤에서 본 모습부터**)
 2. `/mnt/user-data/outputs/anim_stage/` 에 복사 → `device_commit_files` 로 `DungeonAssets\anim\`
 3. `open_cloud_invoke` POST `/assets/v1/assets` — body `{"request":"{\"assetType\":\"Animation\",\"displayName\":…,\"creationContext\":{\"creator\":{\"userId\":\"2336826165\"}}}"}` + 파일 → operation 에서 assetId
 4. `src/shared/Config/Anims.luau` 에 id 교체(옛 id 는 주석으로)

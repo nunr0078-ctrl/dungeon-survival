@@ -158,6 +158,7 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("Soulstone", d.soulstone or 0)
 	player:SetAttribute("Rebirth", d.rebirth)
 	player:SetAttribute("Clears", d.hof and d.hof.clears or 0) -- 10층 클리어 횟수(매칭 창의 하드 조건)
+	player:SetAttribute("MaxFloor", d.maxFloor or 0) -- 가장 깊이 간 층(매칭 창의 층 숫자 줄)
 	player:SetAttribute("SkillPoints", PlayerData.skillPointsLeft(d))
 	-- 스킬: 배운 것(id:랭크), 남은 배울 칸, 다음 칸이 열리는 레벨 — 스킬 창이 읽는다
 	local learned, skillList = 0, {}

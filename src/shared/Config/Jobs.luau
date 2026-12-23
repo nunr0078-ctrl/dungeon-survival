@@ -46,7 +46,7 @@ Jobs.list = {
 		desc = "멀리서 넓게",
 		mainStats = { "영혼력", "속성 감응도" },
 		color = Color3.fromRGB(90, 130, 230),
-		basic = { name = "마력탄 3연발", hits = { 0.9, 0.9, 1.3 }, range = 42, note = "약한 유도" },
+		basic = { name = "마력탄 3연발", hits = { 0.9, 0.9, 1.66 } --[[ 12-23 밤: 3타 뒤에 더 쉬는 만큼(1.35배) 올림 — 초당 피해는 같음(3.1 → 3.46) ]], range = 42, note = "약한 유도" },
 		skills = {
 			{ id = "M_Fireball", name = "화염구", kind = "active", cd = 5, cost = 15, dmg = 2.0,
 				desc = "반경 4m 폭발 200% + 3초 화상", awaken = "폭발 반경 6m" },

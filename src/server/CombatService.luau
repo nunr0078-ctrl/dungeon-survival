@@ -2163,6 +2163,9 @@ local function doBasic(player: Player, st, data, aimDir: Vector3)
 			local hi = (AnimsCfg.RATE_MAX and AnimsCfg.RATE_MAX[jobId]) or 2.2
 			local speed = math.clamp(AnimsCfg.BASE_INTERVAL / math.max(gap, 0.05), 0.85, hi)
 			toAll({ t = "shot", who = player, n = st.combo, gap = gap, dir = look, big = finisher, kind = gk })
+			if entry.rest then -- 12-23 밤 마법사 3타: 끝 자세를 보여 주고 다음 타로(동작 속도는 그대로)
+				st.nextBasic += gap * (entry.rest - 1)
+			end
 			local b0, b1 = hitOwner, basicOwner
 			task.delay((entry.hit or 0) / speed, function()
 				hitOwner, basicOwner = b0, b1
