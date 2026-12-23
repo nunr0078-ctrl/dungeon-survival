@@ -1,6 +1,6 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-23 밤** · 플레이스 저장 버전은 `STATUS.md` 맨 위 · 마지막 커밋은 `git log -1`
+> 갱신: **2026-12-24 새벽** · 플레이스 저장 버전은 `STATUS.md` 맨 위 · 마지막 커밋은 `git log -1`
 > **읽는 순서:** 이 파일 → `docs/STATUS.md`(할 일·순서는 여기 하나) → 하는 일에 맞는 문서 하나(STATUS 맨 아래 「문서 지도」). 시스템마다 정한 내용은 `DECISIONS.md`, 남은 단계 만드는 법은 `PLAN.md`.
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
@@ -13,8 +13,8 @@
 | 게임 | 로블록스 『던전에서 살아남기』 — 웹소설 『게임 속 바바리안으로 살아남기』 팬게임 |
 | 저장소 | `nunr0078-ctrl/dungeon-survival` (작업 폴더 `/home/claude/dungeon-survival`, 없으면 add_repo → clone) |
 | 로블록스 | 마을(시작 장소, 여기서 작업) placeId 118303083161025 최대 20명 · 던전 placeId 80800208180995 최대 40명(포탈로만 들어옴, 같은 내용) · universeId 10780262797 · 만든이 userId 2336826165 · Team Create(저장 = 로블록스에 새 버전) |
-| 스튜디오 id | `f01fd587-ffa1-459f-a070-0ab65f1d2fca` (12-23 밤 — 스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인(비어 있으면 잠시 뒤 다시) |
-| 기획서 | Claude 아티팩트 「기획서 v0.2」(로드맵 탭) |
+| 스튜디오 id | `f01fd587-ffa1-459f-a070-0ab65f1d2fca` (스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인(비어 있으면 잠시 뒤 다시) |
+| 기획서 | Claude 아티팩트 「던전에서 살아남기 기획서」 — **12월 초 처음 설계라 지난 것**. 지금 기준은 `STATUS`·`DECISIONS` |
 | 내 컴퓨터 자료 | `문서\DungeonAssets\` — `tools\sync\`(동기화 묶음) · `anim\`(동작 파일) · `vfx_illugen\out\`(올릴 그림) · `forge\`(웹에서 받은 것) · 컨셉 그림·3D·FBX 원본 |
 | 폴더 구조 | `src/shared`→ReplicatedStorage.Shared · `src/server`→ServerScriptService.Server · `src/client`→StarterPlayer.StarterPlayerScripts.Client · `src/first`→ReplicatedFirst |
 | 출시 목표 | 1~10층 전체 완성 후 **12월 말~1월 초**(12-19 사용자) · 친구 7~8명 테스트 가능 |
@@ -55,9 +55,9 @@
 ### 코드를 스튜디오에 넣는 법 (12-11~ — 여러 파일을 한 번에)
 1. 로컬 파일 수정 → 문법·범위 확인 `python3 tools/scope_check.py <파일>`
 2. `bash tools/sync.sh <바뀐 파일들> > /tmp/sync.log 2>&1; tail /tmp/sync.log` → `/mnt/user-data/outputs/vfx_stage/ds_sync.rbxm` + 파일마다 「이름 길이 해시」
-3. (2가 끝난 **뒤** 따로) 먼저 `device_stage_files` 로 그 경로 파일의 `mtimeMs` 를 얻고 → `device_commit_files` 로 `C:\Users\a0106\Documents\DungeonAssets\tools\sync\ds_sync.rbxm` 에 덮어쓰기(이미 있는 파일이라 `expectedMtimeMs` 꼭 넣기)
+3. (2가 끝난 **뒤** 따로) `device_commit_files` 로 `C:\Users\a0106\Documents\DungeonAssets\tools\sync\ds_sync.rbxm` 에 덮어쓰기(`force: true`)
 4. 스튜디오가 플레이 중이면 멈춤
-5. `open_cloud_invoke` PATCH `/assets/v1/assets/124865389449097` — body `{"request":"{\"assetId\":\"124865389449097\"}"}`, files `[{name:"fileContent", path:<3의 경로>, contentType:"model/x-rbxm"}]` → 8~18초 기다림
+5. `open_cloud_invoke` PATCH `/assets/v1/assets/124865389449097` — body `{"request":"{\"assetId\":\"124865389449097\"}"}`, files `[{name:"fileContent", path:<3의 경로>, contentType:"model/x-rbxm"}]` → 21초 기다림(짧으면 옛 파일이 들어옴) · 그 전에 편집 모드에서 `ServerStorage.ds_sync` 가 남아 있으면 지움
 6. (플레이 중이면 실패 — 먼저 멈춤) `insert_asset` assetId "124865389449097", assetName "ds_sync", assetType "Model", parentPath "game.ServerStorage"
 7. 편집 모드에서:
    ```lua
@@ -68,7 +68,7 @@
    ```
    → 찍힌 해시가 sync.log 와 같아야 함
 8. 플레이로 시험 → `save_place` → 두 곳에 퍼블리시 → 문서 → 커밋·푸시
-9. 퍼블리시(스튜디오 화면 조작, 던전 먼저): 파일 → 다음으로 게시 → 「던전에서 살아남기」 → **「던전」** 고르고 덮어쓰기 → 완료 → 파일 → 게시(마을). 끝나면 `/assets/v1/assets/<placeId>/versions` 로 둘 다 `published` 인지 확인. 스튜디오는 계속 마을 장소를 연 채로 있음
+9. 퍼블리시(스튜디오 화면 조작, 던전 먼저): 전체 화면 제어를 사용자가 승인 → 파일 → 다음으로 게시 → 「던전에서 살아남기」 → **「던전」이 골라졌는지 화면으로 확인**하고 덮어쓰기(40초쯤) → 완료 → 파일 → 게시(마을, 30초쯤) → 화면 제어 돌려주기. 끝나면 `/assets/v1/assets/<placeId>/versions` 로 둘 다 `published` 인지 확인. 스튜디오는 계속 마을 장소를 연 채로 있음
 - 한두 줄 고칠 땐 `multi_edit` 도 됨. 새 스크립트는 반드시 위 방식.
 
 ### 동작(애니메이션) 올리는 법
@@ -92,7 +92,8 @@
 5. (12-14~ 카메라는 ShoulderCamera 가 직접 움직임) 카메라 방향·모드는 LocalPlayer 속성 `DevCam = "yaw,pitch,free(1/0),zoom"` 로 · 다른 자리에서 찍으려면 BindToRenderStep(Camera+2 이상)으로 CFrame 을 덮어씀
 6. `video_capture` datamodel_type "Client" is_start true → `Remotes.CombatAction:FireServer("basic", nil, look, pos)` 몇 번 → is_start false
 7. 옆 모습은 Scriptable 카메라를 RenderStepped 로
-8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` 를 `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
+8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` → 블렌더 파이썬으로 `DungeonAssets\vids\` 에 복사 → `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
+- **대장간 강화 연출 보기**(12-24): `/gearset 4` → `/enh 11 success`(또는 `fail`·`break`, 끝나면 `/enh off`) → 서버에서 캐릭터를 `workspace:GetAttribute("TownNpc_Smith")` 앞 6칸으로 → E → 「장비를 강화한다」. 보호권은 창에서 켜고 `break`
 - 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
 - 개발 명령(`src/server/DevCommands.luau` 맨 위 목록): `/setjob Warrior|Rogue|Archer|Mage`(스킬 초기화) · `/loadout`(Lv34 + 스킬 전부 3랭크) · `/gearset 1~6 [dagger 등]`(장비 주고 바로 착용) · `/god` · `/spawn 이름` · `/vfx 이름|all|list` · `/vfxslow n` · `/killnear n` · `/gold n` · `/look all|clear|<id>`(치장) 등
 - 개발 명령은 서버에서 `game.ServerStorage.DevCommand:Fire(플레이어, "/god")` 처럼도 됨
@@ -127,6 +128,7 @@
 **`docs/STATUS.md` 1장 하나만 본다**(12-23 정리 — 순서 표를 여기 따로 두지 않는다). 확인 기다리는 것·원인 모르는 버그는 STATUS 2장.
 
 ## 5. 자주 다시 찾는 것
+- **새 연출(정수 강화·정수 스킬 절정·보스)**: `VFX_GUIDE` 2-2장 순서대로 — 사용자가 가장 마음에 들어 한 방식(12-24). 본보기 코드 `client/ForgeStage`·`ForgeFx`
 - **UI 새로 만들 때**: HTML 시안은 「다 별로」였음 → 게임 안에서 진짜 `Window`·`UIKit` 로 시안 여러 개. 진행 막대 `UIKit.gauge` · 골드·영혼석 `UIKit.coin`·`UIKit.gem`
 - **픽셀 그림**(재화·게임패스·메뉴): `tools/ui/pixel_coins.py` · `pixel_pass.py` · `pixel_menu.py`(32칸) → 띄울 때 `ResampleMode = Pixelated`, 크기는 32의 배수
 - **아이템 아이콘 뽑기**: 트리포 스튜디오 이미지 → 더 많은 템플릿 → 동일 스타일 파생 + 참고 그림. 문구·자르기·마감은 `ICON_PLAN` 4장, `python3 tools/ui/item_cut.py <출력>`

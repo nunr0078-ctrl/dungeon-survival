@@ -62,7 +62,7 @@ Game concept art: a 3D render of a stylized low-poly building for a grim dark fa
 | 훈련장 | 09_training_v2.png (허수아비·과녁 제거) | 99019813668385 | 24 (가로 60) |
 - 파일: `문서\DungeonAssets\concepts\buildings_v1\` (4방향은 `mv\`), FBX는 `문서\DungeonAssets\buildings_v1\`.
 - 스튜디오 배치: 광장 밖 임시 줄(x=±130)에 겹침 검사 후 배치. 최종 마을 배치는 사용자 확인 후.
-- 명예의 전당 내부: 부문별 1등(최다 처치·최다 던전 클리어·종합 최강·로벅스 사용) 캐릭터를 석상처럼 진열 — 시스템은 나중에 구현.
+- 명예의 전당 내부: 부문별 1등(최다 처치·최다 던전 클리어·종합 최강·로벅스 사용) 캐릭터를 석상처럼 진열 — 만듦(`HallOfFameService`, `DECISIONS` 6장).
 
 ## 생성 설정
 | 분류 | 방식 | 면 수(face_limit) | 스튜디오 높이 |
@@ -278,7 +278,7 @@ Game asset concept art: a 3D render of ONE single stylized low-poly prop for a g
 - 기타: 옛 분수·현상금 판자는 `ServerStorage.PlazaOld_Backup`, 던전 문 기둥·상인방은 투명 처리(속성 `OrigT`)하고 아치 소품으로 감쌈. 광장 바깥 잔디 `Plaza.GrassFrame`.
 
 ### 배치 v2 수정 (12-04 밤, 사용자 피드백)
-- 명예의 전당: 단상(받침대) 위 트로피·몬스터 머리, 가운데 영웅상 치움 → 나중에 **플레이어 캐릭터 석상** 자리. 계단 양옆 사자상은 유지.
+- 명예의 전당: 단상(받침대) 위 트로피·몬스터 머리, 가운데 영웅상 치움 → **플레이어 캐릭터 석상** 자리(넣음). 계단 양옆 사자상은 유지.
 - 갑옷 거치대(armorstand) 전부 뺌 — 「너무 크고 별로」. 앞으로 쓰지 않음.
 - 대장간 건물 0.72배로 줄임(모루가 사람 키에 맞게). 기준점 = 건물 앞 땅(x −31, z −294). 원래 위치·크기는 각 부품 속성 `OrigCF`·`OrigSize`.
 - 던전 입구: 옛 보라 판자 문 + 아치 소품 → **새 원형 포탈 DS_Portal**(90° 돌려 고리가 큰길 쪽을 봄, 원래 값 속성 `OrigPivot`). `DungeonGate.Portal`을 고리 안 보라 원판(지름 22.5, Neon, 반짝이 입자)으로 바꾸고 `WorldPivot`을 (0,13,−372)로. 입장 손잡이는 원판 아래 `PromptAnchor`(단상 높이)에 달림 — `Floor1Service`.

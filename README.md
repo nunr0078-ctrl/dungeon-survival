@@ -1,7 +1,7 @@
 # 던전에서 살아남기 (dungeon-survival)
 
 로블록스 3인칭 숄더뷰 던전 RPG. 한 판 최대 1시간 안에 1→10층을 내려가며 정수를 파밍한다.
-기획서: 「기획서 v0.2」 (Claude 아티팩트, 「로드맵」 탭)
+처음 설계는 Claude 아티팩트 기획서(12월 초), 지금 기준은 `docs/STATUS.md`·`docs/DECISIONS.md`
 
 **진행 상황·다음 할 일은 `docs/STATUS.md`, 새 대화 인수인계는 `docs/HANDOFF.md`** (아래 표는 뼈대가 되는 파일만 — 전체는 `src/`, 시스템별 파일은 `docs/DECISIONS.md`)
 
