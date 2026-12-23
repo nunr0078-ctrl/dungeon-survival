@@ -554,6 +554,7 @@ local function handle(player: Player, message: string)
 			PlayerData.update(player, function(d)
 				d.daily = nil
 			end)
+			DailyService.bump(player, "", 0) -- 새 목록을 바로 뽑아 화면에 알림
 		elseif kind == "all" then
 			for _, k in { "run", "kill", "elite", "enhance", "request", "treasure" } do
 				DailyService.bump(player, k, 999)
