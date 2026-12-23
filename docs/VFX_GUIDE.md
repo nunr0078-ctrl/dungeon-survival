@@ -1,8 +1,8 @@
-# 이펙트·애니메이션 기준서 — 『던전에서 살아남기』 (12-14 새로 정리)
+# 이펙트·애니메이션 기준서 — 『던전에서 살아남기』 (12-14 새로 정리 · 12-23 지난 방식 분리)
 
 > **이 문서가 기준이다.** 바꾸려면 사용자 확인. 모든 이펙트·애니메이션은 이 문서대로 일관되게 만든다 — 사용자: 「이펙트 느낌이 틀어지는 순간 게임 분위기가 싸 보인다」.
 > 함께 보는 문서: 계획·진행 상태 `docs/VFX_PLAN.md` · 무기 모델 규칙 `docs/WEAPON_SPEC.md` · 지난 규칙·시행착오 원문 `docs/VFX_HISTORY.md`(참고만 — 이 문서와 부딪히면 이 문서를 따른다)
-> 작업 전 순서: 이 문서 → VFX_PLAN 0~2장 → (무기를 건드리면) WEAPON_SPEC
+> 작업 전 순서: 이 문서 → `VFX_PLAN` 0·2장 → (무기를 건드리면) WEAPON_SPEC
 
 ---
 
@@ -24,6 +24,8 @@
 | 무게 | 칠 때마다 땅이 울림(충격파·균열) + 멈칫 + 흔들림 | 「화려하다」 지적에 무게까지 빼서 작은 번쩍 하나 |
 | 색 대비 | 어두운 배경에 밝은 주황이 튐 | 진한 보라·연두가 어두운 배경에 묻힘(「진하게」를 「어둡게」로 잘못 받음) |
 | 몸·무기 | 큰 칼, 동작이 제 속도로 다 보임 | 작은 단검·활 + 검은 옷, 도적은 동작이 1.7배 빨리 재생돼 쪼그라들어 있었음 |
+
+- 12-16~18 에 도적·궁수도 이 기준으로 다시 만들어 끝남. 표는 새 이펙트를 볼 때 체크리스트로 쓴다.
 
 → 「담백하게」는 **반짝이·별을 줄이라는 뜻**이지 크기·무게를 빼라는 뜻이 아니다.
 
@@ -356,49 +358,12 @@
 - 점멸·마력 보호막·화염 벽은 시전 쪽 표시라 그대로(원칙 「맞는 쪽에 LX」)
 - 검수: `/setjob Mage` → `/loadout` → **`/hands staff -`**(지팡이) · 영상 `Downloads\동작검수\마법사_지팡이들고_LX.mp4`
 
-### (지난 방식) LX 통일 정리 (12-17 — 스킬 쪽은 12-18 「LX 무브 통째로」로 바뀜, 평타는 이대로)
-1. **이미 OK 받은 이펙트는 지우지 않는다** — LX 는 그 위에 얹는다(사용자 「다 새로 하니까 별로, 전에 것 위에 얹어서 잘 섞어」)
-2. **베는 효과·터짐은 맞는 쪽에, 시전 표시(잔상·고리·마법진)는 내 쪽에** (사용자 「검기가 상대한테 나와야지 왜 내 캐릭터한테」)
-3. **몸 크기에 맞게** — 동작이 작은 직업일수록 이펙트도 몸 크기 안쪽(도적 「애니메이션은 조그만데 이펙트가 너무 크다」)
-4. **색은 진하게** — 흰 심지가 하얗게 날리면 `o.tint = P.hot`(도적 「색이 날리고 붙인 느낌」)
-5. **LX 그림은 색상만 돌린다**(밝기·투명도·모양 원본 그대로) — `tools/lx_recolor.js`, 세트 6개: ember(20°) · shadow(263°) · wind(144°) · frost(203°) · arcane(223°) · storm(261°) · blood = LX 원본 빨강
-6. **검수는 진짜 무기를 들고**(사용자 「직접 활로 넣어봐야지」) — `/hands sword - | dagger - | bow - | staff -` (`/loadout` 은 무기를 안 줌)
-7. 직업별 쓰임: 전사 = Crosscut 참격 + 스킬마다 slam·jet·impact·shafts·flare · 도적 = 예전 결 + Crosscut 칼금(보라, 몸 바로 앞) + 먹물 Inkstep · 궁수 = 화살이 몸에 박힌 자리 터짐 · 마법사 = 탄·폭발이 맞는 자리 터짐 + 불은 Faultline 원본
-
-
-### (폐기 — 비전 광선·연쇄 번개만 남음) LX 무브 통째로 (12-18 새벽)
-사용자 「부품 떼어 애매하게 섞으니 별로 — 팩을 제대로 뜯어 비슷한 수준으로」. 스킬 = **LX 무브 하나를 통째로**, 예전 이펙트와 안 섞음. 평타는 「LX 통일 정리」 그대로.
-
-**짜임** — `src/client/SkillFxLX.luau`
-- `SkillFx.cast` → `SkillFxLX.has(id)` 면 LX 쪽이 처리(동작 재생도 여기서). `workspace` 속성 `FxMode = "old"` 면 예전 그대로(전후 비교)
-- `on(무브, 우리 타격 시각, cf, to)` = 무브의 주 타격(LEAD 표: Crosscut 0.12 · Breaker 0.34 · Deepfall 0.25 · Inkstep 0.10 · Kingsfall 1.12 · NovaLance 1.0 · AzureCyclone 0.6 · Moonrise 0.24 …)이 우리 타격 순간에 오게 앞당겨 틂
-- `loop(모델, cf, 크기, 초)` = LX 늘 도는 효과(Looping) 잠깐 켜기 · 직업 정해지면 쓰는 무브 미리 부름(USES)
-
-**색 변형** `<무브>_<색>` (플레이스 `LX_CombatVFX.VFX.Effects` 안에만, 레포엔 만드는 도구만)
-- 그림: 원본 id|색상 → 색만 돌린 새 그림(`tools/lx_recolor.js`, 표 `tools/lx_variant_map.luau`) · 템플릿 색 이동 · 모듈 머리에 Color3 가림판 → drive 가 칠하는 색도 이동
-- 지금 있는 것: Inkstep_ember · Crosscut_ember · Clash_ember · NovaLance_wind · NovaLance_arcane · HornetRush_wind · Flicker_arcane
-- **정점 색 메시는 색이 안 바뀜**(결정·조각·초승달 메시 — 메시 자체에 색이 박힘, 부품 Color 는 곱해질 뿐, EditableMesh 권한 없음) → **Moonrise · Skyhook · AzureCyclone · Breaker · Deepfall 은 원래 색 그대로만**. 새 변형은 흰 방에서 꼭 눈으로 확인
-
-**스킬 → 무브** (원 = 원래 색)
-| 직업 | 스킬 → 무브 |
-|---|---|
-| 전사 | 돌진 Inkstep_ember · 도발 Magma(루프)+Clash_ember · 방패 강타 Breaker(원) · 회전 베기 Crosscut_ember · 사슬 Inkstep_ember(대상→나, 끌어당김) · 방패 막기 Clash_ember · 대지 가르기 Faultline(원) · 전열 정비 Bonfire 6개 둘레(루프)+Clash_ember · 불굴 Kingsfall(원) |
-| 도적 | 그림자 습격 Inkstep · 독 Briar · 표창 Stormpike · 연막 Nightfall(루프)+Inkstep · 은신 Inkstep 제자리 · 다리 베기 Moonrise · 칼날 폭풍 ThousandCuts · 분신 Inkstep 자리마다 · 분신 터짐 Inkstep 제자리 · 급소 Crosscut (전부 원) |
-| 궁수 | 관통 NovaLance_wind · 화살비 Stormcloud(루프)+화살+Skyhook · 후방 도약 Flicker · 빙결 맞음 Deepfall(원, 청록=얼음) · 덫 Skyhook(원) · 산탄 Briar(원) · 표식 Crosscut · 매 Clash(원) · 폭풍 연사 HornetRush_wind |
-| 마법사 | 화염구 터짐 Breaker(원) · 서리 고리 AzureCyclone(원) · 얼어붙음 Clash · 점멸 Flicker_arcane · 화염 벽 Faultline · 연쇄 번개 Flicker_arcane+Clash · 중력장 Deepfall(원)·끝 Clash · 비전 광선 NovaLance_arcane · 운석 Kingsfall · 작은 운석 Magma(루프)+Clash_ember |
-
-- Sunfall·Rift 루프는 은은한 빛이라 밝은 곳에서 거의 안 보임 → 안 씀
-- 검수: 흰 방 · 진짜 무기 · `/cdreset` 로 쿨 초기화 · 영상 `Downloads\동작검수\LX_전후비교_전직업.mp4`
-
-
-### (폐기 — 사용자 「전 이펙트가 나은 듯」) 전사 스킬 3판 — Sine VFX 그림으로 새로 짬 (12-18 새벽)
-사용자 「LX 를 그대로 때려박지 말고 따와서 비슷하게 · 새로 산 Sine VFX 같이」. 파일 `src/client/WarFx.luau`(SkillFx.cast 가 먼저 물어봄, FxMode "old" 면 예전 것).
-- **Sine VFX 쓰는 규칙**: 플러그인 코드에 제작자가 「AI 가 다루기 금지」 → 코드는 열지 않는다. 라이브러리 재료(그림 id 목록)만 씀. 목록 = 플러그인 settings.json 의 `SineVFX_libDataCache.z`(base64 + zstd → JSON: id → Name·Kind·Tags·Grid·Resolution)
-  - 「MeshFlipbook」 54개는 실은 그림 낱장 묶음(Image 자산)이라 메시가 아님 — 낱장을 시트로 묶어야 입자로 씀(아직 안 씀)
-- 고른 그림(`VfxAssets.tex` sv_*): sv_lick(옆으로 핥는 불 혀) · sv_flame(솟는 불길) · sv_glow(불덩이 8×8) · sv_curl · sv_wisp(흩어지는 불) · sv_pop(불꽃 고리 터짐) · sv_blast(불 폭발) · sv_disperse · sv_fcres(불 초승달) · sv_hit(불꽃 뿔 타격) · sv_star(가시 별 2×2) · sv_ring(거친 고리) · sv_cross(십자 별) · sv_slash · sv_cres · sv_sweep(8×8) · sv_thin
-- 짜는 틀: 타격 순간 「짧은 번쩍 → 주 모양(칼 호·불꽃 고리) → 남는 불(혀·불덩이) → 바닥(고리·균열)」
-- 흰 방에서 하얗게 날리는 것 주의: Kit.flash 를 크게 켜면 방 전체가 하얗게 됨 → 범위 0.45배·밝기 0.8 · 판 밝기 1.2~1.9 · 입자 LightEmission 0.3
-- 스킬별: 돌진(박차는 자리 불꽃 고리 → 길에 불 혀 → 끝에 불 초승달 + 칼 호 + 불꽃 뿔) · 도발(가슴 별 + 불 폭발 + 발밑 불꽃 고리 두 겹 + 둘레 불길) · 방패 강타(빨려 듦 → 십자 별 + 불꽃 뿔 + 불 폭발 + 바닥 고리·균열) · 회전 베기(0.125초마다 칼 호가 몸을 가로로 감음 + 0.5초마다 발밑 불꽃 고리) · 사슬(걸림 십자 별 + 불꽃 뿔 + 끌려오는 불) · 방패 막기(앞에 세로 불꽃 고리 + 별 + 앞으로 뿜는 불 + 육각 무늬 유지) · 대지 가르기(내리찍는 자리 폭발·고리 → 앞으로 불길 9번 차례로 + 균열 → 끝에서 크게) · 전열 정비(큰 불꽃 고리 + 둘레 불길 8 + 오르는 불티) · 불굴(진홍 폭발 + 고리 두 겹 + 감싸는 불길 + aura)
+### LX 를 쓸 때 지킬 것 (12-17~23, 지금도 유효한 것만 — 원문 `VFX_HISTORY` F)
+1. 확정된 이펙트는 지우지 않는다. LX 는 그 위에 얹는다
+2. 베는 효과·터짐은 **맞는 쪽**에, 시전 표시(잔상·고리·마법진)는 **내 쪽**에
+3. 몸 크기에 맞게 · 색은 진하게 · 그림은 **색상만** 돌린다(`tools/lx_recolor.js`)
+4. LX 무브를 통째로 쓰는 건 **비전 광선 · 연쇄 번개뿐**. 정점 색 메시(결정·조각·초승달)는 색이 안 바뀜
+5. 검수는 진짜 무기를 들고, 옆모습 말고 **어깨 뒤 시점으로도**(옆에서 멀쩡해도 내 화면에선 앞을 가릴 수 있음)
 
 ### ★ 질감 층 — 메시 한 겹 금지 (12-18, 사용자 「장난감 질감 — 한 겹이면 장난감, 여러 겹 쌓고 쌓아야 디테일」 · 「단면적으로 띡 나오는 효과는 별로」 · 「화염구가 그냥 동그라미 빨간 구」)
 틀 = `src/client/VfxSkin.luau`. 디테일 층(작은 것 여러 개를 시차로)과 짝: 디테일 층이 「잔 것」이면 질감 층은 「큰 것의 겉」.

@@ -34,7 +34,7 @@
 | `src/server/MonsterService.luau` | ServerScriptService.Server.MonsterService | 몬스터 생김새·무리·AI(원작 행동)·사망 연출·보상 |
 | `src/server/DevCommands.luau` | ServerScriptService.Server.DevCommands | 스튜디오 전용 채팅 명령 |
 | `src/client/CombatClient.luau` | StarterPlayerScripts.Client.CombatClient | 전투 UI·입력·이펙트 |
-| `src/shared/Config/IconAssets.luau` | ReplicatedStorage.Shared.Config.IconAssets | 스킬 48개·무기·방패 42개 아이콘 그림 id (`docs/ICON_PLAN.md`) |
+| `src/shared/Config/IconAssets.luau` | ReplicatedStorage.Shared.Config.IconAssets | 아이콘 그림 id 전부 — 스킬·장비·소모품·소재·마석·보물 (`docs/ICON_PLAN.md`) |
 | `tools/build_plaza.luau` | (한 번 실행) | 광장 임시 맵 생성기 |
 
 ## 스튜디오 테스트 메모
@@ -44,7 +44,7 @@
 
 ## 진행 현황
 
-- 12-18 밤 기준: 시스템 1~9단계 완료 · 마을 그래픽 완료 · 6.5-B(전투·던전 그래픽 + 소리) 진행 중 — 자세한 건 `docs/STATUS.md` 0장·★
+- `docs/STATUS.md` 0장 표가 기준(여기엔 따로 적지 않음). 12-23: 게임 시스템·마을·플레이어 전투 그래픽·아이콘 완료, 던전·몬스터 그래픽이 남음
 
 ## 전투 테스트 (스튜디오)
 

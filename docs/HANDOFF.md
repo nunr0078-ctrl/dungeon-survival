@@ -1,7 +1,7 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-18 밤** · 플레이스 저장 버전 **686** · 마지막 커밋은 `git log -1`
-> **읽는 순서:** 이 파일 → `docs/STATUS.md`(전체 진행·남은 것) → 지금 하는 일이 이펙트·애니메이션이면 `docs/VFX_GUIDE.md`(기준) → `docs/VFX_PLAN.md`(어디까지·순서) → 무기를 건드리면 `docs/WEAPON_SPEC.md` → 방어구·반지·몸 규격은 `docs/ARMOR_SPEC.md` → 아이콘은 `docs/ICON_PLAN.md` → 재화는 `docs/ECONOMY.md`. 그래픽 수치 기록은 `docs/ART_STYLE.md`, 지난 이펙트 기록 원문은 `docs/VFX_HISTORY.md`(참고만).
+> 갱신: **2026-12-23** · 플레이스 저장 버전 **741** · 마지막 커밋은 `git log -1`
+> **읽는 순서:** 이 파일 → `docs/STATUS.md`(할 일·순서는 여기 하나) → 하는 일에 맞는 문서 하나(STATUS 맨 아래 「문서 지도」). `*_HISTORY.md` 는 옛 기록이라 이유를 찾을 때만.
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
 ---
@@ -13,16 +13,16 @@
 | 게임 | 로블록스 『던전에서 살아남기』 — 웹소설 『게임 속 바바리안으로 살아남기』 팬게임 |
 | 저장소 | `nunr0078-ctrl/dungeon-survival` (작업 폴더 `/home/claude/dungeon-survival`, 없으면 add_repo → clone) |
 | 로블록스 | placeId 118303083161025 · universeId 10780262797 · 만든이 userId 2336826165 · Team Create(저장 = 로블록스에 새 버전) |
-| 스튜디오 id | `e40a60f7-e6d5-4819-9592-49192137c328` (12-18 저녁 — 스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인(비어 있으면 잠시 뒤 다시) |
+| 스튜디오 id | `29ff891d-0a0c-4ae2-b6a6-bbe58b51fa76` (12-23 — 스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인(비어 있으면 잠시 뒤 다시) |
 | 기획서 | Claude 아티팩트 「기획서 v0.2」(로드맵 탭) |
 | 내 컴퓨터 자료 | `문서\DungeonAssets\` — `tools\sync\`(동기화 묶음) · `anim\`(동작 파일) · `vfx_illugen\out\`(올릴 그림) · `forge\`(웹에서 받은 것) · 컨셉 그림·3D·FBX 원본 |
 | 폴더 구조 | `src/shared`→ReplicatedStorage.Shared · `src/server`→ServerScriptService.Server · `src/client`→StarterPlayer.StarterPlayerScripts.Client · `src/first`→ReplicatedFirst |
-| 출시 목표 | 1~10층 전체 완성 후 **1월 말** · 친구 7~8명 테스트 가능 |
+| 출시 목표 | 1~10층 전체 완성 후 **12월 말~1월 초**(12-19 사용자) · 친구 7~8명 테스트 가능 |
 
 ### 커밋 규칙
 - 바꾼 건 문서에 적고 → 커밋 → `git -c push.negotiate=true push`. 커밋 메시지 끝에:
   ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_012bKTXiWzm9bGPSQL8zocNt
   ```
   (새 대화의 세션 주소가 따로 주어지면 그걸 쓴다)
@@ -44,9 +44,9 @@
 11. 이펙트는 **일관성이 제일 중요**(「느낌이 틀어지는 순간 싸 보임」) → `VFX_GUIDE` 대로만. 확정한 평타·이펙트는 다른 걸 고치다 바꾸지 않는다(바꿀 거면 먼저 묻기) · 「해상도만」 = 모양 그대로.
 12. **그림은 먼저 시안을 보여 주고** 만든다(「막 만들지 말고」) · **UI 는 시안 여러 개 → 컨펌** · 시연 영상은 **흰 방** · 소품·표시는 코드 기본 도형·그림 한 장으로 대충 말고 블렌더 메시·여러 겹.
 13. 산 팩: **LX** 코드는 레포에 안 넣음(재배포 금지 — 플레이스 템플릿 그림만 바꿈) · **Sine VFX 플러그인 코드는 열지도 분석하지도 않음**(AI 금지) — 라이브러리 그림 id 만.
-14. 디스코드 메시지는 허락 없이 안 보냄 · 라이브 게임은 아직 퍼블리시하지 않음 · 사용자는 결제 카드 없음.
+14. 디스코드 메시지는 허락 없이 안 보냄 · **라이브 게임 퍼블리시는 사용자가 직접** · 사용자는 결제 카드 없음.
 
-그 밖에 다시 안 물을 규칙은 `STATUS.md` 3장, 안 하기로 한 것은 4장, 아직 안 정한 것은 체크리스트 I.
+그 밖에 다시 안 물을 규칙은 `STATUS.md` 3장, 안 하기로 한 것은 5장, 사용자가 정할 것은 2장.
 
 ---
 
@@ -95,7 +95,7 @@
 - 흰 방 주의(12-18 밤): 플레이스 안 `ReplicatedStorage.DevCmpClient` 는 옛판이라 `_G.L` 에 전사 목록만 있다 → 다른 직업 스킬을 돌릴 땐 레포 `tools/animlab/cmp_client.lua` 의 `_G.L` 표를 실행 창에 직접 넣어 `_G.Run(제목, "new", 표)` · 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
 - 개발 명령(`src/server/DevCommands.luau` 맨 위 목록): `/setjob Warrior|Rogue|Archer|Mage`(스킬 초기화) · `/loadout`(Lv34 + 스킬 전부 3랭크) · `/gearset 1~6 [dagger 등]`(장비 주고 바로 착용) · `/god` · `/spawn 이름` · `/vfx 이름|all|list` · `/vfxslow n` · `/killnear n` · `/gold n` 등
 - 개발 명령은 서버에서 `game.ServerStorage.DevCommand:Fire(플레이어, "/god")` 처럼도 됨 · `/pack 이름|default` = 이동 동작 팩 바꿔 보기(플레이어 속성 `LocoPack`, 저장 안 됨)
-- **지금 시험 캐릭터 = 전사**(loadout · `/hands sword -` 장검 하나 두 손). 손 조합 시험: `/hands 오른손 왼손`(예: `/hands sword sword` · `/hands mace shield` · `/hands shield shield`). 궁수로 되돌리려면 `/setjob Archer` → `/loadout` → `/gearset 3`
+- **시험 캐릭터 = 사용자의 진짜 저장 기록**(12-23 기준 궁수 Lv 14) → `/snap` 뒤에 바꿔 쓰고 `/restore`. 손 조합 시험: `/hands 오른손 왼손`(예: `/hands sword sword` · `/hands mace shield` · `/hands shield shield`).
 - 동작 구조(12-16~): 이동(대기·걷기·달리기·전력 질주·점프·낙하) = **로블록스 엘더 팩 + 기본 8방향**, 모든 직업 같음(`Anims.common`, Movement/Idle) · 회피 = `Anims.common` roll_f/b/l/r·backstep(카메라 기준 방향, `Locomotion.roll`) · 손에 든 무기 종류 → `Anims.hold`(팔만, Action, 움직이면 세기 0.55) · 평타·스킬·감정표현 = Action2(AnimPlay). 팩 17종 번호 표 = `Anims.packs`. 새 동작은 `tools/anim/*.py` 로 짜고 **흰 방 6방향 영상 → 게임 화면 영상** 둘 다 본 뒤 보고
 - **스킬·모션 시연 = 무조건 흰 방**(12-16 사용자 「광장에서 하지 말고 흰색 방으로 이동해서」): 지금은 플레이스 안에 들어 있음 — 플레이 중 Server 에서 `_G.ROOM = require(game.ServerStorage.DevCmpServer); _G.ROOM.enter("Mage", "/hands staff -")`(무기를 쥘 때까지 기다리고 허수아비를 세움) → Client 에서 `require(game.ReplicatedStorage.DevCmpClient).setup()` (원본 `tools/animlab/cmp_server.lua`·`cmp_client.lua`, 옛판 `skillroom_*.lua`) → `_G.Stand(14)` · `_G.Cast(슬롯, 초)` · `_G.CamMode`. 스튜디오 녹화는 AlwaysOnTop 빌보드를 안 찍음
 - 평타 동작(12-16~): **직업 + 무기 종류**로 고름(`Anims.basicFor`) · 방패를 들면 윗몸은 `upS`(방패 든 판, `python3 tools/anim/build_shield.py save` 로 다시 만듦) · 궁수는 `archer_v5.py`(옆으로 서기) · 창은 `warrior_spear2.py` · 동작 올린 id 는 `assets/anim/v2_ids.txt`
@@ -117,46 +117,15 @@
 
 ---
 
-## 4. 지금 상태와 다음 할 것 (12-19 새벽 — 순서 기준은 `STATUS` 「★ 지금 남은 것」)
+## 4. 지금 상태와 다음 할 것
+**`docs/STATUS.md` 1장 하나만 본다**(12-23 정리 — 순서 표를 여기 따로 두지 않는다). 확인 기다리는 것·원인 모르는 버그는 STATUS 2장.
 
-**지금 상태 한 줄**: 시스템 1~9단계 완료 · 진짜 무기·방패 42개(12-17) · 4직업 평타·스킬 36개 이펙트 품질(12-17~18) · 주기 의뢰 · 상태 이상·공격 예고(3D 별·방울) · 마법사 지팡이 방향 · 산 팩 그림 고해상도 · **스킬 아이콘 48개 + 무기·방패 아이콘 42개 + 강화 수치 색**(12-18 밤, v686) · **방어구·반지 3D 입히기**(12-19 새벽, v705 — 관절마다 조각 · 손목 30% · `ARMOR_SPEC` 4-2·4-3장) 끝.
-
-**12-19 새벽 추가로 끝낸 것(v711)**: 빈손 막기 · 의뢰 표시 · 쌍수 회전 베기 · 라이트닝 스크롤 뺌 · 무기 ×1.4(방패는 전사만) · 대장간 보물 칸 · **퀘스트 창 + 오늘의 목표**(오른쪽 메뉴, 단축키 없음 — 사용자 「굳이 단축키 필요없을듯」) · 막대 C · 픽셀 동전·영혼 불꽃. 자세한 건 STATUS 5장 「12-19 새벽(3)」
-
-**UI 새로 만들 때(12-19)**: 진행 막대는 `UIKit.gauge`(막대 C — 사용자 「앞으로 게이지바는 이런 느낌」), 골드·영혼석은 `UIKit.coin`·`UIKit.gem`(픽셀). HTML 시안은 「다 별로」였음 → **게임 안에서 진짜 `Window`·`UIKit` 로 시안**을 만들어 보여 줄 것
-
-**12-23 부터는 STATUS 「★★ 12-23 플레이 피드백」이 먼저**(① · 조작·마법·이펙트 · 아이콘 끝 → **메인 퀘스트·업적 창이 다음** · 스킬 미리보기는 몬스터 3D 뒤로), 그 뒤 아래 순서.
-
-**다음 차례**(12-18 사용자 순서 + 12-19 방어구 마무리)
-0. 사용자 확인 대기 묶음(STATUS ★ 0) — 사용자가 시간 날 때 한 번에 플레이
-1. 방어구 마무리: 끝면 어둡게(사용자 선택) · 방어구·반지 아이콘
-2. 스킬·직업 미리보기(움짤) + 남은 아이콘(방어구·반지·소모품·소재·보물) — 시안 먼저
-3. 대장간 강화 + 정수 강화 연출 — 시안 → 컨펌
-4. 던전 1~10층 소품(트리포 — 컨셉 그림 먼저 · 물어보고) → 5. 몬스터 3D·동작·보스 연출
-6. **정수 스킬 원형 연출(몬스터 3D 뒤 — 12-18 사용자 「몬스터 이미지랑 안 맞으면」)**
-7. 전체 효과(갑옷 광택 포함) → 8. 소리 2차 → 9. 출시 준비·친구 테스트 → 출시(12월 말~1월 초 목표)
-
-**방어구 만질 때(12-19)**: 몸 부위마다 조각을 용접(몸보다 아주 조금 크게) · 몸은 숨기지 않음(장갑 낀 맨손만) · 손 조각 각도는 클라 `ArmorWrist`(KEEP 0.3) · 빚기·굽기 도구 `tools/armor/boxfit.py` · 블렌더 파일 `DungeonAssets\armor\armor_work.blend` · 흰 방 카메라는 HRP 기준 위치(`_G.REL`)로 RenderStep 에 묶어야 캐릭터가 돌아도 안 놓침
-
-**이펙트 만질 때 꼭 지킬 것(12-17~18 사용자 지적 모음)**
-- 확정한 평타·이펙트는 다른 걸 고치다가 바꾸지 않는다 — 바꿀 거면 먼저 묻기(전사 평타 = D안, `VfxDetail.TK`)
-- 「해상도만」이라고 하면 **모양은 1픽셀도 안 바꾸고** 선명하게만. 바꾼 뒤 예전 영상과 **같은 확대로 나란히** 비교해서 확인
-- 하나만 좋게 하지 말고 평타·스킬·바닥·막·투사체 전부 같은 수준, 한 겹이면 장난감 — 여러 겹
-- 새 그림은 VfxAssets(또는 LX.ids)에 등록해야 `Kit.warm` 이 미리 그려 둔다(안 하면 첫 사용 때 짧은 입자가 안 보임)
-- 검수 영상은 흰 방 · **무기를 쥔 뒤**(enter 가 기다림) · 원래 크기 그대로 · 짧은 입자(0.1초)는 10fps 장면 모음으로 판단하지 말고 30fps 로 볼 것
-- 검수 때 진짜 무기 들기 `/hands sword - | dagger - | bow - | staff -` (`/loadout` 은 무기 안 줌)
-- LX 그림 새 색이 필요하면 `tools/lx_recolor.js`(내장 브라우저 create.roblox.com 탭) — 올린 뒤 다시 받아 차이 0 확인
-
-**아이콘 다시 찍을 때(12-18 밤)**: 흰 방 → 검게 칠하고 `tools/ui/icon_rig.luau` 실행 → `_G.IC.shoot` 녹화 → `icon_cap.py sheet` 로 장면 고르기 → `skill_icons.py` PICKS → 업로드. 자세한 건 `ICON_PLAN` 2장.
-
-**12-17~18 이펙트 작업 줄기**(자세한 건 STATUS 5장 ⑬~㉔ · `VFX_GUIDE` ★): LX 팩 통일(v626) → 스킬 LX 통째·Sine 전사판은 사용자 「별로」로 폐기(비전 광선·연쇄 번개만 LX 통째) → 디테일 층 `VfxDetail`(등급 3단: 직업 1 · 마법사 2 · 정수 `Detail.grand`) → 질감 층 `VfxSkin` → 바닥 장·막 구 → 겹 빛줄기 `VfxStreak` → 평타 크기 `VfxDetail.TK` → 판 그림 hd → `Kit.warm` → D안 모양 되돌림(v664) → 산 팩 그림 고해상도(v684)
-- 시안 캔버스 https://claude.ai/artifact/3MLySvtsKvciBbFGNMiKep — 맨 아래 줄이 최신(정수 강화 A/B/C · 의뢰 A/B/C · 머리 표시 1~4)
-
-## 5. 아직 사용자 확인이 안 된 것 (12-05부터 남은 것)
-- 재화 가치 다시 잡기: 마석 판매가·강화 개수·정수 지우기(영혼석 500 / 1,000만 골드)·**정수 강화 비용(골드·마석·같은 정수, 12-16)** — 전부 임시(출시 준비 밸런스 때)
-- 6층 추진 장치 「아무 등급 마석 5개」 — Claude가 정함
-- 가방 6~9등급 마석 칸 색 구분(칸에 등급 숫자 띄울지)
-- 오른쪽 버튼 끌기 화면 회전 — 사용자 실제 확인 필요
+## 5. 자주 다시 찾는 것
+- **UI 새로 만들 때**: HTML 시안은 「다 별로」였음 → 게임 안에서 진짜 `Window`·`UIKit` 로 시안 여러 개. 진행 막대 `UIKit.gauge` · 골드·영혼석 `UIKit.coin`·`UIKit.gem`
+- **아이템 아이콘 뽑기**: 트리포 스튜디오 이미지 → 더 많은 템플릿 → 동일 스타일 파생 + 참고 그림. 문구·자르기·마감은 `ICON_PLAN` 4장, `python3 tools/ui/item_cut.py <출력>`
+- **스킬 아이콘 다시 찍기**: 흰 방을 검게 → `tools/ui/icon_rig.luau` → `_G.IC.shoot` 녹화 → `icon_cap.py sheet` → `skill_icons.py` PICKS → 업로드(`ICON_PLAN` 2장)
+- **영상 링크 보기**: 내장 브라우저로 열어 영상 장면을 캔버스에 격자로 그려 캡처, 유튜브는 「스크립트 표시」로 대본(`research/2026-12-23_vfx_links.md`)
+- **시안 캔버스**: https://claude.ai/artifact/3MLySvtsKvciBbFGNMiKep
 
 ## 6. 동작 검수 방 (12-14, 사용자 지시: 「흰색배경 빈방에 모든모션을 모든각도로 하나씩 다 확인하면서 영상으로 남겨둬」)
 - 동작을 만들거나 고치면 **반드시 이 방에서 모든 각도 영상을 남기고 본 뒤** 보고한다(게임 화면 한두 장면만 보고 「됐다」 금지)
