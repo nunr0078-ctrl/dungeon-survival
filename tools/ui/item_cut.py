@@ -8,16 +8,15 @@ METAL = "Steel Laitinum Idium Moonstone Mithril Adamantium Mystium".split(); HID
 SHEETS = {
     "stones_a": ["A_stone_%d" % g for g in range(9, 0, -1)], "stones_b": ["stone_%d" % g for g in (9, 8, 7, 6, 5, 3, 4, 2, 1)],
     "w_metals_a": ["mat_" + n for n in METAL], "w_hides": ["mat_" + n for n in HIDE],
-    "t_one": "CrystalShard GobQuartz ManaIce _x1 DesertRose EarthShard _x2".split(), "t_two": "CooledLavaHeart OriginalSin EternalDew DawnDew GoldenSand AbyssShard".split(),
-    "t_fix_a": "Mercurial B_Mercurial _x3 _x4".split(), "t_fix_b": "_x5 _x6 SealedMalice B_SealedMalice".split(),  # 보물 13(B_ = 다른 안)
+    "u_one": "CrystalShard GobQuartz ManaIce _x1 DesertRose EarthShard SealedMalice".split(), "u_two": "CooledLavaHeart _x2 _x3 _x4 GoldenSand AbyssShard".split(), "u_four": "Mercurial EternalDew DawnDew OriginalSin".split(),  # 보물 13
     "w_woods": ["mat_" + n for n in "Ash Redwood TrollBone Bortal MithrilRod WorldTree RiftStone".split()],
 }
 LIFT = {"stone_9": (.72, 1.1), "stone_8": (.76, 1.1), "stone_7": (.80, 1.1), "stone_6": (.84, 1.1), "stone_5": (.95, 1), "stone_2": (1.12, .85), "stone_1": (1.08, .85),
         "A_stone_9": (.80, 1.1), "A_stone_8": (1.15, .85), "A_stone_7": (.86, 1.1), "A_stone_6": (1.05, .9), "A_stone_5": (.9, 1.05), "A_stone_4": (.92, 1.05),
         "mat_Laitinum": (.76, 1.05), "mat_Mithril": (.80, 1.1), "mat_MithrilRod": (.82, 1), "mat_TrollBone": (.78, 1.05), "mat_WyvernHide": (.80, 1.05), "mat_Adamantium": (1.12, .92), "mat_TrollHide": (1.1, .95), "mat_Idium": (.95, 1), "mat_SaberHide": (.88, 1),
-        "ManaIce": (.82, 1.05), "EternalDew": (.78, 1.05), "Mercurial": (.82, 1.05), "B_Mercurial": (.85, 1.05), "CrystalShard": (.86, 1), "SealedMalice": (1.15, .9), "B_SealedMalice": (1.1, .92), "AbyssShard": (1.15, .9), "CooledLavaHeart": (1.1, .92)}
+        "CrystalShard": (.80, 1.05), "ManaIce": (.66, 1.05), "DesertRose": (.72, 1.05), "EarthShard": (.80, 1.05), "EternalDew": (.70, 1.05), "Mercurial": (.86, 1), "GobQuartz": (.88, 1), "OriginalSin": (.92, 1), "DawnDew": (.84, 1), "GoldenSand": (.92, 1), "SealedMalice": (1.05, .95), "AbyssShard": (.95, 1)}
 # (색상, 채도 더하기, 채도 배율) — 단계 색이 서로 갈리게(라이티늄 = 찬 은색, 미스릴 = 옅은 보라, 오우거 = 바랜 보라)
-TINT = {"mat_Laitinum": (105, 4, .25), "mat_Mithril": (128, 26, .5), "mat_MithrilRod": (128, 30, .5), "mat_OgreHide": (138, 42, .5), "mat_Adamantium": (134, 14, 1), "mat_Idium": (66, 14, .8), "mat_GigaWolfHide": (107, 62, .8), "mat_BladeWolfHide": (105, 4, .3)}
+TINT = {"mat_Laitinum": (105, 4, .25), "mat_Mithril": (128, 26, .5), "mat_MithrilRod": (128, 30, .5), "mat_OgreHide": (138, 42, .5), "mat_Adamantium": (134, 14, 1), "mat_Idium": (66, 14, .8), "mat_GigaWolfHide": (107, 62, .8), "mat_BladeWolfHide": (105, 4, .3), "CrystalShard": (134, 18, .5), "AbyssShard": (134, 16, .7)}
 _R = (22, 20, 96); RIM = {"stone_4": _R, "stone_3": _R, "stone_2": _R, "stone_1": _R}
 TILT = {"mat_MithrilRod": -8, "mat_TrollBone": -16, "mat_Ash": -14, "mat_Redwood": -14, "mat_Bortal": -14}  # 길쭉한 것은 대각선으로 눕혀 칸을 채움
 def tilt(o, deg):
@@ -47,9 +46,9 @@ def cut(name):
     order = [i for r in R for i in sorted(r, key=lambda i: box[i][0])]; out = []
     for i in order:
         a = np.zeros((H, W), np.uint8); cv2.drawContours(a, groups[i], -1, 255, -1)
-        nm = SHEETS[name][len(out)]; lim = 42 if "Wolf" in nm else 26 if nm in ("mat_MithrilRod", "mat_Redwood", "mat_Bortal", "mat_Ash", "mat_SaberHide", "mat_DrakeHide", "mat_WorldTree") else 0
-        if lim: a[(d < lim) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < (24 if "Wolf" in nm else 12))] = 0; a = cv2.medianBlur(a, 5)  # 털·고리 사이로 비친 바탕(흰 점) 빼기
-        if nm in ("OriginalSin", "AbyssShard", "CooledLavaHeart", "GoldenSand", "DawnDew", "SealedMalice", "B_SealedMalice", "GobQuartz", "EarthShard"):  # 가시·사슬 사이로 비친 바탕 뚫기
+        nm = SHEETS[name][len(out)]; sheet_u = name[:2] == "u_"; lim = 42 if "Wolf" in nm else 26 if nm in ("mat_MithrilRod", "mat_Redwood", "mat_Bortal", "mat_Ash", "mat_SaberHide", "mat_DrakeHide", "mat_WorldTree", "EarthShard", "GobQuartz", "GoldenSand", "DawnDew", "SealedMalice", "DesertRose") else 14 if nm == "EternalDew" else 0
+        if lim: a[(d < lim) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < (24 if "Wolf" in nm else 16 if sheet_u else 12))] = 0; a = cv2.medianBlur(a, 5)  # 털·고리 사이로 비친 바탕(흰 점) 빼기
+        if nm in ("OriginalSin", "AbyssShard", "CooledLavaHeart", "GoldenSand"):  # 가시·사슬 사이로 비친 바탕 뚫기
             hole = ((d < 24) & (a > 0)).astype(np.uint8); nl, lb, sts, _ = cv2.connectedComponentsWithStats(hole, connectivity=4)
             for q in range(1, nl):
                 if sts[q, 4] >= (12 if nm in ("OriginalSin", "AbyssShard", "CooledLavaHeart") else 60): a[lb == q] = 0
@@ -69,6 +68,9 @@ if __name__ == "__main__":
         cc = cut(sh); print(sh, len(cc), [n for _, n in cc]); assert len(cc) == len(names); mx = max(n for _, n in cc)
         for (o, n), k in zip(cc, names):
             if k[0] == "_": continue
+            if sh[:2] == "u_":  # 보물: 밝은 반사를 눌러 완전 무광(12-23 사용자 「너무 빤짝빤짝」)
+                h = cv2.cvtColor(o[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV); v = h[..., 2]; k0 = np.median(v[o[..., 3] > 200]) * 1.15; h[..., 2] = np.where(v > k0, k0 + (v - k0) * .5, v); h[..., 1] *= .85
+                o[..., :3] = (np.clip(cv2.cvtColor(h, cv2.COLOR_HSV2BGR), 0, 1) * 255).astype(np.uint8)
             V = LIFT.get(k)
             if V:  # (밝기 배율, 감마) — 낮은 등급 마석은 물약 빨강까지 누르고, 어두운 것은 검은 칸에 안 묻히게 올림
                 h = cv2.cvtColor(o[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV); h[..., 2] = np.clip(h[..., 2] ** V[1] * V[0], 0, 1); o[..., :3] = (np.clip(cv2.cvtColor(h, cv2.COLOR_HSV2BGR), 0, 1) * 255).astype(np.uint8)
@@ -82,4 +84,4 @@ if __name__ == "__main__":
             p = os.path.join(out, "cut", k + ".png"); cv2.imwrite(p, o)
             f = 452
             if "stone_" in k: f = int(352 + 110 * (n / mx - .35) / .65)      # 마석: 등급이 높을수록 큼
-            ai.s.to_png(ai.icon2(p, f, **(dict(sat=.92) if "stones" in sh else dict(sat=1.1, edge=.12, crisp=.7) if "metals" in sh else dict(sat=.9, edge=0, crisp=.6))), os.path.join(out, k + ".png"))
+            ai.s.to_png(ai.icon2(p, f, **(dict(sat=.92) if "stones" in sh else dict(sat=1.1, edge=.12, crisp=.7) if "metals" in sh else dict(sat=1.0, edge=0, crisp=.5) if sh[:2] == "u_" else dict(sat=.9, edge=0, crisp=.6))), os.path.join(out, k + ".png"))
