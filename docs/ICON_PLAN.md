@@ -79,12 +79,12 @@
 - [x] **마석 9(12-23, v738)** — 사용자 확정 「가」(얼룩진 거친 붉은 돌, 등급이 높을수록 크고 속빛이 셈). `IconAssets.item.stone_<등급>`, 원본 `assets/ui/items/stone_*.png`. 가방 소재 칸에서 확인
   - **원작 마석(찾은 것):** 나무위키 설정 2.2 의 웹툰 그림 = 위아래가 뾰족하고 길쭉한 각진 돌 **하나**, 진홍색 몸 + 속에서 비치는 주황~노란빛(무더기·받침돌·무지개색 아님). 등급이 높을수록 크고(7등급 = 주먹만 함) 색이 짙을수록 마력이 진함
   - 뽑는 법: 트리포 「이미지」 → 「동일 스타일 파생」 + 참고 그림 = 게임 소모품 아이콘 8개를 모은 판(페이지 안에서 `tr.rbxcdn.com` 썸네일을 불러 캔버스로 합쳐 붙임 — 내 컴퓨터 주소는 브라우저가 막음) → 같은 종류끼리 한 장에(Nano Banana Pro, 무료). 문구 핵심: 「same matte rough surface with soft blotchy mottled color patches, chunky simplified solid shapes, rough dark iron and rope details, NOT a painting, no ink outlines」
-- [x] **소재 20 + 균열석(12-23, v739)** — 헌 갑옷 느낌 판 사용자 확정(「오케이 좋네」). `IconAssets.item.mat_<id>`(균열석 열쇠는 `RiftStone`), 원본 `assets/ui/items/mat_*.png`, 가방에서 21종 확인. 시안 `assets/ui/소재_아이콘_시안5_낡은느낌.png`. 모양은 확정: **금속 = 주괴 하나 · 가죽 = 접어서 버클로 묶음**
+- [x] **소재 20 + 균열석(12-23, v739)** — 헌 갑옷 느낌 판 사용자 확정(「오케이 좋네」). `IconAssets.item.mat_<id>`(균열석 열쇠는 `RiftStone`), 원본 `assets/ui/items/mat_*.png`, 가방에서 21종 확인. 시안 `assets/ui/소재_아이콘_시안5_낡은느낌.jpg`. 모양은 확정: **금속 = 주괴 하나 · 가죽 = 접어서 버클로 묶음**
   - 탈락: 블렌더 코드 모델(「AI티」) → 트리포 회화풍 → 얼룩판(「질감이 이상」) → 깨끗한 재질판(「너무 새거처럼 빤딱빤딱, 갑옷·무기 쪽처럼 보이면 좋겠다」)
   - **아이콘 질감 기준(사용자): 무기·방어구처럼 낡고 무광** — 어둡고 색이 빠짐(밝기 중앙값 .3~.45) · 잔 부식 자국과 긁힘 · 이 나간 가장자리 · 구석에 때. 매끈한 그라데이션·밝은 새 금속 금지
   - 이번 판: 참고 그림 = 확정된 무기·방어구 8개만, 문구 「old, used, battered, dirty, completely dull and matte … fine grey corrosion pitting … NOT new, NOT clean, NOT polished」. 금속은 너무 울퉁불퉁하면 돌이 되므로 「FLAT straight faces, NOT stone」 필요
   - 원본 `assets/ui/item_src2/w_*.webp` · 자르기·마감·색 맞춤 `python3 tools/ui/item_cut.py <출력>`(LIFT 밝기 · TINT 단계 색)
-- [x] **희귀 보물 13(12-23, v741)** — 사용자 확정 **가 은은하게**(`COLOR=0.6`, 기본값). `IconAssets.item.<보물 id>`, 원본 `assets/ui/items/`, 시안 `assets/ui/희귀보물_아이콘_시안3_색.png`
+- [x] **희귀 보물 13(12-23, v741)** — 사용자 확정 **가 은은하게**(`COLOR=0.6`, 기본값). `IconAssets.item.<보물 id>`, 원본 `assets/ui/items/`, 시안 `assets/ui/희귀보물_아이콘_시안3_색.jpg`
   - 무광 판(시안2)은 그림체·질감 확정, 「너무 무색, 특색이 있어야지」 → 그림은 그대로 두고 물건마다 고유색을 입힘(`item_cut.py` 의 HUE·paint, 밝은 면은 색을 덜 넣어 광이 안 남)
   - 탈락: 첫 판 — 사용자 「그림체는 괜찮은데 너무 AI티, 너무 빤짝빤짝」. 원인 = 유리·물방울·속빛(번들거리는 재질) + 센 반사 + 과한 장식(심장·가시 고리·사슬)
   - **앞으로 뽑는 아이콘 공통(사용자): 유리·투명·속빛·흰 반사 금지, 장식 적고 덩어리 큰 수수한 물건.** 문구 「Plain humble simple objects a tired explorer would dig out of the dirt … OPAQUE, dry, chalky … no glass, no glow, no white highlights」, 참고 그림 = 확정 방어구 4 + 소재 8, 마감에서 밝은 면을 반으로 누름(`item_cut.py` 의 `u_` 시트)
@@ -93,6 +93,8 @@
 - [x] **이용권 7 + 오늘의 상자 2(12-23, v761)** — 사용자 확정 **2번 색칠한 나무 패 + ㄱ 붉은 궤**. 정수 세 장은 「정수는 둥근 구 모양」 + 「상승권이라고 굳이 저렇게(화살표) 하지 말고」 → **B 둥근 구슬, 무늬 하나만**(`assets/ui/정수_이용권_시안4.jpg`). `IconAssets.item.<아이템 id>` · 종족 변경권은 아이템이 아니라 `race_ticket` · 열린 상자 `daily_box_open`. 원본 `assets/ui/items/`, 자르기 `item_cut.py` 의 `u_tktag`·`u_tkess_*`·`u_tkbox`
   - 탈락: 첫 판(종이 묶음·놋쇠 패·나무 궤짝·무쇠 상자) — 사용자 「별로, 싹 다 다시」. 내 진단 = 한 칸에 물건을 여럿 쌓았고 다 갈색이라 서로 똑같아 보임 → **물건 하나 · 윤곽 하나 · 제 색 하나**
 - [x] **게임패스 그림 셋(12-23, v765)** — VIP · 경험치 2배 · 정수 드롭률 2배. 사용자 「영혼석이나 돈처럼 저런 비스무리한 이미지로」 → 금화·영혼석과 같은 32픽셀 동전, 시안 넷(동전 하나 / 두 개 겹침 / ×2 글자 / 물건 그대로) 중 **「다 동전 + ×2 글자」**. `IconAssets.pass` · 만드는 법 `tools/ui/pixel_pass.py` · 띄울 때 `ResampleMode = Pixelated`
+- [ ] **오른쪽 메뉴 열 칸(12-23 사용자 「정수 2배·경험치 2배·골드·영혼석 그림마냥 싹, 지금 너무 칙칙」)** — 같은 32픽셀 방식, `tools/ui/pixel_menu.py`. 시안 셋(가 색 동전 + 그림 / 나 그림만 / 다 검은 금테 동전) `assets/ui/메뉴_아이콘_시안.jpg` — **고르기 기다림**. 아이콘 22 → 32칸으로 커짐(1픽셀 = 화면 1픽셀이라 또렷함)
+- [ ] 포션 셋(경험치·골드·행운) · 골드 2배 패스 그림 — `PLAN` 피드백 ⑤ 때
 - [ ] 흡수 전 정수 그림 — 지금 선 아이콘
 - [ ] 정수 스킬 아이콘 — 정수 원형 연출(몬스터 3D 뒤) 때 같은 방식으로 찍기
 - [ ] 스킬·직업 미리보기(움짤) — **던전 소품·몬스터 3D 가 다 된 뒤**, 던전 안에서 실제로 싸우는 장면으로 찍기(12-23 사용자)

@@ -1,6 +1,6 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-23** · 플레이스 저장 버전 **747** · 마지막 커밋은 `git log -1`
+> 갱신: **2026-12-23 밤** · 플레이스 저장 버전은 `STATUS.md` 맨 위 · 마지막 커밋은 `git log -1`
 > **읽는 순서:** 이 파일 → `docs/STATUS.md`(할 일·순서는 여기 하나) → 하는 일에 맞는 문서 하나(STATUS 맨 아래 「문서 지도」). 시스템마다 정한 내용은 `DECISIONS.md`, 남은 단계 만드는 법은 `PLAN.md`.
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
@@ -96,7 +96,7 @@
 - 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
 - 개발 명령(`src/server/DevCommands.luau` 맨 위 목록): `/setjob Warrior|Rogue|Archer|Mage`(스킬 초기화) · `/loadout`(Lv34 + 스킬 전부 3랭크) · `/gearset 1~6 [dagger 등]`(장비 주고 바로 착용) · `/god` · `/spawn 이름` · `/vfx 이름|all|list` · `/vfxslow n` · `/killnear n` · `/gold n` 등
 - 개발 명령은 서버에서 `game.ServerStorage.DevCommand:Fire(플레이어, "/god")` 처럼도 됨
-- **시험 캐릭터 = 사용자의 진짜 저장 기록**(12-23 기준 궁수 Lv 14) → `/snap` 뒤에 바꿔 쓰고 `/restore`. 손 조합 시험: `/hands 오른손 왼손`(예: `/hands sword sword` · `/hands mace shield` · `/hands shield shield`).
+- **시험 캐릭터 = 사용자의 진짜 저장 기록**(12-23 밤 기준 바바리안 전사 Lv 34) → `/snap` 뒤에 바꿔 쓰고 `/restore`. 손 조합 시험: `/hands 오른손 왼손`(예: `/hands sword sword` · `/hands mace shield` · `/hands shield shield`).
 - 동작 구조(12-16~): 이동(대기·걷기·달리기·전력 질주·점프·낙하) = **로블록스 엘더 팩 + 기본 8방향**, 모든 직업 같음(`Anims.common`, Movement/Idle) · 회피 = `Anims.common` roll_f/b/l/r·backstep(카메라 기준 방향, `Locomotion.roll`) · 손에 든 무기 종류 → `Anims.hold`(팔만, Action, 움직이면 세기 0.55) · 평타·스킬·감정표현 = Action2(AnimPlay). 새 동작은 `tools/anim/*.py` 로 짜고 **흰 방 6방향 영상 → 게임 화면 영상** 둘 다 본 뒤 보고
 - **스킬·모션 시연 = 무조건 흰 방**(12-16 사용자 「광장에서 하지 말고 흰색 방으로 이동해서」): 지금은 플레이스 안에 들어 있음 — 플레이 중 Server 에서 `_G.ROOM = require(game.ServerStorage.DevCmpServer); _G.ROOM.enter("Mage", "/hands staff -")`(무기를 쥘 때까지 기다리고 허수아비를 세움) → Client 에서 `require(game.ReplicatedStorage.DevCmpClient).setup()` (원본 `tools/animlab/cmp_server.lua`·`cmp_client.lua`) → `_G.All()` 그 직업 평타 5번 + 스킬 9개 전부(프레임도 잼) · `_G.Run(제목, 표)` · `_G.Stand(14)` · `_G.Cast(슬롯, 초)` · `_G.CamMode`. 스튜디오 녹화는 AlwaysOnTop 빌보드를 안 찍음
 - 평타 동작(12-16~): **직업 + 무기 종류**로 고름(`Anims.basicFor`) · 방패를 들면 윗몸은 `upS`(방패 든 판, `python3 tools/anim/build_shield.py save` 로 다시 만듦) · 궁수는 `archer_v5.py`(옆으로 서기) · 창은 `warrior_spear2.py` · 동작 올린 id 는 `assets/anim/v2_ids.txt`
@@ -109,6 +109,7 @@
 - 몬스터 레벨·레벨 차이 표는 `Config/MonsterLevels` 한 곳. 새 몬스터는 도감(`Codex`) 장에 넣으면 레벨이 저절로 붙는다.
 - 플레이 중에는 편집 모델이 없음 → 고치려면 플레이를 멈춤(사용자 규칙 8).
 - `execute_luau` 는 게임과 require 캐시가 따로(서버에서 `require` 하면 다른 사본 — `PlayerData.get` 이 nil) → 리모트·개발 명령·속성으로 확인.
+- 플레이를 시작했는데 바로 「불러옴」이면 이미 돌고 있던 판일 수 있음(옛 코드) → 멈췄다 다시 시작(12-23)
 - `screen_capture` 는 `capture_id` 가 필요하고 가끔 옛 화면이 옴(다시 찍기). 화면이 하얗게 나오면 PC 잠금·창 숨김 → 잠시 기다림.
 - 몬스터 시험은 허수아비로(트롤 등은 AI가 때려서 방해).
 - 시작 화면 START 가상 클릭이 안 먹으면 `GuiService.SelectedObject = START 버튼` 후 `Return`. 끝나면 nil.
@@ -125,6 +126,7 @@
 
 ## 5. 자주 다시 찾는 것
 - **UI 새로 만들 때**: HTML 시안은 「다 별로」였음 → 게임 안에서 진짜 `Window`·`UIKit` 로 시안 여러 개. 진행 막대 `UIKit.gauge` · 골드·영혼석 `UIKit.coin`·`UIKit.gem`
+- **픽셀 그림**(재화·게임패스·메뉴): `tools/ui/pixel_coins.py` · `pixel_pass.py` · `pixel_menu.py`(32칸) → 띄울 때 `ResampleMode = Pixelated`, 크기는 32의 배수
 - **아이템 아이콘 뽑기**: 트리포 스튜디오 이미지 → 더 많은 템플릿 → 동일 스타일 파생 + 참고 그림. 문구·자르기·마감은 `ICON_PLAN` 4장, `python3 tools/ui/item_cut.py <출력>`
 - **스킬 아이콘 다시 찍기**: 흰 방을 검게 → `tools/ui/icon_rig.luau` → `_G.IC.shoot` 녹화 → `icon_cap.py sheet` → `skill_icons.py` PICKS → 업로드(`ICON_PLAN` 2장)
 - **영상 링크 보기**: 내장 브라우저로 열어 영상 장면을 캔버스에 격자로 그려 캡처, 유튜브는 「스크립트 표시」로 대본(`research/2026-12-23_vfx_links.md`)

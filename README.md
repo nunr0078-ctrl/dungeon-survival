@@ -3,7 +3,7 @@
 로블록스 3인칭 숄더뷰 던전 RPG. 한 판 최대 1시간 안에 1→10층을 내려가며 정수를 파밍한다.
 기획서: 「기획서 v0.2」 (Claude 아티팩트, 「로드맵」 탭)
 
-**진행 상황·다음 할 일은 `docs/STATUS.md`, 새 대화 인수인계는 `docs/HANDOFF.md`** (이 README 의 표는 처음 뼈대 때 파일만 — 전체 파일은 `src/` 를 보면 됨)
+**진행 상황·다음 할 일은 `docs/STATUS.md`, 새 대화 인수인계는 `docs/HANDOFF.md`** (아래 표는 뼈대가 되는 파일만 — 전체는 `src/`, 시스템별 파일은 `docs/DECISIONS.md`)
 
 ## 폴더 구조 (Rojo 호환)
 
@@ -22,9 +22,9 @@
 | `src/shared/Config/Products.luau` | ReplicatedStorage.Shared.Config.Products | 개발자 상품 목록 (id는 대시보드에서 만든 뒤 입력) |
 | `src/client/Main.client.luau` | StarterPlayerScripts.Client.Main | 클라이언트 시작점 |
 | `src/client/ShoulderCamera.luau` | StarterPlayerScripts.Client.ShoulderCamera | 숄더뷰 카메라 |
-| `src/client/HUD.luau` | StarterPlayerScripts.Client.HUD | 상태 패널, 종족 뽑기 연출, 직업 선택 |
-| `src/shared/Config/Combat.luau` | ReplicatedStorage.Shared.Config.Combat | 전투 수치, 자원 방식 2종(soul / soul_stamina), 스탯 공식 |
-| `src/shared/Config/Monsters.luau` | ReplicatedStorage.Shared.Config.Monsters | 1층 몬스터 4종(고블린·구울·노움·칼날늑대)과 고블린 덫 |
+| `src/client/HUD.luau` | StarterPlayerScripts.Client.HUD | 상태 패널, 재화, 오른쪽 메뉴, 종족 창 |
+| `src/shared/Config/Combat.luau` | ReplicatedStorage.Shared.Config.Combat | 전투 수치(공격 간격·무기별 판정·자원). 스탯 계산은 `Shared/StatCalc` |
+| `src/shared/Config/Monsters.luau` | ReplicatedStorage.Shared.Config.Monsters | 몬스터 266종 전부. 레벨은 `Config/MonsterLevels` |
 | `src/shared/Config/Floor1.luau` | ReplicatedStorage.Shared.Config.Floor1 | 1층 수정동굴 설정(원작 기준: 방위 몬스터, 포탈 4개, 고정 장소, 구역별 밝기) |
 | `src/server/CaveGenerator.luau` | ServerScriptService.Server.CaveGenerator | 1층 동굴 미로 생성(지형·수정·기념비·포탈 비석·고정 장소), 몬스터 길찾기 |
 | `src/server/Floor1Service.luau` | ServerScriptService.Server.Floor1Service | 1층 운영: 생성, 몬스터 무리·덫, 포탈 비석, 입장, 계층군주 경보 |
@@ -39,16 +39,16 @@
 ## 스튜디오 테스트 메모
 
 - 저장까지 테스트하려면 스튜디오 **Game Settings → Security → Enable Studio Access to API Services**를 켠다. 꺼져 있으면 임시 데이터로 돌고 화면에 「저장 안 됨」이 뜬다.
-- PC 조작: 마우스가 화면 가운데에 고정됨. Shift를 누르면 고정 ↔ 풀기가 전환된다.
+- PC 조작: 처음엔 마우스가 자유롭고(조준 = 포인터), Shift 를 누르면 가운데 고정 ↔ 풀기가 바뀐다.
 
 ## 진행 현황
 
-- `docs/STATUS.md` 0장 표가 기준(여기엔 따로 적지 않음). 12-23: 게임 시스템·마을·플레이어 전투 그래픽·아이콘 완료, 던전·몬스터 그래픽이 남음
+- `docs/STATUS.md` 0장 표가 기준(여기엔 따로 적지 않음)
 
 ## 전투 테스트 (스튜디오)
 
 - 채팅 명령: `/loadout [레벨] [랭크]`(스킬 전부 + 스킬 바, 기본 Lv 34 · 3랭크), `/lv N`, `/arena`(1층 무작위 위치로 입장), `/regen [시드]`(1층 새로 만들기), `/portal`(가까운 포탈 비석으로), `/lord`(계층군주 경보: 수정이 붉게), `/heal`, `/killall`, `/mode soul|soul_stamina`(자원 방식 비교)
-- 광장 던전 입구에서 「입장」을 눌러도 1층으로 간다 (매칭·전용 서버는 다음 단계)
+- 광장 던전 입구에서 「입장」을 눌러도 1층으로 간다(실제 게임에서는 던전 서버로 옮겨 감)
 - 스튜디오 도구에서는 `ServerStorage.DevCommand:Fire(player, "/arena")` 로 같은 명령을 보낼 수 있다
 - 조작: 좌클릭 기본 공격(누르고 있으면 연속) · 스킬 바 9칸(1~6 · Z · X · C) · Q 회피 · 왼쪽 Ctrl 누르고 있으면 달리기(기력 소모) · 모바일은 오른쪽 버튼
 - 1층 방위(원작): 북 고블린 / 동 칼날늑대 / 남 구울 / 서 노움 / 중심부는 넷 다 / 가운데 기념비 공동은 안전지대
@@ -56,10 +56,10 @@
 
 ## 성능 규칙 (12-03 정리 — 렉 재발 방지)
 
-모든 층(1~8층·균열, 앞으로 10층까지)이 **한 서버에 동시에** 있다. 몬스터가 수백 마리, 부품이 수만 개라 아래를 지키지 않으면 렉이 바로 다시 생긴다.
+모든 층(1~10층·균열)이 **던전 서버 하나에 동시에** 있다(마을은 다른 장소, 스튜디오에서는 둘이 한 판에 같이 돎). 몬스터가 수백 마리, 부품이 수만 개라 아래를 지키지 않으면 렉이 바로 다시 생긴다.
 
 **이미 들어가 있는 장치**
-- 스트리밍(플레이스 설정, `default.project.json`에도 기록): `StreamingTargetRadius 512` · `StreamOutBehavior Opportunistic`(멀어진 층은 내 화면에서 내려감) · `PauseOutsideLoadedArea`(덜 불러온 곳에 떨어지지 않음).
+- 스트리밍(플레이스 설정, `default.project.json`에도 기록): `StreamingTargetRadius 768` · `StreamOutBehavior Opportunistic`(멀어진 층은 내 화면에서 내려감) · `PauseOutsideLoadedArea`(덜 불러온 곳에 떨어지지 않음).
 - 서버: 플레이어가 근처에 없는 몬스터는 잠든다(`MonsterService.activeRange`).
 - 클라이언트 `MonsterCull`: 240m 밖 몬스터는 내 화면에서만 투명 + 정예 윤곽 끔(220m 안이면 다시 보임). 서버 판정·위치는 그대로.
 - 몬스터 머리 위 바는 `MaxDistance 60`.
