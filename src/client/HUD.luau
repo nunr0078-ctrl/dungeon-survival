@@ -189,7 +189,7 @@ function HUD.start(camera)
 	-- 종족 창 (포지 한글판 방식): 조명 하나 켜진 나무 방에 내 캐릭터를 세우고, 왼쪽 「종족 통계」 · 오른쪽 「종족 확률」 판을 띄운다.
 	-- 열고 닫을 때는 검은 막이 부드럽게 덮였다 걷히며(카메라 전환을 가림) 판이 페이드 + 살짝 커지며 나타난다.
 	-- 뽑을 때는 가운데 이름이 빠르게 돌다가 느려지며 멈추고, 종족 색으로 번쩍한 뒤 캐릭터가 바뀐다.
-	local ROOM = Vector3.new(0, 600, 0) -- 방 위치(맵 위 높은 곳, 클라이언트에만 만든다)
+	local ROOM = Vector3.new(0, 600, 0) -- 방 위치(클라이언트에만, 창을 열 때마다 내 머리 위로 정함 — placeRoom)
 	local raceWin = nil -- 열려 있는 종족 창
 
 	local function rerollOdds(currentId: string): { [string]: number }
@@ -206,10 +206,26 @@ function HUD.start(camera)
 		return out
 	end
 
+	-- 12-23 사용자 「아직도 종족 창 불이 늦게 켜짐」: 맵 위 600칸에 두었더니 엔진이 그 먼 자리 불빛을 늦게 계산해 4초쯤 캄캄했음(영상 밝기로 잼).
+	--   내 머리 위 70칸이면 0.1초 안에 켜짐 → 열 때마다 가까운 빈자리에 새로 만들고, 닫을 때 지움(하늘에 상자가 안 남게)
+	local function placeRoom(from: Vector3)
+		local params = OverlapParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { player.Character :: Instance }
+		for _, up in { 70, 100, 130, -80 } do
+			local at = Vector3.new(from.X, from.Y + up, from.Z)
+			if #workspace:GetPartBoundsInBox(CFrame.new(at + Vector3.new(0, 12, -4)), Vector3.new(38, 26, 42), params) == 0 then
+				ROOM = at
+				return
+			end
+		end
+		ROOM = Vector3.new(from.X, from.Y + 70, from.Z)
+	end
+
 	local function raceRoom(): Model
 		local room = workspace:FindFirstChild("RaceRoom")
 		if room then
-			return room
+			room:Destroy()
 		end
 		room = new("Model", { Name = "RaceRoom" })
 		local function part(size: Vector3, pos: Vector3, color: Color3, mat: Enum.Material)
@@ -405,9 +421,12 @@ function HUD.start(camera)
 		end
 
 		-- 여는 연출: 검은 막 덮기 → 방·카메라 준비 → 막 걷기 + 창 페이드 인
-		local room = raceRoom()
 		TweenService:Create(curtain, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
 		task.wait(0.13)
+		local char = player.Character or player.CharacterAdded:Wait()
+		local hrp = char:WaitForChild("HumanoidRootPart", 5)
+		placeRoom(if hrp then hrp.Position else cam.CFrame.Position)
+		local room = raceRoom()
 		gui.Enabled = false
 		if combatHud then
 			combatHud.Enabled = false
@@ -422,9 +441,7 @@ function HUD.start(camera)
 		end
 		holdCam()
 		RunService:BindToRenderStep("RaceRoomCam", Enum.RenderPriority.Camera.Value + 5, holdCam)
-		local char = player.Character or player.CharacterAdded:Wait()
-		char:WaitForChild("HumanoidRootPart", 5)
-		task.wait(0.1) -- 옷·장식이 붙을 시간
+		task.wait(0.15) -- 옷·장식이 붙고 방 불이 켜질 시간
 		placeDummy(room)
 		setRace(player:GetAttribute("Race") or Races.order[1])
 		refreshCount()
@@ -446,10 +463,7 @@ function HUD.start(camera)
 			cam.CameraType = Enum.CameraType.Custom -- 첫 접속 땐 열 때 값이 Fixed일 수 있어 항상 기본 카메라로
 			cam.FieldOfView = savedFov
 			camera.setEnabled(true)
-			local dummy = room:FindFirstChild("Dummy")
-			if dummy then
-				dummy:Destroy()
-			end
+			room:Destroy()
 			gui.Enabled = true
 			if combatHud then
 				combatHud.Enabled = true
