@@ -12,7 +12,7 @@
 
 ---
 
-## 치장 칸 → 옷 뽑기 (지금: 옷 뽑기)
+## 치장 → 옷 뽑기 상자 (나중에 — 12-23 사용자 「당장 안 급함」)
 탭·치장 칸은 끝(12-23 밤). 정한 내용은 `DECISIONS` 16장.
 
 **만들어 둔 것**
@@ -23,11 +23,18 @@
 - 주기 = 서버 `LookService.give(player, id)`(이미 있으면 false → 뽑기에서 중복 처리) · 시험 `/look all|clear|<id>`
 - 작은 그림 = `client/LookView.thumb`, 빈 칸 실루엣 = `tools/ui/look_slots.py`
 
-**남은 것: 옷 뽑기**
-1. 등급(흔함~전설)과 등급마다 옷·모자·등 장식 **디자인 시안 먼저** → 컨펌. 옷은 그림(트리포 크레딧 안 씀), 모자·등은 3D 라서 트리포를 쓰려면 **크레딧을 말하고 물어본 뒤**
-2. 뽑는 곳·값(영혼석 상점 「치장」 탭), 중복이면 무엇을 줄지 정하기
-3. 연출은 오늘의 상자 것(`BoxClient`) → 확률표를 창에 보이기
-4. `PolicyService:GetPolicyInfoForPlayerAsync().ArePaidRandomItemsRestricted` 인 나라는 막기(종족 다시 뽑기·강화권에도 같이)
+**옷 뽑기 상자 — 정한 것(12-23 사용자, `DECISIONS` 16장)**: 상자를 아이템으로 / 로벅스·영혼석으로 사거나 거래소에서 사서 엶 / 중복은 쌓임 / 화려한 판타지 + 웃긴 옷 / 시안만 뽑고 모자·등은 **블렌더로 직접 깎기**
+
+**만들 때 순서**
+1. 디자인 시안(등급 흔함~전설, 옷 → 모자 → 등) → 컨펌. 옷은 `tools/explorer_clothes.py` 처럼 직접 그림
+2. 모자·등: 블렌더에 로블록스 캐릭터 몸(머리·윗몸통)을 세워 두고 거기에 맞춰 깎기 → `ReplicatedStorage.LookModels`
+3. 저장을 **개수**로 바꾸기: 지금 `PlayerData.looks.own` 은 있음/없음만 → `{ [id] = 개수 }`. 입고 있는 한 벌은 거래에서 뺌
+4. 거래소(`Config/Trade` · `TradeService`)에 「치장 상자」와 「치장」 두 종류 추가
+5. 여는 연출은 오늘의 상자 것(`BoxClient`) 그대로, 상자 겉모습만 다르게
+6. **로블록스 규칙**(공식 문서 paid-random-items · virtual-items, 12-23 확인) — 상점과 거래소 두 곳에 다 걸림
+   - 사기 **전에** 나올 수 있는 것 전부와 확률(%)을 보여 줌, 합이 정확히 100%
+   - `PolicyService:GetPolicyInfoForPlayerAsync()` 의 `ArePaidRandomItemsRestricted` 인 유저: 상자를 사거나 열 수 없게(거래소에서도)
+   - 같은 곳의 `IsPaidItemTradingAllowed` 가 아닌 유저: 상자·뽑은 옷을 사고팔 수 없게
 
 ## 끝난 피드백에서 남길 것 (2차 v770 · 3차 v783 — 정한 내용은 `DECISIONS` 12·15장)
 - **새 화면 요소는 새 장식을 만들지 말고 `UIKit.panel` 의 금줄·꺾쇠를 그대로 쓴다**(막대 시안에서 미늘·창날이 두 번 퇴짜)
