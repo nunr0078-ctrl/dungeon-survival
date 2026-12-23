@@ -92,6 +92,7 @@ function LX.preload()
 		pcall(function()
 			ContentProvider:PreloadAsync(LX.ids())
 			Kit.warm(LX.ids()) -- 받기만으로는 첫 평타에 칼금·별이 빠짐(12-18 저녁) → 한 번 그려 둠
+			Kit.warmBands({ GLOW, "rbxassetid://138714930550103", "rbxassetid://91070128968016" }) -- 빛줄기(Beam)로 쓰는 것: 겹 빛줄기 번짐 · 빛기둥 Shaft1·2
 		end)
 	end)
 end

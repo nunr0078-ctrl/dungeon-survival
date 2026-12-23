@@ -882,12 +882,48 @@ function Kit.warm(ids: { string })
 	Workspace:SetAttribute("VfxWarmed", (Workspace:GetAttribute("VfxWarmed") or 0) + n) -- 확인용: 몇 장 그려 뒀는지
 end
 
+-- 광선(Beam)·꼬리(Trail)용(12-23): 띠는 입자와 그림을 따로 올린다 — 입자로만 그려 두면 첫 광선이 0.4초쯤 「그림 없는 하얀 판」으로 나옴
+--   (사용자 「저기 동그라미 친 부분 안 나오게」 = 비전 광선 첫 발의 하얀 쐐기). 작게 옅게 잠깐 그린 뒤 꺼 둔 채 붙잡아 둔다
+local bandSeen: { [string]: boolean } = {}
+function Kit.warmBands(ids: { string })
+	local holder = warmHolder
+	if not holder then
+		return
+	end
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.Position, b.Position = Vector3.new(-0.03, 0, 0), Vector3.new(0.03, 0, 0)
+	a.Parent, b.Parent = holder, holder
+	local list = {}
+	for _, id in ids do
+		if not bandSeen[id] then
+			bandSeen[id] = true
+			for _, mode in { Enum.TextureMode.Wrap, Enum.TextureMode.Stretch } do
+				local bm = Instance.new("Beam")
+				bm.Texture = id
+				bm.TextureMode = mode
+				bm.Attachment0, bm.Attachment1 = a, b
+				bm.Width0, bm.Width1 = 0.05, 0.05
+				bm.FaceCamera = true
+				bm.Transparency = NumberSequence.new(0.96)
+				bm.Parent = holder
+				table.insert(list, bm)
+			end
+		end
+	end
+	task.wait(1.5)
+	for _, bm in list do
+		bm.Enabled = false
+	end
+	Workspace:SetAttribute("VfxWarmedBands", (Workspace:GetAttribute("VfxWarmedBands") or 0) + #list)
+end
+
 -- 그림 미리 받기(처음 쓸 때 늦게 뜨지 않게) → 받은 뒤 한 번 그려 두기(Kit.warm)
 function Kit.preload()
 	task.spawn(function()
 		pcall(function()
 			ContentProvider:PreloadAsync(Assets.ids())
 			Kit.warm(Assets.ids())
+			task.spawn(Kit.warmBands, Assets.bandIds())
 			local mf = meshes() -- 3D 조각(바위 가시 등)도
 			if mf then
 				ContentProvider:PreloadAsync({ mf })

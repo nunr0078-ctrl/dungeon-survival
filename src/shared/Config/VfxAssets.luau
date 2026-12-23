@@ -310,4 +310,18 @@ function VfxAssets.ids(): { string }
 	return list
 end
 
+-- 띠(Beam·Trail)로 쓰는 그림 — 입자와 따로 미리 그려 둬야 함(VfxKit.warmBands)
+function VfxAssets.bandIds(): { string }
+	local list = {}
+	for k, t in VfxAssets.tex do
+		if string.sub(k, 1, 5) == "beam_" or k == "trail" or k == "glow" then
+			table.insert(list, t.id)
+			for _, id in t.hd or {} do
+				table.insert(list, id)
+			end
+		end
+	end
+	return list
+end
+
 return VfxAssets

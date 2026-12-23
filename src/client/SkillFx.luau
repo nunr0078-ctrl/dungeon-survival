@@ -2707,11 +2707,11 @@ H.M_Beam = function(e, mine, ch)
 				b.Texture = VfxAssets.tex.beam_energy.id
 				b.TextureMode = Enum.TextureMode.Wrap
 				b.TextureLength, b.TextureSpeed = 3, 6
-				b.Width0, b.Width1 = 0.6 * W, 1.6 * W
+				b.Width0, b.Width1 = 0, 0 -- 쏘는 순간엔 안 나옴 → 아래에서 0.35초 뒤부터 가늘게
 				b.FaceCamera = true
 				b.Segments = 1
 				b.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
-				b.Transparency = NumberSequence.new(0.15, 0.5)
+				b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.35), NumberSequenceKeypoint.new(0.7, 0.55), NumberSequenceKeypoint.new(1, 1) }) -- 양 끝이 스며 사라짐(잘린 모서리 없음)
 				b.LightEmission, b.LightInfluence, b.Brightness = 0.7, 0, 2
 				b.Parent = pa
 				feed, feedA, feedB = b, pa, pb
@@ -2749,6 +2749,10 @@ H.M_Beam = function(e, mine, ch)
 		if feedA and feedB then
 			feedA.CFrame = CFrame.new(muzzle(ch, root.Position + V3(0, 5, 0)))
 			feedB.CFrame = CFrame.new(gate)
+			if feed then
+				local k = math.clamp((t - 0.35) / 0.3, 0, 1)
+				feed.Width0, feed.Width1 = 0.45 * W * k, 0.9 * W * k
+			end
 		end
 		if doCircle then
 			local gf = CFrame.lookAt(gate, gate + gdir) * CFrame.Angles(math.rad(-90), 0, 0)
