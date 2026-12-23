@@ -202,8 +202,7 @@ local function dropFor(rec, top: Player, isTop: boolean)
 		if rng:NextNumber() < six then
 			tier = 6
 		end
-		local pd = PlayerData.get(top)
-		EquipmentService.give(top, Equipment.rollFor(rng, pd and pd.job, tier))
+		EquipmentService.give(top, Equipment.rollDrop(rng, tier))
 	end
 	-- 넘버스: 균열 수호자(원작 33%)
 	if isTop and def.rank == "guardian" and rng:NextNumber() < Equipment.NUMBERS_RIFT_GUARDIAN then

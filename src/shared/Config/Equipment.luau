@@ -324,7 +324,7 @@ end
 ---------------------------------------------------------------- 드롭
 -- 몬스터 한 마리가 장비를 떨굴 확률(급별). 단계는 층 단계, 정예 이상은 한 단계 위가 나올 때가 있다
 Equipment.DROP = {
-	normal = { chance = 0, up = 0 }, -- 12-23 사용자: 일반 몬스터는 소재만, 완성 장비는 정예·보스만(내 직업 것으로)
+	normal = { chance = 0, up = 0 }, -- 12-23 사용자: 일반 몬스터는 소재만, 완성 장비는 정예·보스만(직업은 무작위 — 안 맞는 건 거래소로)
 	elite = { chance = 0.3, up = 0.1 },
 	guardian = { chance = 0.5, up = 0.15 }, -- 중간 보스·필드 수호자
 	boss = { chance = 1.0, up = 0.25 },
@@ -450,7 +450,7 @@ local function optionPool(slot: string, tier: number)
 end
 
 -- 새 일반 장비를 굴린다. rng: Random. kind/heavy 를 안 주면 무작위
--- 12-23 내 직업이 쓸 수 있는 장비로만: 방패를 못 드는 직업은 방패가 안 나오고, 무기는 그 직업 무기 중 하나
+-- 이 직업이 쓸 수 있는 장비로만: 방패를 못 드는 직업은 방패가 안 나오고, 무기는 그 직업 무기 중 하나
 function Equipment.rollFor(rng: Random, job: string?, tier: number)
 	local slots = {}
 	for _, slot in Equipment.SLOTS do
@@ -469,6 +469,12 @@ function Equipment.rollFor(rng: Random, job: string?, tier: number)
 		kind = if #kinds > 0 then kinds[rng:NextInteger(1, #kinds)] else nil
 	end
 	return Equipment.roll(rng, slot, tier, kind)
+end
+
+-- 정예·보스 드롭(12-23 사용자 「내 직업 걸로 확정 말고 그래야 거래소를 쓰지」): 네 직업 중 하나를 똑같은 확률로 고른 뒤 그 직업 장비를 굴린다
+local DROP_JOBS = { "Archer", "Mage", "Rogue", "Warrior" }
+function Equipment.rollDrop(rng: Random, tier: number)
+	return Equipment.rollFor(rng, DROP_JOBS[rng:NextInteger(1, #DROP_JOBS)], tier)
 end
 
 function Equipment.roll(rng: Random, slot: string, tier: number, kind: string?, heavy: boolean?, mat: string?)
