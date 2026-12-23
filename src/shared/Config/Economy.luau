@@ -6,8 +6,7 @@
 --   시간당 골드는 드롭 표로 계산한 값(마석 + 희귀 보물, 한 바퀴 다 잡았을 때) — 실제 플레이로 재면 고친다
 local Economy = {}
 
-Economy.HOUR_ROBUX = 250
-Economy.HOUR_STONES = 1250 -- 1R = 영혼석 5개(Shop.STONE_PER_ROBUX)
+-- 기준: 사냥 1시간 = 250R = 영혼석 1,250개(1R = 영혼석 5개, Shop.STONE_PER_ROBUX)
 
 -- 레벨별 시간당 골드(사이는 직선으로 잇는다). 1~3층 Lv 1~15 · 4~7층 Lv 15~35 · 8~10층 Lv 35~50 · 하드(보상 ×1.5) Lv 50~
 Economy.GOLD_HOUR = {

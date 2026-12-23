@@ -76,12 +76,16 @@ function LX.has(palName: string?): boolean
 	return palName ~= nil and SETS[palName] ~= nil
 end
 
+local EXTRA: { string } = {} -- 큰 터짐·불·빛기둥 그림(아래 FL·KF·SF·BF 에서 채움)
 function LX.ids(): { string }
 	local out = { WHITE_STAR, GLOW }
 	for _, set in SETS do
 		for _, id in set do
 			table.insert(out, "rbxassetid://" .. tostring(id))
 		end
+	end
+	for _, id in EXTRA do
+		table.insert(out, id)
 	end
 	return out
 end
@@ -181,8 +185,8 @@ local function hitBurst(att: Attachment, k: number, set, P, d0: number, amt: num
 	-- 12-18 디테일 층(사용자 「효과 하나 빡 크게 넣으니까 촌스럽다」): 화면을 덮던 큰 흰 별은 작게·본색 심지로, 길게 남던 혀는 줄이고 짧게
 	--   → 그 자리를 VfxDetail 의 잔 층(바늘·반짝·조각·금가루)이 채운다
 	--   12-18 오후: 줄임 정도 t(0 = 예전 크기 · 1 = 줄인 크기) — 평타는 Vfx 가 직업별 값(Detail.tk)을 넘기고, 기술은 지금처럼 1
-	local t = tk or (if Detail.trim() then 1 else 0)
-	local det = Detail.on() and t > 0 -- 혀 끝이 가늘어지며 사라지는 모양(t = 0 이면 예전 그대로 — 전사 D안 그대로)
+	local t = tk or 1
+	local det = t > 0 -- 혀 끝이 가늘어지며 사라지는 모양(t = 0 이면 예전 그대로 — 전사 D안 그대로)
 	local mx = Detail.mix
 	local WS, CSz, TK, TL, TN = mx(1, 0.5, t), mx(1, 0.72, t), mx(1, 0.65, t), mx(1, 0.6, t), mx(1, 0.45, t)
 	-- 맞는 순간 흰 별(Flash 0.085초) + 본색 별 앞뒤(RF1·RB1 0.13초)
@@ -281,19 +285,10 @@ local FL = { B1 = rid(89429505301421), B2 = rid(78441369949986), Jet = rid(94839
 local KF = { B = rid(91694475122446), F = rid(79906274893112), Chip = rid(77519333401762), Hot = rid(94197522852614), Rag = rid(84591905810592), RagD = rid(77680817554620), Dust = rid(121539253014776) }
 local SF = { Shaft1 = rid(138714930550103), Shaft2 = rid(91070128968016), Flecks = rid(84366417625391), Pool = rid(79110602196342) }
 local BF = { Fire = rid(71581665931462), Fire2 = rid(77700528171426), Embers = rid(92896862915602) }
-local EXTRA = {}
 for _, t in { FL, KF, SF, BF } do
 	for _, id in t do
 		table.insert(EXTRA, id)
 	end
-end
-local oldIds = LX.ids
-function LX.ids(): { string }
-	local out = oldIds()
-	for _, id in EXTRA do
-		table.insert(out, id)
-	end
-	return out
 end
 local W = Color3.new(1, 1, 1)
 local function emberSeq(): ColorSequence -- Faultline 불티 색(흰 → 주황 → 진한 적갈)

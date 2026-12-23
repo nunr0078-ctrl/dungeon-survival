@@ -200,10 +200,6 @@ function ShoulderCamera.faceDir(dir: Vector3, dur: number)
 	end
 end
 
-function ShoulderCamera.aimingNow(): boolean
-	return os.clock() < faceAimUntil or not aimFree
-end
-
 -- 카메라를 그 방향으로 돌린다(던전 입장 등). pitchDeg = 아래로 볼 각도(기본 −18°)
 function ShoulderCamera.lookAlong(dir: Vector3, pitchDeg: number?)
 	local f = flatUnit(dir)
@@ -238,9 +234,6 @@ function ShoulderCamera.setEnabled(on: boolean)
 end
 
 -- 시험용: 지금 카메라 상태
-function ShoulderCamera.debugState()
-	return { yaw = math.deg(yaw), pitch = math.deg(pitch), zoom = zoom, free = aimFree, custom = custom, ui = uiLocks, enabled = enabled }
-end
 function ShoulderCamera.debugSet(o)
 	if o.yaw then
 		yaw = math.rad(o.yaw)

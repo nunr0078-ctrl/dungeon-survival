@@ -56,9 +56,6 @@ end
 
 -- 계속 나오는 겹 빛줄기: spawn(몸 가운데) → (자리, 속도)
 local function streaks(fx, rate: number, spawn: (Vector3) -> (Vector3, Vector3), o)
-	if not St.on() then
-		return
-	end
 	local rec = fx.rec
 	local oo = table.clone(o)
 	oo.w = (oo.w or 0.22) * 1.7 -- 12-18 밤 2차 검수: 몸에서 8칸만 떨어져도 가는 줄기가 안 보였다
@@ -257,11 +254,9 @@ MAKE.bleed = function(fx, b)
 	stream(fx, { tex = "svd_dot", rate = 5 * b.s, box = boxFor(b, 0.7, 0.5), life = { 0.35, 0.55 }, size = { 0.2, 0.13 }, color = { P.main, P.deep }, le = 0.15, bright = 1.2, speed = { 0.5, 1.5 }, spread = 60, acc = V3(0, -36, 0), orient = "VelocityParallel", squash = { 1.8, 1.3 }, z = 1 }, V3(0, b.h * 0.1, 0))
 	every(fx, 1, function(c)
 		local p, out = shellPoint(c, b, -0.05, 0.35, 0.95)
-		if St.on() then
-			St.burst(math.clamp(math.floor(1 + b.s), 2, 4), function()
-				return p, (out + V3(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0.2, 0.7), rng:NextNumber(-0.5, 0.5))).Unit * rng:NextNumber(4, 7)
-			end, { P = P, w = 0.07, lenT = 0.05, minLen = 0.2, maxLen = 0.6, life = { 0.25, 0.4 }, acc = V3(0, -40, 0), drag = 1.5, dots = 2, glow = 0.3 })
-		end
+		St.burst(math.clamp(math.floor(1 + b.s), 2, 4), function()
+			return p, (out + V3(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0.2, 0.7), rng:NextNumber(-0.5, 0.5))).Unit * rng:NextNumber(4, 7)
+		end, { P = P, w = 0.07, lenT = 0.05, minLen = 0.2, maxLen = 0.6, life = { 0.25, 0.4 }, acc = V3(0, -40, 0), drag = 1.5, dots = 2, glow = 0.3 })
 	end, 0.1)
 	every(fx, 1.8, function(c)
 		local g = Kit.ground(c, b.h + 4)
@@ -443,11 +438,9 @@ MAKE.taunt = function(fx, b)
 		local p = c + V3(0, y, 0)
 		Detail.pin(p, P, 1.6 * k, { lines = true })
 		Detail.ring(p, nil, P, 2.6 * k, { tex = "ig_ring", color = P.hot })
-		if St.on() then
-			St.burst(4, function()
-				return p, V3(rng:NextNumber(-1, 1), rng:NextNumber(0.6, 1.2), rng:NextNumber(-1, 1)).Unit * rng:NextNumber(6, 10)
-			end, { P = P, w = 0.1, lenT = 0.05, minLen = 0.4, maxLen = 1, life = { 0.25, 0.4 }, drag = 2, acc = V3(0, -10, 0), dots = 6 })
-		end
+		St.burst(4, function()
+			return p, V3(rng:NextNumber(-1, 1), rng:NextNumber(0.6, 1.2), rng:NextNumber(-1, 1)).Unit * rng:NextNumber(6, 10)
+		end, { P = P, w = 0.1, lenT = 0.05, minLen = 0.4, maxLen = 1, life = { 0.25, 0.4 }, drag = 2, acc = V3(0, -10, 0), dots = 6 })
 	end)
 	stream(fx, { tex = "glow", rate = 4, box = V3(0.6, 0.3, 0.6), life = { 0.5, 0.8 }, size = { 2.4 * k, 3.4 * k }, color = P.main, le = 0.4, bright = 1.8, transp = { 0.72, 0.62, 1 }, speed = { 0.5, 1 }, z = -0.5 }, V3(0, y, 0))
 	stream(fx, { tex = "sv_flame", rate = 9 * b.s, box = boxFor(b, 0.7, 0.4), life = { 0.35, 0.55 }, size = { 1.0 * b.s, 1.8 * b.s }, color = { P.hot, P.main, P.deep }, le = 0.5, bright = 2, transp = { 0.4, 0.55, 1 }, speed = { 2, 3.5 }, acc = V3(0, 3, 0), fps = 24, z = 0.5 }, V3(0, -b.h * 0.2, 0)) -- 몸에서 끓어오르는 붉은 투기
@@ -741,13 +734,11 @@ function StatusFx.charge(model: Instance, hold: number, color: Color3, s: number
 	local function at(): Vector3
 		return root.Position
 	end
-	if St.on() then
-		St.stream(26 * sk, hold * 0.92, function()
-			local d = rng:NextUnitVector()
-			local c = if root.Parent then at() else Vector3.zero
-			return c + d * R * rng:NextNumber(0.85, 1.1), -d * R * rng:NextNumber(2.6, 3.4)
-		end, { P = P, w = 0.1 * math.sqrt(sk), lenT = 0.07, minLen = 0.5, maxLen = 1.6 * sk, life = { 0.28, 0.34 }, dots = 8 })
-	end
+	St.stream(26 * sk, hold * 0.92, function()
+		local d = rng:NextUnitVector()
+		local c = if root.Parent then at() else Vector3.zero
+		return c + d * R * rng:NextNumber(0.85, 1.1), -d * R * rng:NextNumber(2.6, 3.4)
+	end, { P = P, w = 0.1 * math.sqrt(sk), lenT = 0.07, minLen = 0.5, maxLen = 1.6 * sk, life = { 0.28, 0.34 }, dots = 8 })
 	Kit.emit(at(), { tex = "svd_dot", rate = 36 * sk, dur = hold * 0.9, box = V3(1, 1, 1) * R * 2, shape = "Sphere", inout = "Inward", life = { 0.3, 0.42 }, size = { 0.08, 0.14 }, color = { P.main, P.hot }, bright = 3, le = 0.8, speed = { R * 2.4, R * 3 } })
 	for i = 0, 2 do
 		Kit.after(hold * i * 0.28, function()

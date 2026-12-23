@@ -1,7 +1,7 @@
 # 아트 스타일 고정 규칙 (3D 에셋)
 
 > 모든 3D 에셋은 이 문서의 고정 문구를 **그대로** 앞에 붙이고, 뒤에 「Subject:」로 대상만 바꿔 넣는다.
-> 지난 배치(v2·v3)·버린 조명·버린 시험은 `ART_HISTORY.md`(12-23 분리).
+> 버린 것(12-23 에 뺌, 원문 `git show 1c95bcd:docs/ART_HISTORY.md`): 마을 배치 v2·v3 · 완전 밤 조명(「너무 어두워 분위기가 죽는다」) · 밝은 해 질 녘 · 건물 안 소품을 무료 에셋으로 · 로블록스 재질 생성기 바닥
 > 고정 문구는 함부로 고치지 않는다 — 바꿀 때는 사용자 컨펌 후 이 문서부터 수정한다.
 
 ## 기준작 (스타일 정답)
@@ -25,7 +25,7 @@ Stylized low-poly 3D game model for a grim dark fantasy dungeon survival game. C
 - 참고 그림 올리기(Claude): 내장 브라우저에선 파일 창을 못 쓰니, 페이지 안 JS로 그 시안 그림 주소를 fetch → File → `input[type=file]` 에 DataTransfer 로 넣고 change 이벤트.
 
 ### 지금 기준 시안 (그림체 정답)
-- **무기·방패: C 「소울식 반사실」**(12-16 밤 사용자 「일단은 C가 나을 것 같다」) — 트리포 이미지 `generate-image/20261216/42047ab1-…`, 로컬 `DungeonAssets\weapons\concepts\style_C_souls.png`, 레포 `assets/weapons/style_v2_ABCD.jpg`(C). v1(로우폴리 평면색)은 「너무 유아틱」으로 탈락, A 포지식·B 와우식·D 각진 로우폴리는 안 고름.
+- **무기·방패: C 「소울식 반사실」**(12-16 밤 사용자 「일단은 C가 나을 것 같다」) — 트리포 이미지 `generate-image/20261216/42047ab1-…`, 로컬 `DungeonAssets\weapons\concepts\style_C_souls.png`, 레포 (그림은 12-23 에 뺌)(C). v1(로우폴리 평면색)은 「너무 유아틱」으로 탈락, A 포지식·B 와우식·D 각진 로우폴리는 안 고름.
 - 프롬프트 모음: `assets/weapons/concept_prompts_v3_C.json`
 
 ## 작업 분담 (12-16 밤~)

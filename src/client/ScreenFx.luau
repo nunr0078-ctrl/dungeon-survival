@@ -134,10 +134,9 @@ function ScreenFx.impact(strength: number, tint: Color3?)
 	end
 	local c = cc :: ColorCorrectionEffect
 	c.Enabled = true
-	-- 12-18 디테일 층: 화면 전체가 본색으로 물드는 건 「하나 빡 크게」 쪽이라 옅게(FxMode "old" 면 예전 세기)
-	local soft = game:GetService("Workspace"):GetAttribute("FxMode") ~= "old"
-	c.TintColor = Color3.new(1, 1, 1):Lerp(tint or Color3.new(1, 1, 1), if soft then 0.14 else 0.35)
-	c.Brightness = (if soft then 0.13 else 0.22) * strength
+	-- 12-18 디테일 층: 화면 전체가 본색으로 물드는 건 「하나 빡 크게」 쪽이라 옅게
+	c.TintColor = Color3.new(1, 1, 1):Lerp(tint or Color3.new(1, 1, 1), 0.14)
+	c.Brightness = 0.13 * strength
 	c.Contrast = 0.35 * strength
 	c.Saturation = 0.25 * strength
 	TweenService:Create(c, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }):Play()

@@ -73,19 +73,4 @@ function Materials.fromItemId(itemId: string): string?
 	return if id and Materials.list[id] then id else nil
 end
 
--- 어떤 부위를 어떤 소재로 만들 수 있나: 무기는 종류에 맞는 재질(장검·철퇴·창·단검 = 금속, 장궁·지팡이 = 나무),
--- 방패·반지 = 금속, 방어구 = 금속(중갑) 또는 가죽(경갑)
-function Materials.canCraft(matId: string, slot: string, weaponKind: string?, weaponMat: string?): boolean
-	local m = Materials.list[matId]
-	if not m then
-		return false
-	end
-	if slot == "weapon" then
-		return m.kind == (weaponMat or "metal")
-	elseif slot == "shield" or slot == "ring" then
-		return m.kind == "metal"
-	end
-	return m.kind == "metal" or m.kind == "leather"
-end
-
 return Materials

@@ -78,7 +78,7 @@ function Sfx.play(name: string, pos: Vector3?, pitch: number?, vol: number?)
 end
 
 ---------------------------------------------------------------- §12 소리 재료(12-12 밤) — 이펙트 5박자와 같은 층으로
--- 규칙 문서: docs/VFX_GUIDE.md §11 (옛 원문 VFX_HISTORY A §12). 출처는 ProSoundEffects·APM(로블록스가 사서 푼 공식 라이선스)만 — 다른 게임에서 뜯은 소리 금지.
+-- 규칙 문서: docs/VFX_GUIDE.md §11 (전체 규칙 VFX_HISTORY 3장). 출처는 ProSoundEffects·APM(로블록스가 사서 푼 공식 라이선스)만 — 다른 게임에서 뜯은 소리 금지.
 -- id 한 파일에서 쓸 부분만 잘라(from~to 초) 쓴다. pk = 그 부분의 가장 큰 소리(dB, Studio 에서 잰 값) →
 -- 「역할 크기(ROLE)」에 맞춰 저절로 볼륨이 정해진다(소리마다 원본 크기가 30dB 넘게 달라서 손으로 맞추면 반드시 틀어짐).
 -- 새 소리를 넣을 때: tools/sfx_measure.luau 로 pk 를 재서 적는다. 볼륨 숫자를 직접 적지 않는다.

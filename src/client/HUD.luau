@@ -30,12 +30,6 @@ local Products = require(ReplicatedStorage.Shared.Config.Products)
 local player = Players.LocalPlayer
 local HUD = {}
 
-local PANEL = Color3.fromRGB(22, 20, 28)
-local CARD = Color3.fromRGB(38, 35, 48)
-local GOLD = Color3.fromRGB(235, 190, 90)
-local STONE = Color3.fromRGB(170, 120, 255)
-local BAD = Color3.fromRGB(240, 110, 100)
-local DIM = Color3.fromRGB(160, 155, 175)
 
 local function new(className: string, props: { [string]: any }, children: { Instance }?)
 	local inst = Instance.new(className)
@@ -55,21 +49,6 @@ end
 
 local function corner(r: number)
 	return new("UICorner", { CornerRadius = UDim.new(0, r) })
-end
-
-local function text(props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.FontFace = props.FontFace or UITheme.Bold
-	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
-	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Center
-	return new("TextLabel", props)
-end
-
-local function button(props)
-	props.FontFace = props.FontFace or UITheme.Bold
-	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
-	props.AutoButtonColor = true
-	return new("TextButton", props, { corner(8) })
 end
 
 function HUD.start(camera)
@@ -206,31 +185,6 @@ function HUD.start(camera)
 	-- 알림 토스트 (Toast 모듈: 체력바 위에 쌓이며 밀려 올라감)
 	local notify = Toast.show
 	Remotes.Notify.OnClientEvent:Connect(notify)
-
-	-- 모달 틀 (닫기 X는 선택)
-	local function modal(size: UDim2, withClose: boolean?)
-		local dim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Parent = gui })
-		local box = new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = size, BackgroundColor3 = PANEL, Parent = dim,
-		}, { corner(14), new("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18), PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 16) }) })
-		camera.pushUI()
-		crosshair.Visible = false
-		local closed = false
-		local function close()
-			if closed then
-				return
-			end
-			closed = true
-			dim:Destroy()
-			camera.popUI()
-			crosshair.Visible = true
-		end
-		if withClose then
-			button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -8), Size = UDim2.fromOffset(28, 28),
-				BackgroundColor3 = CARD, Text = "✕", TextSize = 14, Parent = box }).Activated:Connect(close)
-		end
-		return box, close
-	end
 
 	-- 종족 창 (포지 한글판 방식): 조명 하나 켜진 나무 방에 내 캐릭터를 세우고, 왼쪽 「종족 통계」 · 오른쪽 「종족 확률」 판을 띄운다.
 	-- 열고 닫을 때는 검은 막이 부드럽게 덮였다 걷히며(카메라 전환을 가림) 판이 페이드 + 살짝 커지며 나타난다.

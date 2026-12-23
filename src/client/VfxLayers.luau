@@ -166,35 +166,6 @@ function L.anticipate(g: Vector3, pal, o)
 	end
 end
 
----------------------------------------------------------------- 애니풍 타격 별(12-12 밤 v5, 사용자 참고 릴스: 손으로 그린 4겹 별 + 집중선)
--- 먹선이 있어 밝은 바닥(던전 주황 조명)에서도 또렷하다. 모든 타격·절정에 같은 별을 쓴다(색만 직업 색)
-local HIT_TEX = { star = "ig_glows_", cross = "ig_glowx_", burst = "ig_glowb_" }
-local HIT_CYCLE = { "star", "cross", "burst", "cross" }
-local hitTurn = 0
--- o.kind: "star"(큰 별) · "cross"(십자 번쩍, 가벼운 타격) · "burst"(둥근 터짐 + 빛 고리, 무거운 타격·절정) · 없으면 돌아가며
--- 12-12 밤 v6 「같은 것만 반복」→ 모양을 돌려 쓰고 크기·각도를 매번 흔든다.
--- 12-13 새벽 B안 「만화풍이 들어가면 튄다」→ 먹선 없이 휘두르기와 같은 결: 흰 심지(P.hot) + 넓은 번짐(P.main). 집중선도 부드러운 것.
-function L.hitStar(pos: Vector3, pal, size: number, o)
-	o = o or {}
-	local kind = o.kind
-	if not kind then
-		hitTurn = hitTurn % #HIT_CYCLE + 1
-		kind = HIT_CYCLE[hitTurn]
-	end
-	local life = o.life or 0.26
-	local s = size * rng:NextNumber(0.85, 1.15) * (if kind == "cross" then 1.15 else 1)
-	local rot = o.rot or rng:NextNumber(0, 360)
-	local tex = HIT_TEX[kind]
-	Kit.board(tex .. "glow", pos, s * 1.08, pal.main, { life = life, flip = true, bright = 2.2, rot = rot, double = true, z = 1 })
-	Kit.board(tex .. "core", pos, s, pal.hot, { life = life, flip = true, bright = o.bright or 2.8, rot = rot, double = true, z = 2 })
-	if o.lines then
-		Kit.board("ig_burstlines_soft", pos, s * 1.7, pal.hot, { life = life * 0.8, flip = true, bright = 1.8, rot = rng:NextNumber(0, 360), z = 1 })
-	end
-	if kind ~= "cross" then
-		Kit.board("flare", pos, s * 0.6, pal.hot, { life = 0.06, fadeOut = 0.05, bright = 3, double = true, z = 3 })
-	end
-end
-
 ---------------------------------------------------------------- 타격 「여러 겹」 (12-13 새벽, 사용자 「너무 가볍다·한 겹이다 — 영상들은 여러 겹으로 깐다」)
 -- 근거: 공개된 로블록스 타격 레시피(roclicks impact-recipe·vfx-particles, flipfx 베기 해부) — 좋은 한 방은 8~12겹을
 --   0 / 0.01 / 0.03 / 0.05초로 엇갈려 쌓고, 번쩍은 0.1초 안에 끝나도 「몸통」(연기·불씨·고리)은 0.5~1.5초 남는다. 세기는 내려가기만 한다.
@@ -210,21 +181,9 @@ end
 -- w: 1 = 가벼운 타격(평타 1~3타) · 2 = 무거운 타격(마무리·치명) · 3 = 절정(스킬 핵심)
 local STAR_KINDS = { "ig_glows_", "ig_glowx_", "ig_glowb_" }
 -- roclicks 팩에서 고른 재료 묶음(VfxAssets rc_*) — 매번 무작위로 골라 같은 그림이 반복돼 보이지 않게
-local RC = { burst = 16, flare = 14, glint = 7, ring = 16, arc = 12 }
-L.RC = RC
+local RC = { burst = 16, flare = 14, glint = 7, ring = 16 }
 local function rc(kind: string): string
 	return string.format("rc_%s_%02d", kind, rng:NextInteger(0, RC[kind] - 1))
-end
-L.rc = rc
--- 「진한 색」 시험 스위치: LocalPlayer 속성 VfxDeep(true/false) — 기본은 L.DEEP_DEFAULT
-L.DEEP_DEFAULT = true -- 12-16 사용자 「수정 후가 확실히 좋다」
-function L.deepOn(): boolean
-	local lp = game:GetService("Players").LocalPlayer
-	local v = lp and lp:GetAttribute("VfxDeep")
-	if v == nil then
-		return L.DEEP_DEFAULT
-	end
-	return v == true
 end
 
 function L.impact(pos: Vector3, pal, R: number, w: number, o)
@@ -235,18 +194,15 @@ function L.impact(pos: Vector3, pal, R: number, w: number, o)
 	local G = pal.glow or 1 -- 팔레트 빛 세기(그림자 0.65: 하얗게 날아가지 않게)
 	local hotC = if G < 1 then pal.main else pal.hot -- 그림자는 한가운데 번쩍도 본색으로(블룸에 하얗게 날아감)
 	-- 12-16 「진한 색」 시험(디스코드 공개 이펙트에서 배움): 빛 더하기(LightEmission 1) 대신 0 + 밝기 크게 → 겹쳐도 하얗게 안 뜨고 본색이 진하게
-	local D = L.deepOn()
-	local LE, BM = (if D then 0 else 1), (if D then 2.4 else 1)
-	local HC = if D then pal.main else pal.hot -- 별 심지·반짝 색
-	if D then
-		hotC = pal.main
-	end
+	local LE, BM = 0, 2.4
+	local HC = pal.main -- 별 심지·반짝 색
+	hotC = pal.main
 	-- 12-16 pal.soft: 부드러운 빛 덩어리(번쩍·터짐·별의 번짐·점광) 크기 배율 — 보라는 크게 번지면 「분홍 뭉게 덩어리」가 됨(그림자 0.5)
 	local K = pal.soft or 1
 	-- (12-18 낮: 맞은 자리 빛 덩어리를 0.62배로 줄였다가 사용자 「전사 평타가 바뀐 것 같다, 도적도」 → 되돌림. 확정한 평타는 건드리지 않는다)
 	-- ① 번쩍 + 점광
-	Kit.board("flare", p, R * 2.5 * (0.5 + 0.5 * G) * K, hotC, { life = if D then 0.045 else 0.08, from = 0.2, grow = 1, fadeOut = if D then 0.03 else 0.06, bright = 3.2 * G, double = true, z = 4 })
-	Kit.flash(p, hotC, R * (1.6 + w * 0.8) * K, 0.1 + w * 0.06, (0.8 + w * 0.7) * G * K * (if D then 0.6 else 1)) -- 주변을 살짝만(여러 번 겹치면 화면이 통째로 물듦)
+	Kit.board("flare", p, R * 2.5 * (0.5 + 0.5 * G) * K, hotC, { life = 0.045, from = 0.2, grow = 1, fadeOut = 0.03, bright = 3.2 * G, double = true, z = 4 })
+	Kit.flash(p, hotC, R * (1.6 + w * 0.8) * K, 0.1 + w * 0.06, (0.8 + w * 0.7) * G * K * 0.6) -- 주변을 살짝만(여러 번 겹치면 화면이 통째로 물듦)
 	-- ② 부드러운 그림자 받침(빛이 떠 보이게)
 	Kit.board("ig_glows_glow", p + camF * 0.4, R * (2.1 + w * 0.3), pal.dark, { life = 0.16 + w * 0.05, flip = true, t0 = 0.62, rot = rng:NextNumber(0, 360), z = 0 })
 	-- ③ 타격 별 여러 개(입자, 한 번에)
@@ -308,7 +264,7 @@ function L.core(g: Vector3, pal, power: number, mine: boolean, o)
 	local FL, LI = (o.flare or 1) * (pal.soft or 1), (o.light or 1) * (pal.soft or 1)
 	-- 12-18 디테일 층: 절정마다 잔 층을 얹는다(o.detail = false 면 뺌 — 기술 쪽에서 따로 얹었거나 손대지 않기로 한 기술)
 	--   직업 등급(1)은 큰 번쩍 판·터짐을 줄여 잔 층이 보이게, 마법사 등급(2)은 크기 그대로 두고 더 얹는다
-	local det = o.detail ~= false and Detail.on()
+	local det = o.detail ~= false
 	local tier = o.tier or L.tier(pal)
 	local SH = if det and tier < 2 then 0.74 else 1
 	Kit.board("flare", g + V3(0, h, 0), 13 * power * (0.6 + 0.4 * G) * FL * SH, if G < 1 then pal.main else pal.hot, { life = 0.12, fadeOut = 0.09, bright = 3.2 * G, double = true, t0 = 1 - G * 0.9 - 0.1 })
@@ -398,16 +354,11 @@ end
 function L.embers(center: Vector3, pal, box: Vector3, o)
 	o = o or {}
 	Kit.after(o.delay or 0.35, function()
-		if St.on() then -- 12-18 겹 빛줄기: 피어오르는 불씨 하나하나를 번짐·몸·심지·가루로
-			St.stream((o.rate or 26) * 0.8, o.dur or 0.7, function()
-				return St.box(center + V3(0, 0.4, 0), box), St.cone(V3(0, 1, 0), 20) * St.rand(2, 5)
-			end, { P = pal, w = 0.11, lenT = 0.12, minLen = 0.35, maxLen = 0.8, life = { 0.6, 1.0 }, acc = V3(0, 3, 0), drag = 0.5, dots = 6 })
-			return
-		end
-		Kit.emit(center + V3(0, 0.4, 0), {
-			tex = "spark", rate = o.rate or 26, dur = o.dur or 0.7, box = box, life = { 0.6, 1.1 }, size = { 0.35, 0.25, 0 }, color = { pal.hot, pal.main },
-			bright = 2.6, le = 1, speed = { 2, 5 }, spread = 20, acc = V3(0, 3, 0), drag = 0.5, orient = "VelocityParallel",
-		})
+		-- 12-18 겹 빛줄기: 피어오르는 불씨 하나하나를 번짐·몸·심지·가루로
+		St.stream((o.rate or 26) * 0.8, o.dur or 0.7, function()
+			return St.box(center + V3(0, 0.4, 0), box), St.cone(V3(0, 1, 0), 20) * St.rand(2, 5)
+		end, { P = pal, w = 0.11, lenT = 0.12, minLen = 0.35, maxLen = 0.8, life = { 0.6, 1.0 }, acc = V3(0, 3, 0), drag = 0.5, dots = 6 })
+		return
 	end)
 end
 
@@ -419,9 +370,8 @@ function L.rockSpike(at: Vector3, d: Vector3, k: number, hold: number, pal)
 	local set = { "quake_rock_a", "quake_rock_b", "quake_rock_c" }
 	Kit.rise(set[rng:NextInteger(1, 3)], at, rot, k * 1.15, k * 1.45, pal.rock, { material = Enum.Material.Slate, up = 0.08, hold = hold, down = 0.35, t1 = 0 })
 	Kit.rise("quake_core", at, rot, k * 0.96, k * 1.34, pal.main, { material = Enum.Material.Neon, up = 0.08, hold = hold, down = 0.35, t1 = 0, color2 = pal.deep:Lerp(pal.dark, 0.55) }) -- 서 있는 동안 식어 어두운 숯빛으로(12-12 「바위가 너무 빨갛게 남음」)
-	if Skin.on() then -- 12-18 질감 층: 납작한 빨간 네온 틈 위로 일렁이는 용암 껍질 두 겹(바위 틈에서 열이 흔들려 보이게)
-		Skin.rise("magma", "quake_core", at, rot, k * 0.96, k * 1.34, pal, { up = 0.08, hold = hold * 0.8, down = 0.3 })
-	end
+	-- 12-18 질감 층: 납작한 빨간 네온 틈 위로 일렁이는 용암 껍질 두 겹(바위 틈에서 열이 흔들려 보이게)
+	Skin.rise("magma", "quake_core", at, rot, k * 0.96, k * 1.34, pal, { up = 0.08, hold = hold * 0.8, down = 0.3 })
 end
 
 ---------------------------------------------------------------- (12-16) 디스코드 공개 이펙트에서 배운 재료

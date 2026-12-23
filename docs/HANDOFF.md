@@ -1,7 +1,7 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-23** · 플레이스 저장 버전 **741** · 마지막 커밋은 `git log -1`
-> **읽는 순서:** 이 파일 → `docs/STATUS.md`(할 일·순서는 여기 하나) → 하는 일에 맞는 문서 하나(STATUS 맨 아래 「문서 지도」). `*_HISTORY.md` 는 옛 기록이라 이유를 찾을 때만.
+> 갱신: **2026-12-23** · 플레이스 저장 버전 **743** · 마지막 커밋은 `git log -1`
+> **읽는 순서:** 이 파일 → `docs/STATUS.md`(할 일·순서는 여기 하나) → 하는 일에 맞는 문서 하나(STATUS 맨 아래 「문서 지도」). 시스템마다 정한 내용은 `DECISIONS.md`, 남은 단계 만드는 법은 `PLAN.md`.
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
 ---
@@ -68,7 +68,7 @@
    ```
    → 찍힌 해시가 sync.log 와 같아야 함
 8. 플레이로 시험 → `save_place` → 문서 → 커밋·푸시
-- 한두 줄 고칠 땐 `multi_edit` 도 됨(옛 방식 `tools/mkdiff.py`). 새 스크립트는 반드시 위 방식.
+- 한두 줄 고칠 땐 `multi_edit` 도 됨. 새 스크립트는 반드시 위 방식.
 
 ### 동작(애니메이션) 올리는 법
 1. `python3 tools/anim/<직업>.py` → `.rbxmx` (미리보기: `… preview`)
@@ -92,16 +92,18 @@
 6. `video_capture` datamodel_type "Client" is_start true → `Remotes.CombatAction:FireServer("basic", nil, look, pos)` 몇 번 → is_start false
 7. 옆 모습은 Scriptable 카메라를 RenderStepped 로
 8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` 를 `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
-- 흰 방 주의(12-18 밤): 플레이스 안 `ReplicatedStorage.DevCmpClient` 는 옛판이라 `_G.L` 에 전사 목록만 있다 → 다른 직업 스킬을 돌릴 땐 레포 `tools/animlab/cmp_client.lua` 의 `_G.L` 표를 실행 창에 직접 넣어 `_G.Run(제목, "new", 표)` · 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
+- 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
 - 개발 명령(`src/server/DevCommands.luau` 맨 위 목록): `/setjob Warrior|Rogue|Archer|Mage`(스킬 초기화) · `/loadout`(Lv34 + 스킬 전부 3랭크) · `/gearset 1~6 [dagger 등]`(장비 주고 바로 착용) · `/god` · `/spawn 이름` · `/vfx 이름|all|list` · `/vfxslow n` · `/killnear n` · `/gold n` 등
-- 개발 명령은 서버에서 `game.ServerStorage.DevCommand:Fire(플레이어, "/god")` 처럼도 됨 · `/pack 이름|default` = 이동 동작 팩 바꿔 보기(플레이어 속성 `LocoPack`, 저장 안 됨)
+- 개발 명령은 서버에서 `game.ServerStorage.DevCommand:Fire(플레이어, "/god")` 처럼도 됨
 - **시험 캐릭터 = 사용자의 진짜 저장 기록**(12-23 기준 궁수 Lv 14) → `/snap` 뒤에 바꿔 쓰고 `/restore`. 손 조합 시험: `/hands 오른손 왼손`(예: `/hands sword sword` · `/hands mace shield` · `/hands shield shield`).
-- 동작 구조(12-16~): 이동(대기·걷기·달리기·전력 질주·점프·낙하) = **로블록스 엘더 팩 + 기본 8방향**, 모든 직업 같음(`Anims.common`, Movement/Idle) · 회피 = `Anims.common` roll_f/b/l/r·backstep(카메라 기준 방향, `Locomotion.roll`) · 손에 든 무기 종류 → `Anims.hold`(팔만, Action, 움직이면 세기 0.55) · 평타·스킬·감정표현 = Action2(AnimPlay). 팩 17종 번호 표 = `Anims.packs`. 새 동작은 `tools/anim/*.py` 로 짜고 **흰 방 6방향 영상 → 게임 화면 영상** 둘 다 본 뒤 보고
-- **스킬·모션 시연 = 무조건 흰 방**(12-16 사용자 「광장에서 하지 말고 흰색 방으로 이동해서」): 지금은 플레이스 안에 들어 있음 — 플레이 중 Server 에서 `_G.ROOM = require(game.ServerStorage.DevCmpServer); _G.ROOM.enter("Mage", "/hands staff -")`(무기를 쥘 때까지 기다리고 허수아비를 세움) → Client 에서 `require(game.ReplicatedStorage.DevCmpClient).setup()` (원본 `tools/animlab/cmp_server.lua`·`cmp_client.lua`, 옛판 `skillroom_*.lua`) → `_G.Stand(14)` · `_G.Cast(슬롯, 초)` · `_G.CamMode`. 스튜디오 녹화는 AlwaysOnTop 빌보드를 안 찍음
+- 동작 구조(12-16~): 이동(대기·걷기·달리기·전력 질주·점프·낙하) = **로블록스 엘더 팩 + 기본 8방향**, 모든 직업 같음(`Anims.common`, Movement/Idle) · 회피 = `Anims.common` roll_f/b/l/r·backstep(카메라 기준 방향, `Locomotion.roll`) · 손에 든 무기 종류 → `Anims.hold`(팔만, Action, 움직이면 세기 0.55) · 평타·스킬·감정표현 = Action2(AnimPlay). 새 동작은 `tools/anim/*.py` 로 짜고 **흰 방 6방향 영상 → 게임 화면 영상** 둘 다 본 뒤 보고
+- **스킬·모션 시연 = 무조건 흰 방**(12-16 사용자 「광장에서 하지 말고 흰색 방으로 이동해서」): 지금은 플레이스 안에 들어 있음 — 플레이 중 Server 에서 `_G.ROOM = require(game.ServerStorage.DevCmpServer); _G.ROOM.enter("Mage", "/hands staff -")`(무기를 쥘 때까지 기다리고 허수아비를 세움) → Client 에서 `require(game.ReplicatedStorage.DevCmpClient).setup()` (원본 `tools/animlab/cmp_server.lua`·`cmp_client.lua`) → `_G.All()` 그 직업 평타 5번 + 스킬 9개 전부(프레임도 잼) · `_G.Run(제목, 표)` · `_G.Stand(14)` · `_G.Cast(슬롯, 초)` · `_G.CamMode`. 스튜디오 녹화는 AlwaysOnTop 빌보드를 안 찍음
 - 평타 동작(12-16~): **직업 + 무기 종류**로 고름(`Anims.basicFor`) · 방패를 들면 윗몸은 `upS`(방패 든 판, `python3 tools/anim/build_shield.py save` 로 다시 만듦) · 궁수는 `archer_v5.py`(옆으로 서기) · 창은 `warrior_spear2.py` · 동작 올린 id 는 `assets/anim/v2_ids.txt`
 - 양손 자유 장착(12-16, v518): 손 칸 둘(오른손 `equipped.weapon` · 왼손 `equipped.shield`)에 무기·방패 아무거나 → 드는 방식 `Grip`(2h·1h·ws·dual·s1·s2)이 자동으로 정해짐(`Equipment.hands`, `StatCalc.hands`) · 동작은 `Anims.setFor(직업, 무기, 드는 방식, 왼손 무기)` 한 곳에서 고름(서버·클라 공통) · 왼손 타는 `tools/anim/mirror.py` 로 뒤집어 만듦 · 방패 평타는 `tools/anim/shield_attack.py` · 수치 `Equipment.GRIP` · **실행 창(execute_luau)에서 require 한 서버 모듈은 게임 것과 다른 복사본**이라 PlayerData·EquipmentService 를 직접 부르면 아무 일도 안 일어난다 → 시험은 `ServerStorage.DevCommand:Fire(p, "/명령")` 으로
 
 ### 꼭 알아둘 것
+- **코드 점검(12-23)**: 공식 Luau 검사기를 깃허브에서 받아 돌림 — `luau-lang/luau` 의 `luau-ubuntu.zip`(문법 `luau-compile --null`), `JohnnyMorganz/luau-lsp` 의 `luau-lsp-linux-x86_64.zip` + `scripts/globalTypes.d.luau`(`luau-lsp analyze` 로 안 쓰는 변수·함수·타입 오류). 이펙트 코드를 정리할 땐 `luau-compile --text -O1 -g0` 결과를 전후로 비교하면 모양이 안 바뀐 걸 확인할 수 있음
+- **지운 것을 다시 봐야 할 때**: 레포는 `git show 1c95bcd:<경로>`(12-23 정리 직전), 플레이스는 버전 741
 - **시험은 `/snap` 으로 시작해 `/restore` 로 끝낸다**(12-23) — 스튜디오 플레이도 사용자의 진짜 저장 기록을 쓴다.
 - 몬스터 레벨·레벨 차이 표는 `Config/MonsterLevels` 한 곳. 새 몬스터는 도감(`Codex`) 장에 넣으면 레벨이 저절로 붙는다.
 - 플레이 중에는 편집 모델이 없음 → 고치려면 플레이를 멈춤(사용자 규칙 8).

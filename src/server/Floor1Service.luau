@@ -300,7 +300,7 @@ function Floor1Service.enter(player: Player)
 			avoid[k + d] = true
 		end
 	end
-	local pos, cell = cave:randomStart(avoid)
+	local pos = cave:randomStart(avoid)
 	char:PivotTo(CFrame.new(pos))
 	DungeonRun.start(player) -- 30분 판 시작(이미 판 안이면 그대로) — 층 이름은 화면 연출로 뜬다
 end

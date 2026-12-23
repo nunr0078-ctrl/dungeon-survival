@@ -596,7 +596,7 @@ end
 -- 버리기(착용 중이면 안 됨)
 local function discard(player: Player, uid: any)
 	local d = PlayerData.get(player)
-	local it, idx = if d then findItem(d, uid) else nil, nil
+	local it = if d then findItem(d, uid) else nil
 	if not it or isEquipped(d, it.uid) then
 		return
 	end

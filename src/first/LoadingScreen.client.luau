@@ -95,9 +95,7 @@ local skip = new("TextButton", {
 new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = skip })
 local skipStroke = new("UIStroke", { Color = Color3.fromRGB(150, 120, 70), Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = skip })
 
-local skipped = false
 skip.Activated:Connect(function()
-	skipped = true
 end)
 task.delay(SKIP_AFTER, function()
 	if false and gui.Parent then -- 12-11: 건너뛰기 없앰
@@ -119,13 +117,6 @@ local conn = RunService.RenderStepped:Connect(function(dt)
 	pct.Text = string.format("%d%%", math.floor(shown * 100 + 0.5))
 	glint.BackgroundTransparency = 0.55 + 0.25 * math.sin(os.clock() * 5)
 end)
-
--- 그림·모형·소리 같은 불러올 것이 붙은 것만 골라 모은다
-local function hasContent(d: Instance): boolean
-	return d:IsA("Decal") or d:IsA("MeshPart") or d:IsA("SpecialMesh") or d:IsA("Sound") or d:IsA("ImageLabel") or d:IsA("ImageButton")
-		or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("SurfaceAppearance") or d:IsA("Sky") or d:IsA("Animation")
-		or d:IsA("MaterialVariant")
-end
 
 -- 스트리밍으로 새 부품이 더 안 들어올 때까지(quiet 초 동안 조용하면) 기다린다. 최대 maxWait 초
 local function waitSettled(quiet: number, maxWait: number, from: number, to: number)

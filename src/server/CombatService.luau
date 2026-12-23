@@ -1249,7 +1249,6 @@ end
 
 ---------------------------------------------------------------- 투사체
 local castingPlayer: Player? = nil -- 스킬·정수 액티브를 쓰는 동안(동기 부분) 시전자 — 투사체 주인
-local castingPoint: Vector3? = nil -- 12-17 그때 조준점(화면 가운데가 닿은 자리)
 
 local function launch(origin: Vector3, dir: Vector3, opts)
 	-- 밀라옐 정수 [혜성분열](원작): 시전자의 모든 투사체가 복사된다(늘어난 것은 복제 판정 → 다시 복사되지 않음)
@@ -2304,11 +2303,9 @@ local function doSkill(player: Player, st, data, slot: number, aimDir: Vector3, 
 		ctx.transcended = true
 	end
 	castingPlayer = player
-	castingPoint = if typeof(point) == "Vector3" then point else nil
 	hitOwner = player
 	local ok, result = pcall(impl, ctx)
 	castingPlayer = nil
-	castingPoint = nil
 	hitOwner = nil
 	if not ok then
 		warn("[CombatService] 스킬 오류", id, result)

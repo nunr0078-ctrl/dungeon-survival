@@ -265,7 +265,6 @@ local function show(who: { string }, stepText: string, line: string, hint: strin
 	local fit = panel:FindFirstChild("Fit") :: UIScale
 	fit.Scale = math.min(1, (vs.X - 40) / 680)
 	-- 판 높이는 대사 줄 수에 맞춘다(한 줄이면 낮게)
-	local k = if fit.Scale > 0 then fit.Scale else 1
 	-- 12-16 밤: 엔진이 한글 줄 수를 1줄로 잘못 재서(칸 높이가 한 줄) 둘째 줄이 사라졌다 → 직접 나눈 줄 수 × 글자 크기로 칸·판 높이를 정한다
 	local nLines = select(2, string.gsub(lineL.Text, "\n", "")) + 1
 	local textH = math.max(24, nLines * lineL.TextSize * 1.3)

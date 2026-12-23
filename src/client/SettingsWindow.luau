@@ -1,6 +1,5 @@
 -- 설정 창(12-10): 오른쪽 메뉴 「설정」. 시안 B(12-10 사용자 선택) — 왼쪽 항목 고르기, 오른쪽에 그 항목(끌어서 맞추는 막대 · 켜기/끄기 · 키 안내).
 --   바꾸면 바로 적용되고(Settings), 조금 뒤 저장된다. 「기본값으로」로 되돌리기.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 

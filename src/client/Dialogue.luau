@@ -9,7 +9,6 @@
 -- 대사는 한 글자씩 나오고(클릭·Space·Enter로 바로 다 보임), 다 나온 뒤 선택지가 뜬다. 숫자키 1~4로도 고른다.
 -- 열려 있는 동안 HUD·전투 HUD를 숨기고 마우스를 풀어 준다.
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local UIKit = require(game:GetService("ReplicatedStorage").Shared.UIKit)

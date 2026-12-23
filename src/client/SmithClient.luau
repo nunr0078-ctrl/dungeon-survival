@@ -232,7 +232,7 @@ local function craftTab(left, right)
 			table.insert(opts, { slot = s, label = names[s] })
 		end
 	end
-	local col, bw, bh = 0, 170, 52
+	local bw, bh = 170, 52
 	y += 6
 	for i, o in opts do
 		local need = Materials.CRAFT_COUNT[o.slot]

@@ -6,7 +6,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local PlayerData = require(script.Parent.PlayerData)
 
 local ArmorVisual = {}

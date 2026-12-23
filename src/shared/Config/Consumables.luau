@@ -35,7 +35,6 @@ Consumables.ORDER = {
 	"scroll_guard", "scroll_endure", "scroll_regen", -- 12-19 사용자: 라이트닝 스크롤(공격 마법 스크롤)은 자리가 애매해 뺌 — 상점에서 안 팖(정의는 예전 저장 표시용으로만 남김)
 	"torch",
 }
-Consumables.KIND_NAMES = { potion = "회복 물약", elixir = "비약", scroll = "스크롤", torch = "탐험 용품" }
 Consumables.BUY_MAX = 99 -- 한 번에 살 수 있는 개수
 
 Consumables.POTION_TIME = 2 -- 회복이 차오르는 시간

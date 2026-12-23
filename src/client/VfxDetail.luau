@@ -4,7 +4,6 @@
 --     ④ 네 갈래 반짝(둘레에서 시간차로 톡톡)  ⑤ 조각(튀어 올랐다 떨어져 한 번 튕김)  ⑥ 불씨·금가루(떠다니다 깜빡이며 떨어짐)
 --   규칙: 크기와 밝기는 반비례(작을수록 밝고 또렷, 큰 것은 옅게) · 한 색(팔레트 안에서 진하기만) · 전부 움직인다(가만히 커졌다 지는 판 금지)
 --   재료: Sine VFX 라이브러리의 잔 그림(Config/VfxAssets svd_*) + 우리 돌 조각 메시. 예전 이펙트는 그대로 두고 그 위에 덧붙인다
---   전후 비교: workspace 속성 FxMode = "old" 면 이 층을 안 그림
 --   등급(12-18 사용자 확정): 1 = 전사·도적·궁수(v643 전사 평타·방패 강타가 기준) · 2 = 마법사(o.tier = 2 → flourish 가 더 얹힘) · 3 = 정수 스킬(D.grand, 서른 겹 남짓)
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
@@ -21,33 +20,13 @@ local UP = V3(0, 1, 0)
 local rng = Random.new()
 local TAU = math.pi * 2
 
-function D.on(): boolean
-	return Workspace:GetAttribute("FxMode") ~= "old"
-end
-
--- 큰 덩어리를 눌러 둘지(12-18 아침 디테일 층의 「큰 것 하나 빡 → 촌스럽다」 대응). 비교용 스위치: workspace 속성 BasicTrim = false 면
---   디테일 잔 층은 그대로 얹고 큰 호·번쩍·LX 별·혀 크기만 예전(12-17 「풍성하고 괜찮네」) 크기로
-function D.trim(): boolean
-	return D.on() and Workspace:GetAttribute("BasicTrim") ~= false
-end
-
 -- 평타 큰 덩어리 줄임 정도(0 = 12-17 예전 크기 · 1 = 12-18 아침 줄인 크기). 잔 층은 어느 값이든 그대로 얹는다
 --   12-18 오후 사용자: 전사 = D안(예전 크기 + 잔 층) 「완전 전에 시원하게 나온 거 — 지금 왜 이렇게 옹졸해졌냐」
---   도적·궁수 = 「너무 키우진 말고 적정하게 여러 개」 → 비교 뒤 확정(비교 스위치: workspace 속성 BasicTk_<직업> = 숫자)
+--   도적·궁수 = 「너무 키우진 말고 적정하게 여러 개」 → 비교 뒤 확정
 D.TK = { Warrior = 0, Rogue = 0.65, Archer = 0, Mage = 1 } -- 12-18 오후 확정: 전사 D안 · 도적 「조금 키움」 · 궁수 「전에 거처럼」(예전 크기)
 function D.tk(job: string?): number
-	if not D.on() then
-		return 0
-	end
 	local lp = game:GetService("Players").LocalPlayer
 	job = job or (lp and lp:GetAttribute("Job")) or "Warrior"
-	local a = Workspace:GetAttribute("BasicTk_" .. tostring(job))
-	if type(a) == "number" then
-		return math.clamp(a, 0, 1)
-	end
-	if Workspace:GetAttribute("BasicTrim") == false then
-		return 0
-	end
 	return D.TK[job :: string] or 1
 end
 
@@ -129,7 +108,7 @@ end
 function D.needles(pos: Vector3, dir: Vector3?, P, n: number, o)
 	o = o or {}
 	local k = o.k or 1
-	if not (o.keep or keepN > 0) and St.on() then -- 12-18 기술 쪽: 「작은 참격 하나 툭」 → 줄기 하나하나 여러 겹
+	if not (o.keep or keepN > 0) then -- 12-18 기술 쪽: 「작은 참격 하나 툭」 → 줄기 하나하나 여러 겹
 		local spread = if dir then (o.spread or 55) else 180
 		local sp = o.speed or 80
 		local acc = o.acc or V3(0, -14, 0)
@@ -281,9 +260,6 @@ end
 -- o: mine · r(반짝·가루가 퍼지는 반지름, 기본 w 에 따라) · chips(조각 수) · ring(false 면 고리 없음) · normal(고리 판 법선)
 function D.hit(pos: Vector3, dir: Vector3?, P, w: number, o)
 	o = o or {}
-	if not D.on() then
-		return
-	end
 	local lv = level(pos, o.mine)
 	if lv == 0 then
 		return
@@ -369,9 +345,6 @@ end
 ---------------------------------------------------------------- 쏘는 순간(활 놓기 · 지팡이 끝 · 던지는 손): 앞으로 좁게 뻗는 바늘 + 반짝. big = 끝까지 당긴 한 발·큰 기술
 function D.muzzle(pos: Vector3, dir: Vector3, P, big: boolean?, o)
 	o = o or {}
-	if not D.on() then
-		return
-	end
 	local lv = level(pos, o.mine)
 	if lv == 0 then
 		return
@@ -399,9 +372,6 @@ end
 --   o.r 반지름(칸, 기본 6) · o.lead 예고 시간(기본 0.18 — 동작의 타격 순간에 맞춰 lead 초 일찍 부른다) · o.ground 바닥 점 · o.dir · o.mine
 function D.grand(pos: Vector3, P, o)
 	o = o or {}
-	if not D.on() then
-		return
-	end
 	local lv = level(pos, o.mine)
 	if lv == 0 then
 		return
@@ -517,9 +487,6 @@ end
 ---------------------------------------------------------------- 묶음: 땅을 치는 타격(내려찍기·바닥 충격)
 function D.ground(g: Vector3, dir: Vector3?, P, w: number, o)
 	o = o or {}
-	if not D.on() then
-		return
-	end
 	local lv = level(g, o.mine)
 	if lv == 0 then
 		return
@@ -547,9 +514,6 @@ end
 -- base: 호가 놓인 틀(호는 base 의 XZ 평면, 가운데 = base 원점, 앞 = −Z) · R: 호 반지름 · sign: +1 = 왼→오른, −1 = 오른→왼
 function D.sweep(base: CFrame, R: number, sign: number, P, big: boolean, o)
 	o = o or {}
-	if not D.on() then
-		return
-	end
 	local lv = level(base.Position, o.mine)
 	if lv == 0 then
 		return

@@ -8,7 +8,6 @@
 --     ④ 지나간 자리에 남아 깜빡이며 떨어지는 빛 가루
 --     ⑤ 땅에 꽂히면 작은 반짝 + 튀는 가루(o.land)
 --   세 빔이 같은 두 점(머리·꼬리)에 붙어 있어 겹이 어긋나지 않는다 — 입자를 세 번 뿌리면 서로 다른 자리에 떨어져 「겹」이 아니라 「셋」이 됨
---   전후 비교: workspace 속성 FxMode = "old" 면 쓰는 쪽에서 예전 입자 그대로(St.on)
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,10 +26,6 @@ local function texId(name: string): string
 end
 local GLOW = texId("glow")
 local DOT = texId("svd_dot")
-
-function St.on(): boolean
-	return Workspace:GetAttribute("FxMode") ~= "old"
-end
 
 type Streak = {
 	tail: Attachment,

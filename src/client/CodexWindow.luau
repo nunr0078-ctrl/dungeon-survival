@@ -2,7 +2,6 @@
 --   위: 분류 탭(몬스터·정수·종족·직업·스탯·소문) — 비밀 서고는 12-05 사용자 결정으로 뺌(균열 공략·히든 피스는 사람들이 직접 찾게)
 --   몬스터: 층 칩 → 장(지역·균열)마다 카드 격자(못 잡은 건 검은 실루엣 「???」) + 오른쪽 자세히
 --   그 밖: 왼쪽 목록 + 오른쪽 자세히
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
@@ -150,12 +149,6 @@ local function tab(parent, pos: UDim2, size: UDim2, text: string, on: boolean, t
 		hit.Activated:Connect(onClick)
 	end
 	return f
-end
-
-local function section(parent, y: number, title: string)
-	txt({ Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, 20), Text = title, TextSize = 14, TextColor3 = C.GOLD, TextXAlignment = L, Parent = parent })
-	Window.goldLine(parent, UDim2.fromOffset(0, y + 24), UDim.new(1, 0))
-	return y + 32
 end
 
 local function para(parent, y: number, text: string, size: number?, color: Color3?): number

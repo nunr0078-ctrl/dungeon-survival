@@ -38,11 +38,6 @@ local ShoulderCamera = require(script.Parent.ShoulderCamera)
 local player = Players.LocalPlayer
 local CombatClient = {}
 
-local PANEL = Color3.fromRGB(22, 20, 28)
-local CARD = Color3.fromRGB(38, 35, 48)
-local HP_COLOR = Color3.fromRGB(220, 70, 70)
-local SOUL_COLOR = Color3.fromRGB(90, 150, 255)
-local STAMINA_COLOR = Color3.fromRGB(235, 200, 80)
 local SLOTS = Progression.SKILL_BAR_SLOTS
 local lastDmgAt = 0 -- 내 공격이 마지막으로 뭔가 맞힌 때(타격 정지·흔들림 판단, 12-11)
 -- 12-14 새벽: 서버가 피해를 칼이 닿는 순간에 주므로(통신 지연만큼 늦게 옴) 타격 정지는 「피해가 오면」 건다
@@ -63,10 +58,6 @@ local function new(className: string, props: { [string]: any }, children: { Inst
 		inst.Parent = props.Parent
 	end
 	return inst
-end
-
-local function corner(r: number)
-	return new("UICorner", { CornerRadius = UDim.new(0, r) })
 end
 
 local function label(props)
@@ -265,10 +256,6 @@ function CombatClient.start()
 	---------------------------------------------------------------- 상태
 	local cooldowns: { [string]: { t0: number, dur: number } } = {}
 
-	local function jobData()
-		return Jobs.list[player:GetAttribute("Job") or ""]
-	end
-
 	local function slotSkill(i: number)
 		local job = player:GetAttribute("Job") or ""
 		local id = player:GetAttribute("Slot" .. i) or ""
@@ -295,7 +282,6 @@ function CombatClient.start()
 	end
 
 	local function refreshSlots()
-		local level = player:GetAttribute("Level") or 1
 		local soul = player:GetAttribute("Soul") or 0
 		for i = 1, SLOTS do
 			local s = slots[i]

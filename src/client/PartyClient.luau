@@ -294,11 +294,8 @@ local function showInvite(inv)
 end
 
 ---------------------------------------------------------------- 살펴보기(다른 플레이어)
-local lookWin = nil
-
 local function showGear(userId: number)
 	local w = Window.open({ name = "LookGear", title = "장비 보기", W = 520, H = 470, camera = ShoulderCamera })
-	lookWin = w
 	local function draw(list)
 		if not w.gui.Parent then
 			return
@@ -343,7 +340,6 @@ end
 
 local function showLook(target: Player)
 	local w = Window.open({ name = "LookPlayer", title = target.DisplayName, W = 340, H = 300, camera = ShoulderCamera })
-	lookWin = w
 	txt({ Size = UDim2.new(1, 0, 0, 22), TextSize = 14, TextColor3 = C.DIM, TextXAlignment = L, Parent = w.body,
 		Text = string.format("Lv %d · %s · %s · 전투 지수 %d", target:GetAttribute("Level") or 1, raceText(target:GetAttribute("Race")), jobName(target:GetAttribute("Job")), target:GetAttribute("Power") or 0) })
 	local canInvite = iAmLeader() and not target:GetAttribute("PartyId") and #state.members < state.max

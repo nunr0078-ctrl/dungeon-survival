@@ -6,8 +6,6 @@
 --     불   = 흰 심지(네온) + 반투명 본색(네온 t0.55) + 일렁이는 겉불 두 겹(ForceField 본색 · 진한 색)
 --     용암 = 원래 빛나는 속(네온) + 일렁이는 껍질 두 겹(ForceField 밝은 색 · 진한 색)
 --   + 표면에서 피어나는 입자(얼음: 반짝·서리 김 / 불: 불길 그림·불씨). 메시는 이 층들 중 하나일 뿐, 혼자 두지 않는다
---   전후 비교: workspace 속성 FxMode = "old" 면 예전처럼 한 겹
-local Workspace = game:GetService("Workspace")
 
 local Kit = require(script.Parent.VfxKit)
 local Detail = require(script.Parent.VfxDetail)
@@ -17,10 +15,6 @@ local S = {}
 local V3 = Vector3.new
 local rng = Random.new()
 local M = Enum.Material
-
-function S.on(): boolean
-	return Workspace:GetAttribute("FxMode") ~= "old"
-end
 
 -- 층 목록: w 너비 배율 · h 키 배율 · t0 보이는 투명도 · c 색(P 의 칸 이름) · c2 식어 가는 색 · lite = 가벼운 판에서도 남김
 local LAYERS = {
@@ -59,9 +53,6 @@ end
 -- kind: "ice" | "fire" | "magma" · lite: 가벼운 판(곁가시 등) · o: Kit.rise 옵션(up·hold·down·delay·t1)
 function S.rise(kind: string, name: string, ground: Vector3, rot: CFrame, wide: number, tall: number, P, o, lite: boolean?)
 	o = o or {}
-	if not S.on() then
-		return Kit.rise(name, ground, rot, wide, tall, P.main, o)
-	end
 	local first = nil
 	for _, L in LAYERS[kind] do
 		if lite and not L.lite then
@@ -82,9 +73,6 @@ end
 -- colors: 원래 넘기던 색 목록(몸·겉불에 씀) · scale: 숫자 또는 Vector3
 function S.flicker(kind: string, names: { string }, cf: any, scale: any, colors: any, life: number, step: number, P, o, lite: boolean?)
 	o = o or {}
-	if not S.on() then
-		return Kit.flicker(names, cf, scale, colors, life, step, o)
-	end
 	local sv = if typeof(scale) == "Vector3" then scale else Vector3.one * scale
 	for _, L in LAYERS[kind] do
 		if lite and not L.lite then
@@ -124,9 +112,6 @@ end
 
 ---------------------------------------------------------------- 표면 입자(조각 무리 위로 피어나는 것) — 자리(가운데)와 넓이(box)를 받아 dur 초 동안
 function S.aura(kind: string, center: CFrame | Vector3, box: Vector3, P, dur: number, k: number?)
-	if not S.on() then
-		return
-	end
 	k = k or 1
 	if kind == "ice" then
 		-- 결정 겉에서 톡톡 켜지는 반짝(네 갈래 · 시간차)
@@ -165,9 +150,6 @@ end
 --   ① 아주 짧은 흰 심지 공 ⑤ 불길 그림 여러 장(사방, 각도·시간 제각각)
 --   ⑥ 피었다 지는 불덩이 그림 몇 개(가운데 · 엇갈려) ⑦ 말려 오르는 불꽃 조각 ⑧ 흩어지며 사라지는 불 ⑩ 불씨 (짙은 연기는 burstCloud 가 맡음)
 function S.fireBoom(pos: Vector3, g: Vector3, r: number, P, mine: boolean?)
-	if not S.on() then
-		return
-	end
 	local lv = Detail.level(pos, mine)
 	if lv == 0 then
 		return
@@ -236,9 +218,6 @@ local FIELD = {
 }
 function S.field(kind: string, g: Vector3, r: number, P, dur: number, o)
 	o = o or {}
-	if not S.on() then
-		return
-	end
 	local lv = Detail.level(g, o.mine)
 	if lv == 0 then
 		return

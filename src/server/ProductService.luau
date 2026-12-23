@@ -137,10 +137,6 @@ local function checkPasses(player: Player)
 	end
 end
 
-function ProductService.hasPass(player: Player, key: string): boolean
-	return player:GetAttribute("Pass_" .. key) == true
-end
-
 ---------------------------------------------------------------- 영혼석으로 사기
 local busy: { [Player]: boolean } = {}
 -- 12-17 사용자 「강화권·보호권 하나씩 사는 게 너무 시간 아깝다」: 영혼석으로는 개수(count, 1~Shop.STONE_BUY_MAX)를 골라 한 번에

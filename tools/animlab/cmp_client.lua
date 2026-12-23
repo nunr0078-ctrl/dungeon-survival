@@ -1,5 +1,6 @@
 -- 녹화용(클라이언트) — 플레이 중 Client 에서: require(game.ReplicatedStorage.DevCmpClient).setup()
---   그 뒤 _G.Run(제목, "old"|"new", _G.L.Warrior) · _G.CamMode = "side"|"back"|"near" · _G.Cast(슬롯, 초) · _G.Dev("/명령")
+--   그 뒤 _G.All() = 지금 직업의 평타 5번 + 스킬 9개 전부(프레임·가장 느린 프레임을 돌려줌)
+--   _G.Run(제목, _G.L.Warrior) · _G.CamMode = "side"|"back"|"near" · _G.Cast(슬롯, 초) · _G.Dev("/명령")
 local M = {}
 function M.setup()
 	local Players = game:GetService("Players")
@@ -73,9 +74,8 @@ function M.setup()
 		Rem.CombatAction:FireServer("skill", slot, look, _G.DP)
 		if w then task.wait(w) end
 	end
-	_G.Run = function(title, mode, list)
+	_G.Run = function(title, list)
 		_G.FindDummy()
-		workspace:SetAttribute("FxMode", mode)
 		CD:FireServer() task.wait(0.6)
 		_G.Label(title, "")
 		for i, s in list do
@@ -93,10 +93,20 @@ function M.setup()
 		Archer = { {1,"관통 화살",14,1.9},{2,"화살비",14,3.3},{3,"후방 도약",8,1.9},{4,"빙결 화살",14,2.1},{5,"덫 설치",10,2.2},{6,"산탄 사격",10,2.1},{7,"표식 사격",14,2.5},{8,"사냥매",14,4.2},{9,"폭풍 연사",14,3.8} },
 		Mage = { {1,"화염구",14,2.1},{2,"서리 고리",8,2.3},{3,"점멸",10,1.7},{4,"화염 벽",12,2.6},{5,"연쇄 번개",14,2.1},{6,"중력장",12,3.3},{7,"마력 보호막",10,1.9},{8,"비전 광선",14,3.0},{9,"운석 낙하",14,4.3} },
 	}
-	local VA = require(RS.Shared.Config.VfxAssets)
-	local list = {}
-	for k, v in VA.tex do if string.sub(k, 1, 3) == "sv_" then local d = Instance.new("Decal") d.Texture = v.id table.insert(list, d) end end
-	game:GetService("ContentProvider"):PreloadAsync(list)
+	_G.All = function()
+		_G.FindDummy() stand(5) task.wait(0.3)
+		local n, t0, worst = 0, os.clock(), 0
+		local c = RunService.RenderStepped:Connect(function(dt) n += 1 worst = math.max(worst, dt) end)
+		for _ = 1, 5 do
+			local hrp = P.Character.HumanoidRootPart
+			Rem.CombatAction:FireServer("basic", nil, ((_G.DP - hrp.Position) * Vector3.new(1, 0, 1)).Unit, _G.DP)
+			task.wait(0.5)
+		end
+		local job = P:GetAttribute("Job")
+		_G.Run(job, _G.L[job])
+		c:Disconnect()
+		return string.format("%s %.0f fps · 가장 느린 프레임 %.0fms", job, n / (os.clock() - t0), worst * 1000)
+	end
 	stand(10)
 	return "ready " .. tostring(P:GetAttribute("Job"))
 end

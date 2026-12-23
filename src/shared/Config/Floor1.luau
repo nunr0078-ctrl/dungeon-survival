@@ -25,7 +25,6 @@ Floor1.RING_CENTER = 2
 Floor1.RING_OUTER = 6
 
 Floor1.DIRS = { "N", "E", "S", "W" }
-Floor1.DIR_NAME = { N = "북", E = "동", S = "남", W = "서" }
 Floor1.QUADRANT_MONSTER = { N = "Goblin", E = "BladeWolf", S = "Ghoul", W = "Gnome" }
 Floor1.PORTAL_TO = { N = "고블린 숲", E = "짐승의 소굴", S = "망자의 땅", W = "바위사막" }
 
@@ -37,7 +36,7 @@ Floor1.GROUP_RESPAWN = 25 -- 무리가 전멸하고 다시 나오기까지(초)
 Floor1.TRAPS_PER_GOBLIN_GROUP = { 2, 3 }
 
 -- 원작 고정 장소 3곳 (위치는 판마다 다르지만 항상 나온다)
-Floor1.LANDMARKS = { "네모 수정 삼거리", "큰 바위 옆 연못", "이끼 물웅덩이" }
+--   네모 수정 삼거리 · 큰 바위 옆 연못 · 이끼 물웅덩이(server/CaveGenerator 가 만든다)
 
 Floor1.CRYSTAL_COLORS = { -- 스스로 빛나는 수정 (진한 보라: 밝으면 하얗게 번진다)
 	Color3.fromRGB(122, 78, 214),

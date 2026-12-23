@@ -670,7 +670,6 @@ table.insert(MonsterService.killListeners, function(_rec, _damagers, top: Player
 end)
 
 ---------------------------------------------------------------- 뒤집힌 정원(설계)
-local GARDEN_SKY = Color3.fromRGB(120, 140, 190)
 
 local function island(model: Instance, center: Vector3, radius: number, rng: Random)
 	part(model, { Name = "Turf", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, radius * 2, radius * 2), CFrame = CFrame.new(center - Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(86, 118, 70), Material = Enum.Material.Grass })

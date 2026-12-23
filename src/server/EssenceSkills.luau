@@ -2842,7 +2842,7 @@ return function(api)
 			end,
 		})
 	end
-	local function leap(ctx, rec, mult: number, color: Color3, onHit: ((any) -> ())?)
+	local function leapTo(ctx, rec, mult: number, color: Color3, onHit: ((any) -> ())?)
 		local to = rec.root.Position - ctx.root.Position
 		local dir = api.flat(to)
 		local dist = math.max(0, Vector3.new(to.X, 0, to.Z).Magnitude - rec.def.radius - 1.5)
@@ -2986,7 +2986,7 @@ return function(api)
 		if not rec then
 			return false
 		end
-		leap(ctx, rec, 3.2, RC.gold, function(r)
+		leapTo(ctx, rec, 3.2, RC.gold, function(r)
 			api.applyPoison(r, ctx.player, ctx.stats.atk * 0.25, 5)
 		end)
 	end
@@ -3181,7 +3181,7 @@ return function(api)
 		if not rec then
 			return false
 		end
-		leap(ctx, rec, 2.6, RC.purple, function(r)
+		leapTo(ctx, rec, 2.6, RC.purple, function(r)
 			api.applyBleed(r, ctx.player, ctx.stats.atk * 0.25, 4)
 		end)
 	end
@@ -3303,7 +3303,7 @@ return function(api)
 		if not rec then
 			return false
 		end
-		leap(ctx, rec, 2.4, RC.dark)
+		leapTo(ctx, rec, 2.4, RC.dark)
 	end
 
 	-- 희귀 보물 자리 · 균열 공용(12-04)

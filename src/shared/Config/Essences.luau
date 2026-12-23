@@ -7,8 +7,6 @@ local Stats = require(script.Parent.Stats)
 local Essences = {}
 
 -- 등급별 스탯 예산(희귀 스탯은 1을 2.5로): 9:20 8:40 7:70 6:110 5:170 4:250 3:350 2:480 1:650, 수호자 ×1.5
-Essences.BUDGET = { [9] = 20, [8] = 40, [7] = 70, [6] = 110, [5] = 170, [4] = 250, [3] = 350, [2] = 480, [1] = 650 }
-Essences.GUARDIAN_MULT = 1.5
 
 -- 드롭률(12-02 확정 초안): 일반 0.5% · 정예 3% · 균열 수호자 33%
 Essences.DROP = { normal = 0.005, elite = 0.03, guardian = 0.33 }
@@ -1921,17 +1919,6 @@ end
 
 function Essences.getActive(activeId: string)
 	return Essences.actives[activeId]
-end
-
--- 스탯 예산 점검용(희귀 1 = 2.5)
-function Essences.budgetUsed(essenceId: string): number
-	local e = Essences.list[essenceId]
-	local sum = 0
-	for sid, v in e.statIds do
-		local s = Stats.list[sid]
-		sum += math.abs(v) * (if s.rare then 2.5 else 1)
-	end
-	return sum
 end
 
 return Essences

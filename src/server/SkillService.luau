@@ -30,10 +30,6 @@ function SkillService.learnLeft(d): number
 	return math.max(0, Progression.learnSlots(d.level) - learnedCount(d))
 end
 
-function SkillService.pointsLeft(d): number
-	return PlayerData.skillPointsLeft(d)
-end
-
 function SkillService.learn(player: Player, id: any)
 	local d = PlayerData.get(player)
 	if not d or type(id) ~= "string" or d.job == "" then

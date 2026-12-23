@@ -1110,11 +1110,6 @@ function Floor10Service.respawnLord(): boolean
 	spawnLord(land, generation)
 	return true
 end
-function Floor10Service.isTrap(j: number, i: number): boolean
-	local land = Floor10Service.land
-	return land and land.tiles[j] and land.tiles[j][i] and land.tiles[j][i].trap or false
-end
-
 ---------------------------------------------------------------- 필드 감시
 local function tileAt(land, pos: Vector3)
 	local B = Floor10.BRIDGE

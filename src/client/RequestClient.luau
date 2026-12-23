@@ -110,10 +110,6 @@ local function leftText(q): string?
 end
 
 RequestClient.leftText = leftText -- 퀘스트 창(12-19)이 남은 시간을 씀
-RequestClient.giverPos = function(g)
-	return if inTown() then giverPos(g) else nil
-end
-
 -- 왼쪽 위 목록에 넣을 줄들(Guide 가 초보자 퀘스트 줄 아래에 붙임)
 function RequestClient.entries()
 	local out = {}

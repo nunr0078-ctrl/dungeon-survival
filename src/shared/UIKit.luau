@@ -238,7 +238,7 @@ function UIKit.liveBar(props: { Position: UDim2, Size: UDim2, Color: Color3, Tra
 	local sheen = new("Frame", { Size = UDim2.new(1, 0, 0.55, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = z + 3, Parent = back })
 	new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = sheen })
 	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) }), Parent = sheen })
-	local nameL = UIKit.outline(UIKit.text({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.5, -14, 1, 0), Text = props.Label, TextSize = props.TextSize or 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = back }))
+	UIKit.outline(UIKit.text({ Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.5, -14, 1, 0), Text = props.Label, TextSize = props.TextSize or 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = back }))
 	local valL = UIKit.outline(UIKit.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0.6, -14, 1, 0), Text = "", TextSize = props.ValueSize or 16, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 4, Parent = back }))
 	local cur = 1
 	local trailFrac = 1

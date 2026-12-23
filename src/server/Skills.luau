@@ -8,12 +8,7 @@ local Jobs = require(game:GetService("ReplicatedStorage").Shared.Config.Jobs)
 return function(api)
 	local S = {}
 
-	local function elementFx(pos: Vector3, r: number, color: Color3, dur: number?)
-		api.fx({ t = "burst", pos = pos, r = r, color = color, dur = dur or 0.4 })
-	end
-
 	---------------------------------------------------------------- 전사
-	local WARRIOR = Color3.fromRGB(255, 120, 90)
 	-- 조준 방향(카메라가 보는 쪽, 땅과 나란히). 없으면 캐릭터가 보는 쪽
 	local function aimDir(ctx): Vector3
 		local d = api.flat(ctx.aim or Vector3.zero)
@@ -207,9 +202,6 @@ return function(api)
 
 	---------------------------------------------------------------- 마법사
 	local FIRE = Color3.fromRGB(255, 120, 40)
-	local FROST = Color3.fromRGB(140, 210, 255)
-	local ARCANE = Color3.fromRGB(150, 130, 255)
-	local BOLT = Color3.fromRGB(190, 225, 255)
 
 	-- 원소 친화 각성: 화상·둔화 지속 +1초
 	local function elemDur(ctx, d: number): number
@@ -909,7 +901,6 @@ return function(api)
 
 	---------------------------------------------------------------- 도적
 	local SHADOW = Color3.fromRGB(170, 100, 230)
-	local VENOM = Color3.fromRGB(120, 220, 90)
 
 	-- 근접 대상: 조준 쪽 넓은 원뿔에서 가장 가까운 적
 	local function meleeTarget(ctx, range: number)

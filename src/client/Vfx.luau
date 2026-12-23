@@ -70,10 +70,6 @@ local function tween(o: Instance, t: number, goal, style: Enum.EasingStyle?, dir
 	return tw
 end
 
-local function darker(c: Color3, k: number): Color3
-	return Color3.new(c.R * k, c.G * k, c.B * k)
-end
-
 -- 번쩍: 꽉 찬 빛이 dur 뒤 그대로 꺼진다(서서히 줄지 않음)
 local function flash(pos: Vector3, color: Color3, range: number, dur: number)
 	local p = part({ Transparency = 1, Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(pos) })
@@ -311,7 +307,7 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 			local _ = along
 			lxOn = LX.cut(center + flat * R * 0.35 + Vector3.new(0, 0.5, 0), flat, sweepW, R * 0.115 * (if big then 1.1 else 1) * (lxo and lxo.k or 1), P, palName,
 				{ big = rogueFin, bk = 0.7, ba = 0.5, zb = 2, tint = P.hot, noHush = true, chop = style == "diag", sparks = 3, tk = Detail.tk() })
-			if Detail.on() and Detail.near(pos) then -- 12-18 디테일 층: 칼금 끝으로 튀는 가는 바늘 + 칼끝 반짝(작게 — 도적은 동작이 작다)
+			if Detail.near(pos) then -- 12-18 디테일 층: 칼금 끝으로 튀는 가는 바늘 + 칼끝 반짝(작게 — 도적은 동작이 작다)
 				local cp = center + flat * R * 0.35 + Vector3.new(0, 0.5, 0)
 				local av = along.Unit
 				Detail.basic(Detail.needles, cp, av, P, if rogueFin then 9 else 5, { speed = 54, k = 0.6, spread = 18, drag = 8 })
@@ -328,8 +324,8 @@ function Vfx.slash(pos: Vector3, dir: Vector3, range: number, big: boolean, colo
 		size = 0 -- 우리 호는 안 그림(아래 판 두께 0)
 	end
 	-- 12-16 2차(사용자 「너무 딱 붙어서 나오니까 이펙트가 없다」): 앞에 뜨는 호를 예전 세기로 되돌림. 흰 심지만 직업 색을 조금 섞어 둠(색 진하게)
-	-- 12-18 디테일 층(FxMode ~= "old"): 큰 호는 조금 눌러 두고(넓고 옅은 겹은 막타만), 칼길을 따라 바늘·불씨·반짝을 차례로 흩뿌린다
-	local det = Detail.on() and not isRogue
+	-- 12-18 디테일 층: 큰 호는 조금 눌러 두고(넓고 옅은 겹은 막타만), 칼길을 따라 바늘·불씨·반짝을 차례로 흩뿌린다
+	local det = not isRogue
 	local tk = if det then Detail.tk() else 0 -- (도적 초승달은 원래 안 줄였음) 12-18 오후: 큰 덩어리 줄임 정도(전사 0 = 예전 크기 + 잔 층)
 	local mx = Detail.mix
 	local mineish = Detail.near(pos)
@@ -419,19 +415,16 @@ function Vfx.hit(pos: Vector3, crit: boolean, model: Instance?)
 	end
 	local p0 = pos + toCam.Unit * math.min(pull, toCam.Magnitude * 0.6)
 	local P = Layers.mine()
-	local L = if crit then 10 else 6
 	-- 12-16 사용자 영상: 큰 몬스터에 붙어 때리면 타격 별이 카메라 코앞에서 터져 화면이 하얗게 탐 → 카메라에 가까울수록 작게
 	local near = math.clamp((cam.CFrame.Position - p0).Magnitude / 9, 0.35, 1)
-	local det = Detail.on()
 	Layers.impact(p0, P, (if crit then 2.8 else 1.7) * near * Detail.mix(1, 0.72, Detail.tk()), if crit then 2 else 1) -- v8: 여러 겹 타격(VfxLayers.impact)
 	Layers.sparks(p0, P, if crit then 10 else 5, if crit then 28 else 18, { spread = { 90, 90 }, life = { 0.16, 0.32 }, acc = Vector3.new(0, -40, 0) })
-	if det then -- 12-18 디테일 층: 번쩍 · 바늘 · 반짝 · 불씨(치명타는 고리·달궈진 조각까지)
-		local job = Players.LocalPlayer and Players.LocalPlayer:GetAttribute("Job")
-		Detail.basic(Detail.hit, p0, nil, P, if crit then 2 else 1, {
-			mine = Detail.near(pos), chips = if crit and job ~= "Mage" then 3 else 0, hot = 1, chipSize = 0.6,
-			tier = if job == "Mage" then 2 else 1, s = if job == "Rogue" then 0.85 else 1, -- 등급: 마법사 한 단계 더 · 도적은 동작이 작아 조금 작게
-		})
-	end
+	-- 12-18 디테일 층: 번쩍 · 바늘 · 반짝 · 불씨(치명타는 고리·달궈진 조각까지)
+	local job = Players.LocalPlayer and Players.LocalPlayer:GetAttribute("Job")
+	Detail.basic(Detail.hit, p0, nil, P, if crit then 2 else 1, {
+		mine = Detail.near(pos), chips = if crit and job ~= "Mage" then 3 else 0, hot = 1, chipSize = 0.6,
+		tier = if job == "Mage" then 2 else 1, s = if job == "Rogue" then 0.85 else 1, -- 등급: 마법사 한 단계 더 · 도적은 동작이 작아 조금 작게
+	})
 	if crit then
 		Kit.board("ig_ring", p0, 8 * near, P.hot, { life = 0.18, from = 0.25, grow = 1, fadeOut = 0.12, bright = 2.6 })
 		flash(p0, P.main, 14 * near, 0.07)
@@ -706,7 +699,7 @@ function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, bi
 				--   보통 화살 = 본색 별 + 불티(light) · 큰 화살(3타·관통) = Crosscut 맞는 자리 터짐(작게)
 				local pn = Layers.palName(P)
 				local mdl = hit.Instance and hit.Instance:FindFirstAncestorWhichIsA("Model")
-				if big and Detail.on() then -- 12-18 디테일 층: 큰 화살이 박힌 자리에서 뒤로 튀는 바늘·조각(보통 화살은 Vfx.hit 쪽 층으로 충분)
+				if big then -- 12-18 디테일 층: 큰 화살이 박힌 자리에서 뒤로 튀는 바늘·조각(보통 화살은 Vfx.hit 쪽 층으로 충분)
 					Detail.basic(Detail.needles, hp, -dir, P, 8, { speed = 60, k = 0.8, spread = 50 })
 					Detail.basic(Detail.glints, hp, P, 3, 1.2, { size = 0.8, dur = 0.14 })
 				end
@@ -893,16 +886,11 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 			crystal = model:FindFirstChild("Crystal") :: BasePart?
 		else -- 화염구: 흰 심지 공 + 본색 겉불 + 뒤로 끌리는 불꽃 혀 메시 셋(돌아가며 보였다 숨으며 일렁임)
 			local R = 0.75 * (scale or 1)
-			if Skin.on() then -- 12-18 사용자 「화염구가 그냥 동그라미 빨간 구」: 흰 심지 · 반투명 본색 · 일렁이는 겉불 두 겹(공 네 겹)
-				local bs = Skin.balls("fire", start, R * 1.1, P)
-				body = bs[1]
-				for i = 2, #bs do
-					table.insert(extra, bs[i])
-				end
-			else
-				body = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 2, Color = P.hot, Transparency = 0, CFrame = CFrame.new(start) })
-				local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * R * 3.2, Color = P.main, Transparency = 0.4, CFrame = CFrame.new(start) })
-				table.insert(extra, shell)
+			-- 12-18 사용자 「화염구가 그냥 동그라미 빨간 구」: 흰 심지 · 반투명 본색 · 일렁이는 겉불 두 겹(공 네 겹)
+			local bs = Skin.balls("fire", start, R * 1.1, P)
+			body = bs[1]
+			for i = 2, #bs do
+				table.insert(extra, bs[i])
 			end
 		end
 		local flames: { MeshPart } = {}
@@ -911,7 +899,6 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 		local flameH: BasePart? = nil
 		local emberH: BasePart? = nil
 		local flameNames = Assets.sets.flame
-		local skin = fire and Skin.on()
 		local FFK = 1.25 -- 겉불(ForceField) 불꽃 혀 크기
 		if fire then
 			for _, nm in flameNames do
@@ -919,25 +906,22 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 				if fm then
 					table.insert(flames, fm)
 				end
-				if skin then
-					local ff = Kit.mesh(nm, CFrame.new(start), Vector3.new(1.1, 1.7, 1.1) * FFK * (scale or 1), P.main, { t0 = 1, material = Enum.Material.ForceField })
-					if ff then
-						table.insert(flamesFF, ff)
-					end
+				local ff = Kit.mesh(nm, CFrame.new(start), Vector3.new(1.1, 1.7, 1.1) * FFK * (scale or 1), P.main, { t0 = 1, material = Enum.Material.ForceField })
+				if ff then
+					table.insert(flamesFF, ff)
 				end
 			end
 			smokeH = Kit.emit(CFrame.new(start), { tex = "smoke_a", rate = 18, dur = 2, box = Vector3.one * 0.8, life = { 0.5, 0.8 }, size = { 1.6, 3 }, color = P.dark, bright = 1, li = 0.5, speed = { 0, 1 }, transp = { 0.45, 1 } })
-			if skin then -- 12-18 질감 층: 공 겉에서 계속 타오르는 진짜 불길 그림(뒤로 남음) + 깜빡이는 불씨
-				local sc = scale or 1
-				flameH = Kit.emit(CFrame.new(start), {
-					tex = "sv_flame", rate = 60, dur = 4, shape = "Sphere", box = Vector3.one * 1.3 * sc, life = { 0.18, 0.3 }, size = { 1.5 * sc, 1.1 * sc, 0.3 * sc },
-					color = { P.hot, P.main, P.deep }, le = 0.75, bright = 2.6, transp = { 0.1, 0.3, 1 }, speed = { 0.5, 2 }, acc = Vector3.new(0, 3, 0), rot = { 0, 360 }, fps = 50, z = 2,
-				})
-				emberH = Kit.emit(CFrame.new(start), {
-					tex = "svd_dot", rate = 70, dur = 4, shape = "Sphere", box = Vector3.one * 1.2 * sc, life = { 0.4, 0.8 }, size = { 0.13, 0.1, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
-					transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 1, 3 }, spread = 180, acc = Vector3.new(0, 4, 0), drag = 1.5, z = 1,
-				})
-			end
+			-- 12-18 질감 층: 공 겉에서 계속 타오르는 진짜 불길 그림(뒤로 남음) + 깜빡이는 불씨
+			local sc = scale or 1
+			flameH = Kit.emit(CFrame.new(start), {
+				tex = "sv_flame", rate = 60, dur = 4, shape = "Sphere", box = Vector3.one * 1.3 * sc, life = { 0.18, 0.3 }, size = { 1.5 * sc, 1.1 * sc, 0.3 * sc },
+				color = { P.hot, P.main, P.deep }, le = 0.75, bright = 2.6, transp = { 0.1, 0.3, 1 }, speed = { 0.5, 2 }, acc = Vector3.new(0, 3, 0), rot = { 0, 360 }, fps = 50, z = 2,
+			})
+			emberH = Kit.emit(CFrame.new(start), {
+				tex = "svd_dot", rate = 70, dur = 4, shape = "Sphere", box = Vector3.one * 1.2 * sc, life = { 0.4, 0.8 }, size = { 0.13, 0.1, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
+				transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 1, 3 }, spread = 180, acc = Vector3.new(0, 4, 0), drag = 1.5, z = 1,
+			})
 		end
 		local flameAt, flameI = 0, 1
 		local light = Instance.new("PointLight")
@@ -976,9 +960,8 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 		if fire then
 			local sc = scale or 1
 			table.insert(trails, trail(Vector3.new(0, 0.6 * sc, 0), Vector3.new(0, -0.6 * sc, 0), P.hot, P.deep, 0.45, 0.05, 0.6)) -- 12-18 저녁: 꼬리 길게(뒤에서 봐도 날아가는 줄이 남게)
-			if Skin.on() then -- 넓고 옅은 겉 꼬리(심지 꼬리 뒤로 번지는 열기)
-				table.insert(trails, trail(Vector3.new(0, 1.3 * sc, 0), Vector3.new(0, -1.3 * sc, 0), P.main, P.dark, 0.65, 0.6, 0.45))
-			end
+			-- 넓고 옅은 겉 꼬리(심지 꼬리 뒤로 번지는 열기)
+			table.insert(trails, trail(Vector3.new(0, 1.3 * sc, 0), Vector3.new(0, -1.3 * sc, 0), P.main, P.dark, 0.65, 0.6, 0.45))
 		else
 			table.insert(trails, trail(Vector3.new(0, 0.1 * K, 0), Vector3.new(0, -0.1 * K, 0), P.hot, P.main, 0.16, 0, 0.7)) -- 심지
 			table.insert(trails, trail(Vector3.new(0, 0.42 * K, 0), Vector3.new(0, -0.42 * K, 0), P.main, P.deep, 0.24, 0.55, 0.4)) -- 넓은 빛 꼬리
@@ -1050,7 +1033,7 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 					for k, fm in flames do
 						local pv = Assets.pivot[flameNames[k]] or Vector3.zero
 						fm.CFrame = back * CFrame.new(-pv * Vector3.new(1.1, 1.7, 1.1) * (scale or 1) + Vector3.new(0, -0.4 * (scale or 1), 0))
-						fm.Transparency = if k == flameI then (if skin then 0.5 else 0.05) else 1
+						fm.Transparency = if k == flameI then 0.5 else 1
 						fm.Color = Kit.tone(if k == flameI then P.main else P.hot)
 						local ff = flamesFF[k]
 						if ff then -- 겉불: 한 칸 늦은 모양(겹쳐 일렁이게)

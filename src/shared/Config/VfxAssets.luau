@@ -2,6 +2,7 @@
 --   그림은 색 없이 밝기 띠만 구운 것(속 1.0 / 가운데 0.62 / 끝 0.3) → 로블록스에서 Color·Brightness 로 물들임
 --   grid: 플립북 칸 수(4 = 4×4 16칸) · px: 시트 한 변 픽셀 · mode: 기본 재생(OneShot 한 번 · Loop 반복 · Random 아무 칸 · Static 칸 하나 고정)
 --   3D 조각은 ReplicatedStorage.VFX.Meshes(에셋 134714205858827, 원본 문서/DungeonAssets/vfx/ds_vfx_v1.fbx)
+--   여기 있는 그림은 접속할 때 모두 받아 화면에 한 번 그리고 붙잡아 둔다(VfxKit.preload) → 안 쓰는 그림은 꼭 뺄 것(12-23 에 93장 뺌)
 local VfxAssets = {}
 
 VfxAssets.tex = {
@@ -18,31 +19,17 @@ VfxAssets.tex = {
 	svd_lines = { id = "rbxassetid://125928099878428", px = 1024 }, -- 방사 선(짧은 대시가 둥글게)
 	svd_dust = { id = "rbxassetid://78390022776249", px = 1024 }, -- 금가루 덩이(점 수십 개 한 장)
 	svd_flock = { id = "rbxassetid://18450596124", px = 1024 }, -- 성긴 가루
-	svd_specs = { id = "rbxassetid://127583435334430", px = 1024 }, -- 흐릿한 가루 뭉치
 	svd_motes = { id = "rbxassetid://129722699287220", px = 1024, grid = 4, mode = "OneShot" }, -- 흩어지는 빛 티끌(4×4)
 	svd_motes_b = { id = "rbxassetid://70506533024687", px = 1024, grid = 4, mode = "OneShot" }, -- 빽빽한 빛 티끌(4×4)
-	svd_ring = { id = "rbxassetid://101067136818478", px = 1024, grid = 8, mode = "OneShot" }, -- 가늘고 또렷한 고리(8×8)
 	svd_ring_soft = { id = "rbxassetid://12402862092", px = 512 }, -- 가는 고리(한 장)
 	svd_spikes = { id = "rbxassetid://13580361995", px = 512 }, -- 가시 테(충격)
 
-	-- 12-18 Sine VFX 라이브러리(사용자가 도구 상자에서 산 것)에서 고른 그림 — 전사 3판(WarFx)은 폐기, 덧붙이는 재료로 남겨 둠(docs/research/2026-12-18_sine_vfx_library.md)
+	-- 12-18 Sine VFX 라이브러리(사용자가 도구 상자에서 산 것)에서 고른 불길 그림(docs/research/2026-12-18_sine_vfx_library.md)
 	sv_lick = { id = "rbxassetid://109612779616996", px = 1024, grid = 4, mode = "OneShot" }, -- Wide Flame Shard: 옆으로 넓게 핥고 올라가는 불 혀
 	sv_flame = { id = "rbxassetid://15398107645", px = 1024, grid = 4, mode = "OneShot" }, -- Fire 7645: 위로 솟는 불길
 	sv_glow = { id = "rbxassetid://11964380207", px = 1024, grid = 8, mode = "OneShot" }, -- Realistic Glowing Flame: 둥글게 피었다 지는 불덩이(8×8)
 	sv_curl = { id = "rbxassetid://74091341996632", px = 1024, grid = 4, mode = "OneShot" }, -- 말려 오르는 불꽃 조각
 	sv_wisp = { id = "rbxassetid://16860466525", px = 1024, grid = 4, mode = "OneShot" }, -- dissolvefireflip: 흩어지며 사라지는 불
-	sv_pop = { id = "rbxassetid://109920824813240", px = 1024, grid = 4, mode = "OneShot" }, -- Flame Circle Pop: 불꽃 고리가 터져 퍼짐
-	sv_blast = { id = "rbxassetid://133464299940050", px = 1024, grid = 4, mode = "OneShot" }, -- firecool_explo: 불 폭발
-	sv_disperse = { id = "rbxassetid://133976235134932", px = 1024, grid = 4, mode = "OneShot" }, -- Unique Glowing Fire Disperse: 불이 흩어짐
-	sv_fcres = { id = "rbxassetid://11669833150", px = 1024, grid = 4, mode = "OneShot" }, -- 불 초승달(불꽃으로 된 호)
-	sv_hit = { id = "rbxassetid://10198434999", px = 1024, grid = 4, mode = "OneShot" }, -- HIT EFFECTS 1: 불꽃 뿔처럼 터지는 타격
-	sv_star = { id = "rbxassetid://131857380213805", px = 1024, grid = 2, mode = "OneShot" }, -- 가시 별 번쩍(2×2)
-	sv_ring = { id = "rbxassetid://14624767785", px = 1024, grid = 4, mode = "OneShot" }, -- 퍼지는 고리(가장자리 거친 테)
-	sv_cross = { id = "rbxassetid://114164523570705", px = 1024, grid = 4, mode = "OneShot" }, -- 십자 별 타격
-	sv_slash = { id = "rbxassetid://104431763964797", px = 1024, grid = 4, mode = "OneShot" }, -- Shaded Chromatic Slash: 굵게 그어지는 칼 호
-	sv_cres = { id = "rbxassetid://87229613961377", px = 1024, grid = 4, mode = "OneShot" }, -- 두꺼운 초승달 호
-	sv_sweep = { id = "rbxassetid://133741088322222", px = 1024, grid = 8, mode = "OneShot" }, -- 길게 쓸고 지나가는 호(8×8)
-	sv_thin = { id = "rbxassetid://85897645665022", px = 1024, grid = 4, mode = "OneShot" }, -- 가는 칼 호
 
 	boom = { id = "rbxassetid://103104303387464", px = 1024, grid = 4, mode = "OneShot" }, -- 폭발(둥근 뭉게 덩이, 속 → 본색 → 어두운 끝 3단)
 	boom_b = { id = "rbxassetid://120708532733908", px = 1024, grid = 4, mode = "OneShot" }, -- 폭발(가장자리가 거친 에너지 폭발)
@@ -73,85 +60,25 @@ VfxAssets.tex = {
 	ig_streak = { id = "rbxassetid://140142124397710", px = 1024 }, -- 바닥에서 솟는 세로 빛줄기 묶음(아래 진함)
 	ig_ring = { id = "rbxassetid://71114818082410", px = 1024 }, -- 부드러운 충격파 고리(밝은 바깥 테 + 옅은 안쪽)
 	-- 12-18 오후(사용자 「평타 칠 때 화질이 뭉개져 보인다」·「스킬 이펙트는 뭉개지거나 흐려지는 거 없게」): 4×4 한 장(칸당 256px) 그림에 hd = 칸당 512px 2×2 네 장(tools/vfx_hd.py)
-	--   판(Kit.plane)은 늘 hd 로, 입자(Kit.emit)는 한 자리에 하나만 뿜는 것(n=1·움직임 없음)만 hd 로 네 번 이어 뿜고, 흩어지는 입자는 예전 4×4 그대로
+	--   판(Kit.plane·board·floor)은 hd 로, 입자(Kit.emit)는 4×4 그대로 — 입자로만 쓰는 그림엔 hd 를 두지 않는다(미리 받는 그림만 늘어남)
 	ig_slash_body = { id = "rbxassetid://121089082177319", px = 1024, grid = 4, mode = "OneShot",
 		hd = { "rbxassetid://113355180175431", "rbxassetid://129286863148372", "rbxassetid://139296396909539", "rbxassetid://78704146154134" } }, -- 평타 베기 잔상 몸통(결 있는 호, 바깥 테 밝음, 꼬리부터 흩어짐) — 위로 볼록·왼→오른 쓸림
 	ig_slash_core = { id = "rbxassetid://94021535959690", px = 1024, grid = 4, mode = "OneShot",
 		hd = { "rbxassetid://137484226122119", "rbxassetid://127335062121401", "rbxassetid://129697475022263", "rbxassetid://134496032405296" } }, -- 같은 호의 흰 심지(바깥 가는 선 + 머리 빛)
 	-- 12-12 밤 도적 「칼금」(tools/vfx_cut.py): 넓은 초승달(전사) 대신 가늘고 날카로운 선이 왼→오른 그어졌다 가늘어지며 사라짐. 카메라를 보는 판 + 회전(Vfx.cut)
-	-- 12-13 밤 ForgeGUI 로 뽑은 흰색 결 그림(엔진에서 물들임). _fb 플립북 = 꼬리→머리로 그어졌다 가늘어지며 사라짐(4x4, 256칸)
-	fg_cut_1 = { id = "rbxassetid://79413118757481", px = 1024, grid = 4, mode = "OneShot" },
-	fg_cut_2 = { id = "rbxassetid://96501503749914", px = 1024, grid = 4, mode = "OneShot" },
-	fg_cut_3 = { id = "rbxassetid://109299070619138", px = 1024, grid = 4, mode = "OneShot" },
-	fg_thrust_1 = { id = "rbxassetid://73643252294454", px = 1024, grid = 4, mode = "OneShot" },
-	fg_thrust_2 = { id = "rbxassetid://83011586086542", px = 1024, grid = 4, mode = "OneShot" },
-	fg_thrust_3 = { id = "rbxassetid://111423488793842", px = 1024, grid = 4, mode = "OneShot" },
-	fg_arc_1 = { id = "rbxassetid://73379200880506", px = 1024, grid = 4, mode = "OneShot" },
-	fg_arc_2 = { id = "rbxassetid://72934239947284", px = 1024, grid = 4, mode = "OneShot" },
-	fg_arc_3 = { id = "rbxassetid://82159849410315", px = 1024, grid = 4, mode = "OneShot" },
-	fg_hit_1 = { id = "rbxassetid://125064739654693", px = 512 },
-	fg_hit_2 = { id = "rbxassetid://92560368523974", px = 512 },
-	fg_hit_3 = { id = "rbxassetid://86785425456587", px = 512 },
-	fg_smoke_1 = { id = "rbxassetid://133652883527403", px = 512 },
-	fg_smoke_2 = { id = "rbxassetid://75702402659391", px = 512 },
-	fg_smoke_3 = { id = "rbxassetid://91436490828680", px = 512 },
 	ig_cut = { id = "rbxassetid://112268469275362", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://70387950118036", "rbxassetid://133716623156201", "rbxassetid://72653226497727", "rbxassetid://113481009432859" } }, -- 가는 흰 심지(끝 뾰족·머리 밝음) → P.hot
 	ig_cut_glow = { id = "rbxassetid://106048090173181", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://129602472979900", "rbxassetid://120837979411180", "rbxassetid://94029769078439", "rbxassetid://130931111992525" } }, -- 같은 선의 넓은 번짐 → P.main
-	-- 12-12 밤 v5 「애니풍 타격 별」(tools/vfx_hitstar.py): 4겹(먹선 → 본색 → 밝은 결 → 흰 심지)으로 그린 뾰족한 별, 색을 구워 넣음 → 흰색으로 칠한다(Layers.hitStar)
-	ig_hit_arcane = { id = "rbxassetid://121145015275663", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_blood = { id = "rbxassetid://74627095438317", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_ember = { id = "rbxassetid://126243640342793", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_frost = { id = "rbxassetid://128971300360723", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_holy = { id = "rbxassetid://106477128128744", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_shadow = { id = "rbxassetid://77344068768094", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_steel = { id = "rbxassetid://112339223659590", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_storm = { id = "rbxassetid://72102209415544", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_venom = { id = "rbxassetid://99527575810474", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hit_wind = { id = "rbxassetid://137921588762196", px = 1024, grid = 4, mode = "OneShot" },
-	-- 12-12 밤 v6 「같은 별만 반복」 → 모양 셋: ig_hit(큰 별) · ig_hitx(십자 번쩍, 가벼운 타격) · ig_hitb(둥근 터짐 + 깨진 고리, 무거운 타격·절정)
-	ig_hitb_arcane = { id = "rbxassetid://84807835947021", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_blood = { id = "rbxassetid://121395848639365", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_ember = { id = "rbxassetid://87233810513082", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_frost = { id = "rbxassetid://94883795285099", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_holy = { id = "rbxassetid://109232937791127", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_shadow = { id = "rbxassetid://70743666058410", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_steel = { id = "rbxassetid://77801041596639", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_storm = { id = "rbxassetid://77205303004110", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_venom = { id = "rbxassetid://71156887678434", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitb_wind = { id = "rbxassetid://71592872818186", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_arcane = { id = "rbxassetid://83152809018507", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_blood = { id = "rbxassetid://138083572870041", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_ember = { id = "rbxassetid://110617179599539", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_frost = { id = "rbxassetid://97855438456938", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_holy = { id = "rbxassetid://114068464292817", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_shadow = { id = "rbxassetid://113078837409274", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_steel = { id = "rbxassetid://105358187891584", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_storm = { id = "rbxassetid://98007064999777", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_venom = { id = "rbxassetid://105568979070803", px = 1024, grid = 4, mode = "OneShot" },
-	ig_hitx_wind = { id = "rbxassetid://106389735207091", px = 1024, grid = 4, mode = "OneShot" },
 	-- 12-13 새벽 B안(사용자 「만화풍이 들어가는 순간 이펙트가 튄다」): 타격 별도 휘두르기처럼 흑백 「심지 + 번짐」 두 장, 색은 엔진에서(§11.3)
-	--   s 큰 별 · x 십자 번쩍 · b 둥근 터짐 + 빛 고리 (tools/vfx_hitglow.py). 먹선 들어간 ig_hit*_<색> 은 더 쓰지 않음
+	--   s 큰 별 · x 십자 번쩍 · b 둥근 터짐 + 빛 고리 (tools/vfx_hitglow.py).
 	ig_burstlines_soft = { id = "rbxassetid://91521097011206", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://94429210892107", "rbxassetid://112918914720671", "rbxassetid://102630726031105", "rbxassetid://129553429681871" } },
-	ig_glowb_core = { id = "rbxassetid://130151699740476", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://129632825640822", "rbxassetid://77325204953672", "rbxassetid://109257824387567", "rbxassetid://86402232199094" } },
-	ig_glowb_glow = { id = "rbxassetid://112381872663238", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://116905227704333", "rbxassetid://91875028411631", "rbxassetid://123030846736447", "rbxassetid://90468567967334" } },
-	ig_glows_core = { id = "rbxassetid://133232822737793", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://134338301811356", "rbxassetid://112437606461415", "rbxassetid://83738073565022", "rbxassetid://132549536495692" } },
+	ig_glowb_core = { id = "rbxassetid://130151699740476", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glowb_glow = { id = "rbxassetid://112381872663238", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glows_core = { id = "rbxassetid://133232822737793", px = 1024, grid = 4, mode = "OneShot" },
 	ig_glows_glow = { id = "rbxassetid://115164666163016", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://84496970733250", "rbxassetid://122127419366002", "rbxassetid://120121730206428", "rbxassetid://117787046351850" } },
-	ig_glowx_core = { id = "rbxassetid://123233913046049", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://126125415201400", "rbxassetid://100265512792670", "rbxassetid://115845862428026", "rbxassetid://129547991975939" } },
-	ig_glowx_glow = { id = "rbxassetid://71332011280627", px = 1024, grid = 4, mode = "OneShot", hd = { "rbxassetid://114498868429553", "rbxassetid://88409263633428", "rbxassetid://91617884315882", "rbxassetid://89144826149646" } },
-	-- 12-13 새벽 「여러 겹」 재료: roclicks 무료 VFX 텍스처 팩(스프라이트)에서 B안 결(부드러운 흰빛)만 65장 골라 흰색+투명으로 바꿔 올림(tools/rc_ids*.json)
-	--   rc_burst_* 타격 터짐 16 · rc_flare_* 섬광 14 · rc_glint_* 네 갈래 반짝 7 · rc_ring_* 부드러운 고리 16 · rc_arc_* 부드러운 베기 호 12 — 매 타격 무작위로 골라 반복이 안 보이게(VfxLayers.RC)
-	rc_arc_00 = { id = "rbxassetid://92823728404574" },
-	rc_arc_01 = { id = "rbxassetid://95411962279196" },
-	rc_arc_02 = { id = "rbxassetid://71504197880500" },
-	rc_arc_03 = { id = "rbxassetid://87151752056834" },
-	rc_arc_04 = { id = "rbxassetid://130365562325666" },
-	rc_arc_05 = { id = "rbxassetid://74571690143529" },
-	rc_arc_06 = { id = "rbxassetid://77256233790372" },
-	rc_arc_07 = { id = "rbxassetid://119919327195676" },
-	rc_arc_08 = { id = "rbxassetid://125937319776526" },
-	rc_arc_09 = { id = "rbxassetid://133073045971414" },
-	rc_arc_10 = { id = "rbxassetid://73238343572696" },
-	rc_arc_11 = { id = "rbxassetid://70654422137026" },
+	ig_glowx_core = { id = "rbxassetid://123233913046049", px = 1024, grid = 4, mode = "OneShot" },
+	ig_glowx_glow = { id = "rbxassetid://71332011280627", px = 1024, grid = 4, mode = "OneShot" },
+	-- 12-13 새벽 「여러 겹」 재료: roclicks 무료 VFX 텍스처 팩(스프라이트)에서 B안 결(부드러운 흰빛)만 골라 흰색+투명으로 바꿔 올림(tools/rc_ids*.json)
+	--   rc_burst_* 타격 터짐 16 · rc_flare_* 섬광 14 · rc_glint_* 네 갈래 반짝 7 · rc_ring_* 부드러운 고리 16 — 매 타격 무작위로 골라 반복이 안 보이게(VfxLayers.RC)
 	rc_burst_00 = { id = "rbxassetid://140402956335473" },
 	rc_burst_01 = { id = "rbxassetid://95411506097457" },
 	rc_burst_02 = { id = "rbxassetid://115148331691864" },
@@ -205,7 +132,6 @@ VfxAssets.tex = {
 	rc_ring_13 = { id = "rbxassetid://113238701778356" },
 	rc_ring_14 = { id = "rbxassetid://104762744022819" },
 	rc_ring_15 = { id = "rbxassetid://133420463953966" },
-	ig_burstlines = { id = "rbxassetid://90083127709454", px = 1024, grid = 4, mode = "OneShot" }, -- 흰 집중선(가운데서 바깥으로 뻗는 선) — 타격 순간 테두리
 	windline = { id = "rbxassetid://122096819386115", px = 1024 }, -- 바람선(호 세 가닥)
 	rays = { id = "rbxassetid://76312785952446", px = 512 }, -- 사방으로 뻗는 빛살
 	swirl = { id = "rbxassetid://76632584478707", px = 512 }, -- 소용돌이 팔
@@ -224,7 +150,6 @@ VfxAssets.tex = {
 	flare = { id = "rbxassetid://104809991927239", px = 256 }, -- 가로 섬광
 	hex = { id = "rbxassetid://117176471657449", px = 512 }, -- 육각 보호막 무늬
 	chevron = { id = "rbxassetid://96885205196560", px = 128 }, -- 위로 꺾쇠(강화·약화 표시)
-	star5 = { id = "rbxassetid://105919233816115", px = 128 }, -- 별(기절)
 	-- 12-18 밤: 산 팩(LX Faultline) 땅에서 솟는 불꽃 부채·불 다발을 우리가 칸당 1024px 로 새로 그림(tools/vfx_flamefan_hd.py) — 한 장 = 한 프레임
 	--   밑동 = 그림 가운데. 운석·화염구처럼 크게(20칸 넘게) 펴지는 곳만 씀(LX.slam/jet 의 o.hd) — 전사 등 확정된 곳은 원본 그대로
 	flamefan_hd = { id = "rbxassetid://105146840697054", px = 1024, hd = { "rbxassetid://105146840697054", "rbxassetid://131537883390350", "rbxassetid://96235430378603", "rbxassetid://97899612446529", "rbxassetid://100887185043141", "rbxassetid://105563801345642", "rbxassetid://136353599057649", "rbxassetid://92061136304509" }, hdGrid = 1, hdCell = 1024 },

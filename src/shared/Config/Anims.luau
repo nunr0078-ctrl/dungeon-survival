@@ -20,7 +20,7 @@ Anims.basic = {
 		{ up = "rbxassetid://89880218336674", up1 = "rbxassetid://73768824769580", upS = "rbxassetid://125738568530376", legs = "rbxassetid://137882292201274", hit = 0.185, fx = "diag", trailAt = 0.12, trail = 0.2, lunge = 1.6, stop = 0.055, shake = 0.07 },
 		{ up = "rbxassetid://97625824276491", upS = "rbxassetid://132415142195554", legs = "rbxassetid://105529027039158", hit = 0.40, fx = "chop", trailAt = 0.2, trail = 0.3, lunge = 2.4, stop = 0.1, shake = 0.22, legsAlways = true, slam = true },
 	},
-	-- 12-16 궁수 v4(tools/anim/archer_v4.py, 손작업 — 전사 v3·도적 v7 방식): 어깨 뒤 화살통에서 뽑아 → 턱까지 당겨 멈칫 → 놓음(hit) → 손이 뒤로 크게 튀고 몸이 반동
+	-- 12-16 궁수 v4(손작업 — 전사 v3·도적 v7 방식): 어깨 뒤 화살통에서 뽑아 → 턱까지 당겨 멈칫 → 놓음(hit) → 손이 뒤로 크게 튀고 몸이 반동
 	--   2타는 무릎을 낮추며 · 3타는 웅크려 귀까지 당겨 버티다 놓으며 뒤로 깡충 물러남. (스튜디오 generate_animation 은 시험해 보고 못 씀)
 	--   v2(믹사모 Pro Longbow) id: 88466713551382·82383989282220 / 105210477265092·87207078995129 / 116351502684249·128941252730158
 	--   v1(손으로, tools/anim/archer.py) id: 108633583848281·105117325713185 / 135063247861079·134552549594655 / 131835044092733·110490241780075
@@ -33,14 +33,14 @@ Anims.basic = {
 	},
 	-- 12-16 도적 v7(tools/anim/rogue_v7.py, 전사 v3 방식): 한손 무기 자세에서 시작·끝(이동과 이어짐) · 감고 0.025초 멈칫 → 한 프레임에 통과 → 낮게 버팀
 	--   1타 사선 베기 → 2타 되올려 베기 → 3타 미끄러지며 찌르기 → 4타 뛰어올라 착지하며 낮게 내리긋기
-	--   v6(12-13, tools/anim/rogue.py) id: 128862983588876·98789469132168 / 83833097525935·113323616661362 / 109478948415072·117646235624681 / 71090434418309·116868107817422
+	--   v6(12-13) id: 128862983588876·98789469132168 / 83833097525935·113323616661362 / 109478948415072·117646235624681 / 71090434418309·116868107817422
 	Rogue = {
 		{ up = "rbxassetid://112092381100531", upS = "rbxassetid://140628713496811", upM = "rbxassetid://94250279177717", legsM = "rbxassetid://121671021744296", legs = "rbxassetid://80657253492022", hit = 0.09, fx = "cut_r2l", trailAt = 0.07, trail = 0.11, lunge = 1.4, stop = 0.04, shake = 0.04 },
 		{ up = "rbxassetid://94841302514189", upS = "rbxassetid://85181676252195", legs = "rbxassetid://84460831242388", hit = 0.085, fx = "cut_l2r", trailAt = 0.065, trail = 0.11, lunge = 1.4, stop = 0.04, shake = 0.04 },
 		{ up = "rbxassetid://95813707478790", upS = "rbxassetid://79595414818612", legs = "rbxassetid://108725786669239", hit = 0.09, fx = "stab", trailAt = 0.07, trail = 0.08, lunge = 2.2, stop = 0.05, shake = 0.05 },
 		{ up = "rbxassetid://128482146139744", upS = "rbxassetid://122521583393796", legs = "rbxassetid://127736654843276", hit = 0.155, fx = "cut_fin", trailAt = 0.13, trail = 0.12, lunge = 2.6, stop = 0.09, shake = 0.16, legsAlways = true },
 	},
-	-- 12-16 무기별 평타(손으로 짠 동작: tools/anim/warrior_mace.py · warrior_spear.py · rogue_sword.py)
+	-- 12-16 무기별 평타(손으로 짠 동작: tools/anim/warrior_mace.py · warrior_spear2.py · rogue_sword.py)
 	Warrior_mace = { -- 철퇴: 길게 감고 낮고 넓게 휩쓸기 → 되감아 올려치기 → 머리 위에서 땅 내려찍기(묵직하게 멈칫·흔들림 크게)
 		{ up = "rbxassetid://104329002038679", up1 = "rbxassetid://90333505330406", upS = "rbxassetid://76015834155105", upM = "rbxassetid://73361624923738", legsM = "rbxassetid://96918588837096", legs = "rbxassetid://99272775980376", hit = 0.27, fx = "r2l", trailAt = 0.22, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
 		{ up = "rbxassetid://118544996986069", up1 = "rbxassetid://104249942683500", upS = "rbxassetid://128298980336318", legs = "rbxassetid://90294730305316", hit = 0.24, fx = "l2r", trailAt = 0.2, trail = 0.22, lunge = 1.2, stop = 0.07, shake = 0.1 },
@@ -188,31 +188,8 @@ Anims.common = {
 	backstep = "rbxassetid://71942473991982", -- 방향키 없이 회피: 뒤로 깡충 물러남(예전 roll_b)
 	flinch = "rbxassetid://80836253071088", potion = "rbxassetid://78752096224611",
 	sprint_f = "rbxassetid://845386501", -- 12-16 사용자: 질주도 엘더 달리기로 맞춤(같은 동작을 더 빠르게). 예전 = 닌자 656118852
-	-- -- 전력 질주 = 로블록스 「닌자」 팩 달리기(몸을 숙이고 팔을 뒤로) — 12-16 사용자 「뛰는 모션은 팩에서 추가」. 후보: 기사 657564596 · 스타일리시 616140816 · 슈퍼히어로 616117076
 	down = "rbxassetid://120070336356353", downed = "rbxassetid://77931212461884", sit = "rbxassetid://81331068569393",
 	holdMoveWeight = 0.55, -- 움직일 때 무기 든 자세 세기(1 = 팔이 얼어붙음). 낮출수록 아래 달리기의 팔 흔들림이 비친다
-}
-
--- 12-16 로블록스 공식 아바타 애니메이션 팩(번호: create.roblox.com/docs/animation/using 의 표) — 비교·교체용. /pack 이름 으로 내 캐릭터에 바로 입혀 본다(/pack default = 기본)
---   팩에는 앞으로 걷기·달리기·대기·점프·낙하만 있다. 옆·뒤 이동은 기본 세트(Anims.common)를 그대로 씀
-Anims.packs = {
-	ninja = { run_f = "rbxassetid://656118852", walk_f = "rbxassetid://656121766", jump = "rbxassetid://656117878", idle = "rbxassetid://656117400", fall = "rbxassetid://656115606" },
-	knight = { run_f = "rbxassetid://657564596", walk_f = "rbxassetid://657552124", jump = "rbxassetid://658409194", idle = "rbxassetid://657595757", fall = "rbxassetid://657600338" },
-	stylish = { run_f = "rbxassetid://616140816", walk_f = "rbxassetid://616146177", jump = "rbxassetid://616139451", idle = "rbxassetid://616136790", fall = "rbxassetid://616134815" },
-	superhero = { run_f = "rbxassetid://616117076", walk_f = "rbxassetid://616122287", jump = "rbxassetid://616115533", idle = "rbxassetid://616111295", fall = "rbxassetid://616108001" },
-	mage = { run_f = "rbxassetid://707861613", walk_f = "rbxassetid://707897309", jump = "rbxassetid://707853694", idle = "rbxassetid://707742142", fall = "rbxassetid://707829716" },
-	rthro = { run_f = "rbxassetid://2510198475", walk_f = "rbxassetid://2510202577", jump = "rbxassetid://2510197830", idle = "rbxassetid://2510197257", fall = "rbxassetid://2510195892" },
-	werewolf = { run_f = "rbxassetid://1083216690", walk_f = "rbxassetid://1083178339", jump = "rbxassetid://1083218792", idle = "rbxassetid://1083195517", fall = "rbxassetid://1083189019" },
-	vampire = { run_f = "rbxassetid://1083462077", walk_f = "rbxassetid://1083473930", jump = "rbxassetid://1083455352", idle = "rbxassetid://1083445855", fall = "rbxassetid://1083443587" },
-	pirate = { run_f = "rbxassetid://750783738", walk_f = "rbxassetid://750785693", jump = "rbxassetid://750782230", idle = "rbxassetid://750781874", fall = "rbxassetid://750780242" },
-	cartoony = { run_f = "rbxassetid://742638842", walk_f = "rbxassetid://742640026", jump = "rbxassetid://742637942", idle = "rbxassetid://742637544", fall = "rbxassetid://742637151" },
-	toy = { run_f = "rbxassetid://782842708", walk_f = "rbxassetid://782843345", jump = "rbxassetid://782847020", idle = "rbxassetid://782841498", fall = "rbxassetid://782846423" },
-	bubbly = { run_f = "rbxassetid://910025107", walk_f = "rbxassetid://910034870", jump = "rbxassetid://910016857", idle = "rbxassetid://910004836", fall = "rbxassetid://910001910" },
-	elder = { run_f = "rbxassetid://845386501", walk_f = "rbxassetid://845403856", jump = "rbxassetid://845398858", idle = "rbxassetid://845397899", fall = "rbxassetid://845396048" },
-	robot = { run_f = "rbxassetid://616091570", walk_f = "rbxassetid://616095330", jump = "rbxassetid://616090535", idle = "rbxassetid://616088211", fall = "rbxassetid://616087089" },
-	zombie = { run_f = "rbxassetid://616163682", walk_f = "rbxassetid://616168032", jump = "rbxassetid://616161997", idle = "rbxassetid://616158929", fall = "rbxassetid://616157476" },
-	astronaut = { run_f = "rbxassetid://891636393", walk_f = "rbxassetid://891636393", jump = "rbxassetid://891627522", idle = "rbxassetid://891621366", fall = "rbxassetid://891617961" },
-	levitation = { run_f = "rbxassetid://616010382", walk_f = "rbxassetid://616013216", jump = "rbxassetid://616008936", idle = "rbxassetid://616006778", fall = "rbxassetid://616005863" },
 }
 
 -- 12-14 새벽 무기 든 자세(팔만 덮는 반복 동작, 우선순위 Action — 공격·스킬·구르기(Action2)가 위에서 덮는다)
@@ -226,10 +203,6 @@ Anims.hold = {
 	offL = "rbxassetid://70540544950634", -- 12-16 왼손 무기(쌍수): 1h 를 좌우로 뒤집음
 }
 Anims.holdFor = { sword = "1h", mace = "1h", dagger = "1h", staff = "staff", spear = "spear" }
-
--- 직업별 이동 동작(있으면 공통 동작 대신 — client/Locomotion). 12-14 새벽: 궁수 믹사모판 뺌(사용자 「믹사모 빼」) → 모두 공통 동작
---   옛 궁수 v3 id: idle 137806001973669 · run_f 95862634807870 …
-Anims.jobLoco = {}
 
 -- 직업 스킬 동작(12-11 4단계). at = 이펙트·타격이 나오는 시점(초) · 만드는 곳: tools/anim/<직업>_skills.py · 이펙트: client/SkillFx
 Anims.skill = {
@@ -247,7 +220,7 @@ Anims.skill = {
 	W_Quake_spear = { id = "rbxassetid://130614876484912", at = 0.26, wind = 0.6 }, -- 12-16 창 판: 창을 머리 위로 곧추세웠다 창끝을 앞 땅에 내리꽂음(칼 판은 자루가 몸통·머리를 뚫음)
 	W_Rally = { id = "rbxassetid://136915298206516", at = 0.15, wind = 0.6 },
 	W_Unyield = { id = "rbxassetid://105354836676915", at = 0.2, wind = 0.6 },
-	-- 도적(12-12 밤, tools/anim/rogue_skills.py) — 전사보다 짧게. 그림자 습격은 at 의 2/3 에 등 뒤로 옮김(Skills.luau)
+	-- 도적(12-12 밤, tools/anim/rogue_skills_v5.py) — 전사보다 짧게. 그림자 습격은 at 의 2/3 에 등 뒤로 옮김(Skills.luau)
 	-- 12-16 도적 v5(tools/anim/rogue_skills_v5.py): 오른손 한 자루 · 한손 무기 자세에서 시작·끝 · 감고 멈칫 → 빠른 통과 → 버팀. 옛 v4 id 는 v2_ids.txt 위쪽
 	R_Shadow = { id = "rbxassetid://71908661811141", at = 0.23, wind = 0.75 }, -- 가라앉아 숨었다(이때 등 뒤로) 솟구쳐 위에서 내리꽂기
 	R_Poison = { id = "rbxassetid://89150460892237", at = 0.30 }, -- 왼손으로 날 훑고 털기(윗몸)

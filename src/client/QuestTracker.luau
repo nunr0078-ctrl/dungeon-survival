@@ -8,7 +8,6 @@
 --   QuestTracker.announce(text)   -- 화면 위 가운데 「새 목표」 알림
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local UIKit = require(game:GetService("ReplicatedStorage").Shared.UIKit)
 

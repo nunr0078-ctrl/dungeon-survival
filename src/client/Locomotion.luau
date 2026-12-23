@@ -86,38 +86,12 @@ local function ease(cur: number, want: number, rate: number, dt: number): number
 end
 
 
--- 12-14 직업마다 이동 동작(궁수 = 활 든 대기·걷기·달리기, 믹사모 Pro Longbow Pack) — 없으면 공통 동작
-local LOCO_NAMES = { "idle", "walk_f", "walk_b", "walk_l", "walk_r", "run_f", "run_b", "run_l", "run_r", "sprint_f" }
-local function jobSet(): { [string]: any }?
-	-- 12-16 /pack 이름: 로블록스 공식 팩을 입혀 본다(앞으로 걷기·달리기·대기·점프·낙하만 바뀜)
-	local pk = Anims.packs and Anims.packs[player:GetAttribute("LocoPack") or ""]
-	if pk then
-		return pk
-	end
-	local J = Anims.jobLoco
-	return J and J[player:GetAttribute("Job") or ""] or nil
-end
--- 질주(Ctrl) 동작 빠르기 배수·앞 숙임(라디안) — 12-16 사용자 「평소 움직임은 그대로, 달릴 때만 2번(엘더 빠르게 + 앞숙임)」. 개발 비교용으로 플레이어 속성 DevRunRate·DevRunLean 이 있으면 그 값
-local function runRateMul(): number
-	local v = player:GetAttribute("DevRunRate")
-	return if typeof(v) == "number" then v else (C.runRateMul or 1)
-end
-local function runLean(): number
-	local v = player:GetAttribute("DevRunLean")
-	return if typeof(v) == "number" then v else (C.runLean or 0)
-end
-local function refOf(name: string): number?
-	local J = jobSet()
-	return (J and J.ref and J.ref[name]) or C.ref[name]
-end
-
 local function load(name: string): AnimationTrack?
 	local t = tracks[name]
 	if t then
 		return t
 	end
-	local J = jobSet()
-	local id = (J and J[name]) or C[name]
+	local id = C[name]
 	if not id or not animator then
 		return nil
 	end
@@ -390,15 +364,15 @@ local function update()
 		if run then
 			local runShare = if d == "f" then 1 - sprintAmt else 1
 			run:AdjustWeight(math.max(0.001, moveAmt * share * k * runShare), 0.1)
-			run:AdjustSpeed(math.clamp(speed / (refOf("run_" .. d) or C.runRef), C.rateMin, C.rateMax))
+			run:AdjustSpeed(math.clamp(speed / (C.ref["run_" .. d] or C.runRef), C.rateMin, C.rateMax))
 		end
 		if d == "f" and sprintTr then
 			sprintTr:AdjustWeight(math.max(0.001, moveAmt * share * k * sprintAmt), 0.1)
-			sprintTr:AdjustSpeed(math.clamp(speed / (refOf("sprint_f") or 10) * runRateMul(), C.rateMin, C.sprintRateMax or C.rateMax)) -- 12-16 사용자: 달릴 때(질주)만 엘더를 빠르게 + 앞숙임
+			sprintTr:AdjustSpeed(math.clamp(speed / (C.ref["sprint_f"] or 10) * (C.runRateMul or 1), C.rateMin, C.sprintRateMax or C.rateMax)) -- 12-16 사용자: 달릴 때(질주)만 엘더를 빠르게 + 앞숙임
 		end
 		if walk then
 			walk:AdjustWeight(math.max(0.001, moveAmt * share * (1 - k)), 0.1)
-			walk:AdjustSpeed(math.clamp(speed / (refOf("walk_" .. d) or C.walkRef), C.rateMin, C.rateMax))
+			walk:AdjustSpeed(math.clamp(speed / (C.ref["walk_" .. d] or C.walkRef), C.rateMin, C.rateMax))
 		end
 	end
 end
@@ -554,7 +528,7 @@ detail = function(dt: number)
 	local wantPitch = if onGround and os.clock() > busyUntil then math.clamp(-accel * 0.004, -0.08, 0.1) else 0
 	-- 12-16 사용자 「움직일 때 너무 잔잔하게 깡패처럼 걷는다」: 달릴 때 앞으로 숙여 내달리는 느낌(속도 4→14 칸/초에서 0→runLean)
 	--   몸 전체(뿌리) 40% + 허리 60%로 나눠 숙이고, 고개는 반쯤 들어 앞을 본다
-	local wantRun = if onGround and os.clock() > busyUntil then runLean() * sprintAmt * math.clamp((speed - 4) / 10, 0, 1) else 0 -- 질주(Ctrl)일 때만
+	local wantRun = if onGround and os.clock() > busyUntil then (C.runLean or 0) * sprintAmt * math.clamp((speed - 4) / 10, 0, 1) else 0 -- 질주(Ctrl)일 때만
 	lean.run = ease(lean.run or 0, wantRun, 6, dt)
 	lean.roll = ease(lean.roll, wantRoll, 8, dt)
 	lean.pitch = ease(lean.pitch, wantPitch, 6, dt)
@@ -624,34 +598,10 @@ detail = function(dt: number)
 	end
 end
 
--- 직업이 바뀌면(전직·/setjob) 이동 동작을 그 직업 것으로 다시 싣는다
-local function onJobChanged()
-	for _, n in LOCO_NAMES do
-		local t = tracks[n]
-		if t then
-			t:Stop(0.25)
-			tracks[n] = nil
-		end
-	end
-	for _, n in { "jump", "fall" } do
-		local t = tracks[n]
-		if t then
-			t:Stop(0.1)
-			tracks[n] = nil
-		end
-	end
-	if state == "ground" then
-		groundOn = false
-		groundStart(0.25)
-	end
-end
-
 function Loco.start()
 	if not C then
 		return
 	end
-	player:GetAttributeChangedSignal("Job"):Connect(onJobChanged)
-	player:GetAttributeChangedSignal("LocoPack"):Connect(onJobChanged)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end

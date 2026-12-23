@@ -818,11 +818,9 @@ function Fx.zone(pos: Vector3, r: number, color: Color3, hold: number, dur: numb
 		end
 		if lod >= 2 and hold >= 0.3 then
 			Kit.emit(CFrame.new(g + V3(0, 0.15, 0)), { tex = "svd_dot", rate = math.clamp(r * 7, 10, 60), dur = hold, shape = "Cylinder", style = "Surface", box = V3(RR, 0.1, RR), life = { 0.5, 0.8 }, size = { 0.12, 0.09, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2, speed = { 0.2, 0.5 }, acc = V3(0, 3.5, 0), transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, z = 2 })
-			if St.on() then
-				St.stream(math.clamp(r * 2.6, 4, 22), hold, function()
-					return St.rim(g + V3(0, 0.15, 0), r), V3(0, St.rand(2, 4), 0)
-				end, { P = P, w = 0.11, len = 1.0, life = { 0.3, 0.5 }, acc = V3(0, 8, 0), dots = 10 })
-			end
+			St.stream(math.clamp(r * 2.6, 4, 22), hold, function()
+				return St.rim(g + V3(0, 0.15, 0), r), V3(0, St.rand(2, 4), 0)
+			end, { P = P, w = 0.11, len = 1.0, life = { 0.3, 0.5 }, acc = V3(0, 8, 0), dots = 10 })
 			Kit.after(hold, function()
 				Detail.glints(g + V3(0, 0.5, 0), P, math.clamp(math.floor(r), 3, 8), r * 0.9, { dur = 0.15, size = 0.9 })
 			end)
@@ -903,7 +901,7 @@ function Fx.cone(pos: Vector3, dir: Vector3, r: number, deg: number, color: Colo
 			local edge = (f3 * math.cos(half) + right * math.sin(half) * sg).Unit
 			teleEdge(g + lift, g + lift + edge * r, P, if soft then 0.1 else 0.16, life, dur)
 		end
-		if not soft and hold >= 0.4 and St.on() and Kit.lod(pos) >= 2 then
+		if not soft and hold >= 0.4 and Kit.lod(pos) >= 2 then
 			St.stream(math.clamp(r * 2, 4, 18), hold, function()
 				local a = St.rand(-half, half)
 				local d2 = (f3 * math.cos(a) + right * math.sin(a)).Unit
@@ -1015,7 +1013,7 @@ function Fx.lane(a: Vector3, b: Vector3, w: number, color: Color3, hold: number,
 		end
 		Kit.floor("ig_ring", b2, w * 1.3, P.hot, { life = life, fadeIn = 0.1, fadeOut = dur, t0 = 0.25, bright = 2.4, z = 5 })
 		Kit.floor("glow", b2, w * 1.6, P.main, { life = life, fadeIn = 0.1, fadeOut = dur, t0 = 0.7, bright = 1.6, z = 1 })
-		if St.on() and Kit.lod(mid) >= 2 and hold >= 0.25 then
+		if Kit.lod(mid) >= 2 and hold >= 0.25 then
 			St.stream(math.clamp(len * 0.9, 6, 26), hold, function()
 				return a2 + side * St.rand(-w * 0.4, w * 0.4) + V3(0, 0.2, 0), fu * St.rand(len * 2.2, len * 3)
 			end, { P = P, w = 0.1, lenT = 0.06, minLen = 0.8, maxLen = 2.6, life = { 0.3, 0.42 }, dots = 8 })
@@ -1457,7 +1455,7 @@ function N.sword_wave(pos: Vector3, dir: Vector3, color: Color3?)
 	local function scaleAt(alpha: number): Vector3
 		return V3(W / 1.96 * (1 + alpha * 0.3), 3.2, W * 0.42 / 0.79)
 	end
-	local hold, em = Kit.emit(start, { tex = "glow", rate = 26, dur = life, life = { 0.12, 0.2 }, size = { W * 0.5, 0 }, color = c, bright = 2, le = 0.7, transp = { 0.4, 1 }, z = -0.5 })
+	local hold = Kit.emit(start, { tex = "glow", rate = 26, dur = life, life = { 0.12, 0.2 }, size = { W * 0.5, 0 }, color = c, bright = 2, le = 0.7, transp = { 0.4, 1 }, z = -0.5 })
 	Kit.run(life, function(alpha, t)
 		local stepI = math.floor(t / 0.05)
 		local at = start + dir * dist * alpha
@@ -1654,7 +1652,7 @@ function N.meteor(pos: Vector3, dir: Vector3, r: number?)
 	Kit.floor("circle_warn", g, r * 2.1, c, { life = 1.0, fadeIn = 0.1, fadeOut = 0.1, spin = 20, bright = 1.7, t0 = 0.12, z = 2 })
 	Kit.floor("ring", g, r * 2 / 0.86, Kit.hot(c, 0.5), { life = 0.9, from = 0.04, grow = 1, ease = "lin", bright = 2.2, t0 = 0.15, z = 3 })
 	local rockm = Kit.mesh("rock_a", CFrame.new(from), r * 0.55, Color3.fromRGB(70, 44, 36), { material = Enum.Material.Slate })
-	local holder, em = Kit.emit(from, { tex = "flame", rate = 60, dur = 0.9, life = { 0.25, 0.45 }, size = { r * 0.9, r * 0.5, 0 }, color = c, bright = 2.6, le = 0.3, speed = { 0, 2 }, fps = 28 })
+	local holder = Kit.emit(from, { tex = "flame", rate = 60, dur = 0.9, life = { 0.25, 0.45 }, size = { r * 0.9, r * 0.5, 0 }, color = c, bright = 2.6, le = 0.3, speed = { 0, 2 }, fps = 28 })
 	local t0 = 0.9
 	Kit.run(t0, function(alpha, t)
 		local e = alpha * alpha

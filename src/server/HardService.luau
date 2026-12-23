@@ -7,7 +7,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
-local RunService = game:GetService("RunService")
 
 local Hard = require(ReplicatedStorage.Shared.Config.Hard)
 local MonsterLevels = require(ReplicatedStorage.Shared.Config.MonsterLevels)

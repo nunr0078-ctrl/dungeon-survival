@@ -78,7 +78,6 @@ function SkillWindow.open(camera, onClose)
 
 	local tab = "job" -- "job" | "essence" | "gear"(착용한 넘버스 사용 효과, 12-04)
 	local selected = nil -- 고른 스킬 id
-	local userPicked = false -- 12-16 튜토리얼: 사용자가 목록에서 직접 골랐는지(처음 열 때 맨 위가 저절로 골라진 건 아님)
 	local assigning = false -- 「스킬 바에 넣기」를 누른 뒤 칸을 고르는 중
 	local render
 
@@ -250,7 +249,6 @@ function SkillWindow.open(camera, onClose)
 			UIKit.hover(cell, hit)
 			hit.Activated:Connect(function()
 				selected = r.id
-				userPicked = true
 				assigning = false
 				render()
 			end)
@@ -351,7 +349,7 @@ function SkillWindow.open(camera, onClose)
 				if tutPassive then
 					can = false
 				end
-				local lb = button(right, UDim2.fromOffset(0, by), 230, if tutPassive then "첫 스킬은 액티브로" elseif can then "배우기" elseif nextLv > 0 then string.format("Lv %d에 배울 칸", nextLv) else "배울 칸 없음", true, can, function()
+				button(right, UDim2.fromOffset(0, by), 230, if tutPassive then "첫 스킬은 액티브로" elseif can then "배우기" elseif nextLv > 0 then string.format("Lv %d에 배울 칸", nextLv) else "배울 칸 없음", true, can, function()
 					Remotes.SkillAction:FireServer("learn", selected)
 				end)
 				-- (12-16 밤) 「배우기」 버튼만 따로 가리키지 않는다 — 목록·설명 전체를 밝힌 채로 둔다

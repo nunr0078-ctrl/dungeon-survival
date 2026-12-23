@@ -10,8 +10,6 @@ local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
-local Progression = require(ReplicatedStorage.Shared.Config.Progression)
-local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local PlayerData = require(script.Parent.PlayerData)
 local GuildService = require(script.Parent.GuildService)
 
