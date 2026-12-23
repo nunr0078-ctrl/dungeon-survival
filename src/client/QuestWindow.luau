@@ -801,4 +801,51 @@ function QuestWindow.open(camera, onClose)
 	win.show()
 end
 
+---------------------------------------------------------------- 출석 창만 화면 가운데(12-23 피드백 3차: 초보자 퀘스트를 마치면, 그다음부터는 그날 처음 들어왔을 때)
+function QuestWindow.attendReady(): boolean
+	return select(2, attendState())
+end
+
+function QuestWindow.openAttend(camera, onClose)
+	attendShown = true
+	local W = WIN_W - 36 - 190
+	local mine
+	mine = Window.open({ name = "AttendWindow", title = "출석 선물", W = W + 36, H = 516, camera = camera, onClose = onClose })
+	mine.setSub("")
+	local function draw()
+		for _, c in mine.body:GetChildren() do
+			c:Destroy()
+		end
+		waitN = 0
+		freshNow = MainQuestClient.fresh()
+		attendTab(mine.body, W)
+		local seen = {}
+		for k in freshNow do
+			if string.sub(k, 1, 7) == "attend_" then
+				table.insert(seen, k)
+			end
+		end
+		MainQuestClient.seen(seen)
+	end
+	local was = select(2, attendState())
+	table.insert(mine.conns, player:GetAttributeChangedSignal("Attend"):Connect(function()
+		task.defer(function()
+			if not mine.gui.Parent then
+				return
+			end
+			draw()
+			if was and not select(2, attendState()) then -- 받았다: 줄 긋는 걸 보여 주고 닫음
+				was = false
+				task.delay(2.2, function()
+					if mine.gui.Parent and Window.currentName() == "AttendWindow" then
+						mine.close()
+					end
+				end)
+			end
+		end)
+	end))
+	draw()
+	mine.show()
+end
+
 return QuestWindow

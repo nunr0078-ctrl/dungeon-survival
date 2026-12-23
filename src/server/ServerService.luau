@@ -1,7 +1,8 @@
 -- 마을 서버 / 던전 서버 나누기 (7단계, 12-11 사용자 확정)
---   · 마을 서버(공개 서버): 광장·시설만 쓴다. 포탈을 타는 순간 던전 서버로 옮겨 간다
+--   · 마을 서버(공개 서버): 광장·시설만 쓴다. 포탈 앞 발판에서 매칭이 되면 던전 서버로 옮겨 간다(MatchService)
 --   · 던전 서버(예약 서버): 여러 마을 서버에서 온 탐험가가 한 던전에 모인다(원작처럼 낯선 탐험가와 마주침)
---     고르는 법: **그냥 자리 남은 곳**(12-11 사용자, 레벨 매칭 안 함). 같은 파티는 같은 던전 서버로(파티원이 먼저 들어가 있으면 그곳)
+--     12-23 피드백 3차: 열려 있는 던전에 끼어들지 않는다 — 매칭이 될 때마다 **새 던전을 열고 모인 사람이 동시에** 들어간다(MatchService 가 모으고 sendGroup 으로 보냄)
+--       먼저 도착한 사람은 다 올 때까지(최대 GATE_WAIT 초) 로딩 화면에서 기다렸다가 함께 1층에 선다. 마지막 사람이 나가면 그 서버는 닫히고 다시 안 쓴다
 --     하드 던전은 하드 던전 서버(모드 hard)만 따로 — 하드 서버 안은 10층 전부 하드
 --   · 판이 끝나면(클리어·기다리기·1시간·쓰러짐) **원래 마을 서버로**(12-11 사용자). 닫혔거나 꽉 찼으면 아무 마을
 --   · 스튜디오: 서버 이동이 안 돼서 한 서버가 마을·던전을 다(combined) — 지금까지처럼
@@ -17,8 +18,8 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
-local Hard = require(ReplicatedStorage.Shared.Config.Hard)
 local PartyService = require(script.Parent.PartyService)
+local StoreName = require(script.Parent.StoreName) -- 스튜디오는 저장소를 따로
 
 local ServerService = {}
 
@@ -30,8 +31,7 @@ local TOWN_PLACE = 118303083161025
 local DUNGEON_PLACE = 80800208180995
 local dungeonPlace = if DUNGEON_PLACE ~= 0 then DUNGEON_PLACE else game.PlaceId
 local townPlace = if DUNGEON_PLACE ~= 0 then TOWN_PLACE else game.PlaceId
-local REG_TTL = 90 -- 던전 서버 목록 한 줄이 살아 있는 시간(초) — 던전 서버가 20초마다 새로 적는다
-local PARTY_TTL = 65 * 60 -- 파티 → 던전 서버 기억(한 판 최대 1시간 + 여유)
+ServerService.GATE_WAIT = 15 -- 던전에 먼저 도착한 사람이 나머지를 기다리는 최대 시간(초)
 
 ---------------------------------------------------------------- 역할
 local role: string
@@ -53,11 +53,9 @@ local function notify(player: Player, text: string, kind: string?)
 end
 
 ---------------------------------------------------------------- MemoryStore
-local servers, partyMap, towns = nil, nil, nil
+local towns = nil
 pcall(function()
-	servers = MemoryStoreService:GetSortedMap("DungeonServers_v3_" .. dungeonPlace)
-	partyMap = MemoryStoreService:GetSortedMap("DungeonParty_v2_" .. dungeonPlace)
-	towns = MemoryStoreService:GetSortedMap("TownServers_v1") -- 열려 있는 마을 서버(JobId → 인원)
+	towns = MemoryStoreService:GetSortedMap(StoreName("TownServers_v1")) -- 열려 있는 마을 서버(JobId → 인원)
 end)
 local TOWN_TTL = 45 -- 마을 서버가 15초마다 새로 적는다. 마지막 사람이 나가면 바로 지운다
 
@@ -82,49 +80,22 @@ local function noteTown()
 	end
 end
 
--- 자리 남은 던전 서버(같은 모드, need 명이 다 들어갈 곳) — 없으면 nil. skip = 방금 꽉 차서 못 들어간 곳
-local function findServer(mode: string, need: number, skip: string?): string?
-	if not servers then
+-- 새 던전 서버 하나(접속 코드). 스튜디오·실패면 nil
+function ServerService.reserve(): string?
+	if role ~= "town" then
 		return nil
 	end
-	local ok, items = pcall(servers.GetRangeAsync, servers, Enum.SortDirection.Ascending, 100)
-	if not ok or not items then
-		return nil
-	end
-	local best, bestN = nil, -1
-	for _, it in items do
-		local v = it.value
-		if type(v) == "table" and it.key ~= skip and v.mode == mode and (v.n or 0) + need <= ServerService.DUNGEON_MAX and (v.n or 0) > bestN then
-			best, bestN = it.key, v.n or 0 -- 사람이 많은 곳부터 채운다(빈 서버가 덜 생기게)
-		end
-	end
-	if best then -- 인원은 던전 서버가 20초마다 적는다 → 그 사이 몰려도 넘치지 않게 보낸 만큼 미리 더해 둔다
-		task.spawn(pcall, servers.UpdateAsync, servers, best, function(v)
-			if type(v) ~= "table" then
-				return nil
-			end
-			v.n = (v.n or 0) + need
-			return v
-		end, REG_TTL)
-	end
-	return best
-end
-
-local function reserve(mode: string): string?
 	local ok, code = pcall(TeleportService.ReserveServer, TeleportService, dungeonPlace)
 	if not ok then
 		warn("[Server] ReserveServer 실패", code)
 		return nil
-	end
-	if servers then
-		pcall(servers.SetAsync, servers, code, { n = 0, mode = mode }, REG_TTL)
 	end
 	return code
 end
 
 ---------------------------------------------------------------- 옮기기
 local leaving: { [Player]: boolean } = {}
-local refilled: { [Player]: boolean } = {} -- 꽉 찬 던전에서 한 번 돌려보낸 사람
+local retries: { [Player]: number } = {} -- 던전으로 다시 보내 본 횟수
 local joinData: { [Player]: any } = {}
 local homeTries: { [Player]: number } = {} -- 마을로 돌아가기 다시 해 본 횟수
 
@@ -142,62 +113,65 @@ local function doTeleport(player: Player, placeId: number, opts: TeleportOptions
 	return ok
 end
 
--- 포탈: 마을 서버 → 던전 서버. 마을 서버가 아니면 false(그 자리 던전으로 — 스튜디오·던전 서버의 광장)
--- together(12-23): 파티장을 따라 함께 옮겨지는 중이면 그 접속 코드
--- full: 그 던전 서버가 방금 꽉 차서 다시 고르는 중이면 그 접속 코드
-function ServerService.toDungeon(player: Player, mode: string, together: string?, full: string?): boolean
+-- 매칭된 사람들을 새 던전 하나로 한꺼번에(MatchService). n = 다른 마을까지 합친 인원(먼저 도착한 사람이 기다릴 숫자)
+--   스튜디오: 서버 이동이 안 되니 이 서버 1층으로
+function ServerService.sendGroup(group: { Player }, mode: string, code: string?, n: number): boolean
+	if role == "combined" then
+		for _, p in group do
+			Remotes.MatchSync:FireClient(p, { state = "go" })
+			if ServerService.enterDungeon then
+				task.spawn(ServerService.enterDungeon, p)
+			end
+		end
+		return true
+	end
 	if role ~= "town" then
 		return false
 	end
-	if leaving[player] then
-		return true
-	end
-	leaving[player] = true
-	notify(player, if mode == "hard" then "하드 던전으로 들어가는 중…" else "던전으로 들어가는 중…")
-	teleportGui(player, if mode == "hard" then "hard" else "dungeon")
-	PlayerData.save(player) -- 옮겨 간 서버가 최신 데이터를 읽게 먼저 저장
-	local party = PartyService.partyOf(player)
-	local code = together
-	local partyKey = party and (party.id .. ":" .. mode)
-	if not code and partyKey and partyMap then
-		local ok, c = pcall(partyMap.GetAsync, partyMap, partyKey)
-		if ok and type(c) == "string" and c ~= full then
-			code = c -- 파티원이 먼저 들어간 던전 서버
-		end
-	end
-	code = code or findServer(mode, if party then #party.members else 1, full) or reserve(mode) -- 파티는 다 같이 들어갈 자리가 있는 곳으로
 	if not code then
-		leaving[player] = nil
-		notify(player, "던전 서버를 열지 못했다 · 잠시 뒤 다시", "warn")
-		Remotes.RunEvent:FireClient(player, { t = "teleportFail" })
-		return true
-	end
-	if partyKey and partyMap then
-		pcall(partyMap.SetAsync, partyMap, partyKey, code, PARTY_TTL)
-	end
-	-- 12-23 파티장이 들어가면 같은 마을에 있는 파티원도 함께(전직 안 했거나 하드 조건이 안 되면 남는다)
-	if party and party.leader == player.UserId and not together then
-		for _, uid in party.members do
-			local p = Players:GetPlayerByUserId(uid)
-			if p and p ~= player and not leaving[p] then
-				if (p:GetAttribute("Job") or "") == "" then
-					notify(player, p.DisplayName .. "은(는) 아직 전직하지 않아 함께 갈 수 없다", "warn")
-				elseif mode == "hard" and not Hard.eligible(PlayerData.get(p)) then
-					notify(player, p.DisplayName .. "은(는) 하드 던전 조건이 안 된다", "warn")
-				else
-					notify(p, "파티장을 따라 던전으로 들어간다")
-					task.spawn(ServerService.toDungeon, p, mode, code)
-				end
-			end
+		for _, p in group do
+			notify(p, "던전을 열지 못했다 · 잠시 뒤 다시", "warn")
 		end
+		return false
+	end
+	local parties = {}
+	local saving = #group
+	for _, p in group do
+		leaving[p] = true
+		retries[p] = 0
+		Remotes.MatchSync:FireClient(p, { state = "go" })
+		teleportGui(p, if mode == "hard" then "hard" else "dungeon")
+		parties[tostring(p.UserId)] = PartyService.export(p)
+		task.spawn(function() -- 옮겨 간 서버가 최신 데이터를 읽게 먼저 저장
+			pcall(PlayerData.save, p)
+			saving -= 1
+		end)
+	end
+	local t0 = os.clock()
+	while saving > 0 and os.clock() - t0 < 6 do
+		task.wait(0.05)
+	end
+	local here = {}
+	for _, p in group do
+		if p.Parent then
+			table.insert(here, p)
+		end
+	end
+	if #here == 0 then
+		return true
 	end
 	local opts = Instance.new("TeleportOptions")
 	opts.ReservedServerAccessCode = code
-	opts:SetTeleportData({ transfer = true, mode = mode, code = code, from = game.JobId, party = PartyService.export(player) })
-	if not doTeleport(player, dungeonPlace, opts) then
-		leaving[player] = nil
-		notify(player, "던전으로 옮기지 못했다 · 잠시 뒤 다시", "warn")
-		Remotes.RunEvent:FireClient(player, { t = "teleportFail" })
+	opts:SetTeleportData({ transfer = true, mode = mode, code = code, from = game.JobId, parties = parties, n = n })
+	local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, dungeonPlace, here, opts)
+	if not ok then
+		warn("[Server] 던전 이동 실패", err)
+		for _, p in here do
+			leaving[p] = nil
+			notify(p, "던전으로 옮기지 못했다 · 잠시 뒤 다시", "warn")
+			Remotes.RunEvent:FireClient(p, { t = "teleportFail" })
+		end
+		return false
 	end
 	return true
 end
@@ -274,18 +248,18 @@ TeleportService.TeleportInitFailed:Connect(function(player: Player, result, msg,
 		end)
 		return
 	end
-	-- 던전 서버가 그 사이 꽉 찼으면 다른 던전 서버로 한 번 더(12-23)
-	if role == "town" and result == Enum.TeleportResult.GameFull and opts and not refilled[player] then
-		local td = opts:GetTeleportData()
-		if type(td) == "table" and type(td.mode) == "string" and type(td.code) == "string" then
-			refilled[player] = true
-			leaving[player] = nil
-			ServerService.toDungeon(player, td.mode, nil, td.code)
-			return
-		end
+	-- 같은 던전으로 두 번까지 바로 다시(동시에 들어가야 하니 짧게)
+	if role == "town" and opts and opts.ReservedServerAccessCode ~= "" and (retries[player] or 0) < 2 and result ~= Enum.TeleportResult.GameFull then
+		retries[player] = (retries[player] or 0) + 1
+		task.delay(1, function()
+			if player.Parent then
+				doTeleport(player, dungeonPlace, opts)
+			end
+		end)
+		return
 	end
 	leaving[player] = nil
-	refilled[player] = nil
+	retries[player] = nil
 	local data = opts and opts:GetTeleportData()
 	if type(data) == "table" and data.join then
 		notify(player, "그 마을이 꽉 찼거나 닫혔다 · 다른 모집을 골라 보자", "warn")
@@ -307,6 +281,11 @@ end
 ---------------------------------------------------------------- 도착
 local myCode: string? = nil
 local myMode: string? = nil
+-- 함께 들어가기: 매칭된 사람이 다 도착하거나 GATE_WAIT 초가 지나면 한꺼번에 1층으로
+local gateNeed = 1
+local gateReady: { Player } = {}
+local gateOpen = false
+local gateTimer = false
 ServerService.onDungeonMode = nil :: ((string) -> ())? -- 던전 서버가 자기 모드를 알게 되면(하드 켜기 — HardService 가 넣는다)
 ServerService.enterDungeon = nil :: ((Player) -> ())? -- 던전 서버에 도착하면 1층으로(Floor1Service.enter)
 
@@ -314,8 +293,9 @@ local function onArrive(player: Player)
 	local jd = player:GetJoinData()
 	local td = jd and jd.TeleportData
 	joinData[player] = td
-	if type(td) == "table" and type(td.party) == "table" then
-		PartyService.import(player, td.party)
+	local party = type(td) == "table" and (td.party or (type(td.parties) == "table" and td.parties[tostring(player.UserId)]))
+	if type(party) == "table" then
+		PartyService.import(player, party)
 	end
 	if role ~= "dungeon" then
 		if type(td) == "table" and type(td.join) == "number" then
@@ -326,6 +306,8 @@ local function onArrive(player: Player)
 	if type(td) == "table" and type(td.code) == "string" and not myCode then
 		myCode = td.code
 		myMode = if td.mode == "hard" then "hard" else "normal"
+		gateNeed = math.clamp(if type(td.n) == "number" then td.n else 1, 1, ServerService.DUNGEON_MAX)
+		Workspace:SetAttribute("GateNeed", gateNeed)
 		if ServerService.onDungeonMode then
 			ServerService.onDungeonMode(myMode)
 		end
@@ -344,22 +326,32 @@ local function startHere(player: Player)
 	local ch = player.Character or player.CharacterAdded:Wait()
 	ch:WaitForChild("HumanoidRootPart", 15)
 	task.wait(0.5)
-	if player.Parent and not leaving[player] and not DungeonRun.inRun(player) and ServerService.enterDungeon then
-		ServerService.enterDungeon(player)
-	end
-end
-
-local function registerLoop()
-	while true do
-		task.wait(20)
-		if role == "dungeon" and myCode and servers then
-			local n = #Players:GetPlayers()
-			if n > 0 then
-				pcall(servers.SetAsync, servers, myCode, { n = n, mode = myMode }, REG_TTL)
-			else
-				pcall(servers.RemoveAsync, servers, myCode)
-			end
+	local function go(p: Player)
+		if p.Parent and not leaving[p] and not DungeonRun.inRun(p) and ServerService.enterDungeon then
+			ServerService.enterDungeon(p)
 		end
+	end
+	if gateOpen then -- 로딩이 늦은 사람은 오는 대로
+		go(player)
+		return
+	end
+	table.insert(gateReady, player)
+	Workspace:SetAttribute("GateReady", #gateReady)
+	local function release()
+		if gateOpen then
+			return
+		end
+		gateOpen = true
+		Workspace:SetAttribute("GateOpen", true)
+		for _, p in gateReady do
+			task.spawn(go, p)
+		end
+	end
+	if #gateReady >= gateNeed then
+		release()
+	elseif not gateTimer then
+		gateTimer = true
+		task.delay(ServerService.GATE_WAIT, release)
 	end
 end
 
@@ -381,13 +373,12 @@ function ServerService.start()
 	Players.PlayerRemoving:Connect(function(p)
 		task.defer(function() -- 파티가 「옮겨 가는 중인지」 먼저 물어보고 지운다(PartyService 의 PlayerRemoving)
 			leaving[p] = nil
-			refilled[p] = nil
+			retries[p] = nil
 			joinData[p] = nil
 			homeTries[p] = nil
 			noteTown() -- 마지막 사람이 나갔으면 마을 목록에서 바로 뺀다
 		end)
 	end)
-	task.spawn(registerLoop)
 	task.spawn(function()
 		while true do
 			noteTown()

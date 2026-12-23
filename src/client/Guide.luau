@@ -1,15 +1,16 @@
 -- 퀘스트 목표 안내: 왼쪽 목록(QuestTracker)에 무엇을 띄울지 정한다.
---  · 종족 뽑기 뒤 직업이 없으면 「길드로 가 보자」(길드 입구)
+--  · 종족 뽑기 뒤 직업이 없으면 「길드에서 직업 얻기」(길드 입구) → 도착하면 「원하는 교관에게 말 걸기」 + 교관 머리 위 한 줄 소개
 --  · 전직하면 초보자 퀘스트(서버가 BeginnerStep·BeginnerProg 속성으로 알려 줌)
 -- 단계가 바뀌면 화면 위 「새 목표」 알림을 띄운다.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
+local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local QuestTracker = require(script.Parent.QuestTracker)
-local Toast = require(script.Parent.Toast)
 local RequestClient = require(script.Parent.RequestClient)
 local QuestPins = require(script.Parent.QuestPins)
 local MainQuestClient = require(script.Parent.MainQuestClient)
@@ -43,11 +44,16 @@ local function refresh()
 		if raceDone then
 			-- 처음이면 「길드로 가 보자」, 직업을 초기화한 뒤면 「새 직업 배우기」
 			local again = (player:GetAttribute("BeginnerStep") or 0) > 0
-			table.insert(list, {
-				id = "toGuild", group = if again then "길드" else "첫 걸음", title = if again then "교관에게 새 직업 배우기" else "길드로 가 보자",
-				target = workspace:GetAttribute("GuildEntrance"), place = "길드",
-			})
-			key = if again then "relearn" else "toGuild"
+			if Guide.nearGuild() then -- 12-23 피드백 3차: 도착하면 할 일을 또렷하게 — 원하는 교관에게 말을 걸어 직업을 얻는다
+				table.insert(list, { id = "toGuild", group = if again then "길드" else "첫 걸음", title = "원하는 교관에게 말 걸기", step = "직업 얻기" })
+				key = "pickJob"
+			else
+				table.insert(list, {
+					id = "toGuild", group = if again then "길드" else "첫 걸음", title = if again then "길드에서 새 직업 얻기" else "길드에서 직업 얻기",
+					target = workspace:GetAttribute("GuildEntrance"), place = "길드",
+				})
+				key = if again then "relearn" else "toGuild"
+			end
 		end
 	else
 		local q = Quests.beginner
@@ -109,15 +115,65 @@ local function refresh()
 		lastKey = key
 		local title = list[1].title
 		QuestTracker.announce(title)
-		if key == "toGuild" then
-			task.delay(1.2, function()
-				if job() == "" then
-					Toast.show("길드 교관에게 말을 걸면 직업을 얻을 수 있다")
-				end
-			end)
-		end
 	elseif not key then
 		lastKey = nil
+	end
+end
+
+---------------------------------------------------------------- 직업 고르기(12-23 피드백 3차)
+-- 종족 연출까지 끝나 안내를 시작해도 되나(TutorCoach 가 같이 씀)
+function Guide.ready(): boolean
+	return raceDone
+end
+
+-- 길드 앞 교관들 가까이인가
+function Guide.nearGuild(): boolean
+	local at = workspace:GetAttribute("GuildEntrance")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return at ~= nil and root ~= nil and (root.Position - at).Magnitude < 42
+end
+
+-- 직업이 없는 동안 교관 머리 위에 「전사 · 앞에서 버티고 벤다」
+local function pitchPlates()
+	local plates: { [Instance]: BillboardGui } = {}
+	local wasNear = false
+	while true do
+		task.wait(0.4)
+		local need = job() == "" and raceDone
+		local near = need and Guide.nearGuild()
+		if near ~= wasNear then
+			wasNear = near
+			refresh()
+		end
+		if near then
+			local plaza = workspace:FindFirstChild("Plaza")
+			local guild = plaza and plaza:FindFirstChild("Instructors", true)
+			for _, rig in (guild and guild:GetChildren()) or {} do
+				local id = string.match(rig.Name, "^Instructor_(.+)$")
+				local head = rig:FindFirstChild("Head")
+				local info, j = id and Instructors.list[id], id and Jobs.list[id]
+				if info and j and head and not plates[rig] then
+					local bb = Instance.new("BillboardGui")
+					bb.Name = "Pitch"
+					bb.Size = UDim2.fromOffset(214, 56)
+					bb.StudsOffset = Vector3.new(0, 1.7, 0)
+					bb.SizeOffset = Vector2.new(0, 1.02) -- 이름표(직함 · 이름) 바로 위에 붙는다(멀든 가깝든)
+					bb.MaxDistance = 70
+					bb.Adornee = head
+					bb.Parent = head
+					local f = UIKit.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(12, 11, 14), BackgroundTransparency = 0.2, BorderSizePixel = 0, Parent = bb })
+					UIKit.new("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = j.color, BorderSizePixel = 0, Parent = f })
+					UIKit.text({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 26), Text = j.name, TextSize = 21, TextColor3 = j.color, Parent = f })
+					UIKit.text({ Position = UDim2.fromOffset(0, 31), Size = UDim2.new(1, 0, 0, 20), Text = info.pitch, TextSize = 15, Parent = f })
+					plates[rig] = bb
+				end
+			end
+		elseif next(plates) then
+			for rig, bb in plates do
+				bb:Destroy()
+				plates[rig] = nil
+			end
+		end
 	end
 end
 
@@ -128,6 +184,7 @@ function Guide.afterRace()
 end
 
 function Guide.start()
+	task.spawn(pitchPlates)
 	raceDone = raceDone or (player:GetAttribute("Race") or "") ~= "" and not player:GetAttribute("RaceJustRolled")
 	for _, name in { "Job", "BeginnerStep", "BeginnerProg" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)

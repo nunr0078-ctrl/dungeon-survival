@@ -230,6 +230,14 @@ local function complete(p: Player, q)
 	if newTitle then
 		notify(p, "칭호 「" .. q.title .. "」 획득", "reward")
 	end
+	if q.send and q.num == #MainQuests.SEND then -- 마을 부탁을 다 들어줬다 → 이제부터 의뢰(RequestService)
+		task.delay(3, function()
+			if p.Parent then
+				notify(p, string.format("마을 사람들의 부탁을 모두 들어줬다 · 이제 %s이(가) 길드 의뢰를 맡긴다", giver(d)), "request")
+				require(script.Parent.RequestService).refresh(p)
+			end
+		end)
+	end
 	if (q.exp or 0) > 0 then
 		PlayerData.addExp(p, q.exp)
 	end

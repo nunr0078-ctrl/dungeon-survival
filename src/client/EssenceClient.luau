@@ -111,7 +111,7 @@ local function temple()
 	local npc = TownNpcs.byId.Priest
 	local who = { name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR }
 	if #list == 0 then
-		Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = "지울 정수가 없네요.", choices = { { text = "알겠다", primary = true } } })
+		Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = "어머, 지울 정수가 없어요. 다행이에요, 지울 땐 늘 마음이 아프거든요.", choices = { { text = "알겠다", primary = true } } })
 		return
 	end
 	local choices = {}
@@ -122,7 +122,7 @@ local function temple()
 	table.insert(choices, { text = "그만둔다", primary = true })
 	local pick = Dialogue.ask({
 		name = who.name, title = who.title, color = who.color,
-		text = "어떤 정수를 지울까요? 스탯과 스킬도 함께 사라져요.",
+		text = "어떤 정수를 지울까요? 스탯이랑 스킬도 같이 사라져요. 정말 천천히 골라요, 네?",
 		choices = choices,
 	})
 	local ess = pick and list[pick]
@@ -158,7 +158,7 @@ local function temple()
 	table.insert(payChoices, { text = "그만둔다" })
 	local how = Dialogue.ask({
 		name = who.name, title = who.title, color = who.color,
-		text = string.format("%s의 정수를 지울까요? 되돌릴 수 없어요.", e and e.name or ess.id),
+		text = string.format("%s의 정수를 지울까요? 저도 이건 못 되돌려요. 한 번만 더 생각해 봐요.", e and e.name or ess.id),
 		choices = payChoices,
 	})
 	if how and pays[how] then
@@ -175,7 +175,7 @@ local function purify()
 	local cost = Curses.price(n, level)
 	local gold = player:GetAttribute("Gold") or 0
 	local erode = n >= Curses.ERODE
-	local text = string.format("저주의 흔적이 %d개 있네요.%s %s 골드면 모두 씻어 드릴게요.", n,
+	local text = string.format("세상에, 저주의 흔적이 %d개나! 왜 이제 왔어요!%s %s 골드면 싹 씻어 드릴게요.", n,
 		if erode then " 이미 저주가 몸을 갉아먹고 있어요. 그냥 두면 점점 약해져요." else "", comma(cost))
 	if gold < cost then
 		Dialogue.ask({ name = who.name, title = who.title, color = who.color, text = text .. string.format(" 안타깝지만 지금 가진 골드(%s)로는 부족해요.", comma(gold)), choices = { { text = "돌아간다", primary = true } } })
@@ -205,7 +205,7 @@ local function templeMenu()
 	table.insert(choices, { text = "정수를 지운다" })
 	table.insert(acts, temple)
 	table.insert(choices, { text = "그만둔다" })
-	local pick = Dialogue.ask({ name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR, text = "무엇을 도와드릴까요?", choices = choices })
+	local pick = Dialogue.ask({ name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR, text = "앉아요, 앉아. 뭘 도와줄까요? 아픈 데는 정말 없고요?", choices = choices })
 	if pick and acts[pick] then
 		acts[pick]()
 	end
@@ -224,7 +224,7 @@ end
 function EssenceClient.openPurify()
 	if (player:GetAttribute("CurseStacks") or 0) <= 0 then
 		local npc = TownNpcs.byId.Priest
-		Dialogue.ask({ name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR, text = "씻어 낼 저주가 없네요.", choices = { { text = "고맙다", primary = true } } })
+		Dialogue.ask({ name = npc.name, title = npc.title, color = TownNpcs.NAME_COLOR, text = "깨끗해요! 씻어 낼 저주가 하나도 없어요. 아유, 기특해라.", choices = { { text = "고맙다", primary = true } } })
 		return
 	end
 	local ok, err = pcall(purify)

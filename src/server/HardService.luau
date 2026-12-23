@@ -1,6 +1,5 @@
 -- 하드 던전 (9단계, 12-11 사용자 확정 — 근거·결정은 Config/Hard.luau 머리말)
---   · 하드 전용 서버: 광장 포탈에서 「하드 입장」을 고르면 하드 서버(예약 서버)로 옮겨 간다. 그 서버는 10층 전부 하드
---     서버 찾기: MemoryStore 정렬 맵에 열린 하드 서버(접속 코드 → 인원)를 적어 두고, 자리가 남은 곳으로 보낸다. 없으면 새로 연다
+--   · 하드 전용 서버: 포탈 앞 발판에서 「하드 던전」을 고르면 하드 서버(예약 서버)로 옮겨 간다(MatchService). 그 서버는 10층 전부 하드
 --   · 스튜디오에선 서버 이동이 안 된다 → 개발자 칸 「하드 서버 켜기」(/hard on)로 이 서버를 하드로 바꿔 시험
 --   · 몬스터: 하드 배율(임시) + 네임드(층마다 최대 1, 드물게) · 처치 보상: 경험치·드롭률 배율, 네임드는 넘버스
 --   · PvP 는 7단계에서 — 하드 서버엔 Workspace 속성 PvPZone 만 켜 둔다
@@ -240,8 +239,6 @@ local function onKill(rec, damagers, top: Player?)
 end
 
 ---------------------------------------------------------------- 하드 켜고 끄기
-local promptsUpdate: (() -> ())? = nil
-
 function HardService.setHard(on: boolean)
 	if HardService.isHard() == on then
 		return
@@ -289,57 +286,7 @@ function HardService.setHard(on: boolean)
 	for floor in Hard.NAMED_LIST do
 		nextRoll[floor] = t + Hard.NAMED.FIRST_ROLL
 	end
-	if promptsUpdate then
-		promptsUpdate()
-	end
 	print("[Hard] 하드 서버", on)
-end
-
----------------------------------------------------------------- 포탈 「하드 입장」
--- 12-11 마을/던전 서버 나누기 뒤: 마을 서버에서 고르면 하드 던전 서버로(ServerService), 던전 서버 광장에선 감춘다
-local function setupPortal()
-	local gate = Workspace:WaitForChild("Plaza", 60)
-	gate = gate and gate:WaitForChild("DungeonGate", 30)
-	local portal = gate and gate:WaitForChild("Portal", 30)
-	local anchor = portal and portal:WaitForChild("PromptAnchor", 60)
-	if not anchor then
-		warn("[Hard] 포탈 손잡이를 못 찾음")
-		return
-	end
-	local normal = anchor:FindFirstChildOfClass("ProximityPrompt")
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "HardPrompt"
-	prompt.KeyboardKeyCode = Enum.KeyCode.F
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
-	prompt.HoldDuration = 0.8
-	prompt.MaxActivationDistance = 12
-	prompt.RequiresLineOfSight = false
-	prompt.UIOffset = Vector2.new(0, 72) -- 「입장」 손잡이 아래에
-	prompt.ActionText = "하드 입장"
-	prompt.ObjectText = string.format("하드 던전 · Lv %d · 10층 클리어 %d회", Hard.REQ_LEVEL, Hard.REQ_CLEARS)
-	prompt.Parent = anchor
-	promptsUpdate = function()
-		local inDungeonServer = ServerService.role() == "dungeon"
-		prompt.Enabled = not inDungeonServer and not HardService.isHard()
-		if normal then
-			normal.ObjectText = if HardService.isHard() then "하드 던전 1층 · 수정동굴" else "던전 1층 · 수정동굴"
-		end
-	end
-	promptsUpdate()
-	prompt.Triggered:Connect(function(player)
-		if (player:GetAttribute("Job") or "") == "" then
-			notify(player, "먼저 길드에서 전직하세요", "warn")
-			return
-		end
-		local ok, lv, clears = Hard.eligible(PlayerData.get(player))
-		if not ok then
-			notify(player, string.format("하드 던전은 아직 잠겨 있다 · 레벨 %d/%d · 10층 클리어 %d/%d회", lv, Hard.REQ_LEVEL, clears, Hard.REQ_CLEARS), "warn")
-			return
-		end
-		if not ServerService.toDungeon(player, "hard") then
-			notify(player, "스튜디오에서는 서버를 옮길 수 없다 · 개발자 칸 「하드 서버 켜기」로 시험", "warn")
-		end
-	end)
 end
 
 ---------------------------------------------------------------- 시작
@@ -386,7 +333,6 @@ function HardService.start(monsterService, equipmentService)
 			ServerService.sendHome(player)
 		end
 	end)
-	task.spawn(setupPortal)
 	task.spawn(namedLoop)
 end
 

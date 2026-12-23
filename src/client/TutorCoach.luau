@@ -14,6 +14,10 @@ local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TutorTag = require(script.Parent.TutorTag)
+local Window = require(script.Parent.Window)
+local Guide = require(script.Parent.Guide)
+local ShoulderCamera = require(script.Parent.ShoulderCamera)
+local UserInputService = game:GetService("UserInputService")
 
 local new = UIKit.new
 local C = UIKit.C
@@ -34,50 +38,75 @@ local function instructor(): { string }
 	return if ins then { ins.name, ins.title } else { "교관", "길드" }
 end
 
+-- 교관마다 다른 말투(Config/Instructors 의 coach 표)
+local function ins(key: string): string
+	local info = Instructors.list[player:GetAttribute("Job") or ""] or Instructors.list.Warrior
+	return info.coach[key] or ""
+end
+
 -- 단계별: who = 말하는 사람, intro = 단계 시작 때 대사, subs = 누를 곳 차례({ tag, line, dim })
+--   「@키」 = 내 교관이 자기 말투로 하는 말(ins)
 --   tag 안의 $TUTOR = 튜토리얼 무기 uid, $WEAPON = 끼고 있는 무기 uid, $SLOT = 스킬이 든 첫 칸 번호. 끝이 "_" 면 그 이름으로 시작하는 아무거나
 -- 12-23 사용자 「짧고 굵은 설명」: 한 줄에 할 일 하나. 게임이 어떻게 도는지는 사냥·판매·강화 세 대사로만 알려 준다
 local COACH = {
-	smith = { who = "ins", intro = "대장간으로 가라. 볼그림이 첫 무기를 준다." },
+	smith = { who = "ins", intro = "@smith" },
 	equip = {
 		who = "Smith",
-		intro = "무기는 가방에 있다. 손에 끼워 봐.",
+		intro = "가방에 넣어 놨다. 손에 들어 봐.",
 		subs = {
-			{ tag = "menu_장비", line = "「장비」를 열어. (K)" },
-			{ tag = "equip_slot_weapon", line = "「오른손」 칸을 눌러." },
-			{ tag = "equip_cand_$TUTOR", line = "받은 무기를 눌러." },
+			{ tag = "menu_장비", line = "「장비」. (K)" },
+			{ tag = "equip_slot_weapon", line = "「오른손」 칸. …거기 말고, 거기." },
+			{ tag = "equip_cand_$TUTOR", line = "그거. 눌러." },
 		},
 	},
 	learn = {
 		who = "ins",
-		intro = "스킬을 하나 배워라.",
+		intro = "@learn",
 		subs = {
-			{ tag = "menu_스킬", line = "「스킬」을 열어라." },
-			{ tag = "skill_list", line = "마음에 드는 걸 골라 「배우기」. 번호 키로 쓴다." },
+			{ tag = "menu_스킬", line = "@learnOpen" },
+			{ tag = "skill_list", line = "@learnPick" },
 		},
 	},
-	enter = { who = "ins", intro = "준비 끝. 포탈로 던전에 들어가라." },
-	hunt = { who = "ins", intro = "다섯 마리를 잡아라. 마석이 나온다. 그게 돈이다." },
+	enter = { who = "ins", intro = "@enter" },
+	hunt = { who = "ins", intro = "@hunt" },
 	sell = {
 		pre = "tutorReturn", -- 12-16 밤: 먼저 교관이 「이번만 내가 귀환시켜 줬다」(Instructors.tutorReturn, 교관마다 말투) → 그다음 하르만
 		who = "Merchant",
-		intro = "마석을 팔아 골드로 바꾸게. 나한테 말을 걸게.",
+		intro = "아이고, 새내기 손님! 그 마석 나한테 파시게! 이 동네에서 제일 잘 쳐 준다니까!",
 		subs = {
-			{ tag = "dlg_물건을 판다", line = "「물건을 판다」." },
-			{ tag = "shop_sell_stone", line = "마석 「판매」를 누르게." },
+			{ tag = "dlg_물건을 판다", line = "「물건을 판다」! 그거지, 그거!" },
+			{ tag = "shop_sell_stone", line = "마석 「판매」! 아이고, 눈 딱 감고!" },
 		},
 	},
 	enhance = {
 		who = "Smith",
-		intro = "이제 무기를 강화하자. 마석은 내가 대 주지.",
+		intro = "이리 와. 무기 내놔. 마석은 대 준다.",
 		subs = {
 			{ tag = "dlg_장비를 강화한다", line = "「장비를 강화한다」." },
-			{ tag = "smith_row_$WEAPON", line = "네 무기를 골라." },
-			{ tag = "smith_enhance", line = "「강화하기」! 세진 만큼 더 깊은 층으로 갈 수 있다." },
+			{ tag = "smith_row_$WEAPON", line = "네 무기. 골라." },
+			{ tag = "smith_enhance", line = "「강화하기」. …한 방에 붙어라, 이 녀석아. 너 말고, 쇠 말이다." },
 		},
 	},
-	report = { who = "ins", intro = "길드로 돌아와라." },
+	report = { who = "ins", intro = "@report" },
 }
+
+-- 화면 설명(12-23 피드백 3차 사용자 「2번째 3번째 사이에 이건 체력바 영혼바 기력바, 밑에는 스킬칸, 여기에 포션 — 시간 안 끌고」)
+--   무기를 끼우면: 볼그림 한마디 → 장비 창을 닫고 → 다섯 장(누르면 바로 다음) → 「던전에 들어가려면 스킬부터」 → 스킬 배우기
+local TOUR = {
+	{ tag = "bar_hp", key = "hp" },
+	{ tag = "bar_soul", key = "soul" },
+	{ tag = "bar_stamina", key = "stamina" },
+	{ tag = "skill_bar", key = "skills" },
+	{ tag = "quick_1", key = "potion" },
+}
+local function readTime(line: string): number -- 읽을 시간: 글자 수에 맞춰
+	return 1.4 + (utf8.len(line) or 20) * 0.055
+end
+
+-- 아직 직업이 없을 때(12-23 피드백 3차 사용자 「길드로 가 보자가 아니라 가서 원하는 교관에게 말을 걸어 직업을 얻자 — 처음에 세세하게」)
+local GUILD = { "길드", "탐험가 길드" }
+local GUILD_FAR = "던전에는 직업이 있어야 들어갈 수 있다. 빛을 따라 길드로 가자."
+local GUILD_NEAR = "교관이 넷 있다. 배우고 싶은 교관에게 말을 걸면 그 직업을 얻는다."
 
 -- 가 보기 단계는 12-23 에 없앴다(필요해질 때 한 줄로 안내). 틀은 남겨 둠: { NPC id = 한마디 }
 local VISIT = {}
@@ -130,9 +159,23 @@ local function build()
 	end)
 end
 
+-- 누를 곳을 가리키는 동안은 시점 고정(Shift)이어도 마우스를 풀어 준다 — 안 그러면 가리키기만 하고 누를 수가 없다
+local freed = false
+local function freeMouse(on: boolean)
+	if on ~= freed then
+		freed = on
+		if on then
+			ShoulderCamera.pushUI()
+		else
+			ShoulderCamera.popUI()
+		end
+	end
+end
+
 local shownKey: string? = nil -- 지금 떠 있는 대사(바뀌면 사라졌다 나타나게)
 local function hideAll()
 	shownKey = nil
+	freeMouse(false)
 	if gui then
 		gui.Enabled = false
 	end
@@ -177,6 +220,9 @@ local function speaker(who: string): { string }
 		return instructor()
 	end
 	return NPC[who] or { "", "" }
+end
+local function say(line: string): string -- 「@키」면 내 교관 말투로
+	return if string.sub(line, 1, 1) == "@" then ins(string.sub(line, 2)) else line
 end
 
 -- 12-16 밤: 엔진 자동 줄바꿈이 한글(대체 글꼴) 폭을 좁게 재서 두 줄째가 잘렸다 → 실제 글꼴 폭으로 재서 직접 줄을 나눈다(글마다 한 번, 캐시)
@@ -241,6 +287,7 @@ end
 
 local function show(who: { string }, stepText: string, line: string, hint: string, target: GuiObject?, dim: boolean)
 	gui.Enabled = true
+	freeMouse(target ~= nil and dim and not Window.isOpen())
 	local key = who[1] .. "|" .. line
 	local now = os.clock()
 	if key ~= shownKey then
@@ -331,6 +378,16 @@ function TutorCoach.start()
 	local wasInRun = player:GetAttribute("RunFloor") ~= nil
 	local lastFrame = os.clock()
 	local visitLine: { who: string, text: string, untilT: number }? = nil
+	local tour: { i: number, untilT: number, from: number }? = nil -- 화면 설명 몇 번째 장(0 = 볼그림 한마디)
+	local toured = false
+	local learnIntro = 0
+	local farUntil = 0 -- 직업 없을 때 첫 안내
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		if tour and tour.i > 0 and os.clock() - tour.from > 0.45 and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+			or input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.Return) then
+			tour.untilT = 0 -- 눌러서 바로 다음
+		end
+	end)
 	local lastVisitSent = 0
 	local quickChecked = -1
 
@@ -348,6 +405,14 @@ function TutorCoach.start()
 		local n = player:GetAttribute("BeginnerStep") or 0
 		local step = steps[n]
 		if n ~= lastStep then
+			local before = steps[lastStep]
+			if step and step.id == "learn" and not toured then
+				toured = true
+				local now = os.clock()
+				tour = { i = if before and before.id == "equip" then 0 else 1, untilT = now + 2.4, from = now }
+			elseif not step or step.id ~= "learn" then
+				tour = nil
+			end
 			lastStep = n
 			introUntil = os.clock() + 7
 			preUntil = 0
@@ -362,10 +427,34 @@ function TutorCoach.start()
 			introUntil = os.clock() + 7 -- 결산창이 덮고 있는 동안은 아래에서 밀어 줌
 		end
 		wasInRun = inRun
+		-- 직업이 없을 때: 길드로 → 원하는 교관에게
+		if not step and (player:GetAttribute("Job") or "") == "" and Guide.ready() and not blocked() then
+			lastFrame = os.clock()
+			if farUntil == 0 then
+				farUntil = os.clock() + 8
+			end
+			if Window.isOpen() or player.PlayerGui:FindFirstChild("Dialogue") then
+				hideAll()
+			elseif Guide.nearGuild() then
+				farUntil = 1
+				show(GUILD, "첫 걸음 · 직업 얻기", GUILD_NEAR, "", nil, false)
+			elseif os.clock() < farUntil then
+				show(GUILD, "첫 걸음 · 길드로 가기", GUILD_FAR, "", nil, false)
+			else
+				hideAll()
+			end
+			return
+		end
 		if not step or blocked() then
 			-- 결산창·이동 막 같은 게 덮고 있는 동안은 대사 시간이 흐르지 않게(덮개가 걷힌 뒤에 보이도록)
 			local dt = os.clock() - lastFrame
 			introUntil += dt
+			if farUntil > 0 then
+				farUntil += dt
+			end
+			if tour then
+				tour.untilT += dt
+			end
 			lastFrame = os.clock()
 			hideAll()
 			return
@@ -393,6 +482,45 @@ function TutorCoach.start()
 			Remotes.QuestEvent:FireServer("quickCheck")
 		end
 		local stepText = string.format("초보자 퀘스트 %d / %d · %s", n, #steps, step.title)
+		-- 화면 설명
+		if tour then
+			if tour.i == 0 then
+				show(speaker("Smith"), stepText, "…흠. 손에 맞네. 이제 네 교관 말이나 들어라.", "", nil, false)
+				if now >= tour.untilT then
+					Window.closeCurrent() -- 장비 창을 닫아야 막대와 「스킬」 단추가 보이고 눌린다
+					tour = { i = 1, untilT = now + 1e6, from = now + 0.35 }
+				end
+				return
+			end
+			if now < tour.from then
+				hideAll()
+				return
+			end
+			local card = TOUR[tour.i]
+			if not card then
+				tour = nil
+				introUntil = now + readTime(ins("learn")) + 0.6
+				learnIntro = introUntil
+			elseif Window.isOpen() then
+				Window.closeCurrent()
+				return
+			else
+				local line = ins(card.key)
+				if tour.untilT > now + 1e5 then
+					tour.untilT = now + readTime(line)
+				end
+				local obj = resolve(card.tag)
+				show(instructor(), string.format("화면 보기 %d / %d", tour.i, #TOUR), line, "눌러서 넘기기", obj, true)
+				if now >= tour.untilT then
+					tour = { i = tour.i + 1, untilT = now + 1e6, from = now }
+				end
+				return
+			end
+		end
+		if now < learnIntro and step.id == "learn" and not Window.isOpen() then -- 스킬 단추를 가리키기 전에 까닭부터
+			show(instructor(), stepText, ins("learn"), "", nil, false)
+			return
+		end
 		-- 방금 들른 곳 사람의 한마디
 		if visitLine and now < visitLine.untilT then
 			show(speaker(visitLine.who), stepText, visitLine.text, "", nil, false)
@@ -404,7 +532,7 @@ function TutorCoach.start()
 			local sub = def.subs[k]
 			local obj = resolve(sub.tag)
 			if obj then
-				show(speaker(def.who), stepText, sub.line, if sub.dim == false then "" else "밝게 빛나는 곳을 눌러 보세요", obj, sub.dim ~= false)
+				show(speaker(def.who), stepText, say(sub.line), if sub.dim == false then "" else "밝게 빛나는 곳을 눌러 보세요", obj, sub.dim ~= false)
 				return
 			end
 		end
@@ -419,7 +547,7 @@ function TutorCoach.start()
 		end
 		-- 가리킬 곳이 없으면: 단계 시작 뒤 몇 초만 대사(대화창이 떠 있으면 그쪽 글을 가리지 않게 숨김)
 		if now < introUntil and not dialogueOpen then
-			show(speaker(def.who), stepText, def.intro, "", nil, false)
+			show(speaker(def.who), stepText, say(def.intro), "", nil, false)
 			return
 		end
 		hideAll()

@@ -68,10 +68,8 @@ DungeonRun.init() -- 던전 한 판: 최대 1시간·층·쓰러짐·파밍물
 EquipmentService.start(MonsterService) -- 장비·소재 드롭, 착용, 대장간(제작·강화·승계)
 PartyService.start() -- 7단계 파티: 초대·선점 경험치(12-11)
 ServerService.start() -- 7단계 마을 서버 / 던전 서버 나누기(12-11): 포탈 → 던전 서버, 판 끝 → 원래 마을
-Floor1Service.onGate = function(p: Player): boolean
-	return ServerService.toDungeon(p, "normal")
-end
 ServerService.enterDungeon = Floor1Service.enter
+require(script.Parent.MatchService).start() -- 12-23 포탈 앞 발판: 일반·하드 고르고 랜덤 매칭(최대 5초)·우리끼리 → 새 던전에 동시에
 require(script.Parent.PartyFollow).start() -- 12-23 파티장이 들어가는 곳으로 파티원도 함께
 PvPService.start(CombatService, MonsterService) -- 7단계 PvP(하드 던전만)·약탈자 낙인·현상금(12-11)
 TradeService.start() -- 7단계 1:1 거래(마을에서만 · Lv 10부터 · 수수료 없음, 12-11)

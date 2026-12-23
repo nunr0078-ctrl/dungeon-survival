@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
+local StoreName = require(script.Parent.StoreName) -- 스튜디오는 저장소를 따로
 local PlayerData = require(script.Parent.PlayerData)
 
 local HallOfFame = {}
@@ -80,7 +81,7 @@ local function storeOf(cat): OrderedDataStore?
 		return stores[cat.id]
 	end
 	local ok, s = pcall(function()
-		return DataStoreService:GetOrderedDataStore(STORE_PREFIX .. cat.id)
+		return DataStoreService:GetOrderedDataStore(StoreName(STORE_PREFIX .. cat.id))
 	end)
 	if ok then
 		stores[cat.id] = s

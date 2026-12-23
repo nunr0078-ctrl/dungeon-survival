@@ -44,6 +44,9 @@ VfxAssets.tex = {
 	ice_burst = { id = "rbxassetid://129420326965717", px = 1024, grid = 4, mode = "OneShot" }, -- 얼음 결정 터짐
 	splat = { id = "rbxassetid://124753629226049", px = 1024, grid = 4, mode = "OneShot" }, -- 액체 튐(독·물·피)
 	circle_rune = { id = "rbxassetid://138687294866668", px = 1024 }, -- 마법진(룬 띠 + 육각 별)
+	mc_outer = { id = "rbxassetid://110721427560191", px = 1024 }, -- 마법사 마법진 세 겹(tools/vfx_magic_circle.py): 바깥 룬 띠
+	mc_star = { id = "rbxassetid://129154337252116", px = 1024 }, -- 가운데 별
+	mc_core = { id = "rbxassetid://125566159220996", px = 1024 }, -- 안쪽 핵
 	circle_warn = { id = "rbxassetid://86876493438940", px = 1024 }, -- 경고 원(바닥 범위 예고)
 	runes = { id = "rbxassetid://130912310757679", px = 512, grid = 4, mode = "Static" }, -- 룬 글자 16가지
 	crack = { id = "rbxassetid://99194094880239", px = 512 }, -- 금 간 바닥
@@ -211,7 +214,7 @@ VfxAssets.pivot = {
 }
 
 -- 미리 받을 순서(12-12 밤): 자주 쓰는 §11 재료부터 — 접속 직후 첫 스킬에서 판이 안 보이던 문제(아직 못 받음)
-VfxAssets.FIRST = { "ig_glows_core", "ig_glows_glow", "ig_glowx_core", "ig_glowx_glow", "ig_glowb_core", "ig_glowb_glow", "ig_burstlines_soft", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex" }
+VfxAssets.FIRST = { "ig_glows_core", "ig_glows_glow", "ig_glowx_core", "ig_glowx_glow", "ig_glowb_core", "ig_glowb_glow", "ig_burstlines_soft", "ig_slash_body", "ig_slash_core", "ig_cut", "ig_cut_glow", "ig_ring", "ig_crack_grow", "ig_crack_scar", "ig_dust", "ig_streak", "flare", "burst_star", "spark", "glow", "windline", "hex", "mc_outer", "mc_star", "mc_core" }
 function VfxAssets.ids(): { string }
 	local list, seen = {}, {}
 	for _, k in VfxAssets.FIRST do

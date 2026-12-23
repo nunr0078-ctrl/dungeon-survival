@@ -17,6 +17,7 @@ local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Items = require(ReplicatedStorage.Shared.Config.Items)
+local StoreName = require(script.Parent.StoreName) -- 스튜디오는 저장소를 따로
 local PlayerData = require(script.Parent.PlayerData)
 local EquipmentService = require(script.Parent.EquipmentService)
 local ServerService = require(script.Parent.ServerService)
@@ -32,7 +33,7 @@ local sessions: { [Player]: any } = {} -- [사람] = 거래 판(둘이 같은 �
 
 local logStore = nil
 pcall(function()
-	logStore = DataStoreService:GetDataStore("TradeLog_v1")
+	logStore = DataStoreService:GetDataStore(StoreName("TradeLog_v1"))
 end)
 
 local function notify(player: Player, text: string, kind: string?)

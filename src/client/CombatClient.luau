@@ -186,10 +186,15 @@ function CombatClient.start()
 	local hpBar = UIKit.slimBar({ Position = UDim2.fromOffset(BAR_X, 4), Width = width + 3 - BAR_X, big = true, kind = "hp", ValueSize = 17, LowAt = 0.25, Parent = bottom })
 	local soulBar = UIKit.slimBar({ Position = UDim2.fromOffset(BAR_X, 32), Width = HALF - BAR_X - 3, kind = "mp", ValueSize = 15, Parent = bottom })
 	local stBar = UIKit.slimBar({ Position = UDim2.fromOffset(HALF + 10 + BAR_X, 32), Width = width + 3 - (HALF + 10 + BAR_X), kind = "sp", ValueSize = 15, LowAt = 0.2, Parent = bottom })
+	-- 튜토리얼 화면 설명이 가리킬 곳(12-23)
+	TutorTag.set(hpBar.frame, "bar_hp")
+	TutorTag.set(soulBar.frame, "bar_soul")
+	TutorTag.set(stBar.frame, "bar_stamina")
 
 	-- 스킬 바 9칸(1~6 + Z·X·C): 번호(왼쪽 위) · 영혼력 소모(오른쪽 위) · 이름(아래), 쿨타임이면 칸 전체가 어두워지고 남은 시간이 가운데
 	local row = new("Frame", { Position = UDim2.fromOffset(0, BARS_H), Size = UDim2.new(1, 0, 0, SLOT_SIZE), BackgroundTransparency = 1, Parent = bottom })
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, SLOT_GAP), Parent = row })
+	TutorTag.set(row, "skill_bar")
 	local slots = {}
 	for i = 1, SLOTS do
 		local frame = UIKit.panel({ small = true, Size = UDim2.fromOffset(SLOT_SIZE, SLOT_SIZE), LayoutOrder = i, Parent = row })
@@ -225,6 +230,7 @@ function CombatClient.start()
 		local overlay = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Visible = false, ZIndex = 4, Parent = frame })
 		local cdText = label({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 30), TextSize = 24, FontFace = UIKit.FontHeavy, ZIndex = 5, Parent = frame })
 		local btn = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Parent = frame })
+		TutorTag.set(frame, "quick_" .. i)
 		quick[i] = { icon = icon, count = countLbl, name = nameLbl, overlay = overlay, cdText = cdText, btn = btn }
 	end
 

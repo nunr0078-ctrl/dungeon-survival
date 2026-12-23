@@ -57,6 +57,9 @@
 - 상점은 지금 그대로: 게임패스 셋(VIP · 경험치 2배 · 정수 드롭률 2배) 값도 효과도 안 바꿈. 코드에 넣은 것 없음
 - 나중 생각으로만: 던전 안에서 드롭이 잘 되는 행운 포션 하나(사용자 「나중에 행운포션 같은걸로」). 할 때 다시 정함
 
+## 피드백 3차 — ✅ (정한 내용은 `DECISIONS` 15장)
+- 나중으로 미룬 것 하나: **옷 뽑기**. 만들 때 — 등급(흔함~전설)과 등급마다 옷 디자인 시안 → 사용자 컨펌 → 상자 연출은 오늘의 상자 것(`BoxClient`) 그대로 → 확률표를 창에 보이기 → `PolicyService:GetPolicyInfoForPlayerAsync().ArePaidRandomItemsRestricted` 인 나라는 막기(종족 다시 뽑기·강화권에도 같이) → 옷은 갑옷 아래(`BodyStandard.wear`), 고른 옷 id 는 `PlayerData` 에
+
 ## ① 메인 퀘스트 · 업적 창 · 출석 — 끝(v761)
 만든 내용·규칙은 `DECISIONS.md` 14장. 값은 `Config/MainQuests` · `Daily` · `DailyBox` · `Attendance`.
 

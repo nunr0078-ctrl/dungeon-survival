@@ -11,7 +11,8 @@ local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 
-local STORE_NAME = "PlayerData_v1"
+local LIVE_STORE = "PlayerData_v1"
+local STORE_NAME = require(script.Parent.StoreName)(LIVE_STORE) -- 12-23 스튜디오 시험은 따로(진짜 기록의 주인을 뺏지 않게 — StoreName 참고)
 local AUTOSAVE_INTERVAL = 120
 local MAX_RETRIES = 3
 
@@ -156,6 +157,7 @@ function PlayerData.sync(player: Player)
 	player:SetAttribute("RemoveTickets", d.items.essence_remove_ticket or 0)
 	player:SetAttribute("Soulstone", d.soulstone or 0)
 	player:SetAttribute("Rebirth", d.rebirth)
+	player:SetAttribute("Clears", d.hof and d.hof.clears or 0) -- 10층 클리어 횟수(매칭 창의 하드 조건)
 	player:SetAttribute("SkillPoints", PlayerData.skillPointsLeft(d))
 	-- 스킬: 배운 것(id:랭크), 남은 배울 칸, 다음 칸이 열리는 레벨 — 스킬 창이 읽는다
 	local learned, skillList = 0, {}
@@ -261,6 +263,16 @@ local function load(player: Player)
 			player:Kick("데이터를 불러오지 못했어요. 잠시 후 다시 접속해 주세요.")
 			return
 		end
+	end
+
+	if ok and data == nil and STORE_NAME ~= LIVE_STORE then -- 스튜디오에 처음 오면 진짜 기록을 베껴 와 시작(읽기만)
+		pcall(function()
+			local live = DataStoreService:GetDataStore(LIVE_STORE):GetAsync(keyFor(player))
+			if type(live) == "table" then
+				live.session = nil
+				data = live
+			end
+		end)
 	end
 
 	local isNew = data == nil

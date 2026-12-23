@@ -64,13 +64,14 @@ Anims.basic = {
 		{ up = "rbxassetid://88205906259010", upS = "rbxassetid://139702301717339", legs = "rbxassetid://77859785023143", hit = 0.10, fx = "cut_r2l", trailAt = 0.075, trail = 0.13, lunge = 1.8, stop = 0.05, shake = 0.05 },
 		{ up = "rbxassetid://85660858541222", upS = "rbxassetid://137918454616040", legs = "rbxassetid://75249016161329", hit = 0.135, fx = "cut_fin", trailAt = 0.11, trail = 0.14, lunge = 2.2, stop = 0.09, shake = 0.16, legsAlways = true },
 	},
-	-- 12-16 마법사 v1(tools/anim/mage.py, 사용자 「다음거 넘어가」): 지팡이(오른손, rig sup 채널 = 지팡이 머리 쪽)로 마력탄 3연발
-	--   1타 한 손으로 앞으로 내밀며 쏨 → 2타 오른쪽에서 왼쪽으로 휘두르며 쏨 → 3타 두 손으로 머리 위 → 앞으로 내리 겨눠 큰 탄
-	--   마력탄은 서버가 hit 순간에 쏘고(보이지 않는 판정 부품), 모양은 클라이언트가 그 부품을 따라 그림(Vfx.bolt)
+	-- 12-23 피드백 3차 마법사 v2(tools/anim/mage_basic_v2.py, 사용자 「성의없게 그냥 휘적휘적」): 진짜 지팡이 방향(쥠 −60°)에 맞춰 다시 짬 — v1 은 12-17 에 쥠이 바뀐 뒤로 쏘는 순간에도 지팡이가 앞을 안 봤다
+	--   1타 온몸으로 깊은 찌르기 → 2타 지팡이를 한 바퀴 돌려 찌르기 → 3타 뛰어올라 자루 끝을 땅에 내리꽂기(큰 탄)
+	--   v1(12-16) id: 74663850018670·102201778358341 / 128088379986109·82483217677346 / 74328018717604·108116287815268
+	--   마력탄은 서버가 hit 순간에 쏘고(보이지 않는 판정 부품), 모양은 클라이언트가 그 부품을 따라 그림(Vfx.follow)
 	Mage = {
-		{ up = "rbxassetid://74663850018670", legs = "rbxassetid://102201778358341", hit = 0.16, fx = "bolt", stop = 0, shake = 0.03 },
-		{ up = "rbxassetid://128088379986109", legs = "rbxassetid://82483217677346", hit = 0.15, fx = "bolt", stop = 0, shake = 0.03 },
-		{ up = "rbxassetid://74328018717604", legs = "rbxassetid://108116287815268", hit = 0.30, fx = "bolt_big", stop = 0.05, shake = 0.18, legsAlways = true },
+		{ up = "rbxassetid://108633850890184", legs = "rbxassetid://75491780307651", hit = 0.16, fx = "bolt", stop = 0, shake = 0.12 },
+		{ up = "rbxassetid://82438856431792", legs = "rbxassetid://139961951982815", hit = 0.21, fx = "bolt", stop = 0, shake = 0.14 },
+		{ up = "rbxassetid://140127289472231", legs = "rbxassetid://119092016906298", hit = 0.30, fx = "bolt_big", stop = 0.06, shake = 0.36, legsAlways = true },
 	},
 }
 

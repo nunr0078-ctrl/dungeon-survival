@@ -106,10 +106,6 @@ function GuildService.start()
 		local rig = spawnInstructor(jobId, CFrame.lookAt(Vector3.new(p.X, 0.55, p.Z), Vector3.new(p.X, 0.55, p.Z) + base.LookVector), folder)
 		workspace:SetAttribute("Instructor_" .. jobId, rig:GetPivot().Position) -- 퀘스트 목표 표식용
 	end
-	local gate = plaza:FindFirstChild("DungeonGate")
-	if gate then
-		workspace:SetAttribute("DungeonGate", (gate :: Model):GetPivot().Position)
-	end
 end
 
 return GuildService

@@ -13,6 +13,7 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PartyBoard = require(ReplicatedStorage.Shared.Config.PartyBoard)
+local StoreName = require(script.Parent.StoreName) -- 스튜디오는 저장소를 따로
 local PlayerData = require(script.Parent.PlayerData)
 
 local PartyService = {}
@@ -350,7 +351,7 @@ PartyService.boardShared = true -- 비공개 서버·던전 서버는 ServerServ
 PartyService.goTown = nil :: ((Player, string, number) -> ())? -- ServerService 가 넣는다(마을 JobId, 파티장 userId)
 local boardMap = nil
 pcall(function()
-	boardMap = MemoryStoreService:GetSortedMap("PartyBoard_v1")
+	boardMap = MemoryStoreService:GetSortedMap(StoreName("PartyBoard_v1"))
 end)
 local remote: { any } = {} -- 다른 마을 글(잠깐 기억)
 local remoteAt = -math.huge

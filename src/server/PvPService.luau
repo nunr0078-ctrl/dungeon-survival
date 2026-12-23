@@ -15,6 +15,7 @@ local DataStoreService = game:GetService("DataStoreService")
 
 local Pvp = require(ReplicatedStorage.Shared.Config.Pvp)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local StoreName = require(script.Parent.StoreName) -- 스튜디오는 저장소를 따로
 local PlayerData = require(script.Parent.PlayerData)
 local PartyService = require(script.Parent.PartyService)
 local DungeonRun = require(script.Parent.DungeonRunService)
@@ -152,8 +153,8 @@ PvPService.status = pvpStatus
 ---------------------------------------------------------------- 낙인·악명·현상금
 local infoStore, rankStore = nil, nil
 pcall(function()
-	rankStore = DataStoreService:GetOrderedDataStore("Looters_v1")
-	infoStore = DataStoreService:GetDataStore("LooterInfo_v1")
+	rankStore = DataStoreService:GetOrderedDataStore(StoreName("Looters_v1"))
+	infoStore = DataStoreService:GetDataStore(StoreName("LooterInfo_v1"))
 end)
 
 local function pkOf(d)

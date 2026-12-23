@@ -60,11 +60,13 @@ function NpcLook.dress(rig: Model, key: string)
 	if look.shirt then
 		local s = Instance.new("Shirt")
 		s.ShirtTemplate = img(look.shirt)
+		s.Color3 = look.clothTint or Color3.new(1, 1, 1)
 		s.Parent = rig
 	end
 	if look.pants then
 		local p = Instance.new("Pants")
 		p.PantsTemplate = img(look.pants)
+		p.Color3 = look.clothTint or Color3.new(1, 1, 1)
 		p.Parent = rig
 	end
 	if look.hairOffset then

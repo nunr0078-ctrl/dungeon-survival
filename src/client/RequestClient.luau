@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Requests = require(ReplicatedStorage.Shared.Config.Requests)
+local RequestLines = require(ReplicatedStorage.Shared.Config.RequestLines)
 local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 local TownNpcs = require(ReplicatedStorage.Shared.Config.TownNpcs)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -149,6 +150,7 @@ end
 -- 교관·종족 강화 NPC 대화 맨 앞에 붙일 선택지들: { text, primary, run = function(line) } — line(text, choices) = Dialogue.ask
 function RequestClient.choices(giver: string)
 	local offers, ready, active = RequestClient.forGiver(giver)
+	local voice = RequestLines.get(giver, player:GetAttribute("Job") or "", player:GetAttribute("Race") or "") -- 사람마다 다른 말
 	local out = {}
 	for _, q in ready do
 		table.insert(out, {
@@ -167,7 +169,7 @@ function RequestClient.choices(giver: string)
 					end
 				end
 				if gone then
-					line(string.format("수고했다. 「%s」 — 약속한 보수다. %s", Requests.title(q), Requests.rewardText(q)), { { text = "고맙다", primary = true } })
+					line(voice.done .. "\n" .. Requests.rewardText(q), { { text = "고맙다", primary = true } })
 				end
 			end,
 		})
@@ -177,7 +179,7 @@ function RequestClient.choices(giver: string)
 			text = if #offers > 1 then string.format("의뢰받기 (%d)", #offers) else "의뢰받기", primary = true,
 			run = function(line)
 				for i, q in offers do
-					local pick = line(Requests.pitch(q) .. "\n보수: " .. Requests.rewardText(q), {
+					local pick = line(Requests.pitch(q, player:GetAttribute("Job") or "", player:GetAttribute("Race") or "") .. "\n보수: " .. Requests.rewardText(q), {
 						{ text = "받는다", primary = true },
 						{ text = if i < #offers then "다른 의뢰를 본다" else "다음에" },
 					})
@@ -196,13 +198,13 @@ function RequestClient.choices(giver: string)
 			text = "의뢰 포기",
 			run = function(line)
 				for i, q in active do
-					local pick = line(string.format("「%s」(%d/%d) — 포기할 건가? 지금까지 한 것은 사라진다.", Requests.title(q), math.min(q.have or q.prog or 0, q.need), q.need), {
+					local pick = line(string.format("%s\n%s (%d / %d)", voice.drop, Requests.title(q), math.min(q.have or q.prog or 0, q.need), q.need), {
 						{ text = "포기한다" },
 						{ text = if i < #active then "다른 의뢰" else "그만둔다", primary = true },
 					})
 					if pick == 1 then
 						Remotes.RequestAction:FireServer("drop", q.id)
-						line("알겠다. 다른 일을 찾아보지.", { { text = "그래", primary = true } })
+						line(voice.dropped, { { text = "그래", primary = true } })
 						return
 					elseif pick == nil then
 						return

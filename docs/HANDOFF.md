@@ -13,7 +13,7 @@
 | 게임 | 로블록스 『던전에서 살아남기』 — 웹소설 『게임 속 바바리안으로 살아남기』 팬게임 |
 | 저장소 | `nunr0078-ctrl/dungeon-survival` (작업 폴더 `/home/claude/dungeon-survival`, 없으면 add_repo → clone) |
 | 로블록스 | 마을(시작 장소, 여기서 작업) placeId 118303083161025 최대 20명 · 던전 placeId 80800208180995 최대 40명(포탈로만 들어옴, 같은 내용) · universeId 10780262797 · 만든이 userId 2336826165 · Team Create(저장 = 로블록스에 새 버전) |
-| 스튜디오 id | `29ff891d-0a0c-4ae2-b6a6-bbe58b51fa76` (12-23 — 스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인(비어 있으면 잠시 뒤 다시) |
+| 스튜디오 id | `f01fd587-ffa1-459f-a070-0ab65f1d2fca` (12-23 밤 — 스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인(비어 있으면 잠시 뒤 다시) |
 | 기획서 | Claude 아티팩트 「기획서 v0.2」(로드맵 탭) |
 | 내 컴퓨터 자료 | `문서\DungeonAssets\` — `tools\sync\`(동기화 묶음) · `anim\`(동작 파일) · `vfx_illugen\out\`(올릴 그림) · `forge\`(웹에서 받은 것) · 컨셉 그림·3D·FBX 원본 |
 | 폴더 구조 | `src/shared`→ReplicatedStorage.Shared · `src/server`→ServerScriptService.Server · `src/client`→StarterPlayer.StarterPlayerScripts.Client · `src/first`→ReplicatedFirst |
@@ -96,7 +96,7 @@
 - 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
 - 개발 명령(`src/server/DevCommands.luau` 맨 위 목록): `/setjob Warrior|Rogue|Archer|Mage`(스킬 초기화) · `/loadout`(Lv34 + 스킬 전부 3랭크) · `/gearset 1~6 [dagger 등]`(장비 주고 바로 착용) · `/god` · `/spawn 이름` · `/vfx 이름|all|list` · `/vfxslow n` · `/killnear n` · `/gold n` 등
 - 개발 명령은 서버에서 `game.ServerStorage.DevCommand:Fire(플레이어, "/god")` 처럼도 됨
-- **시험 캐릭터 = 사용자의 진짜 저장 기록**(12-23 밤 기준 바바리안 전사 Lv 34) → `/snap` 뒤에 바꿔 쓰고 `/restore`. **`/snap` 은 그 플레이 안에서만 남는다 — 플레이를 멈추기 전에 반드시 `/restore`**(12-23 저녁에 잊고 멈춰 흰 방 마법사가 저장됨 → 스튜디오 편집 상태에서 `DataStore:ListVersionsAsync("u_<유저id>")` 로 옛 버전을 찾아 `SetAsync` 로 되돌림. 버전은 30일 보관). 손 조합 시험: `/hands 오른손 왼손`(예: `/hands sword sword` · `/hands mace shield` · `/hands shield shield`).
+- **시험 기록은 실서버와 따로다**(12-23 밤, `server/StoreName`): 스튜디오에서는 저장소 이름 뒤에 `_studio` 가 붙음(기록·거래소·파티·명예의 전당·매칭 모두). 스튜디오 기록이 비어 있으면 실서버 기록을 한 번 읽어 와 채움(읽기만). 그래서 `/wipe` 로 새 유저 흐름을 시험해도 사용자의 진짜 기록은 안전 — `/snap`·`/restore` 는 이제 안 써도 됨. 손 조합 시험: `/hands 오른손 왼손`(예: `/hands sword sword` · `/hands mace shield` · `/hands shield shield`).
 - 동작 구조(12-16~): 이동(대기·걷기·달리기·전력 질주·점프·낙하) = **로블록스 엘더 팩 + 기본 8방향**, 모든 직업 같음(`Anims.common`, Movement/Idle) · 회피 = `Anims.common` roll_f/b/l/r·backstep(카메라 기준 방향, `Locomotion.roll`) · 손에 든 무기 종류 → `Anims.hold`(팔만, Action, 움직이면 세기 0.55) · 평타·스킬·감정표현 = Action2(AnimPlay). 새 동작은 `tools/anim/*.py` 로 짜고 **흰 방 6방향 영상 → 게임 화면 영상** 둘 다 본 뒤 보고
 - **스킬·모션 시연 = 무조건 흰 방**(12-16 사용자 「광장에서 하지 말고 흰색 방으로 이동해서」): 지금은 플레이스 안에 들어 있음 — 플레이 중 Server 에서 `_G.ROOM = require(game.ServerStorage.DevCmpServer); _G.ROOM.enter("Mage", "/hands staff -")`(무기를 쥘 때까지 기다리고 허수아비를 세움) → Client 에서 `require(game.ReplicatedStorage.DevCmpClient).setup()` (원본 `tools/animlab/cmp_server.lua`·`cmp_client.lua`) → `_G.All()` 그 직업 평타 5번 + 스킬 9개 전부(프레임도 잼) · `_G.Run(제목, 표)` · `_G.Stand(14)` · `_G.Cast(슬롯, 초)` · `_G.CamMode`. 스튜디오 녹화는 AlwaysOnTop 빌보드를 안 찍음
 - 평타 동작(12-16~): **직업 + 무기 종류**로 고름(`Anims.basicFor`) · 방패를 들면 윗몸은 `upS`(방패 든 판, `python3 tools/anim/build_shield.py save` 로 다시 만듦) · 궁수는 `archer_v5.py`(옆으로 서기) · 창은 `warrior_spear2.py` · 동작 올린 id 는 `assets/anim/v2_ids.txt`
@@ -105,7 +105,9 @@
 ### 꼭 알아둘 것
 - **코드 점검(12-23)**: 공식 Luau 검사기를 깃허브에서 받아 돌림 — `luau-lang/luau` 의 `luau-ubuntu.zip`(문법 `luau-compile --null`), `JohnnyMorganz/luau-lsp` 의 `luau-lsp-linux-x86_64.zip` + `scripts/globalTypes.d.luau`(`luau-lsp analyze` 로 안 쓰는 변수·함수·타입 오류). 이펙트 코드를 정리할 땐 `luau-compile --text -O1 -g0` 결과를 전후로 비교하면 모양이 안 바뀐 걸 확인할 수 있음
 - **지운 것을 다시 봐야 할 때**: 레포는 `git show 1c95bcd:<경로>`(12-23 정리 직전), 플레이스는 버전 741
-- **시험은 `/snap` 으로 시작해 `/restore` 로 끝낸다**(12-23) — 스튜디오 플레이도 사용자의 진짜 저장 기록을 쓴다.
+- **새 유저 처음부터 시험**(12-23 밤): `/wipe` → 종족 창 → 길드 → … · 중간부터는 `/quest n`(9 = 끝) · `/mainq n on` · `/manastone 개수 등급` · `/attend n` · `/request`. NPC 앞으로 옮기기 = 서버에서 `ProximityPrompt` 속성 `TownNpc` 로 찾아 4칸 앞에 세우고 E → 대화는 1·2·3 키
+- **흰 방에서 조준이 엉뚱하면**: 촬영용 카메라(`GameSideCam`)는 조준 광선까지 바꾸고, 사용자가 실제 마우스를 움직여도 조준이 바뀐다 → 이펙트 방향을 볼 땐 `RunService:UnbindFromRenderStep("GameSideCam")` 뒤 진짜 플레이 카메라로 찍는다
+- **던전 매칭(12-23 밤)**: 포탈 상호작용은 없앰. `Plaza.MatchPad` 발판(속성 Radius 9.4) → `client/MatchClient` 창 → `server/MatchService`(모으기, MemoryStore `DungeonGather_v1`) → `ServerService.reserve/sendGroup`(새 던전 예약 → 한꺼번에 이동) → 던전에서 `GateNeed/GateReady/GateOpen` 으로 최대 15초 기다렸다 같이 시작. 스튜디오에서는 이동 없이 1층으로
 - 몬스터 레벨·레벨 차이 표는 `Config/MonsterLevels` 한 곳. 새 몬스터는 도감(`Codex`) 장에 넣으면 레벨이 저절로 붙는다.
 - 플레이 중에는 편집 모델이 없음 → 고치려면 플레이를 멈춤(사용자 규칙 8).
 - `execute_luau` 는 게임과 require 캐시가 따로(서버에서 `require` 하면 다른 사본 — `PlayerData.get` 이 nil) → 리모트·개발 명령·속성으로 확인.

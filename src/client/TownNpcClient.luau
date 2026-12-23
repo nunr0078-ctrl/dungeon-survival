@@ -81,7 +81,7 @@ local ACTIONS = {
 		if not got then
 			Dialogue.ask({
 				name = info.name, title = info.title, color = TownNpcs.NAME_COLOR,
-				text = "장부가 어디 갔더라… 조금 있다 다시 오게.",
+				text = "장부가 어디 갔더라… 내가 자네만 할 땐 이런 건 다 외웠는데… 조금 있다 다시 오게.",
 				choices = { { text = "알겠다", primary = true } },
 			})
 			return
@@ -137,7 +137,7 @@ local function claimCodex(who)
 	end
 	Dialogue.ask({
 		name = who.name, title = who.title, color = who.color,
-		text = "기록을 다 채우셨군요. 정리본을 드릴게요.\n" .. table.concat(lines, "\n"),
+		text = TownNpcs.byId.Librarian.claim .. "\n" .. table.concat(lines, "\n"),
 		choices = { { text = "고맙다", primary = true } },
 	})
 end
@@ -192,13 +192,13 @@ local function firstWeapon(who, info)
 				return
 			end
 			local w = Equipment.WEAPONS[kinds[i]]
-			local ok = ask(string.format("%s — %s. 이걸로 할 거냐?", w.name, w.style or "무난하게 쓰기 좋다"), { { text = "이걸로 한다", primary = true }, { text = "다른 걸 본다" } })
+			local ok = ask(string.format(fw.sure, w.name, w.style or "무난하게 쓰기 좋다"), { { text = "이걸로 한다", primary = true }, { text = "다른 걸 본다" } })
 			if ok == 1 then
 				pick = kinds[i]
 			elseif not ok then
 				return
 			end
-			text = "그럼 어떤 걸로 해 줄까?"
+			text = fw.again
 		end
 	end
 	if not pick then
@@ -209,24 +209,6 @@ local function firstWeapon(who, info)
 	if waitStepChange(from) then
 		ask(fw.done, { { text = "고맙다", primary = true } })
 	end
-end
-
--- 그 단계 NPC 의 설명(여러 장) → 서버에 「이야기함」
-local function tutorialTalk(who, info)
-	local pages = info.tutorial
-	local from = player:GetAttribute("BeginnerStep") or 0
-	Remotes.QuestEvent:FireServer("talk", info.id)
-	for i, text in pages do
-		local last = i == #pages
-		local pick = Dialogue.ask({
-			name = who.name, title = who.title, color = who.color, text = text,
-			choices = { { text = if last then "알겠다" else "다음", primary = true } },
-		})
-		if not pick then
-			break
-		end
-	end
-	waitStepChange(from)
 end
 
 -- 12-10 종족 강화 NPC: 내 종족이면 강화 창, 아니면 다른 종족 대사
@@ -297,31 +279,32 @@ local function talk(info)
 		local function say(text, choices)
 			return Dialogue.ask({ name = info.name, title = info.title, color = TownNpcs.NAME_COLOR, text = text, choices = choices })
 		end
-		if kind == "back" then
-			Remotes.QuestEvent:FireServer("favor", fav.id)
-			say(fav.thanks, { { text = "별말씀을", primary = true } })
-			return
-		end
-		if not say(fav.hello, { { text = "다음", primary = true } }) then
-			return
-		end
-		local pick = say(fav.ask, { { text = "도와줄게", primary = true }, { text = "다른 볼일" }, { text = "나중에" } })
-		if pick == 1 then
-			Remotes.QuestEvent:FireServer("favor", fav.id)
-			-- 이미 갖고 있거나 해 본 일이면 그 자리에서 바로 끝
-			local t0 = os.clock()
-			local again, now
-			repeat
-				task.wait(0.1)
-				again, now = MainQuestClient.favorAt(info.id)
-			until now == "back" or os.clock() - t0 > 1.2
-			if again == fav and now == "back" then
+		if kind == "back" then -- 다 했다: 건네는 단추를 눌러야 끝난다(12-23 사용자 「가방 안에 있어도 다시 말 걸어서 건네주기」)
+			local pick = say(fav.give, { { text = fav.giveBtn, primary = true }, { text = "다른 볼일" }, { text = "나중에" } })
+			if pick == 1 then
 				Remotes.QuestEvent:FireServer("favor", fav.id)
 				say(fav.thanks, { { text = "별말씀을", primary = true } })
+				return
+			elseif pick ~= 2 then
+				return
 			end
-			return
-		elseif pick ~= 2 then
-			return
+		elseif kind == "wait" then -- 아직 덜 했다
+			local n = MainQuestClient.favorCount(fav)
+			local pick = say(if n == 0 and fav.wait0 then fav.wait0 else string.format(fav.wait, n), { { text = "금방 다녀올게", primary = true }, { text = "다른 볼일" } })
+			if pick ~= 2 then
+				return
+			end
+		else
+			if not say(fav.hello, { { text = "다음", primary = true } }) then
+				return
+			end
+			local pick = say(fav.ask, { { text = "도와줄게", primary = true }, { text = "다른 볼일" }, { text = "나중에" } })
+			if pick == 1 then
+				Remotes.QuestEvent:FireServer("favor", fav.id)
+				return
+			elseif pick ~= 2 then
+				return
+			end
 		end
 	end
 	if info.race then
@@ -332,9 +315,6 @@ local function talk(info)
 	local qs = questStep()
 	if qs and info.id == "Smith" and qs.event == "firstWeapon" and info.firstWeapon then
 		firstWeapon(who, info)
-		return
-	elseif qs and info.tutorial and qs.event == "talk_" .. info.id then
-		tutorialTalk(who, info)
 		return
 	end
 	local action = ACTIONS[info.id]

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Attendance = require(ReplicatedStorage.Shared.Config.Attendance)
 local Daily = require(ReplicatedStorage.Shared.Config.Daily)
+local Quests = require(ReplicatedStorage.Shared.Config.Quests)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
@@ -14,7 +15,8 @@ local AttendanceService = {}
 
 local function state(d): (number, boolean)
 	local a = d.attend or { n = 0, day = 0 }
-	local ready = (d.job or "") ~= "" and Daily.dayOf(os.time()) > (a.day or 0)
+	local b = d.quests and d.quests.beginner -- 12-23 피드백 3차 사용자 「출석 선물은 첫 퀘스트 다 끝내고」
+	local ready = (d.job or "") ~= "" and b ~= nil and (b.step or 0) > #Quests.beginner.steps and Daily.dayOf(os.time()) > (a.day or 0)
 	local n = a.n or 0
 	if ready and n >= Attendance.DAYS then
 		n = 0 -- 새 바퀴
@@ -22,7 +24,6 @@ local function state(d): (number, boolean)
 	return n, ready
 end
 
-local told: { [Player]: number } = {}
 local function publish(p: Player)
 	local d = PlayerData.get(p)
 	if not d then
@@ -30,16 +31,7 @@ local function publish(p: Player)
 	end
 	local n, ready = state(d)
 	p:SetAttribute("Attend", HttpService:JSONEncode({ n = n, ready = ready }))
-	local today = Daily.dayOf(os.time())
-	if ready and told[p] ~= today then
-		told[p] = today
-		task.delay(6, function()
-			if p.Parent and p:GetAttribute("Attend") and select(2, state(d)) then
-				Remotes.Notify:FireClient(p, string.format("출석 %d일째 선물이 있다 · 퀘스트 창", n + 1), "request")
-			end
-		end)
-	end
-end
+end -- 알림은 화면 가운데 출석 창(AttendPopup)이 대신한다
 
 function AttendanceService.claim(p: Player)
 	local d = PlayerData.get(p)
@@ -86,18 +78,17 @@ end
 function AttendanceService.start()
 	PlayerData.onLoaded(publish)
 	local function watch(p: Player)
-		p:GetAttributeChangedSignal("Job"):Connect(function()
-			publish(p)
-		end)
+		for _, a in { "Job", "BeginnerStep" } do
+			p:GetAttributeChangedSignal(a):Connect(function()
+				task.defer(publish, p)
+			end)
+		end
 	end
 	Players.PlayerAdded:Connect(watch)
 	for _, p in Players:GetPlayers() do
 		watch(p)
 		publish(p)
 	end
-	Players.PlayerRemoving:Connect(function(p)
-		told[p] = nil
-	end)
 	task.spawn(function() -- 아침 6시가 지나면 다음 칸
 		while true do
 			task.wait(60)

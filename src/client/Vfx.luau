@@ -644,6 +644,18 @@ function Vfx.drawHold(ch: Model?, P, full: number, mine: boolean)
 		end)
 	end
 	Sfx.play("whoosh", bowRest(ch), 0.62, 0.35)
+	if mine then -- 12-23 피드백 3차 사용자 「차징해서 하면 화면 흔들리거나 이런 효과」: 당길수록 팔이 떨리듯 화면이 미세하게 떨린다(가득이면 유지)
+		task.spawn(function()
+			local t0 = os.clock()
+			while rec.on and ch.Parent do
+				local f = math.clamp((os.clock() - t0) / math.max(full, 0.05), 0, 1)
+				if f > 0.3 then
+					ScreenFx.rumble(0.13 + 0.15 * f, 0.08)
+				end
+				task.wait(0.05)
+			end
+		end)
+	end
 	task.delay(full, function()
 		local first = true
 		while rec.on and ch.Parent do
@@ -657,7 +669,7 @@ function Vfx.drawHold(ch: Model?, P, full: number, mine: boolean)
 					Detail.basic(Detail.glints, p, P, 4, 0.8, { size = 0.6, dur = 0.14 })
 					Sfx.play("zap", p, 1.7, 0.3)
 					if mine then
-						ScreenFx.shake(0.04)
+						ScreenFx.shake(0.3) -- 가득 찬 순간 「툭」
 					end
 					first = false
 				else
@@ -672,6 +684,12 @@ end
 function Vfx.drawLoose(ch: Model?, dir: Vector3, P, f: number, mine: boolean)
 	Vfx.drawEnd(ch)
 	Vfx.bowRelease(ch, dir, P, f >= 0.6, mine)
+	if mine then -- 당긴 만큼 크게 튄다(가득이면 화면이 앞으로 확 쏠림)
+		ScreenFx.shake(0.16 + 0.34 * f)
+		if f >= 0.6 then
+			ScreenFx.impact(0.18 + 0.3 * f, P.main)
+		end
+	end
 	local b = ch and bowRest(ch)
 	if not b or f < 0.98 then
 		return
@@ -681,9 +699,6 @@ function Vfx.drawLoose(ch: Model?, dir: Vector3, P, f: number, mine: boolean)
 	local perp = CFrame.lookAt(front, front + dir) * CFrame.Angles(math.rad(-90), 0, 0)
 	Kit.plane("ig_ring", perp, 3.4, P.hot, { life = 0.22, from = 0.2, grow = 1, fadeOut = 0.14, bright = 2.2 * G, double = true })
 	Kit.plane("ig_ring", perp * CFrame.new(0, 2.4, 0), 2.4, P.main, { life = 0.28, from = 0.2, grow = 1, fadeOut = 0.18, bright = 1.9 * G, double = true, t0 = 0.15 })
-	if mine then
-		ScreenFx.shake(0.16)
-	end
 end
 
 function Vfx.arrow(a: Vector3, dir: Vector3, speed: number, range: number, P, big: boolean, ch: Model?, pierce: boolean?)
@@ -827,45 +842,206 @@ local function muzzleOf(ch: Model?, dir: Vector3): Vector3?
 	return if r and r:IsA("BasePart") then r.Position + Vector3.new(0, 1.2, 0) + dir * 1.5 else nil
 end
 
--- 12-23 사용자 「요란하게 지팡이에 이펙트 계속 따라가지 말고 깔끔하게 한 번에 뜨던가, 쏘기 전 지팡이 끝에 마법진 열리고 나가던가」
---   고른 것 「가」: staffOpen(지팡이 끝이 올 자리에 마법진이 한 번 딱 열림) → staffShot(거기서 탄이 나가며 닫힘). 따라다니던 반짝이·잔상·바닥 마법진은 뺌
+-- 12-23 사용자 「요란하게 지팡이에 이펙트 계속 따라가지 말고 깔끔하게 한 번에 뜨던가, 쏘기 전 지팡이 끝에 마법진 열리고 나가던가」 → 「가」 마법진 열리고 발사
+-- 12-23 피드백 3차 「그냥 휘적휘적 · 이펙트도 더 성의없어짐」 → 동작(tools/anim/mage_basic_v2.py)과 함께 다시:
+--   마법진 한 장 → 세 겹(mc_outer 룬 띠 · mc_star 별 · mc_core 핵, tools/vfx_magic_circle.py)이 앞뒤로 벌어져 서로 거꾸로 돈다
+--   1타 찌르기: 지팡이가 마법진 한가운데를 꿰뚫고, 앞으로 고리 둘이 밀려 나감
+--   2타 돌려 찌르기: 지팡이 머리가 한 바퀴 도는 동안만 빛 궤적 한 줄 → 마법진 둘이 앞뒤로 겹쳐 열림
+--   3타 내리꽂기: 치켜든 지팡이 끝에 빛이 모임 → 땅에 꽂는 순간 발밑에 큰 마법진 + 금 + 흙먼지, 지팡이 머리에서 큰 탄
 --   지팡이가 휘둘리는 동안 마법진이 끌려다니지 않게, 타마다 「쏘는 순간 지팡이 끝이 있던 자리(몸 기준)」를 기억해 그 자리에 연다
-local muzzleAt: { [string]: Vector3 } = {}
+local muzzleAt: { [string]: Vector3 } = { ["1"] = Vector3.new(0.3, 0.1, -6.2), ["2"] = Vector3.new(0.3, -0.2, -6.2), ["3"] = Vector3.new(0.9, 2.3, -2.4) }
 local function aimFrame(r: BasePart, dir: Vector3): CFrame -- 몸이 도는 중이어도 흔들리지 않게 겨눈 쪽 기준
 	local f = Vector3.new(dir.X, 0, dir.Z)
 	return CFrame.lookAt(r.Position, r.Position + (if f.Magnitude > 0.01 then f else r.CFrame.LookVector))
 end
-function Vfx.staffOpen(ch: Model?, dir: Vector3, P, lead: number, big: boolean, n: number)
-	local r = ch and ch:FindFirstChild("HumanoidRootPart")
-	if not (r and r:IsA("BasePart")) then
+-- 마법진 한 벌. at() = 마법진 가운데(움직이면 따라감), n = 앞을 보는 쪽
+local function sigil(at: () -> Vector3?, dir: Vector3, k: number, P, life: number, o)
+	o = o or {}
+	local G = P.glow or 1
+	local out = o.fadeOut or 0.16
+	local list = {}
+	local function face(c: Vector3, d: number): CFrame
+		return CFrame.lookAt(c + dir * d, c + dir * (d + 2)) * CFrame.Angles(math.rad(-90), 0, 0)
+	end
+	local c0 = at()
+	if not c0 then
 		return
 	end
-	local G = P.glow or 1
-	local k = if big then 1.45 else 1
-	local off = muzzleAt[tostring(n)] or Vector3.new(0.6, 1.2, -2.2)
-	local open = math.min(0.15, lead)
-	task.delay(lead - open, function()
-		if not r.Parent then
-			return
-		end
-		local function face(d: number): CFrame
-			local m = aimFrame(r, dir):PointToWorldSpace(off)
-			return CFrame.lookAt(m + dir * d, m + dir * (d + 2)) * CFrame.Angles(math.rad(-90), 0, 0)
-		end
-		local life = open + 0.2
-		local a = Kit.plane("circle_rune", face(0.7), 3.1 * k, P.main, { life = life, from = 0.15, grow = 1, spin = 200, fadeIn = 0.04, fadeOut = 0.14, bright = 2.1 * G, double = true })
-		local b = Kit.plane("ig_ring", face(0.75), 3.3 * k, P.hot, { life = life, from = 0.15, grow = 1, fadeIn = 0.04, fadeOut = 0.14, bright = 1.7 * G, double = true, t0 = 0.15 })
-		local conn
-		conn = RunService.RenderStepped:Connect(function()
-			if not (a and a.Parent and r.Parent) then
-				conn:Disconnect()
+	local function add(tex: string, size: number, color: Color3, d: number, spin: number, bright: number, delay: number?, t0: number?)
+		Kit.after(delay or 0, function()
+			local c = at()
+			if not c then
 				return
 			end
-			a.CFrame = Kit.planeCF(face(0.7))
-			if b and b.Parent then
-				b.CFrame = Kit.planeCF(face(0.75))
+			local p = Kit.plane(tex, face(c, d), size * k, color, { life = life - (delay or 0), from = 0.12, grow = 1, spin = spin, rot = rng:NextNumber(0, 360), fadeIn = 0.03, fadeOut = out, bright = bright * G, double = true, t0 = t0 or 0 })
+			if p then
+				table.insert(list, { p = p, d = d })
 			end
 		end)
+	end
+	add("mc_outer", 4.7, P.main, 0, 150, 2.5)
+	add("mc_star", 3.7, P.hot, 0.45, -230, 2.2, 0.015)
+	add("mc_core", 1.9, P.hot, 0.95, 420, 2.5, 0.03)
+	add("ig_ring", 5.2, P.main, -0.1, 0, 1.6, 0, 0.35)
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		if os.clock() - t0 > life + 0.05 then
+			conn:Disconnect()
+			return
+		end
+		local c = at()
+		if c then
+			for _, e in list do
+				if e.p.Parent then
+					e.p.CFrame = Kit.planeCF(face(c, e.d))
+				end
+			end
+		end
+	end)
+end
+-- 지팡이 머리가 도는 동안만 남는 빛 궤적(2타). Trail 은 화면 한 장에 한 번만 점을 찍어 빠른 회전이 각져 보인다
+--   → 화면 한 장 사이를 휜 빔으로 잇고(양 끝 방향을 원호에 맞춤), 꼬리부터 가늘어지며 사라지게
+local function staffArc(ch: Model, P, dur: number)
+	local G = P.glow or 1
+	local soft = Assets.tex.beam_soft.id
+	local LIFE = 0.2
+	-- at: 지팡이 끝(0) → 자루 끝(1) · 겹: { 그림, 굵기, 색, 진하기, 밝기 }
+	local lines = {
+		{ at = 0, set = { { soft, 2.2, P.main, 0.5, 1.4 }, { "", 0.5, P.main, 0.85, 1.6 }, { "", 0.18, P.hot, 1, 2.2 } } },
+		{ at = 0.2, set = { { soft, 1.3, P.deep, 0.4, 1.6 }, { "", 0.16, P.main, 0.7, 2.2 } } },
+	}
+	local prev: { Vector3 } = {}
+	local axis = Vector3.yAxis -- 앞 화면에서의 지팡이 방향
+	local segs = {}
+	local terrain = Workspace.Terrain
+	local t0, last = os.clock(), os.clock()
+	local function points(): ({ Vector3 }?, Vector3)
+		local m, b = WeaponMarks.pos(ch, "Muzzle"), WeaponMarks.pos(ch, "Base")
+		if not m or not b then
+			return nil, axis
+		end
+		local out = {}
+		for i, l in lines do
+			out[i] = m:Lerp(b, l.at)
+		end
+		return out, (m - b).Unit
+	end
+	local function bend(u: Vector3, s: Vector3): Vector3 -- 지팡이에 직각인 쪽 = 원을 그리는 점의 진행 방향
+		local v = u - s * u:Dot(s)
+		return if v.Magnitude > 0.35 then v.Unit else u
+	end
+	local p0, s0 = points()
+	prev, axis = p0 or prev, s0
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		local ps: { Vector3 }?, s1 = nil, axis
+		if now - t0 <= dur then
+			ps, s1 = points()
+		end
+		if ps and #prev > 0 then
+			for i, l in lines do
+				local c = ps[i] - prev[i]
+				if c.Magnitude > 0.12 then
+					local u = c.Unit
+					local ta, tb = bend(u, axis), bend(u, s1)
+					local k = c.Magnitude / (1.5 * (1 + math.clamp(ta:Dot(u), 0, 1)))
+					local side = if math.abs(u.Y) < 0.95 then Vector3.yAxis else Vector3.xAxis
+					local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+					a0.CFrame = CFrame.fromMatrix(prev[i], ta, ta:Cross(side).Unit)
+					a1.CFrame = CFrame.fromMatrix(ps[i], tb, tb:Cross(side).Unit)
+					a0.Parent, a1.Parent = terrain, terrain
+					local beams = {}
+					for _, x in l.set do
+						local b = Instance.new("Beam")
+						b.Attachment0, b.Attachment1 = a0, a1
+						b.Texture = x[1]
+						b.TextureMode = Enum.TextureMode.Stretch
+						b.TextureLength = 1
+						b.TextureSpeed = 0
+						b.FaceCamera = true
+						b.Segments = 10
+						b.CurveSize0, b.CurveSize1 = k, k
+						b.Color = ColorSequence.new(Kit.tone(x[3]))
+						b.LightEmission = 0.6
+						b.LightInfluence = 0
+						b.Brightness = Kit.gain(x[3], x[5]) * Kit.TONE.bright * G
+						b.Transparency = NumberSequence.new(1 - x[4])
+						b.Parent = a0
+						table.insert(beams, { b = b, w = x[2], a = x[4] })
+					end
+					table.insert(segs, { a0 = a0, a1 = a1, t0 = last, t1 = now, beams = beams })
+					prev[i] = ps[i]
+				end
+			end
+			axis = s1
+		end
+		last = now
+		for i = #segs, 1, -1 do
+			local s = segs[i]
+			local f0, f1 = math.clamp(1 - (now - s.t0) / LIFE, 0, 1), math.clamp(1 - (now - s.t1) / LIFE, 0, 1)
+			if f1 <= 0 then
+				s.a0:Destroy()
+				s.a1:Destroy()
+				table.remove(segs, i)
+			else
+				for _, x in s.beams do
+					x.b.Width0, x.b.Width1 = x.w * f0, x.w * f1
+					x.b.Transparency = NumberSequence.new(1 - x.a * math.min(1, f0 * 1.6), 1 - x.a * math.min(1, f1 * 1.6))
+				end
+			end
+		end
+		if now - t0 > dur and #segs == 0 then
+			conn:Disconnect()
+		end
+	end)
+end
+function Vfx.staffOpen(ch: Model?, dir: Vector3, P, lead: number, big: boolean, n: number)
+	local r = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not (ch and r and r:IsA("BasePart")) then
+		return
+	end
+	local function at(): Vector3?
+		return if r.Parent then aimFrame(r, dir):PointToWorldSpace(muzzleAt[tostring(n)] or muzzleAt["1"]) else nil
+	end
+	local open = math.min(0.09, lead)
+	if n == 2 then
+		Kit.after(lead * 0.18, function()
+			staffArc(ch, P, lead * 0.78)
+		end)
+		Sfx.play("whoosh", r.Position, 1.25, 0.4)
+	elseif big then -- 치켜든 지팡이 끝으로 빛이 두 번 빨려 든다
+		for _, k in { 0.3, 0.62 } do
+			Kit.after(lead * k, function()
+				local m = WeaponMarks.pos(ch, "Muzzle")
+				if m then
+					Layers.converge(m, P, if k > 0.5 then 2.4 else 1.8, 10)
+				end
+			end)
+		end
+	else
+		Kit.after(lead * 0.3, function()
+			local m = WeaponMarks.pos(ch, "Muzzle")
+			if m then
+				Layers.converge(m, P, 1.3, 7)
+			end
+		end)
+	end
+	Kit.after(lead - open, function()
+		if big then
+			sigil(at, dir, 1.3, P, open + 0.34, { fadeOut = 0.2 })
+		else
+			sigil(at, dir, 1, P, open + 0.24)
+			if n == 2 then -- 앞에 작은 것 하나 더
+				Kit.after(0.03, function()
+					sigil(function()
+						local c = at()
+						return c and c + dir * 2.3
+					end, dir, 0.62, P, open + 0.2)
+				end)
+			end
+		end
 	end)
 end
 function Vfx.staffShot(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean, n: number)
@@ -876,19 +1052,62 @@ function Vfx.staffShot(ch: Model?, dir: Vector3, P, big: boolean, mine: boolean,
 	end
 	if r and r:IsA("BasePart") then
 		local o = aimFrame(r, dir):PointToObjectSpace(m)
-		if math.abs(o.X) < 2 and o.Z < -0.8 and o.Z > -5 then -- 몸이 아직 덜 돌아 엉뚱한 자리면 기억하지 않음
+		if math.abs(o.X) < 2 and o.Z < -0.8 and o.Z > -8 then -- 몸이 아직 덜 돌아 엉뚱한 자리면 기억하지 않음
 			muzzleAt[tostring(n)] = o
 		end
 	end
 	local G = P.glow or 1
-	local k = if big then 1.45 else 1
-	Kit.board("rc_glint_0" .. tostring(rng:NextInteger(0, 6)), m + dir * 0.6, 2.3 * k, P.hot, { life = 0.12, from = 0.5, grow = 1.2, rot = rng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.3 * G })
-	Kit.emit(CFrame.lookAt(m, m + dir), { -- 앞으로 튀는 빛 가시 몇 가닥
-		tex = "spark", n = if big then 7 else 4, life = { 0.1, 0.17 }, size = { 0.36, 0 }, color = { P.hot, P.main }, bright = 2 * G, le = 0.9,
-		speed = { 22, 36 }, dir = "Front", spread = 16, orient = "VelocityParallel", squash = { 3, 1 }, drag = 5,
+	local k = if big then 1.4 else 1
+	local perp = CFrame.lookAt(m, m + dir) * CFrame.Angles(math.rad(-90), 0, 0)
+	-- 꿰뚫는 순간: 별빛 + 앞으로 밀려 나가며 커지는 고리 둘 + 바람 가닥 + 앞으로 튀는 빛 바늘
+	Kit.board("rc_glint_0" .. tostring(rng:NextInteger(0, 6)), m + dir * 0.4, 2.8 * k, P.hot, { life = 0.13, from = 0.5, grow = 1.25, rot = rng:NextNumber(0, 90), fadeOut = 0.08, bright = 2.5 * G })
+	for i = 0, 1 do
+		Kit.after(i * 0.035, function()
+			local p = Kit.plane("ig_ring", perp * CFrame.new(0, 0.6 + i * 1.7, 0), (2.6 + i * 1.2) * k, if i == 0 then P.hot else P.main, { life = 0.2, from = 0.25, grow = 1, fadeOut = 0.13, bright = (2.4 - i * 0.5) * G, double = true })
+			if p then
+				Kit.tween(p, 0.2, { Position = p.Position + dir * 1.6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			end
+		end)
+	end
+	Kit.plane("windline", perp * CFrame.new(0, 0.9, 0), 3 * k, P.main, { life = 0.22, from = 0.35, grow = 1.2, spin = 700, fadeOut = 0.14, t0 = 0.2, bright = 1.8 * G, double = true })
+	Detail.basic(Detail.muzzle, m, dir, P, big, { mine = mine, tier = 2 })
+	Kit.emit(CFrame.lookAt(m, m + dir), { -- 마법진이 부서지며 흩어지는 룬 글자
+		tex = "runes", n = if big then 12 else 7, box = Vector3.new(3.4 * k, 3.4 * k, 0.2), life = { 0.3, 0.55 }, size = { 0.75 * k, 0.35 }, color = { P.hot, P.main }, bright = 1.9 * G, le = 0.6,
+		speed = { 5, 11 }, dir = "Front", spread = 70, drag = 4, rotSpeed = { -120, 120 }, transp = { 0, 0.2, 1 },
 	})
-	Kit.flash(m, P.main, if big then 9 else 6, 0.1, if big then 1 else 0.6)
-	Sfx.layer("swing", m, { pitch = if big then 1.1 else 1.5, vol = if big then 0.8 else 0.5, mine = mine })
+	Kit.flash(m, P.main, if big then 11 else 7, 0.12, if big then 1.1 else 0.7)
+	Sfx.layer("swing", m, { pitch = if big then 1.0 else 1.4, vol = if big then 0.9 else 0.6, mine = mine })
+	-- 1·2타: 내디딘 발밑에 짧은 먼지 / 3타: 꽂은 자리에 큰 마법진
+	if not (r and r:IsA("BasePart")) then
+		return
+	end
+	local fwd = aimFrame(r, dir).LookVector
+	local g = Kit.ground(r.Position + fwd * (if big then 1.1 else 1.4))
+	if not g then
+		return
+	end
+	if not big then
+		Layers.dustPuff(g, P, 1.5, 1)
+		return
+	end
+	Kit.floor("mc_outer", g, 13, P.main, { life = 0.95, from = 0.1, grow = 1, spin = 50, fadeOut = 0.4, bright = 2.3 * G, ease = "out", z = 5 })
+	Kit.floor("mc_star", g, 10.4, P.hot, { life = 0.8, from = 0.1, grow = 1, spin = -80, fadeOut = 0.35, bright = 2 * G, ease = "out", z = 6 })
+	Kit.floor("mc_core", g, 5, P.hot, { life = 0.6, from = 0.2, grow = 1, spin = 200, fadeOut = 0.3, bright = 2.2 * G, ease = "out", z = 7 })
+	Layers.crack(g, P, 7.5, nil, { grow = 0.1, life = 0.5, bright = 2.2, scarLife = 1.4 })
+	Layers.shock(g, P, 6.5, { wind = true, sfx = false })
+	Layers.dustSkirt(g, P, 0.5, 9, { sfx = false, r0 = 1.4 })
+	Kit.emit(g + Vector3.new(0, 0.3, 0), { -- 원 둘레에서 떠오르는 룬
+		tex = "runes", n = 16, shape = "Cylinder", style = "Surface", box = Vector3.new(10, 0.3, 10), life = { 0.5, 0.95 }, size = { 0.85, 0.5 }, color = { P.hot, P.main }, bright = 1.9 * G, le = 0.6,
+		speed = { 3, 7 }, dir = "Top", spread = 6, drag = 1.5, transp = { 0, 0.15, 1 },
+	})
+	Kit.emit(g + Vector3.new(0, 0.4, 0), { -- 위로 솟는 빛 티끌
+		tex = "svd_dot", n = 26, shape = "Cylinder", box = Vector3.new(8, 0.4, 8), life = { 0.4, 0.9 }, size = { 0.16, 0.12, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2, speed = { 6, 14 }, dir = "Top", spread = 14, drag = 2.2, z = 1,
+	})
+	Kit.flash(g + Vector3.new(0, 1.5, 0), P.main, 13, 0.16, 1)
+	Sfx.layer("rubble", g, { vol = 0.7, mine = mine })
+	if mine then
+		ScreenFx.impact(0.22, P.main)
+	end
 end
 
 
@@ -1083,6 +1302,12 @@ function Vfx.follow(name: string, P, kind: string, big: boolean, ch: Model?, sca
 				end
 			end
 			local np = pos:Lerp(last, math.min(1, dt * (if os.clock() - t0 < 0.1 then 16 else 28)))
+			if not fire and alive then -- 12-23 지팡이를 길게 찌르며 쏘므로 시작 자리가 판정 부품보다 앞이다 → 뒤로 빨려 가지 않고 앞으로 천천히 나아가며 기다림
+				local ahead = (pos - last):Dot(dir)
+				if ahead > 0 then
+					np = pos + dir * math.min(dt * 26, ahead) + (last - pos - dir * (last - pos):Dot(dir)) * math.min(1, dt * 12)
+				end
+			end
 			gone += (np - pos).Magnitude
 			pos = np
 			local t = os.clock() - t0

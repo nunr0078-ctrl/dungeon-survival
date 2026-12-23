@@ -147,7 +147,7 @@ function MainQuestClient.visiting(npcId: string)
 	return nil
 end
 
--- 이 NPC 와 나눌 부탁 이야기: 단계, "ask"(부탁받기) | "back"(다 하고 알리기 · 전해 주기)
+-- 이 NPC 와 나눌 부탁 이야기: 단계, "ask"(부탁받기) | "wait"(아직 덜 함) | "back"(다 하고 건네기 · 전해 주기)
 function MainQuestClient.favorAt(npcId: string)
 	local q = MainQuestClient.current()
 	if not q or not data.on then
@@ -160,10 +160,17 @@ function MainQuestClient.favorAt(npcId: string)
 				return s, "ask"
 			elseif phase == 2 and s.npc == npcId or phase == 1 and s.task.kind == "deliver" and s.task.to == npcId then
 				return s, "back"
+			elseif phase == 1 and s.npc == npcId then
+				return s, "wait"
 			end
 		end
 	end
 	return nil
+end
+
+-- 부탁에서 지금까지 센 수
+function MainQuestClient.favorCount(s): number
+	return (data.prog and data.prog[s.id .. "_n"]) or 0
 end
 
 ---------------------------------------------------------------- 교관 대화

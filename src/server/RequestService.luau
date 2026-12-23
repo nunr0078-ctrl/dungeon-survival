@@ -11,6 +11,7 @@ local Requests = require(ReplicatedStorage.Shared.Config.Requests)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
+local MainQuests = require(ReplicatedStorage.Shared.Config.MainQuests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local GuildService = require(script.Parent.GuildService)
@@ -29,13 +30,14 @@ local function store(d)
 	return d.requests
 end
 
--- 초보자 퀘스트를 끝낸 탐험가만(튜토리얼과 섞이지 않게)
+-- 마을 사람 부탁 여섯을 다 들어준 탐험가만(12-23 피드백 3차 사용자 「다른 NPC 들한테 다 해결해 주기 전에 의뢰 안 나오게」)
 local function eligible(d): boolean
 	if not d or (d.job or "") == "" then
 		return false
 	end
 	local b = d.quests and d.quests.beginner
-	return b ~= nil and (b.step or 0) > #Quests.beginner.steps
+	local m = d.quests and d.quests.main
+	return b ~= nil and (b.step or 0) > #Quests.beginner.steps and m ~= nil and (m.i or 1) > #MainQuests.SEND
 end
 
 local function publish(p: Player)
@@ -274,6 +276,12 @@ function RequestService.onKill(p: Player)
 	if changed then
 		publish(p)
 	end
+end
+
+-- 의뢰가 막 열렸을 때(마을 부탁을 다 끝낸 순간) 바로 하나 채운다
+function RequestService.refresh(p: Player)
+	tick(p)
+	publish(p)
 end
 
 function RequestService.start()

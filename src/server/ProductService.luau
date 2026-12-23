@@ -9,6 +9,7 @@ local DataStoreService = game:GetService("DataStoreService")
 
 local Shop = require(ReplicatedStorage.Shared.Config.Shop)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local StoreName = require(script.Parent.StoreName) -- 스튜디오는 저장소를 따로
 local PlayerData = require(script.Parent.PlayerData)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 
@@ -16,7 +17,7 @@ local ProductService = {}
 
 local receiptStore = nil -- 영수증 기록(데이터 저장소 Receipts_v1): 누가·무엇을·얼마에
 pcall(function()
-	receiptStore = DataStoreService:GetDataStore("Receipts_v1")
+	receiptStore = DataStoreService:GetDataStore(StoreName("Receipts_v1"))
 end)
 
 local function notify(player: Player, text: string, kind: string?)

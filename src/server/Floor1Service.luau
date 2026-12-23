@@ -264,7 +264,6 @@ end
 
 ---------------------------------------------------------------- 공개 함수
 Floor1Service.placeTrap = placeTrap -- 2층 고블린 숲도 같은 덫을 쓴다
-Floor1Service.onGate = nil :: ((Player) -> boolean)? -- 광장 포탈 「입장」: 마을 서버면 던전 서버로(true = 처리함, 12-11)
 Floor1Service.onPortal = nil :: ((Player, string) -> boolean)? -- 포탈 비석 방위 → 2층 지역(만들어진 곳이면 true)
 
 function Floor1Service.generate(seed: number?)
@@ -342,35 +341,6 @@ function Floor1Service.start()
 	trapFolder.Parent = Workspace
 
 	Floor1Service.generate()
-
-	-- 광장 던전 입구에 「1층 입장」 (매칭·전용 서버 텔레포트는 다음 단계)
-	local gate = Workspace:FindFirstChild("Plaza") and Workspace.Plaza:FindFirstChild("DungeonGate")
-	local portalPart = gate and gate:FindFirstChild("Portal")
-	if portalPart then
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = "입장"
-		prompt.ObjectText = "던전 1층 · 수정동굴"
-		prompt.HoldDuration = 0.5
-		prompt.MaxActivationDistance = 12
-		prompt.RequiresLineOfSight = false
-		-- 원형 포탈(DS_Portal) 고리 안 원판이라 중심이 높음 → 손잡이는 원판 아래쪽(단상 높이)에 단다
-		local anchor = Instance.new("Attachment")
-		anchor.Name = "PromptAnchor"
-		anchor.Position = Vector3.new(0, -(portalPart :: BasePart).Size.Y / 2 + 2, 0)
-		anchor.Parent = portalPart
-		prompt.Parent = anchor
-		prompt.Triggered:Connect(function(player)
-			if (player:GetAttribute("Job") or "") == "" then
-				notify(player, "먼저 길드에서 전직하세요", "warn")
-				return
-			end
-			-- 12-11 마을 서버면 던전 서버로 옮겨 간다(ServerService). 스튜디오·던전 서버 광장이면 이 서버 1층으로
-			if Floor1Service.onGate and Floor1Service.onGate(player) then
-				return
-			end
-			Floor1Service.enter(player)
-		end)
-	end
 
 	-- 덫 밟기 검사
 	task.spawn(function()

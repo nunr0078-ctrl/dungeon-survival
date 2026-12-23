@@ -9,6 +9,7 @@
 local Materials = require(script.Parent.Materials)
 local Manastones = require(script.Parent.Manastones)
 local Progression = require(script.Parent.Progression)
+local RequestLines = require(script.Parent.RequestLines)
 
 local Requests = {}
 
@@ -108,23 +109,13 @@ function Requests.title(q): string
 	return string.format("%s %d개 가져오기", Requests.targetName(q), q.need)
 end
 
--- 의뢰를 주는 NPC 쪽 대사(의뢰받기 → 대화)
-function Requests.pitch(q): string
+-- 의뢰를 주는 NPC 쪽 대사(의뢰받기 → 대화). 말은 사람마다 다르다 — Config/RequestLines
+function Requests.pitch(q, job: string, race: string): string
+	local L = RequestLines.get(q.giver, job, race)
 	if q.kind == "hunt" then
-		return string.format(
-			"길드에 들어온 토벌 의뢰다. %d층 이상으로 내려가 몬스터 %d마리를 쓰러뜨리고 와라. 하루 안에 끝내면 된다. 보수는 길드가 넉넉히 쳐 준다.",
-			q.floor, q.need
-		)
-	elseif q.kind == "mat" then
-		return string.format(
-			"마침 잘 왔군. 강화에 쓸 %s이 모자라. %d개만 구해다 주게. 하루 안에만 가져오면 수고비는 섭섭지 않게 챙겨 주지.",
-			Requests.targetName(q), q.need
-		)
+		return string.format(L.hunt, q.floor, q.need)
 	end
-	return string.format(
-		"%s이 %d개 필요하네. 던전에서 몬스터를 잡으면 나오는 그것 말일세. 하루 안에 가져다주면 값보다 후하게 쳐 주지.",
-		Requests.targetName(q), q.need
-	)
+	return string.format(if q.kind == "mat" then L.mat else L.stone, Requests.targetName(q), q.need)
 end
 
 function Requests.rewardText(q): string

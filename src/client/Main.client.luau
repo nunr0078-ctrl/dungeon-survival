@@ -78,6 +78,8 @@ NpcActions.start() -- 건물 안 종족 강화 NPC가 하는 일(12-10)
 HardClient.start() -- 하드 서버 던전: 붉고 어두운 빛(12-11)
 PartyClient.start() -- 7단계 파티 창(P)·파티원 카드·초대·살펴보기(G)
 TransferClient.start() -- 마을 ↔ 던전 서버 옮기는 화면·도착 결산창(12-11)
+require(script.Parent.MatchClient).start() -- 12-23 포탈 앞 발판 매칭 창
+require(script.Parent.AttendPopup).start() -- 12-23 출석 선물: 화면 가운데(초보자 퀘스트 뒤 · 그날 첫 접속)
 PartyBoardClient.start() -- 광장 파티 모집 게시판(12-11 시안 A)
 BountyClient.start() -- 현상수배소 수배지·낙인 풀기(12-11 시안 B)
 TradeClient.start() -- 1:1 거래(12-11 시안 B2): 요청 받기·거래 창

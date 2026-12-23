@@ -234,7 +234,13 @@ local function run()
 	local root = char:WaitForChild("HumanoidRootPart", 30) :: BasePart?
 	if toDungeon then
 		local t0 = os.clock()
-		while player:GetAttribute("RunFloor") == nil and os.clock() - t0 < 25 do
+		while player:GetAttribute("RunFloor") == nil and os.clock() - t0 < 40 do
+			local need = workspace:GetAttribute("GateNeed") or 1 -- 12-23 매칭된 사람이 다 와야 함께 들어간다
+			if need > 1 and not workspace:GetAttribute("GateOpen") then
+				status.Text = string.format("함께 들어갈 탐험가를 기다리는 중 · %d / %d", math.min(workspace:GetAttribute("GateReady") or 0, need), need)
+			else
+				status.Text = "던전으로 들어가는 중"
+			end
 			task.wait(0.2)
 		end
 		task.wait(0.3)

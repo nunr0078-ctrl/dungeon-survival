@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local TutorTag = require(script.Parent.TutorTag)
+local CharPose = require(script.Parent.CharPose)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local StatCalc = require(ReplicatedStorage.Shared.StatCalc)
@@ -302,18 +303,15 @@ function EquipWindow.open(camera, onClose)
 			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		end
 		model.Parent = wm
-		-- 처음엔 앞모습이 카메라(−Z 쪽)를 보도록 돌려 둔다
-		local look = model:GetPivot().LookVector
-		local face = math.atan2(look.X, look.Z) - math.atan2(0, -1)
-		local cf0 = model:GetBoundingBox()
-		model:PivotTo(CFrame.new(cf0.Position) * CFrame.Angles(0, -face, 0) * CFrame.new(cf0.Position):Inverse() * model:GetPivot())
-		local cf, size = model:GetBoundingBox()
-		local base = CFrame.new(cf.Position)
+		-- 언제 열어도 같은 자세: 똑바로 선 채 앞모습이 카메라(−Z 쪽)를 본다(CharPose)
+		CharPose.rest(model)
+		local center, height = CharPose.bodyBox(model)
+		local base = CFrame.new(center)
 		local pivot0 = model:GetPivot()
 		local cam = new("Camera", { FieldOfView = 30, Parent = vp })
 		vp.CurrentCamera = cam
-		local dist = size.Y / 2 / math.tan(math.rad(15)) * 1.3
-		cam.CFrame = CFrame.lookAt(base.Position + Vector3.new(0, -size.Y * 0.03, -dist), base.Position + Vector3.new(0, -size.Y * 0.03, 0))
+		local dist = height / 2 / math.tan(math.rad(15)) * 1.78 -- 무기 길이와 상관없이 늘 같은 크기
+		cam.CFrame = CFrame.lookAt(base.Position + Vector3.new(0, height * 0.135, -dist), base.Position + Vector3.new(0, height * 0.135, 0))
 		local function apply()
 			model:PivotTo(base * CFrame.Angles(0, math.rad(yaw), 0) * base:Inverse() * pivot0)
 		end

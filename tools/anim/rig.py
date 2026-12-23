@@ -287,6 +287,7 @@ class Body:
         self.ch = {}
         self.lag = {"blade": 0.012, "look": 0.02, "lblade": 0.012}
         self.staff_tilt = 0.0  # 12-18 저녁: GearVisual 지팡이 쥠(GripWeld C0)이 손 X 축으로 −60° 기울어 붙음(12-17) — 이 값을 주면 sup 가 「손 +Y」가 아니라 「진짜 지팡이 방향」이 되게 손을 돌림
+        self.staff_hand = None  # 12-23: 지팡이 두 손일 때 왼손이 잡는 자리(쥔 점에서 진짜 지팡이 방향으로 몇 칸, + 머리 쪽 / − 자루 끝). None = 예전 방식(손 +Y 로 0.85 아래)
         self.local = False  # True: 손·팔꿈치·칼날·머리 목표를 「윗몸 기준」으로 본다(구르기처럼 몸이 뒤집히는 동작)
         self.markers = []
         self.end = 0.0
@@ -331,6 +332,7 @@ class Body:
         Rhead = F @ _ry(c["look"][0]) @ _rx(c["look"][1])
         out["Head"] = (np.zeros(3), Rw.T @ Rhead)
         grip = None
+        tl = 0.0
         sh = {}
         for side, hand, elbow, bl in (("R", "rhand", "relbow", "blade"), ("L", "lhand", "lelbow", "lblade")):
             name = "Right" if side == "R" else "Left"
@@ -375,7 +377,10 @@ class Body:
                 wrist = S + Rw @ Rs @ (ARM["R"]["u0"] + _rx(th) @ F0)
                 g = wrist + Rh @ np.array([0, -0.285, 0])
                 grip = g + (F @ _norm(c["blade"])) * -0.32 - Rh @ np.array([0, -0.285, 0])  # 왼 손목이 갈 자리(자루 끝 쪽)
-                sgrip = g - Rh @ np.array([0, 0.85, 0])  # 지팡이 두 손: 오른손 쥔 점에서 자루(손 +Y)를 따라 0.85 아래 = 왼 손목 자리
+                if self.staff_hand is not None:
+                    sgrip = g + (Rh @ _rx(-tl))[:, 1] * self.staff_hand
+                else:
+                    sgrip = g - Rh @ np.array([0, 0.85, 0])  # 지팡이 두 손: 오른손 쥔 점에서 자루(손 +Y)를 따라 0.85 아래 = 왼 손목 자리
         return out
 
     def tracks(self):

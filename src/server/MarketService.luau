@@ -16,6 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Market = require(ReplicatedStorage.Shared.Config.Market)
 local Trade = require(ReplicatedStorage.Shared.Config.Trade)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
+local StoreName = require(script.Parent.StoreName) -- 스튜디오는 저장소를 따로
 local PlayerData = require(script.Parent.PlayerData)
 local EquipmentService = require(script.Parent.EquipmentService)
 local ServerService = require(script.Parent.ServerService)
@@ -30,7 +31,7 @@ local SOLD_TOPIC = "MarketSold_v1"
 
 local store = nil
 pcall(function()
-	store = DataStoreService:GetDataStore("Market_v1")
+	store = DataStoreService:GetDataStore(StoreName("Market_v1"))
 end)
 local maps: { [string]: any } = {}
 local cache: { [string]: { at: number, list: { any } } } = {}
