@@ -18,7 +18,6 @@ local Hard = {}
 
 Hard.REQ_LEVEL = Progression.HARD_LEVEL -- 50
 Hard.REQ_CLEARS = Progression.HARD_CLEARS -- 일반 10층 클리어 10회
-Hard.MAX_PLAYERS = 12 -- 하드 서버 하나에 모이는 최대 인원(서버 찾기용)
 
 -- 몬스터 배율(임시 — 파워 그래프 보고 다시 맞춘다)
 Hard.MONSTER = { hp = 2.5, atk = 1.8 }
