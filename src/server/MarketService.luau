@@ -367,6 +367,7 @@ local function list(p: Player, arg: any)
 	EquipmentService.push(p)
 	task.spawn(PlayerData.save, p)
 	busy[p] = nil
+	require(script.Parent.MainQuestService).event(p, "market") -- 12-23 메인 퀘스트
 	notify(p, string.format("거래소에 올렸다 · %s · %s G", l.name, comma(price)), "reward")
 	mineView(p)
 end

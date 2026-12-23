@@ -3,7 +3,7 @@
 --         d.quests.fresh = { ["m20:ifrit"] = true … } 막 끝냈는데 아직 퀘스트 창에서 붉은 줄이 그어지는 걸 못 본 것(던전 → 마을로 옮겨도 남게 서버에)
 --         d.maxFloor = 가장 깊이 가 본 층
 --   화면: 속성 "MainQuest"(JSON { i, on, prog, clears }) · "QuestFresh"(JSON 목록)
---   Remotes.QuestEvent: ("talk", npcId) 들르기 · ("mainAccept") · ("mainReport") · ("seen", 창에서 본 것들)
+--   Remotes.QuestEvent: ("talk", npcId) 들르기 · ("mainAccept") · ("mainReport") · ("favor", 단계 id) 부탁 받기·알리기 · ("seen", 창에서 본 것들)
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +11,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MainQuests = require(ReplicatedStorage.Shared.Config.MainQuests)
 local Instructors = require(ReplicatedStorage.Shared.Config.Instructors)
 local Quests = require(ReplicatedStorage.Shared.Config.Quests)
+local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
+local Materials = require(ReplicatedStorage.Shared.Config.Materials)
+local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local GuildService = require(script.Parent.GuildService)
@@ -36,7 +39,11 @@ local function store(d)
 	d.quests = d.quests or {}
 	local m = d.quests.main
 	if not m then
-		m = { i = 1, on = false, prog = {} }
+		m = { v = 2, i = 1, on = false, prog = {} }
+		d.quests.main = m
+	end
+	if m.v ~= 2 then -- 12-23 앞에 「마을의 부탁」을 넣어 번호가 밀림(공개 전이라 처음부터)
+		m = { v = 2, i = 1, on = false, prog = {} }
 		d.quests.main = m
 	end
 	m.prog = m.prog or {}
@@ -106,6 +113,33 @@ local CHECK = {
 		return best
 	end,
 	clear = clears,
+}
+
+-- 부탁(favor)에서 지금 가진 양
+local function matCount(d): number
+	local n = 0
+	for id in Materials.list do
+		n += (d.items or {})[Materials.itemId(id)] or 0
+	end
+	return n
+end
+local TASK = {
+	kinds = function(d)
+		local n = 0
+		for _, c in (d.codex and d.codex.kills) or {} do
+			if c > 0 then
+				n += 1
+			end
+		end
+		return n
+	end,
+	stone = function(d, t)
+		return Manastones.count(d, t.g)
+	end,
+	mat = matCount,
+	floor = function(d, t)
+		return if maxFloor(d) >= t.floor then 1 else 0
+	end,
 }
 
 function MainQuestService.publish(p: Player)
@@ -223,7 +257,24 @@ recheck = function(p: Player)
 	local done = {}
 	local changed = false
 	for _, s in q.steps do
-		if s.auto then
+		if s.favor and m.prog[s.id] == 1 or s.favor and m.prog[s.id] == 2 then -- 부탁: 모은 양이 차면 「돌아가기」로, 써 버려서 모자라지면 다시
+			local t = s.task
+			local key = s.id .. "_n"
+			local n = if TASK[t.kind] then math.min(t.need, TASK[t.kind](d, t)) else m.prog[key] or 0
+			local phase = if t.kind ~= "deliver" and n >= t.need then 2 else 1
+			if n ~= (m.prog[key] or 0) or phase ~= m.prog[s.id] then
+				changed = true
+				local up = phase > m.prog[s.id]
+				PlayerData.update(p, function(data)
+					local pr = store(data).prog
+					pr[key] = n
+					pr[s.id] = phase
+				end)
+				if up then
+					notify(p, string.format("%s 완료 · %s", t.title, s.back), "request")
+				end
+			end
+		elseif s.auto then
 			local v = math.min(s.need, CHECK[s.auto](d, s))
 			if v > (m.prog[s.id] or 0) then -- 한번 찬 단계는 정수를 지우거나 무기를 잃어도 그대로
 				changed = true
@@ -267,6 +318,14 @@ function MainQuestService.event(p: Player, ev: string, arg: any?, n: number?)
 	local touched, done = false, {}
 	for _, s in q.steps do
 		local cur = m.prog[s.id] or 0
+		if s.favor and cur == 1 and s.task.kind == ev then -- 부탁 중 사건으로 세는 것(정예)
+			touched = true
+			PlayerData.update(p, function(data)
+				local pr = store(data).prog
+				pr[s.id .. "_n"] = math.min(s.task.need, (pr[s.id .. "_n"] or 0) + (n or 1))
+			end)
+			task.defer(recheck, p)
+		end
 		if s.ev == ev and cur < s.need and (s.arg == nil or s.arg == arg) then
 			local v = math.min(s.need, cur + (n or 1))
 			touched = true
@@ -293,7 +352,7 @@ function MainQuestService.event(p: Player, ev: string, arg: any?, n: number?)
 	end
 end
 
--- 균열 단계가 남아 있나(다음에 들어서는 층에서 균열을 반드시 연다 — RiftOpen)
+-- 균열 단계가 남아 있나(그동안 균열이 열릴 확률을 올린다 — RiftOpen)
 function MainQuestService.wantsRift(p: Player): boolean
 	local d = PlayerData.get(p)
 	if not d or not eligible(d) then
@@ -347,12 +406,116 @@ local function nearNpc(p: Player, id: string): boolean
 	return typeof(pos) == "Vector3" and root ~= nil and (root.Position - pos).Magnitude < 16
 end
 
+-- 부탁: 그 NPC 곁에서 받기 · 다 하고 알리기 · 전해 주기
+local function favor(p: Player, id: any)
+	local d = PlayerData.get(p)
+	if type(id) ~= "string" or not eligible(d) then
+		return
+	end
+	local m = store(d)
+	local q = m.on and MainQuests.list[m.i]
+	local s = nil
+	for _, x in (q and q.steps) or {} do
+		if x.favor and x.id == id then
+			s = x
+		end
+	end
+	if not s then
+		return
+	end
+	local phase = m.prog[s.id] or 0
+	local t = s.task
+	if phase == 0 then
+		if nearNpc(p, s.npc) then
+			PlayerData.update(p, function(data)
+				store(data).prog[s.id] = 1
+			end)
+			publish(p)
+			recheck(p)
+		end
+		return
+	end
+	local deliver = t.kind == "deliver"
+	if phase ~= (if deliver then 1 else 2) or not nearNpc(p, if deliver then t.to else s.npc) then
+		return
+	end
+	local ok = true
+	PlayerData.update(p, function(data)
+		if t.kind == "stone" then
+			ok = Manastones.take(data, t.g, t.need) == true
+		elseif t.kind == "mat" then -- 싼 소재부터 건넨다
+			ok = matCount(data) >= t.need
+			if ok then
+				local ids = {}
+				for mid in Materials.list do
+					table.insert(ids, mid)
+				end
+				table.sort(ids, function(a, b)
+					local pa, pb = Materials.price(a), Materials.price(b)
+					return if pa == pb then a < b else pa < pb
+				end)
+				local left = t.need
+				for _, mid in ids do
+					local key = Materials.itemId(mid)
+					local use = math.min(left, data.items[key] or 0)
+					if use > 0 then
+						data.items[key] -= use
+						if data.items[key] <= 0 then
+							data.items[key] = nil
+						end
+						left -= use
+					end
+				end
+			end
+		end
+		if not ok then
+			return
+		end
+		store(data).prog[s.id] = 3
+		MainQuestService.markFresh(data, q.id .. ":" .. s.id)
+		local g = s.gift or {}
+		data.gold += g.gold or 0
+		if g.item then
+			data.items[g.item[1]] = (data.items[g.item[1]] or 0) + g.item[2]
+		end
+		if g.stone then
+			Manastones.add(data, g.stone[1], g.stone[2])
+		end
+	end)
+	if not ok then
+		recheck(p)
+		return
+	end
+	local parts, g = {}, s.gift or {}
+	if g.gold then
+		table.insert(parts, comma(g.gold) .. " G")
+	end
+	if g.item then
+		table.insert(parts, Items.name(g.item[1]) .. " " .. g.item[2] .. "개")
+	end
+	if g.stone then
+		table.insert(parts, Manastones.name(g.stone[1]) .. " " .. g.stone[2] .. "개")
+	end
+	notify(p, "+" .. table.concat(parts, " · "), "reward")
+	pcall(function()
+		require(script.Parent.EquipmentService).push(p)
+	end)
+	if g.item then
+		pcall(function()
+			require(script.Parent.ConsumableService).publish(p)
+		end)
+	end
+	publish(p)
+	recheck(p)
+	task.spawn(PlayerData.save, p)
+end
+
 -- 개발 명령 /mainq <레벨 5~50> [on]
 function MainQuestService.dev(p: Player, lv: number, on: boolean)
 	PlayerData.update(p, function(d)
 		for i, q in MainQuests.list do
-			if q.lv == lv then
-				d.quests.main = { i = i, on = on, called = on, prog = {} }
+			if (q.num or q.lv) == lv then
+				d.quests.main = { v = 2, i = i, on = on, called = on, prog = {} }
 			end
 		end
 	end)
@@ -386,6 +549,8 @@ function MainQuestService.start(MonsterService, DungeonRun)
 			accept(p)
 		elseif kind == "mainReport" then
 			report(p)
+		elseif kind == "favor" then
+			favor(p, arg)
 		elseif kind == "talk" and type(arg) == "string" and #arg < 30 and nearNpc(p, arg) then
 			local d = PlayerData.get(p)
 			if d and arg == "Race" .. (d.race or "") then

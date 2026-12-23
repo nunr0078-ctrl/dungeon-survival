@@ -291,6 +291,28 @@ local function talk(info)
 			end
 		end
 	end
+	-- 12-23 메인 퀘스트 「부탁」: 여기가 어떤 곳인지 → 도와 달라는 말 → 받기 / 다 하고 오면 고맙다는 말과 선물
+	local fav, kind = MainQuestClient.favorAt(info.id)
+	if fav then
+		local function say(text, choices)
+			return Dialogue.ask({ name = info.name, title = info.title, color = TownNpcs.NAME_COLOR, text = text, choices = choices })
+		end
+		if kind == "back" then
+			Remotes.QuestEvent:FireServer("favor", fav.id)
+			say(fav.thanks, { { text = "별말씀을", primary = true } })
+			return
+		end
+		if not say(fav.hello, { { text = "다음", primary = true } }) then
+			return
+		end
+		local pick = say(fav.ask, { { text = "도와줄게", primary = true }, { text = "다른 볼일" }, { text = "나중에" } })
+		if pick == 1 then
+			Remotes.QuestEvent:FireServer("favor", fav.id)
+			return
+		elseif pick ~= 2 then
+			return
+		end
+	end
 	if info.race then
 		raceTalk(info)
 		return

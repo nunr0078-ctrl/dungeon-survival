@@ -61,6 +61,14 @@ end
 
 -- 지금 할 단계(순서대로 첫 번째 안 끝난 것, 보고는 나머지를 다 했을 때만)
 function MainQuestClient.nextStep(q)
+	-- 부탁: 아직 안 만난 NPC → 하는 중 → 돌아갈 것 순서(마을 일 먼저, 던전은 한 번에)
+	for phase = 0, 2 do
+		for _, s in q.steps do
+			if s.favor and MainQuests.stepProg(data.prog, s) == phase then
+				return s
+			end
+		end
+	end
 	for _, s in q.steps do
 		if not s.report and MainQuests.stepProg(data.prog, s) < s.need then
 			return s
@@ -116,11 +124,12 @@ function MainQuestClient.entry()
 			done += 1
 		end
 	end
-	local pos, place = MainQuestClient.target(s.target)
+	local title, tg, have, need = MainQuests.view(s, data.prog)
+	local pos, place = MainQuestClient.target(tg)
 	return {
-		id = "main", group = "메인 퀘스트", step = if #q.steps > 1 then string.format("%s  %d / %d", q.name, done, #q.steps) else q.name, title = s.title,
-		progress = if s.need > 1 then { MainQuests.stepProg(data.prog, s), s.need } else nil, target = pos, place = place,
-	}, q.id .. s.id
+		id = "main", group = "메인 퀘스트", step = if #q.steps > 1 then string.format("%s  %d / %d", q.name, done, #q.steps) else q.name, title = title,
+		progress = if need and need > 1 then { have, need } else nil, target = pos, place = place,
+	}, q.id .. s.id .. (if s.favor then MainQuests.stepProg(data.prog, s) else "")
 end
 
 -- 이 NPC 에게 들르는 단계가 남아 있나(TownNpcClient)
@@ -136,6 +145,57 @@ function MainQuestClient.visiting(npcId: string)
 		end
 	end
 	return nil
+end
+
+-- 이 NPC 와 나눌 부탁 이야기: 단계, "ask"(부탁받기) | "back"(다 하고 알리기 · 전해 주기)
+function MainQuestClient.favorAt(npcId: string)
+	local q = MainQuestClient.current()
+	if not q or not data.on then
+		return nil
+	end
+	for _, s in q.steps do
+		if s.favor then
+			local phase = MainQuests.stepProg(data.prog, s)
+			if phase == 0 and s.npc == npcId then
+				return s, "ask"
+			elseif phase == 2 and s.npc == npcId or phase == 1 and s.task.kind == "deliver" and s.task.to == npcId then
+				return s, "back"
+			end
+		end
+	end
+	return nil
+end
+
+-- NPC 머리 위 표시: 부탁이 있으면 깃펜, 알릴 게 있으면 금빛(교관·종족 스승은 RequestClient 가)
+local marks: { [string]: { bb: BillboardGui, want: string } } = {}
+local function npcHead(id: string): BasePart?
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d:GetAttribute("TownNpc") == id then
+			local m = d:FindFirstAncestorOfClass("Model")
+			local h = m and m:FindFirstChild("Head")
+			return if h and h:IsA("BasePart") then h else nil
+		end
+	end
+	return nil
+end
+local function refreshNpcMarks()
+	local RequestClient = require(script.Parent.RequestClient)
+	for _, id in { "Librarian", "Priest", "BountyClerk", "Merchant", "Broker", "Smith", "HallKeeper" } do
+		local _, kind = MainQuestClient.favorAt(id)
+		local want = if kind == "back" then "ready" elseif kind == "ask" then "offer" else nil
+		local cur = marks[id]
+		if cur and (cur.want ~= want or not cur.bb.Parent or not (cur.bb.Adornee and cur.bb.Adornee:IsDescendantOf(workspace))) then
+			RequestClient.unmark(cur.bb)
+			marks[id] = nil
+			cur = nil
+		end
+		if want and not cur then
+			local h = npcHead(id)
+			if h then
+				marks[id] = { bb = RequestClient.mark(h, want), want = want }
+			end
+		end
+	end
 end
 
 ---------------------------------------------------------------- 교관 대화
@@ -202,7 +262,7 @@ function MainQuestClient.start()
 		parse()
 		MainQuestClient.changed:Fire()
 	end)
-	for _, a in { "Level", "QuestFresh", "Ach" } do
+	for _, a in { "Level", "QuestFresh", "Ach", "Attend" } do
 		player:GetAttributeChangedSignal(a):Connect(function()
 			MainQuestClient.changed:Fire()
 		end)
@@ -211,6 +271,15 @@ function MainQuestClient.start()
 	RequestClient.mainState = MainQuestClient.state
 	MainQuestClient.changed.Event:Connect(function()
 		task.defer(RequestClient.refreshMarks)
+	end)
+	MainQuestClient.changed.Event:Connect(function()
+		task.defer(refreshNpcMarks)
+	end)
+	task.spawn(function() -- 마을이 늦게 받아지거나 던전에서 돌아왔을 때
+		while true do
+			task.wait(4)
+			refreshNpcMarks()
+		end
 	end)
 	MainQuestClient.changed:Fire()
 end

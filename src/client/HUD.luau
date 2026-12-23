@@ -635,6 +635,19 @@ function HUD.start(camera)
 		end)
 		UIKit.hover(cell, hit, { scale = 1.08 }) -- 12-16 밤 사용자 「올린 창이 조금 커지게 — 약간의 모션만」
 		TutorTag.set(cell, "menu_" .. item.name) -- 튜토리얼 안내가 가리킬 곳
+		if item.win == "QuestWindow" then -- 12-23 출석·상자·보고할 것이 있으면 작은 금빛 점
+			local dot = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = UIKit.C.GOLD, BorderSizePixel = 0, ZIndex = 7, Visible = false, Parent = cell })
+			new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = dot })
+			new("UIStroke", { Color = Color3.new(), Thickness = 1.5, Parent = dot })
+			local QuestWindow, QuestPins = require(script.Parent.QuestWindow), require(script.Parent.QuestPins)
+			local function refreshDot()
+				dot.Visible = QuestWindow.hot()
+			end
+			QuestPins.changed.Event:Connect(function()
+				task.defer(refreshDot)
+			end)
+			task.delay(3, refreshDot)
+		end
 		menuCells[i] = { cell = cell, name = nameLbl }
 	end
 	-- 화면 높이에 맞춰 칸 높이 조절: 아래쪽 공격 버튼 위까지만 쓰고, 좁으면(폰) 칸과 간격을 줄임

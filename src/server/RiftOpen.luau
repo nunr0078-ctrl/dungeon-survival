@@ -12,7 +12,7 @@ local RiftService = require(script.Parent.RiftService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 
 local RiftOpen = {}
-RiftOpen.promise = nil :: ((Player) -> boolean)?
+RiftOpen.wanted = nil :: ((Player) -> boolean)?
 local S = nil :: any -- 층 서비스들(init에서)
 local open: { [number]: any } = {} -- 층 → 지금 열린(안 깬) 균열
 local portals: { { inst: any, model: Instance } } = {}
@@ -203,8 +203,9 @@ function RiftOpen.init(services)
 			return
 		end
 		run.riftRolled[floor] = true
-		-- 12-23 메인 퀘스트 「균열 한 번 들어가기」가 남은 사람은 반드시(3%에 막히지 않게) · RiftOpen.promise 는 Main 이 넣음
-		if math.random() >= Rifts.CHANCE and not (RiftOpen.promise and RiftOpen.promise(player)) then
+		-- 12-23 메인 퀘스트 「균열 한 번 들어가기」를 하는 동안만 확률을 올림(RiftOpen.wanted 는 Main 이 넣음)
+		local chance = if RiftOpen.wanted and RiftOpen.wanted(player) then math.max(Rifts.CHANCE, Rifts.QUEST_CHANCE) else Rifts.CHANCE
+		if math.random() >= chance then
 			return
 		end
 		task.wait(Rifts.OPEN_DELAY)

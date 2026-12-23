@@ -41,12 +41,20 @@ Achievements.list = {
 	lv100 = { text = "레벨 100 달성", reward = { soul = 30 }, src = "추가", ready = true },
 }
 
-Achievements.order = {
-	"hp2", "hp01", "revived", "stamina5", "firstPK", "pk10", "partyDeath", "grade3", "grade1",
-	"floor5", "floor8", "firstLord", "myth1", "myth2", "myth3", "primeLand",
-	"firstGuardian", "firstElite", "fireOrb", "doomEnter", "doomBeast", "floor10Clear", "hardClear", "firstBounty", "firstTrade", "firstSale",
-	"namedFirst", "named10", "lv100",
+-- 희귀도(12-23 사용자 「희귀한 거일수록 아래」): 위가 흔하고 아래로 갈수록 드묾. 창은 못 이룬 것을 검은 그림자 + 「?」로 가린다
+Achievements.TIERS = {
+	{ name = "흔함", ids = { "firstElite", "stamina5", "hp2", "grade3", "firstTrade", "firstSale" } },
+	{ name = "드묾", ids = { "floor5", "firstGuardian", "partyDeath", "revived", "floor8", "myth1", "fireOrb", "firstPK" } },
+	{ name = "희귀", ids = { "hp01", "firstBounty", "primeLand", "grade1", "firstLord", "myth2", "floor10Clear", "doomEnter" } },
+	{ name = "전설", ids = { "pk10", "myth3", "doomBeast", "hardClear", "namedFirst", "named10", "lv100" } },
 }
+Achievements.order = {}
+for t, tier in Achievements.TIERS do
+	for _, id in tier.ids do
+		Achievements.list[id].tier = t
+		table.insert(Achievements.order, id)
+	end
+end
 for id, a in Achievements.list do
 	a.id = id
 end

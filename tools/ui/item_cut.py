@@ -6,6 +6,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, "../
 sp = importlib.util.spec_from_file_location("ai", os.path.join(HERE, "armor_icons.py")); ai = importlib.util.module_from_spec(sp); sp.loader.exec_module(ai)
 METAL = "Steel Laitinum Idium Moonstone Mithril Adamantium Mystium".split(); HIDE = "BladeWolfHide WyvernHide SaberHide TrollHide GigaWolfHide OgreHide DrakeHide".split()
 SHEETS = {
+    # 이용권·상자(12-23): 종이 안 / 놋쇠 패 안 / 상자 2안 + 종족 변경권 2안
+    "u_tkpaper": ["P_" + n for n in "enhance_up_ticket enhance_guard_ticket ess_enh_up_ticket ess_enh_guard_ticket essence_remove_ticket job_reset_ticket".split()],
+    "u_tktoken": ["T_" + n for n in "enhance_up_ticket enhance_guard_ticket ess_enh_up_ticket ess_enh_guard_ticket essence_remove_ticket job_reset_ticket".split()],
+    "u_tkbox": "W_box_closed W_box_open I_box_closed I_box_open P_race_ticket T_race_ticket".split(),
     "stones_a": ["A_stone_%d" % g for g in range(9, 0, -1)], "stones_b": ["stone_%d" % g for g in (9, 8, 7, 6, 5, 3, 4, 2, 1)],
     "w_metals_a": ["mat_" + n for n in METAL], "w_hides": ["mat_" + n for n in HIDE],
     "u_one": "CrystalShard GobQuartz ManaIce _x1 DesertRose EarthShard SealedMalice".split(), "u_two": "CooledLavaHeart _x2 _x3 _x4 GoldenSand AbyssShard".split(), "u_four": "Mercurial EternalDew DawnDew OriginalSin".split(),  # 보물 13
@@ -80,7 +84,9 @@ def cut(name):
     return out
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(os.path.join(out, "cut"), exist_ok=True)
+    only = sys.argv[2:]  # 시트 이름을 주면 그것만
     for sh, names in SHEETS.items():
+        if only and sh not in only: continue
         cc = cut(sh); print(sh, len(cc), [n for _, n in cc]); assert len(cc) == len(names); mx = max(n for _, n in cc)
         for (o, n), k in zip(cc, names):
             if k[0] == "_": continue

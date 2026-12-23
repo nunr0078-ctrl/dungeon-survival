@@ -125,11 +125,12 @@ do -- 오늘의 목표(12-19): 아침 6시 새로 3개 · 퀘스트 창 고정 �
 		end
 	end)
 	DailyService.start()
+	require(script.Parent.AttendanceService).start() -- 12-23 출석 7일
 end
 do -- 메인 퀘스트(12-23): Lv 10·20·30·40·50 묶음 + 사이 작은 부름
 	local MainQuestService = require(script.Parent.MainQuestService)
 	MainQuestService.start(MonsterService, DungeonRun)
-	require(script.Parent.RiftOpen).promise = MainQuestService.wantsRift
+	require(script.Parent.RiftOpen).wanted = MainQuestService.wantsRift
 end
 RaceEnhService.dungeonCheck = DungeonRun.inRun
 RaceEnhService.start() -- 종족 고유 강화(12-10): 종족 NPC에게 단계 새기기 · 종족 액티브 · 던전의 영혼수·정령

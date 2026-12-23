@@ -5,17 +5,55 @@
 -- steps: ev = 서버 MainQuestService.event 이름(arg 가 있으면 그것만) / auto = 저장된 값으로 바로 아는 것(CHECK)
 --   target: "npc:<id>" · "npc:race"(내 종족 스승) · "gate"(던전 입구) · "instructor" · say = 들렀을 때 그 NPC 가 하는 말
 -- 교관이 하는 말은 Config/MainQuestLines
+-- 부탁(favor, 12-23 사용자 「튜토리얼 끝나면 여기 뭐가 있는지 최대한 빨리 소개 — 교관이 가 보라 하면 마침 그 NPC 가 도와 달라고」):
+--   한 단계가 세 토막: 만나기(1) → 해 주기(2) → 돌아가 알리기(3). prog[id] = 지난 토막 수, prog[id .. "_n"] = 사건으로 세는 수
+--   task = { kind, need, title } — kinds(도감에 남은 서로 다른 몬스터) · stone(마석 등급 g, 건넴) · mat(아무 소재, 건넴) · floor(층) · elite(사건) · deliver(to = 받을 NPC, 거기서 끝)
+--   hello = 여기가 뭐 하는 곳인지 · ask = 부탁 · thanks = 고맙다는 말 · gift = 바로 주는 것
 local MainQuests = {}
 
 MainQuests.BIG = { 10, 20, 30, 40, 50 }
 
 MainQuests.list = {
 	{
-		id = "m5", lv = 5, small = true, name = "기록하는 자", unlock = "도감",
-		exp = 60, gold = 8000,
+		id = "m1", lv = 1, num = 1, small = true, name = "마을의 부탁", unlock = "도감 · 신전 · 현상금",
+		exp = 700, gold = 10000,
 		steps = {
-			{ id = "library", title = "도서관 오르벨 만나기", ev = "talk", arg = "Librarian", target = "npc:Librarian",
-				say = "길드에서 오셨군요. 쓰러뜨린 몬스터는 전부 이 책에 기록돼요. 한 곳을 다 채우면 사례를 드릴게요." },
+			{ id = "library", favor = true, npc = "Librarian", title = "도서관 오르벨 만나기", back = "오르벨에게 알려 주기",
+				task = { kind = "kinds", need = 3, title = "서로 다른 몬스터 3종 잡기" },
+				hello = "여긴 도서관이에요. 쓰러뜨린 몬스터가 전부 책에 기록되고, 한 곳을 다 채우면 사례를 드려요.",
+				ask = "그런데 1층 기록이 자꾸 비어서 큰일이에요. 서로 다른 몬스터 셋만 잡아서 채워 주실래요?",
+				thanks = "세 장이나 채워졌네요! 덕분에 살았어요. 다음 장도 기대할게요.", gift = { gold = 8000, item = { "hp_potion", 3 } } },
+			{ id = "temple", favor = true, npc = "Priest", title = "신전 아델린 만나기", back = "아델린에게 마석 건네기",
+				task = { kind = "stone", g = 9, need = 5, title = "9등급 마석 5개 모으기" },
+				hello = "여긴 신전이에요. 몬스터가 남긴 정수를 단련하고, 몸에 밴 저주를 씻어 드려요.",
+				ask = "저주를 씻는 불이 꺼져 가요. 9등급 마석 다섯 개만 구해다 주시겠어요?",
+				thanks = "불이 다시 살아났어요. 저주가 묻으면 언제든 오세요. 제가 씻어 드릴게요.", gift = { gold = 8000, item = { "hp_potion", 3 } } },
+			{ id = "bounty", favor = true, npc = "BountyClerk", title = "현상수배소 카일 만나기", back = "카일에게 보고하기",
+				task = { kind = "elite", need = 1, title = "정예(◆) 하나 쓰러뜨리기" },
+				hello = "여긴 현상수배소야. 사람을 해친 놈들 얼굴이 저 벽에 붙지. 잡으면 돈을 줘.",
+				ask = "마침 손이 모자라. 이름 앞에 ◆ 붙은 정예 하나만 처리해 줘. 센 놈이니까 물약은 챙기고.",
+				thanks = "깔끔하네. 자, 약속한 돈. 정예는 좋은 장비도 떨구니까 보이면 놓치지 마.", gift = { gold = 15000 } },
+		},
+	},
+	{
+		id = "m5", lv = 1, num = 5, small = true, name = "손이 모자란 사람들", unlock = "거래소 · 제작 · 순위",
+		exp = 2400, gold = 15000,
+		steps = {
+			{ id = "ledger", favor = true, npc = "Merchant", title = "잡화상 하르만 만나기",
+				task = { kind = "deliver", to = "Broker", need = 1, title = "거래소 페릭스에게 장부 전하기" },
+				hello = "마침 잘 왔네. 내가 가게를 비울 수가 없어서 말이야.",
+				ask = "이 장부를 거래소의 페릭스에게 전해 주게. 탐험가끼리 물건을 사고파는 데니 자네도 알아 두면 좋아.",
+				thanks = "하르만의 장부군, 고맙네. 안 쓰는 물건은 여기 맡기게. 레벨 10부터 모든 마을에 팔 수 있지.", gift = { gold = 12000 } },
+			{ id = "ore", favor = true, npc = "Smith", title = "대장간 볼그림 만나기", back = "볼그림에게 소재 건네기",
+				task = { kind = "mat", need = 3, title = "아무 소재나 3개 모으기" },
+				hello = "왔냐. 무기는 쓸 만하고? 소재랑 마석만 있으면 내가 장비를 만들어 준다.",
+				ask = "그 소재가 다 떨어졌다. 가죽이든 나무든 쇠든 상관없으니 세 개만 주워 와라.",
+				thanks = "이거면 됐다. 마석을 좀 챙겨 주마. 그걸로 무기를 더 두드려 봐라.", gift = { stone = { 9, 12 } } },
+			{ id = "tale", favor = true, npc = "HallKeeper", title = "명예의 전당 가렛 만나기", back = "가렛에게 이야기해 주기",
+				task = { kind = "floor", floor = 2, need = 1, title = "던전 2층 밟고 오기" },
+				hello = "저 받침대 위가 이 도시 최고들의 자리라네. 가장 강한 자, 가장 많이 잡은 자, 10층을 가장 많이 깬 자.",
+				ask = "내 다리로는 이제 1층도 힘들어. 자네가 2층을 보고 와서 어떤지 이야기해 주겠나?",
+				thanks = "허허, 거긴 아직 그대로구먼. 언젠가 자네 석상도 저 위에 세워 주지.", gift = { gold = 12000, item = { "hp_potion", 3 } } },
 		},
 	},
 	{
@@ -23,8 +61,7 @@ MainQuests.list = {
 		exp = 14000, gold = 60000, soul = 2, title = "견습 탐험가",
 		steps = {
 			{ id = "gear", title = "대장간에서 장비 하나 사거나 만들기", ev = "gear", target = "npc:Smith" },
-			{ id = "broker", title = "거래소 페릭스 만나기", ev = "talk", arg = "Broker", target = "npc:Broker",
-				say = "길드에서 보낸 새 얼굴이군. 안 쓰는 물건은 값을 정해 맡기게. 모든 마을의 탐험가가 보게 되지." },
+			{ id = "market", title = "거래소에 물건 하나 올리기", ev = "market", target = "npc:Broker" },
 			{ id = "elite", title = "정예(◆) 2마리 쓰러뜨리기", ev = "elite", need = 2, target = "gate" },
 			{ id = "floor3", title = "3층 순례자의 길 밟기", auto = "floor", arg = 3, target = "gate" },
 			{ id = "report", title = "교관에게 보고", report = true, target = "instructor" },
@@ -34,8 +71,6 @@ MainQuests.list = {
 		id = "m15", lv = 15, small = true, name = "빛나는 것", unlock = "정수",
 		exp = 310, gold = 25000,
 		steps = {
-			{ id = "temple", title = "신전 아델린 만나기", ev = "talk", arg = "Priest", target = "npc:Priest",
-				say = "몬스터가 떨어뜨리는 빛이 정수예요. 흡수하면 그 힘을 쓸 수 있고, 여기서 더 단련할 수도 있어요." },
 			{ id = "essence1", title = "정수 하나 흡수하기", auto = "essence", need = 1, target = "gate" },
 		},
 	},
@@ -63,7 +98,7 @@ MainQuests.list = {
 		steps = {
 			{ id = "raceNpc", title = "내 종족 스승 만나기", ev = "talk", arg = "race", target = "npc:race" },
 			{ id = "race1", title = "종족 강화 1단계", auto = "race", need = 1, target = "npc:race" },
-			-- 균열은 층마다 3%라 운에 막힌다 → 이 단계가 남아 있는 동안은 다음에 들어서는 층(1~7층)에서 반드시 하나 열림(RiftOpen.promise)
+			-- 균열은 층마다 3%라 운에 막힌다 → 이 단계가 남아 있는 동안만 Rifts.QUEST_CHANCE(15%)
 			{ id = "rift", title = "균열 한 번 들어가기", ev = "rift", target = "gate" },
 			{ id = "siren", title = "6층 세이렌 여왕 쓰러뜨리기", auto = "kill", arg = "SirenQueen", target = "gate" },
 			{ id = "report", title = "교관에게 보고", report = true, target = "instructor" },
@@ -77,13 +112,11 @@ MainQuests.list = {
 		},
 	},
 	{
-		id = "m40", lv = 40, name = "깊은 곳", unlock = "정수 강화 · 순위",
+		id = "m40", lv = 40, name = "깊은 곳", unlock = "정수 강화",
 		exp = 97000, gold = 600000, soul = 5, title = "심층 탐험가",
 		steps = {
 			{ id = "essence3", title = "정수 세 칸 채우기", auto = "essence", need = 3, target = "gate" },
 			{ id = "essEnh", title = "신전에서 정수 +1", auto = "essEnh", need = 1, target = "npc:Priest" },
-			{ id = "hall", title = "명예의 전당 가렛 만나기", ev = "talk", arg = "HallKeeper", target = "npc:HallKeeper",
-				say = "저 받침대 위가 이 도시 최고들의 자리라네. 깊은 층을 깨다 보면 자네 이름도 오를 걸세." },
 			{ id = "floor9", title = "9층 별무덤 밟기", auto = "floor", arg = 9, target = "gate" },
 			{ id = "report", title = "교관에게 보고", report = true, target = "instructor" },
 		},
@@ -92,7 +125,7 @@ MainQuests.list = {
 		id = "m45", lv = 45, small = true, name = "벽에 붙은 얼굴", unlock = "약탈자 · 현상금",
 		exp = 1800, gold = 250000,
 		steps = {
-			{ id = "bounty", title = "현상수배소 카일 만나기", ev = "talk", arg = "BountyClerk", target = "npc:BountyClerk",
+			{ id = "bounty", title = "카일에게 하드 던전 이야기 듣기", ev = "talk", arg = "BountyClerk", target = "npc:BountyClerk",
 				say = "하드 던전에선 몬스터보다 사람을 조심해. 먼저 치는 놈은 약탈자가 되고, 여기 얼굴이 붙지." },
 		},
 	},
@@ -112,7 +145,7 @@ MainQuests.TITLES = { "새내기 탐험가" }
 for i, q in MainQuests.list do
 	q.index = i
 	for _, s in q.steps do
-		s.need = s.need or 1
+		s.need = if s.favor then 3 else s.need or 1
 	end
 	if q.title then
 		table.insert(MainQuests.TITLES, q.title)
@@ -126,6 +159,25 @@ end
 
 function MainQuests.stepProg(prog, step): number
 	return math.min(step.need, (prog and prog[step.id]) or 0)
+end
+
+-- 지금 보여 줄 제목 · 가야 할 곳 · 센 수(부탁은 토막마다 다름). 센 수가 없으면 nil
+function MainQuests.view(step, prog)
+	if not step.favor then
+		local have = MainQuests.stepProg(prog, step)
+		return step.title, step.target, have, step.need
+	end
+	local phase = MainQuests.stepProg(prog, step)
+	if phase == 0 or phase >= 3 then
+		return step.title, "npc:" .. step.npc, nil, nil
+	elseif phase == 1 then
+		local t = step.task
+		if t.kind == "deliver" then
+			return t.title, "npc:" .. t.to, nil, nil
+		end
+		return t.title, "gate", math.min(t.need, (prog and prog[step.id .. "_n"]) or 0), t.need
+	end
+	return step.back, "npc:" .. step.npc, nil, nil
 end
 
 -- 보고만 남았나

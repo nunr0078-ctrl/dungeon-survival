@@ -255,6 +255,8 @@ function DailyService.start()
 	Remotes.DailyAction.OnServerEvent:Connect(function(p: Player, kind: any, a: any, b: any, c: any)
 		if kind == "box" then
 			openBox(p)
+		elseif kind == "attend" then
+			require(script.Parent.AttendanceService).claim(p)
 		elseif kind == "pin" then
 			pin(p, a, b, c)
 		end

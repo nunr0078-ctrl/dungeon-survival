@@ -26,12 +26,14 @@ function AchievementService.unlock(player: Player, id: string)
 	end
 	PlayerData.update(player, function(data)
 		data.ach[id] = os.time()
+		require(script.Parent.MainQuestService).markFresh(data, "ach_" .. id) -- 퀘스트 창 업적 탭에서 밝혀지는 모습
 		for sid, v in a.reward do
 			data.stats.ach[sid] = (data.stats.ach[sid] or 0) + v
 		end
 	end)
 	PlayerData.bumpStats(player)
 	Remotes.Notify:FireClient(player, "[업적 달성] " .. a.text, "reward")
+	require(script.Parent.MainQuestService).publish(player)
 	for sid, v in a.reward do
 		local s = Stats.list[sid]
 		Remotes.Notify:FireClient(player, string.format("%s 수치가 영구적으로 %+d 상승", s and s.name or sid, v), "reward")

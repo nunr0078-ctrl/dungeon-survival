@@ -544,6 +544,10 @@ local function handle(player: Player, message: string)
 			end
 		end
 		say(player, "소모품 전부 +" .. n, "reward")
+	elseif cmd == "attend" then -- /attend [n]  출석을 n일 받은 상태로(오늘 또 받을 수 있게, 12-23)
+		require(script.Parent.AttendanceService).dev(player, tonumber(rest) or 0)
+	elseif cmd == "ach" then -- /ach id  업적 하나 달성(밝혀지는 모습 확인용, 12-23)
+		require(script.Parent.AchievementService).unlock(player, rest:match("%S+") or "")
 	elseif cmd == "mainq" then -- /mainq <레벨 5~50> [on]  메인 퀘스트를 그 묶음으로(on = 이미 받은 상태, 12-23)
 		require(script.Parent.MainQuestService).dev(player, tonumber(rest:match("%d+")) or 10, rest:match("on") ~= nil)
 		say(player, "메인 퀘스트 " .. (rest or ""))

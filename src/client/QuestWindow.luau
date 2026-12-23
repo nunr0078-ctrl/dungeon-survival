@@ -1,14 +1,17 @@
 -- 퀘스트 창(오른쪽 메뉴 「퀘스트」) — 12-23 사용자 확정 시안 A1: 「와 A1 개잘만들었다 … 오늘의 목표도 다 메인퀘스트창처럼 동일하게」
---   탭: 메인 퀘스트 · 오늘의 목표 · 받은 의뢰 · 업적 — 넷 다 같은 틀(sheet): 위 숫자 줄 → 왼쪽 할 일 → 오른쪽 보상
+--   탭: 메인 퀘스트 · 오늘의 목표 · 출석(일곱 칸 띠) · 받은 의뢰 · 업적(못 이룬 것은 그림자 + 「?」) — 같은 틀: 위 숫자 줄 → 왼쪽 할 일 → 오른쪽 보상
 --   규칙: 칸 안의 칸·마름모·막대·초록/보라 칠·금 그라데이션 단추 없음. 구분은 글자 크기와 끝이 사라지는 가는 선으로만
 --         강조색은 금 하나 · 붉은색은 끝낸 것에만(회색 글씨 + 마른 붓줄, tools/ui/quest_ink.py)
 --   막 끝낸 것은 창을 열었을 때 붉은 줄이 쓱 그어진다(서버 d.quests.fresh → 보고 나면 seen)
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Achievements = require(ReplicatedStorage.Shared.Config.Achievements)
+local Attendance = require(ReplicatedStorage.Shared.Config.Attendance)
+local IconAssets = require(ReplicatedStorage.Shared.Config.IconAssets)
 local Daily = require(ReplicatedStorage.Shared.Config.Daily)
 local DailyBox = require(ReplicatedStorage.Shared.Config.DailyBox)
 local Hard = require(ReplicatedStorage.Shared.Config.Hard)
@@ -42,6 +45,7 @@ local selReq = nil :: string? -- 고른 의뢰
 local dropAsk = nil :: string? -- 포기: 한 번 더 눌러야
 local shown: { [string]: boolean } = {} -- 이번 접속에서 이미 그어 보인 것
 local lastSig = nil :: string?
+local attendShown = false
 local render
 
 local function comma(n: number): string
@@ -131,8 +135,8 @@ local function isFresh(key: string?): boolean
 end
 
 -- 글자 단추: 가는 테두리 하나
-local function button(parent, y: number, text: string, onClick, strong: boolean?)
-	local f = new("Frame", { Position = UDim2.fromOffset(SIDE_X, y), Size = UDim2.fromOffset(SIDE_W, 36), BackgroundColor3 = C.GOLD, BackgroundTransparency = if strong then 0.82 else 0.93, BorderSizePixel = 0, Parent = parent })
+local function button(parent, y: number, text: string, onClick, strong: boolean?, x: number?, w: number?)
+	local f = new("Frame", { Position = UDim2.fromOffset(x or SIDE_X, y), Size = UDim2.fromOffset(w or SIDE_W, 36), BackgroundColor3 = C.GOLD, BackgroundTransparency = if strong then 0.82 else 0.93, BorderSizePixel = 0, Parent = parent })
 	new("UIStroke", { Color = if strong then C.GOLD else C.BRACKET, Thickness = 1, Transparency = 0.25, Parent = f })
 	txt({ Size = UDim2.fromScale(1, 1), Text = text, TextSize = 16, TextColor3 = if strong then C.GOLD else IVORY, TextXAlignment = MID, Parent = f })
 	click(f, onClick)
@@ -257,7 +261,7 @@ local function mainTab(main, W)
 	local list = {}
 	for i, lv in MainQuests.BIG do
 		table.insert(list, {
-			text = if i == slot and q then tostring(q.lv) else tostring(lv), prefix = "Lv", key = "m" .. lv,
+			text = if i == slot and q then tostring(q.num or q.lv) else tostring(lv), prefix = "Lv", key = "m" .. lv,
 			state = if i < slot then "done" elseif i == slot then "now" else "later",
 		})
 	end
@@ -278,15 +282,17 @@ local function mainTab(main, W)
 	local todo, done = {}, 0
 	local nxt = if d.on then MainQuestClient.nextStep(q) else nil
 	for _, s in q.steps do
-		local have = MainQuests.stepProg(d.prog, s)
-		local fin = d.on and not s.report and have >= s.need
+		local phase = MainQuests.stepProg(d.prog, s)
+		local fin = d.on and not s.report and phase >= s.need
+		local title, _, have, need = MainQuests.view(s, if d.on then d.prog else nil)
 		if fin then
 			done += 1
 		end
 		table.insert(todo, {
-			title = s.title, key = q.id .. ":" .. s.id,
+			title = title, key = q.id .. ":" .. s.id,
 			state = if fin then "done" elseif s == nxt then "now" else "todo",
-			right = if fin or s.report or (s ~= nxt and s.need <= 1) then nil else string.format("%d / %d", have, s.need),
+			hot = s.favor and phase == 2,
+			right = if fin or s.report or not have then (if s.favor and phase == 2 then "돌아가기" else nil) elseif s ~= nxt and need <= 1 then nil else string.format("%d / %d", have, need),
 		})
 	end
 	heading(main, q.name, if d.on then string.format("%d / %d", done, #q.steps) elseif st == "offer" then "새 임무" else string.format("Lv %d 에 열림", q.lv),
@@ -296,7 +302,7 @@ local function mainTab(main, W)
 	hair(main, SIDE_X, 284, SIDE_W, 1, C.BRACKET, 0.6, 1)
 	local after = MainQuests.list[q.index + 1]
 	if after then
-		label(main, 296, "Lv " .. after.lv .. " 에 열림")
+		label(main, 296, if after.lv <= 1 then "다음" else "Lv " .. after.lv .. " 에 열림")
 		label(main, 320, after.unlock, 17, C.TEXT)
 	else
 		label(main, 296, "하드 던전까지")
@@ -465,32 +471,144 @@ local function rewardText(a): string
 	return table.concat(parts, " · ")
 end
 
+-- 못 이룬 것 = 검은 그림자 속 「?」 · 이룬 것 = 밝은 글씨 + 금빛 보상 · 막 이룬 것은 그림자가 걷히며 드러남
 local function achTab(main, W)
 	local has = achSet()
-	local left, done = {}, {}
+	local done = 0
 	for _, id in Achievements.order do
-		table.insert(if has[id] then done else left, id)
+		done += if has[id] then 1 else 0
 	end
-	local n = txt({ Position = UDim2.fromOffset(10, 0), Size = UDim2.fromOffset(160, 60), Text = string.format('%d <font size="22" color="%s">/ %d</font>', #done, DIM_HEX, #Achievements.order), TextSize = 52, FontFace = UIKit.FontHeavy, TextColor3 = IVORY, Parent = main })
-	n.TextWrapped = false
-	txt({ Position = UDim2.fromOffset(W - 330, 22), Size = UDim2.fromOffset(320, 30), Text = "한 번 이루면 능력치가 영원히 오른다", TextSize = 15, TextColor3 = C.DIM, TextXAlignment = R, Parent = main })
+	txt({ Position = UDim2.fromOffset(10, 0), Size = UDim2.fromOffset(160, 60), Text = string.format('%d <font size="22" color="%s">/ %d</font>', done, DIM_HEX, #Achievements.order), TextSize = 52, FontFace = UIKit.FontHeavy, TextColor3 = IVORY, Parent = main })
+	txt({ Position = UDim2.fromOffset(W - 330, 22), Size = UDim2.fromOffset(320, 30), Text = "이루면 능력치가 영원히 오른다", TextSize = 15, TextColor3 = C.DIM, TextXAlignment = R, Parent = main })
 	hair(main, 10, 70, W - 10, 1, C.BRACKET, 0.4, 1)
 	local sf = new("ScrollingFrame", { Name = "AchList", Position = UDim2.fromOffset(10, 78), Size = UDim2.fromOffset(W - 10, 358), BackgroundTransparency = 1, BorderSizePixel = 0,
 		ScrollBarThickness = 4, ScrollBarImageColor3 = C.BRACKET, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = main })
-	local colW, rowH = 354, 60
-	local i = 0
-	for _, group in { left, done } do
-		for _, id in group do
-			local a = Achievements.list[id]
-			local x, y = (i % 2) * (colW + 6), math.floor(i / 2) * rowH
-			local fin = has[id] == true
-			local t = txt({ Position = UDim2.fromOffset(x + 4, y + 4), Size = UDim2.fromOffset(colW - 8, 28), Text = a.text, TextSize = 16, TextColor3 = if fin then GREY else IVORY, Parent = sf })
-			if fin then
-				strike(t, i + 1, false)
-			end
-			txt({ Position = UDim2.fromOffset(x + 4, y + 30), Size = UDim2.fromOffset(colW - 8, 20), Text = rewardText(a), TextSize = 13, TextColor3 = if fin then DARK else C.DIM, Parent = sf })
-			i += 1
+	local colW, rowH = 350, 64
+	local y, shownN = 0, 0
+	for _, tier in Achievements.TIERS do
+		local n = 0
+		for _, id in tier.ids do
+			n += if has[id] then 1 else 0
 		end
+		txt({ Position = UDim2.fromOffset(4, y + 4), Size = UDim2.fromOffset(200, 24), Text = string.format('%s  <font color="%s">%d / %d</font>', tier.name, DIM_HEX, n, #tier.ids), TextSize = 15, TextColor3 = C.GOLD, Parent = sf })
+		hair(sf, 4, y + 32, colW * 2 - 10, 1, C.BRACKET, 0.6, 1)
+		y += 40
+		for i, id in tier.ids do
+			local a = Achievements.list[id]
+			local x, cy = ((i - 1) % 2) * (colW + 6), y + math.floor((i - 1) / 2) * rowH
+			local cell = new("Frame", { Position = UDim2.fromOffset(x, cy), Size = UDim2.fromOffset(colW, rowH - 6), BackgroundTransparency = 1, Parent = sf })
+			local fin = has[id] == true
+			local reveal = fin and isFresh("ach_" .. id)
+			local name, sub
+			if fin then
+				name = txt({ Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(colW - 12, 28), Text = a.text, TextSize = 16, TextColor3 = IVORY, TextTransparency = if reveal then 1 else 0, Parent = cell })
+				sub = txt({ Position = UDim2.fromOffset(6, 31), Size = UDim2.fromOffset(colW - 12, 20), Text = rewardText(a), TextSize = 13, TextColor3 = C.GOLD, TextTransparency = if reveal then 1 else 0, Parent = cell })
+			end
+			if not fin or reveal then
+				local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.25, BorderSizePixel = 0, Parent = cell })
+				local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(0.1, 0.2), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.9, 0.2), NumberSequenceKeypoint.new(1, 0.75) })
+				new("UIGradient", { Transparency = fade, Parent = shade })
+				local mark = txt({ Size = UDim2.fromScale(1, 1), Text = "?", TextSize = 30, FontFace = UIKit.FontHeavy, TextColor3 = rgb(62, 58, 54), TextXAlignment = MID, Parent = cell })
+				if reveal and name and sub then
+					local outlines = {}
+					for _, t in { name, sub } do
+						local o = t:FindFirstChild("TextOutline")
+						if o then
+							o.Transparency = 1
+							table.insert(outlines, o)
+						end
+					end
+					shownN += 1
+					task.delay(0.4 + shownN * 0.35, function()
+						if not cell.Parent then
+							return
+						end
+						local slow = TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+						local gold = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.55, BorderSizePixel = 0, Parent = cell })
+						new("UIGradient", { Transparency = fade, Parent = gold })
+						TweenService:Create(gold, TweenInfo.new(1.1), { BackgroundTransparency = 1 }):Play()
+						TweenService:Create(shade, slow, { BackgroundTransparency = 1 }):Play()
+						TweenService:Create(mark, slow, { TextTransparency = 1 }):Play()
+						local mo = mark:FindFirstChild("TextOutline")
+						if mo then
+							TweenService:Create(mo, slow, { Transparency = 1 }):Play()
+						end
+						for _, t in { name, sub } do
+							TweenService:Create(t, slow, { TextTransparency = 0 }):Play()
+						end
+						for _, o in outlines do
+							TweenService:Create(o, slow, { Transparency = 0.15 }):Play()
+						end
+					end)
+				end
+			end
+		end
+		y += math.ceil(#tier.ids / 2) * rowH + 10
+	end
+end
+
+---------------------------------------------------------------- 출석(12-23 사용자 확정 B 「일곱 칸 띠」)
+local function attendState(): (number, boolean)
+	local js = player:GetAttribute("Attend")
+	local ok, t = pcall(HttpService.JSONDecode, HttpService, if type(js) == "string" then js else "")
+	if ok and type(t) == "table" then
+		return t.n or 0, t.ready == true
+	end
+	return 0, false
+end
+
+local function giftArt(parent, icon: string, cx: number, cy: number, s: number, dim: boolean)
+	local pos = UDim2.fromOffset(cx - s / 2, cy - s / 2)
+	local img
+	if icon == "coin" then
+		img = UIKit.coin(parent, pos, s)
+	elseif icon == "gem" then
+		img = UIKit.gem(parent, pos, s)
+	elseif IconAssets.itemOf(icon) then
+		img = new("ImageLabel", { Position = pos, Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = IconAssets.itemOf(icon) :: string, Parent = parent })
+	else
+		img = UIKit.icon(parent, "equip", pos, s)
+	end
+	img.ImageTransparency = if dim then 0.72 else 0
+end
+
+local function attendTab(main, W)
+	local n, ready = attendState()
+	local today = if ready then n + 1 else nil
+	local gifts = Attendance.gifts(player:GetAttribute("Level") or 1)
+	local last = Attendance.DAYS
+	local nowW, lastW = 160, 124
+	local base = (W - (if today then nowW else 0) - (if today ~= last then lastW else 0)) / (last - (if today then 1 else 0) - (if today ~= last then 1 else 0))
+	local x = 0
+	for i, g in gifts do
+		local now, past = i == today, i <= n
+		local w = if now then nowW elseif i == last then lastW else base
+		local cx = x + w / 2
+		if now then
+			hair(main, x, 0, w, 372, C.GOLD, 0.86, 1)
+			new("Frame", { Position = UDim2.fromOffset(x + 8, 0), Size = UDim2.fromOffset(w - 16, 2), BackgroundColor3 = C.GOLD, BorderSizePixel = 0, Parent = main })
+		end
+		local col = if now then IVORY elseif past then GREY elseif i == last then C.GOLD else C.DIM
+		txt({ Position = UDim2.fromOffset(x, 18), Size = UDim2.fromOffset(w, 60), Text = tostring(i), TextSize = if now then 48 else 24, FontFace = UIKit.FontHeavy, TextColor3 = if now or past or i == last then col else DARK, TextXAlignment = MID, Parent = main })
+		giftArt(main, g.icon, cx, 160, if now then 96 elseif i == last then 76 else 56, past)
+		txt({ Position = UDim2.fromOffset(x + 3, 236), Size = UDim2.fromOffset(w - 6, 60), Text = g.name, TextSize = if now then 18 else 14, TextWrapped = true, TextColor3 = col, TextXAlignment = MID, TextYAlignment = Enum.TextYAlignment.Top, Parent = main })
+		if past then
+			ink(main, UDim2.fromOffset(cx - 52, 134), 104, 50, SLASH, isFresh("attend_" .. i))
+			txt({ Position = UDim2.fromOffset(x, 312), Size = UDim2.fromOffset(w, 30), Text = "받음", TextSize = 13, TextColor3 = DARK, TextXAlignment = MID, Parent = main })
+		elseif now then
+			button(main, 312, "받기", function()
+				Remotes.DailyAction:FireServer("attend")
+			end, true, x + 18, w - 36)
+		end
+		x += w
+		if i < last then
+			hair(main, x, 34, 1, 300, C.BRACKET, 0.7, 1)
+		end
+	end
+	hair(main, 0, 388, W, 1, C.BRACKET, 0.6, 1)
+	txt({ Position = UDim2.fromOffset(4, 398), Size = UDim2.fromOffset(420, 26), Text = "하루 빠져도 이어진다 · 7일을 채우면 다시 처음부터", TextSize = 14, TextColor3 = C.DIM, Parent = main })
+	if not ready then
+		txt({ Position = UDim2.fromOffset(W - 304, 398), Size = UDim2.fromOffset(300, 26), Text = "다음 선물 " .. QuestPins.resetText(), TextSize = 14, TextColor3 = C.DIM, TextXAlignment = R, Parent = main })
 	end
 end
 
@@ -498,6 +616,7 @@ end
 local TABS = {
 	{ "main", "메인 퀘스트", mainTab },
 	{ "daily", "오늘의 목표", dailyTab },
+	{ "attend", "출석", attendTab },
 	{ "req", "받은 의뢰", requestTab },
 	{ "ach", "업적", achTab },
 }
@@ -521,7 +640,7 @@ local function tabNote(id: string): (string, boolean)
 				done += 1
 			end
 		end
-		return string.format("Lv %d · %d / %d", q.lv, done, #q.steps), false
+		return (if q.num then "" else "Lv " .. q.lv .. " · ") .. string.format("%d / %d", done, #q.steps), false
 	elseif id == "daily" then
 		local d = QuestPins.daily()
 		local done = 0
@@ -535,6 +654,9 @@ local function tabNote(id: string): (string, boolean)
 			return "상자를 열 수 있다", true
 		end
 		return string.format("%d / %d", done, n), false
+	elseif id == "attend" then
+		local n, ready = attendState()
+		return if ready then "오늘 받을 것이 있다" else string.format("%d일째 받음", n), ready
 	elseif id == "req" then
 		local n, ready = 0, false
 		for _, q in RequestClient.list() do
@@ -554,7 +676,7 @@ end
 
 local function signature(): string
 	local parts = { tab or "", selReq or "", dropAsk or "", QuestPins.resetText(), table.concat(QuestPins.list(), ",") }
-	for _, a in { "MainQuest", "Daily", "Requests", "Ach", "Level", "Job" } do
+	for _, a in { "MainQuest", "Daily", "Requests", "Ach", "Attend", "Level", "Job" } do
 		table.insert(parts, tostring(player:GetAttribute(a)))
 	end
 	for _, q in RequestClient.list() do
@@ -606,17 +728,30 @@ render = function(force: boolean?)
 	-- 이 탭에서 본 것은 서버에서 지움
 	local seen = {}
 	for k in freshNow do
-		local isDaily = string.sub(k, 1, 6) == "daily_"
-		if (tab == "daily" and isDaily) or (tab == "main" and not isDaily) then
+		local home = if string.sub(k, 1, 6) == "daily_" then "daily" elseif string.sub(k, 1, 4) == "ach_" then "ach" elseif string.sub(k, 1, 7) == "attend_" then "attend" else "main"
+		if tab == home then
 			table.insert(seen, k)
 		end
 	end
 	MainQuestClient.seen(seen)
 end
 
+-- 오른쪽 메뉴 「퀘스트」에 점을 띄울 일이 있나: 출석 · 상자 · 보고할 것
+function QuestWindow.hot(): boolean
+	for _, t in TABS do
+		if select(2, tabNote(t[1])) then
+			return true
+		end
+	end
+	return false
+end
+
 function QuestWindow.open(camera, onClose)
 	lastSig = nil
-	if not tab then
+	if select(2, attendState()) and not attendShown then -- 그날 처음 열면 출석부터
+		attendShown = true
+		tab = "attend"
+	elseif not tab then
 		tab = if MainQuestClient.state() == "none" then "daily" else "main"
 	end
 	win = Window.open({ name = "QuestWindow", title = "퀘스트", W = WIN_W, H = 520, camera = camera, onClose = function()
