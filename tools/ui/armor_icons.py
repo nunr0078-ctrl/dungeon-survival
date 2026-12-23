@@ -20,6 +20,36 @@ def g1a(im, fill):
     rgb = c * a[..., None] + np.array([.04, .03, .03]) * line[..., None]
     return np.clip(rgb, 0, 1).astype(np.float32), np.clip(np.maximum(a, line), 0, 1).astype(np.float32)
 
+def kuwahara(c, r=4):
+    """붓 자국: 결은 뭉치고 경계는 또렷하게(손그림 느낌)"""
+    k = r + 1; lum = c.mean(-1); best = None; bv = None
+    for ax in (0, r):
+        for ay in (0, r):
+            m = cv2.blur(c, (k, k), anchor=(ax, ay)); l = cv2.blur(lum, (k, k), anchor=(ax, ay)); v = cv2.blur(lum * lum, (k, k), anchor=(ax, ay)) - l * l
+            if best is None: best, bv = m.copy(), v
+            else:
+                q = v < bv; best[q] = m[q]; bv = np.minimum(v, bv)
+    return best
+
+def g1b(im, fill, sat=.72, brush=0):
+    """무기와 같은 결(12-23 다시): 무광 렌더 + 채도 낮춤 + 거친 결을 살려 또렷하게 + 옅은 왼쪽 위 윤곽"""
+    im = cv2.resize(im, (fill, fill), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    a = im[..., 3]; c = im[..., :3]
+    if brush: c = kuwahara(c, brush)
+    hsv = cv2.cvtColor(c, cv2.COLOR_BGR2HSV); hsv[..., 1] = np.clip(hsv[..., 1] * sat, 0, 1)
+    v = hsv[..., 2]; m = np.median(v[a > .9]); hsv[..., 2] = np.clip((v - m) * 1.25 + m * 1.12, 0, 1)
+    c = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    er = cv2.erode(a, np.ones((5, 5))); rim = np.clip(a - er, 0, 1); sh = np.roll(np.roll(a, 4, 0), 4, 1)
+    c = c + np.clip(rim * (a - sh), 0, 1)[..., None] * .35
+    c = cv2.addWeighted(c, 1.7, cv2.GaussianBlur(c, (0, 0), 1.6), -.7, 0)
+    oa = cv2.dilate(a, np.ones((9, 9))); line = np.clip(oa - a, 0, 1)
+    rgb = c * a[..., None] + np.array([.04, .03, .03]) * line[..., None]
+    return np.clip(rgb, 0, 1).astype(np.float32), np.clip(np.maximum(a, line), 0, 1).astype(np.float32)
+
+def icon2(png, fill=452, **o):
+    rgb, a = g1b(cv2.imread(png, -1), fill, **o)
+    return g.compose(rgb, a, 1, fill, neutral=True)
+
 def icon(png, fill=472):
     im = cv2.imread(png, -1)
     rgb, a = g1a(im, fill)
