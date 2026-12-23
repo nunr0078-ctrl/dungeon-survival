@@ -2,27 +2,24 @@
 #   python3 tools/ui/item_cut.py <출력 폴더>   (프롬프트·그림 번호: docs/ICON_PLAN.md 4절)
 import os, sys, importlib.util
 import numpy as np, cv2
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, "../../assets/ui/item_src")
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, "../../assets/ui/item_src2")  # item_src = 12-23 첫 트리포판(회화풍, 안 씀) / item_src2 = 소모품 「나」에 맞춘 판(확정 방향)
 sp = importlib.util.spec_from_file_location("ai", os.path.join(HERE, "armor_icons.py")); ai = importlib.util.module_from_spec(sp); sp.loader.exec_module(ai)
 SHEETS = {
-    "stones_a": ["A_stone_%d" % g for g in range(9, 0, -1)], "stones_b": ["stone_%d" % g for g in range(9, 0, -1)],
+    "stones_a": ["A_stone_%d" % g for g in range(9, 0, -1)], "stones_b": ["stone_%d" % g for g in (9, 8, 7, 6, 5, 3, 4, 2, 1)],
     "metals": ["mat_" + n for n in "Steel Laitinum Idium Moonstone Mithril Adamantium Mystium".split()],
     "hides": ["mat_" + n for n in "BladeWolfHide WyvernHide SaberHide TrollHide GigaWolfHide OgreHide DrakeHide".split()],
-    "woods": ["mat_" + n for n in "Ash Redwood TrollBone Bortal MithrilRod WorldTree".split()],
-    "potions": ["hp_potion", "hp_potion2", "hp_potion3", "hp_potion4"], "elixirs": ["elixir_str", "elixir_agi", "elixir_end", "elixir_mind"],
-    "scrolls": ["scroll_guard", "scroll_endure", "scroll_regen"], "torch_rift": ["torch", "mat_RiftStone"],
+    "woods": ["mat_" + n for n in "Ash Redwood TrollBone Bortal MithrilRod WorldTree RiftStone".split()],
 }
-TILT = {"torch": -12, "scroll_guard": -12, "scroll_endure": -12, "scroll_regen": -12, "mat_RiftStone": 8}  # 길쭉한 것은 대각선으로 눕혀 칸을 채움
+LIFT = {"stone_9": (.72, 1.1), "stone_8": (.76, 1.1), "stone_7": (.80, 1.1), "stone_6": (.84, 1.1), "stone_5": (.95, 1), "stone_2": (1.12, .85), "stone_1": (1.08, .85),
+        "A_stone_9": (.80, 1.1), "A_stone_8": (1.15, .85), "A_stone_7": (.86, 1.1), "A_stone_6": (1.05, .9), "A_stone_5": (.9, 1.05), "A_stone_4": (.92, 1.05),
+        "mat_Adamantium": (1.25, .82), "mat_DrakeHide": (1.15, .85), "mat_TrollHide": (1.12, .92), "mat_Laitinum": (.88, 1), "mat_Mithril": (.86, 1), "mat_MithrilRod": (.88, 1), "mat_Redwood": (1.1, .92)}
+_R = (22, 20, 96); RIM = {"stone_4": _R, "stone_3": _R, "stone_2": _R, "stone_1": _R, "mat_Adamantium": (70, 34, 58), "mat_DrakeHide": (16, 40, 58)}
+TILT = {"mat_" + n: -17 for n in "BladeWolfHide WyvernHide SaberHide TrollHide GigaWolfHide OgreHide DrakeHide MithrilRod TrollBone".split()}  # 길쭉한 것은 대각선으로 눕혀 칸을 채움
 def tilt(o, deg):
     P = 200; o = cv2.copyMakeBorder(o, P, P, P, P, cv2.BORDER_CONSTANT); n = o.shape[0]; f = o.astype(np.float32); f[..., :3] *= f[..., 3:] / 255
-    f = cv2.warpAffine(f, cv2.getRotationMatrix2D((n / 2, n / 2), deg, 1), (n, n), flags=cv2.INTER_CUBIC); f[..., :3] /= np.maximum(f[..., 3:] / 255, 1e-3); f = np.clip(f, 0, 255)
-    ys, xs = np.where(f[..., 3] > 20); c = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; k = 512 / max(c.shape[:2]); c = cv2.resize(c, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC)
+    f = cv2.warpAffine(f, cv2.getRotationMatrix2D((n / 2, n / 2), deg, 1), (n, n), flags=cv2.INTER_LINEAR); f[..., :3] /= np.maximum(f[..., 3:] / 255, 1e-3); f = np.clip(f, 0, 255)
+    ys, xs = np.where(f[..., 3] > 20); c = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; k = 512 / max(c.shape[:2]); c = cv2.resize(c, None, fx=k, fy=k, interpolation=cv2.INTER_LINEAR)
     r = np.zeros((540, 540, 4), np.uint8); y, x = (540 - c.shape[0]) // 2, (540 - c.shape[1]) // 2; r[y:y + c.shape[0], x:x + c.shape[1]] = np.clip(c, 0, 255); return r
-def tame(o):
-    """방어구만큼 차분하게: 밝은 것은 누르고(흰 금속·흰 가죽), 불꽃처럼 옅은 주황은 진하게"""
-    f = o[..., :3].astype(np.float32) / 255; h = cv2.cvtColor(f, cv2.COLOR_BGR2HSV); q = o[..., 3] > 200; m = np.median(h[..., 2][q])
-    if m > .5: h[..., 2] *= 1 - (m - .5) * .55
-    o[..., :3] = np.clip(cv2.cvtColor(h, cv2.COLOR_HSV2BGR) * 255, 0, 255).astype(np.uint8); return o
 def cut(name):
     im = cv2.imread(os.path.join(SRC, name + ".webp"))[..., :3].astype(np.float32); H, W = im.shape[:2]
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X = np.stack([np.ones_like(xx), xx / W, yy / H, (xx / W) ** 2, (yy / H) ** 2, xx * yy / W / H], -1)
@@ -45,7 +42,7 @@ def cut(name):
     order = [i for r in R for i in sorted(r, key=lambda i: box[i][0])]; out = []
     for i in order:
         a = np.zeros((H, W), np.uint8); cv2.drawContours(a, groups[i], -1, 255, -1)
-        if name in ("hides", "woods"): a[(d < 20) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < 22)] = 0; a = cv2.medianBlur(a, 5)  # 털 사이로 비친 바탕(흰 점) 빼기
+        if SHEETS[name][len(out)] == "mat_GigaWolfHide": a[(d < 20) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < 22)] = 0; a = cv2.medianBlur(a, 5)  # 털 사이로 비친 바탕(흰 점) 빼기
         ys, xs = np.where(a); P = 6
         y0, y1, x0, x1 = max(ys.min() - P, 0), min(ys.max() + P, H), max(xs.min() - P, 0), min(xs.max() + P, W)
         c = im[y0:y1, x0:x1]; a = a[y0:y1, x0:x1]; e = 7 if name == "hides" else 5; core = cv2.erode(a, np.ones((e, e), np.uint8))
@@ -59,21 +56,14 @@ if __name__ == "__main__":
     for sh, names in SHEETS.items():
         cc = cut(sh); print(sh, len(cc), [n for _, n in cc]); assert len(cc) == len(names); mx = max(n for _, n in cc)
         for (o, n), k in zip(cc, names):
-            if k == "mat_Mithril": # 심(미스릴)과 같은 옅은 보라 은색으로 — 월광석의 하늘색과도 갈림
-                h = cv2.cvtColor(o[..., :3], cv2.COLOR_BGR2HSV); h[..., 0] = 128; h[..., 1] = (h[..., 1] * .8).astype(np.uint8); o[..., :3] = cv2.cvtColor(h, cv2.COLOR_HSV2BGR)
-            if "stone_" in k:  # 낮은 등급이 분홍빛 흰색으로 떠서 전부 붉은 계열로(원작: 마석은 붉은색, 등급이 높을수록 진함)
-                g = int(k[-1]); t = (g - 1) / 8 * .9; f3 = o[..., :3].astype(np.float32) / 255; red = f3 ** 1.5 * np.array([.40, .38, .80], np.float32)
-                o[..., :3] = (np.clip(f3 * (1 - t) + red * t, 0, 1) * 255).astype(np.uint8)
-                if g <= 3:  # 짙은 등급은 가장자리가 검은 칸에 묻혀 옅은 붉은 윤곽
-                    a = o[..., 3].astype(np.float32) / 255; rim = np.clip(a - cv2.GaussianBlur(cv2.erode(a, np.ones((13, 13))), (0, 0), 4), 0, 1)[..., None] * a[..., None]
-                    o[..., :3] = np.clip(o[..., :3] + rim * np.array([14, 13, 52], np.float32), 0, 255).astype(np.uint8)
-            elif k == "torch":  # 불꽃이 살구색으로 떠서 주황으로
-                h = cv2.cvtColor(o[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV); yy = np.linspace(0, 1, 540)[:, None]; w = np.clip((.30 - yy) / .06, 0, 1) * np.clip((h[..., 2] - .5) / .2, 0, 1); h[..., 1] = np.clip(h[..., 1] * (1 + .9 * w), 0, 1)
-                o[..., :3] = (np.clip(cv2.cvtColor(h, cv2.COLOR_HSV2BGR), 0, 1) * 255).astype(np.uint8)
+            V = LIFT.get(k)
+            if V:  # (밝기 배율, 감마) — 낮은 등급 마석은 물약 빨강까지 누르고, 어두운 것은 검은 칸에 안 묻히게 올림
+                h = cv2.cvtColor(o[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2HSV); h[..., 2] = np.clip(h[..., 2] ** V[1] * V[0], 0, 1); o[..., :3] = (np.clip(cv2.cvtColor(h, cv2.COLOR_HSV2BGR), 0, 1) * 255).astype(np.uint8)
+            if k in RIM:
+                a = o[..., 3].astype(np.float32) / 255; rim = np.clip(a - cv2.GaussianBlur(cv2.erode(a, np.ones((15, 15))), (0, 0), 6), 0, 1)[..., None] * a[..., None]
+                o[..., :3] = np.clip(o[..., :3] + rim * np.array(RIM[k], np.float32), 0, 255).astype(np.uint8)
             if k in TILT: o = tilt(o, TILT[k])
-            if "stone_" not in k: o = tame(o)
             p = os.path.join(out, "cut", k + ".png"); cv2.imwrite(p, o)
             f = 452
             if "stone_" in k: f = int(352 + 110 * (n / mx - .35) / .65)      # 마석: 등급이 높을수록 큼
-            elif k.startswith("hp_potion"): f = (372, 398, 426, 452)[names.index(k)]
             ai.s.to_png(ai.icon2(p, f, sat=.92), os.path.join(out, k + ".png"))
