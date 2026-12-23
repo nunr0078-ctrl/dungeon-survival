@@ -6,6 +6,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Anims = require(ReplicatedStorage.Shared.Config.Anims)
+local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local VfxAssets = require(ReplicatedStorage.Shared.Config.VfxAssets)
 local AnimPlay = require(script.Parent.AnimPlay)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
@@ -2334,9 +2336,12 @@ H.M_ShieldOn = function(e, mine, ch)
 		return
 	end
 	local dur = e.dur or 6
-	local size = 7 * math.min(e.fxk or 1, 1.5)
+	-- 12-23 사용자 「캐릭터 주변에 좀 작은 구로 돌게, 좀 더 연한 느낌 — 너무 진함」: 7 → 5.6칸, 막은 훨씬 옅게, 큰 고리·발밑 마법진은 뺌
+	--   시안: A = 작고 옅은 막 · B = 막 없이 작은 구 셋이 몸 둘레를 돎(workspace 속성 ShieldLook 으로 비교)
+	local look = workspace:GetAttribute("ShieldLook") or "A"
+	local size = 5.6 * math.min(e.fxk or 1, 1.2)
 	local g = Kit.ground(root.Position) or (root.Position + FEET)
-	Kit.floor("circle_rune", g, 7.5, P.main, { life = 0.6, from = 0.4, grow = 1, spin = 200, fadeIn = 0.04, fadeOut = 0.3, bright = 2, z = 4 })
+	Kit.floor("circle_rune", g, 5, P.main, { life = 0.5, from = 0.4, grow = 1, spin = 200, fadeIn = 0.04, fadeOut = 0.3, bright = 1.6, t0 = 0.3, z = 4 })
 	local ball = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1), Color = P.main, Transparency = 0.7, CFrame = root.CFrame })
 	ball.Material = Enum.Material.ForceField
 	local inner = Kit.part({ Shape = Enum.PartType.Ball, Size = V3(1, 1, 1), Color = P.deep, Transparency = 0.9, CFrame = root.CFrame })
@@ -2345,11 +2350,11 @@ H.M_ShieldOn = function(e, mine, ch)
 	Kit.board("ig_ring", root.Position, size * 1.4, P.hot, { life = 0.25, from = 0.3, grow = 1, fadeOut = 0.12, bright = 2 })
 	Detail.hit(root.Position, nil, P, 2, { mine = mine, tier = 2, s = size / 7, r = size * 0.42 }) -- 12-18 디테일 층(마법사 등급): 막이 펴지는 순간 겉면에서 튀는 바늘·반짝·떠오르는 티끌
 	-- 12-18 질감 층: 육각 판 12장(스티커) → 일렁이는 구 두 겹 + 육각 격자 구 두 벌(블렌더, 반대로 돎)
-	local orb = if Skin.on() then Skin.orb(P, size, if mine then { t = 0.75, shell = 0.9, hexT = 0.68, deepT = 0.88 } else { t = 0.55, shell = 0.8, hexT = 0.45, deepT = 0.75 }) else nil -- 막 너머가 보이게 옅게(진하면 파란 공) · 12-18 저녁: 내 화면에선 더 옅게(카메라 앞을 통째로 가림)
+	local orb = if Skin.on() then Skin.orb(P, size, if look == "B" then { t = 1, shell = 1, hexT = 0.97, deepT = 1 } elseif mine then { t = 0.84, shell = 0.94, hexT = 0.8, deepT = 0.92 } else { t = 0.78, shell = 0.9, hexT = 0.72, deepT = 0.88 }) else nil -- 막 너머가 보이게 옅게(진하면 파란 공) · 12-18 저녁: 내 화면에선 더 옅게(카메라 앞을 통째로 가림)
 	if orb then
 		ball.Transparency = 1
+		inner.Transparency = 1
 		orb.set(root.CFrame, 0.1)
-		Skin.field("arcane", g, 3.6, P, 0.9, { mine = mine, k = 0.6 })
 	end
 	-- 육각 무늬 판 12장(구 겉면에 붙어 천천히 돎, 하나씩 깜빡임)
 	local hexes = {}
@@ -2361,19 +2366,30 @@ H.M_ShieldOn = function(e, mine, ch)
 			table.insert(hexes, { p = hp, yaw = yaw, pitch = pitch })
 		end
 	end
-	-- 몸을 비스듬히 두르는 룬 고리 둘(토성 고리처럼, 서로 반대로 돎) + 발밑을 따라다니는 마법진 + 막 안에서 피어오르는 룬 글자
-	local bands = {}
-	for k = 1, 2 do
-		local bp = Kit.plane("circle_rune", root.CFrame, size * (if k == 1 then 1.2 else 0.98), P.main, {
-			life = dur + 0.2, from = 0.3, grow = 1, fadeIn = 0.15, fadeOut = 0.2, spin = if k == 1 then 60 else -90, bright = 1.6, t0 = 0.35, double = true,
-		})
-		if bp then
-			table.insert(bands, bp)
+	-- B: 육각 결이 있는 작은 구 셋이 꼬리를 끌며 돎
+	local minis = {}
+	if look == "B" and Skin.on() then
+		for k = 1, 3 do
+			local o = Skin.orb(P, 0.95, { t = 0.35, shell = 0.7, hexT = 0.25, deepT = 0.5 })
+			local tp = Kit.part({ Transparency = 1, Size = V3(0.1, 0.1, 0.1), CFrame = root.CFrame })
+			local u, d = Instance.new("Attachment"), Instance.new("Attachment")
+			u.Position, d.Position = V3(0, 0.26, 0), V3(0, -0.26, 0)
+			u.Parent, d.Parent = tp, tp
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = u, d
+			tr.Lifetime = 0.28
+			tr.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
+			tr.Transparency = NumberSequence.new(0.45, 1)
+			tr.WidthScale = NumberSequence.new(1, 0)
+			tr.LightEmission = 0.6
+			tr.LightInfluence = 0
+			tr.FaceCamera = true
+			tr.Parent = tp
+			table.insert(minis, { o = o, tp = tp, ph = k / 3 * math.pi * 2 })
 		end
 	end
-	local base = Kit.floor("circle_rune", g, 7.5, P.main, { life = dur + 0.2, from = 0.4, grow = 1, fadeIn = 0.2, fadeOut = 0.2, spin = 30, bright = 1.4, t0 = 0.55, z = 3 })
 	local inside = Kit.emit(root.CFrame, {
-		tex = "runes", rate = 6, dur = dur, box = V3(3, 0.5, 3), life = { 0.8, 1.1 }, size = { 0.6, 0.2 }, color = P.main, bright = 1.8, le = 0.6,
+		tex = "runes", rate = 2.5, dur = dur, box = V3(3, 0.5, 3), life = { 0.8, 1.1 }, size = { 0.6, 0.2 }, color = P.main, bright = 1.8, le = 0.6,
 		speed = { 1, 2 }, acc = V3(0, 2, 0), transp = { 0.2, 1 },
 	})
 	Sfx.layer("metal", root.Position, { pitch = 1.6, vol = 0.6, mine = mine })
@@ -2394,13 +2410,9 @@ H.M_ShieldOn = function(e, mine, ch)
 				h.p:Destroy()
 			end
 		end
-		for _, bp in bands do
-			if bp.Parent then
-				bp:Destroy()
-			end
-		end
-		if base and base.Parent then
-			base:Destroy()
+		for _, m in minis do
+			m.o.fade(0.2)
+			Kit.kill(m.tp, 0.25)
 		end
 		if inside and inside.Parent then
 			inside:Destroy()
@@ -2425,33 +2437,31 @@ H.M_ShieldOn = function(e, mine, ch)
 		if orb then
 			orb.set(root.CFrame, math.min(1, 0.1 + t / 0.2 * 0.9))
 		end
-		inner.Transparency = 0.86 + 0.05 * math.sin(t * 4)
+		if not orb then
+			inner.Transparency = 0.94 + 0.03 * math.sin(t * 4)
+		end
 		local R = size * 0.5 * math.min(1, t / 0.2)
 		for _, h in hexes do
 			local cf = CFrame.new(root.Position) * CFrame.Angles(0, h.yaw + t * 0.6, 0) * CFrame.Angles(h.pitch, 0, 0) * CFrame.new(0, 0, -R)
 			h.p.CFrame = Kit.planeCF(cf * CFrame.Angles(math.rad(-90), 0, 0))
 		end
-		for k, bp in bands do
-			if bp.Parent then
-				bp.CFrame = Kit.planeCF(CFrame.new(root.Position) * CFrame.Angles(0, t * 0.5 * k, 0) * CFrame.Angles(math.rad(if k == 1 then 14 else -26), 0, 0))
-			end
-		end
-		if base and base.Parent then
-			local gg = Kit.ground(root.Position) or (root.Position + FEET)
-			base.CFrame = Kit.planeCF(CFrame.new(gg + V3(0, 0.1, 0)))
+		for _, m in minis do
+			local a = m.ph + t * 3.4
+			local cf = CFrame.new(root.Position + V3(math.cos(a) * 2.6, 0.4 + math.sin(a * 2 + m.ph) * 0.45, math.sin(a) * 2.6))
+			m.o.set(cf, math.min(1, 0.1 + t / 0.2 * 0.9))
+			m.tp.CFrame = cf
 		end
 		if inside and inside.Parent then
 			inside.CFrame = CFrame.new(root.Position + V3(0, -1.6, 0))
 		end
 		if t >= nextPulse and t < dur - 0.3 then -- 막이 숨 쉬듯 한 번씩 물결
-			nextPulse = t + 1.1
-			Kit.board("ig_ring", root.Position, size * 1.05, P.main, { life = 0.35, from = 0.85, grow = 1.12, fadeOut = 0.25, bright = 1.6 })
-			if orb then
+			nextPulse = t + 1.6
+			if orb and look ~= "B" then
 				orb.pulse(P)
 			end
 		end
 		if t >= nextTw then -- 막 겉을 따라 흐르는 반짝
-			nextTw = t + 0.12
+			nextTw = t + 0.3
 			local d = V3(qrng:NextNumber(-1, 1), qrng:NextNumber(-0.6, 1), qrng:NextNumber(-1, 1)).Unit
 			Kit.board("twinkle", root.Position + d * R, 0.9, P.hot, { life = 0.2, from = 0.3, grow = 1, fadeOut = 0.12, bright = 2 })
 		end
@@ -2461,52 +2471,88 @@ end
 ---------------------------------------------------------------- 비전 광선
 -- 두 손으로 당겨 모았다가 → 지팡이 머리 앞 마법진에서 광선: 로블록스 Beam 세 겹(심지 · 흐르는 결 · 바깥 번짐, 무늬가 앞으로 흐름) +
 --   광선을 따라 앞으로 밀려가는 룬 고리 + 끝에 계속 터지는 타격 · 불티 · 빛
+-- 지금 조준점(화면 가운데 또는 포인터가 가리키는 땅) — 비전 광선이 쏘는 동안 계속 따라감
+local function liveAim(ch: Model): Vector3
+	local dev = workspace:GetAttribute("DevAim") -- 시연 녹화용(스튜디오에서만 넣음)
+	if typeof(dev) == "Vector3" then
+		return dev
+	end
+	local ray = ShoulderCamera.aimRay()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { ch, Kit.folder(), workspace:FindFirstChild("CombatFX"), workspace:FindFirstChild("Monsters") }
+	local r = workspace:Raycast(ray.Origin, ray.Direction.Unit * 120, params)
+	return if r then r.Position else ray.Origin + ray.Direction.Unit * 60
+end
 H.M_Beam = function(e, mine, ch)
 	local P = Layers.PAL.arcane
+	local dur = tonumber(e.dur) or 2
+	local W = e.fxk or 1
+	local T = at("M_Beam")
+	local BEAM = Jobs.BEAM
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not (ch and root and root:IsA("BasePart")) then
+		return
+	end
+	local track
 	if mine then
-		local tr = AnimPlay.skill("M_Beam")
-		local d = tonumber(e.dur) or 2
-		if tr and d > 2.1 then -- 각성(3초): 머리 위 버팀을 광선 끝까지 늘림(버팀 구간만 느리게)
+		track = AnimPlay.skill("M_Beam")
+		if track and dur > 2.1 then -- 각성(3초): 머리 위 버팀을 광선 끝까지 늘림(버팀 구간만 느리게)
 			task.delay(0.36, function()
-				if tr.IsPlaying then
-					tr:AdjustSpeed(2.0 / d)
+				if track.IsPlaying then
+					track:AdjustSpeed(2.0 / dur)
 				end
 			end)
 		end
 	end
-	local dir0 = flatDir(e)
-	local dir = dir0
-	local dur = e.dur or 2
-	local W = e.fxk or 1
-	local T = at("M_Beam")
 	gather(ch, "muzzle", P, T, 1.8)
 	for k = 0, 2 do -- 당겨 모을 때 바깥에서 빨려 드는 속도선
 		Kit.after(T * (0.2 + k * 0.25), function()
 			Layers.converge(muzzle(ch, e.pos + V3(0, 3, 0)), P, 2.6, 12)
 		end)
 	end
-	-- 12-18 저녁 사용자 「머리 위로 지팡이 들어 올리고 아래로 쏘아내는 거 · 만렙이면 위에서 광선 3개 · 지금은 너무 아래 있어서 마법진이 바닥에 박힌다」:
-	--   동작 m_beam2(지팡이를 머리 위로) · 광선은 머리 위 지팡이 머리 앞(마법진 자리)에서 앞쪽 땅(30칸)으로 비스듬히 내리꽂힘 · 5랭크면 좌우 15° 두 줄 더
-	local function shoot(sideDeg: number, main: boolean)
-		local root = ch and ch:FindFirstChild("HumanoidRootPart")
-		if not (root and root:IsA("BasePart")) then
-			return
+	local rank5 = (tonumber(e.rank) or 1) >= 5
+	local lanes = if rank5 then BEAM.lanes else { BEAM.lanes[1] }
+	-- 조준점: 내 것이면 화면에서 바로, 남의 것이면 서버가 적어 주는 캐릭터 속성 — 둘 다 부드럽게 따라감
+	local function clampAim(p: Vector3): Vector3
+		local off = V3(p.X - root.Position.X, 0, p.Z - root.Position.Z)
+		local d = if off.Magnitude > 0.5 then off.Unit else flatDir(e)
+		return root.Position + d * math.clamp(off.Magnitude, BEAM.min, BEAM.range)
+	end
+	local first = ch:GetAttribute("BeamAim")
+	local aim = clampAim(if mine then liveAim(ch) elseif typeof(first) == "Vector3" then first else e.pos + flatDir(e) * 30)
+	local started = os.clock()
+	local fired = false
+	local rays = {}
+	local nextSend, nextRing, nextHit, nextCircle = 0, 0, 0, 0
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.RespectCanCollide = true
+	do
+		local ex: { any } = { Kit.folder(), workspace:FindFirstChild("CombatFX"), workspace:FindFirstChild("Monsters") }
+		for _, pl in Players:GetPlayers() do
+			if pl.Character then
+				table.insert(ex, pl.Character)
+			end
 		end
-		local dir = (CFrame.Angles(0, math.rad(sideDeg), 0) * dir0)
-		local pa = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2) })
-		local pb = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2) })
-		local a0 = Instance.new("Attachment")
-		a0.Parent = pa
-		local a1 = Instance.new("Attachment")
-		a1.Parent = pb
-		local function beam(tex: string, w: number, c0: Color3, c1: Color3, tr: number, speed: number, le: number)
+		params.FilterDescendantsInstances = ex
+	end
+
+	-- 광선 한 줄 만들기: 심지·몸·번짐 세 겹 + 휘감는 촉수 둘 + 닿는 자리 불티
+	local function build(idx: number, lane)
+		local w = W * (if idx == 1 then 1 else 0.72)
+		local pa = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = root.CFrame })
+		local pb = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = root.CFrame })
+		local function beam(tex: string, width: number, c0: Color3, c1: Color3, tr: number, speed: number, le: number, len: number?)
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Parent, a1.Parent = pa, pb
 			local b = Instance.new("Beam")
 			b.Attachment0, b.Attachment1 = a0, a1
 			b.Texture = VfxAssets.tex[tex].id
 			b.TextureMode = Enum.TextureMode.Wrap
-			b.TextureLength = 4
+			b.TextureLength = len or 4
 			b.TextureSpeed = speed
-			b.Width0, b.Width1 = w, w * 0.85
+			b.Width0, b.Width1 = 0, 0
 			b.FaceCamera = true
 			b.Segments = 1
 			b.Color = ColorSequence.new(Kit.tone(c0), Kit.tone(c1))
@@ -2515,134 +2561,160 @@ H.M_Beam = function(e, mine, ch)
 			b.LightInfluence = 0
 			b.Brightness = 2
 			b.Parent = pa
-			return b
+			return b, a0, a1
 		end
-		local W = W * (if main then 1 else 0.7) -- 옆 두 줄은 가늘게(가운데가 주인공)
-		local beams = {
-			beam("beam_soft", 1.4 * W, P.hot, P.main, 0, 3, 0.6),
-			beam("beam_energy", 2.4 * W, P.main, P.deep, 0.15, 7, 0.5),
-			beam("beam_glow", 4.2 * W, P.deep, P.deep, 0.45, 1, 0.3),
-		}
-		-- 광선을 휘감아 도는 가는 빛 촉수 둘(곡선 Beam — 끝점 축을 돌려 꼬임)
-		local tw = {}
+		local R = { lane = lane, w = w, pa = pa, pb = pb, main = idx == 1, tw = {}, beams = {
+			{ beam("beam_soft", 1.4, P.hot, P.main, 0, 3, 0.6), 1.4 },
+			{ beam("beam_energy", 2.4, P.main, P.deep, 0.15, 7, 0.5), 2.4 },
+			{ beam("beam_glow", 4.2, P.deep, P.deep, 0.5, 1, 0.3), 4.0 },
+		} }
 		for k = 1, 2 do
-			local s0 = Instance.new("Attachment")
-			s0.Parent = pa
-			local s1 = Instance.new("Attachment")
-			s1.Parent = pb
-			local bb = Instance.new("Beam")
-			bb.Attachment0, bb.Attachment1 = s0, s1
-			bb.Texture = VfxAssets.tex.beam_energy.id
-			bb.TextureMode = Enum.TextureMode.Wrap
-			bb.TextureLength = 3
-			bb.TextureSpeed = 9
-			bb.Width0, bb.Width1 = 0.4 * W, 0.25 * W
-			bb.FaceCamera = true
-			bb.Segments = 24
-			bb.Color = ColorSequence.new(Kit.tone(P.hot), Kit.tone(P.main))
-			bb.Transparency = NumberSequence.new(0.05)
-			bb.LightEmission = 0.8
-			bb.LightInfluence = 0
-			bb.Brightness = 2.4
-			bb.Parent = pa
-			table.insert(beams, bb)
-			table.insert(tw, { s0 = s0, s1 = s1, b = bb, ph = k * math.pi })
+			local b, s0, s1 = beam("beam_energy", 0.4, P.hot, P.main, 0.05, 9, 0.8, 3)
+			b.Segments = 24
+			b.Brightness = 2.4
+			table.insert(R.tw, { b = b, s0 = s0, s1 = s1, ph = k * math.pi })
 		end
-		local l = Instance.new("PointLight")
-		l.Color = Kit.tone(P.main)
-		l.Range = 14
-		l.Brightness = 2.2
-		l.Shadows = false
-		l.Parent = pb
-		local ex = { Kit.folder(), workspace:FindFirstChild("CombatFX"), workspace:FindFirstChild("Monsters") }
-		for _, pl in Players:GetPlayers() do
-			if pl.Character then
-				table.insert(ex, pl.Character)
-			end
+		if R.main then
+			local l = Instance.new("PointLight")
+			l.Color = Kit.tone(P.main)
+			l.Range = 14
+			l.Brightness = 2
+			l.Shadows = false
+			l.Parent = pb
 		end
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = ex
-		params.RespectCanCollide = true
-		local holder = Kit.emit(CFrame.new(root.Position), {
-			tex = "spark", rate = 80, dur = dur, box = V3(1.2, 1.2, 1.2), life = { 0.15, 0.3 }, size = { 0.5, 0 }, color = { P.hot, P.main },
+		R.holder = Kit.emit(CFrame.new(aim), {
+			tex = "spark", rate = if R.main then 70 else 40, dur = dur, box = V3(1.2, 1.2, 1.2), life = { 0.15, 0.3 }, size = { 0.5, 0 }, color = { P.hot, P.main },
 			bright = 2.2, le = 0.9, speed = { 8, 16 }, spread = 70, orient = "VelocityParallel", squash = { 2.5, 1 },
 		})
-		local t0 = os.clock()
-		local conn
-		local nextRing, nextHit, nextCircle = 0, 0, 0
-		conn = RunService.RenderStepped:Connect(function()
-			local t = os.clock() - t0
-			if t > dur or not root.Parent then
-				conn:Disconnect()
-				for _, b in beams do
-					Kit.tween(b, 0.15, { Width0 = 0, Width1 = 0 })
-				end
-				Kit.kill(pa, 0.2)
-				Kit.kill(pb, 0.2)
-				return
+		return R
+	end
+
+	local conn
+	local function finish()
+		conn:Disconnect()
+		if track and track.IsPlaying then
+			track:Stop(0.18)
+		end
+		for _, R in rays do
+			for _, b in R.beams do
+				Kit.tween(b[1], 0.15, { Width0 = 0, Width1 = 0 })
 			end
-			-- 머리 위 지팡이 머리 앞(없으면 머리 위 4.6칸)에서 → 앞 30칸 땅으로 비스듬히. 벽에 막히면 거기서 끝
-			local top = root.Position + V3(0, 5.2, 0) + dir0 * 1.0
-			local mz = muzzle(ch, top)
-			if mz.Y < root.Position.Y + 3 then
-				mz = top
+			for _, w in R.tw do
+				Kit.tween(w.b, 0.15, { Width0 = 0, Width1 = 0 })
 			end
-			local from = mz + dir * 0.6
-			local aim = (Kit.ground(root.Position + dir * 30 + V3(0, 3, 0)) or (root.Position + dir * 30 - V3(0, 2.7, 0))) + V3(0, 0.3, 0)
-			local bd = (aim - from).Unit
-			local hit = workspace:Raycast(from, bd * (aim - from).Magnitude, params) -- 12-18 저녁 사용자 「비전 광선 너무 쪼만해」: 20 → 30m(서버도)
-			local len = if hit then (hit.Position - from).Magnitude else (aim - from).Magnitude
-			local to = from + bd * len
-			pa.CFrame = CFrame.lookAt(from, to)
-			pb.CFrame = CFrame.lookAt(to, to + dir)
-			for _, w in tw do
-				w.s0.CFrame = CFrame.Angles(0, 0, t * 9 + w.ph)
-				w.s1.CFrame = CFrame.Angles(0, 0, t * 9 + w.ph + 2.2)
-				w.b.CurveSize0 = len * 0.16
-				w.b.CurveSize1 = -len * 0.16
+			if R.holder and R.holder.Parent then
+				R.holder:Destroy()
 			end
-			local pulse = 1 + 0.12 * math.sin(t * 38)
-			beams[1].Width0, beams[1].Width1 = 1.4 * W * pulse, 1.2 * W * pulse
-			beams[2].Width0, beams[2].Width1 = 2.4 * W * pulse, 2.0 * W * pulse
-			if holder and holder.Parent then
-				holder.CFrame = CFrame.new(to)
+			Kit.kill(R.pa, 0.2)
+			Kit.kill(R.pb, 0.2)
+		end
+	end
+	conn = RunService.RenderStepped:Connect(function(dt)
+		local now = os.clock() - started
+		local t = now - T
+		local seen = ch:GetAttribute("BeamAim")
+		if not root.Parent or t > dur or (now > 0.3 and typeof(seen) ~= "Vector3") then -- 끝났거나 구르기·기절로 끊김
+			finish()
+			return
+		end
+		-- 조준 따라가기
+		local want = aim
+		if mine then
+			want = liveAim(ch)
+			ShoulderCamera.faceAim(0.12, want - root.Position)
+			if now >= nextSend then
+				nextSend = now + 0.08
+				Remotes.CombatAction:FireServer("beamAim", nil, nil, want)
 			end
-			if main and t >= nextCircle then -- 지팡이 머리 앞 마법진(계속 돎) — 세 줄이어도 마법진은 하나
-				nextCircle = t + 0.3
-				Kit.plane("circle_rune", CFrame.lookAt(from, to) * CFrame.Angles(math.rad(-90), 0, 0), 3.4 * W, P.main, { life = 0.34, from = 0.95, grow = 1.05, spin = 360, fadeIn = 0.04, fadeOut = 0.08, bright = 1.8, double = true })
-				Kit.plane("circle_rune", CFrame.lookAt(from + bd * 0.5, to) * CFrame.Angles(math.rad(-90), 0, 0), 2, P.hot, { life = 0.34, from = 0.95, grow = 1.05, spin = -600, fadeIn = 0.04, fadeOut = 0.08, bright = 2, double = true })
-				Layers.distort(to, P, 3.5, 0.2)
+		elseif typeof(seen) == "Vector3" then
+			want = seen
+		end
+		aim = clampAim(aim:Lerp(clampAim(want), 1 - math.exp(-14 * dt)))
+		if t < 0 then
+			return
+		end
+		if not fired then
+			fired = true
+			for i, lane in lanes do
+				table.insert(rays, build(i, lane))
 			end
-			if t >= nextRing then -- 광선을 따라 앞으로 밀려가는 룬 고리
-				nextRing = t + 0.14
-				local rp = Kit.plane(rcName("ring", 16), CFrame.lookAt(from, to) * CFrame.Angles(math.rad(-90), 0, 0), 2.6, P.main, { life = 0.3, from = 0.8, grow = 1.3, fadeOut = 0.12, bright = 1.8, double = true })
-				if rp then
-					Kit.tween(rp, 0.3, { CFrame = rp.CFrame + bd * math.min(len, 9) }, Enum.EasingStyle.Linear)
-				end
+			local top = muzzle(ch, root.Position + V3(0, 4.6, 0))
+			Layers.core(top, P, if mine then 0.3 else 0.5, mine, { stop = 0, h = 1, flare = if mine then 0.2 else 0.4, light = 0.5, ground = false, sfx = false })
+			if not mine then
+				Layers.distort(top, P, 5, 0.3)
 			end
-			if t >= nextHit then
-				nextHit = t + 0.11
-				Kit.board("burst_star", to, 3, P.main, { life = 0.12, flip = true, bright = 2, double = true })
-				if hit and (math.floor(t / 0.11) % 3 == 0) then -- 12-17 광선이 닿는 자리에 LX 별 + 불티(3번에 한 번 — 계속이면 하얗게 덮임)
-					LX.burst(to, 0.3 * W, P, "arcane", { light = true, zb = 2 })
-				end
-				Kit.board(rcName("glint", 7), to, 3.2, P.hot, { life = 0.1, from = 0.6, grow = 1.2, rot = qrng:NextNumber(0, 90), fadeOut = 0.06, bright = 2.2 })
-				Kit.emit(to, { tex = "spark", n = 4, life = { 0.3, 0.5 }, size = { 0.45, 0 }, color = { P.hot, P.main }, bright = 2.2, le = 0.9, speed = { 8, 14 }, spread = 70, acc = V3(0, -30, 0), orient = "VelocityParallel", squash = { 2, 1 } })
-			end
-		end)
-		if main then
-			Layers.core(muzzle(ch, root.Position + V3(0, 4.6, 0)), P, 0.5, mine, { stop = 0, h = 1, flare = 0.4, light = 0.5, ground = false, sfx = false })
-			Layers.distort(muzzle(ch, root.Position + V3(0, 4.6, 0)), P, 5, 0.3)
 			Sfx.layer("rise", root.Position, { pitch = 1.3, vol = 0.8, mine = mine })
 			shake(mine, root.Position, 0.08)
 		end
-	end
-	Kit.after(T, function()
-		shoot(0, true)
-		if (tonumber(e.rank) or 1) >= 5 then -- 만렙: 좌우로 두 줄 더(서버도 세 줄 판정)
-			shoot(15, false)
-			shoot(-15, false)
+		local open = math.clamp(t / 0.12, 0, 1) -- 켜질 때 확 벌어짐
+		local pulse = open * (1 + 0.1 * math.sin(t * 38))
+		local doRing, doHit, doCircle = t >= nextRing, t >= nextHit, t >= nextCircle
+		if doRing then
+			nextRing = t + 0.16
+		end
+		if doHit then
+			nextHit = t + 0.12
+		end
+		if doCircle then
+			nextCircle = t + 0.3
+		end
+		local fwd = (aim - root.Position) * V3(1, 0, 1)
+		fwd = if fwd.Magnitude > 0.1 then fwd.Unit else flatDir(e)
+		for _, R in rays do
+			local a, b = Jobs.beamLane(root.Position, aim, R.lane)
+			local from = a + V3(0, R.lane.y, 0) + fwd * 1.2
+			if R.main then -- 가운데는 머리 위 지팡이 머리에서
+				local mz = muzzle(ch, from)
+				if mz.Y > root.Position.Y + 3 then
+					from = mz + fwd * 0.6
+				end
+			end
+			local ground = Kit.ground(b + V3(0, 3, 0)) or (b - V3(0, 2.7, 0))
+			local target = ground + V3(0, 0.3, 0)
+			local hit = workspace:Raycast(from, target - from, params)
+			local to = if hit then hit.Position else target
+			local bd = (to - from).Unit
+			local len = (to - from).Magnitude
+			R.pa.CFrame = CFrame.lookAt(from, to)
+			R.pb.CFrame = CFrame.lookAt(to, to + bd)
+			for _, bb in R.beams do
+				local ww = bb[#bb] * R.w * pulse
+				bb[1].Width0, bb[1].Width1 = ww * 0.8, ww
+			end
+			for _, w in R.tw do
+				w.b.Width0, w.b.Width1 = 0.3 * R.w * open, 0.4 * R.w * open
+				w.s0.CFrame = CFrame.Angles(0, 0, t * 9 + w.ph)
+				w.s1.CFrame = CFrame.Angles(0, 0, t * 9 + w.ph + 2.2)
+				w.b.CurveSize0 = len * 0.12
+				w.b.CurveSize1 = -len * 0.12
+			end
+			if R.holder and R.holder.Parent then
+				R.holder.CFrame = CFrame.new(to)
+			end
+			local face = CFrame.lookAt(from, to) * CFrame.Angles(math.rad(-90), 0, 0)
+			if doCircle then -- 줄마다 자기 마법진(서로 떨어진 자리)
+				local size = (if R.main then 2.6 else 1.9) * (if mine then 0.62 else 1) -- 내 화면에선 작게·옅게(어깨 뒤 카메라 앞을 가려 광선이 안 보였음)
+				Kit.plane("circle_rune", face, size * W, P.main, { life = 0.34, from = 0.95, grow = 1.05, spin = 360, fadeIn = 0.04, fadeOut = 0.08, bright = 1.8, t0 = if mine then 0.3 else 0, double = true })
+				Kit.plane("circle_rune", face + bd * 0.5, size * 0.58, P.hot, { life = 0.34, from = 0.95, grow = 1.05, spin = -600, fadeIn = 0.04, fadeOut = 0.08, bright = 2, double = true })
+				if R.main then
+					Layers.distort(to, P, 3.5, 0.2)
+				end
+			end
+			if doRing then -- 광선을 따라 앞으로 밀려가는 룬 고리
+				local rp = Kit.plane(rcName("ring", 16), face + bd * (if mine then 5 else 0), (if mine then 1.1 else 2.2) * R.w, P.main, { life = 0.3, from = 0.8, grow = 1.3, fadeOut = 0.12, bright = 1.8, t0 = if mine then 0.35 else 0, double = true })
+				if rp then
+					Kit.tween(rp, 0.3, { CFrame = rp.CFrame + bd * math.min(len * 0.7, 16) }, Enum.EasingStyle.Linear)
+				end
+			end
+			if doHit then
+				Kit.board("burst_star", to, 4.5 * R.w, P.main, { life = 0.12, flip = true, bright = 2, double = true })
+				Kit.board(rcName("glint", 7), to, 4.5 * R.w, P.hot, { life = 0.1, from = 0.6, grow = 1.2, rot = qrng:NextNumber(0, 90), fadeOut = 0.06, bright = 2.2 })
+				do
+					Kit.floor("glow", ground + V3(0, 0.05, 0), 6 * R.w, P.main, { life = 0.6, fadeOut = 0.5, t0 = 0.35, bright = 1.8, z = 1 })
+					Kit.floor("ig_ring", ground + V3(0, 0.08, 0), 5 * R.w, P.hot, { life = 0.3, from = 0.3, grow = 1, fadeOut = 0.2, t0 = 0.2, bright = 1.8, z = 2 }) -- 훑고 지나간 땅에 잠깐 남는 빛
+				end
+				Kit.emit(to, { tex = "spark", n = if R.main then 4 else 2, life = { 0.3, 0.5 }, size = { 0.45, 0 }, color = { P.hot, P.main }, bright = 2.2, le = 0.9, speed = { 8, 14 }, spread = 70, acc = V3(0, -30, 0), orient = "VelocityParallel", squash = { 2, 1 } })
+			end
 		end
 	end)
 end

@@ -46,32 +46,32 @@ Jobs.list = {
 		desc = "멀리서 넓게",
 		mainStats = { "영혼력", "속성 감응도" },
 		color = Color3.fromRGB(90, 130, 230),
-		basic = { name = "마력탄 3연발", hits = { 0.9, 0.9, 1.3 }, range = 30, note = "약한 유도" },
+		basic = { name = "마력탄 3연발", hits = { 0.9, 0.9, 1.3 }, range = 42, note = "약한 유도" },
 		skills = {
 			{ id = "M_Fireball", name = "화염구", kind = "active", cd = 5, cost = 15, dmg = 2.0,
 				desc = "반경 4m 폭발 200% + 3초 화상", awaken = "폭발 반경 6m" },
 			{ id = "M_FrostRing", name = "서리 고리", kind = "active", cd = 12, cost = 20, dmg = 1.3,
-				desc = "주변 8m 냉기 폭발 130% + 3초 둔화 50%", awaken = "둔화 대신 1초 빙결" },
+				desc = "주변 11m 냉기 폭발 130% + 3초 둔화 50%", awaken = "둔화 대신 1초 빙결" },
 			{ id = "M_Blink", name = "점멸", kind = "active", cd = 10, cost = 15, awakenCharges = 2,
-				desc = "바라보는 방향으로 12m 순간이동", awaken = "2회 충전" },
+				desc = "바라보는 방향으로 20m 순간이동", awaken = "2회 충전" },
 			{ id = "M_FireWall", name = "화염 벽", kind = "active", cd = 14, cost = 25, dmg = 0.8,
-				desc = "지정 위치에 10m 불벽 4초, 지나는 적 초당 80% + 화상", awaken = "벽 길이 15m" },
+				desc = "40m 안에 12m 불벽 4초, 지나는 적 초당 80% + 화상", awaken = "벽 길이 18m" },
 			{ id = "M_Affinity", name = "원소 친화", kind = "passive",
 				desc = "속성 피해 랭크당 +4%", awaken = "화상·둔화 지속 +1초" },
 			{ id = "M_Chain", name = "연쇄 번개", kind = "active", cd = 8, cost = 25, dmg = 1.6,
 				desc = "40m 안 대상 160% 후 주변 14m 안 4명에게 튕김", awaken = "6명까지 튕기고 0.5초 감전" },
 			{ id = "M_Gravity", name = "중력장", kind = "active", cd = 18, cost = 30, dmg = 1.5,
-				desc = "반경 6m, 2초간 적을 끌어모으고 둔화 40%, 끝에 150%", awaken = "끝날 때 1초 기절" },
+				desc = "40m 안 반경 7m, 2초간 적을 끌어모으고 둔화 40%, 끝에 150%", awaken = "끝날 때 1초 기절" },
 			{ id = "M_Shield", name = "마력 보호막", kind = "active", cd = 20, cost = 35,
 				desc = "6초간 최대 체력 25% 보호막", awaken = "깨질 때 주변 적 넉백" },
 			{ id = "M_Overload", name = "마력 과부하", kind = "passive",
 				desc = "영혼력 70% 이상일 때 스킬 피해 랭크당 +3%", awaken = "스킬 3번마다 다음 스킬 비용 0" },
 			{ id = "M_Beam", name = "비전 광선", kind = "active", cd = 16, cost = 35, dmg = 1.6,
-				desc = "지팡이를 머리 위로 들어 2초 집중, 전방 30m 땅으로 내리꽂는 광선 초당 160%", awaken = "지속 3초 + 광선 3줄(좌우 15°)" },
+				desc = "2초간 45m 광선 초당 160%. 조준을 따라 움직인다", awaken = "지속 3초 + 광선 3줄" },
 			{ id = "M_SoulCycle", name = "영혼 순환", kind = "passive",
 				desc = "스킬 적중 시 영혼력 랭크당 0.5% 회복, 처치 시 2%", awaken = "영혼력이 바닥나면 3초간 비용 0 (60초에 1번)" },
 			{ id = "M_Meteor", name = "운석 낙하", kind = "active", cd = 30, cost = 50, dmg = 4.5,
-				desc = "1.2초 시전 후 반경 7m 450%", awaken = "작은 운석 2개 추가(각 150%)" },
+				desc = "45m 안에 1.2초 뒤 반경 7m 450%", awaken = "작은 운석 2개 추가(각 150%)" },
 		},
 	},
 	Archer = {
@@ -145,7 +145,22 @@ Jobs.list = {
 }
 
 -- 공통 회피(구르기)
-Jobs.DODGE = { cd = 4, iframes = 0.3, distance = 10 }
+Jobs.DODGE = { cd = 4, iframes = 0.3, distance = 15 }
+
+-- 비전 광선(12-23): 서버 판정과 클라이언트 그림이 같은 줄을 쓴다
+--   lanes: 광선마다 { 옆으로 떨어진 자리, 높이, 꽂히는 자리의 옆 거리(45칸 기준, 가까우면 줄어듦) } — 첫 줄이 가운데
+Jobs.BEAM = {
+	range = 45, min = 7, dur = 2, durAwaken = 3,
+	lanes = { { x = 0, y = 5.6, spread = 0 }, { x = 7, y = 6.4, spread = 12 }, { x = -7, y = 6.4, spread = -12 } },
+}
+-- 뿌리 자리 from, 조준점 aim → 이 줄의 시작(높이 뺀 바닥 자리)·끝
+function Jobs.beamLane(from: Vector3, aim: Vector3, lane): (Vector3, Vector3)
+	local rel = Vector3.new(aim.X - from.X, 0, aim.Z - from.Z)
+	local d = if rel.Magnitude > 0.1 then rel.Unit else Vector3.new(0, 0, -1)
+	local right = Vector3.new(-d.Z, 0, d.X)
+	local side = if lane.x == 0 then 0 else lane.x + (lane.spread - lane.x) * math.clamp(rel.Magnitude / Jobs.BEAM.range, 0, 1)
+	return from + right * lane.x, from + rel + right * side
+end
 
 function Jobs.getSkill(jobId: string, skillId: string)
 	local job = Jobs.list[jobId]

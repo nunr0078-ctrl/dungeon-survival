@@ -171,7 +171,8 @@ end
 --   구르기·착지·맞음·물약·쓰러짐·앉기는 기본 세트에 없어 우리 것 그대로. 직접 짠 v2(loco_v2.py) 번호는 assets/anim/v2_ids.txt
 Anims.common = {
 	runLean = 0.2, runRateMul = 1.3, -- 12-16 질주 때만: 앞으로 약 11° 숙임(뿌리 40%·허리 60%) · 엘더 달리기 1.3배 빠르게(비교 영상 2번, 사용자 선택)
-	runRef = 12.8, walkRef = 6.4, walkMax = 6.4, runMin = 11, rateMin = 0.6, rateMax = 1.7,
+	runRef = 12.8, walkRef = 6.4, walkMax = 6.4, runMin = 11, rateMin = 0.6, rateMax = 1.7, sprintRateMax = 2.0, -- 12-23 달리기가 빨라져 발도 더 빨리
+	
 	ref = { run_f = 16, run_b = 12.8, run_l = 12.8, run_r = 12.8, walk_f = 6.4, walk_b = 6.4, walk_l = 6.4, walk_r = 6.4, sprint_f = 16 }, -- 팩 달리기는 16칸/초 기준(비교로 띄워 본 속도 그대로 나오게)
 	-- 12-16 사용자 결정: 모든 직업 이동 동작 = 로블록스 「엘더(elder)」 팩으로 고정(앞으로 걷기·달리기·대기·점프·낙하). 직업마다 다른 건 무기 공격·스킬뿐
 	--   옆·뒤 이동은 팩에 없어 기본 세트. 예전 기본 번호: idle 507766388 · run_f 10899968825 · walk_f 10921541949 · jump 507765000 · fall 507767968

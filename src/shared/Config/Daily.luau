@@ -14,12 +14,12 @@ Daily.TZ = 9 * 3600
 
 -- 종류 · 제목(%d = 개수) · 개수(레벨에 따라) · 설명
 Daily.KINDS = {
-	run = { title = "던전에서 살아 돌아오기", need = function(_lv) return 1 end, desc = "던전에 들어가 기다리기로 나오거나, 시간이 다 되거나, 10층을 깨고 돌아오면 된다(쓰러지면 안 셈)." },
-	kill = { title = "몬스터 %d마리 처치", need = function(lv) return 30 + math.floor(lv / 5) * 5 end, desc = "던전 어느 층에서든 잡으면 센다." },
-	elite = { title = "정예·수호자·보스 %d마리 처치", need = function(_lv) return 2 end, desc = "정예·균열 수호자·층 보스처럼 강한 몬스터." },
-	enhance = { title = "대장간에서 강화 %d번", need = function(_lv) return 1 end, desc = "볼그림에게 아무 장비나 강화하면 된다(성공·실패 상관없음)." },
-	request = { title = "주기 의뢰 %d개 끝내기", need = function(_lv) return 1 end, desc = "교관·종족 강화 NPC 의 의뢰를 끝내고 보고하면 된다.", needRequests = true },
-	treasure = { title = "희귀 보물 %d개 줍기", need = function(_lv) return 1 end, desc = "던전 필드·균열에서 반짝이는 희귀 보물." },
+	run = { title = "던전에서 살아 돌아오기", need = function(_lv) return 1 end, desc = "쓰러지지 않고 마을로 돌아오면 완료." },
+	kill = { title = "몬스터 %d마리 처치", need = function(lv) return 30 + math.floor(lv / 5) * 5 end, desc = "어느 층이든 상관없음." },
+	elite = { title = "정예·수호자·보스 %d마리 처치", need = function(_lv) return 2 end, desc = "정예 · 균열 수호자 · 층 보스." },
+	enhance = { title = "대장간에서 강화 %d번", need = function(_lv) return 1 end, desc = "성공 · 실패 상관없음." },
+	request = { title = "주기 의뢰 %d개 끝내기", need = function(_lv) return 1 end, desc = "의뢰를 끝내고 보고하면 완료.", needRequests = true },
+	treasure = { title = "희귀 보물 %d개 줍기", need = function(_lv) return 1 end, desc = "던전에서 반짝이는 보물." },
 }
 Daily.ORDER = { "run", "kill", "elite", "enhance", "request", "treasure" }
 

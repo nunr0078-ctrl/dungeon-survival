@@ -283,7 +283,7 @@ local function drawOdds(body)
 	for i, r in EssenceEnh.RATE do
 		line(string.format("+%d → +%d   성공 %s · %s", i - 1, i, EssenceEnh.pct(r), if EssenceEnh.breaks(i) then "실패하면 정수 파괴" else "실패해도 그대로"))
 	end
-	line("정수 강화 확률 상승권: 확률 ×1.5 · 정수 강화 보호권: 실패해도 파괴되지 않음", C.DIM)
+	line("확률 상승권: 확률 ×1.5 · 보호권: 실패해도 파괴 안 됨", C.DIM)
 end
 
 render = function()

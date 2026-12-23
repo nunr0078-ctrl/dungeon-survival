@@ -13,6 +13,7 @@ local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local GearUI = require(script.Parent.GearUI)
+local SmithShopTab = require(script.Parent.SmithShopTab)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
@@ -203,7 +204,7 @@ local function craftTab(left, right)
 	end)
 	local m = selMat and Materials.list[selMat]
 	if not m then
-		txt({ Size = UDim2.new(1, 0, 0, 80), Text = "왼쪽에서 소재를 고르세요.\n소재는 던전 몬스터에게서 가끔 나옵니다.", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = right })
+		txt({ Size = UDim2.new(1, 0, 0, 80), Text = "소재를 고르세요.\n소재는 던전 몬스터가 떨어뜨린다.", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = right })
 		return
 	end
 	local have = SmithClient.data.mats[selMat] or 0
@@ -389,7 +390,7 @@ local function inheritTab(left, right)
 			selFrom, selTo = k, nil
 			render()
 		end)
-		txt({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 120), Text = "승계하면 강화 단계가 2 줄어서 넘어가고, 넘겨준 장비는 사라집니다. 부위는 상관없고, 같은 단계나 더 높은 단계 장비로만 옮길 수 있습니다. 받는 장비는 +0이어야 합니다.", TextSize = 15, TextColor3 = C.DIM, TextWrapped = true, TextXAlignment = L, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
+		txt({ Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 120), Text = "강화 −2로 넘어가고, 넘겨준 장비는 사라진다.\n받는 장비: +0 · 같은 단계 이상 · 부위 상관없음", TextSize = 15, TextColor3 = C.DIM, TextWrapped = true, TextXAlignment = L, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
 		return
 	end
 	list(left, itemRows(function(it)
@@ -731,8 +732,8 @@ render = function()
 	local f = Manastones.format(Manastones.held(player))
 	win.setSub('<font color="#9684BA">◆ 마석 ' .. (if f == "" then "없음" else f) .. "</font>")
 	local shown = 0
-	for _, t in { { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" }, { "show", "진열대" } } do
-		if onlyTab and t[1] ~= onlyTab then
+	for _, t in { { "buy", "구매" }, { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" }, { "show", "진열대" } } do
+		if onlyTab and (t[1] ~= onlyTab or onlyTab == "buy") then -- 구매 칸만 열 땐 탭 단추도 뺌(제목에 이미 있음)
 			continue
 		end
 		shown += 1
@@ -749,6 +750,12 @@ render = function()
 			end
 		end)
 	end
+	if tab == "buy" then -- 12-23 장비 사기
+		win.setSub(string.format('<font color="#C4A466">%s G</font>', (tostring(player:GetAttribute("Gold") or 0):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))))
+		local top = if onlyTab then 0 else 50
+		SmithShopTab.draw({ data = SmithClient.data, button = button, render = render }, new("Frame", { Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), BackgroundTransparency = 1, Parent = body }))
+		return
+	end
 	local left = new("Frame", { Position = UDim2.fromOffset(0, 50), Size = UDim2.new(0, 330, 1, -50), BackgroundTransparency = 1, Parent = body })
 	local right = new("Frame", { Position = UDim2.fromOffset(350, 50), Size = UDim2.new(1, -350, 1, -50), BackgroundTransparency = 1, Parent = body })
 	if tab == "craft" then
@@ -764,7 +771,7 @@ render = function()
 	end
 end
 
-local TAB_NAME = { craft = "제작", enhance = "강화", inherit = "승계", gear = "내 장비", show = "진열대" }
+local TAB_NAME = { buy = "구매", craft = "제작", enhance = "강화", inherit = "승계", gear = "내 장비", show = "진열대" }
 
 -- only = "craft"|"enhance"|"inherit"|"gear"|"show" 면 그 칸만(볼그림 대화 선택지), 없으면 다 보이는 대장간(건물 앞 「제작 · 강화 · 진열대」)
 function SmithClient.open(only: string?)
@@ -775,6 +782,11 @@ function SmithClient.open(only: string?)
 	end
 	win = Window.open({ name = "SmithWindow", title = if onlyTab then "대장간 · " .. TAB_NAME[onlyTab] else "대장간", W = 960, H = 620, camera = ShoulderCamera })
 	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
+	table.insert(win.conns, player:GetAttributeChangedSignal("Gold"):Connect(function()
+		if tab == "buy" then
+			render()
+		end
+	end))
 	table.insert(win.conns, player:GetAttributeChangedSignal("EnhanceUpTickets"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("EnhanceGuardTickets"):Connect(render))
 	render()

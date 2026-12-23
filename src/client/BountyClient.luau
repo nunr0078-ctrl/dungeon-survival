@@ -99,7 +99,7 @@ render = function()
 		end)
 	else
 		txt({ Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -32, 1, 0), TextSize = 15, TextColor3 = C.DIM, TextXAlignment = L, Parent = bar,
-			Text = "낙인 없음 · 하드 던전에서 먼저 공격해 탐험가를 쓰러뜨리면 약탈자가 된다 · 약탈자를 잡으면 현상금" })
+			Text = "낙인 없음 · 하드에서 먼저 공격해 쓰러뜨리면 약탈자 · 잡으면 현상금" })
 	end
 end
 

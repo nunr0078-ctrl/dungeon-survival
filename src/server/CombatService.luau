@@ -1417,7 +1417,7 @@ api.fx = function(e)
 		local a = AnimsCfg.skill[e.id]
 		local st = states[e.who]
 		if a and (a.wind or a.hold) and st then -- hold: 바람(wind) 없이도 타격까지 제자리(12-16 궁수 관통·덫·산탄)
-			st.castHoldUntil = os.clock() + AnimsCfg.impact(e.id) + (a.holdFor or 0.08) -- holdFor: 광선·운석처럼 타격 뒤에도 버티는 스킬
+			st.castHoldUntil = os.clock() + AnimsCfg.impact(e.id) + (if e.id == "M_Beam" then (tonumber(e.dur) or 2) + 0.05 else a.holdFor or 0.08) -- holdFor: 광선·운석처럼 타격 뒤에도 버티는 스킬
 		end
 	end
 	toAll(e)
@@ -2121,9 +2121,10 @@ local function doDodge(player: Player, st, dir: Vector3?)
 	if (st.jobPassives.A_Stride or 0) >= 5 then
 		st.nextCrit = true
 	end
+	st.beamCancel = true -- 구르면 비전 광선이 끊긴다(12-23)
 	local d = if dir then flat(dir) else flat(-root.CFrame.LookVector)
 	st.rollLockUntil = now + 0.45 -- 12-12(사용자 「구르기 중 평타치면 모션 개판 → 구르기 중엔 공격 못하게」): 구르는 0.45초 동안 평타·스킬 막음
-	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.36, roll = true }) -- 12-11 밤: 0.25 → 0.36초(진짜 구르기 동작과 맞춤) -- 유연성: 구르기 거리 · roll: 구르기 소리
+	toPlayer(player, { t = "dash", dir = d, dist = st.stats.dodgeDist, dur = 0.4, roll = true }) -- 12-23 「구르기가 너무 짧다」 10 → 15칸(0.4초) -- 12-11 밤: 0.25 → 0.36초(진짜 구르기 동작과 맞춤) -- 유연성: 구르기 거리 · roll: 구르기 소리
 	toPlayer(player, { t = "cd", id = "DODGE", dur = dodgeCd })
 	QuestService.progress(player, "dodge")
 end
@@ -2457,6 +2458,12 @@ local function onAction(player: Player, kind: any, arg: any, aim: any, point: an
 		st.sprinting = arg == true
 		return
 	end
+	if kind == "beamAim" then -- 12-23 비전 광선: 쏘는 동안 조준점이 따라간다(쏘는 중이 아니면 버림)
+		if st.beaming and finiteVec(point) then
+			st.beamPoint = point
+		end
+		return
+	end
 	local _, _, root = getChar(player)
 	if not root then
 		return
@@ -2475,6 +2482,9 @@ local function onAction(player: Player, kind: any, arg: any, aim: any, point: an
 		if kind == "basic" or not (sid and Essences.getActive(sid)) then
 			return
 		end
+	end
+	if st.beaming and (kind == "basic" or kind == "skill") then -- 12-23 비전 광선을 쏘는 동안은 구르기로만 끊는다(동작이 뒤엉켰다)
+		return
 	end
 	if kind == "basic" or kind == "skill" then -- 12-14 활 메기: 쏘거나 스킬을 쓰면 등의 활을 손으로
 		BowCarry.draw(player.Character)

@@ -127,7 +127,7 @@ render = function()
 	local noteX = if inParty() then 160 else 0
 	txt({
 		Position = UDim2.new(0, noteX, 1, -42), Size = UDim2.new(1, -noteX, 0, 40), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, TextWrapped = true, Parent = left,
-		Text = "먼저 때린 파티가 몬스터를 차지한다 · 때리거나 치유·강화한 파티원은 경험치 전부",
+		Text = "몬스터는 먼저 때린 파티 것 · 도운 파티원은 경험치 전부",
 	})
 
 	-- 오른쪽: 이 서버 사람

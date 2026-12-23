@@ -3,6 +3,7 @@
 -- ctx: player, st(전투 상태), char, root, aim(조준 방향), point(조준한 땅 위치), rank, skill, stats, rankMult
 local Workspace = game:GetService("Workspace")
 local Anims = require(game:GetService("ReplicatedStorage").Shared.Config.Anims)
+local Jobs = require(game:GetService("ReplicatedStorage").Shared.Config.Jobs)
 
 return function(api)
 	local S = {}
@@ -273,7 +274,7 @@ return function(api)
 			api.fx({ t = "bolt", name = name, who = ctx.player, kind = "fire", pal = "ember", rank = ctx.rank })
 			api.launch(origin, dir, {
 				owner = ctx.player, name = name, invisible = true,
-				speed = 49, range = 60, radius = 1, size = Vector3.new(1.8, 1.8, 1.8), color = FIRE, -- 12-16 밤 「잘 보이게 조금 느리게」: 70 → 49(70%)
+				speed = 58, range = 75, radius = 1, size = Vector3.new(1.8, 1.8, 1.8), color = FIRE, -- 12-16 밤 「잘 보이게 조금 느리게」: 70 → 49(70%)
 				onEnd = function(pos, why)
 					if why == "range" then -- 12-17 사용자: 아무것도 안 맞고 끝 사거리에 닿으면 터지지 않고 그냥 사라진다
 						return
@@ -288,13 +289,13 @@ return function(api)
 		end)
 	end
 
-	S.M_FrostRing = function(ctx) -- 서리 고리: 주변 8m 130% + 3초 둔화 50% / 각성: 둔화 대신 1초 빙결
+	S.M_FrostRing = function(ctx) -- 서리 고리: 주변 11m(12-23 사거리 ↑) 130% + 3초 둔화 50% / 각성: 둔화 대신 1초 빙결
 		local aw = awakened(ctx)
-		api.fx({ t = "cast", rank = ctx.rank, id = "M_FrostRing", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx), r = 8, freeze = aw })
+		api.fx({ t = "cast", rank = ctx.rank, id = "M_FrostRing", who = ctx.player, pos = ctx.root.Position, dir = aimDir(ctx), r = 11, freeze = aw })
 		task.delay(Anims.impact("M_FrostRing"), function()
 			local _, _, r2 = api.getChar(ctx.player)
 			local pos = (r2 or ctx.root).Position
-			for _, rec in api.inRadius(pos, 8) do
+			for _, rec in api.inRadius(pos, 11) do
 				api.hit(ctx, rec, 1.3, { element = "frost" })
 				if aw then
 					api.applyFreeze(rec, 1)
@@ -306,7 +307,7 @@ return function(api)
 		end)
 	end
 
-	S.M_Blink = function(ctx) -- 점멸: 조준 방향으로 12m 순간이동 / 각성: 2회 충전(Jobs.awakenCharges)
+	S.M_Blink = function(ctx) -- 점멸: 조준 방향으로 20m(12-23, 전에 12) 순간이동 / 각성: 2회 충전(Jobs.awakenCharges)
 		local dir = aimDir(ctx)
 		api.fx({ t = "cast", rank = ctx.rank, id = "M_Blink", who = ctx.player, pos = ctx.root.Position, dir = dir })
 		task.delay(Anims.impact("M_Blink"), function()
@@ -320,8 +321,8 @@ return function(api)
 			params.FilterType = Enum.RaycastFilterType.Exclude
 			params.FilterDescendantsInstances = { ch, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
 			params.RespectCanCollide = true
-			local dest = from + dir * 12
-			local wall = Workspace:Raycast(from, dir * 12, params)
+			local dest = from + dir * 20
+			local wall = Workspace:Raycast(from, dir * 20, params)
 			if wall then
 				dest = wall.Position - dir * 2
 			end
@@ -331,13 +332,13 @@ return function(api)
 	end
 
 	S.M_FireWall = function(ctx) -- 화염 벽: 지정 위치에 10m 불벽 4초, 지나는 적 초당 80% + 화상 / 각성: 15m
-		local center = groundPoint(ctx, 25)
+		local center = groundPoint(ctx, 40)
 		local fwd = api.flat(center - ctx.root.Position)
 		if fwd.Magnitude < 0.1 then
 			fwd = aimDir(ctx)
 		end
 		local side = Vector3.new(-fwd.Z, 0, fwd.X)
-		local len = if awakened(ctx) then 15 else 10
+		local len = if awakened(ctx) then 18 else 12
 		local a = center - side * (len / 2)
 		local b = center + side * (len / 2)
 		api.fx({ t = "cast", rank = ctx.rank, id = "M_FireWall", who = ctx.player, pos = ctx.root.Position, dir = fwd, a = a, b = b, target = center, dur = 4 })
@@ -396,12 +397,12 @@ return function(api)
 	end
 
 	S.M_Gravity = function(ctx) -- 중력장: 반경 6m, 2초간 끌어모으고 둔화 40%, 끝에 150% / 각성: 끝날 때 1초 기절
-		local center = groundPoint(ctx, 22)
+		local center = groundPoint(ctx, 40)
 		local aw = awakened(ctx)
-		api.fx({ t = "cast", rank = ctx.rank, id = "M_Gravity", who = ctx.player, pos = ctx.root.Position, dir = api.flat(center - ctx.root.Position), target = center, r = 6, dur = 2 })
+		api.fx({ t = "cast", rank = ctx.rank, id = "M_Gravity", who = ctx.player, pos = ctx.root.Position, dir = api.flat(center - ctx.root.Position), target = center, r = 7, dur = 2 })
 		task.delay(Anims.impact("M_Gravity"), function()
 			for _ = 1, 10 do
-				for _, rec in api.inRadius(center, 6) do
+				for _, rec in api.inRadius(center, 7) do
 					local to = (center - rec.root.Position) * Vector3.new(1, 0, 1)
 					local rank = rec.def.rank or "normal"
 					local pull = if rank == "normal" then 1.4 elseif rank == "elite" then 0.6 else 0
@@ -412,8 +413,8 @@ return function(api)
 				end
 				task.wait(0.2)
 			end
-			api.fx({ t = "cast", rank = ctx.rank, id = "M_GravityEnd", pos = center, r = 6 })
-			for _, rec in api.inRadius(center, 6) do
+			api.fx({ t = "cast", rank = ctx.rank, id = "M_GravityEnd", pos = center, r = 7 })
+			for _, rec in api.inRadius(center, 7) do
 				api.hit(ctx, rec, 1.5, { magic = true })
 				if aw then
 					api.applyStun(rec, 1)
@@ -467,45 +468,71 @@ return function(api)
 		end)
 	end
 
-	S.M_Beam = function(ctx) -- 비전 광선: 2초 집중, 전방 30m 광선 초당 160% / 각성(5랭크): 3초 + 광선 3줄
-		local dir = aimDir(ctx)
-		local dur = if awakened(ctx) then 3 else 2
-		api.fx({ t = "cast", rank = ctx.rank, id = "M_Beam", who = ctx.player, pos = ctx.root.Position, dir = dir, dur = dur })
+	-- 비전 광선: 2초(각성 3초) 동안 조준점까지 광선, 초당 160% / 각성(5랭크): 광선 3줄
+	--   12-23 사용자 「세 갈래가 하나로 모여지는 느낌 · 사용 느낌이 이상함」:
+	--     ① 쏘는 동안 조준점을 따라 움직인다(클라가 beamAim 을 보냄, 다른 사람 화면은 캐릭터 속성 BeamAim) ② 세 줄은 서로 떨어진 마법진 셋에서 따로 나가 따로 꽂힌다
+	--     ③ 구르면 끊긴다 · 사거리 30 → 45
+	local BEAM = Jobs.BEAM
+	S.M_Beam = function(ctx)
+		local st = ctx.st
+		local char = ctx.char
+		local dur = if awakened(ctx) then BEAM.durAwaken else BEAM.dur
+		local root = ctx.root
+		local function clampAim(p: Vector3): Vector3
+			local off = Vector3.new(p.X - root.Position.X, 0, p.Z - root.Position.Z)
+			local d = if off.Magnitude > 0.5 then off.Unit else api.flat(root.CFrame.LookVector)
+			return root.Position + d * math.clamp(off.Magnitude, BEAM.min, BEAM.range)
+		end
+		st.beamToken = (st.beamToken or 0) + 1
+		local token = st.beamToken
+		st.beaming, st.beamCancel = true, false
+		st.beamPoint = ctx.point or (root.Position + aimDir(ctx) * BEAM.range * 0.7)
+		local cur = clampAim(st.beamPoint)
+		char:SetAttribute("BeamAim", cur)
+		api.fx({ t = "cast", rank = ctx.rank, id = "M_Beam", who = ctx.player, pos = root.Position, dir = aimDir(ctx), dur = dur })
 		task.delay(Anims.impact("M_Beam"), function()
 			local params = RaycastParams.new()
 			params.FilterType = Enum.RaycastFilterType.Exclude
-			params.FilterDescendantsInstances = { ctx.char, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
+			params.FilterDescendantsInstances = { char, Workspace:FindFirstChild("Monsters"), Workspace:FindFirstChild("CombatFX") }
 			params.RespectCanCollide = true
-			local ticks = math.floor(dur / 0.25 + 0.5)
-			for _ = 1, ticks do
-				local root = ctx.root
-				if not root.Parent then
+			local t0, nextHit = os.clock(), 0
+			while os.clock() - t0 < dur - 0.02 do
+				local hum = char:FindFirstChildOfClass("Humanoid")
+				if token ~= st.beamToken or st.beamCancel or not root.Parent or not hum or hum.Health <= 0 or os.clock() < (st.stunUntil or 0) then
 					break
 				end
-				-- 12-18 저녁: 머리 위에서 앞 30m 땅으로 내리꽂는 광선(클라 SkillFx 와 같은 줄) · 5랭크(각성)면 좌우 15° 두 줄 더 — 한 틱에 한 대상은 한 번만
-				local from = root.Position + Vector3.new(0, 0.6, 0)
-				local got = {}
-				for _, deg in (if awakened(ctx) then { 0, 15, -15 } else { 0 }) do
-					local d = (CFrame.Angles(0, math.rad(deg), 0) * dir)
-					local len = 30 -- 12-18 저녁 사용자 「비전 광선 너무 쪼만해」: 20 → 30m
-					local wall = Workspace:Raycast(from, d * 30, params)
-					if wall then
-						len = (wall.Position - from).Magnitude
-					end
-					for _, rec in inLine(from, d, len, 1.3) do
-						if not got[rec] then
-							got[rec] = true
-							api.hit(ctx, rec, 0.4, { magic = true })
+				cur = clampAim(cur:Lerp(st.beamPoint, 0.55)) -- 0.08초마다 절반 넘게 따라붙음(순간이동처럼 튀지 않게)
+				char:SetAttribute("BeamAim", cur)
+				if os.clock() - t0 >= nextHit then
+					nextHit += 0.25
+					local got = {}
+					for _, lane in (if awakened(ctx) then BEAM.lanes else { BEAM.lanes[1] }) do
+						local a, b = Jobs.beamLane(root.Position, cur, lane)
+						local rel = (b - a) * Vector3.new(1, 0, 1)
+						local d, len = rel.Unit, rel.Magnitude
+						local wall = Workspace:Raycast(a + Vector3.new(0, 0.6, 0), d * len, params)
+						if wall then
+							len = (wall.Position - a).Magnitude
+						end
+						for _, rec in inLine(a, d, len + 2, 1.6) do
+							if not got[rec] then
+								got[rec] = true
+								api.hit(ctx, rec, 0.4, { magic = true })
+							end
 						end
 					end
 				end
-				task.wait(0.25)
+				task.wait(0.08)
+			end
+			if token == st.beamToken then
+				st.beaming = false
+				char:SetAttribute("BeamAim", nil)
 			end
 		end)
 	end
 
 	S.M_Meteor = function(ctx) -- 운석 낙하: 1.2초 뒤 반경 7m 450% / 각성: 작은 운석 2개 추가(각 150%)
-		local center = groundPoint(ctx, 30)
+		local center = groundPoint(ctx, 45)
 		local fall = Anims.skill.M_Meteor.fall or 0.7
 		local strikeAt = Anims.impact("M_Meteor") + fall
 		api.fx({ t = "cast", rank = ctx.rank, id = "M_Meteor", who = ctx.player, pos = ctx.root.Position, dir = api.flat(center - ctx.root.Position), target = center, r = 7, fall = fall })

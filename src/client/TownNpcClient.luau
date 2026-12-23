@@ -28,6 +28,7 @@ local MULTI = {
 		{ "물건을 판다", function() ShopClient.open("sell") end },
 	},
 	Smith = {
+		{ "장비를 산다", function() SmithClient.open("buy") end },
 		{ "장비를 만든다", function() SmithClient.open("craft") end },
 		{ "장비를 강화한다", function() SmithClient.open("enhance") end },
 		{ "장비를 승계한다", function() SmithClient.open("inherit") end },
@@ -352,7 +353,7 @@ local function talk(info)
 	end
 end
 
--- 사서 머리 위 「!」: 받을 도감 보상이 있을 때만
+-- 사서 머리 위 표시: 받을 도감 보상이 있을 때만
 local function watchLibrarianMark()
 	local mark: BillboardGui? = nil
 	local function findLibrarian(): BasePart?
@@ -377,35 +378,10 @@ local function watchLibrarianMark()
 				if not part then
 					return
 				end
-				local bb = Instance.new("BillboardGui")
-				bb.Name = "CodexRewardMark"
-				bb.Size = UDim2.fromOffset(46, 58)
-				bb.StudsOffset = Vector3.new(0, 3.8, 0)
-				bb.AlwaysOnTop = true
-				bb.MaxDistance = 140
-				local t = Instance.new("TextLabel")
-				t.Size = UDim2.fromScale(1, 1)
-				t.BackgroundTransparency = 1
-				t.Text = "!"
-				t.Font = Enum.Font.GothamBlack
-				t.TextScaled = true
-				t.TextColor3 = Color3.fromRGB(255, 214, 90)
-				t.TextStrokeTransparency = 0.2
-				t.TextStrokeColor3 = Color3.fromRGB(60, 36, 8)
-				t.Parent = bb
-				bb.Adornee = part
-				bb.Parent = player:WaitForChild("PlayerGui")
-				mark = bb
-				task.spawn(function() -- 살짝 위아래로
-					local t0 = os.clock()
-					while bb.Parent do
-						bb.StudsOffset = Vector3.new(0, 3.8 + math.sin((os.clock() - t0) * 3) * 0.25, 0)
-						task.wait(1 / 30)
-					end
-				end)
+				mark = RequestClient.mark(part, "ready") -- 12-23 노란 「!」 → 의뢰 표시와 같은 금빛 마름모
 			end
 		elseif mark then
-			mark:Destroy()
+			RequestClient.unmark(mark)
 			mark = nil
 		end
 	end

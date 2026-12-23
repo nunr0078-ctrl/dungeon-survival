@@ -394,7 +394,7 @@ local function update()
 		end
 		if d == "f" and sprintTr then
 			sprintTr:AdjustWeight(math.max(0.001, moveAmt * share * k * sprintAmt), 0.1)
-			sprintTr:AdjustSpeed(math.clamp(speed / (refOf("sprint_f") or 10) * runRateMul(), C.rateMin, C.rateMax)) -- 12-16 사용자: 달릴 때(질주)만 엘더를 빠르게 + 앞숙임
+			sprintTr:AdjustSpeed(math.clamp(speed / (refOf("sprint_f") or 10) * runRateMul(), C.rateMin, C.sprintRateMax or C.rateMax)) -- 12-16 사용자: 달릴 때(질주)만 엘더를 빠르게 + 앞숙임
 		end
 		if walk then
 			walk:AdjustWeight(math.max(0.001, moveAmt * share * (1 - k)), 0.1)

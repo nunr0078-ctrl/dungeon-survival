@@ -702,6 +702,11 @@ function HUD.start(camera)
 		end
 	end
 	layoutMenu()
+	for i, item in menuItems do
+		if item.name == "스킬" then -- 12-23 배울 칸이 있으면 알림
+			require(script.Parent.LearnHint).start(gui, menuCells[i].cell, item.open)
+		end
+	end
 	-- 단축키: 채팅 입력 중·NPC 대화 중·시작 화면에서는 안 먹음 (Tab은 로블록스 접속자 목록이라 안 씀)
 	-- ContextActionService로 높은 우선순위에 묶어 키를 삼킴 — 기본 카메라의 I/O 확대·축소와 겹치지 않게
 	local function toggleMenu(item)

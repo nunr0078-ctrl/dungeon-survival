@@ -176,15 +176,22 @@ N.M_Beam = function(e, mine, _, root, old)
 	elseif mine then
 		AnimPlay.skill("M_Beam")
 	end
-	local d = flatDir(e)
-	-- 12-18 저녁: 지팡이를 머리 위로 → 시작 폭발도 머리 위 지팡이 머리 앞에서 앞 땅 쪽으로
+	if mine then -- 12-23 「사용 느낌이 이상함」: 내 카메라(어깨 뒤)에선 이 시작 폭발이 눈앞을 1.5초쯤 덮어 광선도 과녁도 안 보였다 → 남의 화면에서만
+		return
+	end
+	-- 12-18 저녁: 지팡이를 머리 위로 → 시작 폭발도 머리 위 지팡이 머리 앞에서 · 12-23: 조준점(BeamAim) 쪽으로
+	local function aimOf(): (Vector3, Vector3)
+		local p = if root and root.Parent then root.Position else e.pos
+		local at0 = root and root.Parent and root.Parent:GetAttribute("BeamAim")
+		return p, (if typeof(at0) == "Vector3" then at0 else p + flatDir(e) * 30) - Vector3.new(0, 2.7, 0)
+	end
 	on("NovaLance_arcane", at("M_Beam"), function()
-		local p = if root and root.Parent then root.Position else e.pos
-		local top = p + Vector3.new(0, 5.2, 0) + d * 1.0
-		return CFrame.lookAt(top, p + d * 30 - Vector3.new(0, 2.7, 0))
+		local p, a = aimOf()
+		local f = (a - p) * Vector3.new(1, 0, 1)
+		return CFrame.lookAt(p + Vector3.new(0, 5.2, 0) + (if f.Magnitude > 0.1 then f.Unit else flatDir(e)), a)
 	end, function()
-		local p = if root and root.Parent then root.Position else e.pos
-		return p + d * 30 - Vector3.new(0, 2.7, 0)
+		local _, a = aimOf()
+		return a
 	end)
 end
 

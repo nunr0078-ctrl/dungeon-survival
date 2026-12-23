@@ -100,7 +100,7 @@ local PARTS = {
 -- 단, 장갑을 끼면 맨손(Hand)만 숨긴다(12-19 새벽): 장갑 손 조각은 손목 꺾임의 30%만 따라가서(클라 ArmorWrist) 아래팔과 이어져 보이는데,
 --   맨손은 100% 꺾여서 장갑 밖으로 삐져나옴 — 장갑 손 조각이 손 자리를 대신한다(무기는 원래대로 손에 붙어 있음)
 local HIDE = { gloves = { "RightHand", "LeftHand" } }
-local SLOTS = { "helm", "armor", "gloves", "legs", "boots", "ring" }
+local SLOTS = { "helm", "armor", "gloves", "legs", "boots" } -- 12-23 사용자 「반지는 굳이 몸에 안 끼워도 될 듯(손목에 차잖아)」 → 반지는 뺌(모델은 아이콘 찍는 데 씀)
 
 local function shapeTier(item): number
 	return if item.numbers then 6 else math.clamp(item.tier or 1, 1, 6)

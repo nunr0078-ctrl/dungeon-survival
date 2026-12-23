@@ -365,7 +365,7 @@ function CodexWindow.open(camera, onClose)
 			end
 			api.footer(if data.done[firstCh.id]
 				then string.format("%s 기록 완성 · 「%s」 · 칭호 「%s」", firstCh.name, firstCh.book, firstCh.title)
-				else string.format("%s 기록 %d / %d  ·  다 모으면 사서 오르벨이 「%s」과 칭호 「%s」, %s G를 준다", firstCh.name, got, #firstCh.mons, firstCh.book, firstCh.title, comma(firstCh.gold)))
+				else string.format("%s 기록 %d / %d  ·  완성 보상: 「%s」 · 칭호 「%s」 · %s G", firstCh.name, got, #firstCh.mons, firstCh.book, firstCh.title, comma(firstCh.gold)))
 		end
 	end
 

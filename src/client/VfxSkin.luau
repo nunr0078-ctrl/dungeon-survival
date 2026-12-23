@@ -404,7 +404,7 @@ function S.orb(P, diameter: number, o)
 	function api.pulse(P2)
 		if h1 and h1.Parent then
 			h1.Color = Kit.tone(P2.hot)
-			h1.Transparency = 0
+			h1.Transparency = math.max(0, (o.hexT or 0.3) - 0.3) -- 12-23 옅은 막은 맥박도 옅게
 			Kit.tween(h1, 0.25, { Color = Kit.tone(P2.main), Transparency = o.hexT or 0.3 })
 		end
 	end

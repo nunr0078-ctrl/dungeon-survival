@@ -231,69 +231,46 @@ MAKE.burn = function(fx, b)
 	fx.light = { color = P.main, range = 9 * b.s, bright = 1.8, flicker = true }
 end
 
--- 독: 방울(떠오르며 톡 터짐 — 가는 고리 + 튐) + 몸에서 흘러 떨어지는 겹 독 방울 + 옅은 독기 + 깜빡이는 티끌 + 독 웅덩이 바닥 장(거품) + 초록 물듦
+-- 12-23 사용자 「독 효과나 출혈 효과 너무 과하고 별로 — 톤다운」: 바닥 웅덩이·핏자국 장판·큰 번짐·피 튐 그림을 빼고 양을 1/3 로. 걸렸다는 것만 알아보게
+-- 독: 작은 방울이 가끔 떠올라 톡 터짐 + 옅은 티끌 + 가끔 흘러내리는 한 방울 + 살짝 초록 물듦
 MAKE.poison = function(fx, b)
 	local P = PAL.poison
-	every(fx, 0.16 / math.max(1, b.s * 0.7), function(c) -- 3D 방울(겹 4장) — 몸 껍질에서 부풀어 떠올라 터짐
+	every(fx, 0.5 / math.max(1, b.s * 0.6), function(c)
 		local p = shellPoint(c, b, -0.35, 0.4, 0.75)
-		bubble3d(p, rng:NextNumber(0.32, 0.6) * math.max(1, b.s * 0.8), P, rng:NextNumber(0.6, 0.95), V3(0, rng:NextNumber(1.2, 2.4), 0))
+		bubble3d(p, rng:NextNumber(0.2, 0.36) * math.max(1, b.s * 0.7), P, rng:NextNumber(0.6, 0.95), V3(0, rng:NextNumber(1.0, 1.8), 0))
 	end)
-	stream(fx, { tex = "glow", rate = 6 * b.s, box = boxFor(b, 0.7, 0.7), life = { 1.0, 1.5 }, size = { 2.2 * b.s, 4 * b.s }, color = P.deep, le = 0.25, bright = 1.4, transp = { 0.86, 0.78, 1 }, speed = { 0.3, 1 }, acc = V3(0, 0.6, 0), spread = 60, z = -0.5 }, V3())
-	stream(fx, { tex = "svd_dot", rate = 22 * b.s, box = boxFor(b, 0.8, 0.8), life = { 0.6, 1.1 }, size = { 0.11, 0.08, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3, transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 0.4, 1.4 }, acc = V3(0, 1.4, 0), drag = 0.8, z = 1 }, V3())
-	stream(fx, { tex = "svd_motes", rate = 1.4 * b.s, box = boxFor(b, 0.6, 0.6), life = { 0.6, 0.9 }, size = { 2.4 * b.s, 3.2 * b.s }, color = P.main, le = 0.6, bright = 2.2, transp = { 0.25, 1 }, z = 0 }, V3())
-	streaks(fx, 6 * b.s, function(c)
+	stream(fx, { tex = "svd_dot", rate = 7 * b.s, box = boxFor(b, 0.8, 0.8), life = { 0.6, 1.1 }, size = { 0.09, 0.06, 0 }, color = { P.hot, P.main }, le = 0.4, bright = 2, transp = { 0.3, 0.7, 0.3, 0.7, 0.4, 1 }, speed = { 0.4, 1.2 }, acc = V3(0, 1.4, 0), drag = 0.8, z = 1 }, V3())
+	streaks(fx, 1.6 * b.s, function(c)
 		local p = shellPoint(c, b, -0.1, 0.35, 0.85)
-		return p, V3(0, -rng:NextNumber(1, 3), 0)
-	end, { P = P, w = 0.1, len = 0.5, life = { 0.5, 0.8 }, acc = V3(0, -26, 0), dots = 6, glow = 0.8 })
-	every(fx, 0.55, function(c)
-		local p = shellPoint(c, b, -0.2, 0.45, 1)
-		Detail.ring(p, nil, P, 0.9 * b.s, { tex = "ig_ring", life = 0.2, color = P.hot, from = 0.4 })
-		Kit.emit(p, { tex = "splat", n = 1, life = 0.25, size = { 0.6 * b.s, 1.2 * b.s }, color = P.main, bright = 1.6, le = 0.3 })
-	end, 0.3)
-	every(fx, 1.5, function(c)
-		local g = Kit.ground(c, b.h + 4)
-		if g then
-			floorField(g, b.w * 0.85, P, "splat", 2.2, { flipT = 0.3, texT = 0.25, texColor = P.deep, texLi = 0.3, ringSpin = 25 })
-			for _ = 1, 3 do -- 웅덩이에서 끓어오르는 방울
-				local a = rng:NextNumber(0, math.pi * 2)
-				local r = rng:NextNumber(0.1, 0.7) * b.w
-				bubble3d(g + V3(math.cos(a) * r, 0.15, math.sin(a) * r), rng:NextNumber(0.25, 0.42), P, rng:NextNumber(0.45, 0.7), V3(0, 0.6, 0))
-			end
-		end
-	end)
-	fx.tint = { color = P.main, t = 0.84 }
+		return p, V3(0, -rng:NextNumber(1, 2), 0)
+	end, { P = P, w = 0.07, len = 0.32, life = { 0.45, 0.65 }, acc = V3(0, -24, 0), dots = 2, glow = 0.4 })
+	fx.tint = { color = P.main, t = 0.93 }
 end
 
--- 출혈: 겹 핏방울 줄기 + 서버 출혈 틱(0.5초) 박자로 상처가 터짐(피 튐 그림 두 장 + 바깥으로 튀는 겹 핏줄기 + 번쩍) + 바닥에 번지는 핏자국 + 붉은 물듦
+-- 출혈: 가끔 떨어지는 핏방울 + 틱 박자(1초)로 상처에서 짧게 튀는 핏줄기 한두 가닥 + 발밑 작은 핏방울 자국 + 살짝 붉은 물듦
 MAKE.bleed = function(fx, b)
 	local P = PAL.bleed
-	streaks(fx, 12 * b.s, function(c)
+	streaks(fx, 3 * b.s, function(c)
 		local p = shellPoint(c, b, -0.1, 0.3, 0.9)
-		return p, V3(rng:NextNumber(-0.8, 0.8), -rng:NextNumber(0.5, 2), rng:NextNumber(-0.8, 0.8))
-	end, { P = P, w = 0.14, len = 0.7, life = { 0.45, 0.75 }, acc = V3(0, -34, 0), dots = 5, glow = 0.9, dotAcc = V3(0, -8, 0) })
-	stream(fx, { tex = "sv_wisp", rate = 5 * b.s, box = boxFor(b, 0.75, 0.7), life = { 0.5, 0.8 }, size = { 1.2 * b.s, 2 * b.s }, color = { P.main, P.deep }, le = 0.3, bright = 1.5, transp = { 0.45, 0.6, 1 }, speed = { 0.3, 1 }, acc = V3(0, -1, 0), fps = 16, z = 0.4 }, V3()) -- 몸에서 번지는 핏빛 기운
-	stream(fx, { tex = "svd_dot", rate = 18 * b.s, box = boxFor(b, 0.7, 0.5), life = { 0.4, 0.65 }, size = { 0.34, 0.22 }, color = { P.main, P.deep }, le = 0.25, bright = 1.6, speed = { 0.5, 2 }, spread = 70, acc = V3(0, -36, 0), orient = "VelocityParallel", squash = { 1.8, 1.3 }, z = 1 }, V3(0, b.h * 0.1, 0)) -- 굵은 핏방울
-	stream(fx, { tex = "glow", rate = 3 * b.s, box = boxFor(b, 0.6, 0.6), life = { 0.9, 1.3 }, size = { 1.8 * b.s, 3 * b.s }, color = P.deep, li = 0.3, le = 0.1, transp = { 0.86, 0.8, 1 }, speed = { 0.2, 0.6 }, z = -0.5 }, V3())
-	every(fx, 0.5, function(c)
+		return p, V3(rng:NextNumber(-0.5, 0.5), -rng:NextNumber(0.5, 1.6), rng:NextNumber(-0.5, 0.5))
+	end, { P = P, w = 0.09, len = 0.4, life = { 0.4, 0.6 }, acc = V3(0, -34, 0), dots = 2, glow = 0.35, dotAcc = V3(0, -8, 0) })
+	stream(fx, { tex = "svd_dot", rate = 5 * b.s, box = boxFor(b, 0.7, 0.5), life = { 0.35, 0.55 }, size = { 0.2, 0.13 }, color = { P.main, P.deep }, le = 0.15, bright = 1.2, speed = { 0.5, 1.5 }, spread = 60, acc = V3(0, -36, 0), orient = "VelocityParallel", squash = { 1.8, 1.3 }, z = 1 }, V3(0, b.h * 0.1, 0))
+	every(fx, 1, function(c)
 		local p, out = shellPoint(c, b, -0.05, 0.35, 0.95)
-		Kit.emit(p, { tex = "ig_hit_blood", n = 1, life = 0.24, size = { 2.2 * b.s, 3.6 * b.s }, color = P.main, bright = 1.8, le = 0.3, rot = { 0, 360 }, z = 2 })
-		Kit.emit(p, { tex = "splat", n = 1, life = 0.28, size = { 1.6 * b.s, 2.8 * b.s }, color = P.deep, bright = 1.4, le = 0.2, li = 0.3, z = 1.5 })
 		if St.on() then
-			St.burst(math.clamp(math.floor(3 + b.s * 2), 3, 8), function()
-				return p, (out + V3(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0.2, 0.9), rng:NextNumber(-0.5, 0.5))).Unit * rng:NextNumber(6, 11)
-			end, { P = P, w = 0.1, lenT = 0.05, minLen = 0.3, maxLen = 1.1, life = { 0.3, 0.5 }, acc = V3(0, -40, 0), drag = 1.5, dots = 6, glow = 0.7 })
+			St.burst(math.clamp(math.floor(1 + b.s), 2, 4), function()
+				return p, (out + V3(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0.2, 0.7), rng:NextNumber(-0.5, 0.5))).Unit * rng:NextNumber(4, 7)
+			end, { P = P, w = 0.07, lenT = 0.05, minLen = 0.2, maxLen = 0.6, life = { 0.25, 0.4 }, acc = V3(0, -40, 0), drag = 1.5, dots = 2, glow = 0.3 })
 		end
-		Detail.pin(p, P, 0.9 * b.s, { life = 0.05 })
 	end, 0.1)
-	every(fx, 0.8, function(c)
+	every(fx, 1.8, function(c)
 		local g = Kit.ground(c, b.h + 4)
 		if g then
-			local at = g + V3(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * b.w * 0.6
-			Kit.floor("splat", at, b.w * rng:NextNumber(0.9, 1.4), P.deep, { life = 3.2, fadeIn = 0.05, fadeOut = 1.6, t0 = 0.15, li = 0.6, flipT = 0.18, z = 0.6 })
-			Kit.floor("blot", at, b.w * 1.2, P.dark, { life = 3.2, fadeIn = 0.2, fadeOut = 1.6, t0 = 0.4, li = 0.8, z = 0.4 })
+			local at = g + V3(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * b.w * 0.5
+			Kit.floor("splat", at, b.w * rng:NextNumber(0.35, 0.55), P.deep, { life = 2.4, fadeIn = 0.05, fadeOut = 1.4, t0 = 0.35, li = 0.7, flipT = 0.18, z = 0.6 })
 		end
 	end, 0.4)
-	fx.tint = { color = P.main, t = 0.68 }
+	fx.tint = { color = P.main, t = 0.88 }
 end
 
 -- 빙결: 얼음 결정 질감 층(발밑 무더기 + 몸에 박힌 결정) + 얼음 표면 입자(반짝 두 종·옅은 빛 안개·서리 가루) + 서리 바닥 장 + 푸른 물듦 · 풀리면 깨져 흩어짐(조각·바늘·반짝·고리)

@@ -110,7 +110,7 @@ function EssenceWindow.open(camera, onClose)
 		end
 		if not ess then
 			txt({ Position = UDim2.fromOffset(4, 150), Size = UDim2.new(1, -8, 0, 34), Text = "흡수한 정수가 없다", TextSize = 26, TextColor3 = C.DIM, Parent = right })
-			txt({ Position = UDim2.fromOffset(4, 192), Size = UDim2.new(1, -8, 0, 52), Text = "던전에서 몬스터가 떨어뜨린 정수를 주워 흡수하면\n스탯·패시브·액티브 스킬이 붙는다.", TextSize = 18, TextColor3 = C.DIM, TextWrapped = true, Parent = right })
+			txt({ Position = UDim2.fromOffset(4, 192), Size = UDim2.new(1, -8, 0, 52), Text = "몬스터가 떨어뜨린 정수를 흡수하면\n스탯과 스킬이 붙는다.", TextSize = 18, TextColor3 = C.DIM, TextWrapped = true, Parent = right })
 			return
 		end
 		local e = Essences.list[ess.id]

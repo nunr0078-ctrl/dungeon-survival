@@ -251,7 +251,7 @@ function ShopWindow.open(camera, onClose, only: string?)
 			row(list, i, e)
 		end
 		if #entries == 0 then
-			txt({ Position = UDim2.fromOffset(20, 40), Size = UDim2.new(1, -40, 0, 60), Text = if tab == "sell" then "팔 것이 없다.\n던전에서 마석·소재·희귀 보물을 들고 나오면 여기서 산다." else "", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, ZIndex = 6, Parent = well })
+			txt({ Position = UDim2.fromOffset(20, 40), Size = UDim2.new(1, -40, 0, 60), Text = if tab == "sell" then "팔 것이 없다.\n마석 · 소재 · 희귀 보물을 산다." else "", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, ZIndex = 6, Parent = well })
 		end
 		-- 아래 띠
 		local bar = UIKit.panel({ small = true, Position = UDim2.new(0, 162, 1, -70), Size = UDim2.new(1, -162, 0, 70), Parent = body })

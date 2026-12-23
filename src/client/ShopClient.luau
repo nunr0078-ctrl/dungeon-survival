@@ -28,7 +28,7 @@ local function sellTreasures()
 	local value = player:GetAttribute("TreasureValue") or 0
 	local pick = Dialogue.ask({
 		name = NPC.name, title = NPC.title, color = TownNpcs.NAME_COLOR,
-		text = string.format("희귀 보물 %d개라. 다 합쳐 %s G 쳐 주지. 강화 재료로도 쓰이니 남겨 둘지 잘 생각해 보게.", n, comma(value)),
+		text = string.format("희귀 보물 %d개라. 다 합쳐 %s G 쳐 주지. 강화 재료이기도 하네.", n, comma(value)),
 		choices = { { text = string.format("전부 판다 (%s G)", comma(value)), primary = true }, { text = "그만둔다" } },
 	})
 	if pick == 1 then
@@ -55,7 +55,7 @@ local function sell()
 	if stone <= 0 then
 		Dialogue.ask({
 			name = who.name, title = who.title, color = who.color,
-			text = string.format("마석이 없군. 던전에서 몬스터를 잡으면 그 몬스터 등급의 마석이 나오네. 등급이 높을수록 비싸게 사 주지. (9등급 %s G)", comma(Manastones.PRICE[9])),
+			text = string.format("마석이 없군. 던전 몬스터가 떨어뜨리네. (9등급 %s G)", comma(Manastones.PRICE[9])),
 			choices = { { text = "돌아간다", primary = true } },
 		})
 		return
@@ -79,7 +79,7 @@ local function sell()
 	table.insert(choices, { text = "그만둔다" })
 	local pick = Dialogue.ask({
 		name = who.name, title = who.title, color = who.color,
-		text = "마석이라. 등급이 높을수록 값을 더 쳐 주지. 대장간에서 강화나 제작을 할 때 장비 단계에 맞는 등급이 드니, 남겨 둘지 잘 생각해 보게.",
+		text = "등급이 높을수록 비싸네. 강화와 제작에도 드니 남길 건 남기게.",
 		choices = choices,
 	})
 	if pick and options[pick] then

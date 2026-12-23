@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
+local SmithShop = require(ReplicatedStorage.Shared.Config.SmithShop)
 local Materials = require(ReplicatedStorage.Shared.Config.Materials)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
@@ -391,6 +392,30 @@ local function craft(player: Player, args: any)
 	task.spawn(PlayerData.save, player)
 end
 
+-- 12-23 장비 사기(1단계 늘 · 2단계 오늘의 셋) — 옵션 없는 장비, 가격은 Config/SmithShop
+local function buyGear(player: Player, key: any)
+	local d = PlayerData.get(player)
+	if not d or type(key) ~= "string" or not nearSmith(player) then
+		return
+	end
+	local e = SmithShop.find(key, os.time())
+	if not e then
+		notify(player, "오늘은 팔지 않는 물건이다", "warn")
+		return
+	end
+	if (d.gold or 0) < e.price then
+		notify(player, "골드가 모자라다", "warn")
+		return
+	end
+	PlayerData.update(player, function(data)
+		data.gold -= e.price
+	end)
+	local item = SmithShop.item(e, rng)
+	EquipmentService.give(player, item, true)
+	notify(player, Equipment.displayName(item) .. " 구매", "reward")
+	task.spawn(PlayerData.save, player)
+end
+
 -- 강화 1회. opts = { up = 강화 확률 상승권(+10%), guard = 강화 보호권(파괴만 막음) } — 8단계 과금(12-11)
 --   상승권은 쓰면 1장, 보호권은 파괴 확률이 있는 단계에서만 1장 쓴다(파괴가 나오면 −1강으로 바뀜)
 local function enhance(player: Player, uid: any, opts: any)
@@ -653,7 +678,7 @@ local function setupSmith()
 	if not body:FindFirstChild("SmithPrompt") then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "SmithPrompt"
-		prompt.ActionText = "제작 · 강화 · 진열대"
+		prompt.ActionText = "구매 · 제작 · 강화"
 		prompt.ObjectText = "대장간"
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = 16
@@ -672,6 +697,8 @@ function EquipmentService.start(MonsterService)
 			unequip(player, a)
 		elseif action == "craft" then
 			craft(player, a)
+		elseif action == "buyGear" then
+			buyGear(player, a)
 		elseif action == "enhance" then
 			enhance(player, a, b)
 		elseif action == "inherit" then
