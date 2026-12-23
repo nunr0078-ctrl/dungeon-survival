@@ -214,6 +214,11 @@ function PlayerData.sync(player: Player)
 		table.insert(invIds, it.id)
 	end
 	player:SetAttribute("EssenceInvIds", table.concat(invIds, ","))
+	local invList = {} -- 12-23 가방 「정수」 탭: uid:id:색
+	for _, it in d.essenceInv do
+		table.insert(invList, it.uid .. ":" .. it.id .. ":" .. (it.color or 1))
+	end
+	player:SetAttribute("EssenceInvList", table.concat(invList, ","))
 	for i = 1, Progression.SKILL_BAR_SLOTS do -- 스킬 바: 화면이 읽는다
 		player:SetAttribute("Slot" .. i, d.skillBar[i] or "")
 	end

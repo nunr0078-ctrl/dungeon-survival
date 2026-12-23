@@ -49,6 +49,13 @@ local function migrate(player: Player)
 		return
 	end
 	local total = #Quests.beginner.steps
+	if q.v == 4 then -- 12-23 17단계 → 8단계: 하던 곳에 맞는 새 단계로
+		PlayerData.update(player, function(data)
+			local n = data.quests.beginner.step or 0
+			data.quests.beginner = { step = if n <= 0 then 0 else Quests.beginner.fromV4[n] or total + 1, prog = 0, v = Quests.beginner.version }
+		end)
+		return
+	end
 	PlayerData.update(player, function(data)
 		local b = data.quests.beginner
 		local finished = (b.v == nil and (b.step or 0) >= 5) or (b.v == 2 and (b.step or 0) >= 13) or (b.v == 3 and (b.step or 0) >= 13) -- 1판(4단계)·2판·3판(12단계) 완료
@@ -166,24 +173,6 @@ function QuestService.skipDone(player: Player)
 				return
 			end
 			QuestService.progress(player, "skillLearn")
-		elseif step.id == "slot" then
-			local onBar = {}
-			for i = 1, Progression.SKILL_BAR_SLOTS do
-				if d.skillBar[i] then
-					onBar[d.skillBar[i]] = true
-				end
-			end
-			local off = false
-			for id, rank in d.skills do
-				local sk = Jobs.getSkill(d.job, id)
-				if rank > 0 and not onBar[id] and sk and sk.kind == "active" then
-					off = true
-				end
-			end
-			if off then
-				return
-			end
-			QuestService.progress(player, "skillSlot")
 		else
 			return
 		end
@@ -200,12 +189,13 @@ function QuestService.enhanceGift(player: Player)
 			it = e
 		end
 	end
-	if not it then
+	if not d then
 		return
 	end
+	it = it or (d.equipment or {})[1] or { tier = 1, level = 0 } -- 12-23 무기를 안 끼고 있어도 막히지 않게
 	local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 	local cost = Equipment.enhanceCost(it.tier or 1, it.level or 0, it.numbers ~= nil)
-	local sg = Manastones.forTier(it.tier, it.numbers ~= nil)
+	local sg = Manastones.forEnhance(it.tier, it.level or 0, it.numbers ~= nil)
 	local lack = cost - Manastones.count(d, sg)
 	if lack <= 0 then
 		return
@@ -237,22 +227,22 @@ local function firstWeapon(player: Player, kind: any)
 	local EquipmentService = require(script.Parent.EquipmentService) -- 여기서 불러야 순환 require 를 피함
 	local item = Equipment.roll(Random.new(), "weapon", 1, kind) -- 1단계(강철·물푸레나무)
 	EquipmentService.give(player, item)
+	-- 12-23 물약 세 개도 같이, R 칸에 바로 넣어 둔다(예전 「물약 받기」「R 칸에 넣기」 두 단계 대신)
+	PlayerData.update(player, function(data)
+		data.quickSlots = data.quickSlots or { "", "" }
+		for id, n in Quests.beginner.starterGift do
+			data.items[id] = (data.items[id] or 0) + n
+			if (data.quickSlots[1] or "") == "" then
+				data.quickSlots[1] = id
+			end
+		end
+	end)
+	EquipmentService.push(player)
+	require(script.Parent.ConsumableService).publish(player)
+	notify(player, "하급 회복 물약 +3 · R 로 마신다", "reward")
 	-- 12-16 튜토리얼: 바로 쥐여 주지 않고 다음 단계에서 장비창으로 직접 끼워 보게 한다(안내가 이 무기를 가리키도록 uid 를 알려 둠)
 	player:SetAttribute("TutorUid", item.uid)
 	QuestService.progress(player, "firstWeapon")
-end
-
--- 상점 단계: 하르만이 물약을 챙겨 준다(단계 진행과 같이 한 번만)
-local function shopGift(player: Player)
-	local gift = Quests.beginner.shopGift
-	PlayerData.update(player, function(d)
-		for id, n in gift do
-			d.items[id] = (d.items[id] or 0) + n
-		end
-	end)
-	for id, n in gift do
-		notify(player, Items.name(id) .. " +" .. n, "reward")
-	end
 end
 
 function QuestService.start()
@@ -295,9 +285,6 @@ function QuestService.start()
 		if kind == "ui" and (arg == "equip" or arg == "bag") then
 			QuestService.progress(player, "ui_" .. arg)
 		elseif kind == "talk" and type(arg) == "string" and step.event == "talk_" .. arg and nearNpc(player, arg) then
-			if arg == "Merchant" then
-				shopGift(player)
-			end
 			QuestService.progress(player, step.event)
 		elseif kind == "firstWeapon" then
 			firstWeapon(player, arg)

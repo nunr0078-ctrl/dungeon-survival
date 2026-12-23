@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local MonsterLevels = require(ReplicatedStorage.Shared.Config.MonsterLevels)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
@@ -159,7 +160,8 @@ function RunClient.start()
 
 	local function showTitle(floor: number, name: string)
 		local col = FLOOR_COLORS[name] or { C.GOLD, LINE }
-		tSub.Text = string.format("제 %d 층", floor)
+		local lvText = MonsterLevels.floorText(floor, Workspace:GetAttribute("HardServer") == true) -- 12-23 층 권장 레벨
+		tSub.Text = if lvText then string.format("제 %d 층  ·  %s", floor, lvText) else string.format("제 %d 층", floor)
 		tName.Text = name
 		shine.Text = name
 		tName.TextColor3 = col[1]

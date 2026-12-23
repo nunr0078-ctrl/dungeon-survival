@@ -32,6 +32,8 @@ local function publishQuick(player: Player)
 	end
 end
 
+ConsumableService.publish = publishQuick -- 빠른 칸을 밖에서 바꾼 뒤 화면에 알림(12-23 첫 무기와 함께 주는 물약)
+
 ---------------------------------------------------------------- 횃불
 local torches: { [Player]: { light: PointLight, char: Model } } = {}
 

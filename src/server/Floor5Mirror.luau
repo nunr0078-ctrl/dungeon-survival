@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
+local SpawnPool = require(script.Parent.SpawnPool)
 local AchievementService = require(script.Parent.AchievementService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Gen = require(script.Parent.Floor5Generator)
@@ -135,7 +136,7 @@ local function mark(recs)
 	end
 end
 
-local function spawnPack(f, spot: Vector3, gen: number)
+local function spawnPack(f, spot: Vector3, gen: number, pool, index: number)
 	local rng = f.rng
 	local comp = PACKS[rng:NextInteger(1, #PACKS)]
 	local entries = {}
@@ -148,7 +149,8 @@ local function spawnPack(f, spot: Vector3, gen: number)
 	local group = MonsterService.spawnMixed(entries, function()
 		task.delay(Workspace:GetAttribute("MirrorRespawn") or M.RESPAWN, function()
 			if generation == gen and field == f then
-				spawnPack(f, spot, gen)
+				local s2, i2 = pool:move(index) -- 12-23 비어 있는 다른 자리에서
+				spawnPack(f, s2, gen, pool, i2)
 			end
 		end)
 	end, { noNav = true })
@@ -272,9 +274,10 @@ local function build(seed: number)
 		local p = O + Vector3.new(rng:NextNumber(-M.HALF + 30, M.HALF - 30), 0, rng:NextNumber(-M.HALF + 30, M.HALF * 0.3))
 		table.insert(spots, groundAt(p))
 	end
-	for _, sp in spots do
-		spawnPack(f, sp, gen)
-	end
+	local pool = SpawnPool.new(spots)
+	pool:fill(function(sp, i)
+		spawnPack(f, sp, gen, pool, i)
+	end)
 	-- 베르타스(원작 희귀종: 클랜도 1년에 한 번 볼까 말까): 거대한 비석 곁에 드물게
 	if rng:NextNumber() < (Workspace:GetAttribute("BertasChance") or M.BERTAS_CHANCE) then
 		local rec = MonsterService.spawn("Bertas", groundAt(steleAt + Vector3.new(0, 0, 24)), false)

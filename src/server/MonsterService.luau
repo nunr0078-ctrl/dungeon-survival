@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
+local MonsterLevels = require(ReplicatedStorage.Shared.Config.MonsterLevels)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
@@ -1254,6 +1255,12 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 	model:PivotTo(CFrame.new(pos.X, y, pos.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	model:SetAttribute("MonsterId", id)
 	model:SetAttribute("DisplayName", def.name)
+	-- 12-23 몬스터 레벨(Config/MonsterLevels): 층 순서 · 정예 +1. 하드는 HardService 가 +49
+	local lv = MonsterLevels.of(id, group and group.floor)
+	if lv and elite then
+		lv += MonsterLevels.ELITE_ADD
+	end
+	model:SetAttribute("Lv", lv)
 	model:SetAttribute("MaxHp", def.hp)
 	model:SetAttribute("Hp", def.hp)
 	if elite then
@@ -1272,7 +1279,7 @@ local function spawnOne(id: string, pos: Vector3, group, elite: boolean?)
 	root:SetNetworkOwner(nil)
 
 	local rec = {
-		id = id, def = def, model = model, hum = hum, root = root, fill = fill, bar = bar, visual = visual,
+		id = id, lv = lv, def = def, model = model, hum = hum, root = root, fill = fill, bar = bar, visual = visual,
 		hp = def.hp, dead = false, home = Vector3.new(pos.X, y, pos.Z),
 		target = nil :: Player?, attacking = false, nextAttack = 0, nextThrow = 0, nextWander = 0,
 		damagers = {} :: { [Player]: number }, status = {}, nextDot = 0, group = group,
@@ -1320,7 +1327,7 @@ end
 
 -- 무리 하나를 만든다. positions = 위치 목록. onWiped = 전멸했을 때 불릴 함수
 function MonsterService.spawnGroup(id: string, positions: { Vector3 }, onWiped: (() -> ())?)
-	local group = { id = id, members = {}, alive = 0, onWiped = onWiped }
+	local group = { id = id, members = {}, alive = 0, onWiped = onWiped, floor = nil :: number? }
 	local base = Monsters.list[id]
 	local chance = Workspace:GetAttribute("EliteChance") or Monsters.ELITE.groupChance -- 테스트용 덮어쓰기
 	local eliteAt = if base and base.rank == "normal" and math.random() < chance then math.random(#positions) else 0
@@ -1333,7 +1340,7 @@ end
 -- 여러 종류가 섞인 무리. entries = { {id, pos} }, opts.noNav = 길찾기 없이 곧장 움직임(트인 지형)
 function MonsterService.spawnMixed(entries, onWiped: (() -> ())?, opts)
 	opts = opts or {}
-	local group = { id = entries[1] and entries[1].id, members = {}, alive = 0, onWiped = onWiped, noNav = opts.noNav, nav = opts.nav, bold = opts.bold }
+	local group = { id = entries[1] and entries[1].id, members = {}, alive = 0, onWiped = onWiped, noNav = opts.noNav, nav = opts.nav, bold = opts.bold, floor = opts.floor }
 	local chance = Workspace:GetAttribute("EliteChance") or opts.eliteChance or Monsters.ELITE.groupChance -- eliteChance: 탑 단계가 오를수록
 	local eliteAt = if #entries > 0 and math.random() < chance then math.random(#entries) else 0
 	for i, e in entries do
@@ -1407,8 +1414,13 @@ local function killMonster(rec)
 	local rewardees, top = PartyService.rewardees(rec.damagers, claim and claim.key)
 	for player in rewardees do
 		-- 처치 보상은 경험치만(12-02 확정). 돈은 마석·전리품을 들고 나와 상점에 팔아서 번다
-		PlayerData.addExp(player, exp)
-		Remotes.CombatEvent:FireClient(player, { t = "reward", exp = exp })
+		-- 12-23 레벨 차이(메이플 방식): 나보다 많이 낮은 몬스터는 경험치를 아주 조금만
+		local e = exp
+		if rec.lv then
+			e = math.max(1, math.floor(exp * MonsterLevels.expMult(player:GetAttribute("Level") or 1, rec.lv) + 0.5))
+		end
+		PlayerData.addExp(player, e)
+		Remotes.CombatEvent:FireClient(player, { t = "reward", exp = e })
 		QuestService.progress(player, "kill")
 	end
 	for _, fn in MonsterService.killListeners do
@@ -1451,6 +1463,9 @@ function MonsterService.damage(rec, amount: number, attacker: Player?, crit: boo
 	end
 	if rec.takenMult then -- 8층 균열: 천공 마법진(받는 피해 감소)·[빛의 가호] 등 수호자 패턴이 건다
 		amount *= rec.takenMult
+	end
+	if rec.lv and attacker then -- 12-23 레벨 차이(메이플 방식): 내 레벨이 낮으면 덜 들어간다
+		amount *= MonsterLevels.damageMult(attacker:GetAttribute("Level") or 1, rec.lv)
 	end
 	amount = math.max(1, math.floor(amount + 0.5))
 	if rec.def.dummy then -- 허수아비: 숫자만 뜨고 쓰러지지 않음

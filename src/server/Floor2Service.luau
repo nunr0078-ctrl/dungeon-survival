@@ -17,6 +17,7 @@ local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local MonsterService = require(script.Parent.MonsterService)
+local SpawnPool = require(script.Parent.SpawnPool)
 local ForestGenerator = require(script.Parent.ForestGenerator)
 local CanyonGenerator = require(script.Parent.CanyonGenerator)
 local WastelandGenerator = require(script.Parent.WastelandGenerator)
@@ -87,7 +88,7 @@ local function openReal(forest, stele: BasePart, opener: Player)
 	orb.Name = "PortalOrb"
 	orb.Shape = Enum.PartType.Ball
 	orb.Material = Enum.Material.Neon
-	orb.Color = Color3.fromRGB(226, 240, 214)
+	orb.Color = Color3.fromRGB(132, 160, 112) -- 12-23 번짐에 타지 않게 어둡게
 	orb.Anchored = true
 	orb.CanCollide = false
 	orb.Size = Vector3.new(0.5, 0.5, 0.5)
@@ -97,7 +98,7 @@ local function openReal(forest, stele: BasePart, opener: Player)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(210, 240, 200)
 	light.Range = 24
-	light.Brightness = 2
+	light.Brightness = 0.9
 	light.Parent = orb
 	TweenService:Create(orb, TweenInfo.new(0.8, Enum.EasingStyle.Back), { Size = Vector3.new(6, 6, 6) }):Play()
 	local enter = Instance.new("ProximityPrompt")
@@ -161,7 +162,7 @@ local function buildReturnPortal(forest)
 	orb.Name = "ReturnPortal"
 	orb.Shape = Enum.PartType.Ball
 	orb.Material = Enum.Material.Neon
-	orb.Color = Color3.fromRGB(226, 240, 214)
+	orb.Color = Color3.fromRGB(132, 160, 112) -- 12-23 번짐에 타지 않게 어둡게
 	orb.Anchored = true
 	orb.CanCollide = false
 	orb.Size = Vector3.new(6, 6, 6)
@@ -171,7 +172,7 @@ local function buildReturnPortal(forest)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(210, 240, 200)
 	light.Range = 22
-	light.Brightness = 1.6
+	light.Brightness = 0.7
 	light.Parent = orb
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "들어가기"
@@ -220,10 +221,12 @@ local function rollPack(rng: Random, comp): { string }
 	return ids
 end
 
--- spot = { pos }, comp = 무리 구성, spread = 퍼지는 반경
-local function spawnAt(forest, spot, comp, spread: number, gen: number)
+-- spot = { pos }, comp = 무리 구성(또는 자리를 받아 구성을 고르는 함수), spread = 퍼지는 반경
+--   pool(12-23) = SpawnPool: 쓰러지면 비어 있는 다른 자리에서 다시, 구성도 다시 고름. 없으면 예전처럼 같은 자리
+local function spawnAt(forest, spot, compOf, spread: number, gen: number, pool, index: number?)
+	local comp = if type(compOf) == "function" then compOf(spot) else compOf
 	local R = Floor2.REGIONS[forest.dir]
-	local navOpt = if forest.nav then { nav = forest.nav, bold = true } else { noNav = true, bold = true }
+	local navOpt = if forest.nav then { nav = forest.nav, bold = true, floor = 2 } else { noNav = true, bold = true, floor = 2 }
 	local rng = forest.rng
 	local entries = {}
 	for _, id in rollPack(rng, comp) do
@@ -234,7 +237,12 @@ local function spawnAt(forest, spot, comp, spread: number, gen: number)
 	MonsterService.spawnMixed(entries, function()
 		task.delay(R.respawn, function()
 			if generation[forest.dir] == gen then
-				spawnAt(forest, spot, comp, spread, gen)
+				if pool and index then
+					local s2, i2 = pool:move(index)
+					spawnAt(forest, s2, compOf, spread, gen, pool, i2)
+				else
+					spawnAt(forest, spot, compOf, spread, gen)
+				end
 			end
 		end)
 	end, navOpt)
@@ -246,11 +254,17 @@ end
 
 local function populate(forest, gen: number)
 	local R = Floor2.REGIONS[forest.dir]
+	local function spread(spots, compOf, radius: number) -- 자리 돌려쓰기(12-23)
+		local pool = SpawnPool.new(spots)
+		pool:fill(function(spot, i)
+			spawnAt(forest, spot, compOf, radius, gen, pool, i)
+		end)
+	end
 	if R.kind == "desert" then
 		-- 바위사막: 입구 쪽은 코볼트 3인조·노움, 깊은 쪽은 스톤골렘·거석병·샌드맨. 모래 바다엔 샌드웜
-		for _, spot in forest.spots do
-			spawnAt(forest, spot, pick(forest.rng, R.zones[spot.zone].packs), 5, gen)
-		end
+		spread(forest.spots, function(spot)
+			return pick(forest.rng, R.zones[spot.zone].packs)
+		end, 5)
 		for _, w in forest.worms do
 			spawnAt(forest, w, { Sandworm = { 1, 1 } }, 0, gen)
 		end
@@ -258,9 +272,9 @@ local function populate(forest, gen: number)
 	end
 	if R.kind == "wasteland" then
 		-- 망자의 땅: 남쪽 입구는 스켈레톤·구울, 가운데는 데스핀드 영역, 북쪽은 키메라·구울로드·듀라한. 밴시는 떠돌고(먼저 안 침), 해골쥐는 그냥 돌아다님
-		for _, spot in forest.spots do
-			spawnAt(forest, spot, pick(forest.rng, R.zones[spot.zone].packs), 6, gen)
-		end
+		spread(forest.spots, function(spot)
+			return pick(forest.rng, R.zones[spot.zone].packs)
+		end, 6)
 		for _, b in forest.banshees do
 			spawnAt(forest, b, { Banshee = { 1, 1 } }, 0, gen)
 		end
@@ -271,20 +285,16 @@ local function populate(forest, gen: number)
 	end
 	if R.kind == "canyon" then
 		-- 짐승의 소굴: 몬스터 대부분은 절벽 동굴에, 길목에도 돌아다니는 무리. 깊은 곳(검은 절벽)은 8등급만
-		for _, den in forest.dens do
-			spawnAt(forest, den, pick(forest.rng, if den.deep then R.deepDenPacks else R.denPacks), 6, gen)
-		end
-		for _, spot in forest.roams do
-			spawnAt(forest, spot, pick(forest.rng, if spot.deep then R.deepRoamPacks else R.roamPacks), 6, gen)
-		end
+		spread(forest.dens, function(den)
+			return pick(forest.rng, if den.deep then R.deepDenPacks else R.denPacks)
+		end, 6)
+		spread(forest.roams, function(spot)
+			return pick(forest.rng, if spot.deep then R.deepRoamPacks else R.roamPacks)
+		end, 6)
 		return
 	end
-	for _, hole in forest.holes do -- 고블린은 굴에서 나온다
-		spawnAt(forest, hole, R.pack, 8, gen)
-	end
-	for _, spot in forest.hobSpots do -- 외곽부 홉고블린
-		spawnAt(forest, spot, R.hob, 3, gen)
-	end
+	spread(forest.holes, R.pack, 8) -- 고블린은 굴에서 나온다
+	spread(forest.hobSpots, R.hob, 3) -- 외곽부 홉고블린
 end
 
 ---------------------------------------------------------------- 데쓰웜(바위사막)

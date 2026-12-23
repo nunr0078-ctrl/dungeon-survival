@@ -159,8 +159,7 @@ local function talk(jobId: string)
 				end) then
 					line(info.done, { { text = "감사합니다", primary = true } })
 					if (player:GetAttribute("BeginnerStep") or 0) == 1 then -- 처음 전직: 초보자 퀘스트 안내
-						line(info.quest, { { text = "알겠습니다", primary = true } })
-						dungeonTalk() -- 처음 전직: 던전이 어떻게 되어 있는지도 알려 준다(12-10)
+						line(info.quest, { { text = "알겠습니다", primary = true } }) -- 12-23 던전 설명 일곱 장은 뺌(교관에게 물으면 들을 수 있음)
 					end
 				else
 					line(info.fail, { { text = "알겠습니다", primary = true } })

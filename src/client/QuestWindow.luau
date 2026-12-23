@@ -115,10 +115,10 @@ local function dailyTab(main)
 	local d = QuestPins.daily()
 	txt({ Size = UDim2.new(1, 0, 0, 30), Text = "오늘의 목표", TextSize = 22, TextColor3 = C.GOLD, TextXAlignment = L, Parent = main })
 	if not d.goals or #d.goals == 0 then
-		txt({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 60), Text = "전직하면 매일 아침 6시에 오늘의 목표 3개가 열린다.", TextSize = 16, TextColor3 = C.DIM, Parent = main })
+		txt({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 60), Text = "전직하면 열린다", TextSize = 16, TextColor3 = C.DIM, Parent = main })
 		return
 	end
-	txt({ Size = UDim2.new(1, 0, 0, 30), Text = "아침 6시에 새로 · " .. QuestPins.resetText(), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = R, Parent = main })
+	txt({ Size = UDim2.new(1, 0, 0, 30), Text = "매일 오전 6시 초기화", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = R, Parent = main })
 	local gold, exp = Daily.reward(player:GetAttribute("Level") or 1)
 	local claimed = 0
 	for i, g in d.goals do
@@ -155,13 +155,13 @@ local function dailyTab(main)
 		txt({ Position = UDim2.new(1, -110, 0, 0), Size = UDim2.fromOffset(96, 76), Text = "받음", TextSize = 15, TextColor3 = C.GOOD, Parent = all })
 	end
 	txt({ Position = UDim2.fromOffset(0, 392), Size = UDim2.new(1, 0, 0, 24),
-		Text = string.format('◆ 핀을 누르면 왼쪽 위 안내 칸에 고정(최대 3) · 지금 <font color="#D6B46C">%d / 3</font>', #QuestPins.list()), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = main })
+		Text = string.format('◆ 핀 고정 <font color="#D6B46C">%d / 3</font>', #QuestPins.list()), TextSize = 13, TextColor3 = C.DIM, TextXAlignment = L, Parent = main })
 end
 
 local dropAsk = nil :: string? -- 포기: 한 번 더 눌러야
 local function requestTab(main)
 	txt({ Size = UDim2.new(1, 0, 0, 30), Text = "받은 의뢰", TextSize = 22, TextColor3 = C.GOLD, TextXAlignment = L, Parent = main })
-	txt({ Size = UDim2.new(1, 0, 0, 30), Text = "교관 · 종족 강화 NPC 가 30분마다 하나씩", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = R, Parent = main })
+	txt({ Size = UDim2.new(1, 0, 0, 30), Text = "30분마다 하나", TextSize = 13, TextColor3 = C.DIM, TextXAlignment = R, Parent = main })
 	local list = {}
 	for _, q in RequestClient.list() do
 		if q.state == "active" then
@@ -169,7 +169,7 @@ local function requestTab(main)
 		end
 	end
 	if #list == 0 then
-		txt({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 60), Text = "받은 의뢰가 없다 · 교관과 종족 강화 NPC 머리 위 깃펜 표시를 찾아 말을 걸어 보자.", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = main })
+		txt({ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 60), Text = "받은 의뢰 없음 · 깃펜 표시 NPC에게 말 걸기", TextSize = 16, TextColor3 = C.DIM, TextWrapped = true, Parent = main })
 		return
 	end
 	for i, q in list do

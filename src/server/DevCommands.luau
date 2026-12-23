@@ -12,6 +12,7 @@
 --   /ecast 액티브id  정수 액티브를 비용·쿨 없이 바로 써 보기(예: E_OrcHero_3)
 --   /gear [단계] [부위]  장비 하나 받기(부위 없으면 무작위) · /gearset [단계]  내 직업 무기+방패+방어구 5+반지 한 벌
 --   /consumables [개수]  소모품 13종 전부 받기
+--   /snap · /restore  내 기록 찍어 두기 · 되돌리기(시험 전후)
 --   /daily <종류|all> [수]  오늘의 목표 진행 올리기(시험용)
 --   /mats [단계] [개수]  그 단계 소재 전부 받기(음수면 빼기) · /numbers [번호]  넘버스 받기(번호 없으면 1차 20종 전부)
 --   /setess id[:색],...  흡수한 정수를 바로 바꿔 끼우기(테스트, 칸 제한 없음) — 비우면 지금 목록·패시브만
@@ -73,6 +74,8 @@ local Floor10Service = require(script.Parent.Floor10Service)
 local RiftService = require(script.Parent.RiftService)
 local HallOfFameService = require(script.Parent.HallOfFameService)
 local HardService = require(script.Parent.HardService)
+
+local snaps: { [Player]: any } = {} -- /snap 으로 찍어 둔 기록
 local PvPService = require(script.Parent.PvPService)
 local TradeService = require(script.Parent.TradeService)
 local MarketService = require(script.Parent.MarketService)
@@ -309,6 +312,34 @@ local function handle(player: Player, message: string)
 			for _ = 1, n do
 				CS.add(player, "시험 저주")
 			end
+		end
+	elseif cmd == "snap" or cmd == "restore" then -- /snap  내 기록을 통째로 찍어 둠 · /restore  찍어 둔 때로 되돌림(12-23, 시험이 진짜 기록에 남지 않게)
+		local function deep(t)
+			if type(t) ~= "table" then
+				return t
+			end
+			local o = {}
+			for k, v in t do
+				o[k] = deep(v)
+			end
+			return o
+		end
+		if cmd == "snap" then
+			snaps[player] = deep(data)
+			say(player, "기록을 찍어 뒀다")
+		elseif snaps[player] then
+			PlayerData.update(player, function(d)
+				table.clear(d)
+				for k, v in deep(snaps[player]) do
+					d[k] = v
+				end
+			end)
+			PlayerData.bumpStats(player)
+			CombatService.refreshStats(player, true)
+			require(script.Parent.EquipmentService).push(player)
+			say(player, "기록을 되돌렸다", "reward")
+		else
+			say(player, "먼저 /snap", "warn")
 		end
 	elseif cmd == "gold" then -- /gold n  골드 +n(12-10 종족 강화 비용 확인용, 비우면 1천만)
 		local n = tonumber(rest:match("%d+")) or 10000000
@@ -647,7 +678,7 @@ local function handle(player: Player, message: string)
 		end)
 		for i = 1, math.min(tonumber(rest) or 1, #list) do
 			list[i].rec.submerged = nil -- 모래 속 샌드웜도 잡히게(테스트용)
-			MonsterService.damage(list[i].rec, list[i].rec.hp + 1, player, false)
+			MonsterService.damage(list[i].rec, list[i].rec.hp * 20 + 1, player, false)
 		end
 	elseif cmd == "runtime" then
 		local run = DungeonRun.get(player)

@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 
 local Hard = require(ReplicatedStorage.Shared.Config.Hard)
+local MonsterLevels = require(ReplicatedStorage.Shared.Config.MonsterLevels)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -66,6 +67,11 @@ local function applyHard(rec)
 		return
 	end
 	rec.hardBase = rec.def
+	if rec.lv then -- 12-23 하드 레벨: 고블린이 Lv 50부터
+		rec.baseLv = rec.lv
+		rec.lv = math.min(MonsterLevels.MAX, rec.lv + MonsterLevels.HARD_ADD)
+		rec.model:SetAttribute("Lv", rec.lv)
+	end
 	setHp(rec, hardDef(rec.def))
 end
 
@@ -104,6 +110,10 @@ local function promote(rec, floor: number, entry)
 	rec.hp = e.hp
 	rec.def = e
 	local m = rec.model
+	if rec.lv then
+		rec.lv = math.min(MonsterLevels.MAX, rec.lv + MonsterLevels.NAMED_ADD)
+		m:SetAttribute("Lv", rec.lv)
+	end
 	m:SetAttribute("DisplayName", entry.name)
 	m:SetAttribute("Elite", true)
 	m:SetAttribute("Named", true)
@@ -268,6 +278,11 @@ function HardService.setHard(on: boolean)
 			end
 			setHp(rec, rec.hardBase)
 			rec.hardBase = nil
+			if rec.baseLv then
+				rec.lv = rec.baseLv
+				rec.baseLv = nil
+				rec.model:SetAttribute("Lv", rec.lv)
+			end
 		end
 	end
 	table.clear(alive)

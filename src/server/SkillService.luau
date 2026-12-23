@@ -48,7 +48,7 @@ function SkillService.learn(player: Player, id: any)
 		notify(player, if nextLv then string.format("다음 스킬은 Lv %d에 배울 수 있다", nextLv) else "더 배울 수 있는 칸이 없다", "warn")
 		return
 	end
-	-- 12-16 튜토리얼 「스킬 배우기 → 스킬 바에 넣기」: 배우기 단계에서는 바에 저절로 넣지 않는다(다음 단계에서 직접 넣어 보게)
+	-- 12-23 튜토리얼: 「스킬 바에 넣기」 단계를 없애서 배우면 저절로 들어간다. (예전 12-16: 배우기 단계에서는 바에 저절로 넣지 않는다(다음 단계에서 직접 넣어 보게)
 	local cur = require(script.Parent.QuestService).currentStep(player)
 	local manual = cur ~= nil and cur.id == "learn"
 	if manual and skill.kind ~= "active" then -- 튜토리얼 첫 스킬은 바에 넣어 써 봐야 해서 액티브만(Lv 1엔 칸이 하나뿐)
@@ -57,7 +57,7 @@ function SkillService.learn(player: Player, id: any)
 	end
 	PlayerData.update(player, function(data)
 		data.skills[id] = 1
-		if skill.kind == "active" and not manual then
+		if skill.kind == "active" then
 			for i = 1, Progression.SKILL_BAR_SLOTS do
 				if (data.skillBar[i] or "") == "" then
 					data.skillBar[i] = id

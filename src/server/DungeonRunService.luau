@@ -170,7 +170,7 @@ local function spawnManastonePile(stones, pos: Vector3) -- stones = { ["등급"]
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "줍기"
 	prompt.ObjectText = "마석 " .. amount .. "개 (" .. Manastones.format(stones) .. ")"
-	prompt.HoldDuration = 0.3
+	prompt.HoldDuration = 0 -- 12-23 톡 눌러도 바로 줍기
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = pile
@@ -217,7 +217,7 @@ local function spawnGearBundle(mats, gear, pos: Vector3)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "줍기"
 	prompt.ObjectText = "장비·소재 꾸러미 (" .. count .. ")"
-	prompt.HoldDuration = 0.3
+	prompt.HoldDuration = 0 -- 12-23 톡 눌러도 바로 줍기
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = bag

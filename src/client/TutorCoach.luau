@@ -36,85 +36,51 @@ end
 
 -- 단계별: who = 말하는 사람, intro = 단계 시작 때 대사, subs = 누를 곳 차례({ tag, line, dim })
 --   tag 안의 $TUTOR = 튜토리얼 무기 uid, $WEAPON = 끼고 있는 무기 uid, $SLOT = 스킬이 든 첫 칸 번호. 끝이 "_" 면 그 이름으로 시작하는 아무거나
+-- 12-23 사용자 「짧고 굵은 설명」: 한 줄에 할 일 하나. 게임이 어떻게 도는지는 사냥·판매·강화 세 대사로만 알려 준다
 local COACH = {
-	smith = { who = "ins", intro = "먼저 대장간 볼그림에게 가라. 네 손에 맞는 첫 무기를 공짜로 두드려 줄 거다. 금빛 표시를 따라가면 된다." },
+	smith = { who = "ins", intro = "대장간으로 가라. 볼그림이 첫 무기를 준다." },
 	equip = {
 		who = "Smith",
-		intro = "받은 무기는 가방에 넣어 뒀다. 장비창에서 직접 손에 끼워 봐.",
+		intro = "무기는 가방에 있다. 손에 끼워 봐.",
 		subs = {
-			{ tag = "menu_장비", line = "장비창부터 열어 봐. 오른쪽 메뉴의 「장비」다. (단축키 K)" },
-			{ tag = "equip_slot_weapon", line = "「오른손」 칸을 눌러. 손에 들 수 있는 무기가 오른쪽에 뜬다." },
-			{ tag = "equip_cand_$TUTOR", line = "방금 받은 무기를 누르면 손에 쥐어진다." },
+			{ tag = "menu_장비", line = "「장비」를 열어. (K)" },
+			{ tag = "equip_slot_weapon", line = "「오른손」 칸을 눌러." },
+			{ tag = "equip_cand_$TUTOR", line = "받은 무기를 눌러." },
 		},
 	},
-	shop = { who = "ins", intro = "다음은 잡화상 하르만이다. 던전 갈 채비를 챙겨 줄 거다. 가까이 가서 E로 말을 걸어라." },
-	quick = {
-		who = "Merchant",
-		intro = "물약은 가방에 넣어 뒀네. 빠른 칸에 넣어 두면 급할 때 한 번에 마실 수 있지.",
-		subs = {
-			{ tag = "menu_가방", line = "가방을 열어 보게. 오른쪽 메뉴 맨 위야. (단축키 I)" },
-			{ tag = "bag_tab_item", line = "「소모품」 칸에 내가 준 물약이 있네." },
-			{ tag = "bag_cell_hp_potion", line = "하급 회복 물약을 눌러 보게." },
-			{ tag = "bag_quick1", line = "「R 칸에 넣기」를 누르면, 급할 때 R 한 번에 마실 수 있지." },
-		},
-	},
-	temple = { who = "ins", intro = "마을을 한 바퀴 돌아 둬라. 먼저 신전이다. 들르기만 하면 된다." },
-	library = { who = "ins", intro = "다음은 도서관이다. 잡은 몬스터가 거기 책에 남는다." },
-	hall = { who = "ins", intro = "마지막으로 명예의 전당이다. 이 도시에서 제일가는 놈들이 서 있는 곳이지." },
 	learn = {
 		who = "ins",
-		intro = "이제 기술을 익혀라. 스킬 창에서 배울 수 있다.",
+		intro = "스킬을 하나 배워라.",
 		subs = {
-			{ tag = "menu_스킬", line = "스킬 창을 열어라. 오른쪽 메뉴의 「스킬」이다." },
-			{ tag = "skill_list", line = "스킬을 이것저것 눌러 보고, 마음에 드는 걸 「배우기」 해라." },
+			{ tag = "menu_스킬", line = "「스킬」을 열어라." },
+			{ tag = "skill_list", line = "마음에 드는 걸 골라 「배우기」. 번호 키로 쓴다." },
 		},
 	},
-	slot = {
-		who = "ins",
-		intro = "배운 스킬은 스킬 바에 넣어야 쓸 수 있다.",
-		subs = {
-			{ tag = "menu_스킬", line = "스킬 창을 열어라." },
-			{ tag = "skill_row_offbar", line = "방금 배운 스킬을 골라라." },
-			{ tag = "skill_tobar", line = "「스킬 바에 넣기」를 누르고," },
-			{ tag = "skill_slot_free", line = "넣을 칸을 눌러라. 그 칸의 번호 키를 누르면 그 스킬이 나간다." },
-		},
-	},
-	skill = {
-		who = "ins",
-		intro = "써 봐라. 스킬 바 칸에 적힌 번호 키를 누르면 된다.",
-		subs = { { tag = "hotbar_$SLOT", line = "이 칸의 번호 키를 눌러 써 봐라. 영혼력을 쓴다.", dim = false } },
-	},
-	dodge = { who = "ins", intro = "Q를 누르면 구른다. 구르는 동안엔 맞지 않는다. 기력을 쓰니 아껴 써라." },
-	sprint = { who = "ins", intro = "Ctrl을 누른 채 움직이면 달린다. 기력이 남아 있는 동안만 빠르다." },
-	enter = { who = "ins", intro = "준비됐다. 광장 끝 던전 입구 포탈로 가서 1층에 들어가라. 금빛 표시를 따라가면 된다." },
-	hunt = { who = "ins", intro = "몬스터 다섯을 쓰러뜨려라. 쓰러뜨리면 마석이 떨어진다. 그게 이 도시의 돈이다." },
+	enter = { who = "ins", intro = "준비 끝. 포탈로 던전에 들어가라." },
+	hunt = { who = "ins", intro = "다섯 마리를 잡아라. 마석이 나온다. 그게 돈이다." },
 	sell = {
 		pre = "tutorReturn", -- 12-16 밤: 먼저 교관이 「이번만 내가 귀환시켜 줬다」(Instructors.tutorReturn, 교관마다 말투) → 그다음 하르만
 		who = "Merchant",
-		intro = "살아 돌아왔군. 던전에서 가져온 마석은 나한테 팔면 골드가 되네. 나한테 말을 걸어 보게.",
+		intro = "마석을 팔아 골드로 바꾸게. 나한테 말을 걸게.",
 		subs = {
-			{ tag = "dlg_물건을 판다", line = "「물건을 판다」를 고르게." },
-			{ tag = "shop_sell_stone", line = "마석 「판매」를 누르면 골드로 바꿔 주지. 소재·희귀 보물도 여기서 팔 수 있다네." },
+			{ tag = "dlg_물건을 판다", line = "「물건을 판다」." },
+			{ tag = "shop_sell_stone", line = "마석 「판매」를 누르게." },
 		},
 	},
 	enhance = {
 		who = "Smith",
-		intro = "골드가 생겼으면 장비를 강화해 봐. 이번 강화에 쓸 마석은 내가 챙겨 뒀다. 대장간으로 와.",
+		intro = "이제 무기를 강화하자. 마석은 내가 대 주지.",
 		subs = {
-			{ tag = "dlg_장비를 강화한다", line = "「장비를 강화한다」를 골라." },
-			{ tag = "smith_row_$WEAPON", line = "끼고 있는 무기를 골라." },
-			{ tag = "smith_enhance", line = "「강화하기」. 단계가 오를수록 확률이 떨어지고, 높은 단계에선 실패하면 깎이거나 부서질 수도 있다." },
+			{ tag = "dlg_장비를 강화한다", line = "「장비를 강화한다」." },
+			{ tag = "smith_row_$WEAPON", line = "네 무기를 골라." },
+			{ tag = "smith_enhance", line = "「강화하기」! 세진 만큼 더 깊은 층으로 갈 수 있다." },
 		},
 	},
-	report = { who = "ins", intro = "다 익혔으면 길드로 돌아와 보고해라." },
+	report = { who = "ins", intro = "길드로 돌아와라." },
 }
 
--- 신전·도서관·명예의 전당: 가 보면 그곳 사람이 한마디(짧게 — 사용자 「장소만 가 보는 느낌」)
-local VISIT = {
-	Priest = "어서 오세요. 여긴 신전이에요. 정수를 단련하거나 지우고, 던전에서 묻혀 온 저주를 씻어 드려요.",
-	Librarian = "새로 오셨군요. 던전에서 쓰러뜨린 몬스터는 전부 여기 책에 남아요. 기록을 채우면 사례를 드리죠.",
-	HallKeeper = "허허, 풋내기로군. 저 위에 선 석상들이 이 도시에서 가장 뛰어난 탐험가들이지. 언젠가 자네도.",
-}
+-- 가 보기 단계는 12-23 에 없앴다(필요해질 때 한 줄로 안내). 틀은 남겨 둠: { NPC id = 한마디 }
+local VISIT = {}
 
 local gui, dims, ring, glow, panel, nameL, titleL, stepL, lineL, hintL
 local GLOW_T = { 0.8, 0.84, 0.87, 0.9, 0.92, 0.94, 0.96, 0.975 }

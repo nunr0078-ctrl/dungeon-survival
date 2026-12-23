@@ -14,6 +14,7 @@ local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
+local SpawnPool = require(script.Parent.SpawnPool)
 local CombatService = require(script.Parent.CombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
@@ -234,7 +235,7 @@ local function groundAt(p: Vector3): Vector3
 	return Vector3.new(p.X, Floor6.ORIGIN.Y + 3.5, p.Z)
 end
 
-local function spawnPack(land, spot: Vector3, gen: number)
+local function spawnPack(land, spot: Vector3, gen: number, pool, index: number)
 	local comp = Floor6.PACKS[land.rng:NextInteger(1, #Floor6.PACKS)]
 	local entries = {}
 	for _, id in rollPack(land.rng, comp) do
@@ -244,7 +245,8 @@ local function spawnPack(land, spot: Vector3, gen: number)
 	MonsterService.spawnMixed(entries, function()
 		task.delay(Floor6.RESPAWN, function()
 			if generation == gen then
-				spawnPack(land, spot, gen)
+				local s2, i2 = pool:move(index) -- 12-23 비어 있는 다른 자리에서
+				spawnPack(land, s2, gen, pool, i2)
 			end
 		end)
 	end, { noNav = true })
@@ -682,11 +684,16 @@ function Floor6Service.generate(seed: number?)
 	folder.Parent = Workspace
 	Floor6Service.land = land
 	-- 배회 무리(파루네 안쪽)
-	for _ = 1, Floor6.PACK_SPOTS do
+	local packSpots = {}
+	for _ = 1, Floor6.PACK_SPOTS + 2 do -- +2 = 옮겨 다닐 빈자리
 		local a = rng:NextNumber(0, math.pi * 2)
 		local d = rng:NextNumber(30, pr6 * 0.7)
-		spawnPack(land, pc + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d), gen)
+		table.insert(packSpots, pc + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d))
 	end
+	local pool = SpawnPool.new(packSpots)
+	pool:fill(function(spot, i)
+		spawnPack(land, spot, gen, pool, i)
+	end)
 	local parts = 0
 	for _, d in folder:GetDescendants() do
 		if d:IsA("BasePart") then

@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
+local MonsterLevels = require(ReplicatedStorage.Shared.Config.MonsterLevels)
 local C = UIKit.C
 local new = UIKit.new
 
@@ -68,6 +69,15 @@ local function statusText(key: string): string
 	return table.concat(out, " ")
 end
 
+-- 12-23 「Lv.3」: 내 레벨과의 차이로 색(빨강 = 내 피해가 크게 줆 · 회색 = 경험치 거의 없음)
+local function lvText(model: Instance): string
+	local lv = model:GetAttribute("Lv")
+	if type(lv) ~= "number" then
+		return ""
+	end
+	return string.format('<font color="%s">Lv.%d</font> ', MonsterLevels.color(player:GetAttribute("Level") or 1, lv), lv)
+end
+
 local function hookHeadBar(model: Instance)
 	local bar = model:WaitForChild("Bar", 5)
 	local back = bar and bar:WaitForChild("Back", 5)
@@ -91,6 +101,28 @@ local function hookHeadBar(model: Instance)
 	end
 	model:GetAttributeChangedSignal("Status"):Connect(refresh)
 	refresh()
+	-- 이름 앞 레벨: 이름 글자는 서버 것, 레벨은 내 화면에서만(사람마다 색이 다름)
+	local nameLabel = bar:FindFirstChildOfClass("TextLabel")
+	if nameLabel then
+		local lvLabel = nameLabel:Clone()
+		lvLabel.Name = "Lv"
+		lvLabel.Parent = bar
+		nameLabel.TextTransparency, nameLabel.TextStrokeTransparency = 1, 1 -- 원래 글자는 감추고 레벨을 붙인 글자로
+		lvLabel.Size = UDim2.new(1, 80, 0, 14)
+		lvLabel.Position = UDim2.fromOffset(-40, 0)
+		local function paint()
+			lvLabel.Text = lvText(model) .. nameLabel.Text
+			lvLabel.TextColor3 = nameLabel.TextColor3
+		end
+		nameLabel:GetPropertyChangedSignal("Text"):Connect(paint)
+		nameLabel:GetPropertyChangedSignal("TextColor3"):Connect(paint)
+		model:GetAttributeChangedSignal("Lv"):Connect(paint)
+		local conn = player:GetAttributeChangedSignal("Level"):Connect(paint)
+		model.Destroying:Connect(function()
+			conn:Disconnect()
+		end)
+		paint()
+	end
 end
 
 ---------------------------------------------------------------- 정예 큰 체력바
@@ -173,7 +205,7 @@ function MonsterBars.start()
 			elseif m:GetAttribute("Guardian") then '<font color="#B48CE8">◆ 균열 수호자</font> '
 			elseif m:GetAttribute("Raid") then '<font color="#C04A3A">◆ 레이드</font> '
 			elseif m:GetAttribute("Boss") then '<font color="#E07A4E">◆ 필드 보스</font> ' else '<font color="#D6B46C">◆ 정예</font> '
-		nameLabel.Text = tag .. tostring(m:GetAttribute("DisplayName") or m.Name)
+		nameLabel.Text = tag .. lvText(m) .. tostring(m:GetAttribute("DisplayName") or m.Name)
 		local frac = math.clamp((m:GetAttribute("Hp") or 0) / math.max(1, m:GetAttribute("MaxHp") or 1), 0, 1)
 		fill.Size = UDim2.fromScale(frac, 1)
 		lag.Size = UDim2.fromScale(frac, 1)

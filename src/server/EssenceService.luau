@@ -107,7 +107,7 @@ function EssenceService.spawnOrb(essenceId: string, color: number, pos: Vector3)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "줍기"
 	prompt.ObjectText = e.name .. "의 정수"
-	prompt.HoldDuration = 0.3
+	prompt.HoldDuration = 0 -- 12-23 「가끔 안 먹어진다」: 0.3초를 눌러야 해서 톡 누르면 안 주워졌다 → 바로 줍기
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = orb
@@ -143,6 +143,12 @@ function EssenceService.give(player: Player, essenceId: string, color: number): 
 	notify(player, "정수 획득 · " .. Essences.list[essenceId].name .. "의 정수", "reward")
 	CodexService.essenceSeen(player, essenceId) -- 도감 정수 쪽 채우기
 	Remotes.EssenceGot:FireClient(player, item)
+	if not d.essenceHint then -- 12-23 튜토리얼에서 신전 단계를 뺀 대신: 첫 정수 때 한 번만
+		PlayerData.update(player, function(data)
+			data.essenceHint = true
+		end)
+		notify(player, "정수는 신전에서 강화하고 지울 수 있다", "info")
+	end
 	return true
 end
 
@@ -357,37 +363,45 @@ local function onKill(rec, damagers, top: Player?)
 		local color = e.colorBy and e.colorBy[rec.id] or math.random(1, #e.colors) -- colorBy: 몬스터마다 정해진 색(오크 히어로)
 		EssenceService.spawnOrb(essenceId, color, rec.root.Position)
 	end
-	-- 마석: 가장 많이 때린 사람에게 바로(노움 정수 패시브 +확률, 드워프 +획득량). 등급 = 몬스터 등급(12-05, 원작)
+	-- 마석: 같이 싸운 사람 모두 각자 굴림(12-23, 예전엔 가장 많이 때린 한 명)(노움 정수 패시브 +확률, 드워프 +획득량). 등급 = 몬스터 등급(12-05, 원작)
 	local grade = def.grade or 9
 	local ms = Monsters.MANASTONE[grade]
-	local d = top and PlayerData.get(top)
-	if ms and top and d and not def.noManastone then -- noManastone: 6층 종말의 기억 「짐승」(원작: 경험치·마석 없음)
-		local passives = StatCalc.passives(d)
-		if math.random() < (ms.chance + passives.manastoneDrop) * (lm and lm.manastone or 1) * (def.lootMult or 1) then
-			local race = Races.list[d.race]
-			local gain = race and race.bonus.manastoneGain or 0
-			-- 개수: 일반 1 · 정예 2 · 보스 3~5. 드워프 +획득량은 그 확률로 1개 더
-			local r = Manastones.DROP[if def.boss or def.rank == "guardian" then "boss" elseif def.rank == "elite" then "elite" else "normal"]
-			local amount = math.random(r[1], r[2]) + (if math.random() < gain then 1 else 0)
-			PlayerData.update(top, function(data)
-				Manastones.add(data, grade, amount)
-			end)
-			notify(top, Manastones.name(grade) .. " +" .. amount, "reward")
-			-- [유전](만티코어 정수, 원작): 마석을 섭취하면 스탯이 영구히 오른다(총합 한도 200) → 마석을 얻을 때 확률로 +1(설계)
-			local her = passives.heredity
-			if her and math.random() < her.chance then
-				local total = 0
-				for _, v in d.stats.heredity or {} do
-					total += v
-				end
-				if total < her.cap then
-					local sid = EssenceService.CYCLE_STATS[math.random(#EssenceService.CYCLE_STATS)]
-					PlayerData.update(top, function(data)
-						data.stats.heredity = data.stats.heredity or {}
-						data.stats.heredity[sid] = (data.stats.heredity[sid] or 0) + 1
-					end)
-					PlayerData.bumpStats(top)
-					notify(top, "[유전] " .. Stats.list[sid].name .. " 수치가 영구적으로 +1 상승", "reward")
+	for who in damagers do
+		local top = who
+		local d = who.Parent and PlayerData.get(who)
+		if ms and d and not def.noManastone then -- noManastone: 6층 종말의 기억 「짐승」(원작: 경험치·마석 없음)
+			local passives = StatCalc.passives(d)
+			-- 12-23 튜토리얼: 처음 잡는 몬스터는 마석이 꼭 나온다(사냥 단계 · 막 끝난 직후 판매 단계까지)
+			local step = require(script.Parent.QuestService).currentStep(top)
+			local sure = step ~= nil and (step.id == "hunt" or (step.id == "sell" and Manastones.count(d, 9) < 5))
+			-- 12-23 정예 60% · 보스·수호자 확정(정예는 보상 ×2 가 안 붙어 일반 몬스터보다 덜 나왔다)
+			local base = if def.boss or def.rank == "guardian" then 1 elseif def.rank == "elite" then math.max(0.6, ms.chance) else ms.chance
+			if sure or math.random() < (base + passives.manastoneDrop) * (lm and lm.manastone or 1) * (def.lootMult or 1) then
+				local race = Races.list[d.race]
+				local gain = race and race.bonus.manastoneGain or 0
+				-- 개수: 일반 1 · 정예 2 · 보스 3~5. 드워프 +획득량은 그 확률로 1개 더
+				local r = Manastones.DROP[if def.boss or def.rank == "guardian" then "boss" elseif def.rank == "elite" then "elite" else "normal"]
+				local amount = math.random(r[1], r[2]) + (if math.random() < gain then 1 else 0)
+				PlayerData.update(top, function(data)
+					Manastones.add(data, grade, amount)
+				end)
+				notify(top, Manastones.name(grade) .. " +" .. amount, "reward")
+				-- [유전](만티코어 정수, 원작): 마석을 섭취하면 스탯이 영구히 오른다(총합 한도 200) → 마석을 얻을 때 확률로 +1(설계)
+				local her = passives.heredity
+				if her and math.random() < her.chance then
+					local total = 0
+					for _, v in d.stats.heredity or {} do
+						total += v
+					end
+					if total < her.cap then
+						local sid = EssenceService.CYCLE_STATS[math.random(#EssenceService.CYCLE_STATS)]
+						PlayerData.update(top, function(data)
+							data.stats.heredity = data.stats.heredity or {}
+							data.stats.heredity[sid] = (data.stats.heredity[sid] or 0) + 1
+						end)
+						PlayerData.bumpStats(top)
+						notify(top, "[유전] " .. Stats.list[sid].name .. " 수치가 영구적으로 +1 상승", "reward")
+					end
 				end
 			end
 		end

@@ -207,7 +207,7 @@ local function craftTab(left, right)
 		return
 	end
 	local have = SmithClient.data.mats[selMat] or 0
-	local stone = Equipment.enhanceCost(m.tier, 0) * Materials.CRAFT_STONE_MULT
+	local stone = Equipment.baseStones(m.tier) * Materials.CRAFT_STONE_MULT
 	local y = detailLines(right, {
 		{ text = string.format('<font color="#D6B46C">%s</font>  %d단계 · 보유 %d개', m.name, m.tier, have), size = 20, h = 30 },
 		{ text = "만들 때 " .. stoneLine(stone, Manastones.forTier(m.tier)) .. " · 옵션은 무작위", color = C.DIM },
@@ -308,7 +308,7 @@ local function enhanceTab(left, right)
 	end
 	local plus = (if upOn then 10 else 0) + bonus
 	table.insert(lines, { text = string.format('성공 <font color="#96C878">%d%%</font>%s · %s%s', chance, if plus > 0 then string.format(" (+%d)", plus) else "", fail, destroyText) })
-	local sg = Manastones.forTier(it.tier, it.numbers ~= nil)
+	local sg = Manastones.forEnhance(it.tier, level, it.numbers ~= nil)
 	table.insert(lines, { text = stoneLine(cost, sg), color = C.DIM })
 	local y = detailLines(right, lines)
 	-- 강화권 켜기/끄기(가진 개수 표시, 없으면 영혼석 상점으로)

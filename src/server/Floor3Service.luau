@@ -15,6 +15,7 @@ local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
+local SpawnPool = require(script.Parent.SpawnPool)
 local Floor3Generator = require(script.Parent.Floor3Generator)
 local Floor2Service = require(script.Parent.Floor2Service)
 local DungeonRun = require(script.Parent.DungeonRunService)
@@ -47,7 +48,7 @@ local function orb(name: string, pos: Vector3, color: Color3, parent: Instance):
 	p.Name = name
 	p.Shape = Enum.PartType.Ball
 	p.Material = Enum.Material.Neon
-	p.Color = color
+	p.Color = Color3.new(color.R * 0.6, color.G * 0.6, color.B * 0.6) -- 12-23 번짐에 타지 않게 어둡게
 	p.Anchored = true
 	p.CanCollide = false
 	p.Size = Vector3.new(6, 6, 6)
@@ -57,7 +58,7 @@ local function orb(name: string, pos: Vector3, color: Color3, parent: Instance):
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = 22
-	light.Brightness = 1.6
+	light.Brightness = 0.7
 	light.Parent = p
 	return p
 end
@@ -132,7 +133,7 @@ local function rollPack(rng: Random, comp): { string }
 	return ids
 end
 
-local function spawnPack(land, field: string, pos: Vector3, gen: number)
+local function spawnPack(land, field: string, pos: Vector3, gen: number, pool, index: number)
 	local sp = Floor3.SPAWNS[field]
 	local rng = land.rng
 	local comp = sp.packs[rng:NextInteger(1, #sp.packs)]
@@ -149,7 +150,8 @@ local function spawnPack(land, field: string, pos: Vector3, gen: number)
 	MonsterService.spawnMixed(entries, function()
 		task.delay(Floor3.RESPAWN, function()
 			if generation == gen then
-				spawnPack(land, field, pos, gen)
+				local p2, i2 = pool:move(index) -- 12-23 비어 있는 다른 자리에서
+				spawnPack(land, field, p2, gen, pool, i2)
 			end
 		end)
 	end, { noNav = true, bold = true })
@@ -157,9 +159,10 @@ end
 
 local function populate(land, gen: number)
 	for field, list in land.spots do
-		for _, pos in list do
-			spawnPack(land, field, pos, gen)
-		end
+		local pool = SpawnPool.new(list)
+		pool:fill(function(pos, i)
+			spawnPack(land, field, pos, gen, pool, i)
+		end)
 	end
 end
 

@@ -17,6 +17,18 @@ local KEEP_ACC = { -- 머리 쪽 장식만
 	[Enum.AccessoryType.Eyelash] = true,
 }
 
+-- 12-23 사용자 「조명 받으면 대가리가 전구처럼 번쩍」: 흰색에 가까운 피부(0.98)는 불빛을 조금만 받아도 밝기 1을 넘어 화면 번짐(Bloom)에 타 버렸다
+--   → 색감은 그대로 두고 가장 밝은 값만 SKIN_MAX 로 눌러 둔다(이펙트·번짐 설정은 안 건드림)
+local SKIN_MAX = 0.72
+local function softSkin(c: Color3): Color3
+	local m = math.max(c.R, c.G, c.B)
+	if m <= SKIN_MAX then
+		return c
+	end
+	local k = SKIN_MAX / m
+	return Color3.new(c.R * k, c.G * k, c.B * k)
+end
+
 local cache: { [number]: HumanoidDescription } = {}
 
 local function baseDesc(player: Player): HumanoidDescription?
@@ -57,6 +69,7 @@ function BodyStandard.describe(player: Player): HumanoidDescription?
 		d:SetAccessories(keep, true)
 	end)
 	-- 색: 피부(머리 색)는 팔까지, 몸통·다리는 천 색
+	d.HeadColor = softSkin(d.HeadColor)
 	d.LeftArmColor = d.HeadColor
 	d.RightArmColor = d.HeadColor
 	d.TorsoColor = BodyStandard.CLOTH

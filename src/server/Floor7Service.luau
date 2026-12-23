@@ -13,6 +13,7 @@ local Floor7 = require(ReplicatedStorage.Shared.Config.Floor7)
 local Monsters = require(ReplicatedStorage.Shared.Config.Monsters)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
+local SpawnPool = require(script.Parent.SpawnPool)
 local CombatService = require(script.Parent.CombatService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local GridMaze = require(script.Parent.GridMaze)
@@ -431,7 +432,7 @@ local function groundAt(p: Vector3): Vector3
 	return Vector3.new(p.X, p.Y + 3, p.Z)
 end
 
-local function spawnPackAt(land, comp, spot: Vector3, gen: number, opts, after: ((any) -> ())?, respawn: number?)
+local function spawnPackAt(land, comp, spot: Vector3, gen: number, opts, after: ((any) -> ())?, respawn: number?, pool, index: number?, packs)
 	local entries = {}
 	for _, id in rollPack(land.rng, comp) do
 		local a = land.rng:NextNumber(0, math.pi * 2)
@@ -441,7 +442,12 @@ local function spawnPackAt(land, comp, spot: Vector3, gen: number, opts, after: 
 	group = MonsterService.spawnMixed(entries, function()
 		task.delay(respawn or Floor7.RESPAWN, function()
 			if generation == gen then
-				spawnPackAt(land, comp, spot, gen, opts, after, respawn)
+				if pool and index then -- 12-23 비어 있는 다른 자리 + 구성 다시 고름
+					local s2, i2 = pool:move(index)
+					spawnPackAt(land, packs[land.rng:NextInteger(1, #packs)], s2, gen, opts, after, respawn, pool, i2, packs)
+				else
+					spawnPackAt(land, comp, spot, gen, opts, after, respawn)
+				end
 			end
 		end)
 	end, opts)
@@ -452,10 +458,10 @@ local function spawnPackAt(land, comp, spot: Vector3, gen: number, opts, after: 
 end
 
 local function packLoop(land, packs, spots: { Vector3 }, gen: number, opts, after)
-	for _, spot in spots do
-		local comp = packs[land.rng:NextInteger(1, #packs)]
-		spawnPackAt(land, comp, spot, gen, opts, after)
-	end
+	local pool = SpawnPool.new(spots)
+	pool:fill(function(spot, i)
+		spawnPackAt(land, packs[land.rng:NextInteger(1, #packs)], spot, gen, opts, after, nil, pool, i, packs)
+	end)
 end
 
 local startBelarios -- 아래(벨라리오스 패턴)

@@ -9,7 +9,7 @@ Materials.list = {
 	-- 1단계
 	Steel = { name = "강철", tier = 1, kind = "metal", from = { "Kobold", "KoboldShield", "GoblinSword", "SkeletonWarrior", "Gnome" } },
 	BladeWolfHide = { name = "칼날늑대 가죽", tier = 1, kind = "leather", from = { "BladeWolf", "GiantBladeWolf", "BloodBladeWolf", "HalfMoonRockBear" } }, -- *
-	Ash = { name = "물푸레나무", tier = 1, kind = "wood", from = { "Dryad", "GoblinArcher", "SkeletonArcher" } }, -- *
+	Ash = { name = "물푸레나무", tier = 1, kind = "wood", from = { "Goblin", "Dryad", "GoblinArcher", "SkeletonArcher" } }, -- *
 	-- 2단계
 	Laitinum = { name = "라이티늄", tier = 2, kind = "metal", from = { "StoneGolem", "MegalithSoldier", "SteelGuard", "IronFalcon" } },
 	WyvernHide = { name = "와이번 가죽", tier = 2, kind = "leather", from = { "Wyvern", "WyvernLord" } },
@@ -35,7 +35,8 @@ Materials.list = {
 }
 
 -- 드롭 확률(몬스터 한 마리, 소재 하나당)
-Materials.DROP = { normal = 0.08, elite = 0.3, guardian = 0.6, boss = 1.0 }
+-- 12-23 사용자 「소재가 더럽게 안 나온다」: 8% → 20%(일반은 보상 ×2 라 실제 40%), 정예 60%. 때린 사람 모두 각자
+Materials.DROP = { normal = 0.2, elite = 0.6, guardian = 0.8, boss = 1.0 }
 Materials.BOSS_COUNT = { 2, 4 } -- 보스는 2~4개
 Materials.TIER6_CHANCE = 0.15 -- 6단계 소재는 위 확률에 이 값을 한 번 더 곱한다(아주 드물게)
 Materials.MYSTIUM_CHANCE = 0.03 -- 1·2등급 보스가 미스티움을 떨굴 확률
@@ -55,7 +56,8 @@ for id, m in Materials.list do
 end
 
 -- 12-16 밤 상점 판매가(개당 골드, 사용자 「소재는 상점에 팔 수 있게」): 그 단계 장비에 쓰는 마석 등급 값의 2배(사용자 확정 — 마석보다 드물게 나오니까)
-Materials.PRICE = { [1] = 1000, [2] = 3000, [3] = 6000, [4] = 10000, [5] = 25000, [6] = 65000 }
+-- 12-23 드롭률을 올린 만큼 값을 내림(한 마리당 기대 골드는 예전과 거의 같다)
+Materials.PRICE = { [1] = 400, [2] = 1200, [3] = 2400, [4] = 4000, [5] = 10000, [6] = 26000 }
 
 function Materials.price(id: string): number
 	local m = Materials.list[id]

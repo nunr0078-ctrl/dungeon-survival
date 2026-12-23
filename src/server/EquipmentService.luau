@@ -161,9 +161,10 @@ local function pickNumbers(): number
 end
 EquipmentService.pickNumbers = pickNumbers -- 하드 네임드 넘버스 드롭(12-11)
 
-local function onKill(rec, damagers, top: Player?)
+-- 12-23: 같이 싸운 사람(damagers = 같은 파티에서 관여한 사람) 모두가 각자 굴린다. 넘버스만 예전처럼 가장 많이 때린 한 명
+local function dropFor(rec, top: Player, isTop: boolean)
 	local def = rec.def
-	if not top or def.dummy or def.noLoot or def.rank == "device" or def.rank == "dummy" then
+	if def.dummy or def.noLoot or def.rank == "device" or def.rank == "dummy" then
 		return
 	end
 	local run = DungeonRun.get(top)
@@ -201,12 +202,20 @@ local function onKill(rec, damagers, top: Player?)
 		if rng:NextNumber() < six then
 			tier = 6
 		end
-		local slot = Equipment.SLOTS[rng:NextInteger(1, #Equipment.SLOTS)]
-		EquipmentService.give(top, Equipment.roll(rng, slot, tier))
+		local pd = PlayerData.get(top)
+		EquipmentService.give(top, Equipment.rollFor(rng, pd and pd.job, tier))
 	end
 	-- 넘버스: 균열 수호자(원작 33%)
-	if def.rank == "guardian" and rng:NextNumber() < Equipment.NUMBERS_RIFT_GUARDIAN then
+	if isTop and def.rank == "guardian" and rng:NextNumber() < Equipment.NUMBERS_RIFT_GUARDIAN then
 		EquipmentService.give(top, Equipment.makeNumbers(pickNumbers()))
+	end
+end
+
+local function onKill(rec, damagers, top: Player?)
+	for p in damagers do
+		if p.Parent then
+			dropFor(rec, p, p == top)
+		end
 	end
 end
 
@@ -359,7 +368,7 @@ local function craft(player: Player, args: any)
 		return
 	end
 	local key = Materials.itemId(matId)
-	local stone = Equipment.enhanceCost(m.tier, 0) * Materials.CRAFT_STONE_MULT
+	local stone = Equipment.baseStones(m.tier) * Materials.CRAFT_STONE_MULT
 	if (d.items[key] or 0) < need then
 		notify(player, string.format("%s이(가) 모자라다 (%d/%d)", m.name, d.items[key] or 0, need), "warn")
 		return
@@ -401,7 +410,7 @@ local function enhance(player: Player, uid: any, opts: any)
 	end
 	local row = (if it.numbers then Equipment.ENHANCE_NUMBERS else Equipment.ENHANCE)[level + 1]
 	local cost = Equipment.enhanceCost(it.tier or 1, level, it.numbers ~= nil)
-	local sg = Manastones.forTier(it.tier, it.numbers ~= nil)
+	local sg = Manastones.forEnhance(it.tier, level, it.numbers ~= nil)
 	if Manastones.count(d, sg) < cost then
 		notify(player, string.format("%s이 모자라다 (%d/%d)", Manastones.name(sg), Manastones.count(d, sg), cost), "warn")
 		return

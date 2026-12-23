@@ -72,6 +72,7 @@ Floor1Service.onGate = function(p: Player): boolean
 	return ServerService.toDungeon(p, "normal")
 end
 ServerService.enterDungeon = Floor1Service.enter
+require(script.Parent.PartyFollow).start() -- 12-23 파티장이 들어가는 곳으로 파티원도 함께
 PvPService.start(CombatService, MonsterService) -- 7단계 PvP(하드 던전만)·약탈자 낙인·현상금(12-11)
 TradeService.start() -- 7단계 1:1 거래(마을에서만 · Lv 10부터 · 수수료 없음, 12-11)
 MarketService.start() -- 7단계 거래소(모든 서버 · 값 정해 올리기 · 수수료 7%, 12-11)

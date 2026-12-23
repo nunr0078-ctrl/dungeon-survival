@@ -278,10 +278,14 @@ Equipment.PER_LEVEL = 0.05
 Equipment.PER_LEVEL_HIGH = 0.08 -- +10 넘는 단계부터(일반)
 Equipment.PER_LEVEL_NUMBERS = 0.12
 
--- 강화 1회 마석 비용(개수) = 단계 기본 × (현재 강화 + 1)^1.4. 넘버스는 6단계 기준 × 1.5
+-- 강화 1회 마석 비용(개수) = ENHANCE_STONES[만들 강화 수](12-23). 넘버스는 18 × (현재 강화 + 1)^1.4
 -- 12-05: 마석 등급제 — 단계에 맞는 등급 마석(Config/Manastones.TIER_GRADE: 9·8·7·6·4·2등급, 넘버스 2등급)으로만 낸다.
 --   높은 등급은 개수당 값이 크니 기본 개수를 옛 값(5,12,25,50,90,150 — 9등급 기준)에서 줄였다(임시, 밸런스 때 다시)
-Equipment.ENHANCE_COST = { 5, 8, 10, 12, 12, 12 }
+-- 12-23 사용자 「처음 낮을 때도 마석이 너무 많이 든다 · 처음엔 쉽게」: 강화는 아래 ENHANCE_STONES 표(단계 상관없이 같은 개수, 등급만 다름)
+--   예전: 1단계 +1 이 5개, +5 까지 약 145개(약 900마리) → 지금: +1 이 1개, +5 까지 약 17개(약 60마리)
+--   ENHANCE_COST 는 제작·승계의 기본 개수로만 쓴다
+Equipment.ENHANCE_STONES = { 1, 2, 3, 4, 5, 4, 6, 8, 10, 12, 8, 11, 14, 17, 20 } -- +1 … +15 를 만들 때 드는 개수(+6·+11 부터는 윗등급이라 개수는 다시 적게)
+Equipment.ENHANCE_COST = { 2, 3, 4, 4, 4, 4 }
 Equipment.NUMBERS_COST_MULT = 1.5
 
 -- 승계: −2강, 어느 부위로든, 같은 단계 이상으로만, 받는 장비는 +0, 넘겨준 장비는 사라짐, 넘버스 제외
@@ -298,8 +302,15 @@ function Equipment.enhanceMult(level: number, numbers: boolean?): number
 end
 
 function Equipment.enhanceCost(tier: number, level: number, numbers: boolean?): number
-	local base = if numbers then Equipment.ENHANCE_COST[6] * Equipment.NUMBERS_COST_MULT else Equipment.ENHANCE_COST[tier] or 5
-	return math.floor(base * (level + 1) ^ 1.4 + 0.5)
+	if numbers then -- 넘버스는 예전 값 그대로(12 × 1.5 기준)
+		return math.floor(12 * Equipment.NUMBERS_COST_MULT * (level + 1) ^ 1.4 + 0.5)
+	end
+	return Equipment.ENHANCE_STONES[level + 1] or Equipment.ENHANCE_STONES[#Equipment.ENHANCE_STONES]
+end
+
+-- 제작·승계의 기본 마석 개수
+function Equipment.baseStones(tier: number): number
+	return Equipment.ENHANCE_COST[tier] or 2
 end
 
 function Equipment.maxLevel(item): number
@@ -313,9 +324,9 @@ end
 ---------------------------------------------------------------- 드롭
 -- 몬스터 한 마리가 장비를 떨굴 확률(급별). 단계는 층 단계, 정예 이상은 한 단계 위가 나올 때가 있다
 Equipment.DROP = {
-	normal = { chance = 0.015, up = 0 },
-	elite = { chance = 0.12, up = 0.1 },
-	guardian = { chance = 0.35, up = 0.15 }, -- 중간 보스·필드 수호자
+	normal = { chance = 0, up = 0 }, -- 12-23 사용자: 일반 몬스터는 소재만, 완성 장비는 정예·보스만(내 직업 것으로)
+	elite = { chance = 0.3, up = 0.1 },
+	guardian = { chance = 0.5, up = 0.15 }, -- 중간 보스·필드 수호자
 	boss = { chance = 1.0, up = 0.25 },
 }
 Equipment.TIER6_RIFT_GUARDIAN = 0.02 -- 균열 수호자 → 6단계
@@ -439,6 +450,27 @@ local function optionPool(slot: string, tier: number)
 end
 
 -- 새 일반 장비를 굴린다. rng: Random. kind/heavy 를 안 주면 무작위
+-- 12-23 내 직업이 쓸 수 있는 장비로만: 방패를 못 드는 직업은 방패가 안 나오고, 무기는 그 직업 무기 중 하나
+function Equipment.rollFor(rng: Random, job: string?, tier: number)
+	local slots = {}
+	for _, slot in Equipment.SLOTS do
+		if slot ~= "shield" or Equipment.JOB_SHIELD[job or ""] then
+			table.insert(slots, slot)
+		end
+	end
+	local slot = slots[rng:NextInteger(1, #slots)]
+	local kind = nil
+	if slot == "weapon" then
+		local kinds = {}
+		for k in Equipment.JOB_WEAPONS[job or ""] or {} do
+			table.insert(kinds, k)
+		end
+		table.sort(kinds)
+		kind = if #kinds > 0 then kinds[rng:NextInteger(1, #kinds)] else nil
+	end
+	return Equipment.roll(rng, slot, tier, kind)
+end
+
 function Equipment.roll(rng: Random, slot: string, tier: number, kind: string?, heavy: boolean?, mat: string?)
 	local item = { slot = slot, tier = tier, level = 0, opts = {} }
 	if slot == "weapon" then

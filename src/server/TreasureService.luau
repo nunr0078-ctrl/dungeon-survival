@@ -251,7 +251,7 @@ local function spawnTreasure(t, pos: Vector3, mimic: boolean, parent: Instance, 
 	local pr = Instance.new("ProximityPrompt")
 	pr.ActionText = if mimic then "열기" else "줍기"
 	pr.ObjectText = if mimic then "상자" else "희귀 보물"
-	pr.HoldDuration = 0.4
+	pr.HoldDuration = 0 -- 12-23 톡 눌러도 바로 줍기
 	pr.MaxActivationDistance = 8
 	pr.RequiresLineOfSight = false
 	pr.Parent = main

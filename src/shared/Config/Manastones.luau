@@ -6,7 +6,8 @@ local Manastones = {}
 Manastones.GRADES = { 9, 8, 7, 6, 5, 4, 3, 2, 1 }
 
 -- 상점 판매가(개당 골드) — 임시. 재화 가치는 나중에 다시 잡는다(12-05 사용자)
-Manastones.PRICE = { [9] = 500, [8] = 1500, [7] = 3000, [6] = 5000, [5] = 8000, [4] = 12500, [3] = 20000, [2] = 32500, [1] = 50000 }
+-- 12-23 드롭률을 올린 만큼 9~4등급 값을 내림(한 마리당 기대 골드는 예전과 거의 같다)
+Manastones.PRICE = { [9] = 300, [8] = 1000, [7] = 2200, [6] = 4000, [5] = 7000, [4] = 12000, [3] = 20000, [2] = 32500, [1] = 50000 }
 
 -- 한 번 떨굴 때 개수: 일반 1, 정예 2, 보스(수호자·층 보스) 3~5
 Manastones.DROP = { normal = { 1, 1 }, elite = { 2, 2 }, boss = { 3, 5 } }
@@ -32,6 +33,16 @@ function Manastones.forTier(tier: number?, numbers: boolean?): number
 		return Manastones.NUMBERS_GRADE
 	end
 	return Manastones.TIER_GRADE[tier or 1] or 9
+end
+
+-- 강화 전용(12-23 사용자 「높아질수록 높은 등급 마석이 들어가는 식으로」): 지금 강화 수에 따라 쓰는 마석 등급
+--   +1~+5 = 그 단계 등급 · +6~+10 = 한 등급 위 · +11~+15 = 두 등급 위. 넘버스는 그대로 2등급
+function Manastones.forEnhance(tier: number?, level: number, numbers: boolean?): number
+	local g = Manastones.forTier(tier, numbers)
+	if numbers then
+		return g
+	end
+	return math.max(1, g - (if level >= 10 then 2 elseif level >= 5 then 1 else 0))
 end
 
 function Manastones.count(d, g: number): number

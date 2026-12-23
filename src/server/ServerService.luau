@@ -17,6 +17,7 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local Hard = require(ReplicatedStorage.Shared.Config.Hard)
 local PartyService = require(script.Parent.PartyService)
 
 local ServerService = {}
@@ -101,7 +102,8 @@ local function doTeleport(player: Player, opts: TeleportOptions?): boolean
 end
 
 -- 포탈: 마을 서버 → 던전 서버. 마을 서버가 아니면 false(그 자리 던전으로 — 스튜디오·던전 서버의 광장)
-function ServerService.toDungeon(player: Player, mode: string): boolean
+-- together(12-23): 파티장을 따라 함께 옮겨지는 중이면 그 접속 코드
+function ServerService.toDungeon(player: Player, mode: string, together: string?): boolean
 	if role ~= "town" then
 		return false
 	end
@@ -113,9 +115,9 @@ function ServerService.toDungeon(player: Player, mode: string): boolean
 	teleportGui(player, if mode == "hard" then "hard" else "dungeon")
 	PlayerData.save(player) -- 옮겨 간 서버가 최신 데이터를 읽게 먼저 저장
 	local party = PartyService.partyOf(player)
-	local code = nil
+	local code = together
 	local partyKey = party and (party.id .. ":" .. mode)
-	if partyKey and partyMap then
+	if not code and partyKey and partyMap then
 		local ok, c = pcall(partyMap.GetAsync, partyMap, partyKey)
 		if ok and type(c) == "string" then
 			code = c -- 파티원이 먼저 들어간 던전 서버
@@ -130,6 +132,22 @@ function ServerService.toDungeon(player: Player, mode: string): boolean
 	end
 	if partyKey and partyMap then
 		pcall(partyMap.SetAsync, partyMap, partyKey, code, PARTY_TTL)
+	end
+	-- 12-23 파티장이 들어가면 같은 마을에 있는 파티원도 함께(전직 안 했거나 하드 조건이 안 되면 남는다)
+	if party and party.leader == player.UserId and not together then
+		for _, uid in party.members do
+			local p = Players:GetPlayerByUserId(uid)
+			if p and p ~= player and not leaving[p] then
+				if (p:GetAttribute("Job") or "") == "" then
+					notify(player, p.DisplayName .. "은(는) 아직 전직하지 않아 함께 갈 수 없다", "warn")
+				elseif mode == "hard" and not Hard.eligible(PlayerData.get(p)) then
+					notify(player, p.DisplayName .. "은(는) 하드 던전 조건이 안 된다", "warn")
+				else
+					notify(p, "파티장을 따라 던전으로 들어간다")
+					task.spawn(ServerService.toDungeon, p, mode, code)
+				end
+			end
+		end
 	end
 	local opts = Instance.new("TeleportOptions")
 	opts.ReservedServerAccessCode = code

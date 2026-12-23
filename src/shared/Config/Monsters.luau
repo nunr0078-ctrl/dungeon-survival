@@ -2035,10 +2035,12 @@ rmob("Imp", 7, 0.7, 1.0, { name = "임프", kind = "archer", look = "ifrit", sca
 -- 몬스터는 돈을 떨구지 않는다 — 돈은 마석·전리품을 상점에 팔아서 번다. 마석 판매가·떨구는 개수는 Config/Manastones(12-05 등급별)
 
 -- 마석 드롭(등급별 확률) — 설계. 마석 등급 = 몬스터 등급. 강화·제작·승계에 쓴다(amount는 옛 값, 지금은 안 씀). 노움 정수 패시브·드워프는 확률이 오른다
+-- 12-23 사용자 「마석이 안 뜬다」: 9등급 8% → 15%(일반은 보상 ×2 라 실제 30%). 한 마리당 골드 가치는 그대로 두려고 판매가를 그만큼 내림(Manastones.PRICE)
+--   마석은 이제 때린 사람 모두 각자 굴린다(예전엔 가장 많이 때린 한 명만)
 Monsters.MANASTONE = {
-	[9] = { chance = 0.08, amount = 1 }, [8] = { chance = 0.10, amount = 1 }, [7] = { chance = 0.12, amount = 2 },
-	[6] = { chance = 0.14, amount = 3 }, [5] = { chance = 0.16, amount = 5 }, [4] = { chance = 0.18, amount = 8 },
-	[3] = { chance = 0.20, amount = 12 }, [2] = { chance = 0.25, amount = 20 }, [1] = { chance = 0.30, amount = 40 },
+	[9] = { chance = 0.15 }, [8] = { chance = 0.16 }, [7] = { chance = 0.17 },
+	[6] = { chance = 0.18 }, [5] = { chance = 0.18 }, [4] = { chance = 0.19 },
+	[3] = { chance = 0.20 }, [2] = { chance = 0.25 }, [1] = { chance = 0.30 },
 }
 
 -- 고블린 덫: 밟으면 피해 + 잠깐 묶임 + 중독

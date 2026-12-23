@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage.Shared.Config.Combat)
+local MonsterLevels = require(ReplicatedStorage.Shared.Config.MonsterLevels)
 local BowCarry = require(ReplicatedStorage.Shared.BowCarry)
 local Jobs = require(ReplicatedStorage.Shared.Config.Jobs)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
@@ -797,6 +798,11 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	end
 	amount *= Combat.MONSTER_DEF_K / (Combat.MONSTER_DEF_K + def)
 	local dealt = MonsterService.damage(rec, amount, player, crit)
+	-- 12-23 딸림 피해(용광로 망치·오한·폭발의 상흔)는 damage 가 레벨 보정을 다시 곱하므로 보정 전 값(raw)으로 준다
+	local raw = dealt or 0
+	if dealt and rec.lv then
+		raw = dealt / MonsterLevels.damageMult(player:GetAttribute("Level") or 1, rec.lv)
+	end
 	if dealt and rec.dead and not rec.def.dummy then
 		CombatService.onKill(player, st, rec)
 		if ccd and (jp.R_Opportunist or 0) >= 5 then -- 기회주의자 각성: 그런 적을 처치하면 회피 쿨 초기화
@@ -810,7 +816,7 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 		end
 		if nfx.fireOnHit and physical and not rec.dead then
 			local em3 = rec.def.elemMult
-			MonsterService.damage(rec, dealt * nfx.fireOnHit * (em3 and em3.fire or 1), player, false)
+			MonsterService.damage(rec, raw * nfx.fireOnHit * (em3 and em3.fire or 1), player, false)
 			if rec.dead then
 				CombatService.onKill(player, st, rec)
 			end
@@ -849,7 +855,7 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 	if dealt and ch and not rec.dead and not rec.def.dummy then
 		rec.chillUntil = now + ch.dur
 		local em2 = rec.def.elemMult
-		MonsterService.damage(rec, dealt * ch.ratio * (em2 and em2.frost or 1), player, false)
+		MonsterService.damage(rec, raw * ch.ratio * (em2 and em2.frost or 1), player, false)
 		if rec.dead then
 			CombatService.onKill(player, st, rec)
 		end
@@ -864,7 +870,7 @@ local function hitMonster(player: Player, st, rec, mult: number, opts)
 			toAll({ t = "burst", pos = at, r = sc.r, color = Color3.fromRGB(255, 140, 60), dur = 0.4 })
 			for _, r2 in api.inRadius(at, sc.r) do
 				if not r2.dead and not r2.def.dummy then
-					MonsterService.damage(r2, dealt * sc.ratio, player, false)
+					MonsterService.damage(r2, raw * sc.ratio, player, false)
 					if r2.dead then
 						CombatService.onKill(player, st, r2)
 					end

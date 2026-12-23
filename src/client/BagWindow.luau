@@ -1,5 +1,5 @@
 -- 가방 창 (12-04 컨펌 시안 A-1): 아이콘 칸 8×5(넘치면 아래로 넘김) + 오른쪽 자세히(착용 중인 것과 비교)
---   탭: 장비 · 소재 · 소모품 · 보물 / 정렬: 단계순 ↔ 부위순. 단축키 없음(메뉴 「가방」 버튼)
+--   탭: 장비 · 소재 · 소모품 · 보물 · 정수(12-23 — 주워서 「가방에 넣어 둔다」 한 정수, 여기서 흡수·버리기) / 정렬: 단계순 ↔ 부위순. 단축키 없음(메뉴 「가방」 버튼)
 --   「골라 버리기」(12-04): 장비 탭에서 켜면 칸을 눌러 여러 개 고르고 한 번에 버린다(착용 중·넘버스는 못 고름, 두 번 눌러 확정)
 --   제목 줄: 무게 / 들 수 있는 무게(근력 연동, 넘치면 빨갛게·이동 %). 아래 설명 줄 같은 군더더기는 붙이지 않는다(12-04)
 local Players = game:GetService("Players")
@@ -14,6 +14,8 @@ local Manastones = require(ReplicatedStorage.Shared.Config.Manastones)
 local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)
+local Essences = require(ReplicatedStorage.Shared.Config.Essences)
+local Stats = require(ReplicatedStorage.Shared.Config.Stats)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Window = require(script.Parent.Window)
 local SmithClient = require(script.Parent.SmithClient)
@@ -68,6 +70,22 @@ local function isEquipped(uid: string): boolean
 	return false
 end
 
+-- 흡수 전 정수(서버 속성 EssenceInvList = "uid:id:색,…")
+local function essenceInv()
+	local out = {}
+	for part in string.gmatch(player:GetAttribute("EssenceInvList") or "", "[^,]+") do
+		local uid, id, color = string.match(part, "^(.-):(.-):(%d+)$")
+		local e = id and Essences.list[id]
+		if e then
+			table.insert(out, { uid = uid, id = id, color = tonumber(color) or 1, def = e })
+		end
+	end
+	table.sort(out, function(a, b)
+		return if a.def.grade ~= b.def.grade then a.def.grade < b.def.grade else a.uid < b.uid
+	end)
+	return out
+end
+
 -- 탭별 칸 목록: { key, kind("gear"|"mat"|"item"), it/id, icon, color, lv, eq, count }
 local function entries(tab: string, sortBy: string)
 	local list = {}
@@ -115,6 +133,11 @@ local function entries(tab: string, sortBy: string)
 			if it and it.material and c > 0 then
 				table.insert(list, 1, { key = id, kind = "item", id = id, icon = "treasure", color = it.color or C.GOLD, lv = "×" .. comma(c), eq = "", count = c })
 			end
+		end
+	elseif tab == "ess" then
+		for _, x in essenceInv() do
+			local c = x.def.colors[x.color] or x.def.colors[1]
+			table.insert(list, { key = x.uid, kind = "ess", ess = x, icon = "essence", color = c.color, lv = x.def.grade .. "등급", eq = "" })
 		end
 	else
 		for id, c in SmithClient.data.items or {} do
@@ -256,20 +279,60 @@ function BagWindow.open(camera, onClose)
 					selected = nil
 				end)
 			end
+		elseif e.kind == "ess" then
+			local x = e.ess
+			local def = x.def
+			local c = def.colors[x.color] or def.colors[1]
+			line(string.format("%d등급 정수 · %s", def.grade, c.name), 13, C.DIM)
+			line(def.name .. "의 정수", 21, e.color, 30)
+			local parts = {}
+			for _, sid in Stats.order do
+				local v = def.statIds[sid]
+				if v then
+					table.insert(parts, string.format("%s %+d", Stats.list[sid].name, v))
+				end
+			end
+			line(table.concat(parts, " · "), 14, C.TEXT, 20 * math.max(1, math.ceil(#parts / 3)))
+			if def.passive then
+				line("패시브 「" .. def.passive.name .. "」", 14, C.GOLD)
+				line(def.passive.desc, 13, C.TEXT, 18 * math.max(1, math.ceil(utf8.len(def.passive.desc) / 26)) + 4)
+			end
+			for _, aid in Essences.activesOf(x.id, x.color) do
+				local a = Essences.actives[aid]
+				line("액티브 「" .. a.name .. "」", 14, C.GOLD)
+				line(a.desc, 13, C.TEXT, 18 * math.max(1, math.ceil(utf8.len(a.desc) / 26)) + 4)
+			end
+			local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = parent })
+			button(bar, { pos = UDim2.fromOffset(0, 0), size = UDim2.new(1, -96, 1, 0), textSize = 17 }, string.format("흡수 (%d/%d칸)", player:GetAttribute("EssenceCount") or 0, player:GetAttribute("EssenceSlots") or 1), true, function()
+				Remotes.EssenceAction:FireServer("absorb", x.uid)
+			end)
+			local sure = dropConfirm == e.key
+			button(bar, { pos = UDim2.new(1, -88, 0, 0), size = UDim2.new(0, 88, 1, 0), textSize = 14, color = C.TEXT }, if sure then '<font color="#E2685C">정말?</font>' else "버리기", false, function()
+				if sure then
+					dropConfirm, selected = nil, nil
+					Remotes.EssenceAction:FireServer("discard", x.uid)
+				else
+					dropConfirm = e.key
+					render()
+				end
+			end)
 		elseif e.kind == "stone" then
 			line("던전 전리품 · 재료", 13, C.DIM)
 			line(Manastones.name(e.grade), 21, e.color, 30)
 			line(string.format("보유 %s개 · 개당 %s G", comma(e.count), comma(Manastones.PRICE[e.grade] or 0)), 15)
 			local tiers = {}
-			for t, g in Manastones.TIER_GRADE do
-				if g == e.grade then
-					table.insert(tiers, t .. "단계")
+			for t in Manastones.TIER_GRADE do -- 12-23 강화 +6·+11 부터는 윗등급 마석
+				for _, from in { 0, 5, 10 } do
+					if Manastones.forEnhance(t, from) == e.grade then
+						table.insert(tiers, t .. "단계" .. (if from > 0 then string.format(" +%d↑", from + 1) else ""))
+						break
+					end
 				end
 			end
 			if e.grade == Manastones.NUMBERS_GRADE then
 				table.insert(tiers, "넘버스")
 			end
-			line(if #tiers > 0 then "대장간 " .. table.concat(tiers, "·") .. " 장비 강화·제작·승계에 쓴다. 상점에 팔면 골드." else "상점에 팔면 골드. (이 등급을 쓰는 장비 단계는 없다)", 14, C.TEXT, 44)
+			line(if #tiers > 0 then "강화·제작: " .. table.concat(tiers, " · ") else "상점에 팔면 골드. (이 등급을 쓰는 장비 단계는 없다)", 14, C.TEXT, 44)
 			stackDrop(parent, "stone", e.grade, e.count, e.key)
 		elseif e.kind == "mat" then
 			local m = Materials.list[e.id]
@@ -414,8 +477,8 @@ function BagWindow.open(camera, onClose)
 			win.setSub(string.format("무게 %s / %d", fmtW(w), cap))
 		end
 		-- 탭 + 정렬
-		for i, t in { { "gear", "장비", nGear }, { "mat", "소재", nMat }, { "item", "소모품", nItem }, { "treasure", "보물", nTr } } do
-			local tb = button(body, { pos = UDim2.fromOffset((i - 1) * 88, 0), size = UDim2.fromOffset(82, 34), textSize = 15 }, string.format("%s %d", t[2], t[3]), tab == t[1], function()
+		for i, t in { { "gear", "장비", nGear }, { "mat", "소재", nMat }, { "item", "소모품", nItem }, { "treasure", "보물", nTr }, { "ess", "정수", player:GetAttribute("EssenceInv") or 0 } } do
+			local tb = button(body, { pos = UDim2.fromOffset((i - 1) * 71, 0), size = UDim2.fromOffset(67, 34), textSize = 14 }, string.format("%s %d", t[2], t[3]), tab == t[1], function()
 				if tab ~= t[1] then
 					tab, selected = t[1], nil
 					picking, confirm = false, false
@@ -516,6 +579,9 @@ function BagWindow.open(camera, onClose)
 	table.insert(win.conns, SmithClient.changed:Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Weight"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Manastone"):Connect(render))
+	for _, a in { "EssenceInvList", "EssenceCount", "EssenceSlots" } do
+		table.insert(win.conns, player:GetAttributeChangedSignal(a):Connect(render))
+	end
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick1"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("Quick2"):Connect(render))
 	table.insert(win.conns, player:GetAttributeChangedSignal("WeightCap"):Connect(render))

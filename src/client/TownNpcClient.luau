@@ -206,12 +206,6 @@ local function firstWeapon(who, info)
 	Remotes.QuestEvent:FireServer("firstWeapon", pick)
 	if waitStepChange(from) then
 		ask(fw.done, { { text = "고맙다", primary = true } })
-		-- 12-10: 첫 무기를 준 뒤 장비 얻기·제작·강화를 이어서 설명(초반에 막히지 않게)
-		for i, text in info.guide or {} do
-			if not ask(text, { { text = if i == #info.guide then "알겠다" else "다음", primary = true } }) then
-				break
-			end
-		end
 	end
 end
 

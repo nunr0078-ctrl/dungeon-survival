@@ -20,7 +20,7 @@ Floor1Service.damagePlayer = nil :: ((Player, number, Vector3, any?) -> ())?
 
 local generation = 0
 local trapFolder: Folder
-local occupied: { [number]: boolean } = {} -- 몬스터 무리가 있는 칸 (시작 위치에서 피함)
+local occupied: { [number]: any } = {} -- 몬스터 무리가 있는 칸 → 그 칸 (시작 위치에서 피함)
 
 local function notify(player: Player, text: string, kind: string?)
 	Remotes.CombatEvent:FireClient(player, { t = "note", text = text, kind = kind })
@@ -85,7 +85,54 @@ local function groundPoint(cell, spread: number): Vector3
 end
 
 ---------------------------------------------------------------- 몬스터 무리
-local function spawnGroupAt(cell, id: string, gen: number)
+-- 12-23 사용자 「한 구역에 몰려 나온다 · 고정된 곳에서 나온다」: 처음 자리도 서로 떨어지게 고르고, 쓰러지면 같은 구역의 다른 칸에서 다시 나온다
+local zoneCells = {} :: { [string]: { any } } -- 구역 → { {k, cell} }
+local MIX_CHANCE = 0.25 -- 바깥 구역에도 가끔 다른 방위 몬스터(원작은 방위마다 한 종 — 사용자 「다양하게 나오면 좋겠다」)
+local NEAR_PLAYER = 45
+
+local function pickCell(z: string, avoid: number?)
+	local free = {}
+	for _, e in zoneCells[z] or {} do
+		if not occupied[e.k] and e.k ~= avoid then
+			local close = false
+			for _, p in Players:GetPlayers() do
+				local r = playerRoot(p)
+				if r and (r.Position - e.cell.pos).Magnitude < NEAR_PLAYER then
+					close = true
+					break
+				end
+			end
+			if not close then
+				table.insert(free, e)
+			end
+		end
+	end
+	local best, bestD = nil, -1
+	for _ = 1, math.min(6, #free) do -- 후보 몇 개 중 다른 무리와 가장 먼 칸
+		local e = free[math.random(#free)]
+		local d = math.huge
+		for _, o in occupied do
+			d = math.min(d, (o.pos - e.cell.pos).Magnitude)
+		end
+		if d > bestD then
+			best, bestD = e, d
+		end
+	end
+	return best
+end
+
+local function pickMonster(z: string, i: number): string
+	if z == "center" then -- 중심부: 네 종이 고르게 돌아가며 나온다
+		return Floor1.QUADRANT_MONSTER[Floor1.DIRS[(i - 1) % 4 + 1]]
+	elseif math.random() < MIX_CHANCE then
+		return Floor1.QUADRANT_MONSTER[Floor1.DIRS[math.random(#Floor1.DIRS)]]
+	end
+	return Floor1.QUADRANT_MONSTER[z]
+end
+
+local function spawnGroupAt(e, z: string, id: string, gen: number)
+	local cell = e.cell
+	occupied[e.k] = cell
 	local size = Floor1.GROUP_SIZE[id]
 	local count = math.random(size[1], size[2])
 	local positions = {}
@@ -101,7 +148,8 @@ local function spawnGroupAt(cell, id: string, gen: number)
 	MonsterService.spawnGroup(id, positions, function()
 		task.delay(Floor1.GROUP_RESPAWN, function()
 			if generation == gen then
-				spawnGroupAt(cell, id, gen)
+				occupied[e.k] = nil
+				spawnGroupAt(pickCell(z, e.k) or e, z, pickMonster(z, math.random(4)), gen)
 			end
 		end)
 	end)
@@ -112,26 +160,21 @@ local function populate(gen: number)
 	-- (예전엔 칸마다 따로 확률을 굴려서 판마다 한 방위에 무리가 몰리는 일이 있었다: 동쪽 늑대 37마리 vs 북쪽 고블린 13마리)
 	local cave = Floor1Service.cave
 	table.clear(occupied)
-	local zones = {}
+	table.clear(zoneCells)
 	for k, cell in cave.cells do
 		if k ~= 0 and not cell.isPortal then
 			local z = if cell.ring <= Floor1.RING_CENTER then "center" else cell.dir
-			zones[z] = zones[z] or {}
-			table.insert(zones[z], { k = k, cell = cell })
+			zoneCells[z] = zoneCells[z] or {}
+			table.insert(zoneCells[z], { k = k, cell = cell })
 		end
 	end
-	for z, list in zones do
-		for i = #list, 2, -1 do
-			local j = math.random(1, i)
-			list[i], list[j] = list[j], list[i]
-		end
+	for z, list in zoneCells do
 		local n = math.floor(#list * Floor1.GROUP_CHANCE + 0.5)
 		for i = 1, math.min(n, #list) do
-			local e = list[i]
-			-- 중심부: 네 종이 고르게 돌아가며 나온다
-			local id = if z == "center" then Floor1.QUADRANT_MONSTER[Floor1.DIRS[(i - 1) % 4 + 1]] else Floor1.QUADRANT_MONSTER[z]
-			occupied[e.k] = true
-			spawnGroupAt(e.cell, id, gen)
+			local e = pickCell(z)
+			if e then
+				spawnGroupAt(e, z, pickMonster(z, i), gen)
+			end
 		end
 	end
 end
@@ -170,7 +213,7 @@ local function openPortal(player: Player, portal)
 	orb.Name = "PortalOrb"
 	orb.Shape = Enum.PartType.Ball
 	orb.Material = Enum.Material.Neon
-	orb.Color = Color3.fromRGB(235, 228, 255)
+	orb.Color = Color3.fromRGB(140, 128, 196) -- 12-23 거의 흰색이면 번짐에 타서 앞에 선 사람까지 하얘짐 → 어둡게
 	orb.Anchored = true
 	orb.CanCollide = false
 	orb.Size = Vector3.new(0.5, 0.5, 0.5)
@@ -180,7 +223,7 @@ local function openPortal(player: Player, portal)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(220, 210, 255)
 	light.Range = 22
-	light.Brightness = 2
+	light.Brightness = 0.9
 	light.Parent = orb
 	TweenService:Create(orb, TweenInfo.new(0.8, Enum.EasingStyle.Back), { Size = Vector3.new(6, 6, 6) }):Play()
 

@@ -171,16 +171,21 @@ function DungeonClient.start()
 	corner.CornerRadius = UDim.new(0, 8)
 	corner.Parent = compass
 
+	-- 12-23 「머리가 전구처럼 번쩍」: 손불이 몸 한가운데 있어 바로 옆 머리·팔만 하얗게 탔다 → 머리 위 앞쪽으로 옮기고 닿는 거리를 늘림(바닥 밝기는 비슷)
 	local function ensureHandLight()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if root and (not handLight or handLight.Parent ~= root) then
+		if root and (not handLight or not handLight:IsDescendantOf(root)) then
+			local at = Instance.new("Attachment")
+			at.Name = "HandLightAt"
+			at.Position = Vector3.new(0, 9, -6)
+			at.Parent = root
 			local l = Instance.new("PointLight")
 			l.Name = "HandLight"
 			l.Color = Color3.fromRGB(255, 214, 170)
-			l.Range = 16 -- 12-10: 손불이 너무 약해 던전이 지나치게 어둡던 것(12 → 16, 0.7 → 1)
-			l.Brightness = 1
+			l.Range = 24 -- 12-10: 손불이 너무 약해 던전이 지나치게 어둡던 것(12 → 16, 0.7 → 1) · 12-23 자리를 옮기며 24 · 0.8
+			l.Brightness = 0.8
 			l.Shadows = false
-			l.Parent = root
+			l.Parent = at
 			handLight = l
 		end
 	end
