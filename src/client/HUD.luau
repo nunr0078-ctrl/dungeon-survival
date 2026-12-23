@@ -200,7 +200,13 @@ function HUD.start(camera)
 
 	-- 알림 토스트 (Toast 모듈: 체력바 위에 쌓이며 밀려 올라감)
 	local notify = Toast.show
-	Remotes.Notify.OnClientEvent:Connect(notify)
+	Remotes.Notify.OnClientEvent:Connect(function(text: string, kind: string?)
+		if kind == "featTop" then -- 12-24 최고 강화 달성: 서버 모두에게 크게
+			require(script.Parent.ScreenFx).intro("최고 강화", text, UIKit.C.GOLD)
+			return
+		end
+		notify(text, kind)
+	end)
 
 	-- 종족 창 (포지 한글판 방식): 조명 하나 켜진 나무 방에 내 캐릭터를 세우고, 왼쪽 「종족 통계」 · 오른쪽 「종족 확률」 판을 띄운다.
 	-- 열고 닫을 때는 검은 막이 부드럽게 덮였다 걷히며(카메라 전환을 가림) 판이 페이드 + 살짝 커지며 나타난다.

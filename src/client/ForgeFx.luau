@@ -690,17 +690,17 @@ end
 
 local function rewinder(info, r)
 	local held: { any } = {}
+	local olds: { Instance } = {} -- 되감는 것들(붙는 순간 하나도 안 남게 치움 — 번개 줄이 흰 선으로 길게 남던 것)
 	local state = 0
 	local me = {}
 	local function stop()
 		if state > 0 and state < 3 then
 			local upto = (Kit.warp :: any) and (Kit.warp :: any).upto or 0
 			St.purge(upto)
-			for _, h in held do
-				if h.e.Parent then
-					h.e.Parent:Destroy()
-				end
+			for _, d in olds do
+				d:Destroy()
 			end
+			table.clear(olds)
 		end
 		state = 3
 		Kit.unwarp()
@@ -715,6 +715,7 @@ local function rewinder(info, r)
 			state = 1
 			Kit.warp = { k = 1, upto = os.clock() }
 			Kit.linger = 0
+			olds = Kit.folder():GetChildren()
 			for _, d in Kit.folder():GetDescendants() do
 				if d:IsA("ParticleEmitter") then
 					table.insert(held, { e = d, tr = d.Transparency, f = 1 })
@@ -901,24 +902,6 @@ local function timeShards(ctx, crumbs: number, tau: number)
 	return me
 end
 
--- 붙은 자리마다 금빛 이음새가 남았다 아묾(장비 위에 붙어 움직임)
-local function seams(ctx, n: number, life: number)
-	for q = 1, n do
-		local u = -0.86 + 1.72 * (q - 0.5) / n + rng:NextNumber(-0.06, 0.06)
-		Kit.after(0.02 * q, function()
-			local c = ctx.along(u) + V3(0, 0.05, -0.05)
-			local w = rng:NextNumber(0.75, 1.15)
-			local lean = if q % 2 == 0 then 1 else -1
-			local a, b = c + V3(-0.17 * lean * w, 0.015, 0.15), c + V3(0.17 * lean * w, 0.015, -0.13)
-			Kit.bolt(a, b, rgb(255, 86, 16), 0.024, 0.035, life * w, 1)
-			Kit.emit(c, { tex = "svd_glow", n = 1, life = life * w, size = { 0.3, 0.6, 0.3 }, color = GOLD.main, le = 0.35, bright = 1.4, transp = { 0.5, 0.7, 1 }, z = 0.7 })
-			if q % 2 == 0 then
-				Detail.glints(c, PALE, 2, 0.4, { size = 0.5, dur = 0.3 })
-			end
-		end)
-	end
-end
-
 -- 붙는 순간: 챙 — 한 번 크게 번쩍하고 여러 겹이 어긋나게 퍼짐
 local function joinFx(ctx, v, k: number)
 	local at = ctx.C + V3(0, 0.45, 0)
@@ -1014,7 +997,6 @@ Fx.results.guarded = {
 				bits = nil
 				v.hide = false
 				joinFx(ctx, v, 1)
-				seams(ctx, 7, 1.0)
 			end
 		end
 	end,

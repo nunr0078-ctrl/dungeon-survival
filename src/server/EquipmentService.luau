@@ -424,6 +424,8 @@ local function buyGear(player: Player, key: any)
 	task.spawn(PlayerData.save, player)
 end
 
+EquipmentService.testResult = {} :: { [Player]: string }
+local ANNOUNCE_LEVEL = 13 -- 이 강화 수부터 서버 전체 알림(PLAN ②)
 -- 강화 1회. opts = { up = 강화 확률 상승권(+10%), guard = 강화 보호권(파괴만 막음) } — 8단계 과금(12-11)
 --   상승권은 쓰면 1장, 보호권은 파괴 확률이 있는 단계에서만 1장 쓴다(파괴가 나오면 −1강으로 바뀜)
 local function enhance(player: Player, uid: any, opts: any)
@@ -473,6 +475,10 @@ local function enhance(player: Player, uid: any, opts: any)
 	local bonus = (if rateT then rateT.enh.rate else 0) + (if guardT and guardT.enh.rate then guardT.enh.rate else 0)
 	local chance = math.min(100, row[1] + (if useUp then 10 else 0) + bonus)
 	local roll = rng:NextNumber() * 100
+	local want = EquipmentService.testResult[player] -- 개발자 명령 /enh 로만(연출 확인용)
+	if want then
+		roll = if want == "success" then -1 elseif want == "break" then math.min(chance, 99.9) else 100
+	end
 	local result
 	local guarded = false
 	PlayerData.update(player, function(data)
@@ -524,17 +530,18 @@ local function enhance(player: Player, uid: any, opts: any)
 			end
 		end
 	end)
-	local name = Equipment.displayName(it)
-	if result == "success" then
-		notify(player, string.format("강화 성공! %s +%d", name, level + 1), "reward")
-	elseif result == "down" then
-		notify(player, string.format("강화 실패 · %s +%d로 떨어졌다%s", name, math.max(0, level - math.max(1, row[2])), if guarded then " · 파괴를 막았다" else ""), "warn")
-	elseif result == "destroyed" then
-		notify(player, string.format("강화 실패 · %s이(가) 부서졌다", name), "warn")
-	else
-		notify(player, "강화 실패 · 단계는 그대로" .. (if guarded then " · 머큐리얼 리퀴드가 하락을 막았다" else ""), "warn")
+	-- 결과는 화면(대장간 방 연출)이 보여 준다 — 글로 먼저 알려 주면 김이 샘(12-24 사용자 「성공 실패 안 써줘도 느낌으로 보이니까」)
+	Remotes.EquipSync:FireClient(player, { enhanceResult = result, uid = uid, guarded = guarded, level = level })
+	-- +13 이상 · 최고 단계(넘버스 상한 포함)는 이 서버 모두에게. 연출이 끝날 즈음에
+	local top = result == "success" and level + 1 >= Equipment.maxLevel(it)
+	if top or (result == "success" and level + 1 >= ANNOUNCE_LEVEL) then
+		local text = string.format("%s · %s +%d", player.DisplayName, Equipment.displayName(it), level + 1)
+		task.delay(9, function()
+			for _, p in Players:GetPlayers() do
+				notify(p, text, if top then "featTop" else "feat")
+			end
+		end)
 	end
-	Remotes.EquipSync:FireClient(player, { enhanceResult = result, uid = uid })
 	require(script.Parent.QuestService).progress(player, "enhance") -- 12-16 튜토리얼: 볼그림에게 강화 한 번
 	require(script.Parent.DailyService).bump(player, "enhance", 1) -- 12-19 오늘의 목표
 	if isEquipped(d, uid) or result == "destroyed" then

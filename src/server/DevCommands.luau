@@ -550,6 +550,34 @@ local function handle(player: Player, message: string)
 				say(player, "넘버스 20종", "reward")
 			end
 		end
+	elseif cmd == "enh" then -- /enh n [success|fail|break|off]  입은 장비를 모두 +n · 강화권·강화 보물·마석 채움 · 결과를 적으면 다음부터 그 결과로(12-24 강화 연출 확인용)
+		local EquipmentService = require(script.Parent.EquipmentService)
+		local a, b = string.match(rest or "", "^(%-?%d*)%s*(%a*)")
+		local n = tonumber(a)
+		if b ~= "" then
+			EquipmentService.testResult[player] = if b == "off" then nil else b
+		end
+		PlayerData.update(player, function(d)
+			local worn = {}
+			for _, uid in d.equipped or {} do
+				worn[uid] = true
+			end
+			if n then
+				for _, it in d.equipment or {} do
+					if worn[it.uid] then
+						it.level = math.clamp(n, 0, require(ReplicatedStorage.Shared.Config.Equipment).maxLevel(it))
+					end
+				end
+			end
+			for _, id in { "enhance_up_ticket", "enhance_guard_ticket", "GobQuartz", "Mercurial", "AbyssShard" } do
+				d.items[id] = math.max(d.items[id] or 0, 5)
+			end
+			for _, g in Manastones.GRADES do
+				Manastones.add(d, g, 200)
+			end
+		end)
+		EquipmentService.push(player)
+		say(player, string.format("입은 장비 +%s · 다음 결과 %s", tostring(n), EquipmentService.testResult[player] or "원래대로"), "reward")
 	elseif cmd == "consumables" then -- /consumables [개수]  소모품 13종 전부(상점 생기기 전 시험용)
 		local ConsumableService = require(script.Parent.ConsumableService)
 		local Consumables = require(ReplicatedStorage.Shared.Config.Consumables)

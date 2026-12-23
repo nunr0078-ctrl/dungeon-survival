@@ -1,4 +1,5 @@
 -- 대장간 (5단계, 12-04): 기능만 있는 껍데기 창. 꾸밈·건물은 6.5단계 그래픽 개편 때
+--   강화는 12-24 부터 창이 아니라 대장간 방(`EnhanceRoom`) — 여기 탭을 누르면 그리로 감
 --   탭: 제작(소재 → 부위) · 강화 · 승계 · 내 장비(착용·해제·버리기 — 가방·장비창 시안이 확정되면 그쪽으로 옮긴다)
 --       · 진열대(12-10 사용자: 같은 서버 사람들이 차고 있는 장비 구경)
 --   서버가 보낸 장비·소재(EquipSync)를 들고 있다가 그린다
@@ -99,8 +100,6 @@ local win
 local tab = "craft"
 local onlyTab: string? = nil -- 12-16 밤 사용자 「NPC 선택지(강화하겠다/승계하겠다)로 그 창만」: 볼그림 대화로 열면 그 칸 하나만
 local selMat, selItem, selFrom, selTo = nil, nil, nil, nil
-local useUp, useGuard = false, false -- 강화 확률 상승권 · 강화 보호권 쓰기(8단계 과금, 12-11)
-local rateT, guardT = nil :: string?, nil :: string? -- 12-19 강화에 넣는 보물(칸 두 개: 성공률 · 보호) — 누를 때마다 가진 보물을 차례로 바꿔 넣음
 
 local function button(parent, pos: UDim2, size: UDim2, text: string, enabled: boolean, primary: boolean?, onClick)
 	local f = UIKit.panel({ small = true, Position = pos, Size = size, Parent = parent })
@@ -245,139 +244,6 @@ local function craftTab(left, right)
 		end)
 		col = row0
 	end
-end
-
-local function enhanceTab(left, right)
-	local rows = itemRows()
-	table.sort(rows, function(a, b) -- 12-16: 끼고 있는 장비가 맨 위(튜토리얼에서 무기를 바로 찾게)
-		local ea, eb = isEquipped(a.key), isEquipped(b.key)
-		if ea ~= eb then
-			return ea
-		end
-		return false
-	end)
-	list(left, rows, selItem, function(k)
-		selItem = k
-		render()
-	end)
-	local it = selItem and findItem(selItem)
-	if not it then
-		txt({ Size = UDim2.new(1, 0, 0, 60), Text = "왼쪽에서 강화할 장비를 고르세요.", TextSize = 16, TextColor3 = C.DIM, Parent = right })
-		return
-	end
-	local level, max = it.level or 0, Equipment.maxLevel(it)
-	local lines = {
-		{ text = string.format('<font color="#%s">%s</font>', tierColor(it):ToHex(), itemName(it)), size = 20, h = 30 },
-		{ text = baseText(it) },
-		{ text = optText(it.opts), color = C.DIM, h = 44 },
-	}
-	if level >= max then
-		table.insert(lines, { text = string.format("최대 강화(+%d)입니다", max), color = C.GOLD })
-		detailLines(right, lines)
-		return
-	end
-	local row = (if it.numbers then Equipment.ENHANCE_NUMBERS else Equipment.ENHANCE)[level + 1]
-	local cost = Equipment.enhanceCost(it.tier or 1, level, it.numbers ~= nil)
-	local nextIt = table.clone(it)
-	nextIt.level = level + 1
-	local fail = if row[2] > 0 then string.format("실패하면 −%d", row[2]) else "실패해도 그대로"
-	table.insert(lines, { text = string.format("+%d → +%d   (최대 +%d)", level, level + 1, max), size = 18, color = C.GOLD })
-	table.insert(lines, { text = "강화 후: " .. baseText(nextIt) })
-	-- 강화권(8단계 과금, 12-11): 상승권 +10% · 보호권은 파괴가 있는 단계에서만
-	local upN, guardN = player:GetAttribute("EnhanceUpTickets") or 0, player:GetAttribute("EnhanceGuardTickets") or 0
-	useUp = useUp and upN > 0 -- 다 쓰면 꺼 둠(다음에 사도 저절로 켜지지 않게)
-	useGuard = useGuard and guardN > 0
-	local upOn = useUp and upN > 0 and row[1] < 100
-	local guardOn = useGuard and guardN > 0 and row[3] > 0
-	-- 12-19 보물 칸: 가진 것만 · 다 쓰면 비움 · 그 단계에 소용없는 보호 보물은 효과 없음 표시
-	local items = (SmithClient.data and SmithClient.data.items) or {}
-	if rateT and (items[rateT] or 0) < 1 then
-		rateT = nil
-	end
-	if guardT and (items[guardT] or 0) < 1 then
-		guardT = nil
-	end
-	local rt = rateT and Treasures.list[rateT]
-	local gt = guardT and Treasures.list[guardT]
-	local gtUse = gt and ((gt.enh.guard == "destroy" and row[3] > 0) or (gt.enh.guard == "down" and (row[2] > 0 or row[3] > 0)))
-	local bonus = (if rt then rt.enh.rate else 0) + (if gtUse and gt.enh.rate then gt.enh.rate else 0)
-	local chance = math.min(100, row[1] + (if upOn then 10 else 0) + bonus)
-	local destroySafe = guardOn or (gtUse and gt.enh.guard == "destroy")
-	local destroyText = if row[3] > 0 then (if destroySafe then ' · <font color="#96C878">파괴 막음</font>' else string.format(' · <font color="#E2685C">파괴 %d%%</font>', row[3])) else ""
-	if gtUse and gt.enh.guard == "down" and row[2] > 0 then
-		fail = '<font color="#96C878">실패해도 그대로</font>'
-	end
-	local plus = (if upOn then 10 else 0) + bonus
-	table.insert(lines, { text = string.format('성공 <font color="#96C878">%d%%</font>%s · %s%s', chance, if plus > 0 then string.format(" (+%d)", plus) else "", fail, destroyText) })
-	local sg = Manastones.forEnhance(it.tier, level, it.numbers ~= nil)
-	table.insert(lines, { text = stoneLine(cost, sg), color = C.DIM })
-	local y = detailLines(right, lines)
-	-- 강화권 켜기/끄기(가진 개수 표시, 없으면 영혼석 상점으로)
-	local function ticketToggle(x: number, label: string, n: number, on: boolean, usable: boolean, flip)
-		local text = string.format("%s %s  <font color=\"#A09A8E\">%d장</font>", if on then "◆" else "◇", label, n)
-		if n <= 0 then
-			button(right, UDim2.fromOffset(x, y + 8), UDim2.fromOffset(196, 40), label .. ' <font color="#A09A8E">· 상점</font>', true, false, function()
-				require(script.Parent.SoulShopClient).open("util")
-			end)
-		else
-			button(right, UDim2.fromOffset(x, y + 8), UDim2.fromOffset(196, 40), text, usable, on, function()
-				flip()
-				render()
-			end)
-		end
-	end
-	ticketToggle(0, "확률 상승권", upN, upOn, row[1] < 100, function()
-		useUp = not useUp
-	end)
-	ticketToggle(206, "보호권", guardN, guardOn, row[3] > 0, function()
-		useGuard = not useGuard
-	end)
-	y += 50
-	-- 12-19 보물 넣기(시안 A: 칸 두 개) — 강화 연출 만들 때 이 자리를 다시 꾸밈(강화권도 같이)
-	local function cycle(cur: string?, want: string): string?
-		local ids = {}
-		for id, t in Treasures.list do
-			if t.enh and (items[id] or 0) > 0 and ((want == "rate" and t.enh.rate and not t.enh.guard) or (want == "guard" and t.enh.guard)) then
-				table.insert(ids, id)
-			end
-		end
-		table.sort(ids, function(a, b)
-			return (Treasures.list[a].price or 0) < (Treasures.list[b].price or 0)
-		end)
-		if #ids == 0 then
-			return nil
-		end
-		local i = table.find(ids, cur or "")
-		if i == nil then
-			return ids[1]
-		elseif i < #ids then
-			return ids[i + 1]
-		end
-		return nil
-	end
-	local function slotText(id: string?, label: string, eff: string): string
-		if not id then
-			return string.format('◇ %s <font color="#A09A8E">· 비어 있음</font>', label)
-		end
-		return string.format('◆ %s <font color="#96C878">%s</font> <font color="#A09A8E">%d개</font>', Treasures.list[id].name, eff, items[id] or 0)
-	end
-	local rEff = rt and string.format("+%d%%p", rt.enh.rate) or ""
-	local gEff = gt and (if not gtUse then "이 단계엔 효과 없음" elseif gt.enh.guard == "destroy" then "파괴 막음" else "하락 막음") or ""
-	-- 칸 하나에 한 줄씩(이름·효과·개수가 길어서 두 칸 나란히는 넘침)
-	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(402, 40), slotText(rateT, "성공률 보물", rEff), true, rateT ~= nil, function()
-		rateT = cycle(rateT, "rate")
-		render()
-	end)
-	y += 48
-	button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(402, 40), slotText(guardT, "보호 보물", gEff), true, guardT ~= nil, function()
-		guardT = cycle(guardT, "guard")
-		render()
-	end)
-	y += 50
-	local eb = button(right, UDim2.fromOffset(0, y + 8), UDim2.fromOffset(200, 50), "강화하기", held(sg) >= cost, true, function()
-		Remotes.EquipAction:FireServer("enhance", selItem, { up = upOn, guard = guardOn, rateT = rateT, guardT = if gtUse then guardT else nil })
-	end)
-	TutorTag.set(eb, "smith_enhance")
 end
 
 local function inheritTab(left, right)
@@ -739,6 +605,10 @@ render = function()
 		shown += 1
 		local i = shown
 		button(body, UDim2.fromOffset((i - 1) * 110, 0), UDim2.fromOffset(100, 36), t[2], true, tab == t[1], function()
+			if t[1] == "enhance" then
+				require(script.Parent.EnhanceRoom).open({ back = true })
+				return
+			end
 			if tab ~= t[1] then
 				tab = t[1]
 				selItem, selFrom, selTo = nil, nil, nil
@@ -760,8 +630,6 @@ render = function()
 	local right = new("Frame", { Position = UDim2.fromOffset(350, 50), Size = UDim2.new(1, -350, 1, -50), BackgroundTransparency = 1, Parent = body })
 	if tab == "craft" then
 		craftTab(left, right)
-	elseif tab == "enhance" then
-		enhanceTab(left, right)
 	elseif tab == "inherit" then
 		inheritTab(left, right)
 	elseif tab == "show" then
@@ -771,10 +639,14 @@ render = function()
 	end
 end
 
-local TAB_NAME = { buy = "구매", craft = "제작", enhance = "강화", inherit = "승계", gear = "내 장비", show = "진열대" }
+local TAB_NAME = { buy = "구매", craft = "제작", inherit = "승계", gear = "내 장비", show = "진열대" }
 
--- only = "craft"|"enhance"|"inherit"|"gear"|"show" 면 그 칸만(볼그림 대화 선택지), 없으면 다 보이는 대장간(건물 앞 「제작 · 강화 · 진열대」)
+-- only = "craft"|"enhance"(대장간 방)|"inherit"|"gear"|"show" 면 그 칸만(볼그림 대화 선택지), 없으면 다 보이는 대장간(건물 앞 「제작 · 강화 · 진열대」)
 function SmithClient.open(only: string?)
+	if only == "enhance" then
+		require(script.Parent.EnhanceRoom).open()
+		return
+	end
 	onlyTab = if only and TAB_NAME[only] then only else nil
 	if onlyTab then
 		tab = onlyTab
@@ -787,8 +659,6 @@ function SmithClient.open(only: string?)
 			render()
 		end
 	end))
-	table.insert(win.conns, player:GetAttributeChangedSignal("EnhanceUpTickets"):Connect(render))
-	table.insert(win.conns, player:GetAttributeChangedSignal("EnhanceGuardTickets"):Connect(render))
 	render()
 	win.show()
 	Remotes.EquipAction:FireServer("sync")

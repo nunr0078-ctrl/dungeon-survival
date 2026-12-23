@@ -27,6 +27,7 @@ local KINDS = {
 	info = { text = K.TEXT, line = K.DIM },
 	reward = { text = K.GOLD, line = K.GOLD },
 	warn = { text = K.BAD, line = K.BAD },
+	feat = { text = K.GOLD, line = K.GOLD, chime = true }, -- 12-24 누군가의 +13 이상 강화(서버 전체)
 	request = { text = K.GOLD, line = K.GOLD, chime = true }, -- 12-18 주기 의뢰: 새 의뢰·목표 달성 「또롱」
 }
 -- 12-18 저녁 주기 의뢰 「또롱」: 직접 만든 종 두 번(B5 → E6, 부드러운 울림 · tools/ui/request_chime 참고)

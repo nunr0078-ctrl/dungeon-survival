@@ -4,6 +4,7 @@
 --   ... win.body 안에 내용을 만든 뒤 win.show()
 --   win.setTitle(text) · win.setSub(text)  제목 · 제목 띠 오른쪽 글자,  win.close()
 --   opts.side = { W = 560, title = "가방" } → 오른쪽에 판을 하나 더(거래 창 + 가방, 12-11 시안 B2). win.sideBody · win.setSideSub(text)
+--   opts.room = true → 판·어둠·흐림 없이 화면 전체(win.body)만. HUD 를 잠시 감춤(12-24 강화 방 `EnhanceRoom`)
 --   12-11 사용자: 창이 열리면 뒤 화면(3D·HUD)이 살짝 작아진다(UIZoom)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -33,9 +34,63 @@ function Window.closeCurrent()
 	end
 end
 
+-- 방 전체를 쓰는 창: 뒤는 만든 쪽이 3D 로 채운다
+local function openRoom(opts)
+	local pg = Players.LocalPlayer.PlayerGui
+	local gui = new("ScreenGui", {
+		Name = opts.name or "Window", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 25, Enabled = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = pg,
+	})
+	local body = new("Frame", { Name = "Body", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
+	local win = { gui = gui, body = body, conns = {}, name = opts.name }
+	local hidden: { ScreenGui } = {}
+	if opts.camera then
+		opts.camera.pushUI()
+	end
+	function win.show()
+		gui.Enabled = true
+		for _, g in pg:GetChildren() do
+			if g:IsA("ScreenGui") and g.Enabled and g.DisplayOrder >= 0 and g.DisplayOrder <= 19 then
+				g.Enabled = false
+				table.insert(hidden, g)
+			end
+		end
+	end
+	function win.setTitle(_: string) end
+	function win.setSub(_: string) end
+	local closed = false
+	function win.close(instant: boolean?)
+		if closed then
+			return
+		end
+		closed = true
+		if current == win then
+			current = nil
+		end
+		for _, c in win.conns do
+			c:Disconnect()
+		end
+		for _, g in hidden do
+			g.Enabled = true
+		end
+		gui:Destroy()
+		if opts.camera then
+			opts.camera.popUI()
+		end
+		if opts.onClose then
+			task.spawn(opts.onClose, instant)
+		end
+	end
+	current = win
+	return win
+end
+
 function Window.open(opts)
 	if current then
 		current.close(true)
+	end
+	if opts.room then
+		return openRoom(opts)
 	end
 	local player = Players.LocalPlayer
 	local cam = workspace.CurrentCamera
