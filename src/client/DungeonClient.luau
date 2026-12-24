@@ -293,12 +293,12 @@ function DungeonClient.start()
 		if root then
 			local pos = root.Position
 			local goal = Floor1.AMBIENT_LIT
-			local fogEnd = 300 -- 12-24: 맵이 넓어져 큰길 끝까지 보이게(190 → 300)
+			local fogEnd = 420 -- 12-24: 큰길 끝까지, 트인 방 너머까지 보이게(190 → 300 → 420). 안개가 가까우면 넓어도 좁아 보임
 			local at = Floor1.zoneAt(pos)
 			if at == "HALL" then
-				goal, fogEnd = Floor1.AMBIENT_HOLLOW, 220
+				goal, fogEnd = Floor1.AMBIENT_HOLLOW, 280
 			elseif at == "DARK" then
-				goal, fogEnd = Floor1.AMBIENT_DARK, 110
+				goal, fogEnd = Floor1.AMBIENT_DARK, 130
 			end
 			if handLight then -- 천장 빛 아래에서는 손불까지 겹치면 얼굴이 하얗게 탐 → 밝은 데서는 줄이고 어두운 데서만 환하게
 				local want = if at == "LIT" then 0.35 else 0.8

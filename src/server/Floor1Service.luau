@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
@@ -38,17 +39,27 @@ end
 
 ---------------------------------------------------------------- 고블린 덫
 local function placeTrap(pos: Vector3, parent: Instance?)
-	local trap = Instance.new("Part")
+	-- 톱니 덫(시안 31). 판정·숨김은 이 부품 하나로(Transparency 를 화면 쪽 감지 종족이 바꿈)
+	local kit = ServerStorage:FindFirstChild("DungeonKit")
+	local jaw = kit and kit:FindFirstChild("Props") and kit.Props:FindFirstChild("JawTrap")
+	local iron = jaw and jaw:FindFirstChild("Iron") :: BasePart?
+	local trap: BasePart = if iron then iron:Clone() else Instance.new("Part")
 	trap.Name = "GoblinTrap"
-	trap.Size = Vector3.new(3, 0.25, 3)
 	trap.Anchored = true
 	trap.CanCollide = false
 	trap.CanQuery = false
 	trap.CanTouch = false
-	trap.Material = Enum.Material.WoodPlanks
-	trap.Color = Color3.fromRGB(78, 62, 48)
+	trap.CastShadow = false
 	trap.Transparency = 0.82 -- 어둠 속에선 잘 안 보인다 (요정·수인은 화면에서 보임)
-	trap.CFrame = CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, math.random() * math.pi, 0)
+	local lift = 0.15
+	if iron then
+		lift = (iron:GetAttribute("Off") :: Vector3).Y
+	else
+		trap.Size = Vector3.new(3, 0.25, 3)
+		trap.Material = Enum.Material.WoodPlanks
+		trap.Color = Color3.fromRGB(78, 62, 48)
+	end
+	trap.CFrame = CFrame.new(pos + Vector3.new(0, lift, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
 	CollectionService:AddTag(trap, "GoblinTrap")
 	trap.Parent = parent or trapFolder
 	return trap
@@ -208,6 +219,7 @@ local function openPortal(player: Player, portal)
 	end
 	portal.opened = true
 	local stele = portal.stele
+	CaveGenerator.openStele(stele) -- 금 간 틈에서 빛이 샌다
 	local center = stele.Position + portal.facing * 4 + Vector3.new(0, 0.5, 0)
 	local orb = Instance.new("Part")
 	orb.Name = "PortalOrb"
@@ -262,6 +274,24 @@ local function setupPortals()
 	end
 end
 
+-- 대현자의 기념비: 다가가 비문을 읽는다
+local function setupMonument()
+	local core = Floor1Service.cave.monument
+	if not core then
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "읽기"
+	prompt.ObjectText = "대현자의 기념비"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = core
+	prompt.Triggered:Connect(function(player)
+		Remotes.RunEvent:FireClient(player, { t = "read", name = "대현자의 기념비", text = "최후의 대현자, 그 위대한 첫걸음을 기리며." })
+	end)
+end
+
 ---------------------------------------------------------------- 공개 함수
 Floor1Service.placeTrap = placeTrap -- 2층 고블린 숲도 같은 덫을 쓴다
 Floor1Service.onPortal = nil :: ((Player, string) -> boolean)? -- 포탈 비석 방위 → 2층 지역(만들어진 곳이면 true)
@@ -280,8 +310,9 @@ function Floor1Service.generate(seed: number?)
 	MonsterService.nav = cave
 	Workspace:SetAttribute("Floor1Seed", s)
 	setupPortals()
+	setupMonument()
 	local groups = populate(gen)
-	print(string.format("[Floor1] 생성 완료 seed=%d, %.2f초, 빛 줄기 %d, 조명 %d, 몬스터 무리 %d", s, os.clock() - t0, cave.veins, #cave.lights, groups))
+	print(string.format("[Floor1] 생성 완료 seed=%d, %.2f초, 빛 줄기 %d, 조명 %d, 소품 %d, 몬스터 무리 %d", s, os.clock() - t0, cave.veins, #cave.lights, cave.props, groups))
 	return cave
 end
 

@@ -11,17 +11,18 @@ Floor1.ORIGIN = Vector3.new(3000, 0, 0) -- 동굴 바닥 중심 (광장과 멀�
 --   큰길 네 갈래(가운데 → 동서남북 비석) + 네모난 방 + 사잇길 + 바깥 암흑지대. 3스터드 ≈ 1m
 Floor1.HALF = 390 -- 전체 780 × 780
 Floor1.HALL = 45 -- 가운데 공동 반폭(90 네모, 약 30m) = 안전지대
-Floor1.AVENUE = 22 -- 큰길 반폭(44)
+Floor1.AVENUE = 28 -- 큰길 반폭(56). 12-24 사용자 「넓게, 최대한 좁아 보이지 않는 게 포인트」 → 길·천장·문을 넓히고 방 사이 벽을 얇게
 Floor1.DARK = 330 -- 가운데에서 이만큼 벗어나면(네모로 잼) 바깥 암흑지대
 Floor1.DARK_WALL = 386 -- 암흑지대 바깥벽
-Floor1.LANE = 12 -- 사잇길 반폭(24)
-Floor1.SLOTS = { 84, 84, 140 } -- 네 귀퉁이 구역(308 네모)을 가로·세로 셋씩 나누는 칸. 순서는 판마다 섞음 → 84·84 = 작은 방, 84·140 = 길쭉한 방, 140·140 = 큰 방
-Floor1.TALL = 40 -- 천장: 큰길·큰 방·가운데
-Floor1.LOW = 26 -- 천장: 작은 방·사잇길·암흑지대
+Floor1.LANE = 17 -- 사잇길 반폭(34)
+Floor1.WIDE_DOOR = 0.62 -- 이웃한 방끼리 벽이 거의 다 트여 이어질 확률
+Floor1.SLOTS = { 82, 82, 138 } -- 네 귀퉁이 구역(302 네모)을 가로·세로 셋씩 나누는 칸. 순서는 판마다 섞음 → 82·82 = 작은 방, 82·138 = 길쭉한 방, 138·138 = 큰 방
+Floor1.TALL = 48 -- 천장: 큰길·큰 방·가운데
+Floor1.LOW = 34 -- 천장: 작은 방·사잇길·암흑지대
 Floor1.FLOOR_DEPTH = 12
-Floor1.WALL_TOP = 60
-Floor1.EMPTY_CHANCE = 0.4 -- 작은 칸이 방 없이 꺾이는 길목만 될 확률
-Floor1.EXTRA_LOOP = 0.22 -- 미로에 덧붙이는 샛길 비율
+Floor1.WALL_TOP = 68
+Floor1.EMPTY_CHANCE = 0.12 -- 작은 칸이 방 없이 꺾이는 길목만 될 확률
+Floor1.EXTRA_LOOP = 0.5 -- 미로에 덧붙이는 샛길 비율
 
 -- 구역 이름: 1~2 = 가운데 둘레(네 몬스터가 섞임), 3~5 = 방위 구역, 6 = 바깥 암흑지대
 Floor1.RING_CENTER = 2
@@ -54,7 +55,7 @@ Floor1.VEIN = {
 }
 
 -- 구역별 밝기 (내 화면 조명). 원작: 수정 덕에 횃불이 필요 없을 만큼 밝고, 최외곽은 암흑지대, 기념비 공동도 어둡다
-Floor1.AMBIENT_LIT = Color3.fromRGB(116, 103, 92) -- 12-24: 온통 보라던 것(96,80,142)을 바위 색으로. 보라는 빛 줄기가 닿는 데만
+Floor1.AMBIENT_LIT = Color3.fromRGB(192, 176, 168) -- 12-24: 온통 보라던 것(96,80,142)을 바위 색으로. 보라는 빛 줄기가 닿는 데만
 Floor1.AMBIENT_HOLLOW = Color3.fromRGB(62, 66, 84)
 Floor1.AMBIENT_DARK = Color3.fromRGB(26, 30, 32)
 Floor1.LIGHT_COLOR = Color3.fromRGB(190, 174, 255)

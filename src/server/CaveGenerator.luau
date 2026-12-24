@@ -5,10 +5,12 @@
 -- 돌려주는 cave 객체: 칸 그래프(몬스터 길찾기), 안전지대 판정, 몬스터 자리(spots), 포탈·고정 장소 위치.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
+local CaveProps = require(script.Parent.CaveProps)
 
 local CaveGenerator = {}
 
@@ -65,7 +67,7 @@ local function roughWall(rng: Random, ax: number, az: number, bx: number, bz: nu
 	while t < len - 3 do
 		local w = math.min(rng:NextNumber(7, 16), len - t)
 		if rng:NextNumber() < 0.78 then
-			local d = rng:NextNumber(1.6, 4.6)
+			local d = rng:NextNumber(1.2, 3.8)
 			local tall = if rng:NextNumber() < 0.55 then h + 4 else h * rng:NextNumber(0.28, 0.85)
 			local x, z = ax + dx * (t + w / 2) + nx * d / 2, az + dz * (t + w / 2) + nz * d / 2
 			terrain:FillBlock(CFrame.new(O + V3(x, tall / 2, z)) * CFrame.Angles(0, yaw + rng:NextNumber(-0.16, 0.16), 0) * CFrame.Angles(rng:NextNumber(-0.05, 0.05), 0, 0), V3(w, tall, d + 3), ROCK)
@@ -93,11 +95,11 @@ CEIL.FilterDescendantsInstances = { terrain }
 
 -- 세기를 더 올리면 바위보다 캐릭터 얼굴이 먼저 하얗게 탄다(12-23 「머리가 전구처럼 번쩍」) → 밝기는 바위 색으로 맞춤
 local VEIN_LIGHT = { -- 바닥에 떨어지는 빛 웅덩이(SpotLight) · 둘레 바위에 번지는 빛(PointLight)
-	Star = { angle = 112, bright = 3.1, glow = 30, glowB = 1.6 },
-	Fork = { angle = 106, bright = 2.5, glow = 24, glowB = 1.3 },
-	Long = { angle = 106, bright = 2.5, glow = 24, glowB = 1.3 },
-	Edge = { angle = 110, bright = 1.6, glow = 20, glowB = 1.2 },
-	Short = { angle = 96, bright = 1.9, glow = 16, glowB = 1.1 },
+	Star = { angle = 116, bright = 1.35, glow = 44, glowB = 1.5 },
+	Fork = { angle = 110, bright = 1.2, glow = 36, glowB = 1.25 },
+	Long = { angle = 110, bright = 1.2, glow = 36, glowB = 1.25 },
+	Edge = { angle = 114, bright = 0.9, glow = 34, glowB = 1.3 },
+	Short = { angle = 100, bright = 1.2, glow = 26, glowB = 1.2 },
 }
 
 -- mode: nil = 살아 있음 / "dead" = 암흑지대(빛 없음, 잿빛) / "hall" = 희미함
@@ -126,6 +128,7 @@ local function hangVein(rng: Random, out, kind: string, cf: CFrame, scale: numbe
 		p.Parent = out.crystalFolder
 	end
 	out.veins += 1
+	table.insert(out.veinAt, cf.Position)
 	if mode == "dead" then
 		return
 	end
@@ -140,7 +143,7 @@ local function hangVein(rng: Random, out, kind: string, cf: CFrame, scale: numbe
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Bottom
 	spot.Angle = L.angle
-	spot.Range = 56
+	spot.Range = 60
 	spot.Brightness = L.bright * dim
 	local glow = Instance.new("PointLight")
 	glow.Range = L.glow * scale
@@ -185,82 +188,52 @@ local function addLight(part: BasePart, range: number, brightness: number, light
 end
 
 ---------------------------------------------------------------- 큰 구조물
-function CaveGenerator._monument(parent: Instance)
+-- 대현자의 기념비(시안 13: 액자처럼 파인 넓은 판, 아래에 마석을 끼우는 홈 넷). 낮은 단 위에 남쪽을 보고 선다
+function CaveGenerator._monument(parent: Instance): (Model, BasePart)
 	local model = Instance.new("Model")
 	model.Name = "대현자의 기념비"
-	local stone = Color3.fromRGB(70, 66, 82)
-	newPart({ Name = "Base", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 16, 16),
-		CFrame = CFrame.new(O + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-		Material = Enum.Material.Slate, Color = stone, CanCollide = true, Parent = model })
-	newPart({ Name = "Step", Size = Vector3.new(7, 1.2, 7), CFrame = CFrame.new(O + Vector3.new(0, 1.8, 0)),
-		Material = Enum.Material.Slate, Color = stone, CanCollide = true, Parent = model })
-	local obelisk = newPart({ Name = "Obelisk", Size = Vector3.new(4, 18, 4), CFrame = CFrame.new(O + Vector3.new(0, 11.4, 0)),
-		Material = Enum.Material.Slate, Color = Color3.fromRGB(78, 74, 92), CanCollide = true, Parent = model })
-	newPart({ Name = "Cap", Size = Vector3.new(2.6, 2.4, 2.6), CFrame = CFrame.new(O + Vector3.new(0, 21.6, 0)) * CFrame.Angles(0, math.pi / 4, 0),
-		Material = Enum.Material.Slate, Color = stone, CanCollide = true, Parent = model })
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = face
-		gui.LightInfluence = 0
-		gui.Brightness = 1.4
-		gui.PixelsPerStud = 40
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		local label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
-		label.Size = UDim2.fromScale(1, 0.5)
-		label.Position = UDim2.fromScale(0, 0.18)
-		label.FontFace = UITheme.Heavy
-		label.TextScaled = true
-		label.TextColor3 = Color3.fromRGB(190, 170, 255)
-		label.TextTransparency = 0.35
-		label.Text = "최후의\n대현자\n그 위대한\n첫걸음을\n기리며"
-		label.Parent = gui
-		gui.Parent = obelisk
-	end
+	CaveProps.place("Dais", CFrame.new(O + V3(0, CaveProps.FLOOR - 0.2, 0)) * CFrame.Angles(0, math.pi, 0), model, V3(1.25, 1, 1.1))
+	CaveProps.place(if CaveProps.has("Monument") then "Monument" else "MonumentPlate", CFrame.new(O + V3(0, CaveProps.FLOOR + 1.7, -3)) * CFrame.Angles(0, math.pi, 0), model)
+	local core = newPart({ Name = "Core", Size = V3(8, 6, 2), CFrame = CFrame.new(O + V3(0, 6.5, 1.5)), Transparency = 1, Parent = model }) -- 비문 읽기 손잡이 자리(판 앞, 손 닿는 높이)
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(200, 190, 255)
-	glow.Range = 14
-	glow.Brightness = 0.35
-	glow.Parent = obelisk
+	glow.Range = 22
+	glow.Brightness = 0.5
+	glow.Shadows = false
+	local at = Instance.new("Attachment")
+	at.Position = V3(0, 6, 5)
+	at.Parent = core
+	glow.Parent = at
 	model.Parent = parent
-	return model
+	return model, core
 end
 
+-- 포탈 비석(사용자 「심플하게」 「손바닥 자국은 안 넣는 게 나을 듯」): 무늬 없는 닳은 돌판. 금 간 틈은 닫혀 있을 땐 그냥 어두운 금, 열리면 빛이 샘(openStele)
+local CRACK_SHUT = Color3.fromRGB(84, 66, 52)
 function CaveGenerator._stele(cf: CFrame, parent: Instance, dir: string): BasePart
-	local stele = newPart({
-		Name = "PortalStele_" .. dir,
-		Size = Vector3.new(4, 10, 1.4),
-		CFrame = cf * CFrame.new(0, 5, 0),
-		Material = Enum.Material.Slate,
-		Color = Color3.fromRGB(62, 58, 74),
-		CanCollide = true,
-		CanQuery = true,
-	})
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.LightInfluence = 0
-	gui.Brightness = 1
-	gui.PixelsPerStud = 30
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	-- 어둠 속에서 희미하게만 보이는 문양 (마름모 세 개)
-	for n = 0, 2 do
-		local rune = Instance.new("Frame")
-		rune.AnchorPoint = Vector2.new(0.5, 0.5)
-		rune.Position = UDim2.fromScale(0.5, 0.25 + n * 0.25)
-		rune.Size = UDim2.fromOffset(34, 34)
-		rune.Rotation = 45
-		rune.BackgroundTransparency = 1
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromRGB(170, 150, 255)
-		stroke.Thickness = 4
-		stroke.Transparency = 0.45
-		stroke.Parent = rune
-		rune.Parent = gui
+	local stele = newPart({ Name = "PortalStele_" .. dir, Size = V3(5.6, 10, 1.8), CFrame = cf * CFrame.new(0, 6, 0), Transparency = 1, CanCollide = true, CanQuery = true })
+	local look = CaveProps.place("Stele", cf * CFrame.new(0, CaveProps.FLOOR - 0.3, 0), stele)
+	if look then
+		for _, p in look:GetChildren() do
+			if p.Name == "Glow" then
+				p.Color = CRACK_SHUT
+			end
+		end
+	else
+		stele.Transparency, stele.Material, stele.Color = 0, Enum.Material.Slate, Color3.fromRGB(112, 100, 92)
 	end
-	gui.Parent = stele
 	stele:SetAttribute("Direction", dir)
 	stele.Parent = parent
 	return stele
+end
+
+function CaveGenerator.openStele(stele: BasePart)
+	local look = stele:FindFirstChild("Stele")
+	local crack = look and look:FindFirstChild("Glow") :: BasePart?
+	if crack then
+		crack.Material = Enum.Material.Neon
+		TweenService:Create(crack, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Color = Color3.fromRGB(196, 214, 235) }):Play()
+	end
 end
 
 ---------------------------------------------------------------- 생성
@@ -400,13 +373,13 @@ function CaveGenerator.generate(seed: number)
 				end
 				local big = W > 100 and D > 100
 				local small = W < 100 and D < 100
-				local wr = math.min(math.max(W - rng:NextNumber(26, 34), 44), (u1 - u0) - 18)
-				local dr = math.min(math.max(D - rng:NextNumber(26, 34), 44), (v1 - v0) - 18)
-				local cu = rng:NextNumber(u0 + 9 + wr / 2, u1 - 9 - wr / 2)
-				local cv = rng:NextNumber(v0 + 9 + dr / 2, v1 - 9 - dr / 2)
+				local wr = math.min(math.max(W - rng:NextNumber(14, 20), 44), (u1 - u0) - 12)
+				local dr = math.min(math.max(D - rng:NextNumber(14, 20), 44), (v1 - v0) - 12)
+				local cu = rng:NextNumber(u0 + 6 + wr / 2, u1 - 6 - wr / 2)
+				local cv = rng:NextNumber(v0 + 6 + dr / 2, v1 - 6 - dr / 2)
 				local empty = small and rng:NextNumber() < Floor1.EMPTY_CHANCE
 				if empty then
-					wr, dr = LANE * 2, LANE * 2
+					wr, dr = LANE * 2 + 10, LANE * 2 + 10
 				end
 				local ring = if i == 1 and j == 1 then 2 else math.clamp(1 + math.max(i, j), 3, 5)
 				local cell = newCell(sx * cu, sz * cv, {
@@ -424,14 +397,23 @@ function CaveGenerator.generate(seed: number)
 	local function doorAt(lo: number, hi: number): number
 		return if hi - lo < LANE * 2 then (lo + hi) / 2 else rng:NextNumber(lo + LANE, hi - LANE)
 	end
+	-- 넓게 트인 문(반폭): 겹치는 폭을 거의 다 튼다. 아니면 사잇길 폭
+	local function wideDoor(lo: number, hi: number): (number, number)
+		if (hi - lo) / 2 > LANE + 3 and rng:NextNumber() < Floor1.WIDE_DOOR then
+			local half = math.max(LANE, (hi - lo) / 2 * rng:NextNumber(0.68, 0.94))
+			return rng:NextNumber(lo + half, hi - half), half
+		end
+		return doorAt(lo, hi), LANE
+	end
 	local digs = {} -- 나중에 한꺼번에 파는 사잇길 네모들
-	local function dig(quad, u0, v0, u1, v1)
-		table.insert(digs, { quad.sx * u0, quad.sz * v0, quad.sx * u1, quad.sz * v1 })
+	local function dig(quad, u0, v0, u1, v1, h: number?)
+		table.insert(digs, { quad.sx * u0, quad.sz * v0, quad.sx * u1, quad.sz * v1, h })
 	end
 	local function P(quad, u: number, v: number): Vector3
 		return O + V3(quad.sx * u, 0, quad.sz * v)
 	end
 	local lanes = {} -- 빛을 걸 사잇길 가운데
+	local outlets = {} -- 암흑지대로 나가는 문(소품이 막지 않게)
 	-- alongU = true 면 u 방향으로 이웃한 두 칸
 	local function joinSlots(quad, a, b, alongU: boolean)
 		local a1, b0 = if alongU then a.u1 else a.v1, if alongU then b.u0 else b.v0
@@ -442,18 +424,20 @@ function CaveGenerator.generate(seed: number)
 		local function pt(along: number, across: number)
 			table.insert(pts, if alongU then P(quad, along, across) else P(quad, across, along))
 		end
-		local function box(p0, q0, p1, q1)
+		local function box(p0, q0, p1, q1, h: number?)
 			if alongU then
-				dig(quad, p0, q0, p1, q1)
+				dig(quad, p0, q0, p1, q1, h)
 			else
-				dig(quad, q0, p0, q1, p1)
+				dig(quad, q0, p0, q1, p1, h)
 			end
 		end
+		local half = LANE
 		if hi - lo >= LANE * 1.6 then
-			local c = doorAt(lo, hi)
+			local c
+			c, half = wideDoor(lo, hi)
 			pt(a1 - 3, c)
 			pt(b0 + 3, c)
-			box(a1 - 9, c - LANE, b0 + 9, c + LANE)
+			box(a1 - 9, c - half, b0 + 9, c + half, if half > LANE then math.min(a.h, b.h) - rng:NextNumber(2, 5) else nil)
 			table.insert(lanes, { p = if alongU then P(quad, mid, c) else P(quad, c, mid), len = b0 - a1 })
 		else
 			local ca, cb = doorAt(alo, ahi), doorAt(blo, bhi)
@@ -466,7 +450,11 @@ function CaveGenerator.generate(seed: number)
 			box(mid - LANE, cb - LANE, b0 + 9, cb + LANE)
 			table.insert(lanes, { p = if alongU then P(quad, mid, (ca + cb) / 2) else P(quad, (ca + cb) / 2, mid), len = 40 })
 		end
-		return link(a, b, pts)
+		local edge = link(a, b, pts)
+		if edge then
+			edge.half = half
+		end
+		return edge
 	end
 
 	-- 4) 구역 안은 미로(무작위 깊이 우선) + 샛길 조금, 큰길과 암흑지대로 몇 군데씩 튼다
@@ -511,7 +499,7 @@ function CaveGenerator.generate(seed: number)
 		-- 큰길: 세로 큰길(북·남)과 가로 큰길(동·서)에 하나씩, 가끔 하나 더 / 암흑지대도 같은 식
 		local function openSide(alongU: boolean, outer: boolean)
 			local order = shuffled(rng, { 1, 2, 3 })
-			local want = 1 + (if rng:NextNumber() < (if outer then 0.35 else 0.55) then 1 else 0)
+			local want = 1 + (if rng:NextNumber() < (if outer then 0.4 else 0.8) then 1 else 0)
 			for n = 1, want do
 				local k = order[n]
 				local cell = if alongU then quad.slot[if outer then 3 else 1][k] else quad.slot[k][if outer then 3 else 1]
@@ -520,7 +508,7 @@ function CaveGenerator.generate(seed: number)
 					lo = math.max(lo, HALL + 6)
 				end
 				if hi - lo >= LANE * 1.6 then
-					local c = doorAt(lo, hi)
+					local c, half = wideDoor(lo, hi)
 					local near = if alongU then (if outer then cell.u1 else cell.u0) else (if outer then cell.v1 else cell.v0)
 					local far = if outer then DARK + 9 else AVE - 9
 					local function at(along, across)
@@ -537,11 +525,18 @@ function CaveGenerator.generate(seed: number)
 					end
 					local inner = if outer then near - 3 else near + 3
 					if alongU then
-						dig(quad, if outer then near - 9 else near + 9, c - LANE, far, c + LANE)
+						dig(quad, if outer then near - 9 else near + 9, c - half, far, c + half, if half > LANE then cell.h - 3 else nil)
 					else
-						dig(quad, c - LANE, if outer then near - 9 else near + 9, c + LANE, far)
+						dig(quad, c - half, if outer then near - 9 else near + 9, c + half, far, if half > LANE then cell.h - 3 else nil)
 					end
-					link(cell, target, { at(inner, c), stop })
+					local edge = link(cell, target, { at(inner, c), stop })
+					if edge then
+						edge.half = half
+					end
+					if outer then
+						local q = at(DARK, c) - O
+						table.insert(outlets, { q.X, q.Z, half })
+					end
 					if math.abs(near - far) > 20 then
 						table.insert(lanes, { p = at((near + far) / 2, c), len = math.abs(near - far) })
 					end
@@ -565,7 +560,7 @@ function CaveGenerator.generate(seed: number)
 	for _, cell in cells do
 		if cell.kind == "turn" and linkCount(cell) <= 1 then
 			cell.kind = "small"
-			cell.u0, cell.u1, cell.v0, cell.v1 = math.abs(cell.x) - 22, math.abs(cell.x) + 22, math.abs(cell.z) - 22, math.abs(cell.z) + 22
+			cell.u0, cell.u1, cell.v0, cell.v1 = math.abs(cell.x) - 26, math.abs(cell.x) + 26, math.abs(cell.z) - 26, math.abs(cell.z) + 26
 			cell.h = Floor1.LOW
 		end
 	end
@@ -608,7 +603,7 @@ function CaveGenerator.generate(seed: number)
 		roughWall(rng, r[1], r[2], r[3], r[4], r[5], r[6], Floor1.LOW + 4)
 	end
 	for _, d in digs do
-		carve(d[1], d[2], d[3], d[4], Floor1.LOW - 2 - rng:NextNumber(0, 3))
+		carve(d[1], d[2], d[3], d[4], d[5] or Floor1.LOW - 3 - rng:NextNumber(0, 4))
 	end
 	for _, dir in Floor1.DIRS do -- 큰길이 암흑지대로 나가는 어귀, 비석 앞
 		local v = DIR_VEC[dir]
@@ -699,7 +694,7 @@ function CaveGenerator.generate(seed: number)
 		marker.Parent = folder
 	end
 
-	local out = { crystals = {} :: { BasePart }, lights = {} :: { any }, crystalFolder = crystalFolder, veins = 0 }
+	local out = { crystals = {} :: { BasePart }, lights = {} :: { any }, crystalFolder = crystalFolder, veins = 0, veinAt = {} :: { Vector3 } }
 	-- 방 네 구석 가운데 문에서 가장 먼 구석(물·바위가 길을 막지 않게). 둘째 값 = 구석 쪽 방향
 	local function corner(c, inX: number, inZ: number): (Vector3, Vector3)
 		local bx = c.box
@@ -719,43 +714,83 @@ function CaveGenerator.generate(seed: number)
 		end
 		return best :: Vector3, bestOut :: Vector3
 	end
-	do -- 네모 수정 삼거리: 구석에 네모난 큰 수정 무더기(길 찾는 표지)
-		local p = corner(junction, 9, 9)
-		for n, off in { V3(-2.6, 0, -2.2), V3(2.4, 0, -1.4), V3(-0.6, 0, 2.6), V3(0.2, 3.1, 0) } do
-			local s = if n == 4 then 2.6 else rng:NextNumber(3.4, 4.6)
-			local cube = newPart({
-				Name = "Crystal", Size = V3(s, s, s), CanCollide = true, Material = Enum.Material.Glass, Transparency = 0.12,
-				CFrame = CFrame.new(p + off + V3(0, s * 0.45, 0)) * CFrame.Angles(rng:NextNumber(-0.16, 0.16), rng:NextNumber(0, 1.5), rng:NextNumber(-0.16, 0.16)),
-				Color = Floor1.CRYSTAL_COLORS[(n % 3) + 1],
-			})
-			cube:SetAttribute("BaseColor", cube.Color)
-			cube.Parent = crystalFolder
-			table.insert(out.crystals, cube)
-			if n == 1 then
-				addLight(cube, 24, 1.6, out.lights, p + V3(0, 6, 0))
+	local decor = Instance.new("Folder")
+	decor.Name = "LandmarkProps"
+	decor.Parent = folder
+	-- 지형을 막 고친 뒤라 바닥 높이를 아직 잴 수 없음 → 적어 뒀다가 아래에서 한꺼번에 놓는다. p.Y = 바닥에서 띄우는 높이, abs = 그 높이 그대로(물가)
+	local later = {}
+	local function set(name: string, p: Vector3, yaw: number?, scale: any, abs: boolean?, after: ((Model) -> ())?)
+		table.insert(later, { name = name, p = p, yaw = yaw or rng:NextNumber(0, 6.28), scale = scale, abs = abs, after = after })
+	end
+	local function setNow()
+		for _, q in later do
+			local y = if q.abs then 0 else CaveProps.groundY(q.p.X - O.X, q.p.Z - O.Z)
+			if y > -0.4 then
+				local model = CaveProps.place(q.name, CFrame.new(q.p + V3(0, y, 0)) * CFrame.Angles(0, q.yaw, 0), decor, q.scale)
+				if model and q.after then
+					q.after(model)
+				end
 			end
 		end
+		table.clear(later)
+	end
+	local function keep(c, p: Vector3, r: number) -- 다른 소품이 겹치지 않게
+		c.keep = c.keep or {}
+		table.insert(c.keep, { p.X - O.X, p.Z - O.Z, r })
+	end
+	do -- 네모 수정 삼거리: 구석에 네모난 큰 수정 무더기(길 찾는 표지)
+		local p = corner(junction, 11, 11)
+		keep(junction, p, 10)
+		set("CubeCrystal", p, nil, 1.15, nil, function(model)
+			local cube = model:FindFirstChild("Cube") :: BasePart?
+			if cube then
+				cube:SetAttribute("BaseColor", cube.Color)
+				table.insert(out.crystals, cube)
+				addLight(cube, 26, 1.3, out.lights, p + V3(0, 12, 0))
+			end
+		end)
 	end
 	do -- 큰 바위 옆 연못
 		local b = pond.box
-		local w, d = math.min(32, (b[3] - b[1]) * 0.42), math.min(26, (b[4] - b[2]) * 0.4)
-		local p, away = corner(pond, w / 2 + 3, d / 2 + 3)
+		local w, d = math.min(34, (b[3] - b[1]) * 0.42), math.min(28, (b[4] - b[2]) * 0.4)
+		local p, away = corner(pond, w / 2 + 5, d / 2 + 5)
 		terrain:FillBlock(CFrame.new(p + V3(0, -1.6, 0)), V3(w + 7, 3.2, d + 7), Enum.Material.LeafyGrass)
 		terrain:FillBlock(CFrame.new(p + V3(0, -2, 0)) * CFrame.Angles(0, 0.12, 0), V3(w, 4, d), Enum.Material.Air)
 		terrain:FillBlock(CFrame.new(p + V3(0, -2.5, 0)) * CFrame.Angles(0, 0.12, 0), V3(w, 3, d), Enum.Material.Water)
-		terrain:FillBall(p + V3(away.X * w * 0.36, 2.6, away.Z * d * 0.36), 6.4, ROCK) -- 큰 바위는 벽 쪽(방 가운데로 두면 몬스터가 걸림)
+		keep(pond, p, math.max(w, d) / 2 + 3)
+		pond.water = p
+		-- 큰 바위는 벽 쪽 구석(방 가운데로 두면 몬스터가 걸림), 방 쪽 물가엔 낮은 돌과 풀
+		set("MossRock", p + V3(away.X * w * 0.4, 0.8, away.Z * d * 0.4), nil, 1.05, true)
+		set("WaterStones", p + V3(0, 0.5, -away.Z * (d / 2 + 0.5)), if away.Z > 0 then 0 else math.pi, 1.15, true)
+		set("WaterStones", p + V3(-away.X * (w / 2 + 0.5), 0.5, 0), math.pi / 2, 1.05, true)
+		set("StepStones", p + V3(-away.X * w * 0.16, -1.05, -away.Z * d * 0.12), 0.5, 1.1, true)
+		for _ = 1, 7 do
+			local a = rng:NextNumber(0, 6.28)
+			set("GrassTuft", p + V3(math.cos(a) * (w / 2 + 1.6), -0.1, math.sin(a) * (d / 2 + 1.6)), nil, rng:NextNumber(0.9, 1.4))
+		end
 	end
 	do -- 이끼 물웅덩이
-		local p = corner(moss, 15, 14)
-		terrain:FillCylinder(CFrame.new(p.X, O.Y - 1, p.Z), 2, 13, Enum.Material.LeafyGrass)
-		terrain:FillBlock(CFrame.new(p + V3(1, -1.2, 1)) * CFrame.Angles(0, 0.5, 0), V3(13, 2.4, 9), Enum.Material.Air)
-		terrain:FillBlock(CFrame.new(p + V3(1, -1.6, 1)) * CFrame.Angles(0, 0.5, 0), V3(13, 1.6, 9), Enum.Material.Water)
+		local p, away = corner(moss, 17, 16)
+		terrain:FillCylinder(CFrame.new(p.X, O.Y - 1, p.Z), 2, 14, Enum.Material.LeafyGrass)
+		terrain:FillBlock(CFrame.new(p + V3(1, -1.2, 1)) * CFrame.Angles(0, 0.5, 0), V3(14, 2.4, 10), Enum.Material.Air)
+		terrain:FillBlock(CFrame.new(p + V3(1, -1.6, 1)) * CFrame.Angles(0, 0.5, 0), V3(14, 1.6, 10), Enum.Material.Water)
+		keep(moss, p, 14)
+		moss.water = p
+		set("Mushrooms", p + V3(away.X * 11, 0, away.Z * 3), nil, 1.25)
+		set("Mushrooms", p + V3(away.X * 4, 0, away.Z * 11.5), nil, 0.95)
+		set("StoneBowl", p + V3(-away.X * 9.5, 0, away.Z * 6), nil, 1)
+		set("WaterStones", p + V3(-away.X * 2, 0.6, -away.Z * 7), if away.Z > 0 then 0 else math.pi, 1, true)
+		for _ = 1, 8 do
+			local a = rng:NextNumber(0, 6.28)
+			set("GrassTuft", p + V3(math.cos(a) * rng:NextNumber(8.5, 12), 0, math.sin(a) * rng:NextNumber(8, 11)), nil, rng:NextNumber(0.8, 1.3))
+		end
 	end
 
 	-- 지형을 고친 직후에는 충돌 판정이 아직 갱신되지 않아 천장 찾기(레이캐스트)가 빗나간다
 	for _ = 1, 4 do
 		task.wait()
 	end
+	setNow()
 
 	-- 8) 천장 빛 줄기
 	for _, cell in cells do
@@ -782,7 +817,7 @@ function CaveGenerator.generate(seed: number)
 			end
 			if cell.kind == "big" then
 				ceilingVein(rng, out, "Star", cx + rng:NextNumber(-10, 10), cz + rng:NextNumber(-10, 10), cell.h, nil, 1.25)
-				for _, k in { { -0.3, -0.28 }, { 0.3, 0.3 } } do
+				for _, k in { { -0.3, -0.28 }, { 0.3, 0.3 }, { 0.3, -0.3 }, { -0.28, 0.31 } } do
 					ceilingVein(rng, out, if rng:NextNumber() < 0.5 then "Fork" else "Long", cx + w * k[1], cz + d * k[2], cell.h, nil, 1.1)
 				end
 				edgeOn(2)
@@ -793,14 +828,12 @@ function CaveGenerator.generate(seed: number)
 				edgeOn(1)
 			elseif cell.kind == "small" then
 				ceilingVein(rng, out, if rng:NextNumber() < 0.5 then "Fork" else "Long", cx, cz, cell.h, nil, 0.95)
-				if rng:NextNumber() < 0.6 then
-					edgeOn(1)
-				end
+				edgeOn(1)
 			else
 				ceilingVein(rng, out, "Short", cx, cz, cell.h)
 			end
 		elseif cell.kind == "avenue" then
-			ceilingVein(rng, out, "Star", cell.x, cell.z, Floor1.TALL, nil, 1.05)
+			ceilingVein(rng, out, "Star", cell.x, cell.z, Floor1.TALL, nil, 1.2)
 		elseif cell.kind == "dark" then
 			ceilingVein(rng, out, if cell.isPortal then "Star" elseif rng:NextNumber() < 0.5 then "Fork" else "Long", cell.x, cell.z, Floor1.LOW + 4, nil, 1, "dead")
 		end
@@ -808,19 +841,19 @@ function CaveGenerator.generate(seed: number)
 	for _, dir in Floor1.DIRS do -- 큰길 사이사이
 		local v = DIR_VEC[dir]
 		for _, d in { 140, 236 } do
-			ceilingVein(rng, out, "Long", v.X * d, v.Z * d, Floor1.TALL, (if v.X ~= 0 then 0 else math.pi / 2) + rng:NextNumber(-0.4, 0.4))
+			ceilingVein(rng, out, "Long", v.X * d, v.Z * d, Floor1.TALL, (if v.X ~= 0 then 0 else math.pi / 2) + rng:NextNumber(-0.4, 0.4), 1.1)
 		end
 	end
 	for _, lane in lanes do
 		if lane.len > 22 then
-			ceilingVein(rng, out, "Short", lane.p.X - O.X, lane.p.Z - O.Z, Floor1.LOW - 3, nil, 0.85)
+			ceilingVein(rng, out, "Short", lane.p.X - O.X, lane.p.Z - O.Z, Floor1.LOW - 5, nil, 0.9)
 		end
 	end
 	for _, k in { { -24, -24 }, { 24, 24 }, { 24, -24 }, { -24, 24 } } do
 		ceilingVein(rng, out, "Short", k[1], k[2], Floor1.TALL, nil, 1, "hall")
 	end
 
-	CaveGenerator._monument(folder)
+	local _, monument = CaveGenerator._monument(folder)
 	folder.Parent = Workspace
 
 	---------------------------------------------------------------- 몬스터 자리: 방 하나에 한 무리, 큰 방은 두 자리
@@ -842,6 +875,22 @@ function CaveGenerator.generate(seed: number)
 		end
 	end
 
+	-- 9) 안을 채운다(Config 가 아니라 CaveProps 에 규칙). 물 위 천장엔 뿌리와 이끼
+	local function ceil(x: number, z: number, h: number): number
+		local hit = Workspace:Raycast(O + V3(x, 6, z), V3(0, 80, 0), CEIL)
+		return if hit then math.min(hit.Position.Y - O.Y, h + 2) else h
+	end
+	for _, c in { pond, moss } do
+		for _, k in if c == pond then { { -8, 3 }, { 9, -4 } } else { { 2, 3 }, { -9, -6 } } do
+			local x, z = c.water.X - O.X + k[1], c.water.Z - O.Z + k[2]
+			set("RootCeiling", O + V3(x, ceil(x, z, c.h) + 0.5, z), nil, 1.25, true)
+		end
+	end
+	setNow()
+	local props = CaveProps.decorate(rng, {
+		cells = cells, spots = spots, portals = portals, folder = folder, veinAt = out.veinAt, ceil = ceil, dirs = DIR_VEC, avenue = avenue, outlets = outlets,
+	})
+
 	---------------------------------------------------------------- cave 객체
 	local cave = {
 		seed = seed,
@@ -854,6 +903,8 @@ function CaveGenerator.generate(seed: number)
 		crystals = out.crystals,
 		lights = out.lights,
 		veins = out.veins,
+		props = props,
+		monument = monument,
 		folder = folder,
 		distCache = {},
 	}
