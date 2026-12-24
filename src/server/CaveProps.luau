@@ -84,6 +84,22 @@ function CaveProps.groundY(x: number, z: number): number
 	return if y > 3.2 then CaveProps.FLOOR else y
 end
 
+-- 방 가운데 선 (x,z) 에서 벽 쪽으로 쏴서, 방 네모 밑선보다 얼마나 튀어나왔는지. 뚫린 데(문)면 nil
+local function wallBump(x: number, z: number, nx: number, nz: number, half: number, wide: number): number?
+	local most = 0
+	for _, k in { -1, -0.5, 0, 0.5, 1 } do
+		for _, y in { 3.5, 6.5 } do
+			local from = O + V3(x + nz * k * wide, y, z + nx * k * wide)
+			local hit = Workspace:Raycast(from, V3(-nx, 0, -nz) * (half + 4), DOWN)
+			if not hit then
+				return nil
+			end
+			most = math.max(most, half - hit.Distance)
+		end
+	end
+	return if most > 12 then nil else most
+end
+
 -- 점 (x,z) 에서 선분까지
 local function segDist(x: number, z: number, a: Vector3, b: Vector3): number
 	local dx, dz = b.X - a.X, b.Z - a.Z
@@ -117,7 +133,7 @@ local SCENE = {
 }
 local TRACES = { "~Campfire", "~TornPack", "=ChalkRock", "~RustSword", "=HelmetGrave", "~PlankRope" } -- 먼저 온 탐험가
 local FACE_ROOM = { LeanTo = true, Loot = true, CanLine = true, ClawRock = true, Burrow = true, Gnome = true, GnomeTrio = true, StoneShell = true, ChalkRock = true, GhoulPit = true, RustArmor = true, BonePile = true, TornPack = true, HelmetGrave = true, NetTripod = true, StoneSort = true }
-local SIZE = { ClawRock = 1.6, BladeRock = 1.5, Burrow = 1.8, GhoulPit = 1.3, Cairn = 1.7, NetTripod = 1.25, CanLine = 1.15, PitTrap = 1.2, StoneSort = 1.3, StoneShell = 1.5, BoneScatter = 1.25, Campfire = 1.15 }
+local SIZE = { LeanTo = 0.9, Gnome = 1.1, GnomeTrio = 1.1, RustArmor = 1.1, BonePile = 1.15, ClawRock = 1.6, BladeRock = 1.5, Burrow = 1.8, GhoulPit = 1.3, Cairn = 1.7, NetTripod = 1.25, CanLine = 1.15, PitTrap = 1.2, StoneSort = 1.3, StoneShell = 1.5, BoneScatter = 1.25, Campfire = 1.15 }
 
 -- cave 를 만드는 도중에 부른다. ctx = { cells, spots, portals, folder, veinAt = {Vector3}, ceil = (x,z,h)->y }
 function CaveProps.decorate(rng: Random, ctx)
@@ -201,11 +217,17 @@ function CaveProps.decorate(rng: Random, ctx)
 				local room = (if alongX then w else d) / 2 - hw - 3
 				if room > 0 then
 					local t = rng:NextNumber(-room, room)
-					local inset = 2.6 + hd * (1 - (sink or 0) * 1.4)
 					local cx, cz = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2
+					local nx, nz = if side == 2 then -1 elseif side == 4 then 1 else 0, if side == 1 then 1 elseif side == 3 then -1 else 0
+					-- 벽이 울퉁불퉁해서(방 쪽으로 7까지 나옴) 물건 폭 안에서 가장 튀어나온 자리를 재고 그 앞에 놓는다
+					local half = (if alongX then d else w) / 2
+					local bump = wallBump(if alongX then cx + t else cx, if alongX then cz else cz + t, nx, nz, half, hw * 0.85)
+					if not bump then
+						continue
+					end
+					local inset = bump + (if sink then hd * (1 - sink * 1.4) else hd + 0.4)
 					local x = if alongX then cx + t elseif side == 2 then b[3] - inset else b[1] + inset
 					local z = if not alongX then cz + t elseif side == 1 then b[2] + inset else b[4] - inset
-					local nx, nz = if side == 2 then -1 elseif side == 4 then 1 else 0, if side == 1 then 1 elseif side == 3 then -1 else 0
 					local r = math.max(hw, hd) * 0.9
 					if free(x, z, r, solid) then
 						local yaw = yawTo(nx, nz) + rng:NextNumber(-0.18, 0.18)
@@ -229,7 +251,7 @@ function CaveProps.decorate(rng: Random, ctx)
 			end
 			local r = math.max(e.X, e.Z) * scale * 0.9
 			for _ = 1, 24 do
-				local x, z = rng:NextNumber(b[1] + r + 5, b[3] - r - 5), rng:NextNumber(b[2] + r + 5, b[4] - r - 5)
+				local x, z = rng:NextNumber(b[1] + r + 7, b[3] - r - 7), rng:NextNumber(b[2] + r + 7, b[4] - r - 7)
 				if free(x, z, r, SOLID[name]) then
 					put(name, x, z, if FACE_ROOM[name] then yawTo(cell.pos.X - O.X - x, cell.pos.Z - O.Z - z) else rng:NextNumber(0, 6.28), scale)
 					table.insert(taken, { x, z, r })

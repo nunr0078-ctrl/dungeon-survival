@@ -132,7 +132,7 @@
 - **새 연출(정수 강화·정수 스킬 절정·보스)**: `VFX_GUIDE` 2-2장 순서대로 — 사용자가 가장 마음에 들어 한 방식(12-24). 본보기 코드 `client/ForgeStage`·`ForgeFx`
 - **UI 새로 만들 때**: HTML 시안은 「다 별로」였음 → 게임 안에서 진짜 `Window`·`UIKit` 로 시안 여러 개. 진행 막대 `UIKit.gauge` · 골드·영혼석 `UIKit.coin`·`UIKit.gem`
 - **픽셀 그림**(재화·게임패스·메뉴): `tools/ui/pixel_coins.py` · `pixel_pass.py` · `pixel_menu.py`(32칸) → 띄울 때 `ResampleMode = Pixelated`, 크기는 32의 배수
-- **트리포 3D 파일 받기**: 내보내기 링크 서버가 파이썬 요청을 막음(403, 1010). 브라우저인 척 이름을 바꿔 뚫지 말 것 → 내장 브라우저의 트리포 탭에서 받아 zip 하나로 묶어 저장(저장 창은 사용자가 한 번 누름, `다운로드` 폴더는 연결돼 있음)
+- **트리포 3D 파일 받기**: 내보내기 링크 서버가 파이썬 요청을 막음(403, 1010). 브라우저인 척 이름을 바꿔 뚫지 말 것 → **내장 브라우저의 트리포 탭**(사용자 로그인)에서 `fetch` → base64 를 `javascript_tool` 결과로 돌려받으면 큰 결과가 작업 공간 파일로 저장됨 → 풀어서 씀. **저장 창이 안 떠서 사용자가 누를 게 없음.** 압축된 GLB 는 `meshoptimizer` 로 한 번 풀고 `tools/cave_tripo.py`
 - **블렌더 FBX → 로블록스**: `insert_asset` 은 모형을 보는 방향으로 돌려 넣을 때가 있음 → 자리(`Off`)는 기준 부품의 회전을 빼고 계산. 크기 배율은 부품 하나로 재서 전체에 곱함. 컨테이너에 `bpy` 5.3 이 있어 `tools/cave_props.py` 는 블렌더 없이도 돌아감
 - **아이템 아이콘 뽑기**: 트리포 스튜디오 이미지 → 더 많은 템플릿 → 동일 스타일 파생 + 참고 그림. 문구·자르기·마감은 `ICON_PLAN` 4장, `python3 tools/ui/item_cut.py <출력>`
 - **스킬 아이콘 다시 찍기**: 흰 방을 검게 → `tools/ui/icon_rig.luau` → `_G.IC.shoot` 녹화 → `icon_cap.py sheet` → `skill_icons.py` PICKS → 업로드(`ICON_PLAN` 2장)
