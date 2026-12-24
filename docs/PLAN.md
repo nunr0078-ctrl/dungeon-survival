@@ -48,7 +48,7 @@
 ## ① 메인 퀘스트 · 업적 창 · 출석 · 오늘의 상자 — 끝(v765)
 만든 내용·규칙은 `DECISIONS.md` 14장. 값은 `Config/MainQuests` · `Daily` · `DailyBox` · `Attendance`.
 
-## ② 대장간 강화 — 끝(v804) · 정수 강화 연출 — 끝(v822) · 알림 창 고르는 중
+## ② 대장간 강화 — 끝(v804) · 정수 강화 연출 — 끝(v822) · 알림 창 끝 · 흡수 확인 중(v830)
 ### 대장간 강화 (끝)
 정한 것은 `DECISIONS` 17장, **어떻게 만들었는지(대본·겹·되감기·흔들림)는 `VFX_GUIDE` 2-2장**.
 - 창 `client/EnhanceRoom`: 볼그림 「장비를 강화한다」 → 전용 방. 누르면 글자가 양옆으로 빠지고 → 서버 결과 → 연출 → 글자가 돌아오며 숫자가 바뀜. 단추 자리는 장비가 바뀌어도 안 움직임(`HELP_Y`). 탭 달린 옛 대장간 창은 볼그림이 없을 때만 쓰는 예비
@@ -68,8 +68,8 @@
 - 서버 `EssenceService.enhance`: 결과를 먼저 정하고 `EssEnhResult { result, index, level, guarded }`. 글 알림은 뺌, +7부터는 9초 뒤 같은 서버 모두에게 금색 한 줄(+10은 크게)
 - 모형·재질: `ReplicatedStorage.VFX.Essence`(구·조각 17개 `Bits`·재질 그림 `*_skin`·방 소품 `Props`). 원본 `문서\DungeonAssets\props\essence_orb.blend`, 그림 `assets/essence`, 만든 코드 `tools/essence_textures.c`·`essence_band.c`
 - 시험: `/setess SirenQueen,VolHerchan,Milayel` → `/essenh 6` → `/essinv SirenQueen 5` → `/essres success|fail|break|off`. 보호권은 창에서 켜고 `break`
-- 흡수 `client/EssenceSoak`(12-24 「스며드는 느낌 슈루룩」): 구슬 → 빛 실 아홉 가닥이 한쪽으로 돌며 몸을 감고 → 가슴으로. 몸이 실 하나마다 조금씩 물듦(Highlight). 밖으로 터지는 것 없음
-- 알림 창 `client/FeatBanner`(12-24 「위에 따로 창을 만들자」): 서버가 `Notify(글, "feat", 카드)` 로 보냄. 모양 셋은 LocalPlayer 속성 `FeatStyle`(A·B·C) — **고르면 나머지 둘은 지울 것**
+- 흡수 `client/EssenceSoak`(12-24 「스며드는 느낌 슈루룩」 → 「좀 더 은은하고 몸에 확 스며드는 느낌으로」): 구슬이 몸을 반 바퀴 감돌며 가슴으로 · 옅은 빛 실 일곱이 머리·팔·다리로 하나씩 스밈 · 1.25초에 구슬이 들어가며 겉빛(`skin`, 몸·갑옷을 본뜬 ForceField 막)이 가슴에서 팔다리 끝으로 번졌다 가라앉음. 심지·고리·번쩍·밖으로 터지는 것 없음
+- 알림 창 `client/FeatBanner`(12-24 「위에 따로 창을 만들자」): 서버가 `Notify(글, "feat", 카드)` 로 보냄. 모양은 「다 글자만」 하나(12-24 확정, 나머지 둘은 지움)
 - **남은 것**: 알림 창 모양 고르기 → 퍼블리시(두 곳)
 
 ## ③ 던전 1~10층 소품·분위기

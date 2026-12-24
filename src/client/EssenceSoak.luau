@@ -1,82 +1,71 @@
--- 정수 흡수(12-24 사용자 「새로 바꾸자, 스며드는 느낌 슈루룩」) — 구슬이 빛 실로 풀려 몸을 휘감고 가슴으로 빨려 든다
---   0.00 구슬이 머리 위에 떠서 숨을 들이쉼 · 바닥 문양이 돌며 오므라들기 시작
---   0.28 구슬이 겉에서부터 빛 실로 풀림 — 실은 몸을 감아 내려가 발밑을 돌고, 점점 빨라지며 가슴으로(배수구처럼 한쪽으로만 돎)
---   0.55 둘레의 빛가루도 같이 끌려옴. 실이 하나 스밀 때마다 몸이 정수 색으로 조금씩 더 물듦
---   1.55 마지막 실이 스미는 순간: 가슴에 짧은 반짝 + 물든 빛이 몸속으로 가라앉음(터지는 것 없음 — 빛의 방향은 끝까지 안쪽)
+-- 정수 흡수(12-24 사용자 「스며드는 느낌 슈루룩」 → 「좀 더 은은하고 몸에 확 스며드는 느낌으로 약간 수정」)
+--   0.00 머리 위에 옅은 빛이 피고 그 속에서 구슬이 떠오름
+--   0.45 몸을 반 바퀴 감돌며 가슴으로 내려옴. 지나간 자리에서 옅은 빛 실이 풀려 몸에 바짝 붙어 돌다가 머리·팔·다리로 하나씩 스밈
+--   0.60 몸 둘레에 옅은 안개 같은 빛이 어리고 점점 몸으로 오므라듦
+--   1.25 확 — 구슬이 가슴으로 들어가며 안개가 한꺼번에 살 속으로. 빛이 가슴에서 팔다리 끝까지 번져 나갔다가 천천히 가라앉음
+--   은은하게: 흰 심지·반짝·고리·번쩍 없음. 넓고 옅은 빛만. 밖으로 터지는 것도 없음(빛의 방향은 끝까지 안쪽)
 --   몸을 따라가야 하므로 자리는 매 프레임 몸에서 읽는다. 남의 것은 겹을 줄이고, 멀면 안 보임
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local VfxAssets = require(ReplicatedStorage.Shared.Config.VfxAssets)
 local Kit = require(script.Parent.VfxKit)
-local St = require(script.Parent.VfxStreak)
-local Detail = require(script.Parent.VfxDetail)
 local Sfx = require(script.Parent.Sfx)
 local EssenceOrb = require(script.Parent.EssenceOrb)
 require(script.Parent.EssenceHalo) -- 신전 문양 그림을 그림 표에 올려 둠
 
 local Soak = {}
 local V3 = Vector3.new
-local UP = V3(0, 1, 0)
-local PALE = { hot = Color3.fromRGB(255, 248, 236), main = Color3.fromRGB(255, 224, 180), deep = Color3.fromRGB(222, 170, 110) } -- 사이사이 섞이는 흰금 실
 local rng = Random.new()
 local TAU = math.pi * 2
 
-local DUR = 1.55 -- 마지막 실이 스미는 때
-local ORB_UP = 3.3 -- 구슬이 뜨는 높이(몸 가운데에서)
+local SOAK = 1.25 -- 확 스며드는 때
+local ORB_UP = 3.1 -- 구슬이 뜨는 높이(몸 가운데에서)
+local CHEST = V3(0, 0.5, 0)
+local LIMBS = { "Head", "RightUpperArm", "LeftUpperLeg", "LeftUpperArm", "RightUpperLeg", "UpperTorso" } -- 실이 스미는 곳
 
 local function smooth(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
 
--- 실 하나의 길(e 0→1): 구슬 → 넓게 감아 내려가 발밑 → 좁아지며 가슴
-local function path(e: number, a0: number, turns: number, wide: number): Vector3
-	local r = wide * math.sin(math.pi * (0.05 + 0.95 * e)) ^ 0.75
-	local y = if e < 0.6 then ORB_UP + (-2 - ORB_UP) * smooth(e / 0.6) else -2 + 2.5 * smooth((e - 0.6) / 0.4)
-	local a = a0 + turns * TAU * (0.45 * e + 0.55 * e * e)
-	return V3(math.cos(a) * r, y, math.sin(a) * r)
+-- 구슬의 길(e 0→1): 머리 위 → 몸을 감돌며 → 가슴 속
+local function orbAt(e: number, a0: number, spin: number): Vector3
+	local r = 1.75 * math.sin(math.pi * e) ^ 0.8
+	local a = a0 + spin * TAU * 0.62 * e
+	return V3(math.cos(a) * r, ORB_UP + (CHEST.Y - ORB_UP) * smooth(e), math.sin(a) * r)
 end
 
--- 빛 실: 번짐 · 띠 · 심지 세 겹이 한 자리를 따라감(어둡게 깔고 심지만 밝게 — VFX_GUIDE 2-2)
-local function thread(root: BasePart, Q, i: number, n: number, spin: number, life: number, bright: number, onArrive: () -> ())
-	local h = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(root.Position + V3(0, ORB_UP, 0)) })
-	for q, d in { { 0.5, 0.74, Q.main, 1.1 }, { 0.17, 0.35, Q.main, 1.6 }, { 0.05, 0, Q.main:Lerp(Q.hot, 0.55), 2.2 } } do
+-- 옅은 빛 실: 넓은 번짐 두 겹에 가는 결 하나. 몸에 바짝 붙어 돌다가 limb 으로 스밈
+local function thread(root: BasePart, limb: BasePart, from: Vector3, Q, spin: number, life: number, onArrive: () -> ())
+	local h = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(root.Position + from) })
+	for _, d in { { 0.6, 0.8, Q.main, 1 }, { 0.26, 0.62, Q.main, 1.1 }, { 0.09, 0.5, Q.main:Lerp(Q.hot, 0.25), 1.2 } } do
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 		a0.Position, a1.Position = V3(0, d[1], 0), V3(0, -d[1], 0)
 		a0.Parent, a1.Parent = h, h
 		local tr = Instance.new("Trail")
 		tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.MinLength, tr.FaceCamera = a0, a1, 0.46, 0.02, true
-		tr.Color = ColorSequence.new(Kit.tone(d[3]), Kit.tone(Q.deep:Lerp(d[3], 0.5)))
-		tr.Transparency = Kit.seq({ { 0, d[2] }, { 0.6, d[2] + (1 - d[2]) * 0.4 }, { 1, 1 } })
-		tr.WidthScale = Kit.seq({ { 0, 0.05 }, { 0.14, 1 }, { 1, 0 } }) -- 양 끝이 가늘게
-		tr.Texture = if q <= 2 then VfxAssets.tex.glow.id else ""
-		tr.TextureMode = Enum.TextureMode.Stretch
-		tr.LightEmission, tr.LightInfluence, tr.Brightness = 0.3, 0, d[4] * bright
+		tr.Color = ColorSequence.new(Kit.tone(d[3]), Kit.tone(Q.deep:Lerp(Q.main, 0.5)))
+		tr.Transparency = Kit.seq({ { 0, d[2] }, { 0.5, d[2] + (1 - d[2]) * 0.35 }, { 1, 1 } })
+		tr.WidthScale = Kit.seq({ { 0, 0.05 }, { 0.22, 1 }, { 1, 0 } }) -- 양 끝이 가늘게
+		tr.Texture, tr.TextureMode = VfxAssets.tex.glow.id, Enum.TextureMode.Stretch
+		tr.LightEmission, tr.LightInfluence, tr.Brightness = 0.25, 0, d[4]
 		tr.Parent = h
 	end
-	local em = {}
-	for q, d in { { "svd_glow", 20, 0.12, 0.6, 0 }, { "svd_dot", 60, 0.7, 0.1, 0.9 } } do
-		local e = Instance.new("ParticleEmitter")
-		e.Texture = VfxAssets.tex[d[1]].id
-		e.Rate, e.Lifetime, e.Speed = d[2], NumberRange.new(d[3] * 0.6, d[3]), NumberRange.new(d[5] * 0.2, d[5])
-		e.SpreadAngle, e.Drag = Vector2.new(180, 180), 0.8
-		e.Size = Kit.seq(if q == 1 then { d[4], d[4] * 0.5 } else { d[4], d[4] * 0.8, 0 })
-		e.Color = ColorSequence.new(if q == 1 then Q.main else Q.hot, Q.main)
-		e.LightEmission, e.LightInfluence, e.Brightness = 0.3, 0, if q == 1 then 1 else 2.2
-		e.Transparency = Kit.seq(if q == 1 then { 0.55, 1 } else { 0.1, 0.6, 0.1, 1 })
-		e.Parent = h
-		em[q] = e
-	end
-	local a0, turns, wide = i / n * TAU + rng:NextNumber(-0.2, 0.2), spin * rng:NextNumber(1.35, 1.75), rng:NextNumber(1.8, 2.4)
+	local r0 = math.max(0.9, math.sqrt(from.X * from.X + from.Z * from.Z))
+	local a0, turns = math.atan2(from.Z, from.X), spin * rng:NextNumber(0.6, 1.25)
+	local wide = rng:NextNumber(1.35, 1.95)
+	local low = math.clamp(limb.Position.Y - root.Position.Y, -1.8, 1.2) + rng:NextNumber(-0.4, 0.4) -- 스밀 곳 높이까지 돌며 내려감
 	Kit.run(life, function(u)
-		if root.Parent then
-			h.CFrame = CFrame.new(root.Position + path(0.35 * u + 0.65 * u * u, a0, turns, wide)) -- 갈수록 빨라짐(슈루룩)
+		if not root.Parent or not limb.Parent then
+			return
 		end
+		local e = 0.4 * u + 0.6 * u * u -- 갈수록 빨라짐(슈루룩)
+		local a = a0 + turns * TAU * e
+		local r = r0 + (wide - r0) * smooth(e / 0.5)
+		local loop = V3(math.cos(a) * r, from.Y + (low - from.Y) * smooth(e / 0.55), math.sin(a) * r)
+		h.CFrame = CFrame.new((root.Position + loop):Lerp(limb.Position, smooth((e - 0.5) / 0.5)))
 	end, function()
-		for _, e in em do
-			e.Enabled = false
-		end
 		if root.Parent then
 			onArrive()
 		end
@@ -86,36 +75,78 @@ local function thread(root: BasePart, Q, i: number, n: number, spin: number, lif
 	end)
 end
 
--- 팔다리 겉에 맺혔다가 살 속으로 가라앉는 빛가루
-local function sinkInto(char: Model, P, dur: number, rate: number)
+-- 몸 겉에 어린 옅은 빛: 팔다리마다 겉에서 태어나 살 속으로 가라앉음. 반환: 세기 정하기(k 0~1), 끝내기
+local function mist(char: Model, P, full: boolean): ((number) -> (), () -> ())
 	local made = {}
 	for _, p in char:GetChildren() do
 		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
-			local vol = math.min(1, p.Size.Magnitude / 2)
-			for q = 1, 2 do
-				local e = Instance.new("ParticleEmitter")
-				e.Texture = VfxAssets.tex[if q == 1 then "svd_dot" else "svd_glow"].id
-				e.Shape, e.ShapeStyle, e.ShapeInOut = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Surface, Enum.ParticleEmitterShapeInOut.Inward
-				e.Rate, e.Lifetime, e.Speed = (if q == 1 then rate else rate * 0.4) * vol, NumberRange.new(0.25, 0.45), NumberRange.new(0.3, 0.9)
-				e.Size = Kit.seq(if q == 1 then { 0.09, 0.05, 0 } else { 0.5, 0.2 })
-				e.Color = ColorSequence.new(P.hot, P.main)
-				e.LightEmission, e.LightInfluence, e.Brightness, e.LockedToPart, e.ZOffset = 0.3, 0, if q == 1 then 2.6 else 0.9, true, 0.35
-				e.Transparency = Kit.seq(if q == 1 then { 0.2, 0, 1 } else { 1, 0.6, 1 })
-				e.Parent = p
-				table.insert(made, e)
+			local vol = math.clamp(p.Size.Magnitude / 2, 0.4, 1)
+			for q, d in { { "svd_glow", 20, 1.7, 0.4, 0.83, 1.1, 0.5 }, { "svd_dot", 26, 0.09, 0.03, 0.15, 2, 0.42 } } do
+				if q == 1 or full then
+					local e = Instance.new("ParticleEmitter")
+					e.Texture = VfxAssets.tex[d[1]].id
+					e.Shape, e.ShapeStyle, e.ShapeInOut = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Surface, Enum.ParticleEmitterShapeInOut.Inward
+					e.Lifetime, e.Speed = NumberRange.new(d[7] * 0.7, d[7]), NumberRange.new(0.2, 0.7)
+					e.Size = Kit.seq({ d[3] * vol, d[4] * vol }) -- 넓게 어렸다가 몸으로 오므라듦
+					e.Color = ColorSequence.new(if q == 1 then P.main else P.hot, P.main)
+					e.LightEmission, e.LightInfluence, e.Brightness, e.LockedToPart, e.ZOffset, e.Rate = 0.25, 0, d[6], true, 0.3, 0
+					e.Transparency = Kit.seq({ 1, d[5], 1 })
+					e.Parent = p
+					table.insert(made, { e = e, rate = d[2] * vol * (if full then 1 else 0.5) })
+				end
 			end
 		end
 	end
-	task.delay(dur, function()
-		for _, e in made do
-			e.Enabled = false
+	return function(k: number)
+		for _, m in made do
+			m.e.Rate = m.rate * k
 		end
-		task.delay(0.6, function()
-			for _, e in made do
-				e:Destroy()
+	end, function()
+		for _, m in made do
+			m.e.Enabled = false
+		end
+		task.delay(0.7, function()
+			for _, m in made do
+				m.e:Destroy()
 			end
 		end)
-	end)
+	end
+end
+
+-- 몸과 갑옷의 겉을 따라 도는 빛 막: 가장자리만 빛나고 안은 비침(평평하게 칠한 듯 보이지 않게). 가슴에서 먼 곳일수록 늦게 켜져 번져 나감
+--   반환: 매 프레임(s = 스민 뒤 초, hue = 수호자만: 가슴의 빛깔. 멀어질수록 다음 빛깔로 흐름), 지우기
+local function skin(root: BasePart, char: Model, P): ((number, number?) -> (), () -> ())
+	local list = {}
+	local f = Instance.new("Folder")
+	f.Name = "EssenceSkin"
+	for _, p in char:GetDescendants() do
+		if p:IsA("MeshPart") and p.Transparency < 0.9 and #list < 40 then
+			local m = p:Clone()
+			m:ClearAllChildren()
+			m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.Massless, m.CastShadow = false, false, false, false, true, false
+			m.Material, m.Color, m.TextureID, m.Transparency = Enum.Material.ForceField, Kit.tone(P.main), "", 0.988
+			m.Size = p.Size * 1.03 + V3(0.05, 0.05, 0.05)
+			m.CFrame = p.CFrame
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = p, m
+			w.Parent = m
+			m.Parent = f
+			table.insert(list, { m = m, late = (p.Position - (root.Position + CHEST)).Magnitude * 0.075 })
+		end
+	end
+	f.Parent = Workspace
+	return function(s: number, hue: number?)
+		for _, e in list do
+			local q = s - e.late
+			local k = if q <= 0 then 0 else (1 - math.exp(-18 * q)) * math.exp(-2.3 * math.max(0, q - 0.12))
+			e.m.Transparency = 1 - math.max(0.55 * k, 0.012) -- 0 이면 그리지 않다가 켤 때 늦게 나타나므로 아주 옅게 깔아 둠
+			if hue then
+				e.m.Color = Kit.tone(Color3.fromHSV((hue + e.late * 1.6) % 1, 0.72, 1))
+			end
+		end
+	end, function()
+		f:Destroy()
+	end
 end
 
 function Soak.play(root: BasePart, color: Color3, rainbow: boolean?)
@@ -131,119 +162,129 @@ function Soak.play(root: BasePart, color: Color3, rainbow: boolean?)
 	end
 	local full = mine or far < 45
 	local P = EssenceOrb.palette(color, rainbow)
-	local n = if full then 9 else 4
 	local spin = if rng:NextNumber() < 0.5 then 1 else -1
 	local c = root.Position
-	local ground = Kit.ground(c + V3(0, 1, 0), 9)
+	-- 화면 앞쪽(카메라 쪽)을 지나 들어가게: 시작 각도를 카메라 옆으로
+	local toCam = cam.CFrame.Position - c
+	local a0 = math.atan2(toCam.Z, toCam.X) - spin * TAU * 0.31
 
-	-- 소리: 맑게 떠오름 → 빨려 드는 바람이 마지막 실에 맞춰 끝남 → 낮은 두근과 작은 종
-	Sfx.layer("shimmer", c, { vol = 0.55, pitch = 1.25, mine = mine })
-	Kit.after(0.2, function()
-		Sfx.layer("backSuck", c, { lead = DUR - 0.2, vol = 0.9, mine = mine })
-		Sfx.layer("dash", c, { vol = 0.4, pitch = 1.4, gap = 0.01, mine = mine })
+	-- 소리: 조용히 떠오름 → 빨려 드는 바람이 「확」에 맞춰 끝남 → 낮은 두근과 옅은 울림
+	Sfx.layer("shimmer", c, { vol = 0.4, pitch = 1.15, mine = mine })
+	Kit.after(0.15, function()
+		Sfx.layer("backSuck", c, { lead = SOAK - 0.15, vol = 0.75, mine = mine })
 	end)
 
-	-- 구슬: 떠올라 한 번 부풀었다가, 실이 풀려 나가는 만큼 작아짐
+	-- 구슬
 	local f = Instance.new("Folder")
 	f.Name = "EssenceSoak"
 	f.Parent = Workspace
 	local orb = EssenceOrb.new(f, color, rainbow)
-	Kit.run(1.1, function(u, t)
+	local lamp = Instance.new("PointLight") -- 지나가며 몸을 은은히 비춤
+	lamp.Range, lamp.Brightness, lamp.Shadows, lamp.Color = 7, 0, false, P.main
+	local lampAt = Kit.part({ Transparency = 1, Size = V3(0.2, 0.2, 0.2), CFrame = CFrame.new(c + V3(0, ORB_UP, 0)) })
+	lamp.Parent = lampAt
+	local spot = V3(0, ORB_UP, 0)
+	Kit.run(SOAK + 0.06, function(_, t)
 		if not root.Parent then
 			return
 		end
-		local open = 1 - (1 - math.clamp((t - 0.1) / 0.2, 0, 1)) ^ 3 -- 첫 0.1초는 겉그림이 아직 안 입혀져 비쳐 보임 → 점으로 둠
-		local left = 1 - smooth((t - 0.3) / 0.76)
-		orb.step(CFrame.new(root.Position + V3(0, ORB_UP - 0.5 * (1 - open) + 0.06 * math.sin(t * 9), 0)), math.max(0.02, 0.8 * open * (1 + 0.12 * math.exp(-((t - 0.24) / 0.07) ^ 2)) * left), { power = 0.4 + 0.9 * u, white = 0.35 * u, spin = spin * (1.5 + 12 * u * u) }, 1 / 60)
+		local open = smooth((t - 0.3) / 0.2) -- 처음엔 겉그림이 아직 안 입혀져 비쳐 보임 → 점으로 두고 빛이 먼저 핌
+		local e = math.clamp((t - 0.45) / (SOAK - 0.45), 0, 1)
+		e = 0.5 * e + 0.5 * e * e
+		spot = orbAt(e, a0, spin) + V3(0, 0.05 * math.sin(t * 7), 0)
+		local at = root.Position + spot
+		orb.step(CFrame.new(at), math.max(0.02, 0.7 * open * (1 - 0.62 * e * e)), { power = 0.25 - 0.15 * e, white = 0, spin = spin * (1 + 4 * e) }, 1 / 60)
+		lampAt.CFrame = CFrame.new(at)
+		lamp.Brightness = 0.9 * open
+		if rainbow and orb.now then
+			lamp.Color = orb.now
+		end
 	end, function()
 		f:Destroy()
+		lampAt:Destroy()
 	end)
 
-	-- 몸이 물듦: 실이 스밀 때마다 한 단계씩, 끝나면 천천히 몸속으로 가라앉음
+	Kit.after(0.04, function() -- 한 박자 뒤: 수호자는 구슬의 지금 빛깔로
+		Kit.emit(c + V3(0, ORB_UP, 0), { tex = "svd_glow", n = 1, life = 0.55, size = { 0.5, 3.4, 2 }, color = if rainbow and orb.now then orb.now else P.main, le = 0.25, bright = 1.1, transp = { 1, 0.5, 1 }, z = 0.4 })
+	end)
+
+	-- 몸이 물듦: 실이 스밀 때마다 옅게, 「확」에서 온몸에 퍼졌다가 천천히 가라앉음(테두리 선은 안 씀)
 	local hl = Instance.new("Highlight")
-	hl.FillColor, hl.OutlineColor, hl.FillTransparency, hl.OutlineTransparency, hl.DepthMode = P.main, P.hot, 1, 1, Enum.HighlightDepthMode.Occluded
+	hl.FillColor, hl.FillTransparency, hl.OutlineTransparency, hl.DepthMode = P.main, 1, 1, Enum.HighlightDepthMode.Occluded
 	hl.Adornee, hl.Parent = char, char
-	local want, level, done = 0, 0, false
-	local last = 0
-	Kit.run(DUR + 0.9, function(_, t)
+	local setMist, endMist = mist(char, P, full)
+	local setSkin, endSkin = nil :: any, nil :: any
+	local touch, last, level = 0, 0, 0
+	local hue: number? = nil -- 수호자: 구슬이 들어간 순간의 빛깔에서 이어져 흐름
+	Kit.run(SOAK + 2, function(_, t)
 		local dt = t - last
 		last = t
-		if done then
-			want *= math.exp(-3.6 * dt)
+		if full and not setSkin and t > 0.3 and root.Parent then
+			setSkin, endSkin = skin(root, char, P)
 		end
-		level += (want - level) * (1 - math.exp(-14 * dt))
-		hl.FillTransparency = 1 - 0.42 * level
-		hl.OutlineTransparency = 1 - 0.6 * level
+		if rainbow and orb.now then
+			local now: number = if t < SOAK then (orb.now:ToHSV()) else ((hue or 0) + 0.35 * dt) % 1
+			hue = now
+			hl.FillColor = Color3.fromHSV(now, 0.72, 1)
+		end
+		if setSkin then
+			setSkin(t - SOAK, hue)
+		end
+		local want
+		if t < SOAK then
+			want = 0.32 * touch
+			setMist(smooth((t - 0.55) / 0.55))
+		else
+			local s = t - SOAK
+			want = math.exp(-2 * math.max(0, s - 0.18)) -- 0.18초 머금었다가 가라앉음
+			setMist(math.max(0, 1 - s / 0.35))
+		end
+		level += (want - level) * (1 - math.exp(-(if want > level then 16 else 9) * dt))
+		hl.FillTransparency = 1 - (if full then 0.3 else 0.36) * level
 	end, function()
 		hl:Destroy()
+		endMist()
+		if endSkin then
+			endSkin()
+		end
 	end)
 
-	-- 실: 0.28초부터 차례로 풀려 1.55초에 마지막 것이 스밈
-	local first, life = 0.28, 0.86
-	local gap = (DUR - first - life) / (n - 1)
+	-- 실: 구슬이 감도는 동안 차례로 풀려 저마다 다른 곳으로
+	local n = if full then 7 else 3
 	for i = 1, n do
-		Kit.after(first + gap * (i - 1), function()
-			if not root.Parent then
+		Kit.after(0.46 + 0.065 * (i - 1), function()
+			local limb = root.Parent and (char:FindFirstChild(LIMBS[(i - 1) % #LIMBS + 1]) or root)
+			if not limb or not limb:IsA("BasePart") then
 				return
 			end
-			local Q = if i % 4 == 0 then PALE else P
+			local Q = P
 			if rainbow then -- 수호자: 실마다 다른 빛깔
 				local h = i / n
-				Q = { hot = Color3.fromHSV(h, 0.35, 1), main = Color3.fromHSV(h, 0.8, 1), deep = Color3.fromHSV(h, 0.95, 0.6) }
+				Q = { hot = Color3.fromHSV(h, 0.35, 1), main = Color3.fromHSV(h, 0.75, 1), deep = Color3.fromHSV(h, 0.95, 0.6) }
 			end
-			thread(root, Q, i * 4, n, spin, life, if i % 4 == 0 then 0.8 else 1, function()
-				want = math.max(want, i / n)
-				local at = root.Position + V3(0, 0.5, 0)
-				Kit.emit(at, { tex = "svd_glow", n = 1, life = 0.2, size = { 0.7, 2.1, 0.5 }, color = P.main, le = 0.3, bright = 1.5, transp = { 0.35, 0.5, 1 }, z = 1.4 })
+			thread(root, limb, spot, Q, spin, 0.68, function()
+				touch = math.max(touch, i / n)
+				Kit.emit(limb.Position, { tex = "svd_glow", n = 1, life = 0.35, size = { 1.6, 0.5 }, color = Q.main, le = 0.25, bright = 1.1, transp = { 1, 0.6, 1 }, z = 0.9 })
 			end)
 		end)
 	end
 
-	-- 바닥: 신전 문양이 돌면서 발밑으로 오므라듦(두 장, 서로 반대로)
+	-- 바닥: 옅은 신전 문양 하나가 발밑으로 오므라듦
+	local ground = if full then Kit.ground(c + V3(0, 1, 0), 9) else nil
 	if ground then
-		local g = ground + V3(0, 0.08, 0)
-		Kit.floor("ess_halo_b", g, 8.5, P.main, { life = DUR, from = 1, grow = 0.12, fadeIn = 0.3, fadeOut = 0.12, bright = 1.6, t0 = 0.25, spin = 120 * spin, z = 3, canvas = 1024 })
-		if full then
-			Kit.floor("ess_halo_a", g, 11, P.main, { life = DUR * 0.92, from = 1, grow = 0.16, fadeIn = 0.35, fadeOut = 0.12, bright = 1.2, t0 = 0.45, spin = -90 * spin, z = 2, canvas = 1024 })
-			for q = 0, 1 do
-				Kit.after(0.3 + 0.36 * q, function()
-					Kit.floor("ig_ring", g, 9, P.main, { life = 0.46, from = 1, grow = 0.08, fadeIn = 0.16, bright = 1.3, t0 = 0.4, z = 4 })
-				end)
-			end
-		end
+		Kit.floor("ess_halo_b", ground + V3(0, 0.08, 0), 7, P.main, { life = SOAK, from = 1, grow = 0.14, fadeIn = 0.4, fadeOut = 0.15, bright = 1.3, t0 = 0.4, spin = 70 * spin, z = 3, canvas = 1024 })
 	end
-	-- 둘레의 빛가루가 휘어 끌려옴
-	Kit.after(0.3, function()
-		St.stream(if full then 40 else 14, 0.9, function()
-			local a = rng:NextNumber(0, TAU)
-			local r = rng:NextNumber(2.8, 4.4)
-			local out = V3(math.cos(a), 0, math.sin(a))
-			local side = V3(-out.Z, 0, out.X) * spin
-			local p = root.Position + out * r + V3(0, rng:NextNumber(-2, 2.6), 0)
-			return p, (root.Position - p) * 2.1 + side * rng:NextNumber(3, 5)
-		end, { P = P, w = 0.055, glow = 0.8, lenT = 0.09, minLen = 0.3, maxLen = 1.1, life = { 0.34, 0.46 }, dots = 10 })
-	end)
-	Kit.after(0.8, function()
-		if root.Parent then
-			sinkInto(char, P, DUR - 0.8 + 0.25, if full then 26 else 10)
-		end
-	end)
 
-	-- 다 스민 순간: 가슴에 짧은 반짝 하나. 밖으로 터지는 것은 없음
-	Kit.after(DUR, function()
-		want, done = 1, true
-		if not root.Parent then
-			return
+	-- 확: 둘레의 빛이 한꺼번에 가슴으로 오므라들며 사라짐
+	Kit.after(SOAK - 0.2, function()
+		if root.Parent then
+			Kit.emit(root.Position + V3(0, 0.1, 0), { tex = "svd_glow", n = 1, life = 0.42, size = { 6.4, 1.2 }, color = hl.FillColor, le = 0.2, bright = 1.1, transp = { 1, 0.5, 1 }, z = -0.6 })
 		end
-		local at = root.Position + V3(0, 0.5, 0)
-		Sfx.layer("heart", at, { vol = 0.8, mine = mine })
-		Sfx.layer("handBell", at, { vol = 0.4, pitch = 1.5, mine = mine })
-		Detail.pin(at, P, 1.5, { life = 0.08 })
-		Kit.emit(at, { tex = "svd_glint_a", n = 1, life = 0.34, size = { 0, 2.4, 0.8, 0 }, color = P.hot, le = 0.4, bright = 2.4, rot = { 0, 0 }, rotSpeed = { 50, 50 }, z = 2.4 })
-		Kit.board("ig_ring", at, 3.4, P.main, { life = 0.3, from = 1, grow = 0.15, fadeIn = 0.06, bright = 1.8, t0 = 0.2 })
-		Kit.flash(at, P.main, 9, 0.16, 1.2)
-		if full then
-			Kit.emit(root.Position + UP * 0.4, { tex = "svd_glint_b", n = 9, box = V3(2.6, 4.4, 2.6), delay = 0.1, life = { 0.5, 0.9 }, size = { 0, 0.34, 0.1, 0 }, color = { P.hot, P.main }, le = 0.4, bright = 2.6, speed = { 0.1, 0.5 }, spread = 180, acc = V3(0, -0.8, 0), rot = { 0, 90 }, z = 0.8 })
+	end)
+	Kit.after(SOAK, function()
+		if root.Parent then
+			Sfx.layer("heart", root.Position, { vol = 0.75, mine = mine })
+			Sfx.layer("chime", root.Position, { vol = 0.45, pitch = 0.9, mine = mine })
 		end
 	end)
 end
