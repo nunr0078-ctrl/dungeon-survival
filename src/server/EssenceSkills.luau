@@ -1,6 +1,7 @@
 -- 정수 액티브 구현 (Config/Essences.luau 의 actives 와 같은 id·설명). Skills.luau 와 같은 틀:
 -- 각 함수는 ctx(player, st, char, root, aim, point, skill, stats, rankMult)를 받고, false 를 돌려주면 발동 안 함.
 local Workspace = game:GetService("Workspace")
+local SafeSpot = require(script.Parent.SafeSpot)
 
 return function(api)
 	local S = {}
@@ -2605,6 +2606,7 @@ return function(api)
 		local back = api.flat(rec.root.CFrame.LookVector)
 		local at = rec.root.Position - back * (rec.def.radius + 3)
 		at = Vector3.new(at.X, ctx.root.Position.Y, at.Z)
+		at = SafeSpot.blink(ctx.root.Position, at, { Workspace:FindFirstChild("Monsters") :: any }, rec.root.Position) -- 등 뒤가 벽이면 옆 빈자리
 		ctx.char:PivotTo(CFrame.lookAt(at, Vector3.new(rec.root.Position.X, at.Y, rec.root.Position.Z)))
 		api.fx({ t = "slash", pos = at, dir = api.flat(rec.root.Position - at), big = true, color = VOID, range = 5 })
 		api.hit(ctx, rec, 3.0, { element = "dark" })

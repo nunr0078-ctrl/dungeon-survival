@@ -19,6 +19,7 @@ local EssenceService = require(script.Parent.EssenceService)
 local PlayerData = require(script.Parent.PlayerData)
 local Gen = require(script.Parent.Floor4Generator)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
 
 local Floor4Service = {}
 Floor4Service.towers = {} :: { [number]: any }
@@ -780,16 +781,9 @@ function Floor4Service.enter(player: Player): boolean
 		nextStage(join, 1, "COURAGE") -- 들어서자마자 첫 시련으로 몬스터가 쏟아진다(원작)
 		-- 1단계 석실 남쪽 문 앞: 들어온 포탈(여기서 기다리기 = 귀환)
 		local o = Floor4.slotOrigin(join.slot)
-		local orb = Gen.part(join.room.model, {
-			Name = "EntryPortal", Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), Material = Enum.Material.Neon,
-			Color = Color3.fromRGB(196, 214, 255), Transparency = 0.3, CanCollide = false,
-			CFrame = CFrame.new(o.X, Floor4.stageY(1) + 4, o.Z + Floor4.ROOM / 2 - 3),
-		})
-		local l = Instance.new("PointLight")
-		l.Color = orb.Color
-		l.Range = 16
-		l.Parent = orb
-		DungeonRun.addWaitPrompt(orb)
+		local at = Vector3.new(o.X, Floor4.stageY(1) + 2, o.Z + Floor4.ROOM / 2 - 3)
+		local gate = PortalGate.stand("EntryPortal", at, at - Vector3.new(0, 0, 20), 3.6, join.room.model)
+		DungeonRun.addWaitPrompt(gate)
 	else
 		local ch2 = player.Character
 		if ch2 and join.area then

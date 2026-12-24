@@ -14,7 +14,7 @@ local V3 = Vector3.new
 -- 몸이 부딪히는 것(큰 돌만). 나머지는 밟고 지나감 → 싸우다 걸리적거리지 않게
 local SOLID = {}
 for _, n in { "Pillar", "PillarBroken", "Dais", "RubbleWall", "CaveIn", "FlatRock", "BoulderA", "BoulderB", "BoulderC", "StalagmiteA", "StalagmiteB",
-	"Column", "ClawRock", "BladeRock", "GhoulPit", "Burrow", "StoneShell", "MossRock", "ChalkRock", "CubeCrystal", "Monument", "MonumentPlate", "Gnome", "GnomeTrio", "HelmetGrave" } do
+	"Column", "ClawRock", "BladeRock", "GhoulPit", "Burrow", "StoneShell", "MossRock", "ChalkRock", "CubeCrystal", "Monument", "MonumentPlate", "Gnome", "GnomeTrio", "HelmetGrave", "Cairn", "LeanTo", "RustArmor" } do -- 뒤 셋은 12-24: 몸이 속으로 들어가 묻힌 것처럼 보이던 큰 살림
 	SOLID[n] = true
 end
 local HARD_PART = { Rock = true, Cube = true, Body = true }
@@ -324,6 +324,12 @@ function CaveProps.decorate(rng: Random, ctx)
 					local r = math.max(e.X, e.Z) * scale * 0.75
 					local x = (b[1] + b[3]) / 2 + k[1] * (w / 2 - r * 0.62 - 1)
 					local z = (b[2] + b[4]) / 2 + k[2] * (d / 2 - r * 0.62 - 1)
+					-- 구석도 벽이 튀어나온 만큼 물러서기(석순은 다 나오고, 바위는 등만 살짝 벽에)
+					local keep = r * (if name == "StalagmiteA" then 1.3 else 1)
+					local bx = wallBump((b[1] + b[3]) / 2, z, -k[1], 0, w / 2, r) or 0
+					local bz = wallBump(x, (b[2] + b[4]) / 2, 0, -k[2], d / 2, r) or 0
+					x -= k[1] * math.max(0, bx + keep - (r * 0.62 + 1))
+					z -= k[2] * math.max(0, bz + keep - (r * 0.62 + 1))
 					if free(x, z, r, true) then
 						put(name, x, z, yawTo(-k[1], -k[2]) + rng:NextNumber(-0.25, 0.25), scale)
 						table.insert(taken, { x, z, r })
@@ -333,7 +339,7 @@ function CaveProps.decorate(rng: Random, ctx)
 			end
 		end
 		if rng:NextNumber() < 0.45 then
-			onWall("CaveIn", rng:NextNumber(1.05, 1.5) * big, 0.5)
+			onWall("CaveIn", rng:NextNumber(1.05, 1.5) * big, 0.08)
 		end
 		if rng:NextNumber() < 0.4 then
 			onWall("RubbleWall", rng:NextNumber(1.05, 1.3) * big)
@@ -352,11 +358,13 @@ function CaveProps.decorate(rng: Random, ctx)
 				local scale = rng:NextNumber(0.9, if name == "BoulderB" then 1.25 else 1.7) * big
 				local e = extentOf(name)
 				if e and rng:NextNumber() < 0.9 then
-					local inset = 2.4 + e.Z * scale * 0.55
+					local r = math.max(e.X, e.Z) * scale * 0.8
+					local nx, nz = if side == 2 then -1 elseif side == 4 then 1 else 0, if side == 1 then 1 elseif side == 3 then -1 else 0
+					local bump = wallBump(if alongX then b[1] + t else (b[1] + b[3]) / 2, if alongX then (b[2] + b[4]) / 2 else b[2] + t, nx, nz, (if alongX then d else w) / 2, r * 0.8)
+					local inset = (bump or 0) + r * (if string.find(name, "Stalagmite") then 1.3 else 0.95) -- 석순이 벽에 박혀 끝만 삐져나오지 않게
 					local x = if alongX then b[1] + t elseif side == 2 then b[3] - inset else b[1] + inset
 					local z = if not alongX then b[2] + t elseif side == 1 then b[2] + inset else b[4] - inset
-					local r = math.max(e.X, e.Z) * scale * 0.8
-					if free(x, z, r, true) then
+					if bump and free(x, z, r, true) then
 						put(name, x, z, rng:NextNumber(0, 6.28), scale)
 						table.insert(taken, { x, z, r })
 					end
@@ -443,10 +451,13 @@ function CaveProps.decorate(rng: Random, ctx)
 				local name = ringPool[rng:NextInteger(1, #ringPool)]
 				local ext = extentOf(name)
 				if ext then
-					local back = if name == "CaveIn" then 0 else ext.Z + 3
+					local back = if name == "CaveIn" then ext.Z * 0.9 else ext.Z + 3
 					local m = if outer then Floor1.DARK_WALL - back else Floor1.DARK + back
-					local x, z = e[1] * m + e[3] * at, e[2] * m + e[4] * at
 					local s = if outer then -1 else 1
+					local mid = (Floor1.DARK + Floor1.DARK_WALL) / 2
+					local bump = wallBump(e[1] * mid + e[3] * at, e[2] * mid + e[4] * at, e[1] * s, e[2] * s, (Floor1.DARK_WALL - Floor1.DARK) / 2, ext.X * 0.8)
+					m += s * math.max(0, (bump or 0) - (if name == "CaveIn" then 0 else 3))
+					local x, z = e[1] * m + e[3] * at, e[2] * m + e[4] * at
 					-- 방에서 나오는 문 앞은 막지 않음
 					local ok = true
 					for _, q in ctx.outlets do

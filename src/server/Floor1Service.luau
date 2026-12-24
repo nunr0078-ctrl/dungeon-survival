@@ -13,6 +13,8 @@ local PlayerData = require(script.Parent.PlayerData)
 local MonsterService = require(script.Parent.MonsterService)
 local CaveGenerator = require(script.Parent.CaveGenerator)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
+local SafeSpot = require(script.Parent.SafeSpot)
 
 local Floor1Service = {}
 Floor1Service.cave = nil :: any
@@ -220,24 +222,7 @@ local function openPortal(player: Player, portal)
 	portal.opened = true
 	local stele = portal.stele
 	CaveGenerator.openStele(stele) -- 금 간 틈에서 빛이 샌다
-	local center = stele.Position + portal.facing * 4 + Vector3.new(0, 0.5, 0)
-	local orb = Instance.new("Part")
-	orb.Name = "PortalOrb"
-	orb.Shape = Enum.PartType.Ball
-	orb.Material = Enum.Material.Neon
-	orb.Color = Color3.fromRGB(140, 128, 196) -- 12-23 거의 흰색이면 번짐에 타서 앞에 선 사람까지 하얘짐 → 어둡게
-	orb.Anchored = true
-	orb.CanCollide = false
-	orb.Size = Vector3.new(0.5, 0.5, 0.5)
-	orb.Transparency = 0.15
-	orb.CFrame = CFrame.new(center)
-	orb.Parent = portal.stele.Parent
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(220, 210, 255)
-	light.Range = 22
-	light.Brightness = 0.9
-	light.Parent = orb
-	TweenService:Create(orb, TweenInfo.new(0.8, Enum.EasingStyle.Back), { Size = Vector3.new(6, 6, 6) }):Play()
+	local gate = PortalGate.stand("PortalGate", stele.Position + portal.facing * 5, stele.Position + portal.facing * 20, 4.4, stele.Parent, true, stele.Position)
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "들어가기"
@@ -245,11 +230,11 @@ local function openPortal(player: Player, portal)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = orb
+	prompt.Parent = gate
 	prompt.Triggered:Connect(function(p)
 		goSecondFloor(p, portal)
 	end)
-	DungeonRun.addWaitPrompt(orb)
+	DungeonRun.addWaitPrompt(gate)
 
 	PlayerData.addExp(player, Floor1.FIRST_PORTAL_EXP)
 	Remotes.CombatEvent:FireClient(player, { t = "note", text = string.format("포탈 첫 개방 +%d EXP", Floor1.FIRST_PORTAL_EXP) })
@@ -261,7 +246,7 @@ local function setupPortals()
 		prompt.ActionText = "손 대기"
 		prompt.ObjectText = "포탈 비석"
 		prompt.HoldDuration = 0.8
-		prompt.MaxActivationDistance = 10
+		prompt.MaxActivationDistance = 15
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = portal.stele
 		prompt.Triggered:Connect(function(player)
@@ -329,6 +314,8 @@ function Floor1Service.enter(player: Player)
 		avoid[e.cell.key] = true
 	end
 	local pos = cave:randomStart(avoid)
+	pos = SafeSpot.near(pos) or pos -- 돌과 겹치지 않는 가장 가까운 자리
+	SafeSpot.stream(player, pos)
 	char:PivotTo(CFrame.new(pos))
 	DungeonRun.start(player) -- 30분 판 시작(이미 판 안이면 그대로) — 층 이름은 화면 연출로 뜬다
 end

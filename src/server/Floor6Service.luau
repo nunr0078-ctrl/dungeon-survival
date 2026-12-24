@@ -18,6 +18,7 @@ local SpawnPool = require(script.Parent.SpawnPool)
 local CombatService = require(script.Parent.CombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local SolidGround = require(script.Parent.SolidGround)
 local Gen5 = require(script.Parent.Floor5Generator)
 
 local Floor6Service = {}
@@ -575,15 +576,17 @@ function Floor6Service.generate(seed: number?)
 	local folder = Instance.new("Folder")
 	folder.Name = "Floor6"
 	local O = Floor6.ORIGIN
-	-- 바다(형태만: 부품 판 하나. 빠지면 해안으로 끌어올린다)
-	part(folder, {
-		Name = "Sea", Size = Vector3.new(Floor6.SEA_HALF * 2, 1, Floor6.SEA_HALF * 2), CFrame = CFrame.new(O + Vector3.new(0, Floor6.SEA_Y - 0.5, 0)),
-		Color = SEA, Material = Enum.Material.Glass, Transparency = 0.15, CanCollide = false, CanQuery = false,
-	})
+	-- 바다(형태만). 섬 둘레는 허리 깊이의 얕은 바닥 + 더 못 나가게 막는 벽(12-24: 바닥이 없어 빠졌다가 끌어올려지던 것)
+	for _, t in SolidGround.tiles(CFrame.new(O + Vector3.new(0, Floor6.SEA_Y - 0.5, 0)), Vector3.new(Floor6.SEA_HALF * 2, 1, Floor6.SEA_HALF * 2)) do
+		part(folder, { Name = "Sea", Size = t[2], CFrame = t[1], Color = SEA, Material = Enum.Material.Glass, Transparency = 0.15, CanCollide = false, CanQuery = false })
+	end
 	local land = { folder = folder, rng = rng, docks = {}, waveWall = {}, waveReadyAt = 0 }
 	for id in Floor6.ISLANDS do
 		buildIsland(folder, id, rng)
 		land.docks[id] = buildDock(folder, id)
+		local c, r = islandCenter(id), Floor6.ISLANDS[id].r
+		SolidGround.bed(folder, c, r + 74, O.Y + Floor6.SEA_Y - 3)
+		SolidGround.ring(folder, c, r + 70, O.Y - 12, O.Y + 120)
 	end
 	-- 배: 목적지마다 「출항」(7층 항로는 마석 추진 / 노 젓기 둘)
 	for from, dock in land.docks do

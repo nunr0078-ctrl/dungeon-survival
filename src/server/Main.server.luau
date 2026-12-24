@@ -69,6 +69,8 @@ EquipmentService.start(MonsterService) -- 장비·소재 드롭, 착용, 대장�
 PartyService.start() -- 7단계 파티: 초대·선점 경험치(12-11)
 ServerService.start() -- 7단계 마을 서버 / 던전 서버 나누기(12-11): 포탈 → 던전 서버, 판 끝 → 원래 마을
 ServerService.enterDungeon = Floor1Service.enter
+require(script.Parent.SolidGround).start() -- 12-24 층마다 밑판(늘 들어와 있음) — 애초에 끝없이 떨어지지 않게
+require(script.Parent.SafeSpot).start() -- 12-24 그래도 땅속에 끼이면 꺼내기(마지막 안전망)
 require(script.Parent.MatchService).start() -- 12-23 포탈 앞 발판: 일반·하드 고르고 랜덤 매칭(최대 5초)·우리끼리 → 새 던전에 동시에
 require(script.Parent.PartyFollow).start() -- 12-23 파티장이 들어가는 곳으로 파티원도 함께
 PvPService.start(CombatService, MonsterService) -- 7단계 PvP(하드 던전만)·약탈자 낙인·현상금(12-11)

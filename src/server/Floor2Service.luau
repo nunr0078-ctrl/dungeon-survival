@@ -24,6 +24,8 @@ local WastelandGenerator = require(script.Parent.WastelandGenerator)
 local DesertGenerator = require(script.Parent.DesertGenerator)
 local Floor1Service = require(script.Parent.Floor1Service)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
+local SafeSpot = require(script.Parent.SafeSpot)
 
 local Floor2Service = {}
 Floor2Service.regions = {} :: { [string]: any }
@@ -83,24 +85,8 @@ local function openReal(forest, stele: BasePart, opener: Player)
 	if prompt then
 		prompt:Destroy()
 	end
-	local center = stele.Position + stele.CFrame.LookVector * 4 + Vector3.new(0, -4.5, 0) + Vector3.new(0, 5, 0)
-	local orb = Instance.new("Part")
-	orb.Name = "PortalOrb"
-	orb.Shape = Enum.PartType.Ball
-	orb.Material = Enum.Material.Neon
-	orb.Color = Color3.fromRGB(132, 160, 112) -- 12-23 번짐에 타지 않게 어둡게
-	orb.Anchored = true
-	orb.CanCollide = false
-	orb.Size = Vector3.new(0.5, 0.5, 0.5)
-	orb.Transparency = 0.15
-	orb.CFrame = CFrame.new(center)
-	orb.Parent = forest.folder
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(210, 240, 200)
-	light.Range = 24
-	light.Brightness = 0.9
-	light.Parent = orb
-	TweenService:Create(orb, TweenInfo.new(0.8, Enum.EasingStyle.Back), { Size = Vector3.new(6, 6, 6) }):Play()
+	local face = stele.CFrame.LookVector
+	local gate = PortalGate.stand("PortalGate", stele.Position + face * 5, stele.Position + face * 20, 4.4, forest.folder, true, stele.Position)
 	local enter = Instance.new("ProximityPrompt")
 	enter.ActionText = "들어가기"
 	local where = THIRD_ARRIVAL[forest.dir] or "순례자의 길"
@@ -108,11 +94,11 @@ local function openReal(forest, stele: BasePart, opener: Player)
 	enter.HoldDuration = 0
 	enter.MaxActivationDistance = 10
 	enter.RequiresLineOfSight = false
-	enter.Parent = orb
+	enter.Parent = gate
 	enter.Triggered:Connect(function(player)
 		goThirdFloor(player, where, forest.dir)
 	end)
-	DungeonRun.addWaitPrompt(orb)
+	DungeonRun.addWaitPrompt(gate)
 	PlayerData.addExp(opener, FIRST_PORTAL_EXP)
 	Remotes.CombatEvent:FireClient(opener, { t = "note", text = string.format("포탈 첫 개방 +%d EXP", FIRST_PORTAL_EXP) })
 end
@@ -152,39 +138,26 @@ local function backToFirst(player: Player, dir: string)
 		return
 	end
 	local stele = portal.stele
-	local at = stele.Position + portal.facing * 10
+	local at = stele.Position + portal.facing * 14
+	at = SafeSpot.near(Vector3.new(at.X, portal.pos.Y + 4, at.Z)) or at
+	SafeSpot.stream(player, at)
 	ch:PivotTo(CFrame.lookAt(at, at + portal.facing))
 	DungeonRun.setFloor(player, 1)
 end
 
 local function buildReturnPortal(forest)
-	local orb = Instance.new("Part")
-	orb.Name = "ReturnPortal"
-	orb.Shape = Enum.PartType.Ball
-	orb.Material = Enum.Material.Neon
-	orb.Color = Color3.fromRGB(132, 160, 112) -- 12-23 번짐에 타지 않게 어둡게
-	orb.Anchored = true
-	orb.CanCollide = false
-	orb.Size = Vector3.new(6, 6, 6)
-	orb.Transparency = 0.15
-	orb.CFrame = CFrame.new(forest.arrival + Vector3.new(0, 5, 0))
-	orb.Parent = forest.folder
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(210, 240, 200)
-	light.Range = 22
-	light.Brightness = 0.7
-	light.Parent = orb
+	local gate = PortalGate.stand("ReturnPortal", forest.arrival, forest.start.Position, 3.2, forest.folder) -- 갈 길을 덜 가리게 작게
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "들어가기"
 	prompt.ObjectText = "1층 · 수정동굴"
 	prompt.HoldDuration = 0.5
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = orb
+	prompt.Parent = gate
 	prompt.Triggered:Connect(function(player)
 		backToFirst(player, forest.dir)
 	end)
-	DungeonRun.addWaitPrompt(orb)
+	DungeonRun.addWaitPrompt(gate)
 end
 
 ---------------------------------------------------------------- 덫·무리
@@ -412,7 +385,9 @@ function Floor2Service.enter(player: Player, dir: string): boolean
 	if not forest or not ch then
 		return false
 	end
-	ch:PivotTo(forest.start)
+	local to = SafeSpot.near(forest.start.Position, nil, nil, 12)
+	SafeSpot.stream(player, forest.start.Position)
+	ch:PivotTo(if to then CFrame.new(to) * forest.start.Rotation else forest.start)
 	Remotes.RunEvent:FireClient(player, { t = "face", look = forest.start.LookVector }) -- 카메라를 갈 방향 뒤로
 	if not DungeonRun.inRun(player) then
 		DungeonRun.start(player)

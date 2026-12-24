@@ -14,6 +14,7 @@ local CombatService = require(script.Parent.CombatService)
 local AchievementService = require(script.Parent.AchievementService)
 local EssenceService = require(script.Parent.EssenceService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local SolidGround = require(script.Parent.SolidGround)
 local Floor9Service = require(script.Parent.Floor9Service)
 local Gen5 = require(script.Parent.Floor5Generator)
 
@@ -170,6 +171,7 @@ local function buildPrime(rng: Random)
 		local a = k / 24 * math.pi * 2
 		part(f, { Name = "Edge", Size = Vector3.new(12, 60, 6), CFrame = CFrame.new(PO + Vector3.new(math.cos(a) * (P.R + 10), 26, math.sin(a) * (P.R + 10))) * CFrame.Angles(0, -a + math.pi / 2, 0), Color = Color3.fromRGB(90, 76, 50), Material = Enum.Material.Rock, Transparency = 0.3 })
 	end
+	SolidGround.ring(f, PO, P.R + 6, PO.Y - 4, PO.Y + 90)
 	-- 가운데 큰 나무 뿌리(형태만) — 양분의 땅
 	part(f, { Name = "Root", Shape = Enum.PartType.Cylinder, Size = Vector3.new(40, 10, 10), CFrame = CFrame.new(PO + Vector3.new(0, 18, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(90, 70, 46), Material = Enum.Material.Wood })
 	pl.start = CFrame.lookAt(PO + Vector3.new(0, 4, P.R - 16), PO + Vector3.new(0, 4, 0))

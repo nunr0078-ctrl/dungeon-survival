@@ -13,6 +13,7 @@ local Dungeon = require(ReplicatedStorage.Shared.Config.Dungeon)
 local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
+local SafeSpot = require(script.Parent.SafeSpot)
 local CombatService = require(script.Parent.CombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
@@ -943,7 +944,8 @@ GUARD.Taurburd = function(inst, room, rec)
 				fxAll({ t = "beam", a = rec.root.Position, b = fr.Position, w = 0.6, h = 0.6, color = Color3.fromRGB(110, 100, 100), hold = 0.6, dur = 0.3 })
 				local look = Vector3.new(fr.Position.X - rec.root.Position.X, 0, fr.Position.Z - rec.root.Position.Z).Unit
 				local to = rec.root.Position + look * 9
-				far.Character:PivotTo(CFrame.lookAt(Vector3.new(to.X, fr.Position.Y, to.Z), Vector3.new(rec.root.Position.X, fr.Position.Y, rec.root.Position.Z)))
+				to = SafeSpot.blink(fr.Position, Vector3.new(to.X, fr.Position.Y, to.Z), { rec.model }, rec.root.Position)
+				far.Character:PivotTo(CFrame.lookAt(Vector3.new(to.X, to.Y, to.Z), Vector3.new(rec.root.Position.X, fr.Position.Y, rec.root.Position.Z)))
 				CombatService.damagePlayer(far, rec.def.atk * 0.6, rec.root.Position, { source = rec })
 				if MonsterService.statusPlayer then
 					MonsterService.statusPlayer(far, { root = 1.5 })
@@ -1199,8 +1201,8 @@ function RiftService.open(floor: number, typeId: string?)
 	if not slot then
 		local best = math.huge
 		for i, it in instances do
-			if it.cleared and it.clearedAt < best then
-				slot, best = i, it.clearedAt
+			if it.cleared and (it.clearedAt or 0) < best then
+				slot, best = i, it.clearedAt or 0
 			end
 		end
 	end

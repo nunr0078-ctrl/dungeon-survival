@@ -210,9 +210,10 @@ end
 
 -- 포탈 비석(사용자 「심플하게」 「손바닥 자국은 안 넣는 게 나을 듯」): 무늬 없는 닳은 돌판. 금 간 틈은 닫혀 있을 땐 그냥 어두운 금, 열리면 빛이 샘(openStele)
 local CRACK_SHUT = Color3.fromRGB(84, 66, 52)
+local STELE = 1.6 -- 앞에 포탈이 서도 비석이 뒤로 우뚝 보이게(12-24)
 function CaveGenerator._stele(cf: CFrame, parent: Instance, dir: string): BasePart
-	local stele = newPart({ Name = "PortalStele_" .. dir, Size = V3(5.6, 10, 1.8), CFrame = cf * CFrame.new(0, 6, 0), Transparency = 1, CanCollide = true, CanQuery = true })
-	local look = CaveProps.place("Stele", cf * CFrame.new(0, CaveProps.FLOOR - 0.3, 0), stele)
+	local stele = newPart({ Name = "PortalStele_" .. dir, Size = V3(5.6, 10, 1.8) * STELE, CFrame = cf * CFrame.new(0, 1 + 5 * STELE, 0), Transparency = 1, CanCollide = true, CanQuery = true })
+	local look = CaveProps.place("Stele", cf * CFrame.new(0, CaveProps.FLOOR - 0.3, 0), stele, STELE)
 	if look then
 		for _, p in look:GetChildren() do
 			if p.Name == "Glow" then
@@ -232,7 +233,7 @@ function CaveGenerator.openStele(stele: BasePart)
 	local crack = look and look:FindFirstChild("Glow") :: BasePart?
 	if crack then
 		crack.Material = Enum.Material.Neon
-		TweenService:Create(crack, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Color = Color3.fromRGB(196, 214, 235) }):Play()
+		TweenService:Create(crack, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Color = Color3.fromRGB(116, 172, 255) }):Play()
 	end
 end
 

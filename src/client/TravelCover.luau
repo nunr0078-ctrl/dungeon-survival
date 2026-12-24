@@ -76,9 +76,40 @@ local function cover(at: Vector3)
 	end)
 end
 
+-- 옮겨진 자리의 땅이 내 화면에 들어올 때까지 몸을 붙잡아 둔다(12-24 사용자 「아예 안 빠지게」: 내 몸의 움직임은 내 컴퓨터가 계산하므로 땅이 늦으면 그대로 떨어진다)
+local function footing(root: BasePart): boolean
+	local rp = RaycastParams.new()
+	rp.RespectCanCollide = true
+	rp.FilterDescendantsInstances = { root.Parent :: Instance }
+	return Workspace:Raycast(root.Position + Vector3.new(0, 1.5, 0), Vector3.new(0, -18, 0), rp) ~= nil
+end
+local function hold(root: BasePart)
+	if root.Anchored or footing(root) then
+		return
+	end
+	root.Anchored = true
+	task.spawn(function()
+		local t0, got = os.clock(), nil
+		task.spawn(function()
+			pcall(player.RequestStreamAroundAsync, player, root.Position, 8)
+			got = os.clock()
+		end)
+		while root.Parent and os.clock() - t0 < 12 do
+			if footing(root) or (got and os.clock() - got > 2.5) then -- 다 받았는데도 땅이 없으면 원래 허공인 곳
+				break
+			end
+			task.wait()
+		end
+		if root.Parent then
+			root.Anchored = false
+		end
+	end)
+end
+
 function TravelCover.start()
 	build()
 	local lastPos: Vector3? = nil
+	local lastRoot: BasePart? = nil
 	RunService:BindToRenderStep("TravelCover", Enum.RenderPriority.First.Value, function()
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -86,6 +117,10 @@ function TravelCover.start()
 			return
 		end
 		local pos = root.Position
+		if root ~= lastRoot or (lastPos and (pos - lastPos).Magnitude > TravelCover.TELEPORT_DIST) then
+			lastRoot = root
+			hold(root) -- 첫 접속·부활도
+		end
 		if lastPos and (pos - lastPos).Magnitude > TravelCover.TELEPORT_DIST and not firstLoading() then
 			cover(pos)
 		end

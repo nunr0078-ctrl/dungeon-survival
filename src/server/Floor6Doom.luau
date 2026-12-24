@@ -15,6 +15,7 @@ local MonsterService = require(script.Parent.MonsterService)
 local CombatService = require(script.Parent.CombatService)
 local AchievementService = require(script.Parent.AchievementService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local SolidGround = require(script.Parent.SolidGround)
 local Gen5 = require(script.Parent.Floor5Generator)
 
 local Doom = {}
@@ -453,6 +454,8 @@ end
 ---------------------------------------------------------------- 종말의 기억: 섬 넷 + 용암 바다 + 아르타 비밀기지
 local function buildDoom(folder: Instance, rng: Random)
 	part(folder, { Name = "LavaSea", Size = Vector3.new(M.SEA_HALF * 2, 1, M.SEA_HALF * 2), CFrame = CFrame.new(M.SEA + Vector3.new(0, -1.5, 0)), Color = LAVA, Material = Enum.Material.Neon, Transparency = 0.1, CanCollide = false, CanQuery = false })
+	SolidGround.bedBox(folder, CFrame.new(M.SEA + Vector3.new(0, -10.5, 0)), Vector3.new(M.SEA_HALF * 2, 8, M.SEA_HALF * 2)) -- 용암 밑바닥(닿으면 데이고 돌아가는 건 그대로, 맵 밑으로 떨어지지만 않게)
+	SolidGround.rect(folder, M.SEA, M.SEA_HALF - 4, M.SEA_HALF - 4, M.SEA.Y - 12, M.SEA.Y + 120)
 	land.piers = {}
 	for id, isl in M.ISLES do
 		local c = isleCenter(id)

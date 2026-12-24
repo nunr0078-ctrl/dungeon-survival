@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PartyService = require(script.Parent.PartyService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local SafeSpot = require(script.Parent.SafeSpot)
 
 local PartyFollow = {}
 PartyFollow.START_WINDOW = 90 -- 1층: 이 시간(초) 안에 들어온 사람끼리 모은다
@@ -63,7 +64,8 @@ local function bring(p: Player, leader: Player, floor: number, region: string?)
 	if workspace:Raycast(lr.Position, off * 1.4, params) or not workspace:Raycast(lr.Position + off, Vector3.new(0, -12, 0), params) then
 		off = Vector3.zero
 	end
-	ch:PivotTo(CFrame.new(lr.Position + off + Vector3.new(0, 0.5, 0)) * lr.CFrame.Rotation)
+	local to = SafeSpot.near(lr.Position + off, nil, lr.Position, 8) or lr.Position + Vector3.new(0, 0.5, 0)
+	ch:PivotTo(CFrame.new(to) * lr.CFrame.Rotation)
 	if not DungeonRun.inRun(p) then
 		DungeonRun.start(p)
 	end

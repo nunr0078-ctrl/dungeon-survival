@@ -19,6 +19,8 @@ local SpawnPool = require(script.Parent.SpawnPool)
 local Floor3Generator = require(script.Parent.Floor3Generator)
 local Floor2Service = require(script.Parent.Floor2Service)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
+local SafeSpot = require(script.Parent.SafeSpot)
 
 local Floor3Service = {}
 Floor3Service.land = nil :: any
@@ -41,26 +43,6 @@ end
 
 local function flat(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
-end
-
-local function orb(name: string, pos: Vector3, color: Color3, parent: Instance): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Shape = Enum.PartType.Ball
-	p.Material = Enum.Material.Neon
-	p.Color = Color3.new(color.R * 0.6, color.G * 0.6, color.B * 0.6) -- 12-23 번짐에 타지 않게 어둡게
-	p.Anchored = true
-	p.CanCollide = false
-	p.Size = Vector3.new(6, 6, 6)
-	p.Transparency = 0.15
-	p.CFrame = CFrame.new(pos)
-	p.Parent = parent
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Range = 22
-	light.Brightness = 0.7
-	light.Parent = p
-	return p
 end
 
 local function prompt(parent: Instance, action: string, object: string, hold: number): ProximityPrompt
@@ -88,6 +70,8 @@ local function backToSecond(player: Player, dir: string)
 		return
 	end
 	local at = stele.Position + stele.CFrame.LookVector * 10 - Vector3.new(0, 2, 0)
+	at = SafeSpot.near(at) or at
+	SafeSpot.stream(player, at)
 	ch:PivotTo(CFrame.lookAt(at, at + stele.CFrame.LookVector))
 	DungeonRun.setFloor(player, 2, dir)
 end
@@ -107,14 +91,14 @@ end
 
 local function buildPortals(land)
 	for dir, a in land.arrivals do
-		local o = orb("ReturnPortal_" .. dir, a.pos + Vector3.new(0, 5, 0), Color3.fromRGB(226, 240, 214), land.folder)
+		local o = PortalGate.stand("ReturnPortal_" .. dir, a.pos, a.start.Position, 3.2, land.folder)
 		local pr = prompt(o, "들어가기", "2층 · " .. Floor2.REGIONS[dir].name, 0.5)
 		pr.Triggered:Connect(function(player)
 			backToSecond(player, dir)
 		end)
 		DungeonRun.addWaitPrompt(o)
 	end
-	local four = orb("FourthPortal", land.portalPos, Color3.fromRGB(196, 214, 255), land.folder)
+	local four = PortalGate.stand("FourthPortal", land.portalPos, land.portalPos + Vector3.new(0, 0, 20), 5, land.folder)
 	local pr = prompt(four, "들어가기", "4층 · 천공의 탑", 0)
 	pr.Triggered:Connect(goFourth)
 	DungeonRun.addWaitPrompt(four)
@@ -499,6 +483,7 @@ function Floor3Service.enter(player: Player, dir: string): boolean
 	if not a or not ch then
 		return false
 	end
+	SafeSpot.stream(player, a.start.Position)
 	ch:PivotTo(a.start)
 	-- 카메라를 맵 안쪽(갈 방향) 뒤로: 예전 카메라 방향이 남으면 캐릭터가 그쪽을 보며 돌아가는 포탈 구슬을 정면으로 비춘다
 	Remotes.RunEvent:FireClient(player, { t = "face", look = a.start.LookVector })

@@ -16,6 +16,7 @@ local MonsterService = require(script.Parent.MonsterService)
 local SpawnPool = require(script.Parent.SpawnPool)
 local CombatService = require(script.Parent.CombatService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local SolidGround = require(script.Parent.SolidGround)
 local GridMaze = require(script.Parent.GridMaze)
 local Gen5 = require(script.Parent.Floor5Generator)
 
@@ -127,7 +128,9 @@ local function boxWalls(parent: Instance, O: Vector3, B, h: number, color: Color
 		{ Vector3.new(cx, 0, B.z0), Vector3.new(w + 20, h, 10) }, { Vector3.new(cx, 0, B.z1), Vector3.new(w + 20, h, 10) },
 		{ Vector3.new(B.x0, 0, cz), Vector3.new(10, h, l + 20) }, { Vector3.new(B.x1, 0, cz), Vector3.new(10, h, l + 20) },
 	} do
-		part(parent, { Name = "Edge", Size = d[2], CFrame = CFrame.new(O + d[1] + Vector3.new(0, h / 2 - 40, 0)), Color = color, Material = Enum.Material.Slate, Transparency = 0.2 })
+		for _, t in SolidGround.tiles(CFrame.new(O + d[1] + Vector3.new(0, h / 2 - 40, 0)), d[2]) do
+			part(parent, { Name = "Edge", Size = t[2], CFrame = t[1], Color = color, Material = Enum.Material.Slate, Transparency = 0.2 })
+		end
 	end
 end
 
@@ -166,8 +169,11 @@ local function buildDark(folder: Instance, rng: Random, land)
 	f.Parent = folder
 	local B = Floor7.DARK_BOX
 	-- 땅(대륙 전체 한 판) + 검은 바다
-	part(f, { Name = "Ground", Size = Vector3.new(B.x1 - B.x0, 4, Floor7.BLACK_SEA_Z - B.z0), CFrame = CFrame.new(DO + Vector3.new((B.x0 + B.x1) / 2, -2, (B.z0 + Floor7.BLACK_SEA_Z) / 2)), Color = GROUND, Material = Enum.Material.Slate })
-	part(f, { Name = "BlackSea", Size = Vector3.new(B.x1 - B.x0, 2, B.z1 - Floor7.BLACK_SEA_Z + 200), CFrame = CFrame.new(DO + Vector3.new((B.x0 + B.x1) / 2, -2.5, (Floor7.BLACK_SEA_Z + B.z1) / 2 + 100)), Color = BLACK_SEA, Material = Enum.Material.Glass, Reflectance = 0.15, CanCollide = false }) -- 빠지면 기슭으로
+	for _, t in SolidGround.tiles(CFrame.new(DO + Vector3.new((B.x0 + B.x1) / 2, -2, (B.z0 + Floor7.BLACK_SEA_Z) / 2)), Vector3.new(B.x1 - B.x0, 4, Floor7.BLACK_SEA_Z - B.z0)) do -- 길이 2180: 한 장이면 2048 로 잘려 양 끝이 빔(12-24)
+		part(f, { Name = "Ground", Size = t[2], CFrame = t[1], Color = GROUND, Material = Enum.Material.Slate })
+	end
+	SolidGround.bedBox(f, CFrame.new(DO + Vector3.new((B.x0 + B.x1) / 2, -8.5, (Floor7.BLACK_SEA_Z + B.z1) / 2 + 10)), Vector3.new(B.x1 - B.x0, 8, B.z1 - Floor7.BLACK_SEA_Z + 20)) -- 검은 바다 얕은 바닥
+	part(f, { Name = "BlackSea", Size = Vector3.new(B.x1 - B.x0, 2, B.z1 - Floor7.BLACK_SEA_Z + 200), CFrame = CFrame.new(DO + Vector3.new((B.x0 + B.x1) / 2, -2.5, (Floor7.BLACK_SEA_Z + B.z1) / 2 + 100)), Color = BLACK_SEA, Material = Enum.Material.Glass, Reflectance = 0.15, CanCollide = false })
 	boxWalls(f, DO, B, 160, ROCK)
 
 	-- 원귀의 협곡: 해안 절벽 사이 좁은 기슭 → 굽이치는 협곡(양쪽 절벽)
@@ -392,8 +398,14 @@ local function buildIce(folder: Instance, rng: Random, land)
 		local a = (k + 0.5) / RING * math.pi * 2
 		local rr = S.r + 30
 		local p = ec + Vector3.new(math.cos(a) * rr, 0, math.sin(a) * rr)
-		part(f, { Name = "Rim", Size = Vector3.new(62, 4, 2 * math.pi * rr / RING + 4), CFrame = CFrame.lookAt(p + Vector3.new(0, -2, 0), ec + Vector3.new(0, -2, 0)) * CFrame.Angles(0, math.pi / 2, 0), Color = SNOW, Material = Enum.Material.Snow })
+		part(f, { Name = "Rim", Size = Vector3.new(62, 4, 2 * math.pi * (rr + 31) / RING + 2), CFrame = CFrame.lookAt(p + Vector3.new(0, -2, 0), ec + Vector3.new(0, -2, 0)) * CFrame.Angles(0, math.pi / 2, 0), Color = SNOW, Material = Enum.Material.Snow })
 	end
+	-- 동굴 출구 길 양옆과 고리 바깥을 막음(12-24: 옆으로 나가면 바닥이 없었음)
+	local OUT = S.r + 58
+	for _, sx in { -1, 1 } do
+		SolidGround.wall(f, Vector3.new(ec.X + sx * 31.5, 0, caveN + 4), Vector3.new(ec.X + sx * 31.5, 0, ec.Z + math.sqrt(OUT * OUT - 31.5 ^ 2) + 3), IO.Y - 4, IO.Y + 60)
+	end
+	SolidGround.ring(f, ec, OUT, IO.Y - 4, IO.Y + 60, math.pi / 2, math.asin(30.5 / OUT))
 	-- 원기둥 벽(구멍 안쪽 벽) — 샛길이 붙는 바깥쪽
 	local WALLN = 36
 	for k = 0, WALLN - 1 do

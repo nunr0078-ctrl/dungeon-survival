@@ -13,6 +13,7 @@ local MonsterService = require(script.Parent.MonsterService)
 local CombatService = require(script.Parent.CombatService)
 local AchievementService = require(script.Parent.AchievementService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local SolidGround = require(script.Parent.SolidGround)
 local Gen5 = require(script.Parent.Floor5Generator)
 
 local Hidden = {}
@@ -151,6 +152,7 @@ end
 local function buildRuins(folder: Instance, rng: Random)
 	local c = D.RUINS
 	part(folder, { Name = "RuinFloor", Size = Vector3.new(420, 4, 420), CFrame = CFrame.new(c + Vector3.new(0, -2, 0)), Color = Color3.fromRGB(46, 70, 80), Material = Enum.Material.Slate })
+	SolidGround.rect(folder, c, 207, 207, c.Y - 4, c.Y + 90)
 	for _ = 1, 26 do -- 부식되고 파괴된 기둥, 들어서면 빛을 뿜는다(원작)
 		local a = rng:NextNumber(0, math.pi * 2)
 		local d = rng:NextNumber(60, 190)
@@ -196,6 +198,7 @@ end
 local function buildAtlante(folder: Instance, rng: Random, gen: number)
 	local c = D.ATLANTE
 	part(folder, { Name = "AtlanteFloor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, D.ATLANTE_R * 2, D.ATLANTE_R * 2), CFrame = CFrame.new(c + Vector3.new(0, -2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(40, 60, 76), Material = Enum.Material.Slate })
+	SolidGround.ring(folder, c, D.ATLANTE_R - 2, c.Y - 4, c.Y + 120)
 	-- 가장자리 벽(형태만)
 	for k = 0, 35 do
 		local a = k / 36 * math.pi * 2

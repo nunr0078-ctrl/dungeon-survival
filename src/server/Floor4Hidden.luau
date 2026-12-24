@@ -33,6 +33,7 @@ local EssenceService = require(script.Parent.EssenceService)
 local CombatService = require(script.Parent.CombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
 local Gen = require(script.Parent.Floor4Generator)
 local GridMaze = require(script.Parent.GridMaze)
 
@@ -138,16 +139,9 @@ local function rewardChest(tower, parent: Instance, at: Vector3, title: string, 
 end
 
 -- 필드를 마치면 나가는 포탈: 탑의 다음 단계로
-local function exitPortal(tower, state, parent: Instance, at: Vector3)
-	local orb = part(parent, {
-		Name = "ExitPortal", Shape = Enum.PartType.Ball, Size = Vector3.new(6, 6, 6), Material = Enum.Material.Neon,
-		Color = Color3.fromRGB(196, 214, 255), Transparency = 0.15, CanCollide = false, CFrame = CFrame.new(at + Vector3.new(0, 4, 0)),
-	})
-	local l = Instance.new("PointLight")
-	l.Color = orb.Color
-	l.Range = 22
-	l.Brightness = 1.6
-	l.Parent = orb
+local function exitPortal(tower, state, parent: Instance, center: Vector3, off: number) -- 가운데에서 앞뒤로 off 만큼 떨어져 가운데를 봄
+	local at = center + Vector3.new(0, 0, off)
+	local gate = PortalGate.stand("ExitPortal", at, center, 4, parent, true)
 	local nextStage = math.min(tower.stage + 1, Floor4.STAGES)
 	local pr = Instance.new("ProximityPrompt")
 	pr.ActionText = "오르기"
@@ -155,8 +149,8 @@ local function exitPortal(tower, state, parent: Instance, at: Vector3)
 	pr.HoldDuration = 0.5
 	pr.MaxActivationDistance = 10
 	pr.RequiresLineOfSight = false
-	pr.Parent = orb
-	DungeonRun.addWaitPrompt(orb)
+	pr.Parent = gate
+	DungeonRun.addWaitPrompt(gate)
 	pr.Triggered:Connect(function(player)
 		if tower.dead or tower.hiddenState ~= state or not tower.members[player] then
 			return
@@ -511,7 +505,7 @@ local function runLarkaz(tower, state)
 							end
 							-- 세 히든 필드 중 최종 보상이 가장 좋다(원작)
 							rewardChest(tower, state.model, state.bossCenter, "라르카즈의 보물", { 8, 12 }, 1, ESS_5_7)
-							exitPortal(tower, state, state.model, state.bossCenter + Vector3.new(0, 0, 10))
+							exitPortal(tower, state, state.model, state.bossCenter, 10)
 						end, 0)
 						for _, rec in g.members do
 							rec.nav = state.nav
@@ -637,7 +631,7 @@ local function runArena(tower, state)
 		end
 		if i > #waves then
 			rewardChest(tower, state.model, state.base, "투사의 상자", { 5, 8 }, 0.5, ESS_5_7)
-			exitPortal(tower, state, state.model, state.base + Vector3.new(0, 0, -14))
+			exitPortal(tower, state, state.model, state.base, -14)
 			return
 		end
 		note(tower, string.format("%d / %d", i, #waves))
@@ -796,7 +790,7 @@ local function runGarden(tower, state)
 								return
 							end
 							rewardChest(tower, state.model, bossIsl.pos, "정원의 상자", { 5, 8 }, 0.5, ESS_5_7)
-							exitPortal(tower, state, state.model, bossIsl.pos + Vector3.new(0, 0, -14))
+							exitPortal(tower, state, state.model, bossIsl.pos, -14)
 						end, 0)
 					end
 				end

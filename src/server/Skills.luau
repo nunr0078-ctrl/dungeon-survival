@@ -4,6 +4,7 @@
 local Workspace = game:GetService("Workspace")
 local Anims = require(game:GetService("ReplicatedStorage").Shared.Config.Anims)
 local Jobs = require(game:GetService("ReplicatedStorage").Shared.Config.Jobs)
+local SafeSpot = require(script.Parent.SafeSpot)
 
 return function(api)
 	local S = {}
@@ -318,6 +319,7 @@ return function(api)
 			if wall then
 				dest = wall.Position - dir * 2
 			end
+			dest = SafeSpot.blink(from, dest, { Workspace:FindFirstChild("Monsters") :: any, Workspace:FindFirstChild("CombatFX") :: any })
 			ch:PivotTo(CFrame.lookAt(dest, dest + dir))
 			api.fx({ t = "cast", rank = ctx.rank, id = "M_BlinkOut", pos = from, dest = dest, dir = dir })
 		end)
@@ -917,6 +919,8 @@ return function(api)
 		local y = ctx.root.Position.Y
 		local behind = tp - rec.root.CFrame.LookVector * (rec.def.radius + 2)
 		local dest = Vector3.new(behind.X, y, behind.Z)
+		dest = SafeSpot.blink(ctx.root.Position, dest, { Workspace:FindFirstChild("Monsters") :: any }, tp) -- 등 뒤가 벽이면 그 옆 빈자리, 없으면 제자리
+		y = dest.Y
 		-- 12-12 밤: 웅크렸다(동작) 사라지는 순간 옮기고, 찌르는 순간 피해 — 이펙트는 클라이언트 SkillFx.R_Shadow
 		api.fx({ t = "cast", id = "R_Shadow", who = ctx.player, pos = ctx.root.Position, dir = api.flat(tp - ctx.root.Position), dest = dest, target = tp })
 		local T = Anims.impact("R_Shadow")
