@@ -455,7 +455,7 @@ function D.grand(pos: Vector3, P, o)
 			end)
 		end
 		-- ⑱~⑳ 불티 · 금가루 덩이 · 떠오르는 티끌
-		D.motes(pos, dir, P, 26, { k = 1.5 * s, clumps = 3 })
+		D.motes(pos, dir, P, 26, { k = 1.5 * s, clumps = if o.dust == false then 0 else 3 })
 		Kit.emit(pos, {
 			tex = "svd_dot", n = 30, delay = 0.1, box = V3(R, R * 0.6, R) * 0.9, life = { 1.0, 1.8 }, size = { 0.12 * s, 0.1 * s, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
 			transp = { 0.1, 0.7, 0.1, 0.6, 0.2, 1 }, speed = { 0.5, 3 }, spread = 180, acc = V3(0, 3.4, 0), drag = 0.6, z = 1,
@@ -464,7 +464,7 @@ function D.grand(pos: Vector3, P, o)
 		Kit.emit(pos, { tex = "svd_flock", n = 2, delay = 0.05, life = { 0.4, 0.6 }, size = { R * 0.5, R * 1.3 }, color = { P.hot, P.main }, le = 0.5, bright = 2.6, transp = { 0.2, 0.5, 1 }, rot = { 0, 360 }, rotSpeed = { -40, 40 }, z = 1 })
 		-- [바닥] ㉑ 바닥 타격 묶음 ㉒㉓ 늦게 한 번씩 더 퍼지는 고리 ㉔ 낮게 깔려 퍼지는 바늘
 		if g then
-			D.ground(g, dir, P, 3, { mine = true, chips = 0 })
+			D.ground(g, dir, P, 3, { mine = true, chips = 0, clumps = if o.dust == false then 0 else nil })
 			Kit.after(0.14, function()
 				D.ring(g + V3(0, 0.12, 0), UP, P, R * 2.2, { life = 0.34, color = P.main, bright = 1.8, tex = "ig_ring" }) -- 가는 선(번진 고리는 늦게 크게 퍼지면 속이 찬 원반으로 보였다)
 			end)
@@ -481,10 +481,12 @@ function D.grand(pos: Vector3, P, o)
 			tex = "svd_dot", rate = 44, dur = 1.0, delay = 0.25, box = V3(R, R * 0.3, R) * 1.2, life = { 0.9, 1.4 }, size = { 0.1 * s, 0.08 * s, 0 }, color = { P.hot, P.main }, le = 0.6, bright = 3.2,
 			transp = { 0.1, 0.6, 0.1, 0.7, 0.2, 1 }, speed = { 0.5, 2 }, spread = 40, dir = "Bottom", acc = V3(0, -2.5, 0), drag = 0.5, z = 0,
 		})
-		Kit.emit(pos, {
-			tex = "svd_dust", n = 3, delay = 0.2, box = V3(R, R * 0.5, R) * 0.8, life = { 1.1, 1.6 }, size = { R * 0.35, R * 0.7, R * 0.85 }, color = { P.hot, P.hot, P.main }, le = 0.6, bright = 3,
-			transp = { 0.05, 0.15, 0.5, 1 }, speed = { 0.5, 2 }, spread = 180, acc = V3(0, -2.6, 0), rot = { 0, 360 }, rotSpeed = { -20, 20 }, z = 0,
-		})
+		if o.dust ~= false then -- 정수 강화는 캄캄한 방이라 하얀 모래처럼 자글거려서 뺌
+			Kit.emit(pos, {
+				tex = "svd_dust", n = 3, delay = 0.2, box = V3(R, R * 0.5, R) * 0.8, life = { 1.1, 1.6 }, size = { R * 0.35, R * 0.7, R * 0.85 }, color = { P.hot, P.hot, P.main }, le = 0.6, bright = 3,
+				transp = { 0.05, 0.15, 0.5, 1 }, speed = { 0.5, 2 }, spread = 180, acc = V3(0, -2.6, 0), rot = { 0, 360 }, rotSpeed = { -20, 20 }, z = 0,
+			})
+		end
 	end)
 end
 
@@ -511,7 +513,7 @@ function D.ground(g: Vector3, dir: Vector3?, P, w: number, o)
 			D.chips(p, dir, P, o.chips or (3 + w * 2), { hot = 0.35, ground = g, up = 1.05 })
 		end)
 	end
-	D.motes(p + V3(0, 0.4, 0), UP, P, math.ceil((5 + w * 4) * q), { k = 1, clumps = if lv == 2 then 1 else 0 })
+	D.motes(p + V3(0, 0.4, 0), UP, P, math.ceil((5 + w * 4) * q), { k = 1, clumps = o.clumps or (if lv == 2 then 1 else 0) })
 end
 
 ---------------------------------------------------------------- 묶음: 칼이 지나가는 호를 따라 흩뿌림(휘두르는 0.07초 동안 차례로)

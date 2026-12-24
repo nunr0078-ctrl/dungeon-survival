@@ -16,6 +16,7 @@ local VfxAssets = require(ReplicatedStorage.Shared.Config.VfxAssets)
 local EssenceEnh = require(ReplicatedStorage.Shared.Config.EssenceEnh)
 local Kit = require(script.Parent.VfxKit)
 local EssenceFx = require(script.Parent.EssenceFx)
+local EssenceHalo = require(script.Parent.EssenceHalo)
 local EssenceOrb = require(script.Parent.EssenceOrb)
 local ForgeFx = require(script.Parent.ForgeFx)
 local Settings = require(script.Parent.Settings)
@@ -78,10 +79,11 @@ local function buildRoom(R: Vector3)
 	prop("banner", V3(-5, 1.4, 10.8), 0, 1.25)
 	prop("banner", V3(5, 1.4, 10.8), 0, 1.25)
 	-- 촛불: 심지마다 작은 불꽃
-	local flames = {}
+	local flames, wicks, moon = {}, {}, {}
 	local a = VfxAssets.tex.sv_flame
 	for i, c in { { V3(-3.5, 0.24, 1.7), 20, 0.86, 8 }, { V3(3.6, 0.24, 1.5), -140, 0.9, 8 }, { V3(-4.9, 0, 5.4), 90, 1.05, 5 }, { V3(5.1, 0, 5.6), 200, 1.0, 5 } } do
 		local m = prop("candles", c[1], c[2], c[3])
+		table.insert(wicks, m.Position + V3(0, 1.15 * c[3], 0))
 		for q = 1, c[4] do
 			local at = Instance.new("Attachment")
 			at.Position = WICKS[q] * c[3] + V3(0, 0.03, 0)
@@ -96,7 +98,7 @@ local function buildRoom(R: Vector3)
 			e.LightEmission, e.LightInfluence, e.Brightness, e.LockedToPart = 0.6, 0, 1.7, true
 			e.Transparency = Kit.seq({ 0.5, 0.05, 0.2, 1 })
 			e.Parent = at
-			table.insert(flames, { e = e, rate = 6 })
+			table.insert(flames, { e = e, rate = 6, hot = rgb(255, 232, 170), main = rgb(255, 168, 70) })
 			if q <= 4 or i <= 2 then -- 불꽃 둘레의 번짐
 				local g = Instance.new("ParticleEmitter")
 				g.Texture = VfxAssets.tex.svd_glow.id
@@ -105,7 +107,7 @@ local function buildRoom(R: Vector3)
 				g.LightEmission, g.LightInfluence, g.Brightness, g.LockedToPart = 0.5, 0, 1, true
 				g.Transparency = Kit.seq({ 1, 0.84, 1 })
 				g.Parent = at
-				table.insert(flames, { e = g, rate = 3 })
+				table.insert(flames, { e = g, rate = 3, hot = rgb(255, 170, 80), main = rgb(255, 170, 80) })
 			end
 		end
 	end
@@ -125,6 +127,7 @@ local function buildRoom(R: Vector3)
 		b.LightEmission, b.LightInfluence, b.Brightness = 0.6, 0, 1.2
 		b.Transparency = Kit.seq({ { 0, 1 }, { 0.25, d[3] }, { 0.7, d[3] + 0.02 }, { 1, 1 } })
 		b.Parent = h
+		table.insert(moon, b)
 	end
 	local air = part(V3(16, 8, 10), V3(0, 5, 3), WHITE, Enum.Material.SmoothPlastic)
 	air.Transparency = 1
@@ -138,7 +141,7 @@ local function buildRoom(R: Vector3)
 	e.Parent = air
 	table.insert(flames, { e = e, rate = 9 })
 	room.Parent = Workspace
-	return room, altar, flames
+	return room, altar, flames, wicks, moon
 end
 
 ---------------------------------------------------------------- 빛 씨앗: 정수 둘레를 돌다가 하나씩 꽂힌다(대장간의 망치)
@@ -208,7 +211,7 @@ function EssenceStage.open()
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local R = StageKit.findSpot(if hrp then hrp.Position else cam.CFrame.Position)
-	local room, altar, flames = buildRoom(R)
+	local room, altar, flames, wicks, moon = buildRoom(R)
 	local altarAt = altar.CFrame
 	local C = R + V3(0, TOP_Y, 0) -- 제단 그릇
 	local HOME = R + V3(0, ORB_Y, 0) -- 정수가 떠 있는 곳
@@ -224,6 +227,27 @@ function EssenceStage.open()
 	end
 	local rim = lampAt(room, CFrame.lookAt(R + V3(6, 10, 8), HOME), "SpotLight", { Face = Enum.NormalId.Front, Angle = 50, Range = 26, Brightness = 2, Color = rgb(130, 160, 255) })
 	local glow = lampAt(room, CFrame.new(HOME), "PointLight", { Range = 13, Brightness = 1.4, Color = WHITE })
+	-- 여신상의 두 손과 등 뒤에서 배어 나오는 빛(기운이 찰수록)
+	local hands = { R + V3(1.65, 4.86, 7.5), R + V3(-1.76, 4.86, 7.5) }
+	local handL, handE = {}, {}
+	for i, p in hands do
+		handL[i] = lampAt(room, CFrame.new(p + V3(0, 0.2, -0.5)), "PointLight", { Range = 6, Brightness = 0, Color = WHITE })
+		for q, d in { { "svd_glow", 1.5, 0.62 }, { "svd_glow", 0.55, 0.3 }, { "svd_glint_b", 0.9, 0.35 } } do
+			local e = Instance.new("ParticleEmitter")
+			e.Texture, e.Rate, e.Lifetime, e.Speed = VfxAssets.tex[d[1]].id, if q == 3 then 5 else 12, NumberRange.new(0.4), NumberRange.new(0)
+			e.Size, e.Transparency = Kit.seq(if q == 3 then { 0, d[2], 0 } else d[2]), Kit.seq({ 1, d[3], 1 })
+			e.LightEmission, e.LightInfluence, e.LockedToPart, e.ZOffset, e.Enabled = 0.6, 0, true, 0.8, false
+			if q == 3 then
+				e.Rotation = NumberRange.new(0, 90)
+			end
+			e.Parent = handL[i].Parent
+			table.insert(handE, e)
+		end
+	end
+	local aura = lampAt(room, CFrame.new(R + V3(0, 5.6, 10.6)), "PointLight", { Range = 13, Brightness = 0, Color = WHITE })
+	local back = EssenceHalo.back(room)
+	local floor = EssenceHalo.floor(room, R)
+	local rubble = EssenceHalo.rubble(room, R, 22)
 	local dof = Instance.new("DepthOfFieldEffect")
 	dof.Name = "EssenceDof"
 	dof.FocusDistance = (CAM_POS - V3(0, ORB_Y, 0)).Magnitude
@@ -247,9 +271,12 @@ function EssenceStage.open()
 	local self: any = { root = R }
 	-- 장면 값(EssenceFx 의 결과가 여기를 바꾸고, 매 프레임 그대로 그린다)
 	--   lit 등불 · fire 촛불 · power 정수 기운 · white 하얗게 · grey0 정수가 식음 · spin 도는 빠르기 · size 크기 · lift 떠오름 · hide 없음 · open 겉이 갈라짐
+	--   halo 후광 열림 · haloL 세기 · haloSpin 도는 빠르기 · fling 후광이 흩어짐 · sigil 바닥 문양 켜진 겹(0~3) · sigilL 문양 번쩍 · float 돌이 떠오름 · whirl 돌이 돎 · gather 모임
+	--   holy 촛불·달빛이 정수 색으로 물듦 · grace 여신상 손의 빛 · surge 촛불이 확 일렁임
 	--   red 정수 색으로 물드는 화면 · grey 화면 잿빛 · dolly 다가감 · sink 처짐 · roll 기울기(도) · jitter 떨림 · shake 잔떨림 · time 방 안의 시간(0 = 멎음)
 	local function fresh()
-		return { lit = 1, fire = 1, power = 0, white = 0, grey0 = 0, spin = 1, size = 1, lift = 0, hide = false, open = false, red = 0, grey = 0, dolly = 0, sink = 0, roll = 0, jitter = 0, shake = 0, time = 1 }
+		return { lit = 1, fire = 1, power = 0, white = 0, grey0 = 0, spin = 1, size = 1, lift = 0, hide = false, open = false, red = 0, grey = 0, dolly = 0, sink = 0, roll = 0, jitter = 0, shake = 0, time = 1,
+			halo = 0, haloL = 0, haloSpin = 1, fling = 0, sigil = 0, sigilL = 0, float = 0, whirl = 0, gather = 0, holy = 0, grace = 0, surge = 0 }
 	end
 	local v: any = fresh()
 	local clock, seen = 0, 1
@@ -257,7 +284,7 @@ function EssenceStage.open()
 	local push = { p = Vector3.zero, v = Vector3.zero, s = 0, sv = 0 } -- 꽂힐 때 밀렸다 돌아오는 용수철(자리 · 크기)
 	local at = HOME
 
-	local ctx: any = { R = R, C = C, r = ORB_R, half = ORB_R, P = nil }
+	local ctx: any = { R = R, C = C, r = ORB_R, half = ORB_R, P = nil, hands = hands, wicks = wicks, blast = rubble.blast }
 	function ctx.at(): Vector3
 		return at
 	end
@@ -275,6 +302,7 @@ function EssenceStage.open()
 	ctx.kick = kick
 
 	local soft = { dolly = 0, sink = 0, roll = 0 }
+	local holy, painted = 0, -1 -- 촛불·달빛 물든 정도(천천히 따라감)
 	local function aim()
 		local s = if Settings.get("shake") == false then 0 else v.shake
 		local sx, sy = math.noise(clock * 31, 1) * s, math.noise(clock * 29, 7) * s
@@ -297,6 +325,10 @@ function EssenceStage.open()
 			for _, s in p.seeds do
 				s.destroy()
 			end
+			if ctx.spare then -- 깨지기 전에 창이 닫힘
+				ctx.spare.drop()
+				ctx.spare = nil
+			end
 			if p.done then
 				p.done()
 			end
@@ -316,6 +348,9 @@ function EssenceStage.open()
 			push.p += push.v * h
 			push.sv += (-520 * push.s - 15 * push.sv) * h
 			push.s += push.sv * h
+		end
+		if ctx.spare then
+			ctx.spare.step()
 		end
 		altar.CFrame = altarAt + V3(0, spring.a[1] * 0.35, 0)
 		local bob = math.sin(clock * 1.5) * 0.055 * v.time
@@ -352,8 +387,44 @@ function EssenceStage.open()
 		end
 		key.Brightness, fill.Brightness, rim.Brightness = 0.75 * lit, 0.12 * lit, 2 * (0.45 + 0.55 * lit)
 		for _, e in flames do
-			e.e.Rate = e.rate * (0.3 + 0.7 * fireK)
+			e.e.Rate = e.rate * (0.3 + 0.7 * fireK) * (1 + 1.6 * v.surge)
 			e.e.TimeScale = v.time
+		end
+		v.surge *= math.exp(-3.4 * dt)
+		v.sigilL *= math.exp(-4.2 * dt)
+		-- 후광 · 바닥 문양 · 떠오르는 돌 · 물드는 촛불
+		if ctx.P then
+			local now = orb and orb.now or ctx.P.main
+			local c1, c2 = EssenceHalo.colors(ctx.P, now, ForgeFx.PALE.main, v.white * 0.5)
+			local ht = dt * v.time
+			back.step(at, cam.CFrame.Position, c1, v, if v.time < 0.02 then 0 else dt)
+			floor.step(c2, v, dt)
+			rubble.step(v, ctx.P.dust, ht)
+			holy += (v.holy - holy) * (1 - math.exp(-(if v.holy > holy then 9 else 3) * dt))
+			if math.abs(holy - painted) > 0.03 or (holy > 0.05 and self.item and self.item.rainbow) then
+				painted = holy
+				local k = math.clamp(holy, 0, 1)
+				for _, e in flames do
+					if e.hot then
+						e.e.Color = ColorSequence.new(e.hot:Lerp(ctx.P.hot, k), e.main:Lerp(now, k))
+					end
+				end
+				for _, l in candle do
+					l.Color = rgb(255, 150, 70):Lerp(now, k * 0.85)
+				end
+				for _, b in moon do
+					b.Color = ColorSequence.new(rgb(170, 190, 255):Lerp(now, k * 0.75))
+					b.Brightness = 1.2 + 2.2 * k
+				end
+			end
+			for i, l in handL do
+				l.Brightness, l.Color = 1.5 * v.grace * (0.9 + 0.2 * math.noise(clock * 5, i * 7)), now:Lerp(WHITE, 0.35)
+			end
+			for i, e in handE do
+				e.Enabled = v.grace > 0.06
+				e.Brightness, e.Color = 1.5 * v.grace, ColorSequence.new(if i % 3 == 1 then now else ctx.P.hot)
+			end
+			aura.Brightness, aura.Color = 1.5 * holy + 2.6 * v.sigilL, now:Lerp(WHITE, 0.2)
 		end
 		local dark = math.clamp(1 - lit, 0, 1)
 		cc.Brightness = 0.025 - 0.16 * dark
@@ -364,20 +435,6 @@ function EssenceStage.open()
 		aim()
 	end
 	RunService:BindToRenderStep("EssenceStageCam", Enum.RenderPriority.Camera.Value + 5, step)
-
-	-- 깨지는 순간 늦지 않게: 조각을 아주 작게 줄여 제단 속에 숨겨 둔다(화면 안에 있어야 모형을 미리 받음)
-	local lib = ReplicatedStorage.VFX.Essence
-	for _, src in lib.Bits:GetChildren() do
-		local w = src:Clone()
-		w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch = true, false, false, false
-		w.Size, w.CFrame = src.Size * 0.03, CFrame.new(C - V3(0, 0.5, 0))
-		w.Parent = room
-	end
-	local lotus = lib.lotus:Clone()
-	lotus.Anchored, lotus.CanCollide, lotus.CanQuery, lotus.CanTouch = true, false, false, false
-	lotus.Size, lotus.CFrame = lotus.Size * 0.03, CFrame.new(C - V3(0, 0.5, 0))
-	lib.rib_skin:Clone().Parent = lotus
-	lotus.Parent = room
 
 	-- it = { color, rainbow } (nil = 빈 제단)
 	function self.setItem(it: any?)
@@ -416,6 +473,9 @@ function EssenceStage.open()
 		local seeds = {}
 		for i = 1, n do
 			seeds[i] = newSeed(room, ctx.P)
+		end
+		if kind == "destroyed" or kind == "guarded" then
+			ctx.spare = EssenceFx.ready(ctx)
 		end
 		local me: any = { t = 0, hold = 0, done = done, T = T, jump = false, info = info, seeds = seeds }
 		local function alive(): boolean
@@ -464,6 +524,7 @@ function EssenceStage.open()
 		me.fn = function(t: number, dt: number)
 			if me.jump and stage ~= "result" then -- 건너뛰기: 남은 씨앗 없이 바로 결과
 				hit, stage, t, me.t = n, "hush", T, T
+				v.halo, v.haloL, v.sigil, v.holy, v.float = 1, 0.6, 3, 0.8, 0.6
 				for _, s in seeds do
 					s.gone()
 				end
@@ -499,6 +560,8 @@ function EssenceStage.open()
 					v.power = 0.62 + 0.14 * math.sin(clock * (5 + 9 * u))
 					v.spin = 1.6 + 2.6 * u
 					v.size = 1 - 0.05 * u
+					v.halo, v.haloL, v.haloSpin = 0.78 + 0.22 * u, 0.5 + 0.12 * math.sin(clock * (5 + 9 * u)), 2 + 6 * u
+					v.float, v.whirl, v.holy, v.grace = 0.3 + 0.7 * u, 0.14 * u, 0.5 + 0.5 * u, u
 				else
 					v.dolly += (0.015 * hit + 0.01 - v.dolly) * math.min(1, dt * 5)
 					v.power = math.max(0.16 * hit, v.power - dt * 0.7)
@@ -514,6 +577,15 @@ function EssenceStage.open()
 					seeds[hit].gone()
 					v.power = if final then 1.2 else 0.5 + 0.1 * hit
 					v.white = if final then 1 else 0.2 + 0.06 * hit
+					-- 꽂힐 때마다 후광이 더 열리고, 바닥 문양이 한 겹씩 켜지고, 돌이 들썩이고, 촛불이 정수 색으로 물들어 간다
+					v.sigil = math.min(3, hit * 3 / (n - 1))
+					v.sigilL = if final then 1 else 0.3 + 0.06 * hit
+					v.halo = if final then 1 else 0.34 + 0.44 * hit / (n - 1)
+					v.haloL = if final then 1 else 0.42 + 0.1 * hit
+					v.haloSpin = 1 + 0.7 * hit
+					v.float = if final then 1 else 0.3 * hit / (n - 1)
+					v.holy = if final then 1 else 0.5 * hit / (n - 1)
+					v.surge = if final then 1.6 else 0.8
 					v.shake += if final then 0.42 else 0.1 * k
 					push.v -= dir * (if final then 5.4 else 3.6 * k)
 					push.sv -= (if final then 3.4 else 1.7 * k)
@@ -540,6 +612,9 @@ function EssenceStage.open()
 				v.spin = 4 + 5 * u
 				v.dolly = 0.1 + 0.09 * u
 				v.jitter = 0.006 * u
+				-- 후광이 오므라들고 바닥은 안쪽 한 겹만 남고 돌은 허공에 멎는다
+				v.halo, v.haloL, v.haloSpin = 1 - 0.3 * u, 0.3 + 0.6 * (1 - e), 9 * (1 - u) ^ 2
+				v.sigil, v.holy, v.grace, v.float, v.whirl = 3 - 1.8 * e, 1 - 0.55 * e, 1 - e, 1, 0
 				if t >= T then
 					stage = "result"
 					v.jitter = 0
@@ -592,6 +667,10 @@ function EssenceStage.open()
 		ContextActionService:UnbindAction("EssenceSkip")
 		if play and play.info.cleanup then
 			play.info.cleanup()
+		end
+		if ctx.spare then
+			ctx.spare.drop()
+			ctx.spare = nil
 		end
 		play = nil
 		ScreenFx.hold = false

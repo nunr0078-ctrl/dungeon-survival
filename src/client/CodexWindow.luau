@@ -191,6 +191,15 @@ local function detailBox(right)
 		local f = new("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = box })
 		para(f, 0, text, size, color)
 	end
+	-- 정수 구슬(12-24 통일): 색이 여럿인 정수는 색마다 하나씩 나란히
+	function api.orbs(list: { { any } })
+		order += 1
+		local f = new("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 108), BackgroundTransparency = 1, Parent = box })
+		local size = if #list <= 3 then 78 else 60
+		for i, o in list do
+			require(script.Parent.EssenceOrb).view(f, o[1], o[2], size, UDim2.new(0, (i - 0.5) * (size + 26) + 6, 0.5, 0))
+		end
+	end
 	function api.row(k: string, v: string, vc: Color3?)
 		order += 1
 		local f = new("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1, Parent = box })
@@ -459,6 +468,14 @@ function CodexWindow.open(camera, onClose)
 		api.title(e.name .. "의 정수", UIKit.gradeColor(e.grade))
 		local mon = e.monster and Monsters.list[e.monster]
 		api.sub(string.format("%d등급%s%s", e.grade, if e.rainbow then " · 수호자 정수" else "", if mon then " · " .. mon.name .. "에게서" else ""))
+		local orbs = {}
+		for _, c in e.colors or {} do
+			table.insert(orbs, { c.color, e.rainbow })
+			if e.rainbow then
+				break
+			end
+		end
+		api.orbs(orbs)
 		local parts = {}
 		for name, v in e.stats or {} do
 			table.insert(parts, string.format("%s %s%d", name, if v >= 0 then "+" else "−", math.abs(v)))

@@ -142,7 +142,7 @@ local function entries(tab: string, sortBy: string)
 	elseif tab == "ess" then
 		for _, x in essenceInv() do
 			local c = x.def.colors[x.color] or x.def.colors[1]
-			table.insert(list, { key = x.uid, kind = "ess", ess = x, icon = "essence", color = c.color, lv = x.def.grade .. "등급", eq = "" })
+			table.insert(list, { key = x.uid, kind = "ess", ess = x, icon = if x.def.rainbow then "essence_rainbow" else "essence", color = c.color, lv = x.def.grade .. "등급", eq = "" })
 		end
 	elseif tab == "look" then
 		for _, id in Looks.owned(player) do

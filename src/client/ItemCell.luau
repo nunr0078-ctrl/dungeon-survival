@@ -63,7 +63,8 @@ function ItemCell.look(line)
 	elseif line.k == "ess" then
 		local e = line.ess or {}
 		local col = essColor(e.id or "", e.color)
-		return { icon = "essence", color = col, corner = "" }
+		local def = Essences.list[e.id or ""]
+		return { icon = if def and def.rainbow then "essence_rainbow" else "essence", color = col, corner = "" }
 	elseif line.k == "stone" then
 		return { art = "stone_" .. tostring(line.g), icon = "treasure", color = if line.g <= 5 then UIKit.gradeColor(line.g) else C.GEM, corner = "×" .. comma(line.n or 0) }
 	else

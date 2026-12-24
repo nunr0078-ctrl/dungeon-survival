@@ -1,4 +1,5 @@
 -- 정수 창(12-02 컨펌 시안): 왼쪽 정수 칸 3개 목록, 오른쪽 고른 정수 자세히(스탯·패시브·액티브).
+--   그림은 정수 강화와 같은 구슬이 창 안에서 돈다(12-24 사용자 「정수 칸에 정수 있는 거 다 이걸로 통일하자」, EssenceOrb.view)
 -- 단축키·스킬 칸 번호 없음(스킬은 스킬 창에서 원하는 칸에 끼운다). 흡수 전 정수는 인벤토리에서 다룬다(5단계 가방).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +9,7 @@ local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
 local Essences = require(ReplicatedStorage.Shared.Config.Essences)
 local Stats = require(ReplicatedStorage.Shared.Config.Stats)
+local EssenceOrb = require(script.Parent.EssenceOrb)
 local Window = require(script.Parent.Window)
 
 local new = UIKit.new
@@ -17,38 +19,8 @@ local L, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local EssenceWindow = {}
 
 local SLOT_LEVEL = { 1, 20, 40 } -- 칸이 열리는 레벨
-local RAINBOW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 138, 122)),
-	ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 211, 110)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(123, 224, 160)),
-	ColorSequenceKeypoint.new(0.75, Color3.fromRGB(122, 176, 255)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(196, 155, 255)),
-})
-
 local function txt(props)
 	return UIKit.outline(UIKit.text(props))
-end
-
--- 정수 보석(마름모) + 은은한 빛
-local function gem(parent: Instance, pos: UDim2, size: number, color: Color3?, rainbow: boolean?)
-	local holder = new("Frame", { Position = pos, Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, Parent = parent })
-	if color then
-		new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.05, 1.05), Rotation = 45,
-			BackgroundColor3 = color, BackgroundTransparency = 0.78, BorderSizePixel = 0, Parent = holder,
-		})
-	end
-	local d = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), Rotation = 45,
-		BackgroundColor3 = if rainbow then Color3.new(1, 1, 1) else (color or Color3.fromRGB(42, 40, 44)), BorderSizePixel = 0, Parent = holder,
-	})
-	new("UIStroke", { Color = Color3.fromRGB(10, 10, 11), Thickness = 2, Parent = d })
-	if rainbow then
-		new("UIGradient", { Color = RAINBOW, Rotation = -45, Parent = d })
-	elseif color then
-		new("Frame", { Size = UDim2.fromScale(0.45, 0.45), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, BorderSizePixel = 0, Parent = d })
-	end
-	return holder
 end
 
 local function absorbed(player: Player)
@@ -115,7 +87,7 @@ function EssenceWindow.open(camera, onClose)
 		end
 		local e = Essences.list[ess.id]
 		local c = colorOf(ess)
-		gem(right, UDim2.fromOffset(2, 0), 62, c.color, e.rainbow)
+		EssenceOrb.view(right, c.color, e.rainbow, 66, UDim2.fromOffset(38, 34))
 		local title = txt({ Position = UDim2.fromOffset(80, 4), Size = UDim2.new(1, -86, 0, 34), Text = e.name .. "의 정수", TextSize = 30, TextColor3 = C.GOLD, TextXAlignment = L, TextScaled = true, Parent = right })
 		new("UITextSizeConstraint", { MaxTextSize = 30, Parent = title })
 		local kind = if e.guardian then "균열 수호자 · " else ""
@@ -198,7 +170,7 @@ function EssenceWindow.open(camera, onClose)
 			if ess then
 				local e = Essences.list[ess.id]
 				local c = colorOf(ess)
-				gem(cell, UDim2.fromOffset(12, 18), 36, c.color, e.rainbow)
+				EssenceOrb.view(cell, c.color, e.rainbow, 46, UDim2.new(0, 31, 0.5, 0))
 				local nm = txt({ Position = UDim2.fromOffset(60, 12), Size = UDim2.new(1, -70, 0, 26), Text = e.name, TextSize = 21, TextScaled = true, TextColor3 = if i == selected then C.GOLD else C.TEXT, TextXAlignment = L, Parent = cell })
 				new("UITextSizeConstraint", { MaxTextSize = 21, Parent = nm }) -- 긴 이름은 글자를 줄여 칸 안에
 				txt({ Position = UDim2.fromOffset(60, 38), Size = UDim2.new(1, -70, 0, 20), Text = string.format("%d등급 · %s", e.grade, c.name), TextSize = 16, TextColor3 = if e.grade <= 5 then UIKit.gradeColor(e.grade) else C.DIM, TextXAlignment = L, Parent = cell })
@@ -213,12 +185,12 @@ function EssenceWindow.open(camera, onClose)
 				end)
 			elseif i <= open then
 				cell.BackgroundTransparency = 0.25
-				gem(cell, UDim2.fromOffset(14, 20), 32, nil, false)
+				EssenceOrb.empty(cell, 44, UDim2.new(0, 31, 0.5, 0))
 				txt({ Position = UDim2.fromOffset(60, 12), Size = UDim2.new(1, -70, 0, 26), Text = "빈 칸", TextSize = 20, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
 				txt({ Position = UDim2.fromOffset(60, 38), Size = UDim2.new(1, -70, 0, 20), Text = "정수를 흡수하면 여기에", TextSize = 15, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
 			else
 				cell.BackgroundTransparency = 0.45
-				gem(cell, UDim2.fromOffset(14, 20), 32, nil, false)
+				EssenceOrb.empty(cell, 44, UDim2.new(0, 31, 0.5, 0))
 				txt({ Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -70, 1, 0), Text = string.format("Lv %d에 열림", SLOT_LEVEL[i]), TextSize = 19, TextColor3 = C.DIM, TextXAlignment = L, Parent = cell })
 			end
 		end

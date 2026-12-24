@@ -211,17 +211,15 @@ local function templeMenu()
 	end
 end
 
--- 신전 가까이 오면 정수 구슬 그림을 미리 그려 둠(EssenceOrb.warm)
+-- 정수 구슬(12-24): 접속하고 조금 뒤 그림을 미리 그려 두고, 던전에 떨어진 정수도 같은 구슬로 보이게
 task.spawn(function()
-	while true do
-		task.wait(1)
-		local at = workspace:GetAttribute("TownNpc_Priest")
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if at and root and player:GetAttribute("DataLoaded") and (root.Position - at).Magnitude < 60 then
-			require(script.Parent.EssenceOrb).warm()
-			return
-		end
+	local Orb = require(script.Parent.EssenceOrb)
+	Orb.watchDrops()
+	while not player:GetAttribute("DataLoaded") do
+		task.wait(0.5)
 	end
+	task.wait(6)
+	Orb.warm()
 end)
 
 -- 사제 대화(TownNpcClient MULTI)에서 바로 여는 것들

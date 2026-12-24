@@ -1781,6 +1781,25 @@ end
 function Vfx.absorb(root: BasePart, color: Color3)
 	local c = root.Position
 	local hot = color:Lerp(WHITE, 0.5)
+	-- 구슬이 머리 위에서 돌아 내려와 가슴으로 스며듦(12-24 정수 모양 통일)
+	do
+		local f = Instance.new("Folder")
+		f.Name = "EssenceAbsorb"
+		f.Parent = Workspace
+		local orb = require(script.Parent.EssenceOrb).new(f, color)
+		local a0 = rng:NextNumber(0, 6.28)
+		Kit.run(0.66, function(u, t)
+			if not root.Parent then
+				return
+			end
+			local e = u * u
+			local r = 2.1 * (1 - e)
+			local at = root.Position + Vector3.new(math.cos(a0 + u * 7) * r, 3.4 * (1 - e) + 0.4, math.sin(a0 + u * 7) * r)
+			orb.step(CFrame.new(at), 0.62 * math.min(1, t / 0.12) * (1 - 0.75 * e * e), { power = 0.4 + 0.8 * u, white = 0.8 * e * e, spin = 2 + 5 * u }, 1 / 60)
+		end, function()
+			f:Destroy()
+		end)
+	end
 	for i = 1, 14 do
 		local a = (i / 14) * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
 		local from = c + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(4, 6.5) + Vector3.new(0, rng:NextNumber(-2, 3), 0)
