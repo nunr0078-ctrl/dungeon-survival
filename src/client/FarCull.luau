@@ -145,18 +145,25 @@ local parked: { [string]: { BasePart } } = {}
 local function parkFar(cam: Vector3)
 	for _, a in AREAS do
 		local far = (cam - a.at).Magnitude > a.r
-		if far and not parked[a.name] then
-			local f = Workspace:FindFirstChild(a.name)
-			local hid = {}
-			for _, d in if f then f:GetDescendants() else {} do
-				if d:IsA("BasePart") and d.Transparency < 1 and d.LocalTransparencyModifier < 1 then
+		local hid = parked[a.name]
+		if far then
+			if not hid then
+				hid = {}
+				local f = Workspace:FindFirstChild(a.name)
+				for _, d in if f then f:GetDescendants() else {} do
+					if d:IsA("BasePart") and d.Transparency < 1 then
+						table.insert(hid, d)
+					end
+				end
+				parked[a.name] = hid
+			end
+			for _, d in hid do -- 막 들어오던 것은 StreamFade 가 다시 보이게 하므로 돌 때마다 확인
+				if d.LocalTransparencyModifier < 1 then
 					d.LocalTransparencyModifier = 1
-					table.insert(hid, d)
 				end
 			end
-			parked[a.name] = hid
-		elseif not far and parked[a.name] then
-			for _, d in parked[a.name] do
+		elseif hid then
+			for _, d in hid do
 				d.LocalTransparencyModifier = 0
 			end
 			parked[a.name] = nil
