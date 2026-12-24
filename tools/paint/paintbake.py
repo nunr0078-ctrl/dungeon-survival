@@ -166,11 +166,11 @@ def cloth(t, lea=0):
     return c * ((.88 + .24 * wr + .16 * s2 + wv * .4) * (1 - .35 * ck))[:, None], .06 * wr + .02 * s2 - .03 * ck
 
 
-def dirt(t): q = t.p + t.r[:, None] * 31; cl = fbm(q, .45, 4, 1); f = fbm(q, 2.6, 4, 2); a, b, i, v = worley(q, 1.7, 1, 3); pb = (i > .72) * (1 - ss(.20, .30, a)); sh = np.clip((v * F([.3, .3, -1])).sum(1) * 2.2, -1, 1); c = t.c * (1 + .40 * cl + .22 * f)[:, None]; c = mx(c, F(rgb(150, 138, 126)) * (t.c.mean(1, keepdims=True) * 1.9 + .1) * (.85 + .4 * sh)[:, None], pb * .75); cr = (1 - ss(.0, .05, np.abs(fbm(q, .9, 3, 5)))) * ss(-.1, .2, cl) * .4; return c * (1 - .5 * cr)[:, None], .12 * f + .08 * pb - .05 * cr
+def dirt(t): q = t.p + t.r[:, None] * 31; cl = fbm(q, .45, 4, 1); f = fbm(q, 2.6, 4, 2); a, b, i, v = worley(q, 1.7, 1, 3); pb = (i > .72) * (1 - ss(.20, .30, a)); sh = np.clip((v * F([.3, .3, -1])).sum(1) * 2.2, -1, 1); c = t.c * (1 + .38 * cl + .13 * f)[:, None]; c = mx(c, F(rgb(150, 138, 126)) * (t.c.mean(1, keepdims=True) * 1.9 + .1) * (.85 + .4 * sh)[:, None], pb * .75); cr = (1 - ss(.0, .05, np.abs(fbm(q, .9, 3, 5)))) * ss(-.1, .2, cl) * .4; return c * (1 - .5 * cr)[:, None], .12 * f + .08 * pb - .05 * cr
 
 
 def mud(t):  # 발라 말린 진흙 벽: 손자국 결 · 갈라짐 · 짚
-    q = t.p + t.r[:, None] * 31; w = fbm(q, .7, 3, 1); a, b, i, v = worley(q + .35 * w[:, None], .75, 1, 2); ck = (1 - ss(.02, .10, b - a)) * ss(-.12, .12, fbm(q, .3, 2, 3)); sm = fbm(np.stack([q[:, 0] * .9, q[:, 1] * .9, q[:, 2] * 3.4 + w * 2], 1), 1, 3, 4); sw = ss(.62, .74, fbm(np.stack([q[:, 0] * 5 + q[:, 2] * 3, q[:, 1] * 5, q[:, 2] * 1.3], 1), 1, 2, 5)); f = fbm(q, 4, 3, 6); c = t.c * ((1 + .30 * w + .30 * sm + .10 * f + .10 * (i - .5)) * (1 - .55 * ck))[:, None]; return mx(c, F(rgb(168, 140, 92)) * (t.c.mean(1, keepdims=True) * 2.0), sw * .4), .10 * sm - .10 * ck + .04 * f + .03 * sw
+    q = t.p + t.r[:, None] * 31; w = fbm(q, .7, 3, 1); a, b, i, v = worley(q + .35 * w[:, None], .75, 1, 2); ck = (1 - ss(.02, .10, b - a)) * ss(-.12, .12, fbm(q, .3, 2, 3)); sm = fbm(np.stack([q[:, 0] * .9, q[:, 1] * .9, q[:, 2] * 3.4 + w * 2], 1), 1, 3, 4); sw = ss(.62, .74, fbm(np.stack([q[:, 0] * 5 + q[:, 2] * 3, q[:, 1] * 5, q[:, 2] * 1.3], 1), 1, 2, 5)); f = fbm(q, 4, 3, 6); c = t.c * ((1 + .30 * w + .30 * sm + .10 * f + .10 * (i - .5)) * (1 - .55 * ck))[:, None]; wet = ss(.10, .20, fbm(q, .34, 3, 8)); c = mx(c, c * F([.42, .40, .44]), wet * .85); return mx(c, F(rgb(168, 140, 92)) * (t.c.mean(1, keepdims=True) * 2.0), sw * .4 * (1 - wet)), .10 * sm - .10 * ck + .04 * f + .03 * sw
 
 
 def moss(t):  # 폭신한 덩이
@@ -233,7 +233,27 @@ def shell(t):  # 거북 등딱지: 판마다 나이테
     q = np.stack([t.g[:, 0], t.g[:, 1], 0 * t.g[:, 0]], 1); a, b, i, v = worley(q + .16 * fbm(q, .8, 2, 1)[:, None], .92, .42, 3); e = b - a; ln = 1 - ss(.02, .13, e); rg = .5 + .5 * np.sin(e * 34); f = fbm(t.p, 2.2, 3, 2); c = t.c * ((.82 + .26 * ss(.05, .5, e) + .10 * rg + .22 * f) * (1 - .55 * ln) * (.9 + .24 * i))[:, None]; return mx(c, c * F([1.18, 1.02, .66]), ss(.2, .6, e) * .5), .10 * ss(0, .3, e) + .01 * rg
 
 
-PAINT = dict(Needle=needles, Egg=egg, Scale=scale, Straw=thatch, Shell=shell, Shroom=shroom, Quilt=quilt, Rug=rug, Glaze=glaze, Rock=stone, Wood=wood, Rope=rope, Iron=iron, Bone=bone, Cloth=cloth, Moss=moss, Leaf=leaf, Dirt=dirt, Earth=dirt, Canopy=canopy, Plast=plaster, Wax=wax, Petal=petal, Shingle=wood, Cap=flat, Chalk=flat, Dark=flat, Mud=mud)
+def frogegg(t):  # 속이 비치는 알: 바깥을 보는 쪽에 검은 눈
+    d = t.p - F([0, 0, -1.2]); d /= np.linalg.norm(d, axis=1, keepdims=True); c_ = (t.n * d).sum(1); dot = ss(.86, .93, c_); ring = ss(.70, .78, c_) * (1 - ss(.80, .87, c_)); hl = ss(.90, .97, t.n @ F([-.35, -.45, .82])); rim = 1 - ss(-.1, .5, c_); c = t.c * (.9 + .25 * c_)[:, None]; c = mx(c, c * F([.50, .56, .52]), rim * .8); c = mx(c, F(rgb(38, 44, 40)) + 0 * c, dot * .85); c = mx(c, c * 1.25, ring); return mx(c, F(rgb(226, 236, 228)) + 0 * c, hl * .9), 0 * c_
+
+
+HID = [rgb(84, 68, 56), rgb(70, 60, 54), rgb(108, 76, 58), rgb(78, 67, 58), rgb(62, 55, 52), rgb(94, 76, 61)]
+def hide(t):  # 가죽 천막: 크기가 다른 가죽을 실로 꿰맴
+    g = t.p + .5 * np.stack([fbm(t.p, .35, 2, 1), fbm(t.p, .35, 2, 2), fbm(t.p, .35, 2, 3)], 1); a, b, i, v = worley(g, .30, .8, 5); e = (b - a) / .30; k = (i * 97).astype(int) % len(HID); c = np.array(HID, F)[k]; c, h = cloth(T(t, c=c)); ln = 1 - ss(.0, .16, e); s1 = np.sin((t.p[:, 0] + t.p[:, 1] * .7 + t.p[:, 2]) * 8.5); st = (1 - ss(.30, .48, e)) * ss(.55, .85, s1); return mx(c * (1 - .45 * ln)[:, None], F(rgb(150, 128, 98)) + 0 * c, st * .7), h - .05 * ln + .03 * st
+
+
+def carved(t):  # 매끈하게 깎은 나무: 옅은 세로 결과 드문 금
+    q = t.p; g = fbm(np.stack([q[:, 0] * 2.4, q[:, 1] * 2.4, q[:, 2] * .28], 1), 1, 3, 1); cl = fbm(q, .45, 3, 2); cr = ss(.90, .97, fbm(np.stack([q[:, 0] * 1.1, q[:, 1] * 1.1, q[:, 2] * .10], 1), 1, 2, 3, ridged=1)) * ss(-.05, .2, fbm(q, .3, 2, 4)) * (q[:, 2] < 9.5); c = t.c * ((1 + .20 * g + .20 * cl) * (1 - .5 * cr))[:, None]; return c, .03 * g - .07 * cr
+
+
+def lily(t):  # 연잎: 가운데서 퍼지는 잎맥. g = (가운데서 거리, 둘레 각의 cos, sin)
+    r, a = t.g[:, 0], np.arctan2(t.g[:, 2], t.g[:, 1]); v = ss(.86, .98, np.cos(a * 9 + .3 * np.sin(r * 5))) * ss(.05, .3, r); f = fbm(t.p, 1.8, 3, 1); c = t.c * (.84 + .24 * r + .26 * f)[:, None]; c = mx(c, c * F([1.30, 1.26, 1.05]), v * .7); return mx(c, c * F([1.15, .82, .60]), ss(.86, 1.0, r) * .7), .02 * v
+
+
+def meat(t): f = fbm(t.g, (1.2, 3.4, 3.4), 3, 1); st = ss(.12, .30, fbm(t.g, (.8, 2.6, 2.6), 3, 2)); hl = ss(.6, .95, t.n[:, 2] * .7 - t.n[:, 1] * .5); c = t.c * (1 + .34 * f)[:, None]; c = mx(c, F(rgb(186, 134, 112)) + 0 * c, st * .5); return mx(c, np.minimum(1, c * 1.5 + .08), hl * .5), .04 * f
+
+
+PAINT = dict(Lily=lily, Hide=hide, Meat=meat, FrogEgg=frogegg, Needle=needles, Egg=egg, Scale=scale, Straw=thatch, Shell=shell, Shroom=shroom, Quilt=quilt, Rug=rug, Glaze=glaze, Rock=stone, Wood=wood, Rope=rope, Iron=iron, Bone=bone, Cloth=cloth, Moss=moss, Leaf=leaf, Dirt=dirt, Earth=dirt, Canopy=canopy, Plast=plaster, Wax=wax, Petal=petal, Shingle=wood, Cap=flat, Chalk=flat, Dark=flat, Mud=mud)
 APART = {"Glow", "Pane", "Water", "Shine"}  # 그림에 안 넣고 따로 두는 재질(빛남·유리·물)
 DENS = float(os.environ.get("DENS", 40))  # 1스터드에 찍을 점 수
 
@@ -255,13 +275,16 @@ def near_scale(me, far):  # 높은 데(멀리서만 보는 곳)는 그림을 작
 FAST = os.environ.get("FAST")
 def bake(p, coll, opt=None, dens=None, size=None, ss_=1 if FAST else 2, shot=False):
     """소품 하나 → 그림 한 장 붙은 메시 + 따로 두는 재질 메시"""
-    o = dict(moss=0.0, dirt=.55, dirtc=(74, 62, 52), shadow=(34, 30, 46), wear=1.0, light=1.0, sat=1.0, cont=1.0, streak=.5, cull=True, angle=48, glow=None, tint=(1, 1, 1), ref=None, fit=.85, size=None, gain=.95, ao=1.0, far=(11, 24, .5), pack="AABB" if FAST else "CONCAVE"); o.update(opt or {})
-    RUSTK[0] = o.get("rust", 1.0); V_, F_, C_, G_, M_, P_, B_ = [], [], [], [], [], [], []; mats = [m for m in p.d if m not in APART]; pcs = [q for q in p.pc if q["mat"] in mats]; nv = 0
+    o = dict(moss=0.0, dirt=.55, dirtc=(74, 62, 52), shadow=(34, 30, 46), wear=1.0, light=1.0, sat=1.0, cont=1.0, streak=.5, cull=True, angle=48, glow=None, tint=(1, 1, 1), ref=None, fit=.85, size=None, gain=.95, ao=1.0, rock=None, blood=0, far=(11, 24, .5), pack="AABB" if FAST else "CONCAVE"); o.update(opt or {})
+    RUSTK[0] = o.get("rust", 1.0); V_, F_, C_, G_, M_, P_, B_ = [], [], [], [], [], [], []; seen = {}; mats = [m for m in p.d if m not in APART]; pcs = [q for q in p.pc if q["mat"] in mats]; nv = 0
     for k, q in enumerate(pcs):
         d = p.d[q["mat"]]; a, b = q["v"]; vs = np.array([v[:] for v in d["v"][a:b]], F).reshape(-1, 3); V_.append(vs); G_.append(q["g"])
         for f, c in zip(d["f"][q["f"][0]:q["f"][1]], d["c"][q["f"][0]:q["f"][1]]):
             i = [x - a for x in f]; js = [(i[0], i[j], i[j + 1]) for j in range(1, len(i) - 1)]
             if len(i) == 4 and np.linalg.norm(vs[i[0]] - vs[i[2]]) > np.linalg.norm(vs[i[1]] - vs[i[3]]) * 1.02: js = [(i[1], i[2], i[3]), (i[1], i[3], i[0])]
+            sk_ = (k, tuple(sorted(i))); sn = seen.get(sk_)
+            if sn: js = [t[::-1] for t in sn]
+            else: seen[sk_] = js
             for j in js: F_.append([x + nv for x in j]); C_.append(c); M_.append(mats.index(q["mat"])); P_.append(k)
         nv += len(vs)
     X, Gc = np.concatenate(V_), np.concatenate(G_).astype(F); Fc = np.array(F_, np.int32); Cc = np.array([c[:3] for c in C_], F) / 255; Mi, Pi = np.array(M_), np.array(P_)
@@ -273,6 +296,7 @@ def bake(p, coll, opt=None, dens=None, size=None, ss_=1 if FAST else 2, shot=Fal
             if key not in vd: vd[key] = len(X) + len(add); add.append(X[key[0]] + t * .014); ga.append(Gc[key[0]])
             Fc[j, k] = vd[key]
     if len(dup): X, Gc = np.concatenate([X, np.array(add, F)]), np.concatenate([Gc, np.array(ga, F)])
+    if o["rock"] and "Rock" in mats: Cc[Mi == mats.index("Rock")] *= F(o["rock"])
     e1, e2 = X[Fc[:, 1]] - X[Fc[:, 0]], X[Fc[:, 2]] - X[Fc[:, 0]]; nn = np.cross(e1, e2); ar = np.linalg.norm(nn, axis=1); keep = (ar > 1e-6) & ((X[Fc][:, :, 2].max(1) > -.12) | (not p.ground)); fn = nn / np.maximum(ar, 1e-9)[:, None]
     allt = np.ascontiguousarray(X[Fc].reshape(-1, 9), F); size_ = float(np.ptp(X, axis=0).max())
     L.bvh(len(allt), ptr(allt))
@@ -337,13 +361,14 @@ def bake(p, coll, opt=None, dens=None, size=None, ss_=1 if FAST else 2, shot=Fal
     col = col * tn; col = col * (1 + .42 * rel)[:, None]
     z = P[:, 2]; g_ = (1.0 if p.ground else 0.0) * np.exp(-np.maximum(z, 0) / (.055 * size_ + .25)) * ss(-.45, .25, fbm(P, .9, 3, 91)) * o["dirt"]; corner = (1 - near) * ss(-.3, .3, fbm(P, 1.3, 3, 92)) * o["dirt"] * .9; org = np.isin(mt, [k for k, m in enumerate(mats) if m in ("Leaf", "Petal", "Canopy", "Moss", "Wax", "Dark")]); dk = np.clip(g_ + corner, 0, .8) * (~org); col = mx(col, F(o["dirtc"]) / 255 * (.8 + .5 * fbm(P, 2.5, 3, 93))[:, None], dk)
     if o["streak"]: st = fbm(np.stack([P[:, 0] * 1.7, P[:, 1] * 1.7, P[:, 2] * .16], 1), 1, 3, 95); sv = (1 - ss(.35, .75, np.abs(N[:, 2]))) * (~org); col *= (1 - o["streak"] * .34 * ss(.02, .38, st) * sv)[:, None]
+    if o["blood"]: bl = fbm(P, .55, 3, 88) + .25 * fbm(P, 3, 3, 89) + .35 * (N[:, 2] - .7); dr = fbm(np.stack([P[:, 0] * 1.6, P[:, 1] * 1.6, P[:, 2] * .2], 1), 1, 2, 87); bm_ = np.maximum(ss(.24, .30, bl), ss(.34, .42, dr) * (np.abs(N[:, 2]) < .5)) * (P[:, 2] > size_ * .22); col = mx(col, F(rgb(84, 34, 26)) * (.8 + .5 * fbm(P, 2, 2, 86))[:, None], bm_ * o["blood"])
     if o["moss"]: mo = fbm(P, .55, 4, 96) + .30 * fbm(P, 2.6, 3, 97) + .42 * (N[:, 2] - .35) + .25 * (1 - near) - .02 * np.maximum(z - size_ * .5, 0); mm = ss(.42 - .55 * o["moss"], .56 - .55 * o["moss"], mo) * (~org); mc, mh = moss(T(p=P, c=np.broadcast_to(F(o.get("mossc", (66, 78, 42))) / 255, P.shape))); col = mx(col, mc, mm * .92); wear *= 1 - mm
     col = mx(col, np.minimum(1, col * 1.26 + .04), wear * .75)
     kA = o["ao"]; sh = (1 - .70 * kA + .70 * kA * near ** 1.15) * (1 - .64 * kA + .64 * kA * wide) * (.88 + .15 * N[:, 2] + .13 * (sky - .5)); sh = np.clip(sh * 1.12, 0, 1.25)[:, None]; col = col * sh + F(o["shadow"]) / 255 * np.clip(1 - sh, 0, 1) * .42
     if o["glow"] and any(m in p.d for m in ("Glow",)):  # 빛나는 데 둘레로 빛이 번짐
         d = p.d["Glow"]; gp = np.array([sum((d["v"][i] for i in f), Vector()) / len(f) for f in d["f"]], F); gw = np.ones(len(gp), F); Rg = o["glow"][1]; dist, wt = np.empty(len(w), F), np.empty(len(w), F); PP = np.ascontiguousarray(P, F); L.nearest(len(w), ptr(PP), len(gp), ptr(gp), ptr(gw), ctypes.c_float(Rg), ptr(dist), ptr(wt)); col = col + F(o["glow"][0]) / 255 * (ss(0, 1, 1 - dist / Rg) ** 1.6 * wt * o["glow"][2])[:, None] * (.35 + lum(col))[:, None]
     if o["ref"]:  # 시안 그림의 평균색·대비로 옮김
-        ft = o["fit"]; lb = cv2.cvtColor(np.clip(col, 0, 1).astype(F)[None], cv2.COLOR_RGB2LAB)[0]; vis = aoT[:, 3] > .06; mu, sd = lb[vis].mean(0), lb[vis].std(0) + 1e-3; rm, rs = F(o["ref"]["m"]) * F([o["gain"], 1, 1]), F(o["ref"]["s"]); k = np.clip(rs / sd, F([.80, .7, .7]), F([1.15, 1.25, 1.25])); lb = (lb - mu) * (1 + (k - 1) * ft) + mu + (rm - mu) * (1 if ft >= .8 else ft); lb[:, 0] = np.clip(lb[:, 0], 0, 97); col = cv2.cvtColor(lb.astype(F)[None], cv2.COLOR_LAB2RGB)[0]
+        ft = o["fit"]; lb = cv2.cvtColor(np.clip(col, 0, 1).astype(F)[None], cv2.COLOR_RGB2LAB)[0]; vis = aoT[:, 3] > .06; mu, sd = lb[vis].mean(0), lb[vis].std(0) + 1e-3; rm, rs = F(o["ref"]["m"]) * F([o["gain"], 1, 1]), F(o["ref"]["s"]); k = np.clip(rs / sd, F([.80, .7, .7]), F([1.15, 1.25, 1.25])); lb = (lb - mu) * (1 + (k - 1) * ft) + mu + (rm - mu) * (1 if ft >= .8 else ft); lb[:, 0] = np.clip(lb[:, 0], 0, 97); keep_ = np.isin(mt, [k for k, m in enumerate(mats) if m in ("Wax", "Petal", "Egg", "FrogEgg", "Quilt")])[:, None] * .75; col = cv2.cvtColor(lb.astype(F)[None], cv2.COLOR_LAB2RGB)[0] * (1 - keep_) + np.clip(col, 0, 1) * .62 * keep_
     lu = lum(col)[:, None]; col = lu + (col - lu) * (1.0 if o["ref"] else 1.10) * o["sat"]; md = float(np.median(lu)); col = (col - md) * 1.10 * o["cont"] + md; col = np.clip(col * o["light"], 0, 1)
     img = np.zeros((Q * Q, 3), F); img[w] = col; img = spread(img, msk, Q); r_ = o.get("brush", max(2, round(.045 * float(np.sqrt(msk.sum() / max(A, 1e-6))))) ); r_ = min(r_, 7); img = img * .35 + kuwa(img, r_) * .65 if r_ > 1 else img; img = cv2.resize(img, (W, W), interpolation=cv2.INTER_AREA) if Q != W else img; bl = cv2.GaussianBlur(img, (0, 0), 1.0); img = np.clip(img + (img - bl) * .35, 0, 1)
     bi = bpy.data.images.new("T_" + p.name, W, W); bi.pixels.foreach_set(np.concatenate([img, np.ones((W, W, 1), F)], 2).astype(F).ravel()); m = bpy.data.materials.new("T_" + p.name); m.use_nodes = True; nt = m.node_tree; tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = bi; bs = nt.nodes["Principled BSDF"]; bs.inputs["Roughness"].default_value = .92; bs.inputs["Specular IOR Level"].default_value = .15; nt.links.new(tx.outputs[0], bs.inputs["Base Color"]); me.materials.append(m)
@@ -361,7 +386,8 @@ def kuwa(img, r):  # 가장자리는 살리고 잔점은 색면으로 뭉갬
     return acc / tot[:, :, None]
 
 
-def board(groups, path, cols=5, cell=460, cam=(-.42, -1, .42), spp=14):
+def board(groups, path, cols=5, cell=460, cam=None, spp=14):
+    cam = cam or tuple(float(x) for x in os.environ.get("CAM", "-.42,-1,.42").split(","))
     """이미 만든 물건 묶음(이름 → 오브젝트들)을 한 장에 줄 세워 그림"""
     for m in bpy.data.materials:  # 게임처럼 면의 뒤쪽은 안 보이게
         if not m.use_nodes or m.get("cull"): continue
