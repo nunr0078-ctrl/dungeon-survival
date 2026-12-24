@@ -98,3 +98,23 @@ def fracture(src, key, K, seed, out, micro=4):
         made.append(o)
     base.free()
     return made
+
+
+# 12-24 오후: 모루에는 몸에 맞춘 네모 통 대신 「맞추기 전 원본」(armor\final\armor_{gloves,legs,boots}.fbx)을 올림 → 그 조각도 따로
+#   raw(src, i): 원본과 같은 축으로 쪼개 세트마다 3칸씩 띄움. 이름 = gloves_h_t1_R__1 …  (모델 에셋 번호는 VFX_GUIDE 코드 지도)
+def raw(src, i, out, K=7):
+    import math
+
+    from mathutils import Euler, Matrix
+
+    keep = src.matrix_world.copy()
+    src.matrix_world = Matrix.Scale(0.01, 4)  # 돌림은 빼고 크기만 → 조각의 축이 원본과 같아짐
+    made = fracture(src, src.name, K, 100 + i, out)
+    src.matrix_world = keep
+    for o in made:
+        o.rotation_euler = Euler((math.pi / 2, 0, 0))
+        o.location = ((i % 6) * 3, (i // 6) * 3, 0)
+        o.data.materials.clear()
+        for f in o.data.polygons:
+            f.material_index = 0
+    return made

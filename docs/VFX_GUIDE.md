@@ -171,7 +171,7 @@
 - 창 `client/EnhanceRoom`: 볼그림 「장비를 강화한다」 → 전용 방. 누르면 글자가 양옆으로 빠지고 → 서버 결과 → 연출 → 글자가 돌아오며 숫자가 바뀜. 단추 자리는 장비가 바뀌어도 안 움직임(`HELP_Y`). 탭 달린 옛 대장간 창은 볼그림이 없을 때만 쓰는 예비
 - 무대 `client/ForgeStage`: `open({ shift, rise })` → `setItem(장비)` · `play(결과, { to, numbers }, 끝나면)` · `skip()` · `busy()` · `close()` · `warm(장비들)`. 겹은 `client/ForgeFx.results`(`success fail down destroyed guarded held`)
 - 서버 `EquipmentService`: 결과를 **먼저 정하고** `{ enhanceResult, uid, guarded, level }` 을 보냄. +13부터 9초 뒤 같은 서버 모두에게 위쪽 알림 창(`FeatBanner`), 최고 단계는 큰 글자도 같이
-- 모형: 모루·망치 `VFX.SmithAnvil`(84005742225584) · `SmithHammer`(131113430581810), 조각 `ReplicatedStorage.GearBits`(`tools/gear_fracture.py`)
+- 모형: 모루·망치 `VFX.SmithAnvil`(84005742225584) · `SmithHammer`(131113430581810), 조각 `ReplicatedStorage.GearBits`(`tools/gear_fracture.py`) · 장갑·각반·장화는 몸에 맞추기 전 원본 `ReplicatedStorage.ForgeGear`(36개)와 그 조각(`gloves_h_t2_L` 꼴, 짝마다 7조각), 자세는 `ForgeStage` 의 `RAW_POSE`. 원본 조각 에셋 장갑 132842153262484 · 각반 77338078032950 · 장화 74693450301880
 - 시험: `/enh 단계 success|fail|break|off`(입은 장비 단계 · 강화권·보물·마석 채움 · 다음 결과 정하기). 연출만 따로 보려면 `tools/forge_test.luau`. 판 시안 `assets/ui/강화창_양쪽판_시안3.jpg`
 
 **정수**

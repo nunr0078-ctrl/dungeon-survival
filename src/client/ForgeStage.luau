@@ -138,6 +138,22 @@ local function lean(deg: number): CFrame
 	return CFrame.Angles(math.rad(-deg), 0, 0) * LAY
 end
 
+-- 맞추기 전 원본(ReplicatedStorage.ForgeGear)의 짝수 단계 그림
+local RAW_TEX = {
+	gloves_h_tier2 = 101025309744217, gloves_h_tier4 = 118629149152807, gloves_h_tier6 = 100550476928606, gloves_l_tier2 = 123561660246380, gloves_l_tier4 = 134866622025853, gloves_l_tier6 = 114228506305407,
+	legs_h_tier2 = 115285281253810, legs_h_tier4 = 126617862379203, legs_h_tier6 = 110238128792486, legs_l_tier2 = 70503930386781, legs_l_tier4 = 104732455112662, legs_l_tier6 = 132312948891365,
+	boots_h_tier2 = 77886530776957, boots_h_tier4 = 128129254606792, boots_h_tier6 = 136347689200244, boots_l_tier2 = 110750164044647, boots_l_tier4 = 107355966119470, boots_l_tier6 = 80201219465724,
+}
+local function spin(yaw: number, pitch: number, roll: number): CFrame
+	return CFrame.Angles(0, math.rad(yaw), 0) * CFrame.Angles(math.rad(pitch), 0, 0) * CFrame.Angles(0, 0, math.rad(roll))
+end
+-- 놓는 자세(왼짝, 오른짝): 장갑·각반은 나란히 눕히고 카메라 쪽으로 조금 기울임, 장화는 세움(눕히면 무엇인지 안 보임)
+local RAW_POSE = { -- 카메라는 -Z 쪽에서 본다: 오른손(_R)이 앞쪽 왼편, 왼손(_L)이 뒤쪽 오른편. 둘 다 끝까지 보이게 엇갈려 눕힘
+	gloves = { { k = 1.6, rot = spin(66, 84, 0), at = V3(-0.6, -0.14, 0.8) }, { k = 1.6, rot = spin(108, 84, 0), at = V3(0.42, -0.14, -0.16) } },
+	legs = { { k = 1.72, rot = spin(66, 84, 0), at = V3(-0.6, -0.16, 0.8) }, { k = 1.72, rot = spin(108, 84, 0), at = V3(0.42, -0.16, -0.16) } },
+	boots = { { k = 1.12, rot = spin(52, 0, 0), at = V3(-0.72, 0, 0.3) }, { k = 1.12, rot = spin(70, 0, 0), at = V3(0.62, 0, -0.15) } },
+}
+
 -- 겉 여러 겹(VFX_GUIDE 「질감 층」): 달궈질수록 짙은 붉은 결 → 주황 속빛 → 흰 심지
 local SKIN = {
 	{ mat = Enum.Material.Neon, k = 1.004, key = "body" },
@@ -148,7 +164,7 @@ local SKIN = {
 -- 반환: 부품들(기준 = 모루 윗면 가운데에서 본 자리), 두께, 반 길이, 끝(칼끝 쪽 = +1/−1)
 local function buildItem(it, room: Instance)
 	local out, top, half = {}, 0.2, 0.6
-	local function add(src: Instance?, scale: number, rot: CFrame, at: Vector3, tex: string?, bits: string?)
+	local function add(src: Instance?, scale: number, rot: CFrame, at: Vector3, tex: string?, bits: string?, img: number?)
 		local mesh = src and (if src:IsA("BasePart") then src else src:FindFirstChildWhichIsA("MeshPart", true)) :: any
 		if not mesh then
 			return
@@ -162,7 +178,7 @@ local function buildItem(it, room: Instance)
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, true
 		p.Transparency = 0
 		p.Size = mesh.Size * scale
-		local id = tex and ArmorTex[tex]
+		local id = img or (tex and ArmorTex[tex])
 		if id then
 			p.TextureID = "rbxassetid://" .. id
 		end
@@ -215,20 +231,14 @@ local function buildItem(it, room: Instance)
 			add(piece(""), 1.2, CFrame.Angles(0, math.rad(24), 0), V3(0, 0, 0.1), tex, base)
 		elseif it.slot == "armor" then
 			add(piece(""), 1.0, lean(12), V3(0, 0, 0.1), tex, base)
-		else -- 좌우 한 벌을 앞뒤로 어긋나게 눕힘(손·발 조각은 팔·다리 끝에 이어 붙임)
-			local tail = ({ gloves = "H", boots = "S" })[it.slot]
+		else -- 장갑·각반·장화: 몸에 맞춘 것은 네모 통이라(12-24 사용자 「각도는 좀 수정해보고」 — 돌려 봐도 상자) 맞추기 전 원본을 올림. 좌우 한 벌
+			local raw = ReplicatedStorage:FindFirstChild("ForgeGear")
+			local even = RAW_TEX[it.slot .. "_" .. (if it.heavy then "h" else "l") .. "_tier" .. tier] -- 홀수 단계는 모형에 붙은 그림 그대로
 			for i, side in { "_L", "_R" } do
-				local z = if i == 1 then -0.42 else 0.72
-				local x = if i == 1 then -0.35 else 0.4
-				local a, b = piece(side), if tail then piece(side .. tail) else nil
-				if a and b then
-					local long = (a.Size.Y + b.Size.Y) * 1.05
-					-- 장갑: 손 조각이 팔 아래 · 장화: 정강이 조각이 발 위
-					local first, second = if it.slot == "boots" then b else a, if it.slot == "boots" then a else b
-					add(first, 1.05, lean(10), V3(x + long / 2 - first.Size.Y * 0.525, 0, z), tex, it.slot .. "_" .. (if it.slot == "boots" then "S" else "a"))
-					add(second, 1.05, lean(10), V3(x - long / 2 + second.Size.Y * 0.525, 0, z), tex, it.slot .. "_" .. (if it.slot == "boots" then "a" else "H"))
-				elseif a then
-					add(a, 1.1, lean(10), V3(x, 0, z), tex, it.slot .. "_a")
+				local src = raw and raw:FindFirstChild(base .. side) :: any
+				local P = RAW_POSE[it.slot][i]
+				if src then
+					add(src, P.k, P.rot, P.at, nil, base .. side, even)
 				end
 			end
 		end
