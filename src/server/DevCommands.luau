@@ -652,6 +652,18 @@ local function handle(player: Player, message: string)
 		end)
 		PlayerData.bumpStats(player)
 		say(player, "정수 강화 단계 → +" .. lv, "reward")
+	elseif cmd == "essres" then -- /essres success|fail|break|off  다음부터 정수 강화를 그 결과로 + 골드·마석·강화권 채움(12-24 연출 확인용. break 는 +6부터)
+		local EssenceService = require(script.Parent.EssenceService)
+		EssenceService.testResult[player] = if rest == "off" or rest == "" then nil else rest
+		PlayerData.update(player, function(d)
+			d.gold = math.max(d.gold or 0, 50000000)
+			d.items.ess_enh_up_ticket = math.max(d.items.ess_enh_up_ticket or 0, 5)
+			d.items.ess_enh_guard_ticket = math.max(d.items.ess_enh_guard_ticket or 0, 5)
+			for _, g in Manastones.GRADES do
+				Manastones.add(d, g, 100)
+			end
+		end)
+		say(player, "정수 강화 다음 결과 → " .. (EssenceService.testResult[player] or "원래대로"), "reward")
 	elseif cmd == "essinv" then -- /essinv id [개수]  흡수 안 한 정수를 가방에(정수 강화 재료 확인용)
 		local id, n = string.match(rest or "", "^(%w+)%s*(%d*)$")
 		n = tonumber(n) or 1

@@ -144,6 +144,14 @@
 ### 어두운 방에서의 색
 - `L.PAL.holy`(샛노랑)는 연두로 뜨고, 금빛을 밝게 겹치면 샛노랗게 탐 → `ForgeFx` 의 GOLD·PALE·RED·DRIP 처럼 주황·붉은 쪽으로 눌러 씀
 - 먼지는 옅고 납작하게(밝게 하면 솜뭉치). 가지런한 줄기는 창살로 보임 → 굵기·길이·때를 다 다르게
+- **주인공이 빛나는 물건이면 방을 더 어둡게**(정수 강화, 12-24): 등불을 밝게 두면 촛농·제단보가 하얗게 타고 정작 정수는 어두워 보임. 등불을 1/4로 낮추고 정수에서 나는 빛이 방을 물들이게 하니 살아남. 소품의 흰 그림은 `SurfaceAppearance.Color` 로 0.55~0.66 눌러 둠
+- 「밝아진다」를 흰색으로 하지 않는다: 기운이 찰수록 하얗게 했더니 색이 다 사라짐 → 색은 지키고 세기만 조금, 흰빛은 마지막 한 번(콰앙)과 결과 순간에만
+
+### 빛나는 물건 만들기 — 정수 구슬 (`client/EssenceOrb`)
+- 네온 재질은 단색이라 납작함 → **그림을 입힌 `SurfaceAppearance` 의 `EmissiveTint`·`EmissiveStrength`** 로 스스로 빛나게(플레이 중에도 바뀜). 겹: 성운 알맹이 · 빛줄기 막 · 비단 결 두 벌 · 테 둘 · 속에서 배어 나오는 번짐, 서로 다른 빠르기로 돌려 깊이를 냄
+- 감긴 결은 얇은 띠 모형 말고 **구 겉에 그린 그림**으로(띠는 옆에서 보면 점선처럼 깨짐)
+- 바깥 테(ForceField)는 앞면 전체를 옅게 덮는다 → 반대색을 쓰면 속이 회색이 됨, 비슷한 색으로
+- 재질 그림은 받아 두어도 **처음 화면에 나올 때 2~3초 걸려** 그동안 단색 공으로 보임 → 가까이 왔을 때 점만 한 조각을 화면에 잠깐 띄워 미리 그림(`warm`), 창은 그때까지 가림막을 덮어 둠
 
 ---
 
@@ -273,6 +281,8 @@
 | `client/VfxSkin.luau` | 겉 질감 여러 겹(얼음·불·용암) · 바닥 장 `field` · 막 구 `orb` |
 | `client/VfxStreak.luau` | 줄기 하나하나 여러 겹인 빛줄기 `one`·`burst`·`stream` |
 | `client/ForgeStage.luau` · `ForgeFx.luau` · `EnhanceRoom.luau` | **장면 연출 기준**: 대장간 방과 대본 · 겹 · 강화 창(2-2장) |
+| `client/EssenceStage.luau` · `EssenceFx.luau` · `EssenceOrb.luau` · `EssenceRoom.luau` | 정수 강화: 신전 방과 대본 · 겹 · 정수 구슬 · 창 |
+| `client/StageKit.luau` · `RoomKit.luau` | 연출 방 공통: 방 자리·불빛·흔들림 / 강화 창 화면(목록·숫자·도움 칸·단추) |
 | `client/BoxClient.luau` | 오늘의 상자 여는 연출. `BoxClient.fx`(부챗살·빛 실·잔불꽃)는 다른 곳에서도 씀 |
 | `client/ScreenFx.luau` | 화면 번쩍·흔들림·화각 · 연출 방에서는 `hold` |
 | `client/StatusFx.luau` | 상태 이상 표시 |

@@ -1,6 +1,6 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-24 새벽** · 플레이스 저장 버전은 `STATUS.md` 맨 위 · 마지막 커밋은 `git log -1`
+> 갱신: **2026-12-24 낮** · 플레이스 저장 버전은 `STATUS.md` 맨 위 · 마지막 커밋은 `git log -1`
 > **읽는 순서:** 이 파일 → `docs/STATUS.md`(할 일·순서는 여기 하나) → 하는 일에 맞는 문서 하나(STATUS 맨 아래 「문서 지도」). 시스템마다 정한 내용은 `DECISIONS.md`, 남은 단계 만드는 법은 `PLAN.md`.
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
@@ -13,7 +13,7 @@
 | 게임 | 로블록스 『던전에서 살아남기』 — 웹소설 『게임 속 바바리안으로 살아남기』 팬게임 |
 | 저장소 | `nunr0078-ctrl/dungeon-survival` (작업 폴더 `/home/claude/dungeon-survival`, 없으면 add_repo → clone) |
 | 로블록스 | 마을(시작 장소, 여기서 작업) placeId 118303083161025 최대 20명 · 던전 placeId 80800208180995 최대 40명(포탈로만 들어옴, 같은 내용) · universeId 10780262797 · 만든이 userId 2336826165 · Team Create(저장 = 로블록스에 새 버전) |
-| 스튜디오 id | `f01fd587-ffa1-459f-a070-0ab65f1d2fca` (스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인(비어 있으면 잠시 뒤 다시) |
+| 스튜디오 id | `c9d78ccd-e6b9-4f29-9855-c7f90b8a34d7` (스튜디오를 다시 열 때마다 바뀜) — 안 되면 `list_roblox_studios` 로 다시 확인(비어 있으면 잠시 뒤 다시) |
 | 기획서 | Claude 아티팩트 「던전에서 살아남기 기획서」 — **12월 초 처음 설계라 지난 것**. 지금 기준은 `STATUS`·`DECISIONS` |
 | 내 컴퓨터 자료 | `문서\DungeonAssets\` — `tools\sync\`(동기화 묶음) · `anim\`(동작 파일) · `vfx_illugen\out\`(올릴 그림) · `forge\`(웹에서 받은 것) · 컨셉 그림·3D·FBX 원본 |
 | 폴더 구조 | `src/shared`→ReplicatedStorage.Shared · `src/server`→ServerScriptService.Server · `src/client`→StarterPlayer.StarterPlayerScripts.Client · `src/first`→ReplicatedFirst |
@@ -57,7 +57,7 @@
 2. `bash tools/sync.sh <바뀐 파일들> > /tmp/sync.log 2>&1; tail /tmp/sync.log` → `/mnt/user-data/outputs/vfx_stage/ds_sync.rbxm` + 파일마다 「이름 길이 해시」
 3. (2가 끝난 **뒤** 따로) `device_commit_files` 로 `C:\Users\a0106\Documents\DungeonAssets\tools\sync\ds_sync.rbxm` 에 덮어쓰기(`force: true`)
 4. 스튜디오가 플레이 중이면 멈춤
-5. `open_cloud_invoke` PATCH `/assets/v1/assets/124865389449097` — body `{"request":"{\"assetId\":\"124865389449097\"}"}`, files `[{name:"fileContent", path:<3의 경로>, contentType:"model/x-rbxm"}]` → 21초 기다림(짧으면 옛 파일이 들어옴) · 그 전에 편집 모드에서 `ServerStorage.ds_sync` 가 남아 있으면 지움
+5. `open_cloud_invoke` PATCH `/assets/v1/assets/124865389449097` — body `{"request":"{\"assetId\":\"124865389449097\"}"}`, files `[{name:"fileContent", path:<3의 경로>, contentType:"model/x-rbxm"}]` → 27초 기다림(짧으면 옛 파일이 들어옴 — 12-24 에 21초로 한 번 실패) · 그 전에 편집 모드에서 `ServerStorage.ds_sync` 가 남아 있으면 지움
 6. (플레이 중이면 실패 — 먼저 멈춤) `insert_asset` assetId "124865389449097", assetName "ds_sync", assetType "Model", parentPath "game.ServerStorage"
 7. 편집 모드에서:
    ```lua
@@ -94,6 +94,7 @@
 7. 옆 모습은 Scriptable 카메라를 RenderStepped 로
 8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` → 블렌더 파이썬으로 `DungeonAssets\vids\` 에 복사 → `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
 - **대장간 강화 연출 보기**(12-24): `/gearset 4` → `/enh 11 success`(또는 `fail`·`break`, 끝나면 `/enh off`) → 서버에서 캐릭터를 `workspace:GetAttribute("TownNpc_Smith")` 앞 6칸으로 → E → 「장비를 강화한다」. 보호권은 창에서 켜고 `break`
+- **정수 강화 연출 보기**(12-24): `/setess SirenQueen,VolHerchan,Milayel` → `/essenh 6` → `/essinv SirenQueen 5` → `/essres success`(또는 `fail`·`break`, 끝나면 `off`) → `TownNpc_Priest` 앞 6칸 → E → 「정수를 강화한다」. `/snap` 은 서버 메모리에만 남으니 **플레이를 멈추기 전에 꼭 `/restore`**(잊었으면 `PlayerData_v1_studio` 의 이전 판에서 되살림)
 - 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
 - 개발 명령(`src/server/DevCommands.luau` 맨 위 목록): `/setjob Warrior|Rogue|Archer|Mage`(스킬 초기화) · `/loadout`(Lv34 + 스킬 전부 3랭크) · `/gearset 1~6 [dagger 등]`(장비 주고 바로 착용) · `/god` · `/spawn 이름` · `/vfx 이름|all|list` · `/vfxslow n` · `/killnear n` · `/gold n` · `/look all|clear|<id>`(치장) 등
 - 개발 명령은 서버에서 `game.ServerStorage.DevCommand:Fire(플레이어, "/god")` 처럼도 됨

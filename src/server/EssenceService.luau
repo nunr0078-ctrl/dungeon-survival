@@ -453,6 +453,8 @@ end
 -- 정수 강화(12-16 밤 사용자 확정, Config/EssenceEnh) — 신전 사제 곁에서만
 -- opts = { up = 확률 상승권(× 1.5), guard = 보호권(파괴만 막음) }
 local enhBusy = {}
+local ANNOUNCE_LEVEL = 7 -- 이 단계부터 서버 모두에게 알림(대장간 +13 과 같은 자리: +7 성공은 2.5%)
+EssenceService.testResult = {} :: { [Player]: string }
 function EssenceService.enhance(player: Player, index: any, opts: any)
 	local d = PlayerData.get(player)
 	if not d or type(index) ~= "number" or not d.essences[index] or enhBusy[player] then
@@ -503,6 +505,10 @@ function EssenceService.enhance(player: Player, index: any, opts: any)
 	enhBusy[player] = true
 	local rate = EssenceEnh.rate(target, up)
 	local success = math.random() * 100 < rate
+	local want = EssenceService.testResult[player] -- 개발자 명령 /essres 로만(연출 확인용)
+	if want then
+		success = want == "success"
+	end
 	local broken = not success and EssenceEnh.breaks(target) and not guard
 	local actives = Essences.activesOf(ess.id, ess.color)
 	PlayerData.update(player, function(data)
@@ -542,13 +548,15 @@ function EssenceService.enhance(player: Player, index: any, opts: any)
 	end)
 	PlayerData.bumpStats(player)
 	local result = if success then "success" elseif broken then "broken" else "fail"
-	Remotes.EssEnhResult:FireClient(player, { result = result, name = e.name, level = if success then target else lv, rate = rate, guarded = guard and not success })
-	if success then
-		notify(player, string.format("[정수 강화 성공] %s의 정수 +%d", e.name, target), "reward")
-	elseif broken then
-		notify(player, string.format("[정수 파괴] %s의 정수가 부서졌다", e.name), "warn")
-	else
-		notify(player, string.format("[정수 강화 실패] %s의 정수 +%d 그대로%s", e.name, lv, if guard then " · 보호권이 지켰다" else ""), "info")
+	-- 결과는 화면(신전 방 연출)이 보여 준다 — 글로 먼저 알려 주면 김이 샘(대장간과 같음)
+	Remotes.EssEnhResult:FireClient(player, { result = result, index = index, level = if success then target else lv, guarded = guard and not success })
+	if success and target >= ANNOUNCE_LEVEL then -- 연출이 끝날 즈음에 이 서버 모두에게
+		local text = string.format("%s · %s의 정수 +%d", player.DisplayName, e.name, target)
+		task.delay(9, function()
+			for _, p in Players:GetPlayers() do
+				notify(p, text, if target >= EssenceEnh.MAX then "featTop" else "feat")
+			end
+		end)
 	end
 	task.spawn(PlayerData.save, player)
 	enhBusy[player] = nil

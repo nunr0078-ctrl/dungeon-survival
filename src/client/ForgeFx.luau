@@ -231,6 +231,9 @@ local function chunks(ctx, crumbs: number, P): { Chunk }
 			local m = e.src:Clone() :: MeshPart
 			m.Size = e.size * k + V3(1, 1, 1) * (k - 1) * 0.3
 			m.CFrame, m.Material, m.Color, m.Transparency, m.TextureID = e.cf, mat, col, tr, tex
+			if e.skin and k == 1 then -- 정수(EssenceStage): 겉그림이 재질로 들어감
+				e.skin:Clone().Parent = m
+			end
 			m.Parent = Kit.folder()
 			return m
 		end
@@ -271,9 +274,9 @@ local function dropChunk(c: Chunk)
 end
 
 -- 파괴: 튀어 바닥에 구르고 식어서 사라짐
-local function shards(ctx, crumbs: number, P)
+local function shards(ctx, crumbs: number, P, list: { Chunk }?)
 	local floorY = ctx.R.Y + 0.08
-	for i, c in chunks(ctx, crumbs, P) do
+	for i, c in list or chunks(ctx, crumbs, P) do
 		local a = rng:NextNumber(0, 6.28)
 		local side = (c.cf.Position - ctx.C).X
 		local v = V3(side * rng:NextNumber(2, 5) + math.cos(a) * rng:NextNumber(1.5, 6), rng:NextNumber(5, 13) * (if c.small then 1.3 else 1), math.sin(a) * rng:NextNumber(1.5, 5) - 1)
@@ -824,9 +827,13 @@ end
 
 -- 날아간 길을 그대로 되짚는 조각: 자리가 「장면 시간」만의 함수라 거꾸로 돌리면 정확히 제자리로 맞물린다
 -- 되돌아올 때만 가는 꼬리 두 줄(번짐 + 심지)
-local function timeShards(ctx, crumbs: number, tau: number)
+-- o(정수판이 바꿔 씀): list 이미 만든 조각 · P 터질 때 색 · S 돌아올 때 색 · T 꼬리 심지 · mid 중간색 · out(조각, i) 날아갈 쪽
+local function timeShards(ctx, crumbs: number, tau: number, o: any?)
+	o = o or {}
+	local P, S, T = o.P or RED, o.S or GOLD, o.T or PALE
+	local mid = o.mid or rgb(255, 96, 20)
 	local list = {}
-	for i, c in chunks(ctx, crumbs, RED) do
+	for i, c in o.list or chunks(ctx, crumbs, P) do
 		local trails = {}
 		local body = c.layers[1].m
 		if body then
@@ -836,7 +843,7 @@ local function timeShards(ctx, crumbs: number, tau: number)
 				a0.Parent, a1.Parent = body, body
 				local tr = Instance.new("Trail")
 				tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.MinLength, tr.FaceCamera = a0, a1, w[3], 0.03, true
-				tr.Color = ColorSequence.new(Kit.tone(if q == 1 then GOLD.main else PALE.main), Kit.tone(GOLD.deep))
+				tr.Color = ColorSequence.new(Kit.tone(if q == 1 then S.main else T.main), Kit.tone(S.deep))
 				tr.Transparency = NumberSequence.new(w[2], 1)
 				tr.WidthScale = NumberSequence.new(1, 0.2)
 				tr.LightEmission, tr.LightInfluence, tr.Brightness = 0.35, 0, if q == 1 then 0.8 else 1.7
@@ -849,6 +856,9 @@ local function timeShards(ctx, crumbs: number, tau: number)
 		local rel = c.cf.Position - ctx.C
 		local near = i % 5 == 0
 		local out = V3(rel.X * rng:NextNumber(0.7, 1.7) + rng:NextNumber(-1.3, 1.3), rng:NextNumber(-0.2, 2.7) + (if c.small then 0.4 else 0), if near then rng:NextNumber(-4.4, -2.4) else rng:NextNumber(-1.8, 1.4))
+		if o.out then
+			out = o.out(c, i)
+		end
 		if c.small then
 			out *= rng:NextNumber(1, 1.5)
 		end
@@ -871,7 +881,7 @@ local function timeShards(ctx, crumbs: number, tau: number)
 	end
 	function me.step(t: number, gold: number, coming: boolean, clock: number)
 		local hot = 1 - 0.82 * math.clamp(t / tau, 0, 1)
-		local c1, c2 = Kit.tone(RED.main:Lerp(rgb(255, 96, 20), gold)), Kit.tone(RED.hot:Lerp(GOLD.main, gold)) -- 샛노랗게 타지 않게 주황 쪽
+		local c1, c2 = Kit.tone(P.main:Lerp(mid, gold)), Kit.tone(P.hot:Lerp(S.main, gold)) -- 샛노랗게 타지 않게 주황 쪽
 		local away = math.clamp(t / tau, 0, 1)
 		for i, e in list do
 			local hang = V3(math.noise(clock * 1.7, e.seed), math.noise(clock * 1.5, e.seed + 9), 0) * 0.08 * away
@@ -901,6 +911,12 @@ local function timeShards(ctx, crumbs: number, tau: number)
 	end
 	return me
 end
+
+-- 정수 강화(EssenceFx)가 같이 쓰는 부품
+Fx.kit = {
+	steam = steam, lowDust = lowDust, embers = embers, hotSpot = hotSpot, damp = damp, chunks = chunks, dropChunk = dropChunk, shards = shards, timeShards = timeShards,
+	reel = reel, rewinder = rewinder, freezeFx = freezeFx, suckFx = suckFx, backSound = backSound, tapeStop = tapeStop,
+}
 
 -- 붙는 순간: 챙 — 한 번 크게 번쩍하고 여러 겹이 어긋나게 퍼짐
 local function joinFx(ctx, v, k: number)

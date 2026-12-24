@@ -21,6 +21,7 @@ local Kit = require(script.Parent.VfxKit)
 local ForgeFx = require(script.Parent.ForgeFx)
 local Settings = require(script.Parent.Settings)
 local ScreenFx = require(script.Parent.ScreenFx)
+local StageKit = require(script.Parent.StageKit)
 
 local ForgeStage = {}
 local V3 = Vector3.new
@@ -33,31 +34,7 @@ local CAM_POS, CAM_LOOK, FOV = V3(0, 6.9, -10.2), V3(0, 3.7, 0), 34
 local FORGE = V3(5.2, 0, 7.4) -- 화덕 자리(화면 왼쪽 뒤)
 
 ---------------------------------------------------------------- 방
-local function findSpot(from: Vector3): Vector3
-	local params = OverlapParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { Players.LocalPlayer.Character :: Instance }
-	for _, up in { 70, 100, 130, -80 } do
-		local at = V3(from.X, from.Y + up, from.Z)
-		if #Workspace:GetPartBoundsInBox(CFrame.new(at + V3(0, 10, -2)), V3(38, 24, 40), params) == 0 then
-			return at
-		end
-	end
-	return from + V3(0, 70, 0)
-end
-
-local function lampAt(room: Instance, cf: CFrame, class: string, props): any
-	local p = Instance.new("Part")
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Transparency, p.Size, p.CFrame = 1, V3(0.2, 0.2, 0.2), cf
-	local l: any = Instance.new(class)
-	for k, v in props do
-		l[k] = v
-	end
-	l.Parent = p
-	p.Parent = room
-	return l
-end
+local findSpot, lampAt = StageKit.findSpot, StageKit.lampAt
 
 local function buildRoom(R: Vector3)
 	local room = Instance.new("Model")
@@ -381,32 +358,9 @@ function ForgeStage.open(opts: any?)
 		table.insert(trails, tr)
 	end
 
-	-- 치는 맛(12-24 사용자 「화면이 너무 정적이네, 조금 흔들리게」 → 「너무 흔들린다, 반 정도, 멀미 나면 안 돼」)
-	--   맞을 때마다 카메라를 용수철로 툭 친다: y 위아래 · x 옆 · r 기울기(도) · z 화각(도, 음수 = 확대) · a 모루 들썩
-	--   멀미는 기울기와 느린 일렁임에서 온다 → 기울기는 아주 조금, 한두 번 만에 멈추게(DAMP), 평소 일렁임은 거의 없음
-	local spring = { y = { 0, 0, 20 }, x = { 0, 0, 18 }, r = { 0, 0, 18 }, z = { 0, 0, 18 }, a = { 0, 0, 30 } } -- { 자리, 빠르기, 떨림 빠르기 }
-	local DAMP = 0.42
-	local function kick(k: number, side: number)
-		spring.a[2] -= 3 * k -- 모루·장비가 받침째 들썩(카메라가 아니라 물건이 움직여서 멀미 없음)
-		if Settings.get("shake") == false then -- 설정 「화면 흔들림」 끔
-			return
-		end
-		spring.y[2] -= 2.4 * k -- 눌렸다 튀어 오름
-		spring.x[2] += 0.5 * k * side
-		spring.r[2] += 7 * k * side
-		spring.z[2] -= 26 * k
-	end
+	-- 치는 맛: 맞을 때마다 용수철로 툭(StageKit)
+	local spring, kick, swing = StageKit.spring()
 	ctx.kick = kick
-	local function swing(dt: number)
-		for _, s in spring do
-			local n = math.clamp(math.ceil(dt / 0.008), 1, 12)
-			for _ = 1, n do
-				local h = dt / n
-				s[2] += (-s[3] * s[3] * s[1] - 2 * DAMP * s[3] * s[2]) * h
-				s[1] += s[2] * h
-			end
-		end
-	end
 
 	local COLD, EMBER, HOT, WHITE = rgb(120, 18, 6), rgb(255, 66, 10), rgb(255, 124, 34), rgb(255, 232, 204)
 	local CRIM = rgb(236, 30, 16)

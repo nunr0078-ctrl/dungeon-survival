@@ -211,9 +211,22 @@ local function templeMenu()
 	end
 end
 
+-- 신전 가까이 오면 정수 구슬 그림을 미리 그려 둠(EssenceOrb.warm)
+task.spawn(function()
+	while true do
+		task.wait(1)
+		local at = workspace:GetAttribute("TownNpc_Priest")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if at and root and player:GetAttribute("DataLoaded") and (root.Position - at).Magnitude < 60 then
+			require(script.Parent.EssenceOrb).warm()
+			return
+		end
+	end
+end)
+
 -- 사제 대화(TownNpcClient MULTI)에서 바로 여는 것들
 function EssenceClient.openEnhance()
-	require(script.Parent.EssenceEnhWindow).open()
+	require(script.Parent.EssenceRoom).open() -- 12-24 전용 방(전에는 EssenceEnhWindow)
 end
 function EssenceClient.openRemove()
 	local ok, err = pcall(temple)

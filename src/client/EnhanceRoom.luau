@@ -5,8 +5,6 @@
 --   튜토리얼 표시: 줄 = smith_row_<uid>(고르지 않은 것) · 단추 = smith_enhance
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local StarterGui = game:GetService("StarterGui")
-local TweenService = game:GetService("TweenService")
 
 local UIKit = require(ReplicatedStorage.Shared.UIKit)
 local Equipment = require(ReplicatedStorage.Shared.Config.Equipment)
@@ -16,67 +14,25 @@ local Treasures = require(ReplicatedStorage.Shared.Config.Treasures)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ForgeStage = require(script.Parent.ForgeStage)
 local GearUI = require(script.Parent.GearUI)
-local ShoulderCamera = require(script.Parent.ShoulderCamera)
-local TutorTag = require(script.Parent.TutorTag)
-local Window = require(script.Parent.Window)
+local K = require(script.Parent.RoomKit)
 
-local new, C = UIKit.new, UIKit.C
-local L, R, MID = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right, Enum.TextXAlignment.Center
-local rgb = Color3.fromRGB
+local C = UIKit.C
+local txt, hair, comma = K.txt, K.hair, K.comma
 local player = Players.LocalPlayer
-local IVORY, GREY, DARK = rgb(238, 232, 220), rgb(118, 114, 107), rgb(92, 88, 82)
-local BASE_H, MIN_W = 900, 1360 -- 이 크기로 그리고 화면에 맞춰 줄임
-local EDGE = 56 -- 화면 끝에서 글자까지
 
 local EnhanceRoom = {}
 
-local win, stage = nil :: any, nil :: any
+local room = nil :: any -- 열린 방(RoomKit.open)
 local busy = false -- 연출 중
 local wait: any = nil -- 서버 답 기다리는 중 { uid, kill }
 local sel = nil :: string?
 local useUp, useGuard = false, false
 local rateT, guardT = nil :: string?, nil :: string? -- 넣은 보물(누를 때마다 가진 것을 차례로)
 local onStage = nil :: string? -- 모루에 올라간 것(같으면 다시 안 만듦)
-local holdL, holdR: any, any = nil, nil
-local listY = 0 -- 목록 스크롤 자리
+local scroll = { y = 0 } -- 목록 스크롤 자리
 
 function EnhanceRoom.busy(): boolean
 	return busy
-end
-
----------------------------------------------------------------- 그리는 도구
-local function txt(p)
-	p.BackgroundTransparency = 1
-	p.FontFace = p.FontFace or UIKit.Font
-	p.TextColor3 = p.TextColor3 or C.TEXT
-	p.TextSize = p.TextSize or 16
-	p.RichText = true
-	p.TextXAlignment = p.TextXAlignment or L
-	return UIKit.outline(new("TextLabel", p))
-end
-
-local function hair(parent, x, y, w, h, col, a, b)
-	local f = new("Frame", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundColor3 = col, BorderSizePixel = 0, Parent = parent })
-	new("UIGradient", { Transparency = NumberSequence.new(a, b), Parent = f })
-	return f
-end
-
-local function click(parent, onClick)
-	local b = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 9, Parent = parent })
-	b.Activated:Connect(onClick)
-	return b
-end
-
-local function comma(n: number): string
-	return ((tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse()):gsub("^,", ""))
-end
-
-local function shade(parent, left: boolean, w: number)
-	local f = new("Frame", {
-		AnchorPoint = Vector2.new(if left then 0 else 1, 0), Position = UDim2.fromScale(if left then 0 else 1, 0), Size = UDim2.new(0, w, 1, 0),
-		BackgroundColor3 = rgb(8, 6, 5), BorderSizePixel = 0, Parent = parent,
-	})
-	new("UIGradient", { Rotation = if left then 0 else 180, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.08), NumberSequenceKeypoint.new(0.55, 0.32), NumberSequenceKeypoint.new(1, 1) }), Parent = f })
 end
 
 ---------------------------------------------------------------- 자료
@@ -150,56 +106,23 @@ end
 local draw: (pop: boolean?) -> ()
 
 local function drawList(root, H: number)
-	local W = 372
-	txt({ Position = UDim2.fromOffset(EDGE, 92), Size = UDim2.fromOffset(300, 44), Text = "강화", TextSize = 34, FontFace = UIKit.FontHeavy, TextColor3 = C.GOLD, Parent = root })
-	hair(root, EDGE, 146, W - 12, 1, C.BRACKET, 0.3, 1)
-	local sf = new("ScrollingFrame", {
-		Position = UDim2.fromOffset(EDGE, 156), Size = UDim2.fromOffset(W + 10, H - 156 - 56), BackgroundTransparency = 1, BorderSizePixel = 0,
-		ScrollBarThickness = 3, ScrollBarImageColor3 = C.BRACKET, ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), Parent = root,
-	})
-	local rows, worn = listed()
-	local y = 4
-	for i, it in rows do
-		if i == worn + 1 and worn > 0 then
-			hair(sf, 0, y + 10, W - 12, 1, C.BRACKET, 0.55, 1)
-			y += 21
-		end
-		local now = it.uid == sel
-		local h = if now then 78 else 60
-		local f = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(W - 12, h), BackgroundTransparency = 1, Parent = sf })
-		if now then
-			hair(f, 0, 0, W - 12, h, C.GOLD, 0.88, 1)
-			new("Frame", { Position = UDim2.fromOffset(0, 10), Size = UDim2.fromOffset(2, h - 20), BackgroundColor3 = C.GOLD, BorderSizePixel = 0, Parent = f })
-		end
-		local s = if now then 52 else 38
-		GearUI.itemArt(f, it, it.slot, GearUI.color(it), s, UDim2.fromOffset(40, h / 2), 3, UDim2.fromOffset(s, s))
-		txt({
-			Position = UDim2.fromOffset(80, 0), Size = UDim2.new(1, -150, 1, 0), Text = Equipment.displayName(it), TextSize = if now then 22 else 17,
-			TextColor3 = if now then IVORY else C.DIM, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f,
-		})
-		txt({
-			Position = UDim2.new(1, -72, 0, 0), Size = UDim2.new(0, 60, 1, 0), Text = tostring(it.level or 0), TextSize = if now then 34 else 20, FontFace = UIKit.FontHeavy,
-			TextColor3 = if now then IVORY else GREY, TextXAlignment = R, Parent = f,
-		})
-		if not now then
-			UIKit.hover(f, click(f, function()
+	local items, worn = listed()
+	local rows = {}
+	for _, it in items do
+		table.insert(rows, {
+			name = Equipment.displayName(it), level = it.level or 0, on = it.uid == sel, tag = "smith_row_" .. it.uid,
+			art = function(f, s: number, at: UDim2)
+				GearUI.itemArt(f, it, it.slot, GearUI.color(it), s, at, 3, UDim2.fromOffset(s, s))
+			end,
+			tap = function()
 				if not busy then
 					sel = it.uid
 					draw()
 				end
-			end))
-			TutorTag.set(f, "smith_row_" .. it.uid)
-		end
-		y += h
+			end,
+		})
 	end
-	if #rows == 0 then
-		txt({ Position = UDim2.fromOffset(16, 0), Size = UDim2.fromOffset(300, 60), Text = "장비가 없다", TextSize = 17, TextColor3 = C.DIM, Parent = sf })
-	end
-	sf.CanvasSize = UDim2.fromOffset(0, y + 8)
-	sf.CanvasPosition = Vector2.new(0, listY)
-	sf:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-		listY = sf.CanvasPosition.Y
-	end)
+	K.list(root, H, "강화", rows, worn, scroll, "장비가 없다")
 end
 
 ---------------------------------------------------------------- 오른쪽: 고른 장비
@@ -214,10 +137,7 @@ local function press(it, opts)
 	busy = true
 	local w: any = { uid = uid, it = it }
 	wait = w
-	-- 판이 양옆으로 빠진다
-	local out = TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	TweenService:Create(holdL, out, { Position = UDim2.fromScale(-0.5, 0) }):Play()
-	TweenService:Create(holdR, out, { Position = UDim2.fromScale(0.5, 0) }):Play()
+	room.away()
 	Remotes.EquipAction:FireServer("enhance", uid, opts)
 	task.delay(4, function() -- 서버가 거절했으면(모자람·너무 멂) 되돌림
 		if wait == w then
@@ -227,66 +147,18 @@ local function press(it, opts)
 	end)
 end
 
--- 도움 칸 넷: 켜면 금테 + 효과, 아니면 흐린 그림 + 이름
-local function helps(root, x: number, y: number, w: number, slots)
-	local step, s = (w + 14) / 4, 60
-	for i, h in slots do
-		local cx = x + (i - 1) * step
-		local f = new("Frame", {
-			Position = UDim2.fromOffset(cx, y), Size = UDim2.fromOffset(s + 8, s + 8), BackgroundColor3 = C.GOLD, BackgroundTransparency = if h.on then 0.9 else 1, BorderSizePixel = 0, Parent = root,
-		})
-		new("UIStroke", { Color = if h.on then C.GOLD else C.BRACKET, Thickness = 1, Transparency = if h.on then 0.1 elseif h.usable and h.n > 0 then 0.5 else 0.75, Parent = f })
-		new("ImageLabel", {
-			Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(s, s), BackgroundTransparency = 1, Image = IconAssets.itemOf(h.id) or "",
-			ImageTransparency = if h.on then 0 elseif h.usable and h.n > 0 then 0.3 else 0.72, ZIndex = 3, Parent = f,
-		})
-		txt({ Position = UDim2.fromOffset(s - 26, s - 14), Size = UDim2.fromOffset(30, 20), Text = tostring(h.n), TextSize = 15, TextColor3 = if h.on then IVORY else C.DIM, TextXAlignment = R, ZIndex = 5, Parent = f })
-		txt({
-			Position = UDim2.fromOffset(cx - 14, y + s + 12), Size = UDim2.fromOffset(s + 36, 22), Text = if h.on then h.eff else h.label, TextSize = if h.on then 15 else 13,
-			TextColor3 = if h.on then C.GOLD elseif h.usable then C.DIM else DARK, TextXAlignment = MID, Parent = root,
-		})
-		if h.tap and h.usable then
-			UIKit.hover(f, click(f, function()
-				if not busy then
-					h.tap()
-				end
-			end))
-		end
-	end
-end
-
 local function drawDetail(root, W: number, it, pop: boolean?)
-	local w = 372
-	local x = W - EDGE - w
-	local y = 116
+	local w = K.WIDE
+	local x = W - K.EDGE - w
 	local level, max = it.level or 0, Equipment.maxLevel(it)
 	local top = level >= max
-	txt({ Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, 38), Text = Equipment.displayName(it), TextSize = 28, FontFace = UIKit.FontHeavy, TextColor3 = C.GOLD, TextTruncate = Enum.TextTruncate.AtEnd, Parent = root })
-	y += 46
-	-- 지금 → 다음. 큰 숫자 하나
-	local big = txt({
-		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(if top then x else x + 158, y + 44), Size = UDim2.fromOffset(200, 100), Text = tostring(if top then level else level + 1),
-		TextSize = 88, FontFace = UIKit.FontHeavy, TextColor3 = IVORY, Parent = root,
-	})
-	if not top then
-		txt({ Position = UDim2.fromOffset(x, y + 34), Size = UDim2.fromOffset(90, 44), Text = tostring(level), TextSize = 38, FontFace = UIKit.FontHeavy, TextColor3 = GREY, Parent = root })
-		hair(root, x + 66, y + 58, 82, 1, C.BRACKET, 0.9, 0.2)
-	end
-	if pop then
-		local sc = new("UIScale", { Scale = 1.28, Parent = big })
-		TweenService:Create(sc, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	end
-	y += 104
+	local y = K.head(root, x, 116, w, Equipment.displayName(it), level, top, pop)
 	local after = table.clone(it)
 	after.level = level + 1
 	local a, b = Equipment.statsOf(it), Equipment.statsOf(after)
 	for _, s in STAT do
 		if (a[s[1]] or 0) > 0 then
-			txt({ Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(120, 26), Text = s[2], TextSize = 17, TextColor3 = C.DIM, Parent = root })
-			txt({
-				Position = UDim2.fromOffset(x + w - 240, y), Size = UDim2.fromOffset(240, 26), TextSize = 19, TextColor3 = IVORY, TextXAlignment = R, Parent = root,
-				Text = if top then comma(a[s[1]] + 0.5) else string.format('<font color="#76726B">%s</font>   %s', comma(a[s[1]] + 0.5), comma(b[s[1]] + 0.5)),
-			})
+			K.stat(root, x, y, w, s[2], comma(a[s[1]] + 0.5), if top then nil else comma(b[s[1]] + 0.5))
 			y += 30
 		end
 	end
@@ -312,49 +184,52 @@ local function drawDetail(root, W: number, it, pop: boolean?)
 	local keepDown = gtUse and gt.enh.guard == "down"
 	local keepBreak = guardOn or (gtUse and gt.enh.guard == "destroy")
 
-	txt({ Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(100, 54), Text = "성공", TextSize = 17, TextColor3 = C.DIM, Parent = root })
-	txt({ Position = UDim2.fromOffset(x + w - 200, y), Size = UDim2.fromOffset(200, 54), Text = chance .. "%", TextSize = 44, FontFace = UIKit.FontHeavy, TextColor3 = IVORY, TextXAlignment = R, Parent = root })
+	K.rate(root, x, y, w, chance .. "%")
 	y += 56
-	local function line(label: string, value: string, col: Color3)
-		txt({ Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(120, 26), Text = label, TextSize = 17, TextColor3 = C.DIM, Parent = root })
-		txt({ Position = UDim2.fromOffset(x + w - 240, y), Size = UDim2.fromOffset(240, 26), Text = value, TextSize = 17, TextColor3 = col, TextXAlignment = R, Parent = root })
-		y += 30
-	end
 	if chance < 100 then
-		line("실패", if row[2] <= 0 or keepDown then "그대로" elseif row[2] == 1 then "한 단계 떨어짐" else row[2] .. "단계 떨어짐", if keepDown then C.GOLD else C.TEXT)
+		K.line(root, x, y, w, "실패", if row[2] <= 0 or keepDown then "그대로" elseif row[2] == 1 then "한 단계 떨어짐" else row[2] .. "단계 떨어짐", if keepDown then C.GOLD else C.TEXT)
+		y += 30
 		if row[3] > 0 then
-			line("파괴", if keepBreak then "막음" else row[3] .. "%", if keepBreak then C.GOLD else C.TEXT)
+			K.line(root, x, y, w, "파괴", if keepBreak then "막음" else row[3] .. "%", if keepBreak then C.GOLD else C.TEXT)
+			y += 30
 		end
 	end
 	-- 도움 칸·마석·단추는 늘 같은 자리: 능력치가 한 줄이든 두 줄이든, 파괴가 있든 없든 단추가 안 움직여야 연달아 누른다
 	y = math.max(y + 14, HELP_Y)
 
 	local rId, gId = rateT or owned("rate")[1], guardT or owned("guard")[1]
-	helps(root, x, y, w, {
-		{ id = "enhance_up_ticket", n = upN, on = upOn, usable = row[1] < 100, label = "상승권", eff = "+10%", tap = function()
+	local function idle(fn: () -> ()): () -> ()
+		return function()
+			if not busy then
+				fn()
+			end
+		end
+	end
+	K.helps(root, x, y, w, {
+		{ id = "enhance_up_ticket", n = upN, on = upOn, usable = row[1] < 100, label = "상승권", eff = "+10%", tap = idle(function()
 			if upN <= 0 then
 				require(script.Parent.SoulShopClient).open("util")
 				return
 			end
 			useUp = not useUp
 			draw()
-		end },
-		{ id = "enhance_guard_ticket", n = guardN, on = guardOn, usable = row[3] > 0, label = "보호권", eff = "파괴 막음", tap = function()
+		end) },
+		{ id = "enhance_guard_ticket", n = guardN, on = guardOn, usable = row[3] > 0, label = "보호권", eff = "파괴 막음", tap = idle(function()
 			if guardN <= 0 then
 				require(script.Parent.SoulShopClient).open("util")
 				return
 			end
 			useGuard = not useGuard
 			draw()
-		end },
-		{ id = rId or "GobQuartz", n = itemCount(rId), on = rtUse, usable = row[1] < 100, label = "성공 보물", eff = if rt then "+" .. rt.enh.rate .. "%" else "", tap = if rId then function()
+		end) },
+		{ id = rId or "GobQuartz", n = itemCount(rId), on = rtUse, usable = row[1] < 100, label = "성공 보물", eff = if rt then "+" .. rt.enh.rate .. "%" else "", tap = if rId then idle(function()
 			rateT = cycle(rateT, "rate")
 			draw()
-		end else nil },
-		{ id = gId or "Mercurial", n = itemCount(gId), on = gtUse, usable = row[2] > 0 or row[3] > 0, label = "보호 보물", eff = if keepDown then "하락 막음" else "파괴 막음", tap = if gId then function()
+		end) else nil },
+		{ id = gId or "Mercurial", n = itemCount(gId), on = gtUse, usable = row[2] > 0 or row[3] > 0, label = "보호 보물", eff = if keepDown then "하락 막음" else "파괴 막음", tap = if gId then idle(function()
 			guardT = cycle(guardT, "guard")
 			draw()
-		end else nil },
+		end) else nil },
 	})
 	y += 116
 	hair(root, x, y, w, 1, C.BRACKET, 0.35, 1)
@@ -364,24 +239,16 @@ local function drawDetail(root, W: number, it, pop: boolean?)
 	local cost = Equipment.enhanceCost(it.tier or 1, level, it.numbers ~= nil)
 	local have = player:GetAttribute(Manastones.attr(g)) or 0
 	local ok = have >= cost
-	new("ImageLabel", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, Image = IconAssets.itemOf("stone_" .. g) or "", Parent = root })
-	txt({ Position = UDim2.fromOffset(x + 44, y), Size = UDim2.fromOffset(180, 34), Text = Manastones.name(g), TextSize = 17, TextColor3 = C.DIM, Parent = root })
-	txt({ Position = UDim2.fromOffset(x + w - 200, y), Size = UDim2.fromOffset(200, 34), Text = string.format('%s <font color="#76726B">/ %s</font>', comma(cost), comma(have)), TextSize = 19, TextColor3 = if ok then IVORY else C.DIM, TextXAlignment = R, Parent = root })
+	K.cost(root, x, y, w, IconAssets.itemOf("stone_" .. g), Manastones.name(g), comma(cost), comma(have), ok)
 	y += 52
-	local f = new("Frame", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, 56), BackgroundColor3 = C.GOLD, BackgroundTransparency = if ok then 0.82 else 0.95, BorderSizePixel = 0, Parent = root })
-	new("UIStroke", { Color = if ok then C.GOLD else C.BRACKET, Thickness = 1, Transparency = if ok then 0.25 else 0.6, Parent = f })
-	txt({ Size = UDim2.fromScale(1, 1), Text = if ok then "강화하기" else "마석이 모자라다", TextSize = 22, TextColor3 = if ok then C.GOLD else GREY, TextXAlignment = MID, Parent = f })
-	if ok then
-		UIKit.hover(f, click(f, function()
-			press(it, { up = upOn, guard = guardOn, rateT = if rtUse then rateT else nil, guardT = if gtUse then guardT else nil })
-		end))
-		TutorTag.set(f, "smith_enhance")
-	end
+	K.button(root, x, y, w, if ok then "강화하기" else "마석이 모자라다", ok, function()
+		press(it, { up = upOn, guard = guardOn, rateT = if rtUse then rateT else nil, guardT = if gtUse then guardT else nil })
+	end, "smith_enhance")
 end
 
 ---------------------------------------------------------------- 그리기
 draw = function(pop: boolean?)
-	if not win or busy then
+	if not room or busy then
 		return
 	end
 	local it = find(sel)
@@ -393,47 +260,19 @@ draw = function(pop: boolean?)
 	local key = it and table.concat({ it.uid, tostring(it.tier), tostring(it.numbers) }, "|") or ""
 	if key ~= onStage then
 		onStage = key
-		stage.setItem(it)
+		room.stage.setItem(it)
 	end
-	local vs = workspace.CurrentCamera.ViewportSize
-	local k = math.min(vs.Y / BASE_H, vs.X / MIN_W)
-	local W, H = vs.X / k, vs.Y / k
-	for _, h in { holdL, holdR } do
-		h:ClearAllChildren()
-	end
-	local function canvas(hold, left: boolean)
-		shade(hold, left, (if left then 620 else 680) * k)
-		local root = new("Frame", { Size = UDim2.fromOffset(W, H), BackgroundTransparency = 1, Parent = hold })
-		new("UIScale", { Scale = k, Parent = root })
-		return root
-	end
-	drawList(canvas(holdL, true), H)
-	local right = canvas(holdR, false)
+	local left, right, W, H = room.sheet()
+	drawList(left, H)
 	if it then
 		drawDetail(right, W, it, pop)
-	end
-	-- 닫기(다른 창과 같은 모양)
-	local b = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(W - 28, 34), Size = UDim2.fromOffset(96, 32), BackgroundColor3 = rgb(150, 26, 30), BorderSizePixel = 0, Parent = right })
-	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.3), NumberSequenceKeypoint.new(1, 0) }), Parent = b })
-	txt({ Size = UDim2.new(1, -12, 1, 0), Text = "닫기", TextSize = 19, TextXAlignment = R, Parent = b })
-	click(b, function()
-		if win and not busy then
-			win.close()
-		end
-	end)
-	-- 들어오기
-	local inn = TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-	for _, h in { holdL, holdR } do
-		if h.Position ~= UDim2.new() then
-			TweenService:Create(h, inn, { Position = UDim2.new() }):Play()
-		end
 	end
 end
 
 local KIND = { success = "success", fail = "fail", down = "down", destroyed = "destroyed" }
 local function onResult(e)
 	local w = wait
-	if not w or not win or e.uid ~= w.uid then
+	if not w or not room or e.uid ~= w.uid then
 		return
 	end
 	wait = nil
@@ -441,10 +280,10 @@ local function onResult(e)
 	if e.guarded then
 		kind = if kind == "down" then "guarded" else "held" -- 부서질 것을 막음 · 떨어질 것을 막음
 	end
-	local mine = win
-	stage.play(kind, { to = (w.it.level or 0) + 1, numbers = w.it.numbers }, function()
+	local mine = room
+	mine.stage.play(kind, { to = (w.it.level or 0) + 1, numbers = w.it.numbers }, function()
 		busy = false
-		if win ~= mine then
+		if room ~= mine then
 			return
 		end
 		if kind == "destroyed" then
@@ -459,71 +298,37 @@ end
 local opening = false
 function EnhanceRoom.open(opts: any?)
 	opts = opts or {}
-	if win or opening then
+	if room or opening then
 		return
 	end
 	opening = true
-	local pg = player.PlayerGui
-	local curtainGui = new("ScreenGui", { Name = "ForgeCurtain", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 45, Parent = pg })
-	local curtain = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = curtainGui })
-	local function cover(on: boolean, t: number)
-		TweenService:Create(curtain, TweenInfo.new(t, Enum.EasingStyle.Quad), { BackgroundTransparency = if on then 0 else 1 }):Play()
-	end
-	Window.closeCurrent()
-	cover(true, 0.16)
-	Remotes.EquipAction:FireServer("sync")
-	task.wait(0.34) -- 앞 창의 화각 트윈(UIZoom)이 끝난 뒤에 카메라를 넘겨받는다
-
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
-		opening = false
-		curtainGui:Destroy()
-		return
-	end
-	local wasAnchored = root.Anchored
-	root.Anchored = true -- 방에 있는 동안 몸은 제자리(걸어가 버리면 대장장이와 멀어짐)
-	local chat = false
-	pcall(function()
-		chat = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Chat)
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
-	end)
-	stage = ForgeStage.open({})
-	onStage, listY, busy, wait = nil, 0, false, nil
-	local me
-	me = Window.open({
-		name = "EnhanceRoom", room = true, camera = ShoulderCamera,
+	onStage, scroll.y, busy, wait = nil, 0, false, nil
+	local r = K.open({
+		name = "EnhanceRoom",
+		stage = function()
+			return ForgeStage.open({})
+		end,
+		before = function()
+			Remotes.EquipAction:FireServer("sync")
+		end,
+		closable = function()
+			return not busy
+		end,
 		onClose = function(instant: boolean?)
 			busy, wait = false, nil
-			win = nil
-			if not curtainGui.Parent then
-				curtainGui.Parent = pg
-			end
-			curtain.BackgroundTransparency = 0 -- 카메라가 돌아가는 순간을 가림
-			stage.close()
-			stage = nil
-			if root.Parent then
-				root.Anchored = wasAnchored
-			end
-			if chat then
-				pcall(function()
-					StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, true)
-				end)
-			end
+			room = nil
 			if opts.back and not instant then
 				require(script.Parent.SmithClient).open(nil)
 			end
-			cover(false, 0.26)
-			task.delay(0.3, function()
-				curtainGui:Destroy()
-			end)
 		end,
 	})
-	win = me
 	opening = false
-	holdL = new("Frame", { Name = "Left", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = me.body })
-	holdR = new("Frame", { Name = "Right", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = me.body })
-	table.insert(me.conns, Remotes.EquipSync.OnClientEvent:Connect(function(e)
+	if not r then
+		return
+	end
+	room = r
+	local conns = r.win.conns
+	table.insert(conns, Remotes.EquipSync.OnClientEvent:Connect(function(e)
 		if type(e) == "table" and e.enhanceResult then
 			onResult(e)
 		end
@@ -531,18 +336,13 @@ function EnhanceRoom.open(opts: any?)
 	local function redraw()
 		draw()
 	end
-	table.insert(me.conns, require(script.Parent.SmithClient).changed:Connect(redraw))
-	table.insert(me.conns, workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw))
+	table.insert(conns, require(script.Parent.SmithClient).changed:Connect(redraw))
+	table.insert(conns, workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw))
 	for _, a in { "EnhanceUpTickets", "EnhanceGuardTickets" } do
-		table.insert(me.conns, player:GetAttributeChangedSignal(a):Connect(redraw))
+		table.insert(conns, player:GetAttributeChangedSignal(a):Connect(redraw))
 	end
-	table.insert(me.conns, player.CharacterRemoving:Connect(function()
-		me.close(true)
-	end))
 	draw()
-	me.show()
-	task.wait(0.3)
-	cover(false, 0.3)
+	r.show()
 end
 
 return EnhanceRoom

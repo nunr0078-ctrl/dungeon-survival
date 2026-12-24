@@ -192,7 +192,7 @@ local function blocked(): boolean
 			return true
 		end
 	end
-	if require(script.Parent.EnhanceRoom).busy() then -- 12-24 강화 연출이 도는 동안
+	if require(script.Parent.EnhanceRoom).busy() or require(script.Parent.EssenceRoom).busy() then -- 12-24 강화 연출이 도는 동안
 		return true
 	end
 	local tc = pg:FindFirstChild("TravelCover") :: ScreenGui?
