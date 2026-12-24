@@ -158,7 +158,9 @@
 - **땅에 안 빠지게**(12-24): ① 부품 한 변은 2048 이 끝 — 더 크게 넣으면 말없이 잘려 끝이 빈다 → `SolidGround.tiles` ② 섬·원판 가장자리는 `SolidGround.ring/rect/bed` ③ 지형은 겉만 단단해서 **속으로 들어가면 그대로 밑으로 빠진다** → 캐릭터를 옮기는 코드는 `SafeSpot.near`(자리 찾기)·`SafeSpot.blink`(순간이동 기술)를 거치고 `SafeSpot.stream` 으로 땅을 먼저 보냄 ④ 내 화면에 땅이 늦으면 `TravelCover` 가 붙잡음 ⑤ 층마다 밑판 `SolidGround.start`(새 층이면 한 줄 추가). 확인은 `tools/floor_flood.luau`
 - **포탈 세우기**(12-24): `PortalGate.stand`(땅에 맞춤) · `aside`(도착 자리의 귀환 포탈 — 정면이 아니라 앞쪽 옆) · `slab`+`before`(네모 석판을 오는 쪽으로 돌려 키우고 앞에 포탈) · `at`(폴더가 아직 Workspace 에 없을 때). **지형을 채운 바로 그 틱에는 땅을 못 짚는다** → `task.wait()` 뒤에 레이. 새 포탈은 앞이 트였나·땅 틈·벽 겹침을 재고 실제로 들어가 볼 것
 - **블렌더 FBX → 로블록스**: `insert_asset` 은 모형을 보는 방향으로 돌려 넣을 때가 있음 → 자리(`Off`)는 기준 부품의 회전을 빼고 계산. 크기 배율은 부품 하나로 재서 전체에 곱함. 컨테이너에 `bpy` 5.3 이 있어 `tools/cave_props.py` 는 블렌더 없이도 돌아감
-- **던전 시안 뽑기**(12-24, 무료 횟수 안): 내장 브라우저 트리포 「이미지」 → Nano Banana Pro · 자리 그림 16:9, 소품 여섯 개짜리 장 4:3 · 2장씩. 문구 틀 `tools/concept/floor2_prompts.py`. 비율 단추는 **켜진 걸 또 누르면 꺼져** 정사각으로 나옴 → `data-state` 보고 누르기. 받을 때는 페이지 안에서 캔버스로 합쳐 webp 로(결과 한 번에 약 25만 글자까지). 그림에 (a)(b) 글자·창 테두리가 찍혀 나오니 지우고 번호를 새로
+- **던전 시안 뽑기**(12-25 고침, 무료 횟수 안): 내장 브라우저 트리포 「이미지」 → **More Templates → 「Variants」(동일 스타일 파생) → 기준 그림 붙이기** → Nano Banana Pro · 자리 그림 16:9, 소품 여섯 개짜리 장 4:3 · 2장씩. **글로만 뽑으면 안 됨**(사용자가 두 번 말함 — `ART_STYLE` 「이미지 생성 일관성 규칙」). 기준 그림: 소품 `assets/style/던전소품_기준판.jpg` · 자리는 2층 확정 자리 그림 넷. 문구 틀 `tools/concept/floor3_prompts.py`
+  - 기준 그림 붙이는 법: 트리포 기록(오른쪽 목록)을 아래로 내려 예전 그림 주소를 모으고 → 페이지 안에서 `fetch` → `File` → `input[type=file]`(png 받는 것)에 `DataTransfer` + change. 올라가는 동안은 Generate 가 꺼져 있음. 뽑기 직전마다 칸에 Variants 와 그림이 둘 다 붙어 있는지, 값이 0 인지 확인
+  - 비율 단추는 **켜진 걸 또 누르면 꺼져** 정사각으로 나옴 → `data-state` 보고 누르기. 받을 때는 페이지 안에서 캔버스로 합쳐 webp 로(결과 한 번에 약 25만 글자까지)
 - **아이템 아이콘 뽑기**: 트리포 스튜디오 이미지 → 더 많은 템플릿 → 동일 스타일 파생 + 참고 그림. 문구·자르기·마감은 `ICON_PLAN` 4장, `python3 tools/ui/item_cut.py <출력>`
 - **스킬 아이콘 다시 찍기**: 흰 방을 검게 → `tools/ui/icon_rig.luau` → `_G.IC.shoot` 녹화 → `icon_cap.py sheet` → `skill_icons.py` PICKS → 업로드(`ICON_PLAN` 2장)
 - **영상 링크 보기**: 내장 브라우저로 열어 영상 장면을 캔버스에 격자로 그려 캡처, 유튜브는 「스크립트 표시」로 대본(`research/2026-12-23_vfx_links.md`)
