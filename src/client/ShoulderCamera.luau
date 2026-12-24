@@ -408,7 +408,11 @@ function ShoulderCamera.start()
 			end
 		end
 		for p in seeThrough do
-			table.insert(ex, p)
+			if p.Parent and (p.Transparency > 0.9 or p.LocalTransparencyModifier > 0.9) then
+				table.insert(ex, p)
+			else -- 막 도착해 물건이 들어오는 순간 잠깐 투명했던 진짜 벽이 계속 「안 보이는 벽」으로 남아 카메라가 벽을 뚫던 것(12-25)
+				seeThrough[p] = nil
+			end
 		end
 		camParams.FilterDescendantsInstances = ex
 		local dist = offset.Magnitude
@@ -418,7 +422,7 @@ function ShoulderCamera.start()
 				break
 			end
 			local inst = hit.Instance
-			if inst:IsA("BasePart") and (inst.Transparency > 0.9 or inst.LocalTransparencyModifier > 0.9) then
+			if inst:IsA("BasePart") and (inst.Transparency > 0.9 or inst.LocalTransparencyModifier > 0.9) and not inst:GetAttribute("CamBlock") then -- CamBlock: 나무 몸통 기둥처럼 보이는 것 대신 막는 투명 부품
 				seeThrough[inst] = true
 				table.insert(ex, inst)
 				camParams.FilterDescendantsInstances = ex

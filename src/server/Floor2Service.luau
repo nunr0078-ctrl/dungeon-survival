@@ -26,6 +26,7 @@ local Floor1Service = require(script.Parent.Floor1Service)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local PortalGate = require(script.Parent.PortalGate)
 local SafeSpot = require(script.Parent.SafeSpot)
+local Props = require(script.Parent.Floor2Props)
 
 local Floor2Service = {}
 Floor2Service.regions = {} :: { [string]: any }
@@ -48,12 +49,8 @@ local function toStone(stele: BasePart)
 	if prompt then
 		prompt:Destroy()
 	end
-	local runes = stele:FindFirstChild("Runes")
-	if runes then
-		runes:Destroy()
-	end
-	TweenService:Create(stele, TweenInfo.new(0.8), { Color = Color3.fromRGB(46, 46, 50) }):Play()
-	Remotes.CombatEvent:FireAllClients({ t = "burst", pos = stele.Position, r = 2.6, color = Color3.fromRGB(120, 116, 110), dur = 0.5 })
+	Props.deadStele(stele) -- 판이 무너지고 울퉁불퉁한 바위만 남는다(시안 102)
+	Remotes.CombatEvent:FireAllClients({ t = "burst", pos = stele.Position - Vector3.new(0, 4, 0), r = 5, color = Color3.fromRGB(120, 116, 110), dur = 0.7 })
 end
 
 -- 3층으로: Floor3Service 가 이어 준다(Floor2Service.onThirdFloor). 없으면 판을 끝내고 광장으로
@@ -85,6 +82,7 @@ local function openReal(forest, stele: BasePart, opener: Player)
 	if prompt then
 		prompt:Destroy()
 	end
+	Props.openStele(stele) -- 금 간 틈에서 빛이 샌다
 	local face = stele.CFrame.LookVector
 	local gate = PortalGate.stand("PortalGate", stele.Position + face * 5, stele.Position + face * 20, 4.4, forest.folder, true, stele.Position)
 	local enter = Instance.new("ProximityPrompt")
@@ -105,7 +103,6 @@ end
 
 local function setupSteles(forest)
 	for i, s in forest.steles do
-		PortalGate.grow(s.part, 1.6)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "손 대기"
 		prompt.ObjectText = "포탈 비석"
@@ -138,11 +135,10 @@ local function backToFirst(player: Player, dir: string)
 	if not portal or not ch then
 		return
 	end
-	local stele = portal.stele
-	local at = stele.Position + portal.facing * 14
-	at = SafeSpot.near(Vector3.new(at.X, portal.pos.Y + 4, at.Z)) or at
+	local at = SafeSpot.front(portal.stele.Position, portal.facing, portal.pos.Y + 4)
 	SafeSpot.stream(player, at)
 	ch:PivotTo(CFrame.lookAt(at, at + portal.facing))
+	Remotes.RunEvent:FireClient(player, { t = "face", look = portal.facing })
 	DungeonRun.setFloor(player, 1)
 end
 
@@ -175,9 +171,10 @@ local function placeTraps(forest)
 		local p = O + Vector3.new(rng:NextNumber(-R.width / 2 + 6, R.width / 2 - 6), 0, rng:NextNumber(-R.length / 2 + 6, R.length / 2 - 6))
 		if Vector3.new(p.X - forest.arrival.X, 0, p.Z - forest.arrival.Z).Magnitude > R.trapSafe then
 			local trap = Floor1Service.placeTrap(forest.groundAt(p), trapFolder)
-			-- 2층 덫은 쇠 덫(원작: 돌로 맞히면 쇳소리), 낙엽에 덮여 있다
+			-- 2층 덫은 쇠 덫(원작: 돌로 맞히면 쇳소리), 낙엽에 덮여 있다. 덫 없는 낙엽도 숲에 흔해 낙엽만 보고는 모른다
 			trap.Material = Enum.Material.CorrodedMetal
 			trap.Color = Color3.fromRGB(70, 64, 52)
+			Props.place("LeafScatter", Props.yaw(forest.groundAt(p), rng:NextNumber(0, 6.28)), trapFolder, rng:NextNumber(0.75, 1.05), "N")
 			placed += 1
 		end
 	end
@@ -237,7 +234,7 @@ local function populate(forest, gen: number)
 	if R.kind == "desert" then
 		-- 바위사막: 입구 쪽은 코볼트 3인조·노움, 깊은 쪽은 스톤골렘·거석병·샌드맨. 모래 바다엔 샌드웜
 		spread(forest.spots, function(spot)
-			return pick(forest.rng, R.zones[spot.zone].packs)
+			return if spot.camp then R.zones[1].packs[1] else pick(forest.rng, R.zones[spot.zone].packs) -- 야영지엔 코볼트 3종 세트
 		end, 5)
 		for _, w in forest.worms do
 			spawnAt(forest, w, { Sandworm = { 1, 1 } }, 0, gen)
@@ -260,7 +257,7 @@ local function populate(forest, gen: number)
 	if R.kind == "canyon" then
 		-- 짐승의 소굴: 몬스터 대부분은 절벽 동굴에, 길목에도 돌아다니는 무리. 깊은 곳(검은 절벽)은 8등급만
 		spread(forest.dens, function(den)
-			return pick(forest.rng, if den.deep then R.deepDenPacks else R.denPacks)
+			return R.denKinds[den.kind] -- 굴마다 사는 짐승이 정해져 있음(살림도 거기 맞춤)
 		end, 6)
 		spread(forest.roams, function(spot)
 			return pick(forest.rng, if spot.deep then R.deepRoamPacks else R.roamPacks)
@@ -349,7 +346,7 @@ function Floor2Service.generate(dir: string, seed: number?)
 		setupSteles(land)
 		buildReturnPortal(land)
 		populate(land, generation[dir])
-		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 무리 자리 %d, 샌드웜 %d", dir, s, os.clock() - t0, #land.spots, #land.worms))
+		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 무리 자리 %d, 샌드웜 %d, 소품 부품 %d", dir, s, os.clock() - t0, #land.spots, #land.worms, land.made))
 		return land
 	end
 	if R.kind == "wasteland" then
@@ -358,7 +355,7 @@ function Floor2Service.generate(dir: string, seed: number?)
 		setupSteles(land)
 		buildReturnPortal(land)
 		populate(land, generation[dir])
-		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 무리 자리 %d, 밴시 %d, 해골쥐 %d", dir, s, os.clock() - t0, #land.spots, #land.banshees, #land.rats))
+		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 무리 자리 %d, 밴시 %d, 해골쥐 %d, 소품 부품 %d", dir, s, os.clock() - t0, #land.spots, #land.banshees, #land.rats, land.made))
 		return land
 	end
 	if R.kind == "canyon" then
@@ -367,7 +364,7 @@ function Floor2Service.generate(dir: string, seed: number?)
 		setupSteles(canyon)
 		buildReturnPortal(canyon)
 		populate(canyon, generation[dir])
-		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 동굴 %d, 배회 %d, 구덩이 %d, 출구까지 %d칸", dir, s, os.clock() - t0, #canyon.dens, #canyon.roams, #canyon.pits, canyon.exitDist or -1))
+		print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 동굴 %d, 배회 %d, 구덩이 %d, 출구까지 %d칸, 소품 부품 %d", dir, s, os.clock() - t0, #canyon.dens, #canyon.roams, #canyon.pits, canyon.exitDist or -1, canyon.made))
 		return canyon
 	end
 	local forest = ForestGenerator.generate(dir, s)
@@ -376,7 +373,7 @@ function Floor2Service.generate(dir: string, seed: number?)
 	buildReturnPortal(forest)
 	placeTraps(forest)
 	populate(forest, generation[dir])
-	print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 굴 %d, 홉고블린 자리 %d, 비석 %d(진짜 %d)", dir, s, os.clock() - t0, #forest.holes, #forest.hobSpots, #forest.steles, forest.real))
+	print(string.format("[Floor2 %s] 생성 완료 seed=%d, %.2f초, 굴 %d, 홉고블린 자리 %d, 비석 %d(진짜 %d), 소품 부품 %d", dir, s, os.clock() - t0, #forest.holes, #forest.hobSpots, #forest.steles, forest.real, forest.made))
 	return forest
 end
 

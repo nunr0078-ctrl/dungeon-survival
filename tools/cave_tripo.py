@@ -14,6 +14,8 @@ T = {
 }
 STONE = {"Monument": (1.25, .6), "Gnome": (1.2, .4), "GnomeTrio": (1.25, .05)}  # 그림 대신 꼭짓점 색 + 게임의 현무암 질감(다른 돌과 같은 결): (밝기, 바위색 섞기)
 ROCK = np.array((168, 152, 141)) / 255
+DROP = {"GiantSoldier": .06}  # 이 비율보다 작은 덩어리를 지울 모형
+SAT = {"LeanSkeleton": .5, "HeadlessRider": .3, "HeadlessKnight": .3, "Hearse": .6, "MudBones": .6, "GiantSoldier": .45, "SleepGolem": .55, "HandCart": .7, "TrashHeap": .65}  # 그림이 누렇거나 풀빛으로 떠서 채도를 낮출 것(잿빛 돌 · 낡은 나무)
 
 
 def paint(o, stone):  # 그늘(가까운 면에 가려진 만큼)·모서리 밝기를 꼭짓점 색으로. 그림이 있으면 그림에 곱해짐
@@ -40,8 +42,8 @@ def paint(o, stone):  # 그늘(가까운 면에 가려진 만큼)·모서리 밝
         col.data[l.index].color_srgb = (*np.clip(c, 0, 1), 1)
 
 
-def punch(img):  # 그림 대비·채도 살리기
-    a = np.array(img.pixels[:]).reshape(-1, 4); g = a[:, :3].mean(1, keepdims=True); c = g + (a[:, :3] - g) * 1.25; m = c.mean(); a[:, :3] = np.clip((c - m) * 1.3 + m * 1.02, 0, 1); img.pixels = a.reshape(-1); img.pack()
+def punch(img, sat=1.0):  # 그림 대비·채도 살리기
+    a = np.array(img.pixels[:]).reshape(-1, 4); g = a[:, :3].mean(1, keepdims=True); c = g + (a[:, :3] - g) * 1.25 * sat; m = c.mean(); a[:, :3] = np.clip((c - m) * 1.3 + m * 1.02, 0, 1); img.pixels = a.reshape(-1); img.pack()
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; res = {}; objs = []
@@ -49,6 +51,17 @@ for name, (f, ax, size, faces, turn, sink) in T.items():
     b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, f + ".glb")); new = [o for o in bpy.data.objects if o not in b]; o = next(o for o in new if o.type == "MESH")
     me = o.data; me.transform(Matrix.Rotation(math.radians(turn), 4, "Z") @ o.matrix_world); o.parent = None; o.matrix_world = Matrix(); [bpy.data.objects.remove(x) for x in new if x != o]
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=2e-4); bm.to_mesh(me); bm.free()  # 그림 이음매에서 갈라진 점을 붙여야 줄일 때 금이 안 벌어짐
+    if name in DROP:  # 트리포가 그림 없이 따로 떼어 놓은 덩어리(회색 덩어리) 지우기: 가운데 자리(0~1)로 고른다
+        bm = bmesh.new(); bm.from_mesh(me); lo_ = [min(v.co[i] for v in bm.verts) for i in range(3)]; sp_ = [max(v.co[i] for v in bm.verts) - lo_[i] for i in range(3)]; left = set(bm.verts); kill = []
+        while left:
+            st = [left.pop()]; isl = []
+            while st:
+                v = st.pop(); isl.append(v)
+                for e in v.link_edges:
+                    w = e.other_vert(v)
+                    if w in left: left.discard(w); st.append(w)
+            if len(isl) < DROP[name] * (len(bm.verts)): kill.append(isl)
+        kill = [k_ for k_ in kill if len(k_) > 30]; print(name, "떨어진 덩어리", [(len(k_), [round((sum(v.co[i] for v in k_) / len(k_) - lo_[i]) / sp_[i], 2) for i in range(3)]) for k_ in kill]); [bmesh.ops.delete(bm, geom=k_, context="VERTS") for k_ in kill]; bm.to_mesh(me); bm.free()
     if "custom_normal" in me.attributes: me.attributes.remove(me.attributes["custom_normal"])
     bpy.context.view_layer.objects.active = o; m = o.modifiers.new("d", "DECIMATE"); m.ratio = faces / len(me.polygons); o.select_set(True); bpy.ops.object.modifier_apply(modifier="d"); me = o.data
     lo = Vector([min(v.co[i] for v in me.vertices) for i in range(3)]); hi = Vector([max(v.co[i] for v in me.vertices) for i in range(3)]); k = size / (hi - lo)["xyz".index(ax)]; c = (lo + hi) / 2
@@ -61,7 +74,7 @@ for name, (f, ax, size, faces, turn, sink) in T.items():
             if n.type == "TEX_IMAGE": n.image.name = "T_" + name
     bpy.context.view_layer.update(); paint(o, STONE.get(name))
     if name in STONE: me.materials.clear()
-    else: [punch(n.image) for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE"]
+    else: [punch(n.image, SAT.get(name, 1.0)) for n in me.materials[0].node_tree.nodes if n.type == "TEX_IMAGE"]
     d = (hi - lo) * k; res[name] = [round(x, 4) for x in (d.x, d.z, d.y)] + [0, round(d.z / 2 - sink, 4), 0, len(me.polygons)]; objs.append(o); o.select_set(False)
 os.makedirs(OUT, exist_ok=True); json.dump(res, open(os.path.join(OUT, "cave_tripo.json"), "w")); print(json.dumps(res))
 for o in objs: o.select_set(True)

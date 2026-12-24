@@ -1,0 +1,277 @@
+-- 2층 네 구역 소품 놓기. 모형 = ServerStorage.DungeonKit.Props (블렌더 tools/floor2_props.py 90가지 + 트리포 tools/floor2_tripo.py 21가지 + 1층 것, 시안 assets/floor2/2층_시안_*.jpg)
+--   바위 · 흙 · 잎은 한 모형을 구역마다 물들여 씀(TINT). 기준점 = 바닥 가운데, 앞 = LookVector
+--   place 는 모형을 묶지 않고 부품만 folder 에 넣는다(수천 개라 묶음까지 만들면 두 배) · 돌려주는 것 = 부품 목록
+local CollectionService = game:GetService("CollectionService")
+local ServerStorage = game:GetService("ServerStorage")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local SolidGround = require(script.Parent.SolidGround)
+
+local P = {}
+local V3, rgb = Vector3.new, Color3.fromRGB
+local M = Enum.Material
+
+-- 구역별 재질·색. Earth 는 그 구역 지형과 같은 재질·색이라 땅에 이어져 보임
+P.TINT = {
+	N = { Rock = { M.Basalt, rgb(176, 188, 184) }, Earth = { M.Ground, rgb(74, 70, 46) }, Canopy = { M.Plaster, rgb(222, 246, 226) }, Dirt = { M.Ground, rgb(196, 188, 160) }, Moss = { M.Grass, rgb(214, 232, 206) } },
+	E = { Rock = { M.Sandstone, rgb(184, 124, 104) }, Earth = { M.Sandstone, rgb(114, 76, 57) }, Body = { M.Plaster, rgb(244, 214, 196) } }, -- 붉은 절벽
+	E2 = { Rock = { M.Basalt, rgb(74, 80, 96) }, Earth = { M.Slate, rgb(116, 101, 88) }, Leaf = { M.SmoothPlastic, rgb(150, 156, 176) }, Body = { M.Plaster, rgb(206, 212, 226) } }, -- 깊은 곳 검은 절벽
+	E3 = { Rock = { M.Basalt, rgb(150, 158, 174) } }, -- 검은 절벽 앞에서 도드라져야 하는 것(비석)
+	S = { Rock = { M.Basalt, rgb(168, 176, 186) }, Earth = { M.Mud, rgb(56, 51, 47) }, Dirt = { M.Mud, rgb(96, 90, 86) }, Moss = { M.Grass, rgb(170, 184, 160) }, Body = { M.Plaster, rgb(216, 218, 226) } }, -- 남쪽 검은 진흙 위 석조 잔해
+	S2 = { Rock = { M.Basalt, rgb(160, 168, 180) }, Earth = { M.Mud, rgb(62, 57, 53) }, Dirt = { M.Mud, rgb(100, 94, 90) }, Moss = { M.Grass, rgb(160, 176, 156) }, Body = { M.Plaster, rgb(216, 218, 226) } }, -- 북쪽 돌바닥(둔덕은 흙)
+	W = { Rock = { M.Basalt, rgb(74, 68, 70) }, Earth = { M.Sand, rgb(142, 112, 80) }, Body = { M.Plaster, rgb(216, 196, 180) } }, -- 검은 바위
+	W2 = { Rock = { M.Sandstone, rgb(182, 142, 106) }, Earth = { M.Sand, rgb(142, 112, 80) }, Body = { M.Plaster, rgb(216, 196, 180) } }, -- 모래에 묻힌 유적
+}
+-- 모형 하나하나에 정해 둔 재질·색(구역 색보다 먼저). 나무줄기는 Wood 로 두면 결이 가로로 누워 합판처럼 보임 → 껍질처럼 거친 Basalt
+local BARK = { M.Basalt, rgb(214, 196, 180) }
+local FIX = {
+	["OldTree.Wood"] = BARK, ["OldTreeB.Wood"] = BARK, ["BarkTree.Wood"] = BARK, ["DeadTree.Wood"] = { M.Basalt, rgb(216, 208, 198) }, ["DeadTreeRag.Wood"] = { M.Basalt, rgb(210, 210, 212) }, ["WindBush.Wood"] = BARK,
+	["HandCart.Body"] = { M.Plaster, rgb(240, 214, 198) }, ["TrashHeap.Body"] = { M.Plaster, rgb(246, 216, 198) },
+	["MudPool.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
+	["PuddleA.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleB.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleC.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
+	["PuddleA.Stain"] = { M.Mud, rgb(36, 32, 30) }, ["PuddleB.Stain"] = { M.Mud, rgb(36, 32, 30) }, ["PuddleC.Stain"] = { M.Mud, rgb(36, 32, 30) },
+}
+local SINK = { OldTreeT = 0.9 } -- 뿌리가 땅에서 들떠 보이는 것: 크기 1 일 때 이만큼 더 묻음
+
+-- 몸이 부딪히는 것. 나머지는 밟고 지나감(싸우다 걸리적거리지 않게)
+local SOLID = {}
+for _, n in { "BoulderA", "BoulderB", "BoulderC", "MossRock", "Column", "FlatRock",
+	"HollowLog", "Stump", "MossSlab", "RootArch", "GoblinBurrow", "HobTent", "SkullPost", "FurSeat", "NailClub", "StickCage", "StakeFence", "SpikeLog",
+	"CliffA", "CliffB", "CliffC", "CliffClaw", "CliffCorner", "RockArch", "CaveMouth", "LeanSlabs", "RockNeedle", "RockOverhang", "BlockHeap", "SplitBoulder", "TeethRocks", "StainSlab", "RubRock", "MoleHole", "HandCart",
+	"WallCorner", "WallLong", "StoneGate", "LeanPillar", "FallenPillar", "StumpPillar", "StairStub", "RuinHeap", "LowWall", "GraveA", "GraveB", "GraveC", "StoneCoffin", "TombHouse", "SwordGrave", "IronFence", "OldWell", "Hearse", "HeadlessKnight", "HeadlessRider", "LeanSkeleton",
+	"StandA", "StandB", "LayerHill", "MushRock", "WindArch", "SandRocks", "BuriedColumn", "TallColumn", "BuriedDoor", "BuriedWall", "BuriedStair", "SquarePillar", "StoneFace", "KobTent", "PostTorch", "DugStones", "WormHusk", "WormRibs", "SleepGolem", "GiantSoldier", "GolemChest", "SteleDead" } do
+	SOLID[n] = true
+end
+local HARD_PART = { Rock = true, Body = true, Bone = true }
+local WOOD_HARD = { HollowLog = true, Stump = true, StickCage = true, StakeFence = true, SpikeLog = true, OldWell = true }
+
+local kit: Instance? = nil
+local function srcOf(name: string): Instance?
+	if not kit or not kit.Parent then
+		local k = ServerStorage:FindFirstChild("DungeonKit")
+		kit = k and k:FindFirstChild("Props")
+	end
+	return kit and kit:FindFirstChild(name)
+end
+
+function P.has(name: string): boolean
+	return srcOf(name) ~= nil
+end
+
+P.made = 0 -- 지금까지 놓은 부품 수(생성 기록용)
+
+-- o = { solid = false(부딪힘 끄기), only = 부품 이름 하나만, skip = 빼는 부품 이름, shadow = true }
+function P.place(name: string, cf: CFrame, parent: Instance, scale: any, tint: string?, o: any?): { BasePart }
+	local out = {}
+	local src = srcOf(name)
+	if not src then
+		return out
+	end
+	local s = if typeof(scale) == "Vector3" then scale else Vector3.one * (scale or 1)
+	local T = P.TINT[tint or ""] or {}
+	local solid = SOLID[name] and not (o and o.solid == false)
+	for _, part in src:GetChildren() do
+		if o and ((o.only and part.Name ~= o.only) or o.skip == part.Name) then
+			continue
+		end
+		local p = part:Clone() :: BasePart
+		p.Size = (part :: BasePart).Size * s
+		p.CFrame = cf * CFrame.new((part:GetAttribute("Off") :: Vector3) * s - V3(0, (SINK[name] or 0) * s.Y, 0))
+		local look = FIX[name .. "." .. part.Name] or T[part.Name]
+		if look then
+			p.Material, p.Color = look[1], look[2]
+			if look[3] then
+				p.Reflectance = look[3]
+			end
+		end
+		if solid and (HARD_PART[part.Name] or (part.Name == "Wood" and WOOD_HARD[name])) then
+			p.CanCollide = true
+			p.CanQuery = true
+		end
+		if o and o.shadow then
+			p.CastShadow = true
+		end
+		p.Name = name .. "." .. part.Name
+		p.Parent = parent
+		table.insert(out, p)
+	end
+	P.made += #out
+	return out
+end
+
+-- 보이지 않는 줄기: 나무는 뿌리·가지까지 부딪히면 끼이니 몸통만 둥근 기둥으로 막는다
+function P.trunk(pos: Vector3, radius: number, height: number, parent: Instance): BasePart
+	local p = Instance.new("Part")
+	p.Name = "Trunk"
+	p.Shape = Enum.PartType.Cylinder
+	p.Size = V3(height, radius * 2, radius * 2)
+	p.CFrame = CFrame.new(pos + V3(0, height / 2 - 1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Anchored, p.CanTouch, p.CastShadow, p.Transparency = true, false, false, 1
+	p:SetAttribute("CamBlock", true) -- 카메라도 막음(client/ShoulderCamera)
+	p.Parent = parent
+	P.made += 1
+	return p
+end
+
+-- 자리 셋: 땅에서 가장 낮은 곳에 맞춰 놓기(비탈에서 한쪽이 뜨지 않게)
+function P.sit(groundAt: (Vector3) -> Vector3, p: Vector3, r: number): Vector3
+	local g = groundAt(p)
+	local y = g.Y
+	if r > 1 then
+		for k = 0, 3 do
+			local a = k * math.pi / 2 + 0.6
+			y = math.min(y, groundAt(p + V3(math.cos(a) * r, 0, math.sin(a) * r)).Y)
+		end
+	end
+	return V3(g.X, math.max(y, g.Y - 2.5), g.Z)
+end
+
+-- 얇게 고인 물: 둘레까지 평평한 자리에만(비탈이면 땅에 파묻히거나 뜸). 놓았으면 true
+function P.puddle(groundAt: (Vector3) -> Vector3, p: Vector3, scale: number, parent: Instance, rng: Random): boolean
+	local g = groundAt(p)
+	for k = 0, 7 do
+		local a = k * math.pi / 4
+		for _, r in { 4.5, 9 } do
+			if math.abs(groundAt(p + V3(math.cos(a) * r * scale, 0, math.sin(a) * r * scale)).Y - g.Y) > 0.07 then
+				return false
+			end
+		end
+	end
+	P.place(({ "PuddleA", "PuddleB", "PuddleC" })[rng:NextInteger(1, 3)], P.yaw(g + V3(0, 0.03, 0), rng:NextNumber(0, 6.28)), parent, V3(scale, 1, scale * rng:NextNumber(0.8, 1.15)))
+	return true
+end
+
+-- 구역 끝: 반듯한 벽 대신 들쭉날쭉한 능선(안개 속에서 먼 산처럼 보이게). mat(자리) = 지형 재질, low~high = 능선 높이, craggy = 둥근 둔덕 대신 모난 바위
+--   진짜로 막는 것은 보이지 않는 울타리(SolidGround) — 능선을 넘어 맵 밖으로 떨어지지 않게
+function P.ridge(folder: Instance, O: Vector3, W: number, L: number, rng: Random, mat: (Vector3) -> Enum.Material, low: number, high: number, craggy: boolean?)
+	local terrain = Workspace.Terrain
+	local seed = rng:NextNumber(0, 900)
+	for k = 0, 3 do
+		local alongX = k % 2 == 0
+		local out = if k < 2 then 1 else -1
+		local half, off = (if alongX then W else L) / 2, (if alongX then L else W) / 2
+		local function at(t: number, d: number, y: number): Vector3
+			return O + (if alongX then V3(t, y, out * (off + d)) else V3(out * (off + d), y, t))
+		end
+		for t = -half - 60, half + 60, 20 do
+			local n = math.noise(t * 0.011, seed, k * 7.3) + 0.45 * math.noise(t * 0.037, seed + 5, k * 3.1)
+			local h = low + (high - low) * math.clamp(0.5 + n * 0.75, 0, 1)
+			local p0 = at(t, 30, 0)
+			terrain:FillBlock(CFrame.new(p0 + V3(0, h * 0.42 - 6, 0)), if alongX then V3(24, h * 0.84 + 12, 46) else V3(46, h * 0.84 + 12, 24), mat(p0))
+			if craggy then
+				for _ = 1, 2 do
+					local hh = h * rng:NextNumber(0.7, 1.15)
+					local p = at(t + rng:NextNumber(-9, 9), rng:NextNumber(12, 30), hh * 0.4)
+					terrain:FillBlock(CFrame.new(p) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6.28), rng:NextNumber(-0.2, 0.2)), V3(rng:NextNumber(14, 26), hh, rng:NextNumber(14, 26)), mat(p))
+				end
+			else
+				local r = rng:NextNumber(17, 27)
+				local p = at(t + rng:NextNumber(-7, 7), r * 0.62 + rng:NextNumber(0, 8), h * 0.55 - r * 0.4)
+				terrain:FillBall(p, r, mat(p))
+				local r2 = rng:NextNumber(16, 24)
+				local q = at(t + rng:NextNumber(-7, 7), 34, h - r2 * 0.72)
+				terrain:FillBall(q, r2, mat(q))
+			end
+		end
+	end
+	SolidGround.rect(folder, O, W / 2 + 5, L / 2 + 5, O.Y - 6, O.Y + 140)
+end
+
+function P.face(at: Vector3, dir: Vector3): CFrame -- at 에 서서 dir 쪽을 보게(높이 무시)
+	local d = V3(dir.X, 0, dir.Z)
+	return CFrame.lookAt(at, at + (if d.Magnitude > 0.01 then d else V3(0, 0, -1)))
+end
+
+function P.yaw(at: Vector3, a: number): CFrame
+	return CFrame.new(at) * CFrame.Angles(0, a, 0)
+end
+
+---------------------------------------------------------------- 불(모양은 client/Floor2Fx 가 그림). kind: torch · basket · camp · ember
+P.FIRE_TAG = "VfxFire"
+function P.fire(pos: Vector3, parent: Instance, kind: string, size: number?): BasePart
+	local a = Instance.new("Part")
+	a.Name = "Fire"
+	a.Size = Vector3.one
+	a.CFrame = CFrame.new(pos)
+	a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch, a.CastShadow, a.Transparency = true, false, false, false, false, 1
+	a:SetAttribute("Kind", kind)
+	a:SetAttribute("S", size or 1)
+	CollectionService:AddTag(a, P.FIRE_TAG)
+	a.Parent = parent
+	P.made += 1
+	return a
+end
+
+-- 은은한 빛 한 점(굴 속 틈새 빛, 비석 앞에 떨어진 천장 빛)
+function P.gleam(pos: Vector3, parent: Instance, color: Color3, range: number, bright: number)
+	local a = Instance.new("Part")
+	a.Name = "Gleam"
+	a.Size = Vector3.one
+	a.Position = pos
+	a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch, a.CastShadow, a.Transparency = true, false, false, false, false, 1
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = color, range, bright, false
+	l.Parent = a
+	a.Parent = parent
+	P.made += 1
+end
+
+---------------------------------------------------------------- 포탈 비석(시안 97~102): 1층과 같은 판에 구역마다 옷만. 금은 평소엔 어둡고 열리면 빛남
+local CRACK_SHUT = rgb(84, 74, 66)
+local STELE = 1.6
+function P.stele(kind: string, cf: CFrame, parent: Instance, index: number, tint: string): BasePart
+	local slab = Instance.new("Part")
+	slab.Name = "PortalStele_" .. index
+	slab.Size = V3(5.6, 10, 1.8) * STELE
+	slab.CFrame = cf * CFrame.new(0, 5 * STELE - 0.4, 0)
+	slab.Anchored, slab.CanCollide, slab.CanQuery, slab.CanTouch, slab.CastShadow, slab.Transparency = true, true, true, false, false, 1
+	slab:SetAttribute("Tint", tint)
+	local look = Instance.new("Model")
+	look.Name = "Look"
+	local parts = P.place(kind, cf * CFrame.new(0, -0.4, 0), look, STELE, tint)
+	for _, p in parts do
+		p.CanCollide = false
+		if p.Name == kind .. ".Glow" then -- 금
+			p.Name = "Glow"
+			p.Color = CRACK_SHUT
+		end
+	end
+	if #parts == 0 then
+		slab.Transparency, slab.Material, slab.Color = 0, M.Slate, rgb(100, 98, 96)
+	end
+	look.Parent = slab
+	slab.Parent = parent
+	return slab
+end
+
+function P.openStele(slab: BasePart)
+	local look = slab:FindFirstChild("Look")
+	local crack = look and look:FindFirstChild("Glow") :: BasePart?
+	if crack then
+		crack.Material = M.Neon
+		TweenService:Create(crack, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Color = rgb(116, 172, 255) }):Play()
+	end
+end
+
+-- 다른 비석이 열리면 나머지는 돌덩이(원작): 판이 무너져 내리고 울퉁불퉁한 바위가 남는다
+function P.deadStele(slab: BasePart)
+	local look = slab:FindFirstChild("Look")
+	if not look or slab:GetAttribute("Dead") then
+		return
+	end
+	slab:SetAttribute("Dead", true)
+	slab.CanCollide = false
+	local foot = slab.CFrame * CFrame.new(0, -slab.Size.Y / 2, 0)
+	for _, p in look:GetChildren() do
+		TweenService:Create(p, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = (p :: BasePart).CFrame * CFrame.new(0, -slab.Size.Y - 2, 0) }):Play()
+	end
+	for _, p in P.place("SteleDead", foot * CFrame.new(0, -9, 0), slab, 1.35, slab:GetAttribute("Tint")) do
+		TweenService:Create(p, TweenInfo.new(0.8, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = p.CFrame * CFrame.new(0, 9, 0) }):Play()
+	end
+	task.delay(0.8, function()
+		look:Destroy()
+	end)
+end
+
+return P

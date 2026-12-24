@@ -69,10 +69,11 @@ local function backToSecond(player: Player, dir: string)
 	if not stele then
 		return
 	end
-	local at = stele.Position + stele.CFrame.LookVector * 11 - Vector3.new(0, stele.Size.Y / 2 - 3, 0)
-	at = SafeSpot.near(at) or at
+	local look = stele.CFrame.LookVector
+	local at = SafeSpot.front(stele.Position, look, stele.Position.Y - stele.Size.Y / 2 + 4)
 	SafeSpot.stream(player, at)
-	ch:PivotTo(CFrame.lookAt(at, at + stele.CFrame.LookVector))
+	ch:PivotTo(CFrame.lookAt(at, at + look))
+	Remotes.RunEvent:FireClient(player, { t = "face", look = look })
 	DungeonRun.setFloor(player, 2, dir)
 end
 

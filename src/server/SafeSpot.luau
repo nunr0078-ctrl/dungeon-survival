@@ -121,6 +121,19 @@ function SafeSpot.near(want: Vector3, ignore: { Instance }?, seen: Vector3?, rea
 	return nil
 end
 
+-- 아래층으로 돌아갈 때 비석 앞에 설 자리(비석을 등지고). 포탈이 비석 앞 5에 서 있어서, 14쯤에 세우면 몸 뒤 12에 있는 카메라가 포탈 속에 들어가 화면이 온통 파래졌다(12-25) → 넉넉히 앞으로
+function SafeSpot.front(stele: Vector3, facing: Vector3, y: number): Vector3
+	local f = V3(facing.X, 0, facing.Z).Unit
+	for _, d in { 23, 26, 20, 29, 17 } do
+		local at = SafeSpot.near(V3(stele.X, y, stele.Z) + f * d, nil, nil, 2.5)
+		if at then
+			return at
+		end
+	end
+	local want = V3(stele.X, y, stele.Z) + f * 14
+	return SafeSpot.near(want) or want
+end
+
 -- 땅속에 갇힌 사람 · 맵 밑으로 빠진 사람 꺼내기
 --   갇힘 = 몸 가운데와 머리가 다 지형 속(두 번 이어서 — 잠깐 겹치는 건 게임이 알아서 밀어냄)
 --   빠짐 = 발밑 400 안에 딛을 땅이 없음(두 번 이어서). 땅 쪽은 SolidGround 가 애초에 막고, 여기는 만약을 위한 그물

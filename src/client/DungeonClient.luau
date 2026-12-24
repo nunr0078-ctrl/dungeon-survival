@@ -5,6 +5,7 @@ local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -46,12 +47,63 @@ local savedChildren: { Instance } = {}
 local inside = false
 local zone: string? = nil -- "F1" 수정동굴 / "F2N" 고블린 숲 … / "F3" 순례자의 길(필드별 조명은 따로 바꾼다)
 local handLight: PointLight? = nil
-local starSky: Sky? = nil
+local zoneSky: Sky? = nil -- 2층 구역 하늘(12-25 구역마다 그림, Config/Floor2.SKY)
+local skyKey: string? = nil
+local cloudsOff: Clouds? = nil
+local mood = 0 -- 2층 구역 안에서 얼마나 깊이 왔나(0~1) → 조명을 섞음
 local savedWind: Vector3? = nil
+
+local function setSky(key: string?)
+	if key == skyKey then
+		return
+	end
+	skyKey = key
+	local look = key and Floor2.SKY[key]
+	if zoneSky then
+		zoneSky:Destroy()
+		zoneSky = nil
+	end
+	if look then
+		local sky = Instance.new("Sky")
+		sky.Name = "ZoneSky"
+		sky.StarCount = 0
+		sky.CelestialBodiesShown = false
+		for k, v in look do
+			(sky :: any)[k] = v
+		end
+		sky.Parent = Lighting
+		zoneSky = sky
+	end
+end
+
+local function rootNow(): BasePart?
+	return player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- 1층에 들어서면 2층 하늘 그림을 미리 받아 둔다(구역에 들어선 순간 하늘이 새까맣거나 비지 않게)
+local skiesAsked = false
+local function preloadSkies()
+	if skiesAsked then
+		return
+	end
+	skiesAsked = true
+	task.delay(4, function()
+		local list = {}
+		for _, look in Floor2.SKY do
+			for _, id in look do
+				table.insert(list, id)
+			end
+		end
+		pcall(ContentProvider.PreloadAsync, ContentProvider, list)
+	end)
+end
 
 local function enterDungeon(z: string)
 	inside = true
 	zone = z
+	if z == "F1" then
+		preloadSkies()
+	end
 	ScreenFx.setDungeon(true)
 	-- 들어서자마자 카메라를 캐릭터가 보는 쪽(갈 방향) 뒤로 돌린다. 예전 카메라 방향이 남아 있으면
 	-- 도착 지점의 돌아가는 포탈 구슬을 정면으로 비추거나 그 안에 들어가 화면이 하얗게 된다
@@ -98,24 +150,27 @@ local function enterDungeon(z: string)
 		savedWind = Workspace.GlobalWind
 		Workspace.GlobalWind = wind
 	end
-	-- 2층 고블린 숲: 천장의 별빛(원작, 2층 중 밝은 편) → 달 없는 밤하늘 별. 다른 지역은 별 없음
-	if z == "F2N" then
-		if not starSky then
-			local sky = Instance.new("Sky")
-			sky.Name = "StarSky"
-			sky.StarCount = 5000
-			sky.CelestialBodiesShown = false
-			starSky = sky
+	-- 2층: 구역마다 하늘 그림(고블린 숲은 천장에 흩뿌려진 별빛 — 원작). 마을 구름은 하늘 그림을 가리니 끈다
+	local f2 = if string.sub(z, 1, 2) == "F2" then string.sub(z, 3) else nil
+	if f2 then
+		local r = rootNow()
+		mood = if r then Floor2.mood(f2, r.Position) else 0
+		setSky(f2)
+		local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+		if clouds and clouds.Enabled then
+			clouds.Enabled = false
+			cloudsOff = clouds
 		end
-		(starSky :: Sky).Parent = Lighting
 	end
 end
 
 local function leaveDungeon()
 	inside = false
 	zone = nil
-	if starSky then
-		starSky.Parent = nil
+	setSky(nil)
+	if cloudsOff then
+		cloudsOff.Enabled = true
+		cloudsOff = nil
 	end
 	if savedWind then
 		Workspace.GlobalWind = savedWind
@@ -284,8 +339,16 @@ function DungeonClient.start()
 	local currentAmbient = Floor1.AMBIENT_LIT
 	RunService.RenderStepped:Connect(function(dt)
 		if zone ~= "F1" then -- 고리별 밝기는 1층 수정동굴만
-			if handLight and handLight.Brightness ~= 0.8 then
-				handLight.Brightness = 0.8
+			local dir = if zone and string.sub(zone, 1, 2) == "F2" then string.sub(zone, 3) else nil
+			local hand = dir and (mood > 0.5 and Floor2.HAND_FAR[dir] or Floor2.HAND[dir])
+			if Lighting:GetAttribute("DevHold") then -- 시험 도구: 조명을 손으로 만지는 동안
+				return
+			end
+			local want = if hand then hand[1] else 0.8
+			if handLight and handLight.Brightness ~= want then
+				handLight.Brightness = want
+				handLight.Range = if hand then hand[2] else 24
+				handLight.Color = if hand then hand[3] else Color3.fromRGB(255, 214, 170)
 			end
 			return
 		end
@@ -299,6 +362,9 @@ function DungeonClient.start()
 				goal, fogEnd = Floor1.AMBIENT_HOLLOW, 280
 			elseif at == "DARK" then
 				goal, fogEnd = Floor1.AMBIENT_DARK, 130
+			end
+			if handLight and handLight.Range ~= 24 then -- 2층에서 돌아오면 원래대로
+				handLight.Range, handLight.Color = 24, Color3.fromRGB(255, 214, 170)
 			end
 			if handLight then -- 천장 빛 아래에서는 손불까지 겹치면 얼굴이 하얗게 탐 → 밝은 데서는 줄이고 어두운 데서만 환하게
 				local want = if at == "LIT" then 0.35 else 0.8
@@ -316,9 +382,9 @@ function DungeonClient.start()
 		compass.Text = string.format("%s  %d°", DIR_LABEL[idx], math.floor(angle + 0.5))
 	end)
 
-	-- 바위사막 모래폭풍(원작: 데쓰웜이 솟을 때): 안개가 확 짧아지고 바람이 거세진다
+	-- 2층 조명: 깊이 들어갈수록 LIGHTING_FAR 로 섞고, 바위사막 모래폭풍(원작: 데쓰웜이 솟을 때) 동안은 안개가 확 짧아지고 바람이 거세진다
 	RunService.RenderStepped:Connect(function(dt)
-		if not zone or string.sub(zone, 1, 2) ~= "F2" then
+		if not zone or string.sub(zone, 1, 2) ~= "F2" or Lighting:GetAttribute("DevHold") then
 			return
 		end
 		local dir = string.sub(zone, 3)
@@ -328,10 +394,34 @@ function DungeonClient.start()
 		end
 		local storm = Workspace:GetAttribute("Sandstorm" .. dir) == true
 		local k = math.min(1, dt * 1.5)
-		local goalEnd = if storm then Floor2.SANDSTORM.fogEnd else base.FogEnd
-		local goalColor = if storm then Floor2.SANDSTORM.fogColor else base.FogColor
+		local far = Floor2.LIGHTING_FAR[dir]
+		local fogEnd, fogStart, fogColor = base.FogEnd, base.FogStart, base.FogColor
+		if far then
+			local root = rootNow()
+			if root then
+				mood += (Floor2.mood(dir, root.Position) - mood) * math.min(1, dt * 1.2)
+			end
+			for key, b in far do
+				local a = base[key]
+				local v: any = if typeof(b) == "Color3" then a:Lerp(b, mood) else a + (b - a) * mood
+				if key == "FogEnd" then
+					fogEnd = v
+				elseif key == "FogStart" then
+					fogStart = v
+				elseif key == "FogColor" then
+					fogColor = v
+				else
+					(Lighting :: any)[key] = v
+				end
+			end
+		end
+		local goalEnd = if storm then Floor2.SANDSTORM.fogEnd else fogEnd
+		local goalColor = if storm then Floor2.SANDSTORM.fogColor else fogColor
 		Lighting.FogEnd += (goalEnd - Lighting.FogEnd) * k
-		Lighting.FogStart = math.min(base.FogStart, Lighting.FogEnd * 0.3)
+		if dir == "W" then -- 폭풍이 짙어진 뒤에 하늘도 모래로(맑은 밤하늘에 안개만 짙으면 바위가 오려 붙인 것처럼 보임)
+			setSky(if storm and Lighting.FogEnd < 110 then "WS" elseif not storm and Lighting.FogEnd > 130 then "W" else skyKey)
+		end
+		Lighting.FogStart = math.min(fogStart, Lighting.FogEnd * 0.3)
 		Lighting.FogColor = Lighting.FogColor:Lerp(goalColor, k)
 		local wind = if storm then Floor2.SANDSTORM.wind else Floor2.WIND[dir]
 		if wind then

@@ -5,6 +5,7 @@
 --   어느 쪽에서 봐도 안으로 파인 구멍(12-24 사용자 「거기 뒤 볼록 나오던데」): 그릇은 늘 보는 사람 쪽을 앞으로 삼고, 비스듬할수록 얕아져 옆에서는 납작한 원 → 그릇 겉면이 테 밖으로 나오지 않음(faceEye)
 --   모형·재질 ReplicatedStorage.VFX.Portal ← tools/portal_energy.py (모형 104357778039627). 모형은 +Z 가 앞
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -47,6 +48,61 @@ local function emitter(tex: string, parent: Instance, props): ParticleEmitter
 	end
 	e.Parent = parent
 	return e
+end
+
+-- 그림이 다 오기 전에 보이면 포탈이 통째로 하얀 공이 된다(12-25 2층 도착 자리에서 몇 초씩). 쓰는 물체가 하나도 없으면 그림이 내려가서 다음 포탈에서 또 그렇게 됨
+--   → 처음 한 번 화면 구석에 점만 하게 그려 받아 두고, 지우지 않고 땅속에 감춰 붙잡아 둔다. 다 온 뒤에 겹을 켠다
+local held: { MeshPart } = {}
+local heldAt = 0
+local heldIds: { string } = {}
+local come = false
+local function hold()
+	local L = lib() :: any
+	heldAt = os.clock()
+	for _, s in L:GetChildren() do
+		if s:IsA("SurfaceAppearance") then
+			local p = L.veil:Clone() :: MeshPart
+			p.Name, p.Size = "Hold_" .. s.Name, V3(0.02, 0.02, 0.01)
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			local sa = s:Clone()
+			sa.Parent = p
+			p.Parent = Kit.folder()
+			table.insert(held, p)
+			for _, c in { sa.ColorMapContent, sa.EmissiveMaskContent, sa.RoughnessMapContent } do
+				if c.Uri and c.Uri ~= "" then
+					table.insert(heldIds, c.Uri)
+				end
+			end
+		end
+	end
+end
+local function holdStep(cam: CFrame)
+	if #held == 0 or held[1].Position.Y < -3000 then
+		return
+	end
+	local out = os.clock() - heldAt > 5
+	for i, p in held do
+		p.CFrame = if out then CFrame.new(0, -4000, 0) else cam * CFrame.new(-1.0 - i * 0.03, -0.64, -1)
+	end
+end
+local function arrived(): boolean
+	if come then
+		return true
+	end
+	local age = os.clock() - heldAt
+	if heldAt == 0 or age < 0.6 then
+		return false
+	end
+	if age < 8 then
+		for _, id in heldIds do
+			local st = ContentProvider:GetAssetFetchStatus(id)
+			if st == Enum.AssetFetchStatus.None or st == Enum.AssetFetchStatus.Loading then
+				return false
+			end
+		end
+	end
+	come = true
+	return true
 end
 
 local function build(host: BasePart): any
@@ -210,6 +266,11 @@ local function draw(self: any, dt: number, dist: number, eye: Vector3)
 			fast = 1 + 5 * (1 - ease(0.5, OPEN, u))
 		end
 	end
+	if not arrived() then
+		self.born = os.clock()
+	end
+	local veilIn = ease(0.25, 0.9, os.clock() - self.born) -- 새로 세운 포탈도 그림이 붙을 짬을 준다
+	core *= veilIn
 	local near = dist < 110
 	local breath = 1 + 0.012 * math.sin(t * 1.9)
 	local pulse = 1 + 0.10 * math.sin(t * 1.3) + 0.05 * math.sin(t * 3.7)
@@ -219,14 +280,14 @@ local function draw(self: any, dt: number, dist: number, eye: Vector3)
 		local d = l.d
 		l.a += d.spin * fast * dt
 		local k = if d.rim then ring * breath else ring * (0.35 + 0.65 * core)
-		local show = (near or not d.far) and (d.rim or core > 0.02)
+		local show = (near or not d.far) and (if d.rim then veilIn > 0.02 else core > 0.02)
 		if show then
 			local s = d.k * R * k
 			l.p.Size = l.unit * V3(s, s, math.max(s * depth, 0.02))
 			l.p.CFrame = self.base * CFrame.new(0, 0, (d.z + i * lift) * R - d.deep * s * depth) * CFrame.Angles(0, 0, l.a)
 			l.sa.EmissiveStrength = d.glow * pulse * (if d.rim then 1 + 0.8 * (fast - 1) / 5 else 1)
 		end
-		local tr = if not show then 1 elseif d.rim then d.tr else 1 - (1 - d.tr) * core
+		local tr = if not show then 1 elseif d.rim then 1 - (1 - d.tr) * veilIn else 1 - (1 - d.tr) * core
 		if l.tr ~= tr then
 			l.tr = tr
 			l.p.Transparency = tr
@@ -258,11 +319,13 @@ end
 local active: { [Instance]: any } = {}
 
 function PortalFx.start()
+	task.spawn(hold)
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = Workspace.CurrentCamera
 		if not cam then
 			return
 		end
+		holdStep(cam.CFrame)
 		local eye = cam.CFrame.Position
 		for host, self in active do
 			if not host:IsDescendantOf(Workspace) then

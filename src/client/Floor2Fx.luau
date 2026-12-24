@@ -1,0 +1,232 @@
+-- 2층 둘레 효과(12-25, 시안 assets/floor2): 횃불·화로·모닥불의 불꽃과 빛, 구역마다 공기에 떠다니는 것
+--   불: 서버(Floor2Props.fire)가 꼬리표 VfxFire 로 자리만 알려 준다(속성 Kind torch · basket · camp · ember, S 크기). 가까운 것만 켠다(빛은 가장 가까운 몇 개만 — 폰)
+--   공기: 카메라를 따라다니는 큰 상자에서 — 숲 별가루 티끌 · 협곡 흙먼지 바람 · 망자의 땅 낮은 안개 · 사막 모래 바람
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
+local VfxAssets = require(ReplicatedStorage.Shared.Config.VfxAssets)
+local Kit = require(script.Parent.VfxKit)
+
+local Floor2Fx = {}
+local V3, rgb, NR = Vector3.new, Color3.fromRGB, NumberRange.new
+local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local LIGHTS = if PHONE then 6 else 14 -- 한꺼번에 켜는 빛
+local NEAR = if PHONE then 130 else 210 -- 이 안의 불만 타오름
+
+local function emitter(tex: string, parent: Instance, props): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	local a = VfxAssets.tex[tex]
+	e.Texture = a.id
+	if a.grid then
+		e.FlipbookLayout = (Enum.ParticleFlipbookLayout :: any)["Grid" .. a.grid .. "x" .. a.grid]
+		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	end
+	e.LightInfluence = 0
+	for k, v in props do
+		(e :: any)[k] = v
+	end
+	e.Parent = parent
+	return e
+end
+
+---------------------------------------------------------------- 불
+local FLAME = ColorSequence.new({ ColorSequenceKeypoint.new(0, rgb(255, 226, 150)), ColorSequenceKeypoint.new(0.35, rgb(255, 150, 52)), ColorSequenceKeypoint.new(1, rgb(176, 44, 16)) })
+local KIND = { -- 불꽃 크기 · 빈도 · 빛 닿는 거리 · 빛 세기
+	torch = { size = 1.75, rate = 11, range = 48, bright = 1.12, high = 1.2 },
+	basket = { size = 2.1, rate = 15, range = 44, bright = 1.1, high = 2 },
+	camp = { size = 1.7, rate = 8, range = 34, bright = 1.1, high = 1.6 },
+	ember = { size = 0.7, rate = 3, range = 20, bright = 0.9, high = 0.4 },
+}
+local fires: { [BasePart]: any } = {}
+local rng = Random.new()
+
+local function build(p: BasePart)
+	local kind = p:GetAttribute("Kind") or "torch"
+	local d = KIND[kind] or KIND.torch
+	local s = (p:GetAttribute("S") or 1) :: number
+	local at = Instance.new("Attachment")
+	at.Name = "Flame"
+	at.Parent = p
+	local z = d.size * s
+	local list = {
+		emitter("sv_flame", at, { -- 불 혀
+			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s, 3.2 * s), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,
+			LightEmission = 0.7, Brightness = 1.7, Color = FLAME, Transparency = Kit.seq({ 0.25, 0.05, 0.35, 1 }), Size = Kit.seq({ z * 0.75, z * 1.15, z * 0.6 }), ZOffset = 0.2,
+		}),
+		emitter("svd_dot", at, { -- 불티
+			Rate = d.rate * 0.42, Lifetime = NR(0.9, 2.1), Speed = NR(1.8 * s, 4.6 * s), SpreadAngle = Vector2.new(26, 26), Acceleration = V3(-0.7, 1.5, 0.3), Drag = 0.5,
+			LightEmission = 0.9, Brightness = 3, Color = ColorSequence.new(rgb(255, 214, 140), rgb(236, 96, 34)), Transparency = Kit.seq({ 0.1, 0.1, 0.5, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.13 * s, 0.05 * s), NumberSequenceKeypoint.new(1, 0) }),
+		}),
+		emitter("glow", at, { -- 둘레로 번지는 빛
+			Rate = 2.2, Lifetime = NR(0.8, 1.2), Speed = NR(0, 0), LightEmission = 1, Brightness = 0.8, Color = ColorSequence.new(rgb(255, 142, 62)), Transparency = Kit.seq({ 1, 0.8, 0.8, 1 }), Size = Kit.seq({ z * 2.6, z * 3.2 }), ZOffset = -0.6,
+		}),
+	}
+	if kind ~= "ember" and not PHONE then
+		table.insert(list, emitter("smoke_a", at, {
+			Rate = 1.6, Lifetime = NR(1.6, 2.6), Speed = NR(2.4 * s, 4 * s), SpreadAngle = Vector2.new(10, 10), Acceleration = V3(-1, 1, 0.4), Rotation = NR(0, 360), RotSpeed = NR(-20, 20), LightInfluence = 0.6,
+			Color = ColorSequence.new(rgb(74, 62, 56), rgb(30, 28, 30)), Transparency = Kit.seq({ 1, 0.8, 0.9, 1 }), Size = Kit.seq({ z * 0.8, z * 2.4 }), ZOffset = -1,
+		}))
+	end
+	local l = Instance.new("PointLight")
+	l.Color = if kind == "ember" then rgb(255, 112, 44) else rgb(255, 180, 116) -- 더 붉으면 모래·돌이 온통 주황으로 뜬다
+	l.Range = d.range * math.min(1.2, s)
+	l.Brightness = 0
+	l.Shadows = false
+	l.Enabled = false
+	local up = Instance.new("Attachment")
+	up.Position = V3(0, d.high * s, 0)
+	up.Parent = p
+	l.Parent = up
+	fires[p] = { list = list, light = l, bright = d.bright, on = false, seed = rng:NextNumber(0, 100), at = at }
+	for _, e in list do
+		e.Enabled = false
+	end
+end
+
+local function clean(p: BasePart)
+	fires[p] = nil
+end
+
+---------------------------------------------------------------- 공기. box = 카메라를 따라다니는 상자(가로 150 · 높이 22)
+local AIR: { [string]: (BasePart) -> { any } } = {}
+local VOL = { Shape = Enum.ParticleEmitterShape.Box, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume }
+local function air(tex: string, box: BasePart, props)
+	for k, v in VOL do
+		props[k] = v
+	end
+	if PHONE then
+		props.Rate *= 0.5
+	end
+	return emitter(tex, box, props)
+end
+function AIR.N(box)
+	return {
+		air("svd_dot", box, { Rate = 26, Lifetime = NR(4, 8), Speed = NR(0.3, 1.1), SpreadAngle = Vector2.new(180, 180), Acceleration = V3(0, 0.05, 0), LightEmission = 0.9, Brightness = 2.4, Color = ColorSequence.new(rgb(190, 255, 244), rgb(84, 214, 200)), Transparency = Kit.seq({ 1, 0.15, 0.6, 0.15, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.11, 0.05), NumberSequenceKeypoint.new(1, 0.09, 0.04) }) }),
+		air("glow", box, { Rate = 1.4, Lifetime = NR(7, 11), Speed = NR(0.2, 0.8), SpreadAngle = Vector2.new(180, 20), LightInfluence = 0.2, LightEmission = 0.1, Brightness = 1, Color = ColorSequence.new(rgb(40, 84, 86)), Transparency = Kit.seq({ 1, 0.9, 0.9, 1 }), Size = Kit.seq({ 14, 22 }) }),
+	}
+end
+function AIR.E(box)
+	return {
+		air("svd_flock", box, { Rate = 24, Lifetime = NR(1.4, 2.6), Speed = NR(20, 32), EmissionDirection = Enum.NormalId.Right, SpreadAngle = Vector2.new(6, 3), Rotation = NR(0, 360), RotSpeed = NR(-40, 40), LightInfluence = 0.5, LightEmission = 0.05, Brightness = 1.4, Color = ColorSequence.new(rgb(196, 146, 106)), Transparency = Kit.seq({ 1, 0.5, 0.6, 1 }), Size = Kit.seq({ 1.6, 2.6 }) }),
+		air("smoke_b", box, { Rate = 5, Lifetime = NR(2.6, 4.2), Speed = NR(12, 20), EmissionDirection = Enum.NormalId.Right, SpreadAngle = Vector2.new(8, 3), Rotation = NR(-14, 14), RotSpeed = NR(-8, 8), LightInfluence = 0.75, Brightness = 1, Color = ColorSequence.new(rgb(150, 106, 78)), Transparency = Kit.seq({ 1, 0.86, 0.9, 1 }), Size = Kit.seq({ 9, 17 }) }),
+	}
+end
+function AIR.S(box)
+	return {
+		air("glow", box, { Rate = 9, Lifetime = NR(6, 10), Speed = NR(0.4, 1.6), EmissionDirection = Enum.NormalId.Right, SpreadAngle = Vector2.new(180, 8), LightInfluence = 0.25, LightEmission = 0, Brightness = 1, Color = ColorSequence.new(rgb(84, 92, 104)), Transparency = Kit.seq({ 1, 0.86, 0.88, 1 }), Size = Kit.seq({ 15, 26 }) }),
+		air("svd_dot", box, { Rate = 8, Lifetime = NR(4, 7), Speed = NR(0.3, 0.9), SpreadAngle = Vector2.new(180, 180), Acceleration = V3(0.1, -0.15, 0), LightInfluence = 0.5, Brightness = 1.2, Color = ColorSequence.new(rgb(150, 156, 164)), Transparency = Kit.seq({ 1, 0.4, 0.5, 1 }), Size = Kit.seq({ 0.1, 0.08 }) }),
+	}
+end
+function AIR.W(box)
+	return {
+		air("svd_flock", box, { Rate = 12, Lifetime = NR(1.8, 3), Speed = NR(9, 15), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(8, 3), Rotation = NR(0, 360), RotSpeed = NR(-30, 30), LightInfluence = 0.7, LightEmission = 0.05, Brightness = 1.3, Color = ColorSequence.new(rgb(206, 164, 112)), Transparency = Kit.seq({ 1, 0.6, 0.7, 1 }), Size = Kit.seq({ 1.4, 2.4 }) }),
+		-- 모래폭풍 동안만(데쓰웜이 솟을 때): 옆으로 휩쓰는 모래 줄기와 자욱한 먼지
+		air("svd_flock", box, { Enabled = false, Rate = 90, Lifetime = NR(0.7, 1.3), Speed = NR(52, 84), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(7, 5), Rotation = NR(0, 360), RotSpeed = NR(-90, 90), LightInfluence = 0.6, LightEmission = 0.05, Brightness = 1.6, Color = ColorSequence.new(rgb(222, 180, 128)), Transparency = Kit.seq({ 1, 0.35, 0.5, 1 }), Size = Kit.seq({ 1.8, 3.4 }) }),
+		air("smoke_b", box, { Enabled = false, Rate = 16, Lifetime = NR(1.1, 1.9), Speed = NR(38, 60), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(9, 5), Rotation = NR(-20, 20), RotSpeed = NR(-20, 20), LightInfluence = 0.7, Brightness = 1.2, Color = ColorSequence.new(rgb(168, 128, 86)), Transparency = Kit.seq({ 1, 0.72, 0.8, 1 }), Size = Kit.seq({ 9, 20 }) }),
+		air("glow", box, { Rate = 2.6, Lifetime = NR(4, 7), Speed = NR(3, 6), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(14, 3), LightInfluence = 0.6, Brightness = 1, Color = ColorSequence.new(rgb(134, 98, 64)), Transparency = Kit.seq({ 1, 0.9, 0.92, 1 }), Size = Kit.seq({ 12, 20 }) }),
+	}
+end
+local HIGH = { N = 24, E = 20, S = 5, W = 9 } -- 상자 높이
+
+function Floor2Fx.start()
+	for _, p in CollectionService:GetTagged("VfxFire") do
+		task.spawn(build, p)
+	end
+	CollectionService:GetInstanceAddedSignal("VfxFire"):Connect(build)
+	CollectionService:GetInstanceRemovedSignal("VfxFire"):Connect(clean)
+
+	local box: Part? = nil
+	local kind: string? = nil
+	local deepDust: boolean? = nil
+	local parts = {}
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Include
+	ray.FilterDescendantsInstances = { Workspace.Terrain }
+	task.spawn(function()
+		while true do
+			task.wait(0.35)
+			local cam = Workspace.CurrentCamera
+			local here = cam.CFrame.Position
+			-- 가까운 불만, 빛은 그 가운데 가장 가까운 몇 개
+			local near = {}
+			for p, f in fires do
+				local d = (p.Position - here).Magnitude
+				if d < NEAR then
+					table.insert(near, { f, d })
+				elseif f.on then
+					f.on = false
+					f.light.Enabled = false
+					for _, e in f.list do
+						e.Enabled = false
+					end
+				end
+			end
+			table.sort(near, function(a, b)
+				return a[2] < b[2]
+			end)
+			for i, n in near do
+				local f = n[1]
+				if not f.on then
+					f.on = true
+					for _, e in f.list do
+						e.Enabled = true
+					end
+				end
+				f.light.Enabled = i <= LIGHTS
+			end
+			-- 공기
+			local dir = Floor2.regionAt(here)
+			if dir ~= kind then
+				kind = dir
+				deepDust = nil
+				for _, e in parts do -- 남은 티끌은 다 사라진 뒤 치움
+					e.Enabled = false
+				end
+				if box then
+					game:GetService("Debris"):AddItem(box, 10)
+				end
+				box, parts = nil, {}
+				if dir and AIR[dir] then
+					local b = Kit.part({ Name = "Floor2Air", Transparency = 1, Size = V3(150, HIGH[dir], 150) })
+					b.Parent = Workspace
+					box = b
+					parts = AIR[dir](b)
+				end
+			end
+			if box and dir then
+				local hit = Workspace:Raycast(here, V3(0, -80, 0), ray)
+				local y = if hit then hit.Position.Y else here.Y - 8
+				box.CFrame = CFrame.new(here.X, y + HIGH[dir] / 2 + 0.5, here.Z) * CFrame.Angles(0, if dir == "E" then -0.21 elseif dir == "W" then 0.32 else 0, 0)
+				if dir == "W" then
+					local storm = Workspace:GetAttribute("SandstormW") == true
+					parts[2].Enabled, parts[3].Enabled = storm, storm
+				end
+				if dir == "E" then -- 깊은 곳 먼지는 잿빛
+					local deep = Floor2.mood("E", here) > 0.5
+					if deep ~= deepDust then
+						deepDust = deep
+						parts[1].Color = ColorSequence.new(if deep then rgb(132, 142, 160) else rgb(196, 146, 106))
+						parts[2].Color = ColorSequence.new(if deep then rgb(84, 92, 108) else rgb(150, 106, 78))
+					end
+				end
+			end
+		end
+	end)
+	-- 불빛 흔들림
+	local t = 0
+	RunService.Heartbeat:Connect(function(dt)
+		t += dt
+		for _, f in fires do
+			if f.light.Enabled then
+				local n = math.noise(t * 3.1, f.seed) * 0.5 + math.noise(t * 8.3, f.seed + 9) * 0.28
+				f.light.Brightness = f.bright * (1 + n * 0.42)
+			end
+		end
+	end)
+end
+
+return Floor2Fx

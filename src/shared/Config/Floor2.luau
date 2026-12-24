@@ -55,11 +55,15 @@ Floor2.REGIONS = {
 		arrivalRadius = 40, -- 도착 빈터(원작 반경 50m, 맵 축소에 맞춰 줄임)
 		outskirts = 90, -- 가장자리에서 이 거리 안 = 외곽부(홉고블린·포탈 비석)
 		steles = 8,
-		treeSpacing = 12,
-		treeChance = 0.6,
-		bushes = 220, -- 덤불(원작: 덤불 속에서 저격)
-		traps = 200, -- 숲 전체에 흩어진 쇠 덫(낙엽에 덮임)
-		trapSafe = 10, -- 도착 지점 바로 옆엔 덫을 두지 않는다(들어오자마자 밟지 않게)
+		-- 12-25 사용자 확정 시안: 나무 사이 12 → 25 로 듬성하게, 대신 한 그루를 크게(빽빽해서 답답하던 것)
+		treeSpacing = 25,
+		treeChance = 0.86,
+		bushes = 300, -- 풀·덤불·낙엽 무더기(무더기마다 2~4개, 원작: 덤불 속에서 저격)
+		logs = 18, -- 속 빈 통나무
+		stumps = 24, -- 망치 자국 난 그루터기
+		arches = 9, -- 뿌리 아치
+		traps = 200, -- 숲 전체에 흩어진 쇠 덫(낙엽에 덮임). 덫 없는 낙엽도 있어 낙엽만 보고는 모른다
+		trapSafe = 26, -- 도착 지점 바로 옆엔 덫을 두지 않는다(들어오자마자 밟지 않게)
 		holes = 8, -- 고블린 굴(무리가 나오는 곳) — 12-10: 12 → 8
 		holeMinDist = 120, -- 도착 지점에서 이 거리 밖에만
 		pack = { Goblin = { 3, 5 }, GoblinSword = { 0, 1 }, GoblinArcher = { 0, 1 } }, -- 12-10 사용자: 열댓 마리 → 서너 마리 + 가끔 변이종
@@ -71,23 +75,29 @@ Floor2.REGIONS = {
 		kind = "canyon",
 		name = "짐승의 소굴",
 		origin = Vector3.new(3000, 0, -3000),
-		cell = 40, -- 미로 칸 크기(스터드)
-		cols = 16, -- 동서(X) 칸 수. 서쪽 끝에서 들어와 동쪽 깊은 곳으로
-		rows = 14, -- 남북(Z) 칸 수
-		pathWidth = 14, -- 절벽 사이 좁은 길
+		-- 12-25 사용자 확정 시안: 길 폭 14 → 28, 칸 40 → 60(전에는 카메라가 벽에 끼는 폭)
+		cell = 60, -- 미로 칸 크기(스터드)
+		cols = 11, -- 동서(X) 칸 수. 서쪽 끝에서 들어와 동쪽 깊은 곳으로
+		rows = 10, -- 남북(Z) 칸 수
+		pathWidth = 28, -- 절벽 사이 길
 		cliffHeight = 64,
 		extraLinks = 0.16, -- 미로에 더하는 샛길(갈림길·고리)
 		deepFrom = 0.6, -- 동쪽 이 비율부터 검은 절벽(8등급 구역)
 		dens = 10, -- 절벽 동굴(막다른 칸을 동굴로) — 12-10: 16 → 10
-		trash = 70, -- 쓰레기 더미
+		arches = 8, -- 길 위에 걸린 돌다리
+		marks = 10, -- 갈림길에 먼저 온 탐험가가 천을 묶어 둔 표시
+		trash = 46, -- 쓰레기 더미
 		pitChance = 0.45, -- 그중 밑에 구덩이가 숨은 비율
 		pitRadius = 6,
 		pitDamage = 0.08, -- 빠지면 최대 체력 비율 피해
-		roamChance = 0.05, -- 길목(칸)마다 돌아다니는 무리 — 12-10: 0.18 → 0.05
-		denPacks = {
-			{ WallMole = { 2, 3 }, WallMoleQueen = { 1, 1 } }, -- 벽두더지 굴
-			{ GiantBladeWolf = { 1, 1 }, BloodBladeWolf = { 1, 2 } }, -- 늑대 굴
-			{ HalfMoonRockBear = { 1, 1 } }, -- 곰 굴
+		roamChance = 0.1, -- 길목(칸)마다 돌아다니는 무리 — 12-10: 0.18 → 0.05 · 12-25 칸 수가 절반이라 0.1(무리 수는 그대로)
+		-- 굴마다 사는 짐승(생성기가 정한 kind). 살림(잠자리·뼈·파 놓은 구멍)도 그에 맞춘다
+		denKinds = {
+			mole = { WallMole = { 2, 3 }, WallMoleQueen = { 1, 1 } }, -- 벽두더지 굴
+			wolf = { GiantBladeWolf = { 1, 1 }, BloodBladeWolf = { 1, 2 } }, -- 늑대 굴
+			bear = { HalfMoonRockBear = { 1, 1 } }, -- 곰 굴
+			tiger = { SaberTiger = { 1, 1 } },
+			werewolf = { Werewolf = { 1, 2 } },
 		},
 		roamPacks = {
 			{ BloodBladeWolf = { 1, 2 } },
@@ -95,7 +105,6 @@ Floor2.REGIONS = {
 			{ GiantBladeWolf = { 1, 1 } },
 			{ HalfMoonRockBear = { 1, 1 } },
 		},
-		deepDenPacks = { { SaberTiger = { 1, 1 } }, { Werewolf = { 1, 2 } } },
 		deepRoamPacks = { { SaberTiger = { 1, 1 } }, { Werewolf = { 1, 1 } } },
 		respawn = 35,
 	},
@@ -106,8 +115,9 @@ Floor2.REGIONS = {
 		width = 520, -- 동서(X)
 		length = 800, -- 남북(Z). 남쪽 끝에서 들어와 북쪽 끝 포탈로(북쪽 = -Z)
 		stoneFrom = 0.45, -- 북쪽으로 이 비율 넘게 가면 돌바닥
-		ruins = 26, -- 석조 건물 잔해
-		pillars = 60, -- 쓰러진·부러진 기둥
+		-- 12-25 사용자 확정 시안: 잔해를 흩뿌리지 않고 「무너진 마을 · 묘지 · 기마상 광장과 기둥 길」로 모음(생성기). 아래는 그 밖에 홀로 남은 것
+		ruins = 15, -- 석조 건물 잔해
+		pillars = 40, -- 쓰러진·부러진 기둥
 		-- 구역(남→북 비율): 입구 쪽은 스켈레톤·구울, 가운데는 데스핀드 영역·밴시, 북쪽은 키메라·구울로드·듀라한
 		zones = {
 			-- 12-10 사용자: 무리 자리·크기를 1/3 수준으로(14·9·8 → 7·5·4)
@@ -138,8 +148,10 @@ Floor2.REGIONS = {
 		origin = Vector3.new(-3000, 0, 0),
 		width = 680, -- 동서(X). 동쪽 끝으로 들어와 서쪽 끝 포탈로
 		length = 560, -- 남북(Z)
-		rocks = 30, -- 검은 바위 언덕
-		ruins = 20, -- 석조 잔해
+		rocks = 12, -- 층진 검은 바위산(크게, 바깥쪽에)
+		ruins = 12, -- 홀로 남은 석조 잔해(유적 한 덩어리는 따로)
+		torchGap = 34, -- 길을 알려 주는 횃불 사이
+		camps = 3, -- 코볼트 야영지
 		-- 샌드웜이 사는 모래 바다(원작: 바위사막 안 특정 지역에만). at = 동→서 진행 비율
 		sea = { at = 0.5, radius = 90 },
 		worms = 4,
@@ -163,64 +175,57 @@ Floor2.REGIONS = {
 	},
 }
 
--- 내 화면 조명(클라이언트): 가로등 없는 골목 정도, 은하수 같은 빛이 흩뿌려진 높은 천장
+-- 내 화면 조명(클라이언트). 12-25 시안대로 구역마다 하늘 그림(tools/sky_floor2.py)을 쓴다
+--   밤 시각이면 하늘 그림이 새까맣게 꺼지므로 시각은 낮(14시)으로 두고 해를 아주 약하게(Brightness) 해서 밤처럼 보이게 한다
+--   안개 색은 하늘 그림 지평선 색과 같아야 멀리서 이어져 보인다
+local rgb = Color3.fromRGB
+local function light(t: { [string]: any }): { [string]: any }
+	t.ClockTime, t.GeographicLatitude = 14, 28
+	t.EnvironmentDiffuseScale = 0
+	t.EnvironmentSpecularScale = t.EnvironmentSpecularScale or 0 -- 비치는 정도: 젖은 망자의 땅만 조금
+	t.ColorShift_Bottom = Color3.new()
+	return t
+end
 Floor2.LIGHTING = {
-	N = {
-		Ambient = Color3.fromRGB(58, 66, 84),
-		OutdoorAmbient = Color3.fromRGB(70, 80, 104),
-		Brightness = 0.4,
-		ClockTime = 0,
-		FogColor = Color3.fromRGB(10, 14, 24),
-		FogStart = 60,
-		FogEnd = 300,
-		EnvironmentDiffuseScale = 0.2,
-		EnvironmentSpecularScale = 0,
-		ExposureCompensation = 0.3,
-	},
-	-- 망자의 땅: 원작대로 2층에서도 시야가 유난히 짧고 고블린 숲보다 훨씬 어둡다(색은 설계)
-	S = {
-		Ambient = Color3.fromRGB(40, 42, 50),
-		OutdoorAmbient = Color3.fromRGB(46, 48, 58),
-		Brightness = 0.15,
-		ClockTime = 0,
-		FogColor = Color3.fromRGB(12, 13, 16),
-		FogStart = 10,
-		FogEnd = 95,
-		EnvironmentDiffuseScale = 0.1,
-		EnvironmentSpecularScale = 0,
-		ExposureCompensation = 0,
-	},
-	-- 짐승의 소굴(설계): 고블린 숲보다 어두운 협곡, 흙먼지 낀 갈색 안개
-	E = {
-		Ambient = Color3.fromRGB(56, 46, 42),
-		OutdoorAmbient = Color3.fromRGB(66, 54, 46),
-		Brightness = 0.3,
-		ClockTime = 0,
-		FogColor = Color3.fromRGB(26, 19, 15),
-		FogStart = 30,
-		FogEnd = 210,
-		EnvironmentDiffuseScale = 0.2,
-		EnvironmentSpecularScale = 0,
-		ExposureCompensation = 0.2,
-	},
-	-- 바위사막: 원작대로 어둠 속 횃불에 의지하는 곳. 뜨거운 공기 → 누런 흙빛 안개(색은 설계)
-	W = {
-		Ambient = Color3.fromRGB(58, 47, 36),
-		OutdoorAmbient = Color3.fromRGB(66, 53, 40),
-		Brightness = 0.25,
-		ClockTime = 0,
-		FogColor = Color3.fromRGB(34, 25, 17),
-		FogStart = 25,
-		FogEnd = 170,
-		EnvironmentDiffuseScale = 0.15,
-		EnvironmentSpecularScale = 0,
-		ExposureCompensation = 0.15,
-	},
+	-- 고블린 숲: 은하수 같은 빛이 흩뿌려진 높은 천장, 가로등 없는 골목 정도
+	N = light({ Ambient = rgb(104, 134, 132), OutdoorAmbient = rgb(104, 134, 132), Brightness = 0.9, ColorShift_Top = rgb(40, 110, 110), FogColor = rgb(20, 42, 46), FogStart = 30, FogEnd = 300, ExposureCompensation = 0.25 }),
+	-- 짐승의 소굴: 흙먼지 낀 갈색 안개
+	E = light({ Ambient = rgb(96, 84, 80), OutdoorAmbient = rgb(96, 84, 80), Brightness = 0.7, ColorShift_Top = rgb(70, 52, 40), FogColor = rgb(56, 38, 30), FogStart = 24, FogEnd = 250, ExposureCompensation = 0.15 }),
+	-- 망자의 땅: 원작대로 2층에서도 시야가 유난히 짧다. 안개가 물건보다 밝아 잔해가 검은 그림자로 떠오름
+	S = light({ Ambient = rgb(62, 68, 76), OutdoorAmbient = rgb(62, 68, 76), Brightness = 0.35, ColorShift_Top = rgb(60, 70, 84), FogColor = rgb(46, 50, 55), FogStart = 6, FogEnd = 125, ExposureCompensation = 0.1, EnvironmentSpecularScale = 0.5 }),
+	-- 바위사막: 원작대로 어둠 속 횃불에 의지하는 곳
+	W = light({ Ambient = rgb(76, 72, 84), OutdoorAmbient = rgb(76, 72, 84), Brightness = 0.45, ColorShift_Top = rgb(40, 46, 90), FogColor = rgb(50, 34, 26), FogStart = 20, FogEnd = 240, ExposureCompensation = 0 }),
+}
+-- 깊이 들어가면 바뀌는 조명(Floor2.mood 만큼 섞음): 숲 바깥쪽은 더 어둡게 · 협곡 깊은 곳은 검푸르게 · 망자의 땅 북쪽은 조금 트이게
+Floor2.LIGHTING_FAR = {
+	N = { Ambient = rgb(70, 94, 100), OutdoorAmbient = rgb(70, 94, 100), Brightness = 0.6, ColorShift_Top = rgb(36, 90, 104), FogColor = rgb(13, 28, 34), FogStart = 16, FogEnd = 200, ExposureCompensation = 0.2 },
+	E = { Ambient = rgb(80, 92, 114), OutdoorAmbient = rgb(80, 92, 114), Brightness = 0.6, ColorShift_Top = rgb(40, 64, 104), FogColor = rgb(32, 38, 49), FogStart = 20, FogEnd = 220, ExposureCompensation = 0.2 },
+	S = { Ambient = rgb(68, 75, 84), OutdoorAmbient = rgb(68, 75, 84), Brightness = 0.4, ColorShift_Top = rgb(64, 78, 96), FogColor = rgb(46, 50, 55), FogStart = 8, FogEnd = 145, ExposureCompensation = 0.1 },
+}
+-- 손불(기본 밝기 0.8 · 닿는 거리 24): 구역마다, 깊은 곳은 HAND_FAR
+Floor2.HAND = {
+	N = { 0.6, 26, rgb(255, 224, 186) },
+	E = { 0.55, 28, rgb(255, 222, 190) },
+	S = { 1, 34, rgb(255, 214, 162) }, -- 랜턴이 닿는 몇 걸음만 보임(시안 자리 9)
+	W = { 0.3, 26, rgb(255, 214, 170) }, -- 빛은 횃불이 맡음
+}
+Floor2.HAND_FAR = { E = { 0.42, 28, rgb(236, 232, 238) } }
+-- 하늘 그림(tools/sky_floor2.py). E 는 서쪽(들어온 쪽) 흙빛 · 동쪽(깊은 쪽) 검푸른 한 장 · WS = 바위사막 모래폭풍
+local function sky(ft: number, bk: number, lf: number, rt: number, up: number, dn: number): { [string]: string }
+	local id = "rbxassetid://%d"
+	return { SkyboxFt = id:format(ft), SkyboxBk = id:format(bk), SkyboxLf = id:format(lf), SkyboxRt = id:format(rt), SkyboxUp = id:format(up), SkyboxDn = id:format(dn) }
+end
+Floor2.SKY = {
+	N = sky(97765793557711, 91004888624335, 112388463506260, 77468949813308, 83599035615550, 128677871289186),
+	E = sky(128277650881692, 100199426040377, 94376465420116, 85802659818441, 117358994929366, 88171275707867),
+	S = sky(85975678723194, 85276498805883, 71532222799867, 110519838487361, 104380678315123, 74209251394136),
+	W = sky(77224727054827, 118776617981958, 86436869537443, 124818003711783, 137075686422327, 83110138689185),
+	WS = sky(89250224808163, 81561614789849, 105331602292964, 85797086455714, 93863558090694, 79544189734811),
 }
 -- 지역마다 바람(원작: 짐승의 소굴은 들어서면 바람이 세다, 바위사막은 마르고 따뜻한 바람) — 클라이언트 Workspace.GlobalWind
 Floor2.WIND = { E = Vector3.new(28, 0, 6), W = Vector3.new(-12, 0, 4) }
 -- 데쓰웜이 솟을 때 부는 모래폭풍(원작): 이 동안은 안개가 확 짧아지고 바람이 거세다(값은 설계)
-Floor2.SANDSTORM = { fogEnd = 45, fogColor = Color3.fromRGB(70, 52, 34), wind = Vector3.new(-60, 0, 14) }
+Floor2.SANDSTORM = { fogEnd = 52, fogColor = Color3.fromRGB(84, 62, 42), wind = Vector3.new(-60, 0, 14) } -- 안개 색 = 하늘 WS 의 지평선 색
 
 function Floor2.contains(dir: string, pos: Vector3): boolean
 	local r = Floor2.REGIONS[dir]
@@ -232,6 +237,21 @@ function Floor2.contains(dir: string, pos: Vector3): boolean
 	local l = r.length or r.rows * r.cell
 	return math.abs(pos.X - o.X) <= w / 2 + 40 and math.abs(pos.Z - o.Z) <= l / 2 + 40
 		and pos.Y > o.Y - 40 and pos.Y < o.Y + 120
+end
+
+-- 구역 안에서 얼마나 깊이 들어왔나(0~1): 숲은 바깥쪽, 협곡은 검은 절벽, 망자의 땅은 북쪽 돌바닥
+function Floor2.mood(dir: string, pos: Vector3): number
+	local r = Floor2.REGIONS[dir]
+	if dir == "N" then
+		local ed = math.min(r.width / 2 - math.abs(pos.X - r.origin.X), r.length / 2 - math.abs(pos.Z - r.origin.Z))
+		return math.clamp((r.outskirts + 14 - ed) / 60, 0, 1)
+	elseif dir == "E" then
+		local deepX = r.origin.X - r.cols * r.cell / 2 + math.floor(r.cols * r.deepFrom) * r.cell
+		return math.clamp((pos.X - deepX + 20) / 60, 0, 1)
+	elseif dir == "S" then
+		return math.clamp((((r.origin.Z + r.length / 2) - pos.Z) / r.length - r.stoneFrom + 0.04) / 0.16, 0, 1)
+	end
+	return 0
 end
 
 -- 이 위치가 2층 어느 지역인가(없으면 nil)
