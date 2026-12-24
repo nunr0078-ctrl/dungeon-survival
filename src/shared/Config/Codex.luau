@@ -76,6 +76,7 @@ D.OrcHeroTargus = { "세 오크 영웅 중 하나. 긴 창을 쓴다.", "영웅�
 D.HalfTroll = { "2.5m의 반쪽 트롤. 요정 냄새를 쫓아 끈질기게 따라온다.", "요정 추적·재생" }
 D.Carnivaro = { "석궁을 든 사냥꾼 마물. 투명한 지뢰를 깔고 사냥개를 부르며, 노린 사냥감은 끝까지 쫓는다. 숲에 오래 있을수록 나타난다.", "석궁·투명 지뢰·사냥개·추적" }
 D.CarnivaroHound = { "카니바로가 부르는 사냥개.", "추적" }
+D.NamelessStatue = { "조각 사원에 늘어선 목 없는 석상들 가운데 하나. 가까이 가면 돌먼지를 떨구며 걸어 나온다.", "석상인 척·넉백 면역" }
 D.Dryad = { "나무의 정령. 다가온 자를 「매혹」해 제 곁으로 끌어당긴다.", "매혹" }
 -- 4층 천공의 탑
 D.BlueGiant = { "푸른 갑주를 두른 5m의 이족 보행 거신. 탐험가 다섯이 뭉쳐야 잡는다는 중간 보스.", "철퇴·무게로 밀기" }
@@ -308,7 +309,7 @@ Codex.FLOOR_CHAPTERS = {
 	{ id = "F3", floor = 3, name = "순례자의 길", gold = 80000, mons = {
 		"Lizardman", "LizardScout", "Frogman", "FrogShaman", "Wormstone", "IronFalcon", "SteelGuard", "Iantro",
 		"OrcWarrior", "OrcArcher", "OrcShaman", "OrcGreatWarrior", "OrcHeroDanish", "OrcHeroBelta", "OrcHeroTargus",
-		"HalfTroll", "Carnivaro", "CarnivaroHound", "Dryad",
+		"HalfTroll", "Carnivaro", "CarnivaroHound", "Dryad", "NamelessStatue",
 	} },
 	{ id = "F4", floor = 4, name = "천공의 탑", gold = 120000, mons = { "BlueGiant", "Troll", "Baikundus", "Baphomet", "Argos", "Larkaz", "Gardener" } },
 	{ id = "F5", floor = 5, name = "대마경", gold = 200000, mons = { "FireDead", "RedMud", "StoneBurn", "HellFlame", "Milarodon", "Ifrit", "CorruptCreature", "CurseStone", "BloodWraith", "Darkirion", "SoulRider", "SoulEater" } },

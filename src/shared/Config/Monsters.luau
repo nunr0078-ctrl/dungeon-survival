@@ -459,6 +459,17 @@ Monsters.list.CarnivaroHound = {
 	lungeSpeed = 60, lungeTime = 0.22,
 	exp = 12,
 }
+-- 무명 조각상(원작: 조각 사원의 유일한 몬스터, 7등급, 사람 크기 돌골렘 — 이름·등급·사는 곳만 원작, 나머지는 설계). 모양은 임시(몬스터 3D 때 바꿈)
+Monsters.list.NamelessStatue = {
+	name = "무명 조각상", kind = "melee", look = "nameless", grade = 7, rank = "normal",
+	hp = 1050, atk = 31, def = 20, speed = 13,
+	scale = 1.45, radius = 1.9, color = Color3.fromRGB(196, 192, 182),
+	aggro = 24, leash = 80, attackRange = 7, windup = 0.6, cooldown = 1.6,
+	wakeR = 17, -- 목 부러진 석상들 사이에 석상인 척 서 있다가 이만큼 가까이 오면 깨어난다
+	knockImmune = true,
+	slam = { cd = 9, windup = 1.0, reach = 3, radius = 6, mult = 1.5, knock = 7, stagger = 0.5 },
+	exp = 120,
+}
 Monsters.list.Dryad = {
 	name = "드라이어드", kind = "archer", look = "dryad", grade = 8, rank = "normal",
 	hp = 320, atk = 18, def = 6, speed = 14,

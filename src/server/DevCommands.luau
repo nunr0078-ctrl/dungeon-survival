@@ -40,6 +40,7 @@
 --   /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤 · /meteor  내 자리에 운석 · /altar n  태고의 제단 충전
 --   /f10 [NEST|SWAMP|SPIRE|BRIDGE|PLAZA|DOOR]  10층 심연 · /noctar  녹타르 다시 · /abysskey  문 열쇠 받기 · /abyssroom  심연의 방으로
 --   /f8  8층 여명의 땅 · /rift [KALHEUM|REDDRAGON|NECROPOLIS|KINGSNEST|FROSTLORD|HELLCASTLE]  새 균열 열고 들어가기(HELLCASTLE = 9층) · /riftboss  수호자 방 앞으로
+--   /f3 [N|E|S|W|WITCH|TEMPLE|ORC|REED|GARDEN|LOOK|DOOR]  3층 자리로(GARDEN 오두막 꽃밭 · LOOK 전망 자리 · DOOR 빛나는 나무 앞) · /silver  은빛 홀씨 띄우기
 --   /orcstones 개수  대전사의 마석 · /eye 초  마녀의 눈 시간 덮어쓰기(빈칸이면 원래대로) · /hurtnear 비율  가까운 몬스터 체력 깎기
 --   /resetjob · /ticket · /wipe   직업 비우기 · 직업 초기화권 +1 · 데이터 처음 상태로
 --   /hof [clears|robux 숫자]  명예의 전당: 내 기록 바로 올리고 1등 다시 읽기(숫자 주면 그 기록을 먼저 바꿈)
@@ -1018,6 +1019,15 @@ local function handle(player: Player, message: string)
 		local key = if rest ~= "" then string.upper(rest) else "N"
 		if Floor3.ARRIVALS[key] then
 			Floor3Service.enter(player, key)
+		elseif key == "GARDEN" and Floor3Service.garden then
+			player.Character:PivotTo(Floor3Service.garden.arrive)
+		elseif key == "DOOR" and Floor3Service.land and Floor3Service.land.hut then
+			Floor3Service.enter(player, "N")
+			player.Character:PivotTo(CFrame.new(Floor3Service.land.hut.pos + Vector3.new(0, 4, 13)))
+		elseif key == "LOOK" and Floor3Service.land then
+			Floor3Service.enter(player, "E")
+			local g = Floor3Service.land.groundAt(Floor3.toWorld(Vector2.new(520, 57)))
+			player.Character:PivotTo(CFrame.lookAt(g + Vector3.new(0, 4, 0), g + Vector3.new(-40, 4, -4)))
 		elseif Floor3.FIELDS[key] and Floor3Service.land then
 			Floor3Service.enter(player, "N")
 			local g = Floor3Service.land.groundAt(Floor3.toWorld(Floor3.FIELDS[key].at + Vector2.new(0, if key == "WITCH" then 120 else 0)))
@@ -1038,6 +1048,8 @@ local function handle(player: Player, message: string)
 			MonsterService.damage(best, best.def.hp * (tonumber(rest) or 0.6), player, false)
 			say(player, string.format("%s 체력 %d/%d", best.def.name, math.max(0, math.floor(best.hp)), best.def.hp))
 		end
+	elseif cmd == "silver" then
+		Floor3Service.silver()
 	elseif cmd == "orcstones" then
 		player:SetAttribute("OrcStones", tonumber(rest) or 7)
 	elseif cmd == "eye" then

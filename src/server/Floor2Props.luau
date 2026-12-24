@@ -1,4 +1,4 @@
--- 2층 네 구역 소품 놓기. 모형 = ServerStorage.DungeonKit.Props (블렌더 tools/floor2_props.py 90가지 + 트리포 tools/floor2_tripo.py 21가지 + 1층 것, 시안 assets/floor2/2층_시안_*.jpg)
+-- 2층 네 구역 소품 놓기(3층도 이 도구로 놓음 — Floor3Scene). 모형 = ServerStorage.DungeonKit.Props (블렌더 tools/floor2_props.py 90가지 + 트리포 tools/floor2_tripo.py 21가지 + 1층 것, 시안 assets/floor2/2층_시안_*.jpg)
 --   바위 · 흙 · 잎은 한 모형을 구역마다 물들여 씀(TINT). 기준점 = 바닥 가운데, 앞 = LookVector
 --   place 는 모형을 묶지 않고 부품만 folder 에 넣는다(수천 개라 묶음까지 만들면 두 배) · 돌려주는 것 = 부품 목록
 local CollectionService = game:GetService("CollectionService")
@@ -22,6 +22,16 @@ P.TINT = {
 	S2 = { Rock = { M.Basalt, rgb(160, 168, 180) }, Earth = { M.Mud, rgb(62, 57, 53) }, Dirt = { M.Mud, rgb(100, 94, 90) }, Moss = { M.Grass, rgb(160, 176, 156) }, Body = { M.Plaster, rgb(216, 218, 226) } }, -- 북쪽 돌바닥(둔덕은 흙)
 	W = { Rock = { M.Basalt, rgb(74, 68, 70) }, Earth = { M.Sand, rgb(142, 112, 80) }, Body = { M.Plaster, rgb(216, 196, 180) } }, -- 검은 바위
 	W2 = { Rock = { M.Sandstone, rgb(182, 142, 106) }, Earth = { M.Sand, rgb(142, 112, 80) }, Body = { M.Plaster, rgb(216, 196, 180) } }, -- 모래에 묻힌 유적
+	-- 3층(12-25): 1·2층 모형을 다시 쓸 때만 물들임. 3층에서 새로 만든 모형은 그림이 구워져 있어 안 물든다
+	F3 = { Rock = { M.Basalt, rgb(152, 150, 154) }, Earth = { M.Ground, rgb(74, 70, 46) }, Dirt = { M.Ground, rgb(170, 160, 140) }, Moss = { M.Grass, rgb(196, 208, 176) }, Body = { M.Plaster, rgb(214, 212, 214) } },
+	F3F = { Rock = { M.Basalt, rgb(116, 108, 128) }, Earth = { M.Mud, rgb(56, 51, 47) }, Leaf = { M.SmoothPlastic, rgb(82, 72, 92) }, Wood = { M.Basalt, rgb(150, 138, 146) }, Moss = { M.Grass, rgb(132, 124, 140) }, Body = { M.Plaster, rgb(196, 188, 204) } }, -- 마녀의 숲: 검보라
+	F3N = { Rock = { M.Basalt, rgb(146, 158, 138) }, Earth = { M.Grass, rgb(64, 78, 46) }, Moss = { M.Grass, rgb(198, 220, 156) }, Leaf = { M.SmoothPlastic, rgb(212, 232, 196) }, Body = { M.Plaster, rgb(206, 218, 200) } }, -- 녹빛꼬리 습지
+	F3E = { Rock = { M.Basalt, rgb(132, 144, 168) }, Earth = { M.Concrete, rgb(86, 92, 104) }, Leaf = { M.SmoothPlastic, rgb(168, 176, 190) }, Moss = { M.Grass, rgb(150, 164, 160) }, Dirt = { M.Ground, rgb(150, 150, 156) } }, -- 강철바위 언덕
+	F3S = { Rock = { M.Basalt, rgb(108, 106, 108) }, Earth = { M.Snow, rgb(32, 30, 28) }, Dirt = { M.Mud, rgb(60, 56, 52) } }, -- 칠흑의 강어귀
+	F3W = { Rock = { M.Basalt, rgb(182, 160, 136) }, Earth = { M.Sand, rgb(104, 82, 60) }, Moss = { M.Grass, rgb(186, 176, 140) }, Leaf = { M.SmoothPlastic, rgb(255, 244, 222) } }, -- 황혼의 비탈길
+	F3T = { Rock = { M.Basalt, rgb(226, 220, 208) }, Earth = { M.Ground, rgb(120, 112, 98) }, Dirt = { M.Ground, rgb(150, 144, 132) }, Moss = { M.Grass, rgb(170, 176, 150) }, Leaf = { M.SmoothPlastic, rgb(226, 214, 186) }, Body = { M.Plaster, rgb(246, 244, 236) } }, -- 조각 사원
+	F3O = { Rock = { M.Basalt, rgb(168, 146, 130) }, Earth = { M.Asphalt, rgb(82, 66, 52) }, Dirt = { M.Ground, rgb(170, 140, 116) } }, -- 오크 군락지
+	F3G = { Rock = { M.Basalt, rgb(176, 174, 164) }, Earth = { M.LeafyGrass, rgb(70, 104, 58) }, Moss = { M.Grass, rgb(214, 232, 180) }, Canopy = { M.Plaster, rgb(255, 255, 226) }, Leaf = { M.SmoothPlastic, rgb(236, 255, 206) } }, -- 오두막 꽃밭
 }
 -- 모형 하나하나에 정해 둔 재질·색(구역 색보다 먼저). 나무줄기는 Wood 로 두면 결이 가로로 누워 합판처럼 보임 → 껍질처럼 거친 Basalt
 local BARK = { M.Basalt, rgb(214, 196, 180) }
@@ -42,6 +52,15 @@ for _, n in { "BoulderA", "BoulderB", "BoulderC", "MossRock", "Column", "FlatRoc
 	"CliffA", "CliffB", "CliffC", "CliffClaw", "CliffCorner", "RockArch", "CaveMouth", "LeanSlabs", "RockNeedle", "RockOverhang", "BlockHeap", "SplitBoulder", "TeethRocks", "StainSlab", "RubRock", "MoleHole", "HandCart",
 	"WallCorner", "WallLong", "StoneGate", "LeanPillar", "FallenPillar", "StumpPillar", "StairStub", "RuinHeap", "LowWall", "GraveA", "GraveB", "GraveC", "StoneCoffin", "TombHouse", "SwordGrave", "IronFence", "OldWell", "Hearse", "HeadlessKnight", "HeadlessRider", "LeanSkeleton",
 	"StandA", "StandB", "LayerHill", "MushRock", "WindArch", "SandRocks", "BuriedColumn", "TallColumn", "BuriedDoor", "BuriedWall", "BuriedStair", "SquarePillar", "StoneFace", "KobTent", "PostTorch", "DugStones", "WormHusk", "WormRibs", "SleepGolem", "GiantSoldier", "GolemChest", "SteleDead" } do
+	SOLID[n] = true
+end
+for _, n in { "PortalDais", "FirePost", "SpireChunk", "FingerStump", "ThornArch", "FairyNest", -- 3층: 첨탑·숲
+	"HexColumnsA", "HexColumnsB", "HexColumnsC", "SteelLedge", "LeanSlab", "FalconNest", "WormBoulder", "SlateCairn", -- 언덕
+	"LizardHut", "LizardPost", "EggNest", "ReedBoat", "MudDome", "WreckBoat", "BigFishBones", "DriftPile", -- 습지·강어귀
+	"LedgeRock", "DryWall", "StoneStackA", "StoneStackB", "Shrine", "CandlePost", "RestBench", "BellPost", -- 비탈길
+	"GiantColumnBroken", "ColumnFallen", "ArchWall", "DomeShard", "GrandStair", "Pedestal", "FeetPedestal", "StatuePray", "StatueKneel", -- 사원
+	"LogWall", "TuskGate", "HideTent", "WatchTower", "BigFire", "Barricade", "WarDrum", "MeatRack", "WeaponRack", "OrcForge", "OrcAltar", "OfferTable", "StoneBrazier", "PebbleBasin", "OrcHero", -- 군락지
+	"GardenFence", "GardenGate", "GardenWell", "BenchApples", "Hearth", "BookShelf", "RoundTable", "PatchBed" } do -- 꽃밭·오두막 안
 	SOLID[n] = true
 end
 local HARD_PART = { Rock = true, Body = true, Bone = true }

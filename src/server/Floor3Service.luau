@@ -1,9 +1,11 @@
 -- 3층 순례자의 길 (원작 근거·설계 구분은 Config/Floor3.luau 머리말)
 --   2층 지역마다 다른 도착 지점(녹빛꼬리 습지·강철바위 언덕·칠흑의 강어귀·황혼의 비탈길), 도착 지점엔 2층으로 돌아가는 포탈
---   한가운데 마녀의 숲: 방향치·환청·환각·통각강화, 마녀의 눈(한자리에 오래 있으면 카니바로), 마녀의 오두막(유일한 안전지대)
+--   한가운데 마녀의 숲: 방향치·환청·환각·통각강화, 마녀의 눈(한자리에 오래 있으면 카니바로)
+--   마녀의 오두막(유일한 안전지대): 숲 어딘가의 빛나는 나무에 손을 대면 따로 떨어진 꽃밭으로(12-25 사용자 확정 「가」, 원작). 다섯 명까지, 5분 뒤 닫히고 2분 뒤 다른 자리에
+--   은빛 홀씨(12-25 사용자 확정, 원작): 한 판에 한 번 땅에서 민들레 홀씨 같은 빛이 떠올라 1분쯤 층이 밝아진다. 모양은 client/Floor3Fx
 --   오크 군락지 제단: 대전사의 마석 7개를 바치면 석상에서 오크 히어로 셋이 깨어난다
 --   숲 한가운데 4층 포탈 → 4층 천공의 탑(Floor4Service)
--- 플레이어 속성(클라이언트가 씀): Floor3Field(지금 필드) · Disoriented(방향치) · PainAmp(통각강화 배율) · WitchEye(0~1, 마녀의 눈 차오름)
+-- 플레이어 속성(클라이언트가 씀): Floor3Field(지금 필드, 꽃밭은 GARDEN) · Disoriented(방향치) · PainAmp(통각강화 배율) · WitchEye(0~1, 마녀의 눈 차오름)
 --   · OrcStones(대전사의 마석)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
 local SpawnPool = require(script.Parent.SpawnPool)
 local Floor3Generator = require(script.Parent.Floor3Generator)
+local Floor3Garden = require(script.Parent.Floor3Garden)
+local Props = require(script.Parent.Floor2Props)
 local Floor2Service = require(script.Parent.Floor2Service)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local PortalGate = require(script.Parent.PortalGate)
@@ -24,6 +28,7 @@ local SafeSpot = require(script.Parent.SafeSpot)
 
 local Floor3Service = {}
 Floor3Service.land = nil :: any
+Floor3Service.garden = nil :: any
 Floor3Service.onFourthFloor = nil :: ((Player) -> boolean)? -- 4층 천공의 탑(Floor4Service)
 local generation = 0
 
@@ -99,7 +104,7 @@ local function buildPortals(land)
 		end)
 		DungeonRun.addWaitPrompt(o)
 	end
-	local four = PortalGate.stand("FourthPortal", land.portalPos, land.portalPos - Vector3.new(0, 0, 20), 5, land.folder)
+	local four = PortalGate.stand("FourthPortal", land.portalPos, land.portalPos + land.portalFace * 20, 5, land.folder)
 	local pr = prompt(four, "들어가기", "4층 · 천공의 탑", 0)
 	pr.Triggered:Connect(goFourth)
 	DungeonRun.addWaitPrompt(four)
@@ -161,12 +166,40 @@ local function setStatue(land, intact: boolean)
 	end
 end
 
+-- 바친 마석이 홈 일곱에 차례로 놓여 빛난다(원작: 마석을 바치면 석상 껍질이 벗겨짐)
+local GEM = Color3.fromRGB(224, 96, 74)
+local function setGems(land): { BasePart }
+	local out = {}
+	for i, pos in land.altar.slots do
+		local parts = Props.place("ManaGem", Props.yaw(pos, i), land.folder, 0.85)
+		for _, p in parts do
+			if p.Name == "ManaGem.Glow" then
+				p.Color = GEM
+			end
+			table.insert(out, p)
+		end
+		Remotes.CombatEvent:FireAllClients({ t = "burst", pos = pos + Vector3.new(0, 1.4, 0), r = 1.6, color = GEM, dur = 0.45 })
+		task.wait(0.16)
+	end
+	return out
+end
+
 local function awakenHeroes(land, player: Player)
 	local alt = land.altar
 	alt.awake = true
 	local gen = generation
+	local gems = setGems(land)
+	task.wait(0.7)
+	for _, g in gems do
+		if g.Name == "ManaGem.Glow" then
+			TweenService:Create(g, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+		end
+		game:GetService("Debris"):AddItem(g, 1.4)
+	end
 	for _, p in alt.statue do
-		Remotes.CombatEvent:FireAllClients({ t = "burst", pos = p.Position, r = 2.5, color = Color3.fromRGB(130, 124, 116), dur = 0.6 })
+		for k = -1, 1 do -- 껍질이 부서져 떨어짐: 발 · 몸 · 머리
+			Remotes.CombatEvent:FireAllClients({ t = "burst", pos = p.Position + Vector3.new(0, k * p.Size.Y * 0.3, 0), r = 4.5, color = Color3.fromRGB(150, 124, 98), dur = 0.7 })
+		end
 	end
 	setStatue(land, false)
 	for _, pl in Players:GetPlayers() do
@@ -231,77 +264,138 @@ table.insert(MonsterService.killListeners, function(rec, _damagers, top)
 	end
 end)
 
----------------------------------------------------------------- 마녀의 오두막(원작: 숲 유일한 안전지대, 무작위 자리에 생겨 일정 시간 유지)
-local function buildHut(at: Vector3, parent: Instance): Model
-	local model = Instance.new("Model")
-	model.Name = "WitchHut"
-	local wood = Color3.fromRGB(86, 66, 50)
-	local function p(name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, collide: boolean?)
-		local part = Instance.new("Part")
-		part.Name = name
-		part.Anchored = true
-		part.Size = size
-		part.CFrame = cf
-		part.Color = color
-		part.Material = mat or Enum.Material.Wood
-		part.CanCollide = collide ~= false
-		part.Parent = model
-		return part
+---------------------------------------------------------------- 마녀의 오두막: 빛나는 나무 → 꽃밭(원작: 껍질에서 보랏빛이 흐르는 나무에 손을 포개면 안개가 걷히고 꽃밭)
+local guests: { [Player]: CFrame } = {} -- 꽃밭에 있는 사람 → 숲으로 돌아갈 자리
+local VIOLET = Color3.fromRGB(188, 146, 255)
+
+local function move(player: Player, cf: CFrame)
+	local ch = player.Character
+	if not ch then
+		return
 	end
-	local base = CFrame.new(at)
-	p("Floor", Vector3.new(16, 0.6, 14), base * CFrame.new(0, 0.3, 0), Color3.fromRGB(70, 54, 42))
-	p("WallBack", Vector3.new(16, 8, 0.8), base * CFrame.new(0, 4, 7), wood)
-	p("WallL", Vector3.new(0.8, 8, 14), base * CFrame.new(-8, 4, 0), wood)
-	p("WallR", Vector3.new(0.8, 8, 14), base * CFrame.new(8, 4, 0), wood)
-	p("WallFrontL", Vector3.new(5.5, 8, 0.8), base * CFrame.new(-5.25, 4, -7), wood)
-	p("WallFrontR", Vector3.new(5.5, 8, 0.8), base * CFrame.new(5.25, 4, -7), wood)
-	p("Lintel", Vector3.new(5, 2, 0.8), base * CFrame.new(0, 7, -7), wood)
-	p("RoofL", Vector3.new(9.5, 0.8, 16), base * CFrame.new(-4.2, 10, 0) * CFrame.Angles(0, 0, 0.55), Color3.fromRGB(58, 44, 36))
-	p("RoofR", Vector3.new(9.5, 0.8, 16), base * CFrame.new(4.2, 10, 0) * CFrame.Angles(0, 0, -0.55), Color3.fromRGB(58, 44, 36))
-	p("Bed", Vector3.new(4, 1.2, 7), base * CFrame.new(-5, 1.2, 3), Color3.fromRGB(110, 92, 70), Enum.Material.Fabric)
-	local hearth = p("Hearth", Vector3.new(2, 1, 2), base * CFrame.new(5, 1, 4), Color3.fromRGB(255, 140, 60), Enum.Material.Neon, false)
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 170, 100)
-	light.Range = 18
-	light.Brightness = 1.4
-	light.Parent = hearth
-	-- 보랏빛 껍질 나무(설계 표식): 멀리서도 오두막을 알아보게
-	p("PurpleTrunk", Vector3.new(16, 2.2, 2.2), base * CFrame.new(11, 8, 9) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(120, 70, 150))
-	local crown = p("PurpleCrown", Vector3.new(12, 9, 12), base * CFrame.new(11, 17, 9), Color3.fromRGB(110, 70, 140), Enum.Material.Grass, false)
-	crown.Shape = Enum.PartType.Ball
-	local glow = Instance.new("PointLight")
-	glow.Color = Color3.fromRGB(190, 140, 255)
-	glow.Range = 30
-	glow.Brightness = 1
-	glow.Parent = crown
-	model.Parent = parent
+	SafeSpot.stream(player, cf.Position)
+	ch:PivotTo(cf)
+	Remotes.RunEvent:FireClient(player, { t = "face", look = cf.LookVector })
+end
+
+local function leaveGarden(player: Player)
+	local back = guests[player]
+	guests[player] = nil
+	player:SetAttribute("InGarden", nil)
+	if back then
+		local at = SafeSpot.near(back.Position, nil, nil, 12) or back.Position
+		move(player, CFrame.new(at) * back.Rotation)
+	end
+end
+
+local function enterGarden(land, player: Player, site: Vector3)
+	local garden = Floor3Service.garden
+	if not garden or guests[player] or land ~= Floor3Service.land or not land.hut then
+		return
+	end
+	local n = 0
+	for _ in guests do
+		n += 1
+	end
+	if n >= Floor3.WITCH.hutGuests then
+		notify(player, string.format("오두막은 %d명까지 들어갈 수 있다", Floor3.WITCH.hutGuests), "warn")
+		return
+	end
+	local root = rootOf(player)
+	local out = if root then Vector3.new(root.Position.X - site.X, 0, root.Position.Z - site.Z) else Vector3.new(0, 0, 1)
+	out = if out.Magnitude > 0.5 then out.Unit else Vector3.new(0, 0, 1)
+	local at = site + out * 11 + Vector3.new(0, 3.2, 0)
+	guests[player] = CFrame.lookAt(at, at + out)
+	player:SetAttribute("InGarden", true)
+	move(player, garden.arrive)
+	notify(player, string.format("「마녀의 오두막」 — 숲의 안개가 닿지 않는다. %d분 뒤 문이 닫힌다", math.max(1, math.ceil((land.hut.closeAt - os.clock()) / 60))))
+end
+
+-- 숲 빈터에 돋아난 빛나는 나무
+local function buildDoor(land, site: Vector3): Model
+	local model = Instance.new("Model")
+	model.Name = "WitchDoorTree"
+	Props.place("LightTree", Props.yaw(site - Vector3.new(0, 0.3, 0), land.rng:NextNumber(0, 6.28)), model, 1.1)
+	local trunk = Props.trunk(site, 3.4, 12, model)
+	trunk.Name = "WitchDoor"
+	Props.gleam(site + Vector3.new(0, 10, 0), model, VIOLET, 46, 2.2)
+	local pr = prompt(trunk, "손을 댄다", "빛나는 나무", 0.8)
+	pr.Triggered:Connect(function(player)
+		enterGarden(land, player, site)
+	end)
+	model.Parent = land.folder
 	return model
 end
 
 local function hutCycle(land, gen: number)
 	local W = Floor3.WITCH
 	task.spawn(function()
+		local last = 0
 		while generation == gen do
-			local site = land.hutSites[land.rng:NextInteger(1, #land.hutSites)]
-			local hut = buildHut(site, land.folder)
-			land.hut = { pos = site, model = hut }
-			task.wait(W.hutLife)
+			local i = land.rng:NextInteger(1, #land.hutSites)
+			if i == last then
+				i = i % #land.hutSites + 1
+			end
+			last = i
+			local site = land.hutSites[i]
+			local door = buildDoor(land, site)
+			local hearth = Floor3Service.garden and Floor3Service.garden.hearth
+			land.hut = { pos = site, model = door, closeAt = os.clock() + W.hutLife }
+			if hearth then
+				hearth:SetAttribute("Dim", 0)
+			end
+			task.wait(W.hutLife - W.hutWarn)
+			for step = 1, 10 do -- 장작불이 꺼져 가면 닫힐 때(원작)
+				if generation ~= gen then
+					break
+				end
+				if step == 1 then
+					for player in guests do
+						notify(player, "벽난로의 장작불이 꺼져 간다. 곧 문이 닫힌다", "warn")
+					end
+				end
+				if hearth then
+					hearth:SetAttribute("Dim", step / 10 * 0.85)
+				end
+				task.wait(W.hutWarn / 10)
+			end
+			land.hut = nil
+			for player in table.clone(guests) do
+				leaveGarden(player)
+				notify(player, "꽃밭이 안개 속으로 사라졌다")
+			end
+			door:Destroy()
 			if generation ~= gen then
 				break
 			end
-			land.hut = nil
-			hut:Destroy()
 			task.wait(W.hutGap)
 		end
 	end)
 end
 
-local function inHut(pos: Vector3): boolean
-	local land = Floor3Service.land
-	local hut = land and land.hut
-	return hut ~= nil and flat(pos, hut.pos) <= Floor3.WITCH.hutSafeR and math.abs(pos.Y - hut.pos.Y) < 14
+local function setupGarden(garden)
+	local pr = prompt(garden.exit, "숲으로 돌아가기", "빛나는 나무", 0.5)
+	pr.Triggered:Connect(leaveGarden)
 end
-table.insert(MonsterService.safeChecks, inHut)
+
+table.insert(MonsterService.safeChecks, Floor3.inGarden)
+
+---------------------------------------------------------------- 은빛 홀씨(원작: 땅에서 민들레씨 같은 은빛 빛 덩이가 떠올라 층이 서서히 밝아지고 1분쯤 뒤 천장에 닿아 사라짐)
+local silverAt: number? = nil -- 다음에 떠오를 때(사람이 처음 들어온 뒤부터 셈)
+function Floor3Service.silver() -- 개발 명령(/silver)에서도 부름
+	Workspace:SetAttribute("SilverAt", Workspace:GetServerTimeNow())
+	silverAt = os.clock() + math.random(Floor3.SILVER.again[1], Floor3.SILVER.again[2])
+end
+local function tickSilver(anyone: boolean)
+	if not anyone then
+		return
+	end
+	if not silverAt then
+		silverAt = os.clock() + math.random(Floor3.SILVER.first[1], Floor3.SILVER.first[2])
+	elseif os.clock() >= silverAt then
+		Floor3Service.silver()
+	end
+end
 
 ---------------------------------------------------------------- 마녀의 숲: 필드 효과·마녀의 눈·움직이는 나무
 local state: { [Player]: any } = {}
@@ -340,6 +434,7 @@ end
 
 local function tickPlayers(dt: number)
 	local land = Floor3Service.land
+	local anyone = false
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
 		local st = state[player]
@@ -353,16 +448,22 @@ local function tickPlayers(dt: number)
 			field = Floor3.fieldAt((root :: BasePart).Position)
 		end
 		-- 지금 필드 이름(진행 띠)
-		local fieldKey = if inside then (field or "ROAD") else nil
+		local garden = root ~= nil and Floor3.inGarden(root.Position)
+		if guests[player] and not garden and root and not player:GetAttribute("Traveling") and flat(root.Position, Floor3.GARDEN.ORIGIN) > Floor3.GARDEN.r * 3 then -- 다른 길로 떠났으면 손님에서 뺌
+			guests[player] = nil
+			player:SetAttribute("InGarden", nil)
+		end
+		anyone = anyone or inside
+		local fieldKey = if inside then (field or "ROAD") elseif garden then "GARDEN" else nil
 		if fieldKey ~= st.field then
 			st.field = fieldKey
 			player:SetAttribute("Floor3Field", fieldKey)
-			if inside and DungeonRun.inRun(player) then
-				player:SetAttribute("RunFloorName", Floor3.NAME .. " · " .. Floor3.fieldName(field))
+			if (inside or garden) and DungeonRun.inRun(player) then
+				player:SetAttribute("RunFloorName", Floor3.NAME .. " · " .. (if garden then "마녀의 오두막" else Floor3.fieldName(field)))
 			end
 		end
 		-- 사냥감이 층을 떠나면 카니바로는 사라진다
-		if st.carnivaro and (st.carnivaro.dead or not inside) then
+		if st.carnivaro and (st.carnivaro.dead or not inside) then -- 오두막으로 숨어도 사라진다
 			if not st.carnivaro.dead then
 				for _, s in st.carnivaro.summons or {} do
 					MonsterService.remove(s)
@@ -371,12 +472,12 @@ local function tickPlayers(dt: number)
 			end
 			st.carnivaro = nil
 		end
-		local inWitch = inside and field == "WITCH" and not inHut((root :: BasePart).Position)
+		local inWitch = inside and field == "WITCH"
 		if not inWitch then
 			if player:GetAttribute("Disoriented") then
 				clearEffects(player)
 			end
-			if not (inside and field == "WITCH") then -- 오두막 안은 숲에 있는 시간을 이어 간다
+			if not garden then -- 오두막 안은 숲에 있는 시간을 이어 간다
 				st.forestTime = 0
 			end
 			st.still, st.anchor = 0, nil
@@ -400,6 +501,7 @@ local function tickPlayers(dt: number)
 			st.carnivaro = summonCarnivaro(land, player, r)
 		end
 	end
+	tickSilver(anyone)
 end
 
 -- 움직이는 나무(원작): 숲에 사람이 있으면 근처 나무 몇 그루가 안 보는 사이 자리를 옮긴다
@@ -464,6 +566,10 @@ function Floor3Service.generate(seed: number?)
 	local t0 = os.clock()
 	local land = Floor3Generator.generate(s)
 	Floor3Service.land = land
+	if not Floor3Service.garden then
+		Floor3Service.garden = Floor3Garden.build(Random.new(s + 5))
+		setupGarden(Floor3Service.garden)
+	end
 	buildPortals(land)
 	setupAltar(land)
 	populate(land, gen)
@@ -525,6 +631,7 @@ function Floor3Service.start()
 			MonsterService.remove(st.carnivaro)
 		end
 		state[player] = nil
+		guests[player] = nil
 	end)
 end
 

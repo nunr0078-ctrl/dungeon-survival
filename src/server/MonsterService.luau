@@ -747,6 +747,18 @@ local function buildModel(def, cf: CFrame)
 		piece("Tail", Vector3.new(0.9, 0.12, 1.4), CFrame.new(0, 0.6, 1.6), dark, metal)
 		piece("TalonL", Vector3.new(0.2, 0.6, 0.2), CFrame.new(-0.3, -0.2, 0.1), Color3.fromRGB(200, 190, 150))
 		piece("TalonR", Vector3.new(0.2, 0.6, 0.2), CFrame.new(0.3, -0.2, 0.1), Color3.fromRGB(200, 190, 150))
+	elseif def.look == "nameless" then
+		-- 무명 조각상(12-25 임시 모양 — 몬스터 3D 때 바꿈): 목이 부러진 사람 크기 석상, 긴 옷자락
+		local rock = { Material = Enum.Material.Basalt }
+		piece("Body", Vector3.new(1.7, 2.2, 1.0), CFrame.new(0, 0.5, 0), c, rock)
+		piece("Shoulders", Vector3.new(2.4, 0.6, 1.1), CFrame.new(0, 1.55, 0), c, rock)
+		piece("Neck", Vector3.new(0.6, 0.5, 0.6), CFrame.new(0, 2.05, 0) * CFrame.Angles(0.2, 0.4, 0.15), dark, rock)
+		piece("Robe", Vector3.new(2.0, 2.0, 1.4), CFrame.new(0, -1.5, 0), c:Lerp(Color3.new(0, 0, 0), 0.06), rock)
+		piece("Fold", Vector3.new(0.5, 2.9, 0.3), CFrame.new(0.25, -0.7, -0.66) * CFrame.Angles(0, 0, 0.12), dark, rock)
+		for _, side in { -1, 1 } do
+			piece("Sleeve", Vector3.new(0.75, 2.0, 0.8), CFrame.new(1.3 * side, 0.5, -0.15) * CFrame.Angles(0.25, 0, 0.08 * side), c, rock)
+			piece("Fist", Vector3.new(0.55, 0.6, 0.55), CFrame.new(1.35 * side, -0.7, -0.5), dark, rock)
+		end
 	elseif def.look == "steelguard" then
 		-- 강철언덕 수호병(설계): 강철 갑주 병사, 큰 방패와 창. 눈구멍만 푸르게 빛난다
 		local metal = { Material = Enum.Material.Metal }
@@ -2482,7 +2494,14 @@ local function step(rec, now: number)
 		return
 	end
 	rec.sleeping = false
+	if def.wakeR and rec.dormant == nil and not rec.woke then -- 석상인 척 서 있다가 가까이 오면 깨어난다(3층 무명 조각상)
+		rec.dormant = not anyPlayerNear(rec.root.Position, def.wakeR) or nil
+		rec.woke = not rec.dormant
+	end
 	if rec.dormant then -- 잠든 몬스터(7층 판텔리온 유적지): 침입자를 감지하기 전까지 그 자리에 가만히
+		if def.wakeR and anyPlayerNear(rec.root.Position, def.wakeR) then
+			rec.dormant, rec.woke = nil, true
+		end
 		return
 	end
 	if def.static then -- 움직이지 않는 장치(8층 균열 천공 마법진·이교 제단): 상태 이상만 돌고 아무것도 안 한다

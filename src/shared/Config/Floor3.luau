@@ -14,7 +14,7 @@
 --   · 칠흑의 강어귀: 망자의 땅 루트 스타트 포인트. 수십 갈래로 흐르는 옅은 도랑, 거무죽죽한 강어귀에 시궁창 냄새.
 --     8등급 프로그맨(「미끈한 점액」: 공격이 미끄러져 빗나감, 뛰어올라 피함)·프로그맨 주술사
 --   · 녹빛꼬리 습지: 고블린 숲 루트 스타트 포인트. 8등급 리자드맨·리자드맨 척후병(「열 감지」: 은신해도 찾아냄)
---   · 조각 사원: 녹빛꼬리 습지와 붙은 필드. 무너진 석조 건물 잔해, 조각상은 목이 전부 부러져 있다 — 원작 몬스터는 7등급 「무명 조각상」 하나(12-25 다시 찾음). 우리 게임은 아직 비워 둠
+--   · 조각 사원: 녹빛꼬리 습지와 붙은 필드. 무너진 석조 건물 잔해, 조각상은 목이 전부 부러져 있다 — 원작 몬스터는 7등급 「무명 조각상」 하나(12-25 다시 찾아 넣음)
 --   · 가시갈대 밭: 마녀의 숲 서쪽. 어깨까지 오는 가시갈대, 지형지물 없이 평평 — 원작에 몬스터 없음
 --   · 황혼의 비탈길: 이름만 있다 — 원작에 몬스터 없음(12-03: 원작에 없으면 빈 구역으로 둔다)
 --   · 마녀의 숲: 4층 포탈을 둘러싼 거대한 숲. 사냥터로는 쓸모없어 지나가기만 하는 곳.
@@ -82,6 +82,7 @@ Floor3.SPAWNS = {
 		{ OrcGreatWarrior = { 1, 1 }, OrcShaman = { 1, 1 }, OrcWarrior = { 1, 1 } },
 	} },
 	WITCH = { spots = 3, packs = { { HalfTroll = { 1, 1 } } } }, -- 하프 트롤은 혼자 떠돈다(설계)
+	TEMPLE = { spots = 7, packs = { { NamelessStatue = { 1, 1 } }, { NamelessStatue = { 1, 2 } } } }, -- 석상인 척 서 있다가 가까이 가면 깨어난다(12-25 사용자 「4번 넣는데 대충 넣어만 둬」)
 }
 Floor3.DRYAD_CHANCE = 0.12 -- 드라이어드: 마녀의 숲 한 자리에 리젠 때마다 이 확률로(원작: 굉장히 낮은 확률)
 Floor3.RESPAWN = 35
@@ -95,14 +96,20 @@ Floor3.WITCH = {
 	eyeMoveR = 10, -- 이만큼 벗어나면 「한자리」가 아니다
 	carnivaroDist = 46, -- 카니바로가 나타나는 거리(안개 너머)
 	hutLife = 300, -- 마녀의 오두막 유지(초, 설계: 원작 8시간)
+	hutWarn = 50, -- 닫히기 이만큼 전부터 장작불이 꺼져 간다
 	hutGap = 120, -- 사라진 뒤 다음 오두막까지(설계)
-	hutSites = 6,
-	hutSafeR = 15,
-	clearingR = 40, -- 한가운데 4층 포탈 빈터
-	treeSpacing = 12,
+	hutGuests = 5, -- 다섯 명까지(원작)
+	hutSites = 6, -- 빛나는 나무가 설 수 있는 빈터 수
+	clearingR = 60, -- 한가운데 첨탑과 4층 포탈 빈터
+	treeSpacing = 26, -- 12-25 시안: 12 → 26, 대신 한 그루를 크게(약 1,140그루 → 260그루)
 	movingEvery = 12, -- 움직이는 나무(원작): 이 간격마다 근처 나무 몇 그루가 슬그머니 자리를 옮긴다
 	movingCount = 4,
 }
+
+-- 마녀의 오두막 꽃밭: 층과 따로 떨어진 곳(12-25)
+Floor3.GARDEN = { ORIGIN = Vector3.new(-4200, 0, -7000), r = 64 }
+-- 은빛 홀씨: 사람이 처음 들어온 뒤 first 초 사이에 한 번, 그 뒤로는 again 초 사이(한 판이 길어야 1시간 → 한 판에 한 번쯤)
+Floor3.SILVER = { dur = 72, first = { 200, 420 }, again = { 2100, 2700 } }
 
 -- 오크 군락지 제단(원작: 오크 대전사의 마석 777개 → 12-03 확정 7개)
 Floor3.ALTAR = { stones = 7, reform = 300 } -- reform = 영웅 셋이 다 쓰러지면 석상이 다시 굳는 시간(설계)
@@ -139,6 +146,11 @@ end
 function Floor3.contains(pos: Vector3): boolean
 	local v = rel(pos)
 	return v.Magnitude <= Floor3.RADIUS + 60 and pos.Y > Floor3.ORIGIN.Y - 40 and pos.Y < Floor3.ORIGIN.Y + 160
+end
+
+function Floor3.inGarden(pos: Vector3): boolean
+	local o = Floor3.GARDEN.ORIGIN
+	return (pos.X - o.X) ^ 2 + (pos.Z - o.Z) ^ 2 < (Floor3.GARDEN.r + 60) ^ 2 and math.abs(pos.Y - o.Y) < 160
 end
 
 -- 이 자리가 어느 필드인가(필드 밖 빈 땅이면 nil = 그냥 순례자의 길)
