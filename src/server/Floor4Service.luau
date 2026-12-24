@@ -482,21 +482,25 @@ end
 
 local function portalStage(tower)
 	local room = tower.room
-	local _, slab, rune, light = Gen.stele(room.model, room.center)
+	local slab = Gen.stele(room.model, room.center)
+	PortalGate.slab(slab, room.arrive.Position)
 	DungeonRun.addWaitPrompt(slab)
-	local pr = Instance.new("ProximityPrompt")
-	pr.ActionText = "들어가기"
-	pr.ObjectText = "5층 · 대마경"
-	pr.HoldDuration = 0.5
-	pr.MaxActivationDistance = 10
-	pr.RequiresLineOfSight = false
-	pr.Enabled = false
-	pr.Parent = slab
-	pr.Triggered:Connect(function(player)
-		if tower.members[player] then
-			goFifth(player)
-		end
-	end)
+	local function openFifth()
+		local gate = PortalGate.before(slab, true)
+		local pr = Instance.new("ProximityPrompt")
+		pr.ActionText = "들어가기"
+		pr.ObjectText = "5층 · 대마경"
+		pr.HoldDuration = 0.5
+		pr.MaxActivationDistance = 10
+		pr.RequiresLineOfSight = false
+		pr.Parent = gate
+		pr.Triggered:Connect(function(player)
+			if tower.members[player] then
+				goFifth(player)
+			end
+		end)
+		DungeonRun.addWaitPrompt(gate)
+	end
 	-- 원작: 5층 포탈이 있는 단계엔 무조건 5등급이 나온다
 	local token = tower.token
 	local at = room.center + Vector3.new(0, 3, -Floor4.ROOM / 2 + 12)
@@ -506,9 +510,7 @@ local function portalStage(tower)
 			return
 		end
 		tower.phase = "portal"
-		pr.Enabled = true
-		TweenService:Create(rune, TweenInfo.new(1.5), { Transparency = 0.1 }):Play()
-		TweenService:Create(light, TweenInfo.new(1.5), { Brightness = 1.6 }):Play()
+		openFifth()
 		shakeAll(tower, 0.3, 1.2)
 	end, 0)
 end
@@ -782,7 +784,8 @@ function Floor4Service.enter(player: Player): boolean
 		-- 1단계 석실 남쪽 문 앞: 들어온 포탈(여기서 기다리기 = 귀환)
 		local o = Floor4.slotOrigin(join.slot)
 		local at = Vector3.new(o.X, Floor4.stageY(1) + 2, o.Z + Floor4.ROOM / 2 - 3)
-		local gate = PortalGate.stand("EntryPortal", at, at - Vector3.new(0, 0, 20), 3.6, join.room.model)
+		at += Vector3.new(12, 0, -2) -- 문 정면이면 들어오자마자 내 뒤 카메라를 가림 → 문 옆
+		local gate = PortalGate.stand("EntryPortal", at, Vector3.new(o.X, at.Y, o.Z), 3.6, join.room.model)
 		DungeonRun.addWaitPrompt(gate)
 	else
 		local ch2 = player.Character

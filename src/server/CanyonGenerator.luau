@@ -411,12 +411,20 @@ function CanyonGenerator.generate(dir: string, seed: number)
 
 	folder.Parent = Workspace
 	local g = groundAt(startCell.pos)
-	local east = g + Vector3.new(10, 0, 0)
+	-- 뚫린 칸 쪽을 본다(전에는 늘 동쪽이라 벽을 보고 서기도 했음 12-24)
+	local go = Vector3.new(1, 0, 0)
+	for _, nb in startCell.links do
+		local d = Vector3.new(nb.pos.X - g.X, 0, nb.pos.Z - g.Z)
+		if d.Magnitude > 1 then
+			go = d.Unit
+			break
+		end
+	end
 	return {
 		dir = dir,
 		folder = folder,
 		arrival = g,
-		start = CFrame.lookAt(g + Vector3.new(-6, 3.5, 0), east + Vector3.new(0, 3.5, 0)), -- 포탈 뒤에서 동쪽을 본다(포탈이 화면을 가리지 않게)
+		start = CFrame.lookAt(g - go * 6 + Vector3.new(0, 3.5, 0), g + go * 10 + Vector3.new(0, 3.5, 0)),
 		steles = steles,
 		real = 1,
 		dens = dens,

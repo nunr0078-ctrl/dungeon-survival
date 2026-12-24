@@ -2,6 +2,7 @@
 --   자리는 서버(PortalGate)가 꼬리표 VfxPortal 로 알려 준다: 부품의 LookVector = 앞, 속성 R 반지름 · Depth 깊이 배율(마을은 돌 고리 두께에 맞춰 얕게) · OpenAt 열린 때 · From 기운이 새어 나오는 곳
 --   겹(뒤 → 앞): 깊은 속(안으로 파인 그릇) · 굵은 소용돌이 두 벌 · 가는 빛 결 두 벌 · 둘레 불길 세 벌 + 도는 불티 · 빨려 드는 줄기 · 테를 타는 번개 · 반짝
 --   겹마다 깊이와 도는 빠르기가 달라서 옆으로 걸으면 속이 움직여 보인다(납작한 그림을 돌리던 예전 마을 포탈의 문제)
+--   어느 쪽에서 봐도 안으로 파인 구멍(12-24 사용자 「거기 뒤 볼록 나오던데」): 그릇은 늘 보는 사람 쪽을 앞으로 삼고, 비스듬할수록 얕아져 옆에서는 납작한 원 → 그릇 겉면이 테 밖으로 나오지 않음(faceEye)
 --   모형·재질 ReplicatedStorage.VFX.Portal ← tools/portal_energy.py (모형 104357778039627). 모형은 +Z 가 앞
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +20,7 @@ local rng = Random.new()
 local TAU = math.pi * 2
 local PAL = { hot = rgb(214, 240, 255), main = rgb(74, 160, 255), deep = rgb(20, 66, 210), dark = rgb(8, 16, 52), dust = rgb(150, 180, 214), rock = rgb(90, 104, 130) }
 local OPEN = 1.5 -- 열리는 데 걸리는 시간
+local BOWL = 0.62 -- 가장 깊은 그릇의 깊이(반지름 배, tools/portal_energy.py 의 bowl)
 
 -- 겹: 모형, 재질, 크기(반지름 배), 앞뒤(반지름 배, + 앞), 도는 빠르기(초당 라디안, - 가 앞에서 볼 때 시계 방향), 빛 세기, 투명, 색
 local LAYERS = {
@@ -53,7 +55,7 @@ local function build(host: BasePart): any
 	local base = host.CFrame * CFrame.Angles(0, math.pi, 0) -- 여기서부터 +Z = 앞
 	local model = Instance.new("Model")
 	model.Name = "PortalLook"
-	local self: any = { host = host, model = model, R = R, base = base, layers = {}, clock = 0, depth = host:GetAttribute("Depth") or 1, born = os.clock(), nextArc = 0, nextStreak = 0, shown = -1 }
+	local self: any = { host = host, model = model, R = R, base = base, fixed = base, back = base * CFrame.Angles(0, math.pi, 0), hollow = 1, layers = {}, clock = 0, depth = host:GetAttribute("Depth") or 1, born = os.clock(), nextArc = 0, nextStreak = 0, shown = -1 }
 	for i, d in LAYERS do
 		local p = L[d.mesh]:Clone() :: MeshPart
 		p.Name = d.skin .. i
@@ -101,6 +103,17 @@ local function build(host: BasePart): any
 	end
 	model.Parent = Kit.folder()
 	return self
+end
+
+-- 보는 쪽을 앞으로 돌리고(뒤에서도 파인 구멍), 그 각도에서 그릇이 테 밖으로 나오지 않을 만큼만 깊게
+--   그릇 끝이 테 안에 있으려면 깊이 ≤ (판에서 눈까지 거리 ÷ 옆으로 벗어난 거리). 판에 다가설수록 0 → 뒤로 돌거나 뚫고 지나갈 때 튀지 않음
+local function faceEye(self: any, eye: Vector3)
+	local e = self.fixed:PointToObjectSpace(eye)
+	local z, side = math.abs(e.Z), math.sqrt(e.X * e.X + e.Y * e.Y)
+	self.base = if e.Z >= 0 then self.fixed else self.back
+	local room = math.min(0.85 * z / math.max(side, 0.01), 0.45 * z / self.R)
+	local x = room / (BOWL * self.depth)
+	self.hollow = x / (1 + x ^ 3) ^ (1 / 3)
 end
 
 -- 앞에서 본 원 위의 자리(각도, 반지름 배, 앞으로)
@@ -179,7 +192,8 @@ local function openBeats(self: any, t: number)
 	end)
 end
 
-local function draw(self: any, dt: number, dist: number)
+local function draw(self: any, dt: number, dist: number, eye: Vector3)
+	faceEye(self, eye)
 	self.clock += dt
 	local t, R = self.clock, self.R
 	local ring, core, fast = 1, 1, 1
@@ -199,15 +213,17 @@ local function draw(self: any, dt: number, dist: number)
 	local near = dist < 110
 	local breath = 1 + 0.012 * math.sin(t * 1.9)
 	local pulse = 1 + 0.10 * math.sin(t * 1.3) + 0.05 * math.sin(t * 3.7)
-	for _, l in self.layers do
+	local depth = self.depth * self.hollow
+	local lift = 0.004 * (1 - self.hollow) -- 납작해질 때 겹 순서가 섞이지 않게
+	for i, l in self.layers do
 		local d = l.d
 		l.a += d.spin * fast * dt
 		local k = if d.rim then ring * breath else ring * (0.35 + 0.65 * core)
 		local show = (near or not d.far) and (d.rim or core > 0.02)
 		if show then
 			local s = d.k * R * k
-			l.p.Size = l.unit * V3(s, s, s * self.depth)
-			l.p.CFrame = self.base * CFrame.new(0, 0, d.z * R - d.deep * s * self.depth) * CFrame.Angles(0, 0, l.a)
+			l.p.Size = l.unit * V3(s, s, math.max(s * depth, 0.02))
+			l.p.CFrame = self.base * CFrame.new(0, 0, (d.z + i * lift) * R - d.deep * s * depth) * CFrame.Angles(0, 0, l.a)
 			l.sa.EmissiveStrength = d.glow * pulse * (if d.rim then 1 + 0.8 * (fast - 1) / 5 else 1)
 		end
 		local tr = if not show then 1 elseif d.rim then d.tr else 1 - (1 - d.tr) * core
@@ -217,7 +233,7 @@ local function draw(self: any, dt: number, dist: number)
 			l.p.LocalTransparencyModifier = if show then 0 else 1
 		end
 	end
-	self.wheel.CFrame = self.base * CFrame.Angles(0, 0, -t * 1.1)
+	self.wheel.CFrame = self.fixed * CFrame.Angles(0, 0, -t * 1.1)
 	self.light.Brightness = (1.9 + 0.25 * math.sin(t * 2.3)) * core
 	local live = core > 0.5 and near
 	if self.live ~= live then
@@ -264,7 +280,7 @@ function PortalFx.start()
 					self.model:Destroy()
 					active[host] = {}
 				else
-					draw(self, dt, dist)
+					draw(self, dt, dist, eye)
 				end
 			elseif dist < reach then
 				active[host] = build(host :: BasePart)

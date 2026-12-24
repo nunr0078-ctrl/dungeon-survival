@@ -13,6 +13,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
 local CombatService = require(script.Parent.CombatService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
 local RiftService = require(script.Parent.RiftService)
 local Gen5 = require(script.Parent.Floor5Generator)
 
@@ -169,10 +170,10 @@ local function build(rng: Random)
 	-- 10층 포탈 비석
 	local tAt = O + Floor9.TENTH_AT
 	local s = part(f, { Name = "TenthStele", Size = Vector3.new(7, 12, 1.6), CFrame = CFrame.new(tAt + Vector3.new(0, 6, 0)), Color = Color3.fromRGB(30, 26, 40), Material = Enum.Material.Slate })
-	local rune = part(f, { Name = "Rune", Size = Vector3.new(4.6, 8, 0.2), CFrame = s.CFrame * CFrame.new(0, 0.4, -0.85), Color = Color3.fromRGB(150, 110, 255), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false })
-	glow(rune, Color3.fromRGB(150, 110, 255), 18, 1.2)
-	land.tenthPrompt = prompt(s, "들어가기", "10층 · 심연", 0.5)
-	DungeonRun.addWaitPrompt(s)
+	PortalGate.slab(s, O + Floor9.ALTAR_AT) -- 제단 쪽에서 걸어온다
+	local tenth = PortalGate.before(s)
+	land.tenthPrompt = prompt(tenth, "들어가기", "10층 · 심연", 0.5)
+	DungeonRun.addWaitPrompt(tenth)
 	-- 도착 비석
 	local arr = O + Floor9.ARRIVE
 	local s2 = part(f, { Name = "ArriveStele", Size = Vector3.new(7, 12, 1.6), CFrame = CFrame.new(arr + Vector3.new(0, 6, 8)), Color = Color3.fromRGB(60, 56, 70), Material = Enum.Material.Slate })

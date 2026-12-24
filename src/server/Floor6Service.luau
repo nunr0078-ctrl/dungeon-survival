@@ -18,6 +18,7 @@ local SpawnPool = require(script.Parent.SpawnPool)
 local CombatService = require(script.Parent.CombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
 local SolidGround = require(script.Parent.SolidGround)
 local Gen5 = require(script.Parent.Floor5Generator)
 
@@ -656,9 +657,10 @@ function Floor6Service.generate(seed: number?)
 	end
 	-- 항로의 끝: 7층 포탈
 	local gc = islandCenter("GATE")
-	local gate = part(folder, { Name = "Stele", Size = Vector3.new(7, 12, 1.6), CFrame = CFrame.new(gc + Vector3.new(0, 9, 0)), Color = Color3.fromRGB(46, 40, 42), Material = Enum.Material.Slate })
-	part(folder, { Name = "Rune", Size = Vector3.new(4.6, 8, 0.2), CFrame = gate.CFrame * CFrame.new(0, 0.4, -0.85), Color = Color3.fromRGB(140, 120, 255), Material = Enum.Material.Neon, Transparency = 0.1, CanCollide = false, CanQuery = false })
-	local gp = prompt(gate, "들어가기", "7층 · 암흑대륙", 0.5)
+	local gate = part(folder, { Name = "Stele", Size = Vector3.new(7, 12, 1.6), CFrame = CFrame.new(gc + Vector3.new(0, 8, 0)), Color = Color3.fromRGB(46, 40, 42), Material = Enum.Material.Slate })
+	PortalGate.slab(gate, land.docks.GATE.stand.Position)
+	local gateway = PortalGate.before(gate)
+	local gp = prompt(gateway, "들어가기", "7층 · 암흑대륙", 0.5)
 	gp.Triggered:Connect(function(p)
 		if Floor6Service.onSeventh and Floor6Service.onSeventh(p, "DARK") then
 			return
@@ -670,20 +672,21 @@ function Floor6Service.generate(seed: number?)
 		end
 		notify(p, "7층 「암흑대륙」 준비 중")
 	end)
-	DungeonRun.addWaitPrompt(gate)
+	DungeonRun.addWaitPrompt(gateway)
 	-- 그랜드록 동쪽 끝: 빙해를 건너 7층 아이스록으로(원작: 극동부 그랜드록을 넘어 닿는다. 건너는 방식은 설계)
 	local kc = islandCenter("GRANDROCK")
 	local kr = Floor6.ISLANDS.GRANDROCK.r
-	local ice = part(folder, { Name = "IceStele", Size = Vector3.new(7, 12, 1.6), CFrame = CFrame.lookAt(kc + Vector3.new(kr - 24, 9, 0), kc + Vector3.new(kr + 100, 9, 0)), Color = Color3.fromRGB(170, 200, 220), Material = Enum.Material.Slate })
-	part(folder, { Name = "IceRune", Size = Vector3.new(4.6, 8, 0.2), CFrame = ice.CFrame * CFrame.new(0, 0.4, -0.85), Color = Color3.fromRGB(150, 220, 255), Material = Enum.Material.Neon, Transparency = 0.1, CanCollide = false, CanQuery = false })
+	local ice = part(folder, { Name = "IceStele", Size = Vector3.new(7, 12, 1.6), CFrame = CFrame.new(kc + Vector3.new(kr - 24, 8, 0)), Color = Color3.fromRGB(170, 200, 220), Material = Enum.Material.Slate })
+	PortalGate.slab(ice, kc) -- 섬 안쪽에서 걸어오므로 안쪽을 봄(전에는 무늬가 바다 쪽을 봐서 오는 사람에게 뒷면만 보였음)
+	local iceway = PortalGate.before(ice)
 	part(folder, { Name = "IceFloe", Size = Vector3.new(60, 1, 120), CFrame = CFrame.new(kc + Vector3.new(kr + 50, -0.3, 0)), Color = Color3.fromRGB(220, 236, 246), Material = Enum.Material.Glacier })
-	local ip = prompt(ice, "빙해 건너기", "7층 · 아이스록", 0.8)
+	local ip = prompt(iceway, "빙해 건너기", "7층 · 아이스록", 0.8)
 	ip.Triggered:Connect(function(p)
 		if not (Floor6Service.onSeventh and Floor6Service.onSeventh(p, "ICE")) then
 			notify(p, "7층 「아이스록」 준비 중")
 		end
 	end)
-	DungeonRun.addWaitPrompt(ice)
+	DungeonRun.addWaitPrompt(iceway)
 	folder.Parent = Workspace
 	Floor6Service.land = land
 	-- 배회 무리(파루네 안쪽)

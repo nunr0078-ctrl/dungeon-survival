@@ -69,7 +69,7 @@ local function backToSecond(player: Player, dir: string)
 	if not stele then
 		return
 	end
-	local at = stele.Position + stele.CFrame.LookVector * 10 - Vector3.new(0, 2, 0)
+	local at = stele.Position + stele.CFrame.LookVector * 11 - Vector3.new(0, stele.Size.Y / 2 - 3, 0)
 	at = SafeSpot.near(at) or at
 	SafeSpot.stream(player, at)
 	ch:PivotTo(CFrame.lookAt(at, at + stele.CFrame.LookVector))
@@ -91,14 +91,14 @@ end
 
 local function buildPortals(land)
 	for dir, a in land.arrivals do
-		local o = PortalGate.stand("ReturnPortal_" .. dir, a.pos, a.start.Position, 3.2, land.folder)
+		local o = PortalGate.aside("ReturnPortal_" .. dir, a.pos, a.start, 3.2, land.folder)
 		local pr = prompt(o, "들어가기", "2층 · " .. Floor2.REGIONS[dir].name, 0.5)
 		pr.Triggered:Connect(function(player)
 			backToSecond(player, dir)
 		end)
 		DungeonRun.addWaitPrompt(o)
 	end
-	local four = PortalGate.stand("FourthPortal", land.portalPos, land.portalPos + Vector3.new(0, 0, 20), 5, land.folder)
+	local four = PortalGate.stand("FourthPortal", land.portalPos, land.portalPos - Vector3.new(0, 0, 20), 5, land.folder)
 	local pr = prompt(four, "들어가기", "4층 · 천공의 탑", 0)
 	pr.Triggered:Connect(goFourth)
 	DungeonRun.addWaitPrompt(four)

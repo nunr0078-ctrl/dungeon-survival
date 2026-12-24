@@ -348,16 +348,9 @@ end
 function Gen.stele(parent: Instance, at: Vector3)
 	local m = Instance.new("Model")
 	m.Name = "FifthStele"
-	part(m, { Name = "Base", Size = Vector3.new(8, 1.2, 8), CFrame = CFrame.new(at + Vector3.new(0, 0.6, 0)), Color = STONE_DARK })
-	local slab = part(m, { Name = "Stele", Size = Vector3.new(4.5, 11, 1.6), CFrame = CFrame.new(at + Vector3.new(0, 6.7, 0)), Color = Color3.fromRGB(54, 52, 60) })
-	local rune = part(m, { Name = "Rune", Size = Vector3.new(2.6, 7, 0.2), CFrame = CFrame.new(at + Vector3.new(0, 6.7, -0.85)), Color = Color3.fromRGB(255, 140, 80), Material = Enum.Material.Neon, Transparency = 0.7, CanCollide = false })
-	local l = Instance.new("PointLight")
-	l.Color = Color3.fromRGB(255, 150, 90)
-	l.Range = 24
-	l.Brightness = 0
-	l.Parent = rune
+	local slab = part(m, { Name = "Stele", Size = Vector3.new(4.5, 11, 1.6), CFrame = CFrame.new(at + Vector3.new(0, 5.5, 0)), Color = Color3.fromRGB(54, 52, 60) })
 	m.Parent = parent
-	return m, slab, rune, l
+	return slab
 end
 
 ---------------------------------------------------------------- 지혜의 미로(원작: 길이 복잡하고 함정·간간이 몬스터)

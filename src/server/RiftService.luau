@@ -14,6 +14,7 @@ local Progression = require(ReplicatedStorage.Shared.Config.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MonsterService = require(script.Parent.MonsterService)
 local SafeSpot = require(script.Parent.SafeSpot)
+local PortalGate = require(script.Parent.PortalGate)
 local CombatService = require(script.Parent.CombatService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
@@ -1069,9 +1070,7 @@ end
 ---------------------------------------------------------------- 클리어·나가기
 local function exitStele(inst, room, side: number, label: string, choice: string)
 	local at = room.c + Vector3.new(side * 16, 0, room.l / 2 - 8)
-	local s = part(inst.folder, { Name = "ExitPortal", Size = Vector3.new(7, 12, 1.6), CFrame = CFrame.new(at + Vector3.new(0, 6, 0)), Color = Color3.fromRGB(40, 36, 44), Material = Enum.Material.Slate })
-	local rune = part(inst.folder, { Name = "Rune", Size = Vector3.new(4.6, 8, 0.2), CFrame = s.CFrame * CFrame.new(0, 0.4, -0.85), Color = inst.def.accent, Material = Enum.Material.Neon, CanCollide = false, CanQuery = false })
-	glow(rune, inst.def.accent, 18, 1.2)
+	local s = PortalGate.at("ExitPortal", at, room.c, 4, inst.folder, true) -- 수호자를 잡으면 열린다
 	local pr = prompt(s, "들어가기", label, 0.5)
 	pr.Triggered:Connect(function(p)
 		if where[p] == inst and RiftService.onExit then

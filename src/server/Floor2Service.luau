@@ -105,11 +105,12 @@ end
 
 local function setupSteles(forest)
 	for i, s in forest.steles do
+		PortalGate.grow(s.part, 1.6)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "손 대기"
 		prompt.ObjectText = "포탈 비석"
 		prompt.HoldDuration = 0.8
-		prompt.MaxActivationDistance = 10
+		prompt.MaxActivationDistance = 12
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = s.part
 		prompt.Triggered:Connect(function(player)
@@ -146,7 +147,7 @@ local function backToFirst(player: Player, dir: string)
 end
 
 local function buildReturnPortal(forest)
-	local gate = PortalGate.stand("ReturnPortal", forest.arrival, forest.start.Position, 3.2, forest.folder) -- 갈 길을 덜 가리게 작게
+	local gate = PortalGate.aside("ReturnPortal", forest.arrival, forest.start, 3.2, forest.folder)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "들어가기"
 	prompt.ObjectText = "1층 · 수정동굴"

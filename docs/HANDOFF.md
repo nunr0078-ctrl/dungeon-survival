@@ -134,6 +134,7 @@
 - **픽셀 그림**(재화·게임패스·메뉴): `tools/ui/pixel_coins.py` · `pixel_pass.py` · `pixel_menu.py`(32칸) → 띄울 때 `ResampleMode = Pixelated`, 크기는 32의 배수
 - **트리포 3D 파일 받기**: 내보내기 링크 서버가 파이썬 요청을 막음(403, 1010). 브라우저인 척 이름을 바꿔 뚫지 말 것 → **내장 브라우저의 트리포 탭**(사용자 로그인)에서 `fetch` → base64 를 `javascript_tool` 결과로 돌려받으면 큰 결과가 작업 공간 파일로 저장됨 → 풀어서 씀. **저장 창이 안 떠서 사용자가 누를 게 없음.** 압축된 GLB 는 `meshoptimizer` 로 한 번 풀고 `tools/cave_tripo.py`
 - **땅에 안 빠지게**(12-24): ① 부품 한 변은 2048 이 끝 — 더 크게 넣으면 말없이 잘려 끝이 빈다 → `SolidGround.tiles` ② 섬·원판 가장자리는 `SolidGround.ring/rect/bed` ③ 지형은 겉만 단단해서 **속으로 들어가면 그대로 밑으로 빠진다** → 캐릭터를 옮기는 코드는 `SafeSpot.near`(자리 찾기)·`SafeSpot.blink`(순간이동 기술)를 거치고 `SafeSpot.stream` 으로 땅을 먼저 보냄 ④ 내 화면에 땅이 늦으면 `TravelCover` 가 붙잡음 ⑤ 층마다 밑판 `SolidGround.start`(새 층이면 한 줄 추가). 확인은 `tools/floor_flood.luau`
+- **포탈 세우기**(12-24): `PortalGate.stand`(땅에 맞춤) · `aside`(도착 자리의 귀환 포탈 — 정면이 아니라 앞쪽 옆) · `slab`+`before`(네모 석판을 오는 쪽으로 돌려 키우고 앞에 포탈) · `at`(폴더가 아직 Workspace 에 없을 때). **지형을 채운 바로 그 틱에는 땅을 못 짚는다** → `task.wait()` 뒤에 레이. 새 포탈은 앞이 트였나·땅 틈·벽 겹침을 재고 실제로 들어가 볼 것
 - **블렌더 FBX → 로블록스**: `insert_asset` 은 모형을 보는 방향으로 돌려 넣을 때가 있음 → 자리(`Off`)는 기준 부품의 회전을 빼고 계산. 크기 배율은 부품 하나로 재서 전체에 곱함. 컨테이너에 `bpy` 5.3 이 있어 `tools/cave_props.py` 는 블렌더 없이도 돌아감
 - **아이템 아이콘 뽑기**: 트리포 스튜디오 이미지 → 더 많은 템플릿 → 동일 스타일 파생 + 참고 그림. 문구·자르기·마감은 `ICON_PLAN` 4장, `python3 tools/ui/item_cut.py <출력>`
 - **스킬 아이콘 다시 찍기**: 흰 방을 검게 → `tools/ui/icon_rig.luau` → `_G.IC.shoot` 녹화 → `icon_cap.py sheet` → `skill_icons.py` PICKS → 업로드(`ICON_PLAN` 2장)

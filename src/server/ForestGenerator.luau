@@ -280,6 +280,7 @@ function ForestGenerator.generate(dir: string, seed: number)
 		end
 	end
 
+	task.wait() -- 지형을 채운 바로 그 순간에는 땅을 못 짚는다: 서버가 켜질 때 귀환 포탈이 땅속 14 밑에 서 있었음(12-24)
 	local groundParams = RaycastParams.new()
 	groundParams.FilterType = Enum.RaycastFilterType.Include
 	groundParams.FilterDescendantsInstances = { terrain }

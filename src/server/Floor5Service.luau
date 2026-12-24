@@ -6,7 +6,6 @@
 -- 플레이어 속성(클라이언트가 씀): Floor5Field(START·HELLFIRE·WRAITH·FROST·LAVA·ASH·MIRROR)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
@@ -17,6 +16,7 @@ local CombatService = require(script.Parent.CombatService)
 local AchievementService = require(script.Parent.AchievementService)
 local Gen = require(script.Parent.Floor5Generator)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
 
 local Floor5Service = {}
 Floor5Service.land = nil :: any
@@ -154,9 +154,21 @@ local function setSixth(open: boolean)
 	if not s then
 		return
 	end
-	s.prompt.Enabled = open
-	TweenService:Create(s.rune, TweenInfo.new(1.5), { Transparency = if open then 0.1 else 0.9 }):Play()
-	TweenService:Create(s.light, TweenInfo.new(1.5), { Brightness = if open then 1.8 else 0 }):Play()
+	if open == (s.gate ~= nil) then
+		return
+	end
+	if not open then
+		s.gate:Destroy()
+		s.gate = nil
+		return
+	end
+	local gate = PortalGate.before(s.slab, true)
+	local pr = Floor5Service.prompt(gate, "들어가기", "6층 · 대해", 0.5)
+	pr.Triggered:Connect(function(player)
+		s.enter(player)
+	end)
+	DungeonRun.addWaitPrompt(gate)
+	s.gate = gate
 end
 
 local function spawnBoss(land, field: string, gen: number)
@@ -359,12 +371,11 @@ local function setupSteles(land)
 	if b then
 		local dir = Vector3.new(b.center.X - Floor5.ORIGIN.X, 0, b.center.Z - Floor5.ORIGIN.Z).Unit
 		local at = land.groundAt(b.center + dir * (b.r - 10))
-		local slab, rune, l = stele(land.decor, at, -dir, Color3.fromRGB(120, 170, 255))
-		local pr = prompt(slab, "들어가기", "6층 · 대해", 0.5)
-		pr.Enabled = false
-		pr.Triggered:Connect(goSixth)
+		local slab, rune = stele(land.decor, at, -dir, Color3.fromRGB(120, 170, 255))
+		rune:Destroy()
+		PortalGate.slab(slab, b.center)
 		DungeonRun.addWaitPrompt(slab)
-		land.sixth = { prompt = pr, rune = rune, light = l }
+		land.sixth = { slab = slab, enter = goSixth } -- 포탈은 소울이터가 죽으면 setSixth 가 연다
 	end
 end
 

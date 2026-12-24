@@ -16,6 +16,7 @@ local MonsterService = require(script.Parent.MonsterService)
 local SpawnPool = require(script.Parent.SpawnPool)
 local CombatService = require(script.Parent.CombatService)
 local DungeonRun = require(script.Parent.DungeonRunService)
+local PortalGate = require(script.Parent.PortalGate)
 local SolidGround = require(script.Parent.SolidGround)
 local GridMaze = require(script.Parent.GridMaze)
 local Gen5 = require(script.Parent.Floor5Generator)
@@ -144,8 +145,10 @@ local function stele(parent: Instance, at: Vector3, color: Color3, rune: Color3?
 end
 
 -- 8층 포탈(원작: 용의 심처에 8층으로 가는 포탈 / 빙하의 눈 바닥은 설계) → 8층 여명의 땅(onEighth)
-local function eighthPortal(parent: Instance, at: Vector3)
-	local s = stele(parent, at, Color3.fromRGB(46, 40, 42), Color3.fromRGB(255, 220, 150))
+local function eighthPortal(parent: Instance, at: Vector3, toward: Vector3)
+	local slab = stele(parent, at, Color3.fromRGB(46, 40, 42))
+	PortalGate.slab(slab, toward)
+	local s = PortalGate.before(slab)
 	local pr = prompt(s, "들어가기", "8층 · 여명의 땅", 0.5)
 	pr.Triggered:Connect(function(p)
 		if Floor7Service.onEighth and Floor7Service.onEighth(p) then
@@ -328,7 +331,7 @@ local function buildDark(folder: Instance, rng: Random, land)
 			part(f, { Name = "Shard", Size = Vector3.new(0.8, 0.8, rng:NextNumber(3, 8)), CFrame = CFrame.new(p + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0.2), Color = BONE, Material = Enum.Material.Limestone, CanCollide = false })
 		end
 	end
-	eighthPortal(f, nc + Vector3.new(0, 0, -N.r + 30))
+	eighthPortal(f, nc + Vector3.new(0, 0.6, -N.r + 30), nc) -- 심처 가운데에서 걸어온다(전에는 벽 쪽을 봤음)
 end
 
 ---------------------------------------------------------------- 아이스록 지형
@@ -434,7 +437,7 @@ local function buildIce(folder: Instance, rng: Random, land)
 		end
 	end
 	part(f, { Name = "EyeFloor", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, S.r * 2 + 4, S.r * 2 + 4), CFrame = CFrame.new(ec + Vector3.new(0, -S.depth - 2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = ICEC, Material = Enum.Material.Glacier })
-	eighthPortal(f, ec + Vector3.new(0, -S.depth, 0))
+	eighthPortal(f, ec + Vector3.new(0, -S.depth, 0), ec + Vector3.new(math.cos(a0 + S.turns * math.pi * 2), 0, math.sin(a0 + S.turns * math.pi * 2)) * S.r) -- 샛길 끝을 봄
 	land.eyeSpots = spots
 	land.eyeBottom = ec + Vector3.new(0, -S.depth, 0)
 end
