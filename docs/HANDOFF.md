@@ -114,6 +114,17 @@
 - 평타 동작(12-16~): **직업 + 무기 종류**로 고름(`Anims.basicFor`) · 방패를 들면 윗몸은 `upS`(방패 든 판, `python3 tools/anim/build_shield.py save` 로 다시 만듦) · 궁수는 `archer_v5.py`(옆으로 서기) · 창은 `warrior_spear2.py` · 동작 올린 id 는 `assets/anim/v2_ids.txt`
 - 양손 자유 장착(12-16, v518): 손 칸 둘(오른손 `equipped.weapon` · 왼손 `equipped.shield`)에 무기·방패 아무거나 → 드는 방식 `Grip`(2h·1h·ws·dual·s1·s2)이 자동으로 정해짐(`Equipment.hands`, `StatCalc.hands`) · 동작은 `Anims.setFor(직업, 무기, 드는 방식, 왼손 무기)` 한 곳에서 고름(서버·클라 공통) · 왼손 타는 `tools/anim/mirror.py` 로 뒤집어 만듦 · 방패 평타는 `tools/anim/shield_attack.py` · 수치 `Equipment.GRIP` · **실행 창(execute_luau)에서 require 한 서버 모듈은 게임 것과 다른 복사본**이라 PlayerData·EquipmentService 를 직접 부르면 아무 일도 안 일어난다 → 시험은 `ServerStorage.DevCommand:Fire(p, "/명령")` 으로
 
+### 영상 찍기 (12-25, 사용자 개발일지·홍보 영상용)
+사용자 취향: 「너무 줌인해서 찍는다」「부분부분 말고 활용도 좋게 **전체적으로**」 → 카메라는 17~19칸 뒤 · 7칸 위, 한 번에 길게 이어서. 마을은 「천천히 걸으면서」(9.5). 화면 글자·이름은 안 나오게, 배경 음악은 끄고 효과음만.
+1. **화면 크기**: Edit 에서 `StudioDeviceSimulatorService:SetDeviceAsync("hd_1080")` → `SetResolutionAsync(1920,1920)` → `SetScalingModeAsync(Enum.DeviceSimulatorScalingMode.ActualResolution)`(플레이 중에도 됨). 녹화가 1920×1920 정사각으로 나와 세로(1080×1920)·가로(1920×1080)를 둘 다 잘라 쓴다. **끝나면 `SetDeviceAsync("default")`** — 안 하면 사용자의 스튜디오 화면이 그대로 남음
+2. 플레이 → 시작 화면이 완전히 걷힐 때까지(약 30~40초) → Server 에서 `tools/dev_film_server.luau`, `_G.dc("/snap")` → Client 에서 `tools/dev_view.luau`, `tools/dev_film.luau`
+3. `_G.clean()` → `_G.ready(…)` → `video_capture` 켜기 → `_G.play()` → 끄기. 한 번에 30초까지. `execute_luau` 에는 `timeout` 40 을 꼭(안 돌아오는 호출에 12분 묶인 적 있음)
+4. 스킬: Server `_G.job` · `_G.place`(허수아비 셋) → Client `_G.setDP()` · `_G.scam{…}` · `_G.show(…)`. 어두운 2층(기마상 앞 2936,2856 → 2976,2808)이 빛이 가장 잘 산다. 흰 방은 `DevCmpClient.setup()` 다음에 `_G.studio()`
+5. 어두운 층(3·7·9·10층)은 `_G.lift(0.3~0.8, 0.5, 1.4)` 로 촬영할 때만 밝게. 4층 히든 방에서는 `/runtime 1` 로 나온 뒤에 다른 층으로
+6. 다 찍으면 `/restore` → 플레이 멈춤 → 화면 크기 되돌림
+7. 자르기(컨테이너): 녹화 파일을 `DungeonAssets\vids` 로 옮겨 가져온 뒤 `tools/film/multi.sh`(훑어보기) → `smooth.py`(끊김·보이는 구간) → `join.py 목록.json`(조각을 이어 세로·가로로, 한 편 23MB 안쪽) · 스킬은 `skills.py` 가 조용한 데를 빼 줌
+- 12-25 촬영분: 사용자 컴퓨터 `Downloads\홍보영상_게임장면\세로 · 가로 · 원본_정사각`(1·2층 11 · 3~10층 8 · 마을 3 · 균열 3 · 직업 스킬 8). 3~10층은 **고치기 전 모습**이라 다시 못 찍음
+
 ### 꼭 알아둘 것
 - **코드 점검(12-23)**: 공식 Luau 검사기를 깃허브에서 받아 돌림 — `luau-lang/luau` 의 `luau-ubuntu.zip`(문법 `luau-compile --null`), `JohnnyMorganz/luau-lsp` 의 `luau-lsp-linux-x86_64.zip` + `scripts/globalTypes.d.luau`(`luau-lsp analyze` 로 안 쓰는 변수·함수·타입 오류). 이펙트 코드를 정리할 땐 `luau-compile --text -O1 -g0` 결과를 전후로 비교하면 모양이 안 바뀐 걸 확인할 수 있음
 - **지운 것을 다시 봐야 할 때**: 레포는 `git show 1c95bcd:<경로>`(12-23 정리 직전), 플레이스는 버전 741

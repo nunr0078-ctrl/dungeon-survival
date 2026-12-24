@@ -52,9 +52,12 @@ end
 
 -- 그림이 다 오기 전에 보이면 포탈이 통째로 하얀 공이 된다(12-25 2층 도착 자리에서 몇 초씩). 쓰는 물체가 하나도 없으면 그림이 내려가서 다음 포탈에서 또 그렇게 됨
 --   → 처음 한 번 화면 구석에 점만 하게 그려 받아 두고, 지우지 않고 땅속에 감춰 붙잡아 둔다. 다 온 뒤에 겹을 켠다
+--   「다 왔다」는 표시 뒤에도 HOLD_FRAMES 장을 더 그리고 나서 켬(여러 장을 한 재질로 합치는 짬 — 균열에서 같은 문제를 확인, 12-25)
+local HOLD_FRAMES = 30
 local held: { MeshPart } = {}
 local heldAt = 0
 local heldIds: { string } = {}
+local heldN = 0
 local come = false
 local function hold()
 	local L = lib() :: any
@@ -62,7 +65,7 @@ local function hold()
 	for _, s in L:GetChildren() do
 		if s:IsA("SurfaceAppearance") then
 			local p = L.veil:Clone() :: MeshPart
-			p.Name, p.Size = "Hold_" .. s.Name, V3(0.02, 0.02, 0.01)
+			p.Name, p.Size, p.Transparency = "Hold_" .. s.Name, V3(0.02, 0.02, 0.01), 0.97
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 			local sa = s:Clone()
 			sa.Parent = p
@@ -76,33 +79,29 @@ local function hold()
 		end
 	end
 end
+local function fetched(): boolean
+	for _, id in heldIds do
+		local st = ContentProvider:GetAssetFetchStatus(id)
+		if st == Enum.AssetFetchStatus.None or st == Enum.AssetFetchStatus.Loading then
+			return false
+		end
+	end
+	return true
+end
 local function holdStep(cam: CFrame)
-	if #held == 0 or held[1].Position.Y < -3000 then
+	if #held == 0 or come then
 		return
 	end
-	local out = os.clock() - heldAt > 5
+	if heldN > 0 or fetched() then
+		heldN += 1
+	end
+	come = heldN > HOLD_FRAMES or os.clock() - heldAt > 8
 	for i, p in held do
-		p.CFrame = if out then CFrame.new(0, -4000, 0) else cam * CFrame.new(-1.0 - i * 0.03, -0.64, -1)
+		p.CFrame = if come then CFrame.new(0, -4000, 0) else cam * CFrame.new(-1.0 - i * 0.03, -0.64, -1)
 	end
 end
 local function arrived(): boolean
-	if come then
-		return true
-	end
-	local age = os.clock() - heldAt
-	if heldAt == 0 or age < 0.6 then
-		return false
-	end
-	if age < 8 then
-		for _, id in heldIds do
-			local st = ContentProvider:GetAssetFetchStatus(id)
-			if st == Enum.AssetFetchStatus.None or st == Enum.AssetFetchStatus.Loading then
-				return false
-			end
-		end
-	end
-	come = true
-	return true
+	return come
 end
 
 local function build(host: BasePart): any

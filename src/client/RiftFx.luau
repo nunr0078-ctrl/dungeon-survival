@@ -6,6 +6,7 @@
 --   모형·재질 ReplicatedStorage.VFX.Rift ← tools/rift_tear.py(모형 74519170665262) · 유리 그림 tools/rift_dioramas.py → rift_glass.py · 색 Config/RiftLooks. 모형은 +Z 가 앞
 local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -246,8 +247,11 @@ local function flyCrows(self: any, dt: number, right: Vector3, show: boolean)
 end
 
 ---------------------------------------------------------------- 그림 미리 받기
--- 그림이 다 오기 전에 보이면 판이 통째로 흰 네모가 된다(12-24 확인) → 열리기 전에 화면 구석에 점만 하게 그려 받아 두고, 다 온 뒤에 연다
-local warm: { [string]: { p: BasePart, t: number, ids: { string } } } = {}
+-- 그림이 다 오기 전에 보이면 판이 통째로 흰 네모가 된다(12-24 확인) → 열리기 전에 화면 구석에 거의 투명한 점으로 그려 받아 두고, 다 온 뒤에 연다
+--   「다 왔다」는 표시만 믿으면 안 됨: 여러 장을 한 재질로 합치는 짬이 더 있어서 첫 균열이 흰 네모로 열렸다(12-25 촬영에서 확인) → 다 온 뒤에도 WARM_FRAMES 장을 더 그리고 나서
+local WARM_FRAMES = 30
+local WARM_MAX = 10 -- 그래도 안 오면 이만큼 기다리고 그냥 연다(초)
+local warm: { [string]: { p: BasePart, t: number, ids: { string }, ok: boolean, n: number, done: boolean } } = {}
 local function warmUp(name: string)
 	if warm[name] then
 		return
@@ -257,35 +261,60 @@ local function warmUp(name: string)
 		return
 	end
 	local p = lib().sheet_t:Clone() :: MeshPart
-	p.Name, p.Size, p.DoubleSided = "Warm_" .. name, V3(0.014, 0.028, 0.01), true
+	p.Name, p.Size, p.DoubleSided, p.Transparency = "Warm_" .. name, V3(0.014, 0.028, 0.01), true, 0.97
 	local s = sa:Clone()
 	s.Parent = p
 	p.Parent = Kit.folder()
-	warm[name] = { p = p, t = os.clock(), ids = { s.ColorMapContent.Uri, s.EmissiveMaskContent.Uri, s.RoughnessMapContent.Uri } }
-end
-local function warmStep(cam: CFrame)
-	local now, k = os.clock(), 0
-	for _, w in warm do
-		if w.p.Parent and now - w.t < 4 then
-			k += 1
-			w.p.CFrame = cam * CFrame.new(-0.95 + k * 0.03, -0.62, -1) * CFrame.Angles(0, 0, 0)
-		elseif w.p.Position.Y > -3000 then
-			w.p.CFrame = CFrame.new(0, -4000, 0) -- 지우지 않고 감춰 둠(그림이 메모리에 남게)
+	local ids = {}
+	for _, c in { s.ColorMapContent, s.EmissiveMaskContent, s.RoughnessMapContent } do
+		if c.Uri and c.Uri ~= "" then
+			table.insert(ids, c.Uri)
 		end
 	end
+	warm[name] = { p = p, t = os.clock(), ids = ids, ok = false, n = 0, done = false }
 end
-local function arrived(name: string): boolean
-	local w = warm[name]
-	if not w or os.clock() - w.t > 6 then
-		return true
-	end
-	for _, id in w.ids do
+local function fetched(ids: { string }): boolean
+	for _, id in ids do
 		local st = ContentProvider:GetAssetFetchStatus(id)
 		if st == Enum.AssetFetchStatus.None or st == Enum.AssetFetchStatus.Loading then
 			return false
 		end
 	end
-	return os.clock() - w.t > 0.5
+	return true
+end
+local function warmStep(cam: CFrame)
+	local now, k = os.clock(), 0
+	for _, w in warm do
+		if w.done then
+			continue
+		end
+		if w.ok then
+			w.n += 1
+		else
+			w.ok = fetched(w.ids)
+		end
+		if w.n > WARM_FRAMES or now - w.t > WARM_MAX then
+			w.done = true
+			w.p.CFrame = CFrame.new(0, -4000, 0) -- 지우지 않고 감춰 둠(그림이 메모리에 남게)
+		else
+			k += 1
+			w.p.CFrame = cam * CFrame.new(-0.95 + k * 0.03, -0.62, -1)
+		end
+	end
+end
+local function arrived(name: string): boolean
+	local w = warm[name]
+	return not w or w.done
+end
+local function glassSkin(id: any): string
+	return "glass_" .. (if id and lib():FindFirstChild("glass_" .. tostring(id)) then id else "LIGHTRIFT")
+end
+-- 곧 열릴 균열(서버가 플레이어 속성 RiftSoon 으로 알려 줌)의 그림을 미리 받아 둠
+local function prepare(id: any)
+	for _, d in LAYERS do
+		warmUp(d.skin .. "_skin")
+	end
+	warmUp(glassSkin(id))
 end
 
 ---------------------------------------------------------------- 만들기
@@ -323,8 +352,9 @@ local function build(host: BasePart): any
 		p.Transparency = 1
 		table.insert(self.layers, { p = p, sa = sa, d = d, unit = L[d.mesh]:GetAttribute("Unit"), off = L[d.mesh]:GetAttribute("Off"), n = #self.parts, tr = 1, sx = 0, sy = 0, sz = 0 })
 	end
+	local skin = glassSkin(id)
 	for i, s in Looks.shards do
-		local p, sa = piece(s[1], "glass" .. i, "glass_" .. (if L:FindFirstChild("glass_" .. tostring(id)) then id else "LIGHTRIFT"))
+		local p, sa = piece(s[1], "glass" .. i, skin)
 		sa.EmissiveStrength = 0.5
 		p.Transparency = 1
 		local m = L[s[1]]
@@ -722,6 +752,15 @@ function RiftFx.start()
 			active[host] = {}
 		end
 	end
+	local me = Players.LocalPlayer
+	local function soon()
+		local id = me:GetAttribute("RiftSoon")
+		if id then
+			prepare(id)
+		end
+	end
+	me:GetAttributeChangedSignal("RiftSoon"):Connect(soon)
+	task.spawn(soon)
 	for _, h in CollectionService:GetTagged("VfxRift") do
 		addHost(h)
 	end

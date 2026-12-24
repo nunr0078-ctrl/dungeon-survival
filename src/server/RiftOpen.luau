@@ -149,7 +149,7 @@ function RiftOpen.devOpen(player: Player, typeId: string, variant: boolean?)
 	end
 	local cur = open[def.floor]
 	if cur and cur.alive then
-		cur.cleared = true -- 앞 균열을 비키게
+		cur.cleared, cur.clearedAt = true, os.clock() -- 앞 균열을 비키게
 	end
 	local inst = RiftOpen.open(def.floor, def.region, player, typeId)
 	if inst then
@@ -222,9 +222,16 @@ function RiftOpen.init(services)
 		if math.random() >= chance then
 			return
 		end
+		local typeId = Rifts.pick(floor, region)
+		if not typeId then
+			return
+		end
+		for _, p in onFloor(floor) do -- 열릴 균열의 그림을 화면마다 미리 받아 두게(client/RiftFx) — 처음 보는 균열이 흰 네모로 열리지 않게
+			p:SetAttribute("RiftSoon", typeId)
+		end
 		task.wait(Rifts.OPEN_DELAY)
 		if player.Parent and player:GetAttribute("RunFloor") == floor and not RiftService.instanceOf(player) then
-			RiftOpen.open(floor, region, player, nil)
+			RiftOpen.open(floor, region, player, typeId)
 		end
 	end)
 	-- 클리어 포탈: 8·9층 훅 앞에 붙인다
