@@ -537,8 +537,10 @@ local function enhance(player: Player, uid: any, opts: any)
 	if top or (result == "success" and level + 1 >= ANNOUNCE_LEVEL) then
 		local text = string.format("%s · %s +%d", player.DisplayName, Equipment.displayName(it), level + 1)
 		task.delay(9, function()
+			-- 화면 위쪽 알림 창(client/FeatBanner)에 그릴 것
+			local card = { who = player.DisplayName, name = Equipment.displayName(it), level = level + 1, top = top, it = { slot = it.slot, kind = it.kind, tier = it.tier, heavy = it.heavy, numbers = it.numbers, mat = it.mat } }
 			for _, p in Players:GetPlayers() do
-				notify(p, text, if top then "featTop" else "feat")
+				Remotes.Notify:FireClient(p, text, if top then "featTop" else "feat", card)
 			end
 		end)
 	end

@@ -199,7 +199,7 @@ function EssenceService.absorb(player: Player, uid: any)
 		end
 	end
 	local actives = Essences.activesOf(item.id, item.color)
-	Remotes.CombatEvent:FireAllClients({ t = "absorb", who = player, color = (e.colors[item.color] or e.colors[1]).color }) -- 흡수 이펙트(Vfx.absorb)
+	Remotes.CombatEvent:FireAllClients({ t = "absorb", who = player, color = (e.colors[item.color] or e.colors[1]).color, rainbow = e.rainbow == true }) -- 흡수 이펙트(Vfx.absorb)
 	PlayerData.update(player, function(data)
 		table.remove(data.essenceInv, idx)
 		table.insert(data.essences, { id = item.id, color = item.color, at = os.time() })
@@ -553,8 +553,10 @@ function EssenceService.enhance(player: Player, index: any, opts: any)
 	if success and target >= ANNOUNCE_LEVEL then -- 연출이 끝날 즈음에 이 서버 모두에게
 		local text = string.format("%s · %s의 정수 +%d", player.DisplayName, e.name, target)
 		task.delay(9, function()
+			local top = target >= EssenceEnh.MAX
+			local card = { who = player.DisplayName, name = e.name .. "의 정수", level = target, top = top, essence = { color = (e.colors[ess.color] or e.colors[1]).color, rainbow = e.rainbow == true } } -- 화면 위쪽 알림 창(client/FeatBanner)
 			for _, p in Players:GetPlayers() do
-				notify(p, text, if target >= EssenceEnh.MAX then "featTop" else "feat")
+				Remotes.Notify:FireClient(p, text, if top then "featTop" else "feat", card)
 			end
 		end)
 	end

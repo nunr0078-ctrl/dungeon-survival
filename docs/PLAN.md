@@ -48,7 +48,7 @@
 ## ① 메인 퀘스트 · 업적 창 · 출석 · 오늘의 상자 — 끝(v765)
 만든 내용·규칙은 `DECISIONS.md` 14장. 값은 `Config/MainQuests` · `Daily` · `DailyBox` · `Attendance`.
 
-## ② 대장간 강화 — 끝(v804) · 정수 강화 연출 — 다듬은 판 확인 기다리는 중(v822)
+## ② 대장간 강화 — 끝(v804) · 정수 강화 연출 — 끝(v822) · 알림 창 고르는 중
 ### 대장간 강화 (끝)
 정한 것은 `DECISIONS` 17장, **어떻게 만들었는지(대본·겹·되감기·흔들림)는 `VFX_GUIDE` 2-2장**.
 - 창 `client/EnhanceRoom`: 볼그림 「장비를 강화한다」 → 전용 방. 누르면 글자가 양옆으로 빠지고 → 서버 결과 → 연출 → 글자가 돌아오며 숫자가 바뀜. 단추 자리는 장비가 바뀌어도 안 움직임(`HELP_Y`). 탭 달린 옛 대장간 창은 볼그림이 없을 때만 쓰는 예비
@@ -58,7 +58,7 @@
 - 시험: `/enh 단계 success|fail|break|off`(입은 장비 단계 · 강화권·보물·마석 채움 · 다음 결과 정하기). 연출만 따로 보려면 `tools/forge_test.luau`. 판 시안 `assets/ui/강화창_양쪽판_시안3.jpg`
 - 볼 것: 장갑은 팔에 맞춘 모양이라 모루에서 네모 상자처럼 보임 → 사용자가 거슬린다 하면 각도 바꾸기 · 최고 단계 알림은 아직 띄워 보지 않음 · 폰 프레임은 ⑨에서
 
-### 정수 강화 (정수 모양 확정 · 연출은 다듬은 판 확인 기다리는 중)
+### 정수 강화 (끝)
 사용자 「정수 모양도 이쁘게 · 대장간처럼 성공 실패를 느낌으로 · 대장간과 최대한 동일한 UI · 터졌다가 보호권으로 다시 슈우우웅 · 대장간 느낌에 정수 버전」(12-24 10:35). 원작의 정수·신전 묘사는 검색으로 못 찾아 게임 분위기로 창작
 - 창 `client/EssenceRoom`: 아델린 「정수를 강화한다」 → 전용 방. 화면은 **`client/RoomKit`**(목록·큰 숫자·도움 칸·재료·단추·가림막)을 대장간 창과 같이 써서 늘 똑같이 생김 → 다른 강화 창(종족 등)도 이걸로
 - 무대 `client/EssenceStage`: 신전 제단 위에 정수가 떠 있고, 망치 대신 **빛 씨앗**이 둘레를 돌다 하나씩 꽂힘. 방 자리·불빛·흔들림은 `client/StageKit`(대장간과 같이 씀), 박자·쓰는 법도 `ForgeStage` 와 같음. 큰 판(박자 한 번 더) = +6부터 · 수호자 정수
@@ -68,7 +68,9 @@
 - 서버 `EssenceService.enhance`: 결과를 먼저 정하고 `EssEnhResult { result, index, level, guarded }`. 글 알림은 뺌, +7부터는 9초 뒤 같은 서버 모두에게 금색 한 줄(+10은 크게)
 - 모형·재질: `ReplicatedStorage.VFX.Essence`(구·조각 17개 `Bits`·재질 그림 `*_skin`·방 소품 `Props`). 원본 `문서\DungeonAssets\props\essence_orb.blend`, 그림 `assets/essence`, 만든 코드 `tools/essence_textures.c`·`essence_band.c`
 - 시험: `/setess SirenQueen,VolHerchan,Milayel` → `/essenh 6` → `/essinv SirenQueen 5` → `/essres success|fail|break|off`. 보호권은 창에서 켜고 `break`
-- **남은 것**: 사용자 확인 → 퍼블리시(두 곳) · 흡수할 때 몸 둘레 빛 막대는 예전 그대로
+- 흡수 `client/EssenceSoak`(12-24 「스며드는 느낌 슈루룩」): 구슬 → 빛 실 아홉 가닥이 한쪽으로 돌며 몸을 감고 → 가슴으로. 몸이 실 하나마다 조금씩 물듦(Highlight). 밖으로 터지는 것 없음
+- 알림 창 `client/FeatBanner`(12-24 「위에 따로 창을 만들자」): 서버가 `Notify(글, "feat", 카드)` 로 보냄. 모양 셋은 LocalPlayer 속성 `FeatStyle`(A·B·C) — **고르면 나머지 둘은 지울 것**
+- **남은 것**: 알림 창 모양 고르기 → 퍼블리시(두 곳)
 
 ## ③ 던전 1~10층 소품·분위기
 **지금**: 지형·길·몬스터·규칙은 다 있고 모양이 기본 부품. 층마다 만드는 코드가 따로 있어(`*Generator`·`Floor*Service`) **부품 자리를 진짜 소품으로 바꿔 끼우는 방식**으로 간다(맵 규칙은 안 건드림)

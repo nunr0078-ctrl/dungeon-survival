@@ -884,7 +884,7 @@ function CombatClient.start()
 			local ch = typeof(e.who) == "Instance" and e.who:IsA("Player") and e.who.Character
 			local r = ch and ch:FindFirstChild("HumanoidRootPart")
 			if r and r:IsA("BasePart") then
-				Vfx.absorb(r, if typeof(e.color) == "Color3" then e.color else Color3.new(1, 1, 1))
+				Vfx.absorb(r, if typeof(e.color) == "Color3" then e.color else Color3.new(1, 1, 1), e.rainbow == true)
 			end
 		elseif t == "crumble" then
 			Vfx.crumble(e.pos, tonumber(e.s) or 1)

@@ -200,7 +200,13 @@ function HUD.start(camera)
 
 	-- 알림 토스트 (Toast 모듈: 체력바 위에 쌓이며 밀려 올라감)
 	local notify = Toast.show
-	Remotes.Notify.OnClientEvent:Connect(function(text: string, kind: string?)
+	Remotes.Notify.OnClientEvent:Connect(function(text: string, kind: string?, card: any?)
+		if type(card) == "table" then -- 누군가의 강화 성공(서버 모두에게): 위쪽 알림 창
+			require(script.Parent.FeatBanner).show(card)
+			if kind ~= "featTop" then
+				return
+			end
+		end
 		if kind == "featTop" then -- 12-24 최고 강화 달성: 서버 모두에게 크게
 			require(script.Parent.ScreenFx).intro("최고 강화", text, UIKit.C.GOLD)
 			return

@@ -1777,56 +1777,9 @@ function Vfx.heal(root: BasePart, time: number)
 	end)
 end
 
----------------------------------------------------------------- 정수 흡수: 정수 색 빛이 몸으로 빨려 들어간 뒤 퍼진다
-function Vfx.absorb(root: BasePart, color: Color3)
-	local c = root.Position
-	local hot = color:Lerp(WHITE, 0.5)
-	-- 구슬이 머리 위에서 돌아 내려와 가슴으로 스며듦(12-24 정수 모양 통일)
-	do
-		local f = Instance.new("Folder")
-		f.Name = "EssenceAbsorb"
-		f.Parent = Workspace
-		local orb = require(script.Parent.EssenceOrb).new(f, color)
-		local a0 = rng:NextNumber(0, 6.28)
-		Kit.run(0.66, function(u, t)
-			if not root.Parent then
-				return
-			end
-			local e = u * u
-			local r = 2.1 * (1 - e)
-			local at = root.Position + Vector3.new(math.cos(a0 + u * 7) * r, 3.4 * (1 - e) + 0.4, math.sin(a0 + u * 7) * r)
-			orb.step(CFrame.new(at), 0.62 * math.min(1, t / 0.12) * (1 - 0.75 * e * e), { power = 0.4 + 0.8 * u, white = 0.8 * e * e, spin = 2 + 5 * u }, 1 / 60)
-		end, function()
-			f:Destroy()
-		end)
-	end
-	for i = 1, 14 do
-		local a = (i / 14) * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
-		local from = c + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(4, 6.5) + Vector3.new(0, rng:NextNumber(-2, 3), 0)
-		local m = part({ Color = hot, Size = Vector3.new(0.14, 0.14, rng:NextNumber(0.6, 1.1)), CFrame = CFrame.lookAt(from, c) })
-		local t = rng:NextNumber(0.35, 0.55)
-		tween(m, t, {
-			CFrame = CFrame.lookAt(c + (from - c).Unit * 0.4, c), Size = Vector3.new(0.05, 0.05, 0.3), Color = color,
-		}, Enum.EasingStyle.Quad, Enum.EasingDirection.In, i * 0.02)
-		Debris:AddItem(m, t + i * 0.02 + 0.03)
-	end
-	task.delay(0.6, function()
-		if not root.Parent then
-			return
-		end
-		local p = root.Position
-		local shell = part({ Shape = Enum.PartType.Ball, Color = color, Transparency = 0.35, Size = Vector3.one * 2.5, CFrame = CFrame.new(p) })
-		tween(shell, 0.35, { Size = Vector3.one * 8, Transparency = 1 })
-		Debris:AddItem(shell, 0.4)
-		local g = groundAt(p, 8)
-		if g then
-			Kit.floor("shock", g, 12, Kit.hot(color, 0.5), { life = 0.4, flip = true, from = 0.4, grow = 1.05, bright = 1.7, z = 2 })
-			Kit.floor("ring", g, 9, color, { life = 0.45, from = 0.3, grow = 1.1, fadeOut = 0.3, bright = 2, z = 3 })
-		end
-		Kit.emit(p, { tex = "burst_star", n = 1, life = 0.18, size = { 5, 8 }, color = Kit.hot(color, 0.7), bright = 2.6, le = 0.5, z = 0.5 })
-		Kit.emit(p, { tex = "twinkle", n = 10, box = Vector3.new(4, 5, 4), life = { 0.5, 1.0 }, size = { 0, 0.5, 0 }, color = Kit.hot(color, 0.4), bright = 2.4, le = 0.9, speed = { 1, 4 } })
-		flash(p, color, 14, 0.1)
-	end)
+---------------------------------------------------------------- 정수 흡수: 구슬이 빛 실로 풀려 몸을 감고 스며듦(EssenceSoak)
+function Vfx.absorb(root: BasePart, color: Color3, rainbow: boolean?)
+	require(script.Parent.EssenceSoak).play(root, color, rainbow)
 end
 
 return Vfx
