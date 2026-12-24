@@ -7,6 +7,8 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local FarCull = require(script.Parent.FarCull)
+
 local StreamFade = {}
 StreamFade.FAR_FROM = 110 -- 카메라에서 이보다 멀리 나타나는 것만 서서히
 StreamFade.TIME = 0.8
@@ -37,7 +39,7 @@ function StreamFade.start()
 		if not cam or (d.Position - cam.CFrame.Position).Magnitude < StreamFade.FAR_FROM then
 			return
 		end
-		if skip(d) then
+		if FarCull.owns(d) or skip(d) then -- 2층 소품은 FarCull 이 서서히 나타나게 함(12-25)
 			return
 		end
 		d.LocalTransparencyModifier = 1

@@ -1,6 +1,6 @@
 # 새 대화 시작용 인수인계 — 『던전에서 살아남기』
 
-> 갱신: **2026-12-24 오후** · 플레이스 저장 버전은 `STATUS.md` 맨 위 · 마지막 커밋은 `git log -1`
+> 갱신: **2026-12-25 새벽** · 플레이스 저장 버전은 `STATUS.md` 맨 위 · 마지막 커밋은 `git log -1`
 > **읽는 순서:** 이 파일 → `docs/STATUS.md`(할 일·순서는 여기 하나) → 하는 일에 맞는 문서 하나(STATUS 맨 아래 「문서 지도」). 시스템마다 정한 내용은 `DECISIONS.md`, 남은 단계 만드는 법은 `PLAN.md`.
 > 사용자에게는 「STATUS 보고 이어서」라고만 말해도 이어지게 해 둠.
 
@@ -84,6 +84,15 @@
 - 아이콘(12-18 밤): 이름이 겹치지 않게 `icon_skill_<id>.png` · `icon_gear_<종류>_<단계>.png` 로 같은 폴더에 → `upload_image` 45장씩 → `Config/IconAssets` (처음 화면에 뜰 때 잠깐 비어 보이는 건 받아 오는 시간)
 - 이 작업 공간 셸은 인터넷이 막혀 있음 → 웹 파일은 블렌더 `urllib` 로 `DungeonAssets\forge` 에 받고 `device_stage_files` 로 가져옴
 
+### 모형 올리는 법 (소품 FBX → 키트, 12-25 2층에서 정리)
+1. 만들기(이 작업 공간의 `bpy` 로 바로 돌아감): 직접 만든 것 `python3 tools/floor2_props.py <출력> [모아보기.png] [이름,…]` · 트리포 `tools/floor2_tripo.py`(그림 붙은 FBX, 한 파일 20MB 까지라 둘로) · 1층은 `cave_props.py`·`cave_tripo.py`. 부품 이름 = `모형__재질`
+2. `device_commit_files` 로 `DungeonAssets\floor2\` → `open_cloud_invoke` POST `/assets/v1/assets`(assetType Model, contentType `model/fbx`) → operation 에서 assetId → `insert_asset`(ServerStorage)
+3. 편집 모드에서 `tools/floor2_kit.luau` → `ServerStorage.DungeonKit.Props.<이름>` 에 부품마다 `Off`(기준점 = 바닥 가운데)를 적어 넣음. 로블록스가 크기를 제멋대로(긴 변 2048) 바꾸므로 아는 부품 하나로 배율을 되짚음. 한두 개만 고칠 땐 작은 FBX 를 새로 올려 덮어씀(`FIXES`)
+4. 재질·색은 놓을 때(`Floor2Props.TINT`·`FIX`) — 모형은 그대로 두고 구역마다 물들임. `CollisionFidelity` 는 Size 를 정한 **뒤에**. 안 부딪히는 것은 Box
+- **지금 올라간 것**: 소품 75568696210538 · 나무 120463181628800 · 트리포 106622163697241 · 95178449847800 · 고친 것 134667222007727 · 111348817099551 · 127723992462205 · 128074422782846 · 먼 나무 102707026132974(→ `ReplicatedStorage.DungeonLod`)
+- 하늘: `tools/sky_floor2.py <N|E|S|W|WS>` 여섯 장 → 그림 올리는 법대로(한 번에 6장까지 — 35장을 한꺼번에 올리면 시간 초과) → `Config/Floor2.SKY`. 지평선 색 = 그 구역 `FogColor`(안개는 하늘을 안 물들여서). 직접 올린 하늘은 ClockTime 0 이면 까매짐 → 14 로 두고 밝기를 낮춤
+- `MeshPart:ApplyMesh` 는 처음 쓰는 모형마다 화면이 0.4초씩 멎음 → 모형을 바꿔 보일 땐 미리 복제해 둔 부품을 켜고 끄기(`FarCull`)
+
 ### 플레이 시험 순서 (이펙트·동작 확인)
 1. `start_stop_play` true
 2. 클라이언트: 70초 동안 0.2초마다 `PlayerGui.TitleScreen:SetAttribute("DevSkip", true)` → 제목 화면 없음 + `LoadingScreen` 꺼짐 + 캐릭터 있음이 10번 연속일 때까지 기다림
@@ -93,6 +102,7 @@
 6. `video_capture` datamodel_type "Client" is_start true → `Remotes.CombatAction:FireServer("basic", nil, look, pos)` 몇 번 → is_start false
 7. 옆 모습은 Scriptable 카메라를 RenderStepped 로
 8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` → 블렌더 파이썬으로 `DungeonAssets\vids\` 에 복사 → `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
+- **던전 둘러보기 도우미**(12-25): 플레이를 시작한 뒤 `tools/dev_view.luau` 내용을 Client 에서 한 번 실행 → `_G.at`(그 자리에서 보기) · `_G.see`(안 막힌 쪽을 골라 보기) · `_G.use("들어가기")` · `_G.walk` · `_G.perf`(그리는 양). 먼저 서버에서 5초 기다렸다 `/god` — 안 하면 몬스터에 맞아 결산 창과 흐림이 화면을 가림. 구역 이동 `/f2 N|E|S|W`, 다른 층 `/f3 ORC` 처럼
 - **대장간 강화 연출 보기**(12-24): `/gearset 4` → `/enh 11 success`(또는 `fail`·`break`, 끝나면 `/enh off`) → 서버에서 캐릭터를 `workspace:GetAttribute("TownNpc_Smith")` 앞 6칸으로 → E → 「장비를 강화한다」. 보호권은 창에서 켜고 `break`
 - **정수 강화 연출 보기**(12-24): `/setess SirenQueen,VolHerchan,Milayel` → `/essenh 6` → `/essinv SirenQueen 5` → `/essres success`(또는 `fail`·`break`, 끝나면 `off`) → `TownNpc_Priest` 앞 6칸 → E → 「정수를 강화한다」. `/snap` 은 서버 메모리에만 남으니 **플레이를 멈추기 전에 꼭 `/restore`**(잊었으면 `PlayerData_v1_studio` 의 이전 판에서 되살림)
 - 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
@@ -132,6 +142,7 @@
 - **새 연출(정수 강화·정수 스킬 절정·보스)**: `VFX_GUIDE` 2-2장 순서대로 — 사용자가 가장 마음에 들어 한 방식(12-24). 본보기 코드 `client/ForgeStage`·`ForgeFx`
 - **UI 새로 만들 때**: HTML 시안은 「다 별로」였음 → 게임 안에서 진짜 `Window`·`UIKit` 로 시안 여러 개. 진행 막대 `UIKit.gauge` · 골드·영혼석 `UIKit.coin`·`UIKit.gem`
 - **픽셀 그림**(재화·게임패스·메뉴): `tools/ui/pixel_coins.py` · `pixel_pass.py` · `pixel_menu.py`(32칸) → 띄울 때 `ResampleMode = Pixelated`, 크기는 32의 배수
+- **화면이 무거운지 보기**: `_G.perf()` 의 삼각형 수. 자동 단계 줄이기(RenderFidelity)는 300칸 안에서는 안 먹으므로 소품을 수백 개 까는 층은 `FarCull` 에 폴더를 더함(지금은 2층만). 한 화면 50만 안쪽을 목표로
 - **트리포 3D 파일 받기**: 내보내기 링크 서버가 파이썬 요청을 막음(403, 1010). 브라우저인 척 이름을 바꿔 뚫지 말 것 → **내장 브라우저의 트리포 탭**(사용자 로그인)에서 `fetch` → base64 를 `javascript_tool` 결과로 돌려받으면 큰 결과가 작업 공간 파일로 저장됨 → 풀어서 씀. **저장 창이 안 떠서 사용자가 누를 게 없음.** 압축된 GLB 는 `meshoptimizer` 로 한 번 풀고 `tools/cave_tripo.py`
 - **땅에 안 빠지게**(12-24): ① 부품 한 변은 2048 이 끝 — 더 크게 넣으면 말없이 잘려 끝이 빈다 → `SolidGround.tiles` ② 섬·원판 가장자리는 `SolidGround.ring/rect/bed` ③ 지형은 겉만 단단해서 **속으로 들어가면 그대로 밑으로 빠진다** → 캐릭터를 옮기는 코드는 `SafeSpot.near`(자리 찾기)·`SafeSpot.blink`(순간이동 기술)를 거치고 `SafeSpot.stream` 으로 땅을 먼저 보냄 ④ 내 화면에 땅이 늦으면 `TravelCover` 가 붙잡음 ⑤ 층마다 밑판 `SolidGround.start`(새 층이면 한 줄 추가). 확인은 `tools/floor_flood.luau`
 - **포탈 세우기**(12-24): `PortalGate.stand`(땅에 맞춤) · `aside`(도착 자리의 귀환 포탈 — 정면이 아니라 앞쪽 옆) · `slab`+`before`(네모 석판을 오는 쪽으로 돌려 키우고 앞에 포탈) · `at`(폴더가 아직 Workspace 에 없을 때). **지형을 채운 바로 그 틱에는 땅을 못 짚는다** → `task.wait()` 뒤에 레이. 새 포탈은 앞이 트였나·땅 틈·벽 겹침을 재고 실제로 들어가 볼 것

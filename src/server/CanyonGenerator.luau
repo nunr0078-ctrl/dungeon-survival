@@ -6,6 +6,7 @@
 --   · 길 위 쓰레기 더미, 일부는 밑에 구덩이(밟으면 빠진다). 이미 꺼져 속이 보이는 것도 있다
 --   · 가장 깊은 곳에 3층 포탈 비석 하나(원작에 개수 없음 → 하나)
 -- 돌려주는 canyon: start, arrival, steles, dens({pos, deep, kind}), roams({pos, deep}), pits({pos, r}), nav, deepX, groundAt, rng, folder
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -373,11 +374,14 @@ function CanyonGenerator.generate(dir: string, seed: number)
 				terrain:FillBlock(CFrame.new(V3(p.X, O.Y - 2, p.Z)), V3(12, 12, 12), Enum.Material.Air) -- 바닥은 -6(지형 겉면은 채운 칸 위로 2 올라온다)
 				local out = if math.abs(side.X) > math.abs(side.Z) then V3(-math.sign(side.X), 0, 0) else V3(0, 0, -math.sign(side.Z)) -- 길 가운데 쪽은 비탈(걸어 나올 수 있게)
 				terrain:FillBlock(CFrame.new(V3(p.X, O.Y, p.Z) + out * 8), V3(4 + math.abs(out.Z) * 8, 8, 4 + math.abs(out.X) * 8), Enum.Material.Air)
-				table.insert(pits, { pos = V3(p.X, O.Y, p.Z), r = R.pitRadius })
+				local pit: any = { pos = V3(p.X, O.Y, p.Z), r = R.pitRadius }
+				table.insert(pits, pit)
 				Props.place("PitRim", Props.yaw(V3(p.X, gy - 0.3, p.Z), rnd(0, 6.28)), trashFolder, V3(1.06, 1, 1.06), tint)
-				Props.place("WormHole", CFrame.new(V3(p.X, O.Y - 4.4, p.Z)), trashFolder, 1.5, nil, { only = "Dark", solid = false })
+				for _, d in Props.place("WormHole", CFrame.new(V3(p.X, O.Y - 2.8, p.Z)), trashFolder, 1.5, nil, { only = "Dark", solid = false }) do
+					CollectionService:AddTag(d, "PitDark") -- 빠진 사람 화면에서는 치움(client/Floor2Fx)
+				end
 				if rng:NextNumber() < 0.62 then -- 아직 안 꺼진 것: 겉보기엔 그냥 쓰레기 더미
-					Props.place("TrashHeap", Props.yaw(V3(p.X, gy - 0.5, p.Z), rnd(0, 6.28)), trashFolder, V3(1.2, 0.9, 1.2), tint, { solid = false })
+					pit.cover = Props.place("TrashHeap", Props.yaw(V3(p.X, gy - 0.5, p.Z), rnd(0, 6.28)), trashFolder, V3(1.2, 0.9, 1.2), tint, { solid = false }) -- 누가 빠지면 함께 꺼짐(Floor2Service)
 				end
 			else
 				Props.place("TrashHeap", Props.yaw(groundAt(p) + V3(0, -0.2, 0), rnd(0, 6.28)), trashFolder, rnd(0.85, 1.1), tint, { solid = false })

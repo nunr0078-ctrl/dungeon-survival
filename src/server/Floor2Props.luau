@@ -26,7 +26,8 @@ P.TINT = {
 -- 모형 하나하나에 정해 둔 재질·색(구역 색보다 먼저). 나무줄기는 Wood 로 두면 결이 가로로 누워 합판처럼 보임 → 껍질처럼 거친 Basalt
 local BARK = { M.Basalt, rgb(214, 196, 180) }
 local FIX = {
-	["OldTree.Wood"] = BARK, ["OldTreeB.Wood"] = BARK, ["BarkTree.Wood"] = BARK, ["DeadTree.Wood"] = { M.Basalt, rgb(216, 208, 198) }, ["DeadTreeRag.Wood"] = { M.Basalt, rgb(210, 210, 212) }, ["WindBush.Wood"] = BARK,
+	["OldTree.Wood"] = BARK, ["OldTreeB.Wood"] = BARK, ["BarkTree.Wood"] = BARK, ["DeadTree.Wood"] = { M.Basalt, rgb(216, 208, 198) }, ["DeadTreeRag.Wood"] = { M.Basalt, rgb(210, 210, 212) }, ["WindBush.Wood"] = BARK, ["Stump.Wood"] = BARK, ["HollowLog.Wood"] = BARK,
+	["OldTree.Leaf"] = { M.SmoothPlastic, rgb(118, 132, 118) }, ["OldTreeB.Leaf"] = { M.SmoothPlastic, rgb(118, 132, 118) }, -- 줄기에 늘어진 덩굴(그대로 두면 형광 연두)
 	["HandCart.Body"] = { M.Plaster, rgb(240, 214, 198) }, ["TrashHeap.Body"] = { M.Plaster, rgb(246, 216, 198) },
 	["MudPool.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
 	["PuddleA.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleB.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleC.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },

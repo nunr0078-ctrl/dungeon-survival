@@ -36,6 +36,7 @@ VfxAssets.tex = {
 	burst_star = { id = "rbxassetid://95152594729080", px = 1024, grid = 4, mode = "OneShot" }, -- 가시 별 번쩍(타격·폭발 첫 순간)
 	smoke_a = { id = "rbxassetid://76838275753716", px = 1024, grid = 4, mode = "OneShot" }, -- 연기 덩이(위 왼쪽이 밝은 2단)
 	smoke_b = { id = "rbxassetid://82403221685864", px = 1024, grid = 4, mode = "OneShot" }, -- 먼지(옆으로 넓은 덩이)
+	dust_veil = { id = "rbxassetid://89760157578731", px = 1024, grid = 2, mode = "Static" }, -- 바람에 쓸린 옅은 장막 네 가지(tools/vfx_dust_veil.py) — 모래폭풍 · 흙바람 · 낮은 안개처럼 크게 쓰는 것
 	shock = { id = "rbxassetid://134621977547226", px = 1024, grid = 4, mode = "OneShot" }, -- 충격 고리(바깥 또렷·안쪽 옅게, 끝에 끊어짐)
 	slash_arc = { id = "rbxassetid://109868333036702", px = 1024, grid = 4, mode = "OneShot" }, -- 베기 호(쓸고 지나간 뒤 꼬리부터 결 따라 흩어짐)
 	claw = { id = "rbxassetid://139079435840787", px = 1024, grid = 4, mode = "OneShot" }, -- 할퀴기(세 줄)

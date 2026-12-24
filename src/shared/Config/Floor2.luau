@@ -188,7 +188,7 @@ local function light(t: { [string]: any }): { [string]: any }
 end
 Floor2.LIGHTING = {
 	-- 고블린 숲: 은하수 같은 빛이 흩뿌려진 높은 천장, 가로등 없는 골목 정도
-	N = light({ Ambient = rgb(104, 134, 132), OutdoorAmbient = rgb(104, 134, 132), Brightness = 0.9, ColorShift_Top = rgb(40, 110, 110), FogColor = rgb(20, 42, 46), FogStart = 30, FogEnd = 300, ExposureCompensation = 0.25 }),
+	N = light({ Ambient = rgb(104, 134, 132), OutdoorAmbient = rgb(104, 134, 132), Brightness = 0.9, ColorShift_Top = rgb(40, 110, 110), FogColor = rgb(20, 42, 46), FogStart = 28, FogEnd = 235, ExposureCompensation = 0.25 }),
 	-- 짐승의 소굴: 흙먼지 낀 갈색 안개
 	E = light({ Ambient = rgb(96, 84, 80), OutdoorAmbient = rgb(96, 84, 80), Brightness = 0.7, ColorShift_Top = rgb(70, 52, 40), FogColor = rgb(56, 38, 30), FogStart = 24, FogEnd = 250, ExposureCompensation = 0.15 }),
 	-- 망자의 땅: 원작대로 2층에서도 시야가 유난히 짧다. 안개가 물건보다 밝아 잔해가 검은 그림자로 떠오름

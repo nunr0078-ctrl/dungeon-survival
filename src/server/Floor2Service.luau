@@ -6,6 +6,7 @@
 --   포탈 비석 8개(최외곽부) 중 진짜는 하나(판마다 무작위): 진짜가 열리면 나머지는 전부 돌덩이(원작).
 --   가짜에 손 대면 그 비석만 돌덩이. 진짜 포탈 → 3층 순례자의 길(지역마다 도착 필드가 다르다)
 --   쇠 덫은 숲 전체에 지형처럼, 고블린 무리는 굴에서 나오고 다시 굴에서 리젠, 외곽부엔 홉고블린
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -165,11 +166,16 @@ local function placeTraps(forest)
 	local trapFolder = Instance.new("Folder")
 	trapFolder.Name = "Traps"
 	trapFolder.Parent = forest.folder
+	local near = OverlapParams.new()
+	near.FilterType = Enum.RaycastFilterType.Include
+	near.FilterDescendantsInstances = { forest.folder }
+	near.MaxParts = 1
 	local placed, tries = 0, 0
 	while placed < R.traps and tries < R.traps * 10 do
 		tries += 1
 		local p = O + Vector3.new(rng:NextNumber(-R.width / 2 + 6, R.width / 2 - 6), 0, rng:NextNumber(-R.length / 2 + 6, R.length / 2 - 6))
-		if Vector3.new(p.X - forest.arrival.X, 0, p.Z - forest.arrival.Z).Magnitude > R.trapSafe then
+		-- 나무뿌리 속에 박히면 밟을 수도 없으니 큰 줄기 옆은 비킴
+		if Vector3.new(p.X - forest.arrival.X, 0, p.Z - forest.arrival.Z).Magnitude > R.trapSafe and #Workspace:GetPartBoundsInRadius(forest.groundAt(p) + Vector3.new(0, 2.5, 0), 5.5, near) == 0 then
 			local trap = Floor1Service.placeTrap(forest.groundAt(p), trapFolder)
 			-- 2층 덫은 쇠 덫(원작: 돌로 맞히면 쇳소리), 낙엽에 덮여 있다. 덫 없는 낙엽도 숲에 흔해 낙엽만 보고는 모른다
 			trap.Material = Enum.Material.CorrodedMetal
@@ -419,6 +425,13 @@ function Floor2Service.start()
 							for _, pit in region.pits do
 								if Vector3.new(p.X - pit.pos.X, 0, p.Z - pit.pos.Z).Magnitude < pit.r and p.Y < pit.pos.Y + 1 then
 									now = true
+									if pit.cover then -- 덮고 있던 쓰레기 더미가 함께 꺼짐
+										for _, c in pit.cover do
+											TweenService:Create(c, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = c.CFrame - Vector3.new(0, 8, 0) }):Play()
+											Debris:AddItem(c, 0.6)
+										end
+										pit.cover = nil
+									end
 									if not inPit[player] and Floor1Service.damagePlayer then
 										Floor1Service.damagePlayer(player, hum.MaxHealth * R.pitDamage, nil, { trap = true })
 										if Floor1Service.statusPlayer then

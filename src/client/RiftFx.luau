@@ -398,6 +398,22 @@ local function tickSound(self: any, name: string, vol: number)
 	Sfx.layer(name, self.c, { vol = vol })
 end
 
+-- 깨질 때·닫힐 때 바닥을 쓸며 퍼지는 먼지. 다른 데서 쓰는 둥근 연기(Kit.dustRing)는 이렇게 크게 쓰면 동그란 공들로 보여서 결이 있는 장막 그림으로(12-25)
+local function billow(self: any, r: number, n: number, life: number)
+	local c = self.P.dust
+	local a0 = rng:NextNumber(0, TAU)
+	for i = 1, n do
+		local a = a0 + i / n * TAU + rng:NextNumber(-0.25, 0.25)
+		local dir = V3(math.cos(a), 0, math.sin(a))
+		local at = self.g + dir * r * 0.4 + V3(0, 0.15 * self.H, 0)
+		local s = r * rng:NextNumber(0.8, 1.15)
+		Kit.emit(CFrame.lookAt(at, at + dir + V3(0, 0.14, 0)), {
+			tex = "dust_veil", n = 1, dir = "Front", spread = 8, life = { life * 0.9, life * 1.6 }, size = { s * 0.8, s * 1.7, s * 2.1 }, color = { c, Kit.dark(c, 0.8) },
+			speed = { r * 1.5, r * 2.4 }, drag = 3, rot = { -16, 16 }, rotSpeed = { -14, 14 }, li = 0.55, bright = 1, transp = { 0.1, 0.35, 1 }, z = -0.5,
+		})
+	end
+end
+
 local function shatter(self: any)
 	local c, H, P = self.c, self.H, self.P
 	Sfx.layer("shatterBig", c, { vol = 0.8 })
@@ -429,7 +445,7 @@ local function shatter(self: any)
 			end
 		end)
 	end
-	Kit.dustRing(self.g, 1.35 * H, P.dust, 9, { size = 0.62, li = 0.6, bright = 0.9, life = 0.6 })
+	billow(self, 1.35 * H, 11, 0.75)
 	Kit.rocks(self.g, 1.1 * H, 7, P.rock, { size = 0.16 * H })
 	Layers.crack(self.g, P, 1.5 * H, nil, { grow = 0.16, life = 0.9, bright = 3, scarLife = 5 })
 end
@@ -489,7 +505,7 @@ local function closeBeats(self: any, t: number)
 				local a = rng:NextNumber(0, TAU)
 				return c + V3(0, u * H, 0), V3(math.cos(a), rng:NextNumber(-0.2, 0.5), math.sin(a)) * H * rng:NextNumber(2, 4.5)
 			end, { P = P, w = 0.024 * H, lenT = 0.06, life = { 0.22, 0.42 }, drag = 3, dots = 14, dotAcc = V3(0, -4, 0) })
-			Kit.dustRing(self.g, 1 * H, P.dust, 7, { size = 0.55, li = 0.6, bright = 0.9, life = 0.5 })
+			billow(self, H, 8, 0.6)
 		end
 	end
 end

@@ -79,4 +79,30 @@ for _, o in ORDER do
 	end
 	task.wait()
 end
+-- 먼 나무(tools/floor2_lod.py → ds_f2_lod 102707026132974): 내 화면에서 멀리 있는 큰 나무 자리에 세움(client/FarCull). 크기·재질·색은 그때 원래 나무 것을 따라감
+local lod = SS:FindFirstChild("ds_f2_lod")
+if lod then
+	local RS = game:GetService("ReplicatedStorage")
+	local old = RS:FindFirstChild("DungeonLod")
+	if old then
+		old:Destroy()
+	end
+	local f = Instance.new("Folder")
+	f.Name = "DungeonLod"
+	for _, p in lod:GetDescendants() do
+		local name, mat = string.match(p.Name, "^(.-)__(.+)$")
+		local ref = name and p:IsA("MeshPart") and props:FindFirstChild(name) and props[name]:FindFirstChild(mat)
+		if ref then
+			local c = p:Clone()
+			c:ClearAllChildren()
+			c.Name = name .. "." .. mat
+			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
+			c.Size, c.TextureID = ref.Size, ref.TextureID
+			c.CollisionFidelity = Enum.CollisionFidelity.Box
+			c.CFrame = CFrame.new(0, -900, 0)
+			c.Parent = f
+		end
+	end
+	f.Parent = RS
+end
 return string.format("모형 %d, 부품 %d, 모두 %d", made, parts, #props:GetChildren())

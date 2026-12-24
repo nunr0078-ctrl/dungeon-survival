@@ -33,7 +33,7 @@ local function onFloor(floor: number): { Player }
 	return out
 end
 
--- 플레이어 앞 땅 위 한 자리
+-- 플레이어 곁 땅 위 한 자리: 앞쪽부터 돌아가며, 벽에 가리지 않고 높이가 비슷하고 틈(폭 7 · 높이 11)이 들어갈 만큼 빈 곳(12-25 협곡 절벽·나무 속에 박히지 않게)
 local function groundNear(p: Player): CFrame?
 	local r = rootOf(p)
 	if not r then
@@ -47,10 +47,41 @@ local function groundNear(p: Player): CFrame?
 			table.insert(ex, q.Character)
 		end
 	end
+	local monsters = Workspace:FindFirstChild("Monsters")
+	if monsters then
+		table.insert(ex, monsters)
+	end
 	params.FilterDescendantsInstances = ex
+	local over = OverlapParams.new()
+	over.FilterType = Enum.RaycastFilterType.Exclude
+	over.FilterDescendantsInstances = ex
 	local look = Vector3.new(r.CFrame.LookVector.X, 0, r.CFrame.LookVector.Z)
 	look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
-	for _, d in { 10, 6, 3, 0 } do
+	for _, d in { 12, 9 } do
+		for _, a in { 0, 30, -30, 60, -60, 90, -90, 130, -130, 180 } do
+			local way = CFrame.Angles(0, math.rad(a), 0) * look
+			local chest = r.Position + Vector3.new(0, 1, 0)
+			if Workspace:Raycast(chest, way * (d + 4), params) then
+				continue
+			end
+			local hit = Workspace:Raycast(chest + way * d + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), params)
+			if not hit or math.abs(hit.Position.Y - (r.Position.Y - 3)) > 3.5 then
+				continue
+			end
+			local at = CFrame.lookAt(hit.Position, hit.Position - way)
+			local blocked = false
+			for _, q in Workspace:GetPartBoundsInBox(at * CFrame.new(0, 6.5, 0), Vector3.new(7, 9, 3), over) do
+				if q.CanCollide then
+					blocked = true
+					break
+				end
+			end
+			if not blocked then
+				return at
+			end
+		end
+	end
+	for _, d in { 10, 6, 3, 0 } do -- 다 막혔으면 예전처럼 앞쪽 아무 데나
 		local from = r.Position + look * d + Vector3.new(0, 8, 0)
 		local hit = Workspace:Raycast(from, Vector3.new(0, -40, 0), params)
 		if hit then

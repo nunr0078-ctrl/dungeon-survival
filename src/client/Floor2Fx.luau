@@ -2,6 +2,7 @@
 --   불: 서버(Floor2Props.fire)가 꼬리표 VfxFire 로 자리만 알려 준다(속성 Kind torch · basket · camp · ember, S 크기). 가까운 것만 켠다(빛은 가장 가까운 몇 개만 — 폰)
 --   공기: 카메라를 따라다니는 큰 상자에서 — 숲 별가루 티끌 · 협곡 흙먼지 바람 · 망자의 땅 낮은 안개 · 사막 모래 바람
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -23,7 +24,11 @@ local function emitter(tex: string, parent: Instance, props): ParticleEmitter
 	e.Texture = a.id
 	if a.grid then
 		e.FlipbookLayout = (Enum.ParticleFlipbookLayout :: any)["Grid" .. a.grid .. "x" .. a.grid]
-		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+		if a.mode == "Static" then -- 칸 하나를 골라 그대로
+			e.FlipbookMode, e.FlipbookFramerate, e.FlipbookStartRandom = Enum.ParticleFlipbookMode.Loop, NR(0), true
+		else
+			e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+		end
 	end
 	e.LightInfluence = 0
 	for k, v in props do
@@ -103,31 +108,37 @@ local function air(tex: string, box: BasePart, props)
 	end
 	return emitter(tex, box, props)
 end
+local function veil(box: BasePart, props) -- 바람에 쓸린 옅은 장막
+	props.Rotation = props.Rotation or NR(-10, 10)
+	props.RotSpeed = NR(-5, 5)
+	props.LightInfluence = props.LightInfluence or 0.6
+	return air("dust_veil", box, props)
+end
 function AIR.N(box)
 	return {
 		air("svd_dot", box, { Rate = 26, Lifetime = NR(4, 8), Speed = NR(0.3, 1.1), SpreadAngle = Vector2.new(180, 180), Acceleration = V3(0, 0.05, 0), LightEmission = 0.9, Brightness = 2.4, Color = ColorSequence.new(rgb(190, 255, 244), rgb(84, 214, 200)), Transparency = Kit.seq({ 1, 0.15, 0.6, 0.15, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.11, 0.05), NumberSequenceKeypoint.new(1, 0.09, 0.04) }) }),
-		air("glow", box, { Rate = 1.4, Lifetime = NR(7, 11), Speed = NR(0.2, 0.8), SpreadAngle = Vector2.new(180, 20), LightInfluence = 0.2, LightEmission = 0.1, Brightness = 1, Color = ColorSequence.new(rgb(40, 84, 86)), Transparency = Kit.seq({ 1, 0.9, 0.9, 1 }), Size = Kit.seq({ 14, 22 }) }),
+		veil(box, { Rate = 8, Lifetime = NR(7, 11), Speed = NR(0.3, 1), SpreadAngle = Vector2.new(180, 12), LightInfluence = 0.35, LightEmission = 0.04, Color = ColorSequence.new(rgb(80, 130, 128)), Transparency = Kit.seq({ 1, 0.66, 0.72, 1 }), Size = Kit.seq({ 15, 26 }) }),
 	}
 end
 function AIR.E(box)
 	return {
 		air("svd_flock", box, { Rate = 24, Lifetime = NR(1.4, 2.6), Speed = NR(20, 32), EmissionDirection = Enum.NormalId.Right, SpreadAngle = Vector2.new(6, 3), Rotation = NR(0, 360), RotSpeed = NR(-40, 40), LightInfluence = 0.5, LightEmission = 0.05, Brightness = 1.4, Color = ColorSequence.new(rgb(196, 146, 106)), Transparency = Kit.seq({ 1, 0.5, 0.6, 1 }), Size = Kit.seq({ 1.6, 2.6 }) }),
-		air("smoke_b", box, { Rate = 5, Lifetime = NR(2.6, 4.2), Speed = NR(12, 20), EmissionDirection = Enum.NormalId.Right, SpreadAngle = Vector2.new(8, 3), Rotation = NR(-14, 14), RotSpeed = NR(-8, 8), LightInfluence = 0.75, Brightness = 1, Color = ColorSequence.new(rgb(150, 106, 78)), Transparency = Kit.seq({ 1, 0.86, 0.9, 1 }), Size = Kit.seq({ 9, 17 }) }),
+		veil(box, { Rate = 9, Lifetime = NR(2.2, 3.6), Speed = NR(14, 23), EmissionDirection = Enum.NormalId.Right, SpreadAngle = Vector2.new(8, 3), Color = ColorSequence.new(rgb(178, 130, 96)), Transparency = Kit.seq({ 1, 0.66, 0.76, 1 }), Size = Kit.seq({ 11, 19 }) }),
 	}
 end
 function AIR.S(box)
 	return {
-		air("glow", box, { Rate = 9, Lifetime = NR(6, 10), Speed = NR(0.4, 1.6), EmissionDirection = Enum.NormalId.Right, SpreadAngle = Vector2.new(180, 8), LightInfluence = 0.25, LightEmission = 0, Brightness = 1, Color = ColorSequence.new(rgb(84, 92, 104)), Transparency = Kit.seq({ 1, 0.86, 0.88, 1 }), Size = Kit.seq({ 15, 26 }) }),
+		veil(box, { Rate = 15, Lifetime = NR(6, 10), Speed = NR(0.6, 2), EmissionDirection = Enum.NormalId.Right, SpreadAngle = Vector2.new(180, 6), LightInfluence = 0.25, Color = ColorSequence.new(rgb(130, 140, 154)), Transparency = Kit.seq({ 1, 0.47, 0.53, 1 }), Size = Kit.seq({ 15, 27 }) }),
 		air("svd_dot", box, { Rate = 8, Lifetime = NR(4, 7), Speed = NR(0.3, 0.9), SpreadAngle = Vector2.new(180, 180), Acceleration = V3(0.1, -0.15, 0), LightInfluence = 0.5, Brightness = 1.2, Color = ColorSequence.new(rgb(150, 156, 164)), Transparency = Kit.seq({ 1, 0.4, 0.5, 1 }), Size = Kit.seq({ 0.1, 0.08 }) }),
 	}
 end
 function AIR.W(box)
 	return {
 		air("svd_flock", box, { Rate = 12, Lifetime = NR(1.8, 3), Speed = NR(9, 15), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(8, 3), Rotation = NR(0, 360), RotSpeed = NR(-30, 30), LightInfluence = 0.7, LightEmission = 0.05, Brightness = 1.3, Color = ColorSequence.new(rgb(206, 164, 112)), Transparency = Kit.seq({ 1, 0.6, 0.7, 1 }), Size = Kit.seq({ 1.4, 2.4 }) }),
-		-- 모래폭풍 동안만(데쓰웜이 솟을 때): 옆으로 휩쓰는 모래 줄기와 자욱한 먼지
+		-- 모래폭풍 동안만(데쓰웜이 솟을 때): 옆으로 휩쓰는 모래알과 자욱한 모래 장막
 		air("svd_flock", box, { Enabled = false, Rate = 90, Lifetime = NR(0.7, 1.3), Speed = NR(52, 84), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(7, 5), Rotation = NR(0, 360), RotSpeed = NR(-90, 90), LightInfluence = 0.6, LightEmission = 0.05, Brightness = 1.6, Color = ColorSequence.new(rgb(222, 180, 128)), Transparency = Kit.seq({ 1, 0.35, 0.5, 1 }), Size = Kit.seq({ 1.8, 3.4 }) }),
-		air("smoke_b", box, { Enabled = false, Rate = 16, Lifetime = NR(1.1, 1.9), Speed = NR(38, 60), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(9, 5), Rotation = NR(-20, 20), RotSpeed = NR(-20, 20), LightInfluence = 0.7, Brightness = 1.2, Color = ColorSequence.new(rgb(168, 128, 86)), Transparency = Kit.seq({ 1, 0.72, 0.8, 1 }), Size = Kit.seq({ 9, 20 }) }),
-		air("glow", box, { Rate = 2.6, Lifetime = NR(4, 7), Speed = NR(3, 6), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(14, 3), LightInfluence = 0.6, Brightness = 1, Color = ColorSequence.new(rgb(134, 98, 64)), Transparency = Kit.seq({ 1, 0.9, 0.92, 1 }), Size = Kit.seq({ 12, 20 }) }),
+		veil(box, { Enabled = false, Rate = 46, Lifetime = NR(1, 1.7), Speed = NR(42, 68), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(9, 5), LightInfluence = 0.5, Brightness = 1.2, Color = ColorSequence.new(rgb(200, 156, 106)), Transparency = Kit.seq({ 1, 0.32, 0.52, 1 }), Size = Kit.seq({ 14, 26 }) }),
+		veil(box, { Rate = 4, Lifetime = NR(3, 5), Speed = NR(7, 12), EmissionDirection = Enum.NormalId.Left, SpreadAngle = Vector2.new(10, 3), Color = ColorSequence.new(rgb(176, 132, 88)), Transparency = Kit.seq({ 1, 0.76, 0.84, 1 }), Size = Kit.seq({ 9, 17 }) }),
 	}
 end
 local HIGH = { N = 24, E = 20, S = 5, W = 9 } -- 상자 높이
@@ -143,6 +154,7 @@ function Floor2Fx.start()
 	local kind: string? = nil
 	local deepDust: boolean? = nil
 	local parts = {}
+	local darks: { any } = {} -- 짐승의 소굴 구덩이 바닥의 새까만 판
 	local ray = RaycastParams.new()
 	ray.FilterType = Enum.RaycastFilterType.Include
 	ray.FilterDescendantsInstances = { Workspace.Terrain }
@@ -206,11 +218,12 @@ function Floor2Fx.start()
 					parts[2].Enabled, parts[3].Enabled = storm, storm
 				end
 				if dir == "E" then -- 깊은 곳 먼지는 잿빛
+					darks = CollectionService:GetTagged("PitDark")
 					local deep = Floor2.mood("E", here) > 0.5
 					if deep ~= deepDust then
 						deepDust = deep
 						parts[1].Color = ColorSequence.new(if deep then rgb(132, 142, 160) else rgb(196, 146, 106))
-						parts[2].Color = ColorSequence.new(if deep then rgb(84, 92, 108) else rgb(150, 106, 78))
+						parts[2].Color = ColorSequence.new(if deep then rgb(96, 106, 124) else rgb(178, 130, 96))
 					end
 				end
 			end
@@ -220,6 +233,15 @@ function Floor2Fx.start()
 	local t = 0
 	RunService.Heartbeat:Connect(function(dt)
 		t += dt
+		if kind == "E" then -- 구덩이에 빠지면 새까만 판을 치움(안에서 보면 몸을 가르는 판으로 보임)
+			local ch = Players.LocalPlayer.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local at = if root then root.Position else V3(0, 999, 0)
+			for _, d in darks do
+				local o = at - d.Position
+				d.LocalTransparencyModifier = if math.abs(o.X) < 8 and math.abs(o.Z) < 8 and o.Y < 5.4 then 1 else 0
+			end
+		end
 		for _, f in fires do
 			if f.light.Enabled then
 				local n = math.noise(t * 3.1, f.seed) * 0.5 + math.noise(t * 8.3, f.seed + 9) * 0.28
