@@ -166,6 +166,27 @@
 - 휘감는 실 다음에 몸이 빛나는 순서라면 **마지막 실을 0.12초 먼저 닿게** — 같이 닿으면 꼬리가 발밑에 고리로 남아 떠 보임
 - `Beam` 은 `TextureSpeed` 기본값이 1이라 빛기둥이 껐다 켜졌다 함 → 계속 떠 있는 빛은 0
 
+### 강화·정수 연출 코드 지도 (끝난 `PLAN` ②에서 옮김, v832)
+**대장간**
+- 창 `client/EnhanceRoom`: 볼그림 「장비를 강화한다」 → 전용 방. 누르면 글자가 양옆으로 빠지고 → 서버 결과 → 연출 → 글자가 돌아오며 숫자가 바뀜. 단추 자리는 장비가 바뀌어도 안 움직임(`HELP_Y`). 탭 달린 옛 대장간 창은 볼그림이 없을 때만 쓰는 예비
+- 무대 `client/ForgeStage`: `open({ shift, rise })` → `setItem(장비)` · `play(결과, { to, numbers }, 끝나면)` · `skip()` · `busy()` · `close()` · `warm(장비들)`. 겹은 `client/ForgeFx.results`(`success fail down destroyed guarded held`)
+- 서버 `EquipmentService`: 결과를 **먼저 정하고** `{ enhanceResult, uid, guarded, level }` 을 보냄. +13부터 9초 뒤 같은 서버 모두에게 위쪽 알림 창(`FeatBanner`), 최고 단계는 큰 글자도 같이
+- 모형: 모루·망치 `VFX.SmithAnvil`(84005742225584) · `SmithHammer`(131113430581810), 조각 `ReplicatedStorage.GearBits`(`tools/gear_fracture.py`)
+- 시험: `/enh 단계 success|fail|break|off`(입은 장비 단계 · 강화권·보물·마석 채움 · 다음 결과 정하기). 연출만 따로 보려면 `tools/forge_test.luau`. 판 시안 `assets/ui/강화창_양쪽판_시안3.jpg`
+
+**정수**
+- 창 `client/EssenceRoom`: 아델린 「정수를 강화한다」 → 전용 방. 화면은 **`client/RoomKit`**(목록·큰 숫자·도움 칸·재료·단추·가림막)을 대장간 창과 같이 써서 늘 똑같이 생김 → 다른 강화 창(종족 등)도 이걸로
+- 무대 `client/EssenceStage`: 신전 제단 위에 정수가 떠 있고, 망치 대신 **빛 씨앗**이 둘레를 돌다 하나씩 꽂힘. 방 자리·불빛·흔들림은 `client/StageKit`(대장간과 같이 씀), 박자·쓰는 법도 `ForgeStage` 와 같음. 큰 판(박자 한 번 더) = +6부터 · 수호자 정수
+- 겹 `client/EssenceFx.results`: `success`(빛이 솟고 빛 실이 정수를 감아 돌다 스미고 띵) · `fail`(빛이 빠져나가 잿빛으로 식음) · `destroyed`(금 세 번 → 산산조각, 빈 제단) · `guarded`(똑같이 깨졌다가 되감겨 붙음). 되감기·조각은 `ForgeFx.kit`. 깨질 판이면 시작할 때 조각을 미리 만들어 점으로 띄워 둠(`EssenceFx.ready`)
+- 둘레 `client/EssenceHalo`(12-24 낮): 정수 뒤 후광 넉 장 `back` · 바닥 문양 세 겹 `floor`(꽂힐 때마다 하나씩 켜짐) · 떠오르는 돌 `rubble`. 그림 `tools/essence_halo.py`
+- 정수 모양 `client/EssenceOrb`: `new(부모, 색, 무지개)` → `step(자리, 반지름, 상태, dt)` · 창에서 진짜로 도는 구슬 `view(…)`(한 화면에 몇 개만 — 정수 창·도감) · 여러 개 늘어놓는 작은 그림 `icon(…)`(가방·거래·재료, `tools/essence_icon.py`) · 빈 칸 `empty(…)` · 바닥에 떨어진 정수 `watchDrops()` · 미리 그려 두기 `warm()`(들어오고 6초 뒤 한 번)
+- 서버 `EssenceService.enhance`: 결과를 먼저 정하고 `EssEnhResult { result, index, level, guarded }`. 글 알림은 뺌, +7부터는 9초 뒤 같은 서버 모두에게 위쪽 알림 창(+10은 큰 글자도 같이)
+- 모형·재질: `ReplicatedStorage.VFX.Essence`(구·조각 17개 `Bits`·재질 그림 `*_skin`·방 소품 `Props`). 원본 `문서\DungeonAssets\props\essence_orb.blend`, 그림 `assets/essence`, 만든 코드 `tools/essence_textures.c`·`essence_band.c`
+- 시험: `/setess SirenQueen,VolHerchan,Milayel` → `/essenh 6` → `/essinv SirenQueen 5` → `/essres success|fail|break|off`. 보호권은 창에서 켜고 `break`
+- 흡수 `client/EssenceSoak`(12-24 「슈루룩」 → 「은은하고 몸에 확」 → 13:08 「이거랑 전 거랑 합쳐서 잘 섞어 봐」): 0.36초부터 머리 위 구슬이 빛 실 여덟로 풀려 몸을 휘감고 발밑을 돌아 팔다리·머리·가슴으로 → 작아진 구슬이 감돌며 내려옴 → 1.5초에 가슴으로 들어가며 겉빛(`skin`, 몸·갑옷을 본뜬 ForceField 막)이 팔다리 끝으로 번졌다 가라앉음. 바닥 문양 두 장이 반대로 돌며 오므라듦. 번쩍·민무늬 고리·밖으로 터지는 것 없음
+- 알림 창 `client/FeatBanner`(12-24 「위에 따로 창을 만들자」): 서버가 `Notify(글, "feat", 카드)` 로 보냄. 모양은 「다 글자만」 하나(12-24 확정, 나머지 둘은 지움)
+- 흡수·알림 창만 따로 보기(플레이 중 서버에서): `Remotes.CombatEvent:FireAllClients({ t = "absorb", who = p, color = 색, rainbow = 수호자면 true })` · `Remotes.Notify:FireClient(p, "글", "feat", { who =, name =, level =, essence = { color =, rainbow = } })`(장비는 `essence` 대신 `it = { slot =, kind =, tier = }`)
+
 ---
 
 ## 3. 직업별 결 — 서로 겹치지 않게
