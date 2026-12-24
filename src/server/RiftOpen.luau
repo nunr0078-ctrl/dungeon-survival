@@ -9,13 +9,14 @@ local Workspace = game:GetService("Workspace")
 local Rifts = require(ReplicatedStorage.Shared.Config.Rifts)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local RiftService = require(script.Parent.RiftService)
+local RiftGate = require(script.Parent.RiftGate)
 local DungeonRun = require(script.Parent.DungeonRunService)
 
 local RiftOpen = {}
 RiftOpen.wanted = nil :: ((Player) -> boolean)?
 local S = nil :: any -- 층 서비스들(init에서)
 local open: { [number]: any } = {} -- 층 → 지금 열린(안 깬) 균열
-local portals: { { inst: any, model: Instance } } = {}
+local portals: { { inst: any, gate: Part, prompt: ProximityPrompt } } = {}
 
 local function rootOf(p: Player): BasePart?
 	local ch = p.Character
@@ -59,46 +60,28 @@ local function groundNear(p: Player): CFrame?
 	return CFrame.new(r.Position - Vector3.new(0, 3, 0))
 end
 
+local HALF = 5.6 -- 틈 높이의 절반(1층 방 높이 34 안에 넉넉히)
 local function buildPortal(inst, at: CFrame)
-	local m = Instance.new("Model")
-	m.Name = "RiftPortal"
-	local accent = inst.def.accent
-	local base = Instance.new("Part")
-	base.Name = "Base"
-	base.Shape = Enum.PartType.Cylinder
-	base.Size = Vector3.new(0.6, 12, 12)
-	base.CFrame = at * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.pi / 2)
-	base.Color = Color3.fromRGB(40, 34, 48)
-	base.Material = Enum.Material.Slate
-	base.Anchored, base.CanCollide = true, false
-	base.Parent = m
-	local crack = Instance.new("Part")
-	crack.Name = "Crack"
-	crack.Size = Vector3.new(1, 11, 5)
-	crack.CFrame = at * CFrame.new(0, 6, 0) * CFrame.Angles(0, math.rad(20), 0)
-	crack.Color = accent
-	crack.Material = Enum.Material.Neon
-	crack.Transparency = 0.15
-	crack.Anchored, crack.CanCollide = true, false
-	crack.Parent = m
-	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows = accent, 22, 1.4, false
-	l.Parent = crack
+	local gate = RiftGate.make(at, HALF, Workspace:FindFirstChild("Rifts") or Workspace)
+	RiftGate.open(gate, inst.typeId)
 	local pr = Instance.new("ProximityPrompt")
 	pr.ActionText = "들어가기"
 	pr.ObjectText = "균열 · " .. inst.def.name
 	pr.HoldDuration = 0.6
-	pr.MaxActivationDistance = 12
+	pr.MaxActivationDistance = 13
 	pr.RequiresLineOfSight = false
-	pr.Parent = crack
+	pr.Enabled = false
+	pr.Parent = gate
+	task.delay(2.2, function() -- 깨지고 나서부터
+		pr.Enabled = true
+	end)
 	pr.Triggered:Connect(function(p)
 		if inst.alive and not inst.cleared then
 			RiftService.enter(p, inst)
 		end
 	end)
-	m.Parent = Workspace:FindFirstChild("Rifts") or Workspace
-	table.insert(portals, { inst = inst, model = m })
-	return m
+	table.insert(portals, { inst = inst, gate = gate, prompt = pr })
+	return gate
 end
 
 -- 균열을 연다(층·지역에서 고를 수 있는 게 없거나 이미 열려 있으면 nil)
@@ -234,7 +217,9 @@ function RiftOpen.init(services)
 			for i = #portals, 1, -1 do
 				local pt = portals[i]
 				if not pt.inst.alive or pt.inst.cleared then
-					pt.model:Destroy()
+					pt.prompt.Enabled = false
+					RiftGate.close(pt.gate)
+					task.delay(RiftGate.CLOSE, pt.gate.Destroy, pt.gate)
 					table.remove(portals, i)
 				end
 			end

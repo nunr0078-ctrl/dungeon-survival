@@ -15,6 +15,7 @@ local CombatService = require(script.Parent.CombatService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local PortalGate = require(script.Parent.PortalGate)
 local RiftService = require(script.Parent.RiftService)
+local RiftGate = require(script.Parent.RiftGate)
 local Gen5 = require(script.Parent.Floor5Generator)
 
 local Floor9Service = {}
@@ -181,9 +182,9 @@ local function build(rng: Random)
 	land.start = CFrame.lookAt(arr + Vector3.new(0, 4, 0), O + Vector3.new(0, 4, 0))
 	-- 9층 균열(지옥성) 틈: 태고의 땅 서쪽(설계 자리)
 	local rAt = O + Floor9.RIFT_AT
-	land.crack = part(f, { Name = "RiftCrack", Size = Vector3.new(1.2, 16, 7), CFrame = CFrame.new(rAt + Vector3.new(0, 9, 0)) * CFrame.Angles(0, math.rad(-20), 0), Color = Color3.fromRGB(255, 70, 40), Material = Enum.Material.Neon, Transparency = 0.15 })
-	glow(land.crack, Color3.fromRGB(255, 90, 60), 26, 1.4)
-	land.riftPrompt = prompt(land.crack, "들어가기", "균열", 0.6)
+	land.gate = RiftGate.make(CFrame.lookAt(rAt, Vector3.new(O.X, rAt.Y, O.Z)), 8.5, f)
+	land.riftPrompt = prompt(land.gate, "들어가기", "균열", 0.6)
+	land.riftPrompt.MaxActivationDistance = 17
 	land.riftPrompt.Enabled = false
 
 	-- 옛바위 초원: 선돌 + 정령의 문(히든 필드 이터널 홀, Floor9Hidden)
@@ -660,7 +661,7 @@ local function openRift(typeId: string?)
 	if land then
 		land.riftPrompt.ObjectText = "균열 · " .. rift.def.name
 		land.riftPrompt.Enabled = true
-		land.crack.Color = rift.def.accent
+		RiftGate.open(land.gate, rift.typeId)
 	end
 	-- 균열이 열리면 지진이라도 난 듯 땅이 흔들린다(원작)
 	for _, p in playersIn(nil) do
@@ -861,6 +862,11 @@ function Floor9Service.start()
 			prevCleared(inst)
 		end
 		if inst.floor == 9 then
+			local land = Floor9Service.land
+			if land then
+				land.riftPrompt.Enabled = false
+				RiftGate.close(land.gate)
+			end
 			task.wait(3)
 			openRift(nil)
 		end

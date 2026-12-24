@@ -896,6 +896,25 @@ local function handle(player: Player, message: string)
 			Floor8Service.openRift(key)
 			Floor8Service.enterRift(player)
 		end
+	elseif cmd == "riftlook" then -- /riftlook 균열 [높이 절반]  들어가지 않고 입구 모양만 앞에 열어 보기 · /riftlook = 닫기
+		local RiftGate = require(script.Parent.RiftGate)
+		local word, half = string.match(rest, "^(%S*)%s*(%S*)")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		for _, g in Workspace:GetChildren() do
+			if g.Name == "RiftGate" and g:GetAttribute("Look") then
+				RiftGate.close(g :: BasePart)
+				task.delay(RiftGate.CLOSE, g.Destroy, g)
+			end
+		end
+		if root and word ~= "" then
+			local h = tonumber(half) or 5.6
+			local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+			local hit = Workspace:Raycast(root.Position + look * h * 3 + Vector3.new(0, 6, 0), Vector3.new(0, -30, 0))
+			local at = if hit then hit.Position else root.Position + look * h * 3 - Vector3.new(0, 3, 0)
+			local gate = RiftGate.make(CFrame.lookAt(at, at - look), h, Workspace)
+			gate:SetAttribute("Look", true)
+			RiftGate.open(gate, string.upper(word))
+		end
 	elseif cmd == "f9" then -- /f9 [ANCIENT|OLDROCK|VENOM|DREAM|BONE|POND|ARENA|ALTAR|GATE]  9층 별무덤
 		if not Floor9Service.enter(player) then
 			say(player, "9층 없음", "warn")

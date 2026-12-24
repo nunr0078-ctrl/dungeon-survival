@@ -12,6 +12,7 @@ local MonsterService = require(script.Parent.MonsterService)
 local PlayerData = require(script.Parent.PlayerData)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local RiftService = require(script.Parent.RiftService)
+local RiftGate = require(script.Parent.RiftGate)
 local AchievementService = require(script.Parent.AchievementService)
 local Gen5 = require(script.Parent.Floor5Generator)
 
@@ -96,17 +97,16 @@ local function build()
 	local rune = part(f, { Name = "Rune", Size = Vector3.new(4.6, 8, 0.2), CFrame = s.CFrame * CFrame.new(0, 0.4, -0.85), Color = Color3.fromRGB(255, 220, 150), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false })
 	glow(rune, Color3.fromRGB(255, 220, 150), 16, 1)
 	DungeonRun.addWaitPrompt(s)
-	-- 균열 포탈: 동산에서 보일 만큼 가까이(원작). 갈라진 공간(형태만)
+	-- 균열 입구: 동산에서 보일 만큼 가까이(원작). 모양은 client/RiftFx
 	local at = O + Floor8.RIFT_AT
-	part(f, { Name = "RiftBase", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 18, 18), CFrame = CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(70, 60, 80), Material = Enum.Material.Slate })
-	local crack = part(f, { Name = "RiftCrack", Size = Vector3.new(1.2, 16, 7), CFrame = CFrame.new(at + Vector3.new(0, 9, 0)) * CFrame.Angles(0, math.rad(20), 0), Color = Color3.fromRGB(170, 120, 255), Material = Enum.Material.Neon, Transparency = 0.15 })
-	glow(crack, Color3.fromRGB(170, 120, 255), 30, 2)
-	local pr = prompt(crack, "들어가기", "균열", 0.6)
+	local gate = RiftGate.make(CFrame.lookAt(at, Vector3.new(O.X, at.Y, O.Z)), 8.5, f)
+	local pr = prompt(gate, "들어가기", "균열", 0.6)
+	pr.MaxActivationDistance = 17
 	pr.Triggered:Connect(function(p)
 		Floor8Service.enterRift(p)
 	end)
 	f.Parent = Workspace
-	return { folder = f, crack = crack, prompt = pr, start = CFrame.lookAt(arrive + Vector3.new(0, 4, 0), O + Vector3.new(0, 4, 0)) }
+	return { folder = f, gate = gate, prompt = pr, start = CFrame.lookAt(arrive + Vector3.new(0, 4, 0), O + Vector3.new(0, 4, 0)) }
 end
 
 ---------------------------------------------------------------- 균열 순환(원작): 늘 하나 열려 있고, 클리어되면 새로 열린다
@@ -116,7 +116,7 @@ local function openRift(typeId: string?)
 	if land then
 		land.prompt.ObjectText = "균열 · " .. rift.def.name
 		land.prompt.Enabled = true
-		land.crack.Color = rift.def.accent
+		RiftGate.open(land.gate, rift.typeId)
 	end
 	-- 균열이 열리면 지진이라도 난 듯 땅이 흔들린다(원작)
 	for _, p in playersOnField() do
@@ -190,6 +190,11 @@ function Floor8Service.start()
 	end)
 	RiftService.onCleared = function(inst)
 		if inst.floor == 8 then
+			local land = Floor8Service.land
+			if land then
+				land.prompt.Enabled = false
+				RiftGate.close(land.gate)
+			end
 			task.wait(3)
 			openRift(nil)
 		end
