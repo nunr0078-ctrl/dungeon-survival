@@ -284,18 +284,25 @@ function DungeonClient.start()
 	local currentAmbient = Floor1.AMBIENT_LIT
 	RunService.RenderStepped:Connect(function(dt)
 		if zone ~= "F1" then -- 고리별 밝기는 1층 수정동굴만
+			if handLight and handLight.Brightness ~= 0.8 then
+				handLight.Brightness = 0.8
+			end
 			return
 		end
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			local pos = root.Position
-			local o = Floor1.ORIGIN
 			local goal = Floor1.AMBIENT_LIT
-			local fogEnd = 190
-			if Vector3.new(pos.X - o.X, 0, pos.Z - o.Z).Magnitude <= Floor1.HOLLOW_RADIUS then
-				goal, fogEnd = Floor1.AMBIENT_HOLLOW, 120
-			elseif Floor1.ringAt(pos) >= Floor1.RING_OUTER - 0.4 then
-				goal, fogEnd = Floor1.AMBIENT_DARK, 70
+			local fogEnd = 300 -- 12-24: 맵이 넓어져 큰길 끝까지 보이게(190 → 300)
+			local at = Floor1.zoneAt(pos)
+			if at == "HALL" then
+				goal, fogEnd = Floor1.AMBIENT_HOLLOW, 220
+			elseif at == "DARK" then
+				goal, fogEnd = Floor1.AMBIENT_DARK, 110
+			end
+			if handLight then -- 천장 빛 아래에서는 손불까지 겹치면 얼굴이 하얗게 탐 → 밝은 데서는 줄이고 어두운 데서만 환하게
+				local want = if at == "LIT" then 0.35 else 0.8
+				handLight.Brightness += (want - handLight.Brightness) * math.min(1, dt * 2)
 			end
 			currentAmbient = currentAmbient:Lerp(goal, math.min(1, dt * 2))
 			Lighting.Ambient = currentAmbient

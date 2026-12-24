@@ -20,7 +20,7 @@ Floor1Service.damagePlayer = nil :: ((Player, number, Vector3, any?) -> ())?
 
 local generation = 0
 local trapFolder: Folder
-local occupied: { [number]: any } = {} -- 몬스터 무리가 있는 칸 → 그 칸 (시작 위치에서 피함)
+local occupied: { [number]: any } = {} -- 몬스터 무리가 있는 자리 번호 → 그 자리(cave.spots) (시작 위치에서 피함)
 
 local function notify(player: Player, text: string, kind: string?)
 	Remotes.CombatEvent:FireClient(player, { t = "note", text = text, kind = kind })
@@ -70,9 +70,9 @@ local function triggerTrap(trap: BasePart, player: Player)
 	notify(player, "덫!")
 end
 
-local function groundPoint(cell, spread: number): Vector3
+local function groundPoint(spot, spread: number): Vector3
 	local cave = Floor1Service.cave
-	local base = cell.pos
+	local base = spot.pos
 	for _ = 1, 8 do
 		local a = math.random() * math.pi * 2
 		local p = base + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random() * spread
@@ -86,7 +86,7 @@ end
 
 ---------------------------------------------------------------- 몬스터 무리
 -- 12-23 사용자 「한 구역에 몰려 나온다 · 고정된 곳에서 나온다」: 처음 자리도 서로 떨어지게 고르고, 쓰러지면 같은 구역의 다른 칸에서 다시 나온다
-local zoneCells = {} :: { [string]: { any } } -- 구역 → { {k, cell} }
+local zoneCells = {} :: { [string]: { any } } -- 구역 → 자리들(cave.spots)
 local MIX_CHANCE = 0.25 -- 바깥 구역에도 가끔 다른 방위 몬스터(원작은 방위마다 한 종 — 사용자 「다양하게 나오면 좋겠다」)
 local NEAR_PLAYER = 45
 
@@ -97,7 +97,7 @@ local function pickCell(z: string, avoid: number?)
 			local close = false
 			for _, p in Players:GetPlayers() do
 				local r = playerRoot(p)
-				if r and (r.Position - e.cell.pos).Magnitude < NEAR_PLAYER then
+				if r and (r.Position - e.pos).Magnitude < NEAR_PLAYER then
 					close = true
 					break
 				end
@@ -112,7 +112,7 @@ local function pickCell(z: string, avoid: number?)
 		local e = free[math.random(#free)]
 		local d = math.huge
 		for _, o in occupied do
-			d = math.min(d, (o.pos - e.cell.pos).Magnitude)
+			d = math.min(d, (o.pos - e.pos).Magnitude)
 		end
 		if d > bestD then
 			best, bestD = e, d
@@ -131,18 +131,17 @@ local function pickMonster(z: string, i: number): string
 end
 
 local function spawnGroupAt(e, z: string, id: string, gen: number)
-	local cell = e.cell
-	occupied[e.k] = cell
+	occupied[e.k] = e
 	local size = Floor1.GROUP_SIZE[id]
 	local count = math.random(size[1], size[2])
 	local positions = {}
 	for _ = 1, count do
-		table.insert(positions, groundPoint(cell, 6))
+		table.insert(positions, groundPoint(e, e.spread * 0.6))
 	end
 	if id == "Goblin" then -- 고블린은 근처에 덫을 깔아 둔다
 		local traps = Floor1.TRAPS_PER_GOBLIN_GROUP
 		for _ = 1, math.random(traps[1], traps[2]) do
-			placeTrap(groundPoint(cell, 12))
+			placeTrap(groundPoint(e, e.spread + 4))
 		end
 	end
 	MonsterService.spawnGroup(id, positions, function()
@@ -156,27 +155,28 @@ local function spawnGroupAt(e, z: string, id: string, gen: number)
 end
 
 local function populate(gen: number)
-	-- 구역(중심부·동서남북)마다 칸 수 × GROUP_CHANCE 만큼 「정확히」 뽑는다.
+	-- 구역(중심부·동서남북)마다 자리들의 확률(GROUP_CHANCE)을 더한 만큼 「정확히」 뽑는다.
 	-- (예전엔 칸마다 따로 확률을 굴려서 판마다 한 방위에 무리가 몰리는 일이 있었다: 동쪽 늑대 37마리 vs 북쪽 고블린 13마리)
 	local cave = Floor1Service.cave
 	table.clear(occupied)
 	table.clear(zoneCells)
-	for k, cell in cave.cells do
-		if k ~= 0 and not cell.isPortal then
-			local z = if cell.ring <= Floor1.RING_CENTER then "center" else cell.dir
-			zoneCells[z] = zoneCells[z] or {}
-			table.insert(zoneCells[z], { k = k, cell = cell })
-		end
+	local want = {} :: { [string]: number }
+	for _, e in cave.spots do
+		zoneCells[e.zone] = zoneCells[e.zone] or {}
+		table.insert(zoneCells[e.zone], e)
+		want[e.zone] = (want[e.zone] or 0) + Floor1.GROUP_CHANCE[e.kind]
 	end
+	local groups = 0
 	for z, list in zoneCells do
-		local n = math.floor(#list * Floor1.GROUP_CHANCE + 0.5)
-		for i = 1, math.min(n, #list) do
+		for i = 1, math.min(math.floor(want[z] + 0.5), #list) do
 			local e = pickCell(z)
 			if e then
 				spawnGroupAt(e, z, pickMonster(z, i), gen)
+				groups += 1
 			end
 		end
 	end
+	return groups
 end
 
 ---------------------------------------------------------------- 포탈 비석
@@ -280,8 +280,8 @@ function Floor1Service.generate(seed: number?)
 	MonsterService.nav = cave
 	Workspace:SetAttribute("Floor1Seed", s)
 	setupPortals()
-	populate(gen)
-	print(string.format("[Floor1] 생성 완료 seed=%d, %.2f초, 수정 %d개, 빛 %d개", s, os.clock() - t0, #cave.crystals, #cave.lights))
+	local groups = populate(gen)
+	print(string.format("[Floor1] 생성 완료 seed=%d, %.2f초, 빛 줄기 %d, 조명 %d, 몬스터 무리 %d", s, os.clock() - t0, cave.veins, #cave.lights, groups))
 	return cave
 end
 
@@ -292,12 +292,10 @@ function Floor1Service.enter(player: Player)
 	if not cave or not char then
 		return
 	end
-	-- 몬스터 무리가 있는 칸과 그 이웃 칸은 피한다 (들어오자마자 둘러싸이지 않게)
+	-- 몬스터 무리가 있는 방은 피한다 (들어오자마자 둘러싸이지 않게)
 	local avoid = {}
-	for k in occupied do
-		for _, d in { 0, 1, -1, 100, -100 } do
-			avoid[k + d] = true
-		end
+	for _, e in occupied do
+		avoid[e.cell.key] = true
 	end
 	local pos = cave:randomStart(avoid)
 	char:PivotTo(CFrame.new(pos))

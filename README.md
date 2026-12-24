@@ -26,7 +26,7 @@
 | `src/shared/Config/Combat.luau` | ReplicatedStorage.Shared.Config.Combat | 전투 수치(공격 간격·무기별 판정·자원). 스탯 계산은 `Shared/StatCalc` |
 | `src/shared/Config/Monsters.luau` | ReplicatedStorage.Shared.Config.Monsters | 몬스터 266종 전부. 레벨은 `Config/MonsterLevels` |
 | `src/shared/Config/Floor1.luau` | ReplicatedStorage.Shared.Config.Floor1 | 1층 수정동굴 설정(원작 기준: 방위 몬스터, 포탈 4개, 고정 장소, 구역별 밝기) |
-| `src/server/CaveGenerator.luau` | ServerScriptService.Server.CaveGenerator | 1층 동굴 미로 생성(지형·수정·기념비·포탈 비석·고정 장소), 몬스터 길찾기 |
+| `src/server/CaveGenerator.luau` | ServerScriptService.Server.CaveGenerator | 1층 네모난 맵 생성(가운데 공동·큰길 넷·방·사잇길·바깥 암흑지대, 천장 빛 줄기, 기념비·포탈 비석·고정 장소), 몬스터 길찾기 |
 | `src/server/Floor1Service.luau` | ServerScriptService.Server.Floor1Service | 1층 운영: 생성, 몬스터 무리·덫, 포탈 비석, 입장, 계층군주 경보 |
 | `src/client/DungeonClient.luau` | StarterPlayerScripts.Client.DungeonClient | 던전 화면: 구역별 조명, 손불빛, 나침반, 감지 종족 덫·노움 보기, 흔들림 |
 | `src/server/CombatService.luau` | ServerScriptService.Server.CombatService | 기본 공격·회피·스킬 판정, 자원, 플레이어 피해 |

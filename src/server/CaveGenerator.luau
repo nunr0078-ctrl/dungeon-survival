@@ -1,7 +1,10 @@
 -- 1층 수정동굴 생성기. 서버가 열릴 때(= 한 판마다) 새 시드로 지형을 만든다. (원작: 들어갈 때마다 지형이 바뀜)
--- 지형(Terrain)으로 바위를 채운 뒤 미로 모양으로 통로를 파고, 벽·천장에 수정을 박는다.
--- 돌려주는 cave 객체: 칸 그래프(몬스터 길찾기), 안전지대 판정, 포탈·고정 장소 위치.
+-- 12-24 새 틀(사용자 「큰 네모난 넓은 맵 곳곳 천장에 수정처럼 밝은 빛」 · 시안 가 「큰길 + 네모난 방」):
+--   지형(Terrain)으로 바위를 채우고 → 가운데 공동·큰길 네 갈래·네모난 방·사잇길·바깥 암흑지대를 곧게 파고 → 벽을 울퉁불퉁하게 → 천장에 빛 줄기를 건다
+--   빛 줄기(사용자 「천장 빛을 4번처럼」) = ServerStorage.DungeonKit.Veins(블렌더, tools/crystal_vein.py)
+-- 돌려주는 cave 객체: 칸 그래프(몬스터 길찾기), 안전지대 판정, 몬스터 자리(spots), 포탈·고정 장소 위치.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local UITheme = require(ReplicatedStorage.Shared.Config.UITheme)
@@ -10,60 +13,27 @@ local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
 local CaveGenerator = {}
 
 local terrain = Workspace.Terrain
-local N = Floor1.GRID
-local CELL = Floor1.CELL
-local C = (N + 1) / 2 -- 가운데 칸 번호
 local O = Floor1.ORIGIN
-
-local function key(i: number, j: number): number
-	return i * 100 + j
-end
-
-local function ringOf(i: number, j: number): number
-	return math.max(math.abs(i - C), math.abs(j - C))
-end
-
--- 북 = -Z(j 작음), 남 = +Z, 동 = +X(i 큼), 서 = -X
-local function dirOf(i: number, j: number): string
-	local di, dj = i - C, j - C
-	if math.abs(di) >= math.abs(dj) then
-		return if di > 0 then "E" else "W"
-	end
-	return if dj < 0 then "N" else "S"
-end
+local HALL, AVE, DARK, LANE = Floor1.HALL, Floor1.AVENUE, Floor1.DARK, Floor1.LANE
+local MID = (DARK + Floor1.DARK_WALL) / 2 -- 암흑지대 한가운데 선
+local ROCK = Enum.Material.Basalt
+local V3 = Vector3.new
 
 local DIR_VEC = {
-	N = Vector3.new(0, 0, -1),
-	S = Vector3.new(0, 0, 1),
-	E = Vector3.new(1, 0, 0),
-	W = Vector3.new(-1, 0, 0),
+	N = V3(0, 0, -1), -- 북 = -Z
+	S = V3(0, 0, 1),
+	E = V3(1, 0, 0),
+	W = V3(-1, 0, 0),
 }
 
----------------------------------------------------------------- 지형 파기 도구
-local function carveSegment(a: Vector3, b: Vector3, w: number, h: number)
-	local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
-	local len = flat.Magnitude
-	if len < 0.5 then
-		return
+local function dirOf(x: number, z: number): string
+	if math.abs(x) >= math.abs(z) then
+		return if x > 0 then "E" else "W"
 	end
-	local mid = Vector3.new((a.X + b.X) / 2, O.Y + h / 2, (a.Z + b.Z) / 2)
-	local cf = CFrame.lookAt(mid, mid + flat)
-	terrain:FillBlock(cf, Vector3.new(w, h, len + w * 0.5), Enum.Material.Air)
-	-- 둥근 천장: 통로를 따라 공을 판다 (바닥은 건드리지 않는 높이)
-	local r = math.min(w * 0.55, h * 0.6 - 0.5)
-	local steps = math.max(1, math.floor(len / 7))
-	for s = 0, steps do
-		local p = a:Lerp(b, s / steps)
-		terrain:FillBall(Vector3.new(p.X, O.Y + h * 0.62, p.Z), r, Enum.Material.Air)
-	end
+	return if z < 0 then "N" else "S"
 end
 
-local function carveRoom(center: Vector3, radius: number, h: number)
-	terrain:FillCylinder(CFrame.new(center.X, O.Y + h / 2, center.Z), h, radius, Enum.Material.Air)
-	terrain:FillCylinder(CFrame.new(center.X, O.Y + h / 2 + 2, center.Z), h + 4, radius * 0.75, Enum.Material.Air)
-end
-
----------------------------------------------------------------- 수정
+---------------------------------------------------------------- 도구
 local function newPart(props): BasePart
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -79,78 +49,143 @@ local function newPart(props): BasePart
 	return p
 end
 
--- 벽 표면(base, 법선 normal)에 수정 무더기를 박는다
-local function crystalCluster(rng: Random, base: Vector3, normal: Vector3, parent: Instance, list: { BasePart }, big: boolean?)
-	local count = rng:NextInteger(3, 5)
-	local scale = if big then 1.8 else 1
-	-- 수정의 Y축이 벽에서 튀어나오는 방향(normal)을 향하게
-	local up = CFrame.lookAt(base, base + normal) * CFrame.Angles(-math.pi / 2, 0, 0)
-	for n = 1, count do
-		local length = rng:NextNumber(1.4, 3.4) * scale * (if n == 1 then 1.3 else 1)
-		local thick = rng:NextNumber(0.45, 0.95) * scale
-		local tilt = CFrame.Angles(rng:NextNumber(-0.45, 0.45), rng:NextNumber(0, math.pi * 2), rng:NextNumber(-0.45, 0.45))
-		local offset = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * scale
-		local cf = up * CFrame.new(offset) * tilt * CFrame.new(0, length * 0.3, 0)
-		-- 은은하게: 대부분 반투명 유리, 일부만 스스로 빛나는 수정 (네온은 진한 보라라야 하얗게 번지지 않는다)
-		local glow = rng:NextNumber() < 0.35
-		local part = newPart({
-			Name = "Crystal",
-			Size = Vector3.new(thick, length, thick),
-			CFrame = cf,
-			Material = if glow then Enum.Material.Neon else Enum.Material.Glass,
-			Color = if glow then Floor1.CRYSTAL_COLORS[rng:NextInteger(1, #Floor1.CRYSTAL_COLORS)] else Floor1.CLEAR_CRYSTAL,
-			Transparency = if glow then 0.1 else 0.2,
-		})
-		part:SetAttribute("BaseColor", part.Color)
-		part.Parent = parent
-		table.insert(list, part)
+-- 네모 파기(가운데 기준 좌표). 바닥은 건드리지 않는다
+local function carve(x0: number, z0: number, x1: number, z1: number, h: number)
+	local ax, bx = math.min(x0, x1), math.max(x0, x1)
+	local az, bz = math.min(z0, z1), math.max(z0, z1)
+	terrain:FillBlock(CFrame.new(O + V3((ax + bx) / 2, h / 2, (az + bz) / 2)), V3(bx - ax, h, bz - az), Enum.Material.Air)
+end
+
+-- 곧은 벽을 자연스럽게: 벽 줄기를 따라 두께·높이가 다른 바위 기둥을 덧댄다. (ax,az)→(bx,bz) = 벽 밑선, (nx,nz) = 방 안쪽
+local function roughWall(rng: Random, ax: number, az: number, bx: number, bz: number, nx: number, nz: number, h: number)
+	local len = math.abs(bx - ax) + math.abs(bz - az)
+	local dx, dz = (bx - ax) / len, (bz - az) / len
+	local yaw = math.atan2(-dz, dx)
+	local t = rng:NextNumber(0, 5)
+	while t < len - 3 do
+		local w = math.min(rng:NextNumber(7, 16), len - t)
+		if rng:NextNumber() < 0.78 then
+			local d = rng:NextNumber(1.6, 4.6)
+			local tall = if rng:NextNumber() < 0.55 then h + 4 else h * rng:NextNumber(0.28, 0.85)
+			local x, z = ax + dx * (t + w / 2) + nx * d / 2, az + dz * (t + w / 2) + nz * d / 2
+			terrain:FillBlock(CFrame.new(O + V3(x, tall / 2, z)) * CFrame.Angles(0, yaw + rng:NextNumber(-0.16, 0.16), 0) * CFrame.Angles(rng:NextNumber(-0.05, 0.05), 0, 0), V3(w, tall, d + 3), ROCK)
+		end
+		t += w * rng:NextNumber(0.75, 1.15)
 	end
 end
 
-local WALL_PARAMS = RaycastParams.new()
-WALL_PARAMS.FilterType = Enum.RaycastFilterType.Include
-WALL_PARAMS.FilterDescendantsInstances = { terrain }
+-- 네 벽을 한꺼번에 + 천장에 내려앉은 바위 판 몇 장
+local function roughRoom(rng: Random, x0: number, z0: number, x1: number, z1: number, h: number)
+	roughWall(rng, x0, z0, x1, z0, 0, 1, h)
+	roughWall(rng, x0, z1, x1, z1, 0, -1, h)
+	roughWall(rng, x0, z0, x0, z1, 1, 0, h)
+	roughWall(rng, x1, z0, x1, z1, -1, 0, h)
+	for _ = 1, math.floor((x1 - x0) * (z1 - z0) / 1300) do
+		local w, d, drop = rng:NextNumber(12, 30), rng:NextNumber(12, 30), rng:NextNumber(1.5, 4)
+		terrain:FillBlock(CFrame.new(O + V3(rng:NextNumber(x0, x1), h - drop / 2 + 2, rng:NextNumber(z0, z1))) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), V3(w, drop + 4, d), ROCK)
+	end
+end
 
--- 통로 안 한 점에서 무작위 방향으로 쏴서 벽·천장에 수정을 박는다
-local function scatterCrystals(rng: Random, from: Vector3, tries: number, parent: Instance, list: { BasePart }): (BasePart?, Vector3?)
-	local first: BasePart? = nil
-	local lightAt: Vector3? = nil
-	for _ = 1, tries do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local dir = Vector3.new(math.cos(a), rng:NextNumber(-0.1, 0.9), math.sin(a)).Unit
-		local hit = Workspace:Raycast(from, dir * 30, WALL_PARAMS)
-		if hit and hit.Material ~= Enum.Material.Water and hit.Normal.Y < 0.6 then
-			local before = #list
-			crystalCluster(rng, hit.Position - hit.Normal * 0.6, hit.Normal, parent, list)
-			if not first and #list > before then
-				first = list[before + 1]
-				lightAt = hit.Position + hit.Normal * 3 -- 빛은 벽에서 조금 떨어진 곳에 둔다 (벽 속이면 가려짐)
+---------------------------------------------------------------- 천장 빛 줄기
+local CEIL = RaycastParams.new()
+CEIL.FilterType = Enum.RaycastFilterType.Include
+CEIL.FilterDescendantsInstances = { terrain }
+
+-- 세기를 더 올리면 바위보다 캐릭터 얼굴이 먼저 하얗게 탄다(12-23 「머리가 전구처럼 번쩍」) → 밝기는 바위 색으로 맞춤
+local VEIN_LIGHT = { -- 바닥에 떨어지는 빛 웅덩이(SpotLight) · 둘레 바위에 번지는 빛(PointLight)
+	Star = { angle = 112, bright = 3.1, glow = 30, glowB = 1.6 },
+	Fork = { angle = 106, bright = 2.5, glow = 24, glowB = 1.3 },
+	Long = { angle = 106, bright = 2.5, glow = 24, glowB = 1.3 },
+	Edge = { angle = 110, bright = 1.6, glow = 20, glowB = 1.2 },
+	Short = { angle = 96, bright = 1.9, glow = 16, glowB = 1.1 },
+}
+
+-- mode: nil = 살아 있음 / "dead" = 암흑지대(빛 없음, 잿빛) / "hall" = 희미함
+local function hangVein(rng: Random, out, kind: string, cf: CFrame, scale: number, mode: string?)
+	local kit = ServerStorage:FindFirstChild("DungeonKit")
+	local set = kit and kit.Veins:FindFirstChild(kind)
+	if not set then
+		return
+	end
+	local pal = Floor1.VEIN
+	for _, src in set:GetChildren() do
+		local p = src:Clone()
+		p.Size = src.Size * scale
+		p.CFrame = cf * CFrame.new(src:GetAttribute("Off") * scale)
+		if p.Name == "Rock" then
+			p.Color = pal.rock
+		else
+			p.Color = if mode == "dead" then pal.dead elseif mode == "hall" then pal.hall elseif p.Name == "Core" then pal.core else pal.shard
+			if mode == "dead" then
+				p.Material = Enum.Material.SmoothPlastic
+			else
+				p:SetAttribute("BaseColor", p.Color)
+				table.insert(out.crystals, p)
 			end
 		end
+		p.Parent = out.crystalFolder
 	end
-	return first, lightAt
+	out.veins += 1
+	if mode == "dead" then
+		return
+	end
+	local L = VEIN_LIGHT[kind]
+	local high = cf.Position.Y - O.Y -- 낮은 천장은 바닥이 가까워 같은 세기면 하얗게 탐 → 높이에 맞춰 줄임
+	local dim = (if mode == "hall" then 0.35 else 1) * math.clamp((high / Floor1.TALL) ^ 1.7, 0.4, 1)
+	local at = cf.Position - V3(0, 3.5 * scale, 0)
+	if kind == "Edge" then
+		at = (cf * CFrame.new(0, -4 * scale, 0)).Position
+	end
+	local lamp = newPart({ Name = "VeinLamp", Size = V3(1, 1, 1), Transparency = 1, CFrame = CFrame.new(at) })
+	local spot = Instance.new("SpotLight")
+	spot.Face = Enum.NormalId.Bottom
+	spot.Angle = L.angle
+	spot.Range = 56
+	spot.Brightness = L.bright * dim
+	local glow = Instance.new("PointLight")
+	glow.Range = L.glow * scale
+	glow.Brightness = L.glowB * (if mode == "hall" then 0.35 else 0.85)
+	for _, l in { spot, glow } :: { any } do
+		l.Shadows = false
+		l.Color = if mode == "hall" then Color3.fromRGB(130, 170, 220) else Floor1.LIGHT_COLOR
+		l:SetAttribute("BaseColor", l.Color)
+		l.Parent = lamp
+		table.insert(out.lights, l)
+	end
+	lamp.Parent = out.crystalFolder
 end
 
-local function addLight(part: BasePart, range: number, brightness: number, lights: { PointLight }, at: Vector3?)
+-- 천장에 건다: 위로 쏴서 닿은 곳에 붙임
+local function ceilingVein(rng: Random, out, kind: string, x: number, z: number, h: number, yaw: number?, scale: number?, mode: string?)
+	local from = O + V3(x, 6, z)
+	local hit = Workspace:Raycast(from, V3(0, 70, 0), CEIL)
+	local y = if hit then hit.Position.Y - O.Y else h
+	hangVein(rng, out, kind, CFrame.new(O + V3(x, math.min(y, h + 2) + 0.35, z)) * CFrame.Angles(0, yaw or rng:NextNumber(0, 6.28), 0), scale or 1, mode)
+end
+
+-- 벽과 천장이 만나는 모서리(시안 4번 자리). (nx,nz) = 방 안쪽
+local function edgeVein(rng: Random, out, x: number, z: number, nx: number, nz: number, h: number, scale: number?)
+	local yaw = math.atan2(nx, nz) -- 안쪽이 +Z 를 보게
+	local cf = CFrame.new(O + V3(x + nx * 2.2, h - 1.6, z + nz * 2.2)) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(-45), 0, 0)
+	hangVein(rng, out, "Edge", cf, scale or 1, nil)
+end
+
+local function addLight(part: BasePart, range: number, brightness: number, lights: { any }, at: Vector3)
 	local light = Instance.new("PointLight")
 	light.Color = Floor1.LIGHT_COLOR
 	light.Range = range
 	light.Brightness = brightness
 	light.Shadows = false
-	if at then
-		local att = Instance.new("Attachment")
-		att.Parent = part
-		att.WorldPosition = at
-		light.Parent = att
-	else
-		light.Parent = part
-	end
+	local att = Instance.new("Attachment")
+	att.Parent = part
+	att.WorldPosition = at
+	light.Parent = att
 	light:SetAttribute("BaseColor", light.Color)
 	table.insert(lights, light)
 end
 
 ---------------------------------------------------------------- 큰 구조물
-local function buildMonument(parent: Instance)
+function CaveGenerator._monument(parent: Instance)
 	local model = Instance.new("Model")
 	model.Name = "대현자의 기념비"
 	local stone = Color3.fromRGB(70, 66, 82)
@@ -191,7 +226,7 @@ local function buildMonument(parent: Instance)
 	return model
 end
 
-local function buildStele(cf: CFrame, parent: Instance, dir: string): BasePart
+function CaveGenerator._stele(cf: CFrame, parent: Instance, dir: string): BasePart
 	local stele = newPart({
 		Name = "PortalStele_" .. dir,
 		Size = Vector3.new(4, 10, 1.4),
@@ -229,6 +264,15 @@ local function buildStele(cf: CFrame, parent: Instance, dir: string): BasePart
 end
 
 ---------------------------------------------------------------- 생성
+local function shuffled(rng: Random, list: { number }): { number }
+	local t = table.clone(list)
+	for i = #t, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		t[i], t[j] = t[j], t[i]
+	end
+	return t
+end
+
 function CaveGenerator.generate(seed: number)
 	local rng = Random.new(seed)
 	local half = Floor1.halfSize()
@@ -243,105 +287,273 @@ function CaveGenerator.generate(seed: number)
 	crystalFolder.Name = "Crystals"
 	crystalFolder.Parent = folder
 
-	-- 1) 지우고 바위로 채운다: 바닥 = 판암, 벽 = 현무암(보랏빛 회색)
-	terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(56, 50, 70))
-	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(64, 58, 76))
+	-- 1) 지우고 바위로 채운다: 벽·바닥 = 현무암(금 간 바위), 밟아 다진 자리 = 판암. 이 두 재질은 지형 가운데 1층만 쓴다(SetMaterialColor 는 맵 전체에 걸림)
+	terrain:SetMaterialColor(ROCK, Color3.fromRGB(130, 116, 106))
+	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(116, 101, 88))
 	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(88, 82, 96))
 	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(70, 104, 58))
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, 20, 0)), Vector3.new(half * 2 + 64, 120, half * 2 + 64), Enum.Material.Air)
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, -Floor1.FLOOR_DEPTH / 2, 0)), Vector3.new(half * 2, Floor1.FLOOR_DEPTH, half * 2), Enum.Material.Slate)
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, Floor1.WALL_TOP / 2, 0)), Vector3.new(half * 2, Floor1.WALL_TOP, half * 2), Enum.Material.Basalt)
+	terrain:FillBlock(CFrame.new(O + V3(0, 20, 0)), V3(half * 2 + 64, 140, half * 2 + 64), Enum.Material.Air)
+	terrain:FillBlock(CFrame.new(O + V3(0, -Floor1.FLOOR_DEPTH / 2, 0)), V3(half * 2, Floor1.FLOOR_DEPTH, half * 2), ROCK)
+	terrain:FillBlock(CFrame.new(O + V3(0, Floor1.WALL_TOP / 2, 0)), V3(half * 2, Floor1.WALL_TOP, half * 2), ROCK)
+	task.wait()
 
-	-- 2) 칸 만들기
-	local cells = {}
-	local center = { key = 0, i = C, j = C, ring = 0, dir = "C", pos = Vector3.new(O.X, O.Y, O.Z), links = {}, isCenter = true }
-	cells[0] = center
-	for i = 1, N do
-		for j = 1, N do
-			local ring = ringOf(i, j)
-			if ring >= Floor1.RING_CENTER then
-				local jitter = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * Floor1.JITTER
-				local pos = O + Vector3.new((i - C) * CELL, 0, (j - C) * CELL) + jitter
-				cells[key(i, j)] = { key = key(i, j), i = i, j = j, ring = ring, dir = dirOf(i, j), pos = pos, links = {} }
-			end
-		end
+	-- 2) 칸(길찾기 그래프). 좌표는 모두 가운데 기준
+	local cells = {} :: { [number]: any }
+	local nextKey = 0
+	local function newCell(x: number, z: number, props)
+		local cell = props or {}
+		cell.key = nextKey
+		cell.x, cell.z = x, z
+		cell.pos = O + V3(x, 0, z)
+		cell.dir = dirOf(x, z)
+		cell.links = {}
+		cells[nextKey] = cell
+		nextKey += 1
+		return cell
 	end
-
-	local function neighbors(cell)
-		local list = {}
-		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-			local nb = cells[key(cell.i + d[1], cell.j + d[2])]
-			if nb and not nb.isCenter then
-				table.insert(list, nb)
-			end
-		end
-		return list
-	end
-
 	local edges = {}
-	local function link(a, b)
+	-- pts: a 에서 b 로 가며 밟는 점들(양 끝 칸 가운데는 빼고)
+	local function link(a, b, pts: { Vector3 }?)
 		if a.links[b.key] then
-			return
+			return nil
 		end
-		local edge = { a = a, b = b }
+		local edge = { a = a, b = b, pts = pts or {} }
 		a.links[b.key] = edge
 		b.links[a.key] = edge
 		table.insert(edges, edge)
+		return edge
+	end
+	local function unlink(edge)
+		edge.a.links[edge.b.key] = nil
+		edge.b.links[edge.a.key] = nil
+		table.remove(edges, table.find(edges, edge) :: number)
 	end
 
-	-- 3) 미로: 무작위 깊이 우선 탐색(막다른 길이 많이 생긴다)
-	local visited = {}
-	local startCell = cells[key(C, C - 2)]
-	local stack = { startCell }
-	visited[startCell.key] = true
-	while #stack > 0 do
-		local cur = stack[#stack]
-		local options = {}
-		for _, nb in neighbors(cur) do
-			if not visited[nb.key] then
-				table.insert(options, nb)
-			end
+	local center = newCell(0, 0, { isCenter = true, ring = 0, kind = "hall" })
+	center.dir = "C"
+
+	-- 큰길: 방위마다 세 칸 / 암흑지대: 한 바퀴 열여섯 칸(포탈 칸 넷 포함)
+	local avenue, portalCell = {}, {}
+	for _, dir in Floor1.DIRS do
+		local v = DIR_VEC[dir]
+		local prev = center
+		avenue[dir] = {}
+		for k, d in { 92, 188, 284 } do
+			local cell = newCell(v.X * d, v.Z * d, { kind = "avenue", ring = if k == 1 then 2 else 2 + k })
+			cell.dir = dir
+			avenue[dir][k] = cell
+			link(prev, cell)
+			prev = cell
 		end
-		if #options == 0 then
-			table.remove(stack)
-		else
-			local nb = options[rng:NextInteger(1, #options)]
-			visited[nb.key] = true
-			link(cur, nb)
-			table.insert(stack, nb)
+		local cell = newCell(v.X * MID, v.Z * MID, { kind = "dark", ring = Floor1.RING_OUTER, isPortal = true })
+		cell.dir = dir
+		portalCell[dir] = cell
+		link(prev, cell)
+	end
+	local loop = {}
+	for _, step in { { "N", "NE", "E" }, { "E", "SE", "S" }, { "S", "SW", "W" }, { "W", "NW", "N" } } do
+		local a, b = DIR_VEC[step[1]], DIR_VEC[step[3]]
+		table.insert(loop, portalCell[step[1]])
+		for _, t in { { 1, 0.5 }, { 1, 1 }, { 0.5, 1 } } do
+			local p = a * MID * t[1] + b * MID * t[2]
+			local cell = newCell(p.X, p.Z, { kind = "dark", ring = Floor1.RING_OUTER })
+			table.insert(loop, cell)
 		end
 	end
-	-- 샛길 조금
-	for k, cell in cells do
-		if k ~= 0 then
-			for _, nb in neighbors(cell) do
-				if nb.key > cell.key and not cell.links[nb.key] and rng:NextNumber() < Floor1.EXTRA_LOOP then
-					link(cell, nb)
+	for i, cell in loop do
+		link(cell, loop[i % #loop + 1])
+	end
+	local function nearestDark(x: number, z: number)
+		local best, bd = nil, math.huge
+		for _, c in loop do
+			local d = math.abs(c.x - x) + math.abs(c.z - z)
+			if d < bd then
+				best, bd = c, d
+			end
+		end
+		return best
+	end
+
+	-- 3) 네 귀퉁이 구역을 셋씩 나눠 방 자리 잡기
+	local quads = {}
+	for _, q in { { 1, -1 }, { 1, 1 }, { -1, 1 }, { -1, -1 } } do
+		local sx, sz = q[1], q[2]
+		local cw, rw = shuffled(rng, Floor1.SLOTS), shuffled(rng, Floor1.SLOTS)
+		local quad = { sx = sx, sz = sz, slot = {}, cb = { AVE }, rb = { AVE } }
+		for k = 1, 3 do
+			quad.cb[k + 1] = quad.cb[k] + cw[k]
+			quad.rb[k + 1] = quad.rb[k] + rw[k]
+		end
+		for i = 1, 3 do
+			quad.slot[i] = {}
+			for j = 1, 3 do
+				-- u, v = 가운데에서 바깥으로 잰 거리(부호 없음)
+				local u0, u1, v0, v1 = quad.cb[i], quad.cb[i + 1], quad.rb[j], quad.rb[j + 1]
+				local W, D = u1 - u0, v1 - v0
+				if i == 1 and j == 1 then -- 공동 모서리를 피해 안쪽을 물림
+					if W >= D then
+						u0 = math.max(u0, HALL + 2)
+					end
+					if D >= W then
+						v0 = math.max(v0, HALL + 2)
+					end
+				end
+				local big = W > 100 and D > 100
+				local small = W < 100 and D < 100
+				local wr = math.min(math.max(W - rng:NextNumber(26, 34), 44), (u1 - u0) - 18)
+				local dr = math.min(math.max(D - rng:NextNumber(26, 34), 44), (v1 - v0) - 18)
+				local cu = rng:NextNumber(u0 + 9 + wr / 2, u1 - 9 - wr / 2)
+				local cv = rng:NextNumber(v0 + 9 + dr / 2, v1 - 9 - dr / 2)
+				local empty = small and rng:NextNumber() < Floor1.EMPTY_CHANCE
+				if empty then
+					wr, dr = LANE * 2, LANE * 2
+				end
+				local ring = if i == 1 and j == 1 then 2 else math.clamp(1 + math.max(i, j), 3, 5)
+				local cell = newCell(sx * cu, sz * cv, {
+					kind = if empty then "turn" elseif big then "big" elseif small then "small" else "long",
+					ring = ring, u0 = cu - wr / 2, u1 = cu + wr / 2, v0 = cv - dr / 2, v1 = cv + dr / 2,
+					h = if big then Floor1.TALL elseif empty then Floor1.LOW - 2 else Floor1.LOW + (if small then 0 else 5),
+				})
+				quad.slot[i][j] = cell
+			end
+		end
+		table.insert(quads, quad)
+	end
+
+	-- 두 칸 사이 문 자리: 겹치는 폭 안에서 고르고, 안 겹치면 꺾어서 잇는다
+	local function doorAt(lo: number, hi: number): number
+		return if hi - lo < LANE * 2 then (lo + hi) / 2 else rng:NextNumber(lo + LANE, hi - LANE)
+	end
+	local digs = {} -- 나중에 한꺼번에 파는 사잇길 네모들
+	local function dig(quad, u0, v0, u1, v1)
+		table.insert(digs, { quad.sx * u0, quad.sz * v0, quad.sx * u1, quad.sz * v1 })
+	end
+	local function P(quad, u: number, v: number): Vector3
+		return O + V3(quad.sx * u, 0, quad.sz * v)
+	end
+	local lanes = {} -- 빛을 걸 사잇길 가운데
+	-- alongU = true 면 u 방향으로 이웃한 두 칸
+	local function joinSlots(quad, a, b, alongU: boolean)
+		local a1, b0 = if alongU then a.u1 else a.v1, if alongU then b.u0 else b.v0
+		local alo, ahi = if alongU then a.v0 else a.u0, if alongU then a.v1 else a.u1
+		local blo, bhi = if alongU then b.v0 else b.u0, if alongU then b.v1 else b.u1
+		local lo, hi = math.max(alo, blo), math.min(ahi, bhi)
+		local pts, mid = {}, (a1 + b0) / 2
+		local function pt(along: number, across: number)
+			table.insert(pts, if alongU then P(quad, along, across) else P(quad, across, along))
+		end
+		local function box(p0, q0, p1, q1)
+			if alongU then
+				dig(quad, p0, q0, p1, q1)
+			else
+				dig(quad, q0, p0, q1, p1)
+			end
+		end
+		if hi - lo >= LANE * 1.6 then
+			local c = doorAt(lo, hi)
+			pt(a1 - 3, c)
+			pt(b0 + 3, c)
+			box(a1 - 9, c - LANE, b0 + 9, c + LANE)
+			table.insert(lanes, { p = if alongU then P(quad, mid, c) else P(quad, c, mid), len = b0 - a1 })
+		else
+			local ca, cb = doorAt(alo, ahi), doorAt(blo, bhi)
+			pt(a1 - 3, ca)
+			pt(mid, ca)
+			pt(mid, cb)
+			pt(b0 + 3, cb)
+			box(a1 - 9, ca - LANE, mid + LANE, ca + LANE)
+			box(mid - LANE, math.min(ca, cb) - LANE, mid + LANE, math.max(ca, cb) + LANE)
+			box(mid - LANE, cb - LANE, b0 + 9, cb + LANE)
+			table.insert(lanes, { p = if alongU then P(quad, mid, (ca + cb) / 2) else P(quad, (ca + cb) / 2, mid), len = 40 })
+		end
+		return link(a, b, pts)
+	end
+
+	-- 4) 구역 안은 미로(무작위 깊이 우선) + 샛길 조금, 큰길과 암흑지대로 몇 군데씩 튼다
+	for _, quad in quads do
+		local seen, stack = {}, { { rng:NextInteger(1, 3), rng:NextInteger(1, 3) } }
+		seen[stack[1][1] * 10 + stack[1][2]] = true
+		local function join(i, j, ni, nj)
+			local a, b = quad.slot[i][j], quad.slot[ni][nj]
+			if ni < i or nj < j then
+				a, b = b, a
+			end
+			return joinSlots(quad, a, b, ni ~= i)
+		end
+		while #stack > 0 do
+			local cur = stack[#stack]
+			local options = {}
+			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				local ni, nj = cur[1] + d[1], cur[2] + d[2]
+				if ni >= 1 and ni <= 3 and nj >= 1 and nj <= 3 and not seen[ni * 10 + nj] then
+					table.insert(options, { ni, nj })
+				end
+			end
+			if #options == 0 then
+				table.remove(stack)
+			else
+				local n = options[rng:NextInteger(1, #options)]
+				seen[n[1] * 10 + n[2]] = true
+				join(cur[1], cur[2], n[1], n[2])
+				table.insert(stack, n)
+			end
+		end
+		for i = 1, 3 do
+			for j = 1, 3 do
+				for _, d in { { 1, 0 }, { 0, 1 } } do
+					local ni, nj = i + d[1], j + d[2]
+					if ni <= 3 and nj <= 3 and not quad.slot[i][j].links[quad.slot[ni][nj].key] and rng:NextNumber() < Floor1.EXTRA_LOOP then
+						join(i, j, ni, nj)
+					end
 				end
 			end
 		end
-	end
-	-- 가운데 공동은 동서남북 네 갈래로 이어진다
-	for _, ij in { { C, C - 2 }, { C + 2, C }, { C, C + 2 }, { C - 2, C } } do
-		link(center, cells[key(ij[1], ij[2])])
-	end
-
-	-- 4) 고정 장소 칸 고르기 (중심부~방위 구역, 서로 다른 칸)
-	local used = {}
-	local function pickCell(filter)
-		local candidates = {}
-		for k, cell in cells do
-			if k ~= 0 and not used[k] and filter(cell) then
-				table.insert(candidates, cell)
+		-- 큰길: 세로 큰길(북·남)과 가로 큰길(동·서)에 하나씩, 가끔 하나 더 / 암흑지대도 같은 식
+		local function openSide(alongU: boolean, outer: boolean)
+			local order = shuffled(rng, { 1, 2, 3 })
+			local want = 1 + (if rng:NextNumber() < (if outer then 0.35 else 0.55) then 1 else 0)
+			for n = 1, want do
+				local k = order[n]
+				local cell = if alongU then quad.slot[if outer then 3 else 1][k] else quad.slot[k][if outer then 3 else 1]
+				local lo, hi = if alongU then cell.v0 else cell.u0, if alongU then cell.v1 else cell.u1
+				if not outer then
+					lo = math.max(lo, HALL + 6)
+				end
+				if hi - lo >= LANE * 1.6 then
+					local c = doorAt(lo, hi)
+					local near = if alongU then (if outer then cell.u1 else cell.u0) else (if outer then cell.v1 else cell.v0)
+					local far = if outer then DARK + 9 else AVE - 9
+					local function at(along, across)
+						return if alongU then P(quad, along, across) else P(quad, across, along)
+					end
+					local target, stop
+					if outer then
+						stop = at(MID, c)
+						target = nearestDark(stop.X - O.X, stop.Z - O.Z)
+					else
+						stop = at(0, c)
+						local dir = if alongU then (if quad.sz < 0 then "N" else "S") else (if quad.sx > 0 then "E" else "W")
+						target = avenue[dir][math.clamp(math.floor((c - HALL) / 95) + 1, 1, 3)]
+					end
+					local inner = if outer then near - 3 else near + 3
+					if alongU then
+						dig(quad, if outer then near - 9 else near + 9, c - LANE, far, c + LANE)
+					else
+						dig(quad, c - LANE, if outer then near - 9 else near + 9, c + LANE, far)
+					end
+					link(cell, target, { at(inner, c), stop })
+					if math.abs(near - far) > 20 then
+						table.insert(lanes, { p = at((near + far) / 2, c), len = math.abs(near - far) })
+					end
+				end
 			end
 		end
-		if #candidates == 0 then
-			return nil
-		end
-		local cell = candidates[rng:NextInteger(1, #candidates)]
-		used[cell.key] = true
-		return cell
+		openSide(true, false)
+		openSide(false, false)
+		openSide(true, true)
+		openSide(false, true)
 	end
+
 	local function linkCount(cell)
 		local n = 0
 		for _ in cell.links do
@@ -349,164 +561,286 @@ function CaveGenerator.generate(seed: number)
 		end
 		return n
 	end
+	-- 방도 없이 막다른 길목은 없앤다(볼 것 없는 막힌 길). 파는 네모는 이미 적어 뒀으니 길목 자리에 작은 방을 둬서 남긴다
+	for _, cell in cells do
+		if cell.kind == "turn" and linkCount(cell) <= 1 then
+			cell.kind = "small"
+			cell.u0, cell.u1, cell.v0, cell.v1 = math.abs(cell.x) - 22, math.abs(cell.x) + 22, math.abs(cell.z) - 22, math.abs(cell.z) + 22
+			cell.h = Floor1.LOW
+		end
+	end
 
-	-- 포탈 칸: 각 방위 바깥 가장자리, 모서리는 피한다
+	-- 5) 파기: 방 → 벽 다듬기 → 사잇길(다듬은 벽을 뚫고 지나감) → 큰길·공동·암흑지대
+	local boxOf = {}
+	for _, cell in cells do
+		if cell.u0 then
+			local sx, sz = if cell.x > 0 then 1 else -1, if cell.z > 0 then 1 else -1
+			local x0, x1 = math.min(sx * cell.u0, sx * cell.u1), math.max(sx * cell.u0, sx * cell.u1)
+			local z0, z1 = math.min(sz * cell.v0, sz * cell.v1), math.max(sz * cell.v0, sz * cell.v1)
+			boxOf[cell.key] = { x0, z0, x1, z1 }
+			cell.box = boxOf[cell.key]
+			carve(x0, z0, x1, z1, cell.h)
+			if cell.kind ~= "turn" then
+				roughRoom(rng, x0, z0, x1, z1, cell.h)
+			end
+		end
+	end
+	for _, r in { { -AVE, -DARK, AVE, DARK }, { -DARK, -AVE, DARK, AVE } } do
+		carve(r[1], r[2], r[3], r[4], Floor1.TALL)
+	end
+	for _, dir in Floor1.DIRS do -- 큰길 벽
+		local v = DIR_VEC[dir]
+		for _, side in { 1, -1 } do
+			local nx, nz = v.Z * side, v.X * side -- 큰길에 수직
+			roughWall(rng, v.X * (HALL + 6) - nx * AVE, v.Z * (HALL + 6) - nz * AVE, v.X * DARK - nx * AVE, v.Z * DARK - nz * AVE, nx, nz, Floor1.TALL)
+		end
+	end
+	carve(-HALL, -HALL, HALL, HALL, Floor1.TALL)
+	roughRoom(rng, -HALL, -HALL, HALL, HALL, Floor1.TALL)
+	carve(-AVE + 2, -HALL - 8, AVE - 2, HALL + 8, Floor1.TALL - 4)
+	carve(-HALL - 8, -AVE + 2, HALL + 8, AVE - 2, Floor1.TALL - 4)
+	local W2 = Floor1.DARK_WALL
+	for _, r in { { -W2, -W2, W2, -DARK }, { -W2, DARK, W2, W2 }, { -W2, -W2, -DARK, W2 }, { DARK, -W2, W2, W2 } } do
+		carve(r[1], r[2], r[3], r[4], Floor1.LOW + 4)
+	end
+	for _, r in { { -W2, -W2, W2, -W2, 0, 1 }, { -W2, W2, W2, W2, 0, -1 }, { -W2, -W2, -W2, W2, 1, 0 }, { W2, -W2, W2, W2, -1, 0 },
+		{ -DARK, -DARK, DARK, -DARK, 0, -1 }, { -DARK, DARK, DARK, DARK, 0, 1 }, { -DARK, -DARK, -DARK, DARK, -1, 0 }, { DARK, -DARK, DARK, DARK, 1, 0 } } do
+		roughWall(rng, r[1], r[2], r[3], r[4], r[5], r[6], Floor1.LOW + 4)
+	end
+	for _, d in digs do
+		carve(d[1], d[2], d[3], d[4], Floor1.LOW - 2 - rng:NextNumber(0, 3))
+	end
+	for _, dir in Floor1.DIRS do -- 큰길이 암흑지대로 나가는 어귀, 비석 앞
+		local v = DIR_VEC[dir]
+		local nx, nz = math.abs(v.Z), math.abs(v.X)
+		carve(v.X * (DARK - 10) - nx * (AVE - 3), v.Z * (DARK - 10) - nz * (AVE - 3), v.X * (W2 - 2) + nx * (AVE - 3), v.Z * (W2 - 2) + nz * (AVE - 3), Floor1.LOW + 2)
+	end
+	task.wait()
+
+	-- 밟아 다져진 흙: 벽과 바닥이 같은 무늬로 뭉개지지 않게, 사람이 다니는 가운데는 흙 · 벽 밑은 바위
+	local function dirt(x: number, z: number, r: number)
+		terrain:FillCylinder(CFrame.new(O + V3(x, -2, z)), 4, r, Enum.Material.Slate)
+	end
+	for _, c in cells do
+		if c.box and c.kind ~= "turn" then
+			local w, d = c.box[3] - c.box[1], c.box[4] - c.box[2]
+			local rx, rz = w / 2 - 11, d / 2 - 11
+			for _ = 1, math.floor(w * d / 420) do
+				dirt((c.box[1] + c.box[3]) / 2 + rng:NextNumber(-rx, rx), (c.box[2] + c.box[4]) / 2 + rng:NextNumber(-rz, rz), rng:NextNumber(7, 12))
+			end
+		end
+	end
+	for _, edge in edges do -- 길을 따라
+		local pts = { edge.a.pos }
+		for _, q in edge.pts do
+			table.insert(pts, q)
+		end
+		table.insert(pts, edge.b.pos)
+		local wide = if edge.a.kind == "avenue" or edge.b.kind == "avenue" then 9 else 6
+		for i = 1, #pts - 1 do
+			local len = (pts[i + 1] - pts[i]).Magnitude
+			for t = 0, len, 9 do
+				local q = pts[i]:Lerp(pts[i + 1], t / math.max(len, 1)) - O
+				if Floor1.zoneAt(q + O) ~= "HALL" then
+					dirt(q.X + rng:NextNumber(-3, 3), q.Z + rng:NextNumber(-3, 3), wide * rng:NextNumber(0.75, 1.2))
+				end
+			end
+		end
+	end
+
+	-- 6) 포탈 비석: 큰길 끝, 바깥벽 앞
 	local portals = {}
 	for _, dir in Floor1.DIRS do
-		local cell = pickCell(function(c)
-			if c.ring ~= Floor1.RING_OUTER or c.dir ~= dir then
-				return false
-			end
-			local side = if dir == "N" or dir == "S" then math.abs(c.i - C) else math.abs(c.j - C)
-			return side <= 3
-		end)
-		cell.isPortal = true
-		table.insert(portals, { dir = dir, cell = cell, to = Floor1.PORTAL_TO[dir], opened = false })
+		local v = DIR_VEC[dir]
+		local at = O + v * (W2 - 7)
+		local portal = { dir = dir, cell = portalCell[dir], to = Floor1.PORTAL_TO[dir], opened = false, pos = at, facing = -v }
+		portal.stele = CaveGenerator._stele(CFrame.lookAt(at, O + V3(0, at.Y - O.Y, 0)), folder, dir)
+		table.insert(portals, portal)
 	end
 
+	-- 7) 고정 장소(원작): 자리는 판마다 다르지만 늘 있다
 	local landmarks = {}
-	local junction = pickCell(function(c)
-		return c.ring >= 3 and c.ring <= 4 and linkCount(c) == 3
-	end) or pickCell(function(c)
-		return c.ring >= 3 and c.ring <= 4
-	end)
-	-- 삼거리로 맞춘다
-	while linkCount(junction) < 3 do
-		for _, nb in neighbors(junction) do
-			if not junction.links[nb.key] then
-				link(junction, nb)
-				break
+	local function pick(filter)
+		local list = {}
+		for _, c in cells do
+			if c.box and not c.landmark and filter(c) then
+				table.insert(list, c)
 			end
 		end
+		table.sort(list, function(a, b)
+			return a.key < b.key
+		end)
+		return if #list > 0 then list[rng:NextInteger(1, #list)] else nil
 	end
-	landmarks["네모 수정 삼거리"] = junction
-	landmarks["큰 바위 옆 연못"] = pickCell(function(c)
-		return c.ring >= 2 and c.ring <= 5 and (c.pos - junction.pos).Magnitude > CELL * 3
+	local junction = pick(function(c)
+		return linkCount(c) == 3 and c.kind == "small"
+	end) or pick(function(c)
+		return linkCount(c) >= 3
+	end) or pick(function()
+		return true
 	end)
-	landmarks["이끼 물웅덩이"] = pickCell(function(c)
-		return c.ring >= 2 and c.ring <= 5 and (c.pos - junction.pos).Magnitude > CELL * 3
-			and (c.pos - landmarks["큰 바위 옆 연못"].pos).Magnitude > CELL * 3
+	junction.landmark = "네모 수정 삼거리"
+	local pond = pick(function(c)
+		return c.kind == "long" and (c.pos - junction.pos).Magnitude > 120
+	end) or pick(function(c)
+		return c.kind ~= "turn"
 	end)
-	for name, cell in landmarks do
-		cell.landmark = name
+	pond.landmark = "큰 바위 옆 연못"
+	local moss = pick(function(c)
+		return c.kind == "small" and (c.pos - junction.pos).Magnitude > 110 and (c.pos - pond.pos).Magnitude > 110
+	end) or pick(function(c)
+		return c.kind ~= "turn"
+	end)
+	moss.landmark = "이끼 물웅덩이"
+	for _, c in { junction, pond, moss } do
+		landmarks[c.landmark] = c
+		local marker = newPart({ Name = "Landmark", Size = V3(1, 1, 1), Transparency = 1, CFrame = CFrame.new(c.pos + V3(0, 2, 0)) })
+		marker:SetAttribute("Landmark", c.landmark)
+		marker.Parent = folder
 	end
 
-	-- 5) 통로 파기
-	for _, edge in edges do
-		local a, b = edge.a.pos, edge.b.pos
-		local w = rng:NextNumber(Floor1.TUNNEL_W[1], Floor1.TUNNEL_W[2])
-		local h = rng:NextNumber(Floor1.TUNNEL_H[1], Floor1.TUNNEL_H[2])
-		if edge.a.isCenter or edge.b.isCenter then
-			w, h = 16, 18
-		end
-		local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
-		local perp = Vector3.new(-flat.Z, 0, flat.X).Unit
-		local bend = (a + b) / 2 + perp * rng:NextNumber(-1, 1) * Floor1.BEND
-		edge.bend = bend
-		carveSegment(a, bend, w, h)
-		carveSegment(bend, b, w, h)
-	end
-	-- 갈림길은 둥글게, 가끔 작은 방
-	for k, cell in cells do
-		if k ~= 0 then
-			local p = cell.pos
-			if cell.landmark or (rng:NextNumber() < Floor1.CHAMBER_CHANCE and not cell.isPortal) then
-				carveRoom(p, rng:NextNumber(11, 15), 18)
-				cell.room = true
-			else
-				terrain:FillBall(Vector3.new(p.X, O.Y + 9, p.Z), 8.5, Enum.Material.Air)
+	local out = { crystals = {} :: { BasePart }, lights = {} :: { any }, crystalFolder = crystalFolder, veins = 0 }
+	-- 방 네 구석 가운데 문에서 가장 먼 구석(물·바위가 길을 막지 않게). 둘째 값 = 구석 쪽 방향
+	local function corner(c, inX: number, inZ: number): (Vector3, Vector3)
+		local bx = c.box
+		local best, bestD, bestOut = nil, -1, nil
+		for _, k in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			local p = O + V3(if k[1] < 0 then bx[1] + inX else bx[3] - inX, 0, if k[2] < 0 then bx[2] + inZ else bx[4] - inZ)
+			local d = math.huge
+			for _, edge in c.links do
+				local door = edge.pts[if edge.a == c then 1 else #edge.pts]
+				if door then
+					d = math.min(d, (door - p).Magnitude)
+				end
+			end
+			if d > bestD then
+				best, bestD, bestOut = p, d, V3(k[1], 0, k[2])
 			end
 		end
+		return best :: Vector3, bestOut :: Vector3
 	end
-	-- 가운데 공동(층층이 파서 둥근 천장)
-	terrain:FillCylinder(CFrame.new(O.X, O.Y + 10, O.Z), 20, Floor1.HOLLOW_RADIUS, Enum.Material.Air)
-	terrain:FillCylinder(CFrame.new(O.X, O.Y + 13, O.Z), 26, Floor1.HOLLOW_RADIUS * 0.75, Enum.Material.Air)
-	terrain:FillCylinder(CFrame.new(O.X, O.Y + 15, O.Z), 30, Floor1.HOLLOW_RADIUS * 0.45, Enum.Material.Air)
-
-	-- 6) 포탈 비석: 바깥쪽으로 짧은 굴을 더 파고 끝에 세운다
-	for _, portal in portals do
-		local outward = DIR_VEC[portal.dir]
-		local from = portal.cell.pos
-		local to = from + outward * 16
-		carveSegment(from, to, 12, 16)
-		terrain:FillBall(Vector3.new(to.X, O.Y + 8, to.Z), 7, Enum.Material.Air)
-		local standAt = to - outward * 1
-		local cf = CFrame.lookAt(Vector3.new(standAt.X, O.Y, standAt.Z), Vector3.new(from.X, O.Y, from.Z))
-		portal.stele = buildStele(cf, folder, portal.dir)
-		portal.pos = standAt
-		portal.facing = -outward
-	end
-
-	-- 7) 고정 장소 꾸미기
-	local crystals: { BasePart } = {}
-	local lights: { PointLight } = {}
-	do -- 네모 수정 삼거리: 가운데에 네모난 큰 수정 네 덩이
-		local p = junction.pos
-		for n, off in { Vector3.new(-3.5, 0, -3.5), Vector3.new(3.5, 0, -3.5), Vector3.new(-3.5, 0, 3.5), Vector3.new(3.5, 0, 3.5) } do
-			local s = rng:NextNumber(3, 4.2)
+	do -- 네모 수정 삼거리: 구석에 네모난 큰 수정 무더기(길 찾는 표지)
+		local p = corner(junction, 9, 9)
+		for n, off in { V3(-2.6, 0, -2.2), V3(2.4, 0, -1.4), V3(-0.6, 0, 2.6), V3(0.2, 3.1, 0) } do
+			local s = if n == 4 then 2.6 else rng:NextNumber(3.4, 4.6)
 			local cube = newPart({
-				Name = "Crystal",
-				Size = Vector3.new(s, s, s),
-				CFrame = CFrame.new(p + off + Vector3.new(0, s * 0.45, 0)) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 1.5), rng:NextNumber(-0.2, 0.2)),
-				Material = Enum.Material.Glass,
+				Name = "Crystal", Size = V3(s, s, s), CanCollide = true, Material = Enum.Material.Glass, Transparency = 0.12,
+				CFrame = CFrame.new(p + off + V3(0, s * 0.45, 0)) * CFrame.Angles(rng:NextNumber(-0.16, 0.16), rng:NextNumber(0, 1.5), rng:NextNumber(-0.16, 0.16)),
 				Color = Floor1.CRYSTAL_COLORS[(n % 3) + 1],
-				Transparency = 0.15,
-				CanCollide = true,
 			})
 			cube:SetAttribute("BaseColor", cube.Color)
 			cube.Parent = crystalFolder
-			table.insert(crystals, cube)
+			table.insert(out.crystals, cube)
 			if n == 1 then
-				addLight(cube, 24, 1.4, lights, p + Vector3.new(0, 8, 0))
+				addLight(cube, 24, 1.6, out.lights, p + V3(0, 6, 0))
 			end
 		end
 	end
 	do -- 큰 바위 옆 연못
-		local cell = landmarks["큰 바위 옆 연못"]
-		local p = cell.pos
-		terrain:FillBall(p + Vector3.new(-6, 4, 3), 6.5, Enum.Material.Rock)
-		local pond = CFrame.new(p + Vector3.new(4, -2, -2))
-		terrain:FillBlock(pond, Vector3.new(14, 4, 10), Enum.Material.Air)
-		terrain:FillBlock(CFrame.new(p + Vector3.new(4, -2.5, -2)), Vector3.new(14, 3, 10), Enum.Material.Water)
+		local b = pond.box
+		local w, d = math.min(32, (b[3] - b[1]) * 0.42), math.min(26, (b[4] - b[2]) * 0.4)
+		local p, away = corner(pond, w / 2 + 3, d / 2 + 3)
+		terrain:FillBlock(CFrame.new(p + V3(0, -1.6, 0)), V3(w + 7, 3.2, d + 7), Enum.Material.LeafyGrass)
+		terrain:FillBlock(CFrame.new(p + V3(0, -2, 0)) * CFrame.Angles(0, 0.12, 0), V3(w, 4, d), Enum.Material.Air)
+		terrain:FillBlock(CFrame.new(p + V3(0, -2.5, 0)) * CFrame.Angles(0, 0.12, 0), V3(w, 3, d), Enum.Material.Water)
+		terrain:FillBall(p + V3(away.X * w * 0.36, 2.6, away.Z * d * 0.36), 6.4, ROCK) -- 큰 바위는 벽 쪽(방 가운데로 두면 몬스터가 걸림)
 	end
 	do -- 이끼 물웅덩이
-		local cell = landmarks["이끼 물웅덩이"]
-		local p = cell.pos
-		terrain:FillCylinder(CFrame.new(p.X, O.Y - 1, p.Z), 2, 10, Enum.Material.LeafyGrass)
-		terrain:FillBlock(CFrame.new(p + Vector3.new(1, -1.2, 1)), Vector3.new(8, 2.4, 6), Enum.Material.Air)
-		terrain:FillBlock(CFrame.new(p + Vector3.new(1, -1.6, 1)), Vector3.new(8, 1.6, 6), Enum.Material.Water)
-	end
-	for name, cell in landmarks do
-		local marker = newPart({ Name = "Landmark", Size = Vector3.new(1, 1, 1), Transparency = 1, CFrame = CFrame.new(cell.pos + Vector3.new(0, 2, 0)) })
-		marker:SetAttribute("Landmark", name)
-		marker.Parent = folder
+		local p = corner(moss, 15, 14)
+		terrain:FillCylinder(CFrame.new(p.X, O.Y - 1, p.Z), 2, 13, Enum.Material.LeafyGrass)
+		terrain:FillBlock(CFrame.new(p + V3(1, -1.2, 1)) * CFrame.Angles(0, 0.5, 0), V3(13, 2.4, 9), Enum.Material.Air)
+		terrain:FillBlock(CFrame.new(p + V3(1, -1.6, 1)) * CFrame.Angles(0, 0.5, 0), V3(13, 1.6, 9), Enum.Material.Water)
 	end
 
-	-- 지형을 고친 직후에는 충돌 판정이 아직 갱신되지 않아 벽 찾기(레이캐스트)가 빗나간다
-	for _ = 1, 3 do
+	-- 지형을 고친 직후에는 충돌 판정이 아직 갱신되지 않아 천장 찾기(레이캐스트)가 빗나간다
+	for _ = 1, 4 do
 		task.wait()
 	end
 
-	-- 8) 수정: 최외곽 암흑지대와 가운데 공동에는 박지 않는다
-	local lightCount = 0
-	for k, cell in cells do
-		if k ~= 0 and cell.ring < Floor1.RING_OUTER then
-			local from = cell.pos + Vector3.new(0, 7, 0)
-			local first, lightAt = scatterCrystals(rng, from, rng:NextInteger(5, 7), crystalFolder, crystals)
-			if first then
-				addLight(first, 22, 1.3, lights, lightAt)
-				lightCount += 1
+	-- 8) 천장 빛 줄기
+	for _, cell in cells do
+		local b = cell.box
+		if b then
+			local w, d = b[3] - b[1], b[4] - b[2]
+			local cx, cz = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2
+			local along = if w >= d then 0 else math.pi / 2
+			local function edgeOn(n: number)
+				local side = rng:NextInteger(1, 4)
+				for _ = 1, n do
+					side = side % 4 + 1
+					local t = rng:NextNumber(0.3, 0.7)
+					if side == 1 then
+						edgeVein(rng, out, b[1] + w * t, b[2], 0, 1, cell.h)
+					elseif side == 2 then
+						edgeVein(rng, out, b[3], b[2] + d * t, -1, 0, cell.h)
+					elseif side == 3 then
+						edgeVein(rng, out, b[1] + w * t, b[4], 0, -1, cell.h)
+					else
+						edgeVein(rng, out, b[1], b[2] + d * t, 1, 0, cell.h)
+					end
+				end
+			end
+			if cell.kind == "big" then
+				ceilingVein(rng, out, "Star", cx + rng:NextNumber(-10, 10), cz + rng:NextNumber(-10, 10), cell.h, nil, 1.25)
+				for _, k in { { -0.3, -0.28 }, { 0.3, 0.3 } } do
+					ceilingVein(rng, out, if rng:NextNumber() < 0.5 then "Fork" else "Long", cx + w * k[1], cz + d * k[2], cell.h, nil, 1.1)
+				end
+				edgeOn(2)
+			elseif cell.kind == "long" then
+				for _, k in { -0.25, 0.25 } do
+					ceilingVein(rng, out, if k < 0 then "Fork" else "Long", cx + (if w >= d then w * k else rng:NextNumber(-6, 6)), cz + (if w >= d then rng:NextNumber(-6, 6) else d * k), cell.h, along + rng:NextNumber(-0.5, 0.5))
+				end
+				edgeOn(1)
+			elseif cell.kind == "small" then
+				ceilingVein(rng, out, if rng:NextNumber() < 0.5 then "Fork" else "Long", cx, cz, cell.h, nil, 0.95)
+				if rng:NextNumber() < 0.6 then
+					edgeOn(1)
+				end
+			else
+				ceilingVein(rng, out, "Short", cx, cz, cell.h)
+			end
+		elseif cell.kind == "avenue" then
+			ceilingVein(rng, out, "Star", cell.x, cell.z, Floor1.TALL, nil, 1.05)
+		elseif cell.kind == "dark" then
+			ceilingVein(rng, out, if cell.isPortal then "Star" elseif rng:NextNumber() < 0.5 then "Fork" else "Long", cell.x, cell.z, Floor1.LOW + 4, nil, 1, "dead")
+		end
+	end
+	for _, dir in Floor1.DIRS do -- 큰길 사이사이
+		local v = DIR_VEC[dir]
+		for _, d in { 140, 236 } do
+			ceilingVein(rng, out, "Long", v.X * d, v.Z * d, Floor1.TALL, (if v.X ~= 0 then 0 else math.pi / 2) + rng:NextNumber(-0.4, 0.4))
+		end
+	end
+	for _, lane in lanes do
+		if lane.len > 22 then
+			ceilingVein(rng, out, "Short", lane.p.X - O.X, lane.p.Z - O.Z, Floor1.LOW - 3, nil, 0.85)
+		end
+	end
+	for _, k in { { -24, -24 }, { 24, 24 }, { 24, -24 }, { -24, 24 } } do
+		ceilingVein(rng, out, "Short", k[1], k[2], Floor1.TALL, nil, 1, "hall")
+	end
+
+	CaveGenerator._monument(folder)
+	folder.Parent = Workspace
+
+	---------------------------------------------------------------- 몬스터 자리: 방 하나에 한 무리, 큰 방은 두 자리
+	local spots = {}
+	for _, c in cells do
+		if not c.isCenter and not c.isPortal and c.kind ~= "turn" and not (c.kind == "avenue" and c.ring == 2) then
+			local zone = if c.ring <= Floor1.RING_CENTER then "center" else c.dir
+			if c.kind == "big" then
+				local b = c.box
+				local dx, dz = (b[3] - b[1]) * 0.24, (b[4] - b[2]) * 0.24
+				local s = if rng:NextNumber() < 0.5 then 1 else -1
+				for _, k in { 1, -1 } do
+					local p = c.pos + V3(dx * k, 0, dz * k * s)
+					table.insert(spots, { k = #spots + 1, cell = c, pos = p, zone = dirOf(p.X - O.X, p.Z - O.Z), kind = c.kind, spread = 12 })
+				end
+			else
+				table.insert(spots, { k = #spots + 1, cell = c, pos = c.pos, zone = zone, kind = c.kind, spread = if c.kind == "long" then 12 else 9 })
 			end
 		end
 	end
-	for _, edge in edges do
-		if edge.a.ring < Floor1.RING_OUTER and edge.b.ring < Floor1.RING_OUTER and not (edge.a.isCenter or edge.b.isCenter) then
-			scatterCrystals(rng, edge.bend + Vector3.new(0, 7, 0), 2, crystalFolder, crystals)
-		end
-	end
-
-	buildMonument(folder)
-	folder.Parent = Workspace
 
 	---------------------------------------------------------------- cave 객체
 	local cave = {
@@ -514,28 +848,42 @@ function CaveGenerator.generate(seed: number)
 		cells = cells,
 		center = center,
 		edges = edges,
+		spots = spots,
 		portals = portals,
 		landmarks = landmarks,
-		crystals = crystals,
-		lights = lights,
+		crystals = out.crystals,
+		lights = out.lights,
+		veins = out.veins,
 		folder = folder,
 		distCache = {},
 	}
 
 	function cave.isSafe(_self, pos: Vector3): boolean
-		return Vector3.new(pos.X - O.X, 0, pos.Z - O.Z).Magnitude <= Floor1.HOLLOW_RADIUS
+		return Floor1.zoneAt(pos) == "HALL"
 	end
 
 	function cave.cellAt(_self, pos: Vector3)
-		if cave:isSafe(pos) then
+		local x, z = pos.X - O.X, pos.Z - O.Z
+		local ax, az = math.abs(x), math.abs(z)
+		local m = math.max(ax, az)
+		if m <= HALL then
 			return center
+		elseif m >= DARK then
+			return nearestDark(x, z)
+		elseif math.min(ax, az) <= AVE then
+			return avenue[dirOf(x, z)][math.clamp(math.floor((m - HALL) / 95) + 1, 1, 3)]
 		end
-		local i = math.clamp(math.floor((pos.X - O.X) / CELL + C + 0.5), 1, N)
-		local j = math.clamp(math.floor((pos.Z - O.Z) / CELL + C + 0.5), 1, N)
-		return cells[key(i, j)] or center
+		for _, quad in quads do
+			if quad.sx * x > 0 and quad.sz * z > 0 then
+				local i = if ax < quad.cb[2] then 1 elseif ax < quad.cb[3] then 2 else 3
+				local j = if az < quad.rb[2] then 1 elseif az < quad.rb[3] then 2 else 3
+				return quad.slot[i][j]
+			end
+		end
+		return center
 	end
 
-	-- 목표 칸까지의 거리표 (몬스터는 가운데 공동을 지나가지 않는다)
+	-- 목표 칸까지의 거리표 (몬스터는 가운데 공동을 지나가지 않는다). 길 길이로 잰다
 	local function distMap(target)
 		local cached = cave.distCache[target.key]
 		local now = os.clock()
@@ -543,16 +891,24 @@ function CaveGenerator.generate(seed: number)
 			return cached.dist
 		end
 		local dist = { [target.key] = 0 }
-		local queue, head = { target }, 1
-		while head <= #queue do
-			local cur = queue[head]
-			head += 1
+		local open = { target }
+		while #open > 0 do -- 칸이 예순 개 남짓이라 가장 가까운 것 찾기도 그냥 훑는다
+			local bi = 1
+			for i = 2, #open do
+				if dist[open[i].key] < dist[open[bi].key] then
+					bi = i
+				end
+			end
+			local cur = table.remove(open, bi) :: any
 			for k, edge in cur.links do
-				if dist[k] == nil then
-					local nb = if edge.a == cur then edge.b else edge.a
-					if not nb.isCenter then
-						dist[k] = dist[cur.key] + 1
-						table.insert(queue, nb)
+				local nb = if edge.a == cur then edge.b else edge.a
+				if not nb.isCenter then
+					local d = dist[cur.key] + edge.len
+					if dist[k] == nil then
+						dist[k] = d
+						table.insert(open, nb)
+					elseif d < dist[k] then
+						dist[k] = d
 					end
 				end
 			end
@@ -560,6 +916,15 @@ function CaveGenerator.generate(seed: number)
 		cave.distCache[target.key] = { t = now, dist = dist }
 		return dist
 	end
+	for _, edge in edges do
+		local p, len = edge.a.pos, 0
+		for _, q in edge.pts do
+			len += (q - p).Magnitude
+			p = q
+		end
+		edge.len = len + (edge.b.pos - p).Magnitude
+	end
+	cave.distMap = distMap
 
 	-- from 에서 to 로 가려면 다음에 어디로 걸어가야 하는가 (못 가면 nil)
 	function cave.nextPoint(_self, fromPos: Vector3, toPos: Vector3): Vector3?
@@ -571,39 +936,96 @@ function CaveGenerator.generate(seed: number)
 			return toPos
 		end
 		local dist = distMap(toCell)
-		local here = dist[fromCell.key]
-		if here == nil then
-			return fromCell.pos
-		end
-		local best, bestEdge = nil, nil
+		local best, bestEdge, bd = nil, nil, math.huge
 		for k, edge in fromCell.links do
 			local d = dist[k]
-			if d ~= nil and d < here then
-				best = if edge.a == fromCell then edge.b else edge.a
-				bestEdge = edge
-				break
+			if d ~= nil and d + edge.len < bd then
+				best, bestEdge, bd = if edge.a == fromCell then edge.b else edge.a, edge, d + edge.len
 			end
 		end
-		if not best then
-			return toPos
+		if not best or dist[fromCell.key] == nil then
+			return fromCell.pos
 		end
-		local bend = bestEdge.bend
-		if (fromPos - best.pos).Magnitude > (bend - best.pos).Magnitude + 3 then
-			return bend
+		-- 길을 점들로 늘어놓는다. outward = fromCell 에서 나가는 쪽
+		local function pathOf(edge, outward: boolean)
+			local far = if edge.a == fromCell then edge.b else edge.a
+			local pts = { fromCell.pos }
+			local n = #edge.pts
+			for i = 1, n do
+				table.insert(pts, edge.pts[if edge.a == fromCell then i else n + 1 - i])
+			end
+			table.insert(pts, far.pos)
+			if not outward then
+				local rev = {}
+				for i = #pts, 1, -1 do
+					table.insert(rev, pts[i])
+				end
+				return rev
+			end
+			return pts
 		end
-		return best.pos
+		local here = V3(fromPos.X, O.Y, fromPos.Z)
+		local function nearestOn(pts)
+			local at, ad, point = 1, math.huge, pts[1]
+			for i = 1, #pts - 1 do
+				local a, ab = pts[i], pts[i + 1] - pts[i]
+				local q = a + ab * math.clamp((here - a):Dot(ab) / math.max(ab:Dot(ab), 0.01), 0, 1)
+				local d = (here - q).Magnitude
+				if d < ad - 0.5 then
+					at, ad, point = i, d, q
+				end
+			end
+			return at, ad, point
+		end
+		local bx = fromCell.box
+		if bx and here.X - O.X > bx[1] and here.X - O.X < bx[3] and here.Z - O.Z > bx[2] and here.Z - O.Z < bx[4] then
+			-- 방 안은 트여 있으니 나갈 문으로 바로. 문을 이미 지났으면(문 자리가 방 안쪽인 방) 그대로 바깥으로
+			local pts = pathOf(bestEdge, true)
+			local at, ad = nearestOn(pts)
+			if at >= 2 and ad < 6 then
+				return pts[at + 1]
+			end
+			return if (pts[2] - here).Magnitude < 4 and pts[3] then pts[3] else pts[2]
+		end
+		-- 사잇길·큰길·암흑지대: 지금 어느 길 위에 있는지 찾아 그 길을 따라간다(모퉁이를 가로지르다 벽에 걸리지 않게)
+		local pts = pathOf(bestEdge, true)
+		local at, ad, point = nearestOn(pts)
+		if ad > 3 then
+			for _, edge in fromCell.links do
+				if edge ~= bestEdge then
+					local other = pathOf(edge, false)
+					local i, d, q = nearestOn(other)
+					if d < ad - 3 then
+						pts, at, ad, point = other, i, d, q
+					end
+				end
+			end
+		end
+		local goal = pts[at + 1]
+		if (goal - here).Magnitude < 4 and pts[at + 2] then
+			return pts[at + 2]
+		elseif ad > 6 and (goal - point).Magnitude > 1 then -- 길에서 벗어나 있으면 먼저 길로
+			return point + (goal - point).Unit * math.min(6, (goal - point).Magnitude)
+		end
+		return goal
 	end
 
-	-- 원작처럼 시작 위치는 무작위 (단, 수정이 빛나는 구역에서)
+	-- 원작처럼 시작 위치는 무작위 (단, 빛이 있는 방에서)
 	function cave.randomStart(_self, avoid: { [number]: boolean }?)
-		local candidates = {}
+		local candidates, any = {}, {}
 		for k, cell in cells do
-			if k ~= 0 and cell.ring >= 3 and cell.ring <= 5 and not cell.isPortal and not cell.landmark and not (avoid and avoid[k]) then
-				table.insert(candidates, cell)
+			if cell.box and cell.ring >= 3 and not cell.landmark then
+				table.insert(any, cell)
+				if not (avoid and avoid[k]) then
+					table.insert(candidates, cell)
+				end
 			end
 		end
+		if #candidates == 0 then
+			candidates = any
+		end
 		local cell = candidates[math.random(1, #candidates)]
-		return cell.pos + Vector3.new(0, 3.5, 0), cell
+		return cell.pos + V3(0, 3.5, 0), cell
 	end
 
 	return cave
