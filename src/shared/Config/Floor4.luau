@@ -86,7 +86,8 @@ Floor4.ENDURANCE = {
 -- 지혜: 복잡한 통로 미로, 함정(바닥 가시), 간간이 몬스터
 --   12-25: 시안대로 함정 셋 — 바닥 가시 · 벽에서 나오는 화살 · 흔들리는 도끼 추. 아픈 정도는 셋 다 같음(spikeMult)
 Floor4.WISDOM = { cols = 7, rows = 7, cell = 28, wallH = 30, spikes = 5, arrows = 3, axes = 3, spikeMult = 0.14, packs = 2, packSize = { 2, 3 } }
-Floor4.AXE = { amp = 52, period = 3, len = 17, hinge = 25.4 } -- 도끼 추: 흔들리는 각도 · 한 번 오가는 시간 · 날까지 길이 · 매단 높이
+-- 도끼 추: 흔들리는 각도 · 한 번 오가는 시간 · 날까지 길이 · 매단 높이. 28.5 도 = 날 끝이 양쪽 벽 홈(AxeSlot)을 지나 벽 두께(3) 안에서 멈춤. 52 도이던 때는 벽을 뚫고 옆 통로로 5 칸 나갔음(12-25 사용자)
+Floor4.AXE = { amp = 28.5, period = 2.4, len = 17, hinge = 25.4 }
 function Floor4.axeAngle(t: number, phase: number): number -- 서버(맞았나)와 화면(모양)이 같은 식
 	return math.rad(Floor4.AXE.amp) * math.sin((t / Floor4.AXE.period + phase) * math.pi * 2)
 end
@@ -104,26 +105,26 @@ local function light(amb: Color3, out: Color3, bright: number, fog: Color3, fs: 
 	}
 end
 local rgb = Color3.fromRGB
-Floor4.LIGHTING = { -- 12-25 밤: 스튜디오에서 시안(자리 1~19)의 색을 재어 맞춤
-	ROOM = light(rgb(116, 124, 134), rgb(116, 124, 134), 0, rgb(26, 36, 44), 40, 230, 0.35), -- 푸른 불꽃만 떠 있는 닫힌 석실
-	SHAFT = light(rgb(112, 121, 131), rgb(112, 121, 131), 0, rgb(34, 46, 55), 50, 260, 0.35), -- 위로 뚫린 탑 속
-	PALE = light(rgb(104, 112, 120), rgb(104, 112, 120), 0, rgb(46, 58, 68), 40, 260, 0.14), -- 하얀 높은 석실
-	TOP = light(rgb(100, 114, 134), rgb(100, 114, 134), 0, rgb(16, 22, 32), 60, 300, 0.3), -- 별 뜬 꼭대기
-	HEAT = light(rgb(158, 104, 76), rgb(158, 104, 76), 0, rgb(122, 62, 24), 12, 180, 0.2),
-	COLD = light(rgb(116, 128, 142), rgb(116, 128, 142), 0, rgb(86, 104, 122), 26, 230, 0.2),
+Floor4.LIGHTING = { -- 12-25 밤: 스튜디오에서 시안(자리 1~19)의 색을 재어 맞춤. 밝기(끝 숫자)를 낮추고 돌빛(Floor4Kit.MAT)을 올림 — 사람만 하얗게 타던 것
+	ROOM = light(rgb(114, 123, 132), rgb(114, 123, 132), 0, rgb(34, 47, 57), 40, 230, 0.12), -- 푸른 불꽃만 떠 있는 닫힌 석실
+	SHAFT = light(rgb(98, 110, 120), rgb(98, 110, 120), 0, rgb(46, 62, 74), 40, 240, 0.05), -- 위로 뚫린 탑 속
+	PALE = light(rgb(92, 106, 116), rgb(92, 106, 116), 0, rgb(44, 56, 65), 40, 260, -0.24), -- 하얀 높은 석실
+	TOP = light(rgb(96, 110, 128), rgb(96, 110, 128), 0, rgb(18, 26, 36), 60, 300, 0.12), -- 별 뜬 꼭대기
+	HEAT = light(rgb(100, 96, 100), rgb(100, 96, 100), 0, rgb(146, 78, 40), 46, 205, 0.1),
+	COLD = light(rgb(114, 127, 141), rgb(114, 127, 141), 0, rgb(86, 104, 122), 24, 205, 0.1),
 	GRIEF = light(rgb(76, 76, 76), rgb(76, 76, 76), 0, rgb(0, 0, 0), 30, 130, 0.25),
-	WISDOM = light(rgb(88, 106, 118), rgb(88, 106, 118), 0, rgb(14, 24, 32), 26, 170, 0.3),
-	LOCKED = light(rgb(80, 80, 92), rgb(80, 80, 92), 0, rgb(8, 7, 12), 24, 120, 0.2),
+	WISDOM = light(rgb(80, 99, 107), rgb(80, 99, 107), 0, rgb(18, 31, 39), 26, 170, 0.28),
+	LOCKED = light(rgb(92, 97, 104), rgb(92, 97, 104), 0, rgb(8, 7, 12), 24, 120, 0.2),
 	LARKAZ = light(rgb(72, 62, 58), rgb(72, 62, 58), 0, rgb(8, 4, 3), 30, 170, 0.1), -- 횃불 통로
 	ARENA = light(rgb(104, 98, 96), rgb(104, 98, 96), 0, rgb(8, 8, 11), 100, 320, 0.05),
-	GARDEN = light(rgb(132, 134, 146), rgb(132, 134, 146), 2.4, rgb(214, 220, 232), 380, 3200, -0.02), -- 발밑이 하늘
+	GARDEN = light(rgb(174, 172, 180), rgb(174, 172, 180), 2.2, rgb(214, 220, 232), 380, 3200, -0.02), -- 발밑이 하늘
 }
 Floor4.LIGHTING.DEFAULT = Floor4.LIGHTING.ROOM
 -- 손불 = 밝기 · 닿는 거리 · 색(기본 0.8 은 얼굴과 팔이 하얗게 탐)
 local COOL, WARM = rgb(206, 220, 236), rgb(255, 214, 170)
 Floor4.HAND = {
-	ROOM = { 0.3, 24, COOL }, SHAFT = { 0.3, 24, COOL }, PALE = { 0.16, 24, COOL }, TOP = { 0.34, 26, COOL }, HEAT = { 0.12, 24, WARM }, COLD = { 0.16, 24, COOL }, GRIEF = { 0.42, 20, COOL },
-	WISDOM = { 0.3, 24, COOL }, LOCKED = { 0.24, 22, COOL }, LARKAZ = { 0.3, 24, WARM }, ARENA = { 0.12, 24, WARM },
+	ROOM = { 0.1, 24, COOL }, SHAFT = { 0.1, 24, COOL }, PALE = { 0.05, 24, COOL }, TOP = { 0.1, 26, COOL }, HEAT = { 0.05, 24, WARM }, COLD = { 0.06, 24, COOL }, GRIEF = { 0.34, 20, COOL },
+	WISDOM = { 0.08, 24, COOL }, LOCKED = { 0.1, 22, COOL }, LARKAZ = { 0.1, 24, WARM }, ARENA = { 0.05, 24, WARM }, GARDEN = { 0, 24, COOL },
 }
 -- 하늘 그림을 쓰는 곳(tools/sky_floor4.py). 밤 시각이면 그림이 새까맣게 꺼지므로 낮 시각에 햇빛만 끈다(2층과 같음)
 Floor4.LIGHTING.TOP.ClockTime = 14

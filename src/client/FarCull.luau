@@ -39,7 +39,19 @@ ghosts.Name = "FarTrees"
 
 -- 이보다 멀면 안 그림(크기로). 3층은 언덕에서 온 층이 내려다보여 안개만으로는 안 끊긴다: 숲 밑의 뿌리 · 덩굴 · 뼈가 언덕 전망 삼각형의 절반이었음(12-25 잼) — 숲 밖에서는 나무에 가려 어차피 안 보임
 local WITCH = Floor3.FIELDS.WITCH.r + 12
+-- 4층 뒤집힌 정원: 먼 섬까지 덮은 꽃 · 덤불은 이보다 멀면 안 그림(PC, 폰). 폰은 먼 나무도 둘에 하나만(12-25 잼: 폰 52만 → 35만)
+local GARDEN = { FlowerMat = { 230, 120 }, Wisteria = { 330, 150 }, BushRose = { 430, 190 }, BushViolet = { 430, 190 }, BushGreen = { 430, 190 } }
+local LEAFY = { InvTree = { 170, 84 }, BushRose = { 95, 48 }, BushViolet = { 95, 48 }, BushGreen = { 95, 48 } } -- 잎이 큼직한 정원 나무 · 덤불은 가벼운 모형의 각이 눈에 띄어 더 멀리서 바꿈
 local function limitOf(p: MeshPart, m: number): number
+	if dir == "F4" then
+		local name = string.match(p.Name, "^%w+") or ""
+		local far = GARDEN[name]
+		if far then
+			return far[if PHONE then 2 else 1]
+		elseif PHONE and name == "InvTree" and p.Position.Y < Floor4.ORIGIN.Y + 50 and math.floor(p.Position.X * 3 + p.Position.Z * 5) % 2 == 0 then -- 하늘 땅에 매달린 나무는 다 보이게
+			return 190
+		end
+	end
 	if string.sub(p.Name, -5) == ".Glow" and m < 11 then -- 등불 속 빛은 작아도 멀리서 보여야 함(몸통만 남고 불이 꺼져 보였음)
 		return 320 * K
 	end
@@ -120,6 +132,7 @@ local function add(d: Instance)
 	local p = d :: MeshPart
 	local s = p.Size
 	local m = math.max(s.X, s.Y, s.Z)
+	local leafy = LEAFY[string.match(p.Name, "^%w+") or ""]
 	local r: Rec = {
 		p = p,
 		at = p.Position,
@@ -127,7 +140,7 @@ local function add(d: Instance)
 		lim = limitOf(p, m),
 		tall = p.Position.Y + s.Y * 0.5 > (if dir == "F3" then 24 else 16),
 		keep = string.sub(p.Name, 1, 5) == "Spire" and p.Name ~= "SpireChunk.Body",
-		swap = if m < 12 then SWAP_SMALL else SWAP,
+		swap = if leafy then leafy[if PHONE then 2 else 1] elseif m < 12 then SWAP_SMALL else SWAP,
 		low = false,
 		lod = low[p.Name],
 	}

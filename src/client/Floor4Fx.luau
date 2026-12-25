@@ -26,7 +26,7 @@ local V2, V3, rgb, NR, CS = Vector2.new, Vector3.new, Color3.fromRGB, NumberRang
 local UP = Vector3.yAxis
 local PHONE = Device.PHONE
 local player = Players.LocalPlayer
-local TEX = { heat = "rbxassetid://122805664122573", frost = "rbxassetid://112170290455530", mist = "rbxassetid://71045858946467", drift = "rbxassetid://70415151846591" } -- tools/floor4_fx.py
+local TEX = { heat = "rbxassetid://122805664122573", frost = "rbxassetid://112170290455530", mist = "rbxassetid://71045858946467", drift = "rbxassetid://70415151846591", fall = "rbxassetid://100829197241088", shaft = "rbxassetid://115981110669718" } -- tools/floor4_fx.py
 local emitter, air, veil = Floor2Fx.emitter, Floor2Fx.air, Floor2Fx.veil
 
 local function onTag(tag: string, add: (any) -> (), drop: ((any) -> ())?)
@@ -178,25 +178,28 @@ local function holder(parent: Instance, cf: CFrame): (Attachment, Attachment, Pa
 	a.Parent, b.Parent = p, p
 	return a, b, p
 end
-local function addShaft(p: BasePart) -- 탑 속 꼭대기에서 바닥까지 떨어지는 빛줄기
+local function addShaft(p: BasePart) -- 탑 속 꼭대기에서 바닥까지 떨어지는 빛줄기(그림 f4_shaft: 위가 짙고 양옆은 스르르 사라짐). 굵기가 다른 두 겹이 엇갈려 천천히 숨 쉼
 	local floor = p:GetAttribute("Floor") :: Vector3
 	local h = p.Position.Y - floor.Y
-	for i = 0, 2 do
+	for i = 0, 1 do
 		local a, b, hold = holder(p, CFrame.new(floor + V3(0, h / 2, 0)))
-		local o = CFrame.Angles(0, i * 2.1, 0) * V3(5 + i * 3, 0, 0)
-		a.WorldPosition, b.WorldPosition = p.Position + o * 0.5, floor + o
+		local o = V3(i * 5 - 2, 0, i * 6 - 3)
+		a.WorldPosition, b.WorldPosition = p.Position + o * 0.4, floor + o
 		local e = Instance.new("Beam")
 		e.Attachment0, e.Attachment1 = a, b
-		e.Texture, e.TextureMode, e.TextureLength = VfxAssets.tex.beam_soft.id, Enum.TextureMode.Stretch, 1
+		e.Texture, e.TextureMode, e.TextureLength = TEX.shaft, Enum.TextureMode.Stretch, 1
 		e.FaceCamera, e.LightEmission, e.LightInfluence, e.Segments = true, 1, 0, 8
-		e.Width0, e.Width1 = 16 + i * 5, 26 + i * 7
-		e.Color = CS(rgb(170, 206, 240))
-		e.Transparency = Kit.seq({ 0.82, 0.86, 0.93, 1 })
+		e.Width0, e.Width1 = 34 + i * 22, 50 + i * 30
+		e.Color = CS(rgb(170, 206, 236))
+		e.Transparency = NumberSequence.new(0.64 + i * 0.16)
 		e.Parent = hold
+		if not PHONE then
+			TweenService:Create(e, TweenInfo.new(5 + i * 2.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Width1 = e.Width1 * 1.12, Width0 = e.Width0 * 0.92 }):Play()
+		end
 	end
 end
 local GLOW = {
-	HEAT = { tex = "heat", h = 15, color = rgb(255, 186, 140), le = 0.85, li = 0, t = 0.12, len = 60, speed = 0 },
+	HEAT = { tex = "heat", h = 15, color = rgb(230, 104, 64), le = 0.8, li = 0, t = 0.12, len = 60, speed = 0 },
 	COLD = { tex = "frost", h = 19, color = rgb(214, 230, 250), le = 0.05, li = 0.85, t = 0.1, len = 64, speed = 0 },
 }
 local breath: { any } = {}
@@ -221,8 +224,8 @@ end
 -- 바닥에 깔려 흐르는 안개: 얇은 판 세 장에 이어지는 그림을 서로 다른 크기 · 방향으로 흘림(위에서 보면 두께가 있어 보임)
 local mists: { [BasePart]: { any } } = {}
 local MIST = { -- 높이 · 그림 한 장 너비(가로, 세로) · 흐르는 빠르기(칸/초) · 투명도
-	MIST = { tex = "mist", { 0.45, 92, 92, 1.5, 0.5, 0.1 }, { 1.15, 74, 74, -1.1, 0.9, 0.3 }, { 2.1, 118, 118, 0.7, -1.3, 0.5 } },
-	SNOW = { tex = "drift", color = rgb(206, 218, 234), { 0.3, 120, 92, 15, 1, 0.08 }, { 0.9, 150, 110, 24, -2, 0.4 }, { 1.9, 190, 150, 34, 2, 0.62 } },
+	MIST = { tex = "mist", color = rgb(204, 216, 228), { 0.45, 92, 92, 1.5, 0.5, 0.26 }, { 1.15, 74, 74, -1.1, 0.9, 0.48 }, { 2.1, 118, 118, 0.7, -1.3, 0.68 } },
+	SNOW = { tex = "drift", color = rgb(188, 201, 217), { 0.3, 120, 92, 15, 1, 0.34 }, { 0.9, 150, 110, 24, -2, 0.66 }, { 1.9, 190, 150, 34, 2, 0.84 } },
 }
 local function addMist(p: BasePart)
 	local m = MIST[p:GetAttribute("Kind") or "MIST"]
@@ -390,7 +393,7 @@ function AIR.F4_ARENA(box)
 end
 function AIR.F4_GARDEN(box) -- 바람에 날리는 꽃잎과 꽃가루
 	return {
-		air("soul_leaf", box, { Rate = 7, Lifetime = NR(5, 9), Speed = NR(1.5, 4), SpreadAngle = V2(180, 30), Acceleration = V3(0.6, 0.35, 0), Rotation = NR(0, 360), RotSpeed = NR(-70, 70), LightInfluence = 0.8, LightEmission = 0.1, Brightness = 1.6, Color = CS(rgb(250, 190, 222), rgb(206, 176, 246)), Transparency = Kit.seq({ 1, 0.1, 0.15, 1 }), Size = NumberSequence.new(0.42, 0.14) }),
+		air("soul_leaf", box, { Rate = 13, Lifetime = NR(5, 9), Speed = NR(1.5, 4), SpreadAngle = V2(180, 30), Acceleration = V3(0.6, 0.35, 0), Rotation = NR(0, 360), RotSpeed = NR(-70, 70), LightInfluence = 0.8, LightEmission = 0.1, Brightness = 1.6, Color = CS(rgb(250, 190, 222), rgb(206, 176, 246)), Transparency = Kit.seq({ 1, 0.1, 0.15, 1 }), Size = NumberSequence.new(0.42, 0.14) }),
 		dots(box, 12, rgb(255, 250, 220), rgb(246, 220, 170), 0.1, 1.8, { Acceleration = V3(0, 0.15, 0) }),
 	}
 end
@@ -466,6 +469,38 @@ local function fetch(keys: { string }, extra: { any }?)
 	end)
 end
 
+---------------------------------------------------------------- 정원의 큰 섬에서 구름 속으로 떨어지는 물(서버 Floor4Fields.grand 의 F4Fall: 앞 = 물이 나가는 쪽, Len 길이, W 폭)
+local FALL = { -- 폭 배수 · 앞뒤로 벌어진 정도 · 투명도 · 흐르는 빠르기 · 그림 한 장 길이
+	{ 1, 0, 0.1, 0.62, 58 }, { 0.62, 0.8, 0.28, 0.85, 40 }, { 1.6, -0.7, 0.58, 0.5, 84 },
+}
+local function addFall(p: BasePart)
+	local len, w = (p:GetAttribute("Len") or 90) :: number, (p:GetAttribute("W") or 5) :: number
+	local function at(pos: Vector3, axis: Vector3): Attachment
+		local a = Instance.new("Attachment")
+		a.Position, a.Axis = pos, axis
+		a.Parent = p
+		return a
+	end
+	local fwd, down = V3(0, 0, -1), V3(0, -1, 0)
+	for i, d in FALL do
+		if PHONE and i == 3 then
+			break
+		end
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = at(fwd * d[2], fwd), at(down * len + fwd * (w * 1.1 + d[2]), down)
+		b.CurveSize0, b.CurveSize1 = w * 1.1, len * 0.55
+		b.Width0, b.Width1, b.Segments, b.FaceCamera = w * d[1], w * d[1] * 1.9, if PHONE then 8 else 14, true
+		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = TEX.fall, Enum.TextureMode.Wrap, d[5], d[4]
+		b.Color, b.LightEmission, b.LightInfluence = CS(rgb(236, 244, 252)), 0.12, 0.35
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, math.min(1, d[3] + 0.2)), NumberSequenceKeypoint.new(0.06, d[3]), NumberSequenceKeypoint.new(0.62, math.min(1, d[3] + 0.16)), NumberSequenceKeypoint.new(1, 1) })
+		b.ZOffset = -i * 0.4
+		b.Parent = p
+	end
+	for _, m in { { 0.02, w * 0.5, w * 1.2, 3, 0.72 }, { 0.72, w * 1.6, w * 3.6, if PHONE then 2 else 4, 0.8 } } do -- 입구의 물보라 · 아래에서 부서지는 물안개
+		emitter("smoke_a", at(down * len * m[1] + fwd * w, fwd), { Rate = m[4], Lifetime = NR(2.2, 3.6), Speed = NR(0.6, 2), SpreadAngle = V2(180, 180), Acceleration = V3(0, -1.2, 0), LightInfluence = 0.3, LightEmission = 0.1, Color = CS(rgb(240, 246, 252)), Transparency = Kit.seq({ 1, m[5], m[5] + 0.08, 1 }), Size = Kit.seq({ m[2], m[3] }), Rotation = NR(0, 360), RotSpeed = NR(-14, 14) })
+	end
+end
+
 ---------------------------------------------------------------- 조명 · 하늘. 돌려주는 것 = 하늘 이름(없으면 nil)
 local KEYS = { "Ambient", "OutdoorAmbient", "FogColor" }
 local shown: string? = nil
@@ -478,7 +513,7 @@ function Floor4Fx.look(dt: number): string?
 		Lighting.ClockTime, Lighting.Brightness = L.ClockTime, L.Brightness
 		Lighting.ColorShift_Top, Lighting.ColorShift_Bottom = L.ColorShift_Top, L.ColorShift_Bottom
 		setDome(z == "GARDEN")
-		fetch({ "ROOM", "HEAT", "COLD", "GRIEF", "SHAFT", "PALE", "TOP" })
+		fetch({ "ROOM", "HEAT", "COLD", "GRIEF", "SHAFT", "PALE", "WISDOM", "LOCKED", "GARDEN", "ARENA", "LARKAZ", "TOP" }) -- 히든 필드도 오르는 동안 틈틈이 받아 둠(처음 들면 몇 초 동안 회색 · 흰색으로 보였음)
 		k = 1
 	end
 	for _, key in KEYS do
@@ -553,6 +588,7 @@ function Floor4Fx.start()
 			erupt(e.kind, e.pos, tonumber(e.r) or 6)
 		end
 	end)
+	onTag("F4Fall", addFall)
 	onTag("F4Fountain", addFountain, function(p)
 		jets[p] = nil
 	end)

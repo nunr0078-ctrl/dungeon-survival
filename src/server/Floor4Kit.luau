@@ -15,21 +15,21 @@ K.Props = Props
 
 -- 이름 = { 그림, 색 }. 구워 둔 소품(Body 그림)과 밝기가 맞게 재어 정한 색
 K.MAT = {
-	Wall = { "F4_Wall", rgb(112, 112, 118) },
-	WallDark = { "F4_Wall", rgb(70, 71, 78) },
-	Floor = { "F4_Floor", rgb(118, 118, 122) },
-	Ceil = { "F4_Floor", rgb(62, 63, 70) },
-	Pale = { "F4_Pale", rgb(176, 174, 166) },
+	Wall = { "F4_Wall", rgb(130, 138, 135) },
+	WallDark = { "F4_Wall", rgb(80, 86, 86) },
+	Floor = { "F4_Floor", rgb(124, 126, 124) },
+	Ceil = { "F4_Floor", rgb(128, 130, 134) },
+	Pale = { "F4_Pale", rgb(158, 164, 164) },
 	PaleFloor = { "F4_PaleFloor", rgb(168, 168, 164) },
-	Maze = { "F4_Maze", rgb(108, 110, 120) },
-	MazeFloor = { "F4_MazeFloor", rgb(112, 114, 122) },
+	Maze = { "F4_Maze", rgb(104, 116, 116) },
+	MazeFloor = { "F4_MazeFloor", rgb(108, 120, 120) },
 	Brick = { "F4_Brick", rgb(116, 123, 130) }, -- 붉은 기를 눌러야 횃불 아래에서 갈색 벽돌로 보임(그대로면 주황으로 탐)
 	BrickDark = { "F4_Brick", rgb(68, 68, 72) },
 	BrickFloor = { "F4_BrickFloor", rgb(112, 123, 130) },
 	Arena = { "F4_Arena", rgb(150, 152, 156) },
 	ArenaDark = { "F4_Arena", rgb(98, 94, 102) },
-	Sand = { "F4_Sand", rgb(158, 170, 212) }, -- 그림이 노래서 푸른 쪽으로 눌러야 시안의 흐린 모래색이 됨
-	Tally = { "F4_Tally", rgb(112, 113, 122) },
+	Sand = { "F4_Sand", rgb(168, 180, 220) }, -- 그림이 노래서 푸른 쪽으로 눌러야 시안의 흐린 모래색이 됨
+	Tally = { "F4_Tally", rgb(114, 120, 122) },
 }
 K.BLACK = rgb(0, 0, 0)
 

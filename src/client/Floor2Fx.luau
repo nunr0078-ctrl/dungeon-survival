@@ -96,7 +96,8 @@ local function build(p: BasePart)
 	local list = {
 		if paint then emitter(paint.tex, tall, {
 			Rate = 0, Lifetime = NR(LOOP * 2), Speed = NR(0, 0), FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NR(16 / LOOP), FlipbookBlendFrames = true, FlipbookStartRandom = false,
-			LightEmission = 0.35, Brightness = 1.35, Transparency = STEADY, Size = NumberSequence.new(paint.size * s / 2), ZOffset = 0.4,
+			LightEmission = if hues then 0.3 else 0.18, Brightness = if hues then 1.15 else 1, Transparency = STEADY, -- 불은 세면 밑동이 하얗게 뭉개짐
+ Size = NumberSequence.new(paint.size * s / 2), ZOffset = 0.4,
 		}) else emitter("sv_flame", at, { -- 불 혀(맨 앞: Dim 이 이 불꽃을 줄임)
 			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s * up_, 3.2 * s * up_), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s * up_, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,
 			LightEmission = 0.7, Brightness = if hues then 2.1 else 1.7, Color = if hues then hues[1] else FLAME, Transparency = Kit.seq({ 0.25, 0.05, 0.35, 1 }), Size = Kit.seq({ z * 0.75, z * 1.15, z * 0.6 }), ZOffset = 0.2,

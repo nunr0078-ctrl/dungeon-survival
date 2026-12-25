@@ -557,6 +557,9 @@ end
 
 -- stage 단계 석실로 올라가 trial 시련을 시작(nil = 시련 없이 문이 바로 열림)
 local function nextStage(tower, stage: number, trial: string?)
+	if tower.hiddenState and Floor4Service.hidden then -- 히든 필드의 되돌리기(떨어지면 섬으로)가 남아 있으면 탑으로 못 올라감
+		pcall(Floor4Service.hidden.cleanup, tower)
+	end
 	tower.token += 1
 	tower.stage = math.clamp(stage, 1, Floor4.STAGES)
 	tower.hiddenKey = nil

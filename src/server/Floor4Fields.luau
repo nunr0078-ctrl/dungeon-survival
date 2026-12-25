@@ -30,13 +30,14 @@ local function dirOf(deg: number): (Vector3, Vector3) -- 북쪽 0, 시계 방향
 end
 
 -- 벽 횃불: 벽 면에 붙은 자리(cf 앞 = 방 안쪽, 높이 = 받침 밑). 불은 나중에 켤 수 있게 자리만 돌려줌
+local TORCH_S = 0.76 -- 쇠 받침이 사람 키를 넘지 않게(시안: 불꽃까지 사람 키의 1.3 배쯤)
 local function torchAt(cf: CFrame, parent: Instance): Vector3
-	K.prop("TorchIron", cf, parent)
-	return (cf * CFrame.new(0, 4.9, -2.1)).Position
+	K.prop("TorchIron", cf, parent, TORCH_S)
+	return (cf * CFrame.new(0, 4.9 * TORCH_S, -2.1 * TORCH_S)).Position
 end
 
 ---------------------------------------------------------------- 라르카즈의 미로(자리 11~16)
-local TORCH = rgb(255, 194, 140) -- 횃불이 비추는 빛(더 붉으면 벽돌이 온통 주황)
+local TORCH = rgb(255, 206, 158) -- 횃불이 비추는 빛(더 붉으면 벽돌이 온통 주황)
 local CELL, MH, HH = 30, 30, 40 -- 칸 · 통로 높이 · 보스방 높이
 local HEX, APO = 52, 45.03 -- 육각형 보스방: 꼭짓점까지 · 벽까지
 Fields.LARKAZ = { cols = 9, rows = 9, cell = CELL }
@@ -118,13 +119,14 @@ function Fields.larkaz(slot: number, rng: Random): any
 		end
 		return K.block(shell, "Brick", size, cf)
 	end)
+	grid:join(walls, pocketKeys) -- 숨은 공간 벽은 따로 열리니 그대로
 
 	-- 일정 간격 횃불(원작): 곧은 통로 칸마다 마주 선 벽기둥과 돌 아치
 	local function pier(face: Vector3, look: Vector3, lit: boolean)
 		local cf = CFrame.lookAt(face, face + look)
 		K.prop("TorchPier", cf, decor)
 		if lit then
-			K.fire(torchAt(cf * CFrame.new(0, 7.2, -3.4), decor), decor, "torch", 1, 130, 0.8, TORCH)
+			K.fire(torchAt(cf * CFrame.new(0, 7.2, -3.4), decor), decor, "torch", 0.84, 130, 0.58, TORCH)
 		end
 	end
 	local n = 0
@@ -215,7 +217,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 	local hub = base + V3(0, 0, half + 23)
 	for _, s in { -1, 1 } do
 		K.block(shell, "Brick", V3(3, MH, 48), CFrame.new(hub + V3(s * 47, MH / 2, 0)))
-		K.fire(torchAt(CFrame.lookAt(hub + V3(s * 45.4, 8, -2), hub + V3(0, 8, -2)), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
+		K.fire(torchAt(CFrame.lookAt(hub + V3(s * 45.4, 8, -2), hub + V3(0, 8, -2)), decor), decor, "torch", 0.9, nil, 0.62, TORCH)
 	end
 	K.block(shell, "Brick", V3(97, MH, 3), CFrame.new(hub + V3(0, MH / 2, 23)))
 	lid(-49, 49, half, half + 48, MH)
@@ -230,7 +232,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 		K.block(shell, "Brick", V3(26, MH - 25, 3), cf * CFrame.new(0, 25 + (MH - 25) / 2, 1))
 	end
 	for _, s in { -1, 1 } do
-		K.fire(torchAt(CFrame.lookAt(hub + V3(s * 24, 8, 21.4), hub + V3(s * 24, 8, 0)), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
+		K.fire(torchAt(CFrame.lookAt(hub + V3(s * 24, 8, 21.4), hub + V3(s * 24, 8, 0)), decor), decor, "torch", 0.9, nil, 0.62, TORCH)
 	end
 
 	-- 육각형 보스방
@@ -242,7 +244,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 			return wallCF(hc, { o = o, r = r }, APO, u, v, w)
 		end
 	end
-	K.prop("FloorSeal", CFrame.new(hc - V3(0, 0.1, 0)), decor, 1, { tint = "F4L" })
+	K.prop("FloorSeal", CFrame.new(hc - V3(0, 0.1, 0)), decor, 1, { tint = "F4LS" })
 	for _, deg in { 0, 60, 120, 180, 240, 300 } do
 		local at = side(deg)
 		local L = HEX / 2 + 3
@@ -261,8 +263,8 @@ function Fields.larkaz(slot: number, rng: Random): any
 				K.glow(g, rgb(96, 40, 18))
 			end
 			for _, s in { -1, 1 } do
-				K.prop("IronBrazier", at(s * 20, 0, -7), decor)
-				K.fire(at(s * 20, 6.4, -7).Position, decor, "basket", 1.7, nil, 0.8, TORCH)
+				K.prop("IronBrazier", at(s * 19, 0, -6.5), decor, 0.62) -- 시안: 가슴 높이 화로
+				K.fire(at(s * 19, 4, -6.5).Position, decor, "basket", 1.1, nil, 0.62, TORCH)
 			end
 			hall.front = at(0, 3, -12).Position
 			hall.inside = at(0, 3, 9).Position
@@ -271,7 +273,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 			K.prop("HallArch", at(0, 0, 0.6), decor)
 			for _, s in { -1, 1 } do
 				K.solid(shell, V3(4.4, 24, 6), at(s * 10.2, 12, 0.6))
-				K.fire(torchAt(at(s * 17.5, 9, 0), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
+				K.fire(torchAt(at(s * 17.5, 9, 0), decor), decor, "torch", 0.9, nil, 0.62, TORCH)
 			end
 			local bars = K.prop("Portcullis", at(0, 24.6, 2.2), decor)
 			local stop = K.solid(shell, V3(17, 24, 1.6), at(0, 12, 2.2))
@@ -281,7 +283,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 			K.block(shell, "Brick", V3(L * 2, HH, 5), at(0, HH / 2, 2.5))
 			K.prop("BullBlock", at(0, 10, -1.6), decor, 1.5)
 			for _, s in { -1, 1 } do
-				K.fire(torchAt(at(s * 14, 9, 0), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
+				K.fire(torchAt(at(s * 14, 9, 0), decor), decor, "torch", 0.9, nil, 0.62, TORCH)
 			end
 		end
 		K.prop("BrickRib", at(0, 28.2, -0.6), decor, V3(1.62, 1, 0.8))
@@ -296,9 +298,9 @@ function Fields.larkaz(slot: number, rng: Random): any
 		K.block(shell, "Brick", V3(50, HH, 3), CFrame.new(base + V3(s * 51, HH / 2, -54)))
 		K.block(shell, "Brick", V3(24, HH, 3), CFrame.new(base + V3(s * 63.5, HH / 2, -6)))
 		K.block(shell, "Brick", V3(3, HH, 34), CFrame.new(base + V3(s * 18, HH / 2, 58)))
-		K.fire(torchAt(CFrame.lookAt(base + V3(s * 64, 8, -52.4), base + V3(s * 64, 8, 0)), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
+		K.fire(torchAt(CFrame.lookAt(base + V3(s * 64, 8, -52.4), base + V3(s * 64, 8, 0)), decor), decor, "torch", 0.9, nil, 0.62, TORCH)
 	end
-	K.fire(torchAt(CFrame.lookAt(base + V3(-16.4, 8, 60), base + V3(0, 8, 60)), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
+	K.fire(torchAt(CFrame.lookAt(base + V3(-16.4, 8, 60), base + V3(0, 8, 60)), decor), decor, "torch", 0.9, nil, 0.62, TORCH)
 
 	-- 돌문 안쪽 토굴: 붉은 보석 「절제된 소망」
 	local S = 0.85
@@ -314,7 +316,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 	local gemAt = altar + V3(0, 8.6, 0)
 	local gem = K.prop("RedGem", CFrame.new(gemAt), decor, 1.1)
 	K.spin(gem, CFrame.new(gemAt), 26, 0.5)
-	local gemLight = K.light(decor, gemAt + V3(0, 0, 2), rgb(255, 44, 52), 40, 2.4)
+	local gemLight = K.light(decor, gemAt + V3(0, 0, 2), rgb(255, 44, 52), 30, 0.6)
 	for _, l in gemLight:GetDescendants() do
 		if l:IsA("Light") then
 			l.Enabled = false -- 돌문이 열릴 때 켬(빛이 닫힌 돌문을 뚫고 보스방까지 붉게 물들였음)
@@ -325,13 +327,13 @@ function Fields.larkaz(slot: number, rng: Random): any
 	CollectionService:AddTag(gemLight, "F4Halo")
 	for _, a in { 18, 62, 118, 162 } do
 		local r = math.rad(a)
-		local p = cc + V3(math.cos(r) * 23.6, 13.5, -math.sin(r) * 21)
-		K.prop("BullSkull", CFrame.lookAt(p, V3(cc.X, p.Y - 2, cc.Z)), decor, 0.78)
+		local p = cc + V3(math.cos(r) * 22.2, 13.5, -math.sin(r) * 19.8)
+		K.prop("BullSkull", CFrame.lookAt(p, V3(cc.X, p.Y - 2, cc.Z)), decor, 0.7)
 	end
 	for _, a in { -8, 40, 140, 188 } do
 		local r = math.rad(a)
 		local p = cc + V3(math.cos(r) * 23.4, 6.5, -math.sin(r) * 20.4)
-		K.fire(torchAt(CFrame.lookAt(p, V3(cc.X, p.Y, cc.Z)), decor), decor, "torch", 1, nil, 0.6, TORCH)
+		K.fire(torchAt(CFrame.lookAt(p, V3(cc.X, p.Y, cc.Z)), decor), decor, "torch", 0.84, nil, 0.3, TORCH)
 	end
 	for _, e in { { -13, 4 }, { 14, -3 }, { -9, -13 }, { 11, -12 } } do
 		K.prop("ChainLong", CFrame.new(cc + V3(e[1], 24.5, e[2])) * CFrame.Angles(0, e[1], 0), decor, 0.62)
@@ -379,7 +381,7 @@ function Fields.arena(slot: number, rng: Random): any
 		local post = CFrame.lookAt(base + o2 * (AR + 0.7), base)
 		K.prop("ArenaPost", post, decor)
 		if i % 2 == 0 then
-			K.fire(torchAt(post * CFrame.new(0, 9, -2.7), decor), decor, "torch", 1.25, nil, 0.95, rgb(255, 206, 160))
+			K.fire(torchAt(post * CFrame.new(0, 9, -2.7), decor), decor, "torch", 1, nil, 0.95, rgb(255, 212, 172))
 		end
 	end
 	for i = 0, 23 do -- 갓돌 · 관중석 · 뒷벽
@@ -399,35 +401,39 @@ function Fields.arena(slot: number, rng: Random): any
 	end
 	K.dark(shell, V3(232, 2, 232), CFrame.new(base + V3(0, 80, 0)))
 	K.light(decor, base + V3(0, 26, 0), rgb(255, 234, 208), 60, 1.2) -- 시안: 한가운데 모래판이 환함
-	for i = 0, 7 do -- 석상 관중이 어둠에 묻히지 않게 서늘한 빛
+	for i = 0, 7 do -- 석상 관중이 어둠에 묻히지 않게. 앞줄은 횃불빛을 받아 누렇고 뒤로 갈수록 어두움(시안)
 		local o = dirOf(i * 45 + 22.5)
-		K.light(decor, base + o * 88 + V3(0, 44, 0), rgb(176, 192, 214), 52, 0.9)
+		K.light(decor, base + o * 84 + V3(0, 40, 0), rgb(232, 214, 190), 44, 0.6)
 	end
 	-- 석상 관중
-	for t = 0, 3 do
-		local m = 18 + t * 3
+	for t = 0, 3 do -- 시안 자리 17: 줄마다 빽빽이 들어찬 석상, 눈만 흐리게 빛남. 앞줄은 서 있는 것이 많음
+		local m = ({ 54, 54, 46, 34 })[t + 1]
 		for i = 1, m do
-			local deg = i / m * 360 + t * 5 + rng:NextNumber(-3, 3)
-			if rng:NextNumber() < 0.8 and math.abs((deg - 45) % 90) > 5 then
+			local deg = i / m * 360 + t * 4.7 + rng:NextNumber(-1.1, 1.1)
+			if rng:NextNumber() < 0.93 and math.abs((deg - 45) % 90 - 90 * math.round(((deg - 45) % 90) / 90)) > 4.5 then -- 계단 자리는 비움
 				local o = dirOf(deg)
 				local p = base + o * (81.7 + t * 7) + V3(0, WH + 4.6 * (t + 1), 0)
-				local cf = CFrame.lookAt(p, V3(base.X, p.Y, base.Z)) * CFrame.Angles(0, rng:NextNumber(-0.25, 0.25), 0)
-				K.prop(if rng:NextNumber() < 0.62 then "StatueSitL" else "StatueStandL", cf, decor, rng:NextNumber(1.08, 1.25))
+				local cf = CFrame.lookAt(p, V3(base.X, p.Y, base.Z)) * CFrame.Angles(0, rng:NextNumber(-0.22, 0.22), 0)
+				local kind = if rng:NextNumber() < (if t == 0 then 0.36 else 0.55) then "StatueSit" else "StatueStand"
+				local s = rng:NextNumber(1.1, 1.26)
+				K.prop(kind .. "L", cf, decor, s)
+				K.prop(kind .. "Eyes", cf, decor, s)
 			end
 		end
 	end
 	-- 모래에 박힌 무기 · 뒹구는 무기
 	for _, d in { 32, 118, 205, 330 } do
 		local o = dirOf(d)
-		K.prop("SandWeapons", K.yaw(base + o * 60 - V3(0, 0.2, 0), rng:NextNumber(0, TAU)), decor, rng:NextNumber(0.85, 1.05))
+		K.prop("SandWeapons", K.yaw(base + o * 60 - V3(0, 0.2, 0), rng:NextNumber(0, TAU)), decor, rng:NextNumber(0.62, 0.78))
 	end
 	for i = 1, 15 do
 		local o = dirOf(i * 24 + rng:NextNumber(-8, 8))
-		K.prop(({ "LooseSword", "LooseSpear", "LooseShield", "RubbleLow" })[if i % 5 == 0 then 4 else rng:NextInteger(1, 3)], K.yaw(base + o * rng:NextNumber(22, 66), rng:NextNumber(0, TAU)), decor, if i % 5 == 0 then 0.6 else 1)
+		local d = ({ { "LooseSword", 0.74 }, { "LooseSpear", 0.9 }, { "LooseShield", 0.72 }, { "RubbleLow", 0.6 } })[if i % 5 == 0 then 4 else rng:NextInteger(1, 3)] -- 사람이 들 만한 크기(시안: 칼 = 키의 1.3 배, 방패 = 0.9 배)
+		K.prop(d[1] :: string, K.yaw(base + o * rng:NextNumber(22, 66), rng:NextNumber(0, TAU)), decor, d[2])
 	end
 	local go = dirOf(166)
 	local gong = base + go * 66
-	K.prop("BronzeGong", CFrame.lookAt(gong, V3(base.X, gong.Y, base.Z)), decor, 1.1)
+	K.prop("BronzeGong", CFrame.lookAt(gong, V3(base.X, gong.Y, base.Z)), decor, 0.86)
 	model.Parent = Gen.rootFolder()
 	return { model = model, decor = decor, base = base, gates = gates, arrive = CFrame.lookAt(base + V3(0, 3, AR - 14), base + V3(0, 3, 0)) }
 end
@@ -439,12 +445,18 @@ function Fields.garden(slot: number, rng: Random): any
 	local model = Instance.new("Model")
 	model.Name = "Garden"
 	local shell, decor = folder(model, "Shell"), folder(model, "Decor")
+	-- 볕 드는 자리에 맞춰 다시 칠한 그림(tools/skin_f4.py garden → Floor2Props.SKIN 「F4G.모형」). 가로등은 없음 — 둘레가 이미 환함(12-25 사용자)
+	local function put(name: string, cf: CFrame, parent: Instance, scale: any?, o: any?): { BasePart }
+		local opt = o or {}
+		opt.tint = "F4G"
+		return K.prop(name, cf, parent, scale, opt)
+	end
 	local islands = {}
 	local function isle(pos: Vector3, big: boolean, scale: number)
 		local r = (if big then 20.4 else 16.4) * scale
-		K.prop(if big then "IsleA" else "IsleB", K.yaw(pos, rng:NextNumber(0, TAU)), shell, scale)
+		put(if big then "IsleA" else "IsleB", K.yaw(pos, rng:NextNumber(0, TAU)), shell, scale)
 		K.disc(shell, pos + V3(0, 0.3, 0), r, 6)
-		K.prop("InvTree", K.yaw(pos - V3(rng:NextNumber(-3, 3), (if big then 13 else 11) * scale, rng:NextNumber(-3, 3)), rng:NextNumber(0, TAU)), decor, rng:NextNumber(0.75, 1) * scale)
+		put("InvTree", K.yaw(pos - V3(rng:NextNumber(-3, 3), (if big then 13 else 11) * scale, rng:NextNumber(-3, 3)), rng:NextNumber(0, TAU)), decor, rng:NextNumber(0.75, 1) * scale)
 		table.insert(islands, { pos = pos, r = r })
 	end
 	isle(base + V3(0, 0, 178), true, 1)
@@ -458,24 +470,28 @@ function Fields.garden(slot: number, rng: Random): any
 		local dir = V3(s * rng:NextNumber(0.3, 0.6), 0, -1).Unit
 		local to = prev.pos + dir * (prev.r + gap + r) + V3(0, rng:NextNumber(-2, 4), 0)
 		local mid = prev.pos + dir * (prev.r + gap / 2) + V3(rng:NextNumber(-2, 2), (to.Y - prev.pos.Y) / 2 + 0.5, 0)
-		K.prop("StepIsle", K.yaw(mid, rng:NextNumber(0, TAU)), shell, 0.62) -- 사이에 뜬 징검돌
+		put("StepIsle", K.yaw(mid, rng:NextNumber(0, TAU)), shell, 0.62) -- 사이에 뜬 징검돌
 		K.disc(shell, mid + V3(0, 0.1, 0), 3.5, 3)
 		isle(to, big, scale)
 	end
-	for i, isl in islands do -- 섬 위: 꽃밭 · 등불 · 산울타리 · 아치
+	local BUSH = { "BushRose", "BushViolet", "BushGreen" }
+	local function bush(cf: CFrame, scale: number, kind: number?) -- 꽃덤불(몸은 안 부딪힘)
+		put(BUSH[kind or rng:NextInteger(1, 3)], cf * CFrame.new(0, -0.25 * scale, 0) * CFrame.Angles(0, rng:NextNumber(0, TAU), 0), decor, scale)
+	end
+	for i, isl in islands do -- 섬 위: 꽃밭 · 아치 · 벤치 · 가장자리 꽃덤불(가운데는 디딜 자리)
 		for k = 1, 3 do
 			local a = i * 1.7 + k * 2.1
-			K.prop("FlowerMat", K.yaw(isl.pos + V3(math.cos(a), 0, math.sin(a)) * isl.r * 0.55 - V3(0, 0.17, 0), a), decor, V3(0.85, 1, 0.85)) -- 꽃밭 밑판은 잔디 속에 묻고 꽃만 올라오게
+			put("FlowerMat", K.yaw(isl.pos + V3(math.cos(a), 0, math.sin(a)) * isl.r * 0.55 - V3(0, 0.14, 0), a), decor, V3(0.85, 0.8, 0.85)) -- 꽃밭 밑판은 잔디 속에 묻고 꽃만 올라오게
 		end
-		if i % 2 == 1 then
-			local p = isl.pos + V3(isl.r * 0.68, 0.2, -isl.r * 0.2)
-			K.prop("GardenLamp", K.yaw(p, 0), decor, 0.8)
-			K.light(decor, p + V3(0, 9.8, 0), rgb(255, 206, 136), 26, 1)
+		for k, deg in { -34, 3, 36, -22, 24 } do -- 건너는 쪽(앞뒤)은 비우고 양옆 가장자리에
+			local side = if (k <= 3) == (i % 2 == 0) then 1 else -1
+			local a = math.rad(deg + rng:NextNumber(-4, 4))
+			bush(CFrame.new(isl.pos + V3(side * math.cos(a), 0, math.sin(a)) * isl.r * 0.87 + V3(0, 0.3, 0)), rng:NextNumber(0.62, 0.95), (i + k) % 3 + 1)
 		end
 		if i == 2 or i == 5 then
-			K.prop("FlowerArch", K.face(isl.pos + V3(0, 0.2, isl.r * 0.5), V3(0, 0, 1)), decor, 0.8, { solid = false })
+			put("FlowerArch", K.face(isl.pos + V3(0, 0.2, isl.r * 0.5), V3(0, 0, 1)), decor, 0.8, { solid = false })
 		elseif i == 4 then
-			K.prop("VineBench", K.face(isl.pos + V3(-isl.r * 0.5, 0.2, -isl.r * 0.3), V3(1, 0, 0.4)), decor, 0.85)
+			put("VineBench", K.face(isl.pos + V3(-isl.r * 0.5, 0.2, -isl.r * 0.3), V3(1, 0, 0.4)), decor, 0.54)
 		end
 	end
 
@@ -483,79 +499,134 @@ function Fields.garden(slot: number, rng: Random): any
 	local last = islands[#islands]
 	local c = last.pos + V3(0, 3, -(last.r + 30 + 46))
 	local TR = 41
-	local floor = K.block(shell, "PaleFloor", V3(3, 84, 84), CFrame.new(c - V3(0, 1.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), { color = rgb(196, 188, 190) })
+	local floor = K.block(shell, "PaleFloor", V3(3, 84, 84), CFrame.new(c - V3(0, 1.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), { color = rgb(202, 193, 184) })
 	floor.Shape = Enum.PartType.Cylinder
 	for i = 0, 11 do
 		local yaw = CFrame.new(c) * CFrame.Angles(0, math.rad(i * 30), 0)
 		if i ~= 0 then -- 남쪽(+Z)은 들어오는 자리
-			K.prop("TerraceRim", yaw, shell)
+			put("TerraceRim", yaw, shell)
 			K.solid(shell, V3(24, 9, 5), yaw * CFrame.new(0, 3.5, 43.6))
 		else -- 문턱 돌(바닥 높이에 맞춰 낮춰 놓음): 비워 두면 뜰 밑이 훤히 들여다보임
-			K.prop("TerraceRim", yaw * CFrame.new(0, -2.5, 0), shell)
+			put("TerraceRim", yaw * CFrame.new(0, -2.5, 0), shell)
 		end
-		K.prop("TerraceUnder", yaw, shell)
+		put("TerraceUnder", yaw, shell)
 	end
 	local slabs = 4
 	for i = 1, slabs do -- 건너가는 판돌
 		local t = i / (slabs + 1)
 		local p = (last.pos + V3(0, 0, -last.r)):Lerp(c + V3(0, -0.4, 43), t)
-		K.prop("GardenSlab", CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(-0.12, 0.12), 0), shell)
+		put("GardenSlab", CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(-0.12, 0.12), 0), shell)
 		K.solid(shell, V3(16.6, 1.6, 7.2), CFrame.new(p - V3(0, 0.8, 0)))
 	end
-	K.prop("InvFountain", CFrame.new(c + V3(0, 0, -20)), decor, 1.1)
+	put("InvFountain", CFrame.new(c + V3(0, 0, -20)), decor, 1.1)
 	K.solid(shell, V3(16, 9, 16), CFrame.new(c + V3(0, 4.5, -20)))
-	for _, p in K.prop("FountainJet", CFrame.new(c + V3(0, 3.6, -20)), decor, V3(1.1, 1.25, 1.1)) do
+	for _, p in put("FountainJet", CFrame.new(c + V3(0, 3.6, -20)), decor, V3(1.1, 1.25, 1.1)) do
 		p.CanCollide = false
 		p:SetAttribute("At", c + V3(0, 3.6, -20))
 		CollectionService:AddTag(p, "F4Fountain")
 	end
-	for _, d in { 0, 72, 144, 216, 288 } do -- 산울타리와 꽃밭이 둘러 있음(가운데는 싸울 자리)
-		local o = dirOf(d + 36)
-		if math.abs(d + 36 - 180) > 20 then
-			K.prop("Hedge", CFrame.lookAt(c + o * 34, c), decor, V3(0.95, 1, 1))
-			K.prop("FlowerMat", K.yaw(c + o * 26, d), decor, V3(0.8, 0.9, 0.8))
+	-- 둘레를 두른 꽃밭과 산울타리(가운데 반지름 22 는 싸울 자리)
+	for _, d in { 26, 334, 62, 298, 126, 234 } do
+		put("Hedge", CFrame.lookAt(c + dirOf(d) * (if d == 126 or d == 234 then 36.5 else 32.5), c), decor, V3(1.02, 0.66, 0.74))
+	end
+	for i, d in { 42, 318, 78, 282, 104, 256, 128, 232, 150, 210 } do
+		local o = dirOf(d)
+		put("FlowerMat", K.yaw(c + o * 28, d), decor, V3(0.84, 0.8, 0.84))
+		bush(CFrame.new(c + dirOf(d + (if d < 180 then 9 else -9)) * 35.5), rng:NextNumber(0.6, 0.85), i % 3 + 1)
+	end
+	for _, d in { 0, 65, 295 } do -- 무너진 회랑과 거기 늘어진 꽃덩굴
+		local cf = CFrame.lookAt(c + dirOf(d) * 37.5, c)
+		put("Arcade", cf, decor, 0.86, { solid = false })
+		for _, q in { { 9, 21.4, 0.62 }, { 1.2, 19.6, 0.46 } } do -- 무너지지 않은 쪽 들보에만(끝에 걸면 허공에 뜸)
+			put("Wisteria", cf * CFrame.new(q[1], q[2], -2.6), decor, V3(q[3], rng:NextNumber(0.5, 0.75), 0.7))
 		end
 	end
-	for _, d in { 0, 65, 295 } do -- 무너진 회랑
-		local o = dirOf(d)
-		K.prop("Arcade", CFrame.lookAt(c + o * 37.5, c), decor, 0.86, { solid = false })
-	end
-	for _, d in { 32, 328 } do
-		local o = dirOf(d)
-		local p = c + o * 24
-		K.prop("GardenLamp", CFrame.lookAt(p, c), decor)
-		K.light(decor, p + V3(0, 12.2, 0), rgb(255, 206, 136), 32, 1.2)
-	end
 	for _, d in { 98, 262 } do
-		local o = dirOf(d)
-		K.prop("VineBench", CFrame.lookAt(c + o * 35, c), decor)
+		put("VineBench", CFrame.lookAt(c + dirOf(d) * 36, c), decor, 0.58)
 	end
-	K.prop("FlowerArch", CFrame.lookAt(c + V3(0, 0, 39.5), c + V3(0, 0, 90)), decor, 1.15, { solid = false })
-	K.prop("GardenShears", CFrame.lookAt(c + V3(-15, 0, -16), c), decor)
+	put("FlowerArch", CFrame.lookAt(c + V3(0, 0, 39.5), c + V3(0, 0, 90)), decor, 1.15, { solid = false })
+	put("GardenShears", CFrame.lookAt(c + V3(-15, 0, -16), c), decor, 0.86)
 	table.insert(islands, { pos = c, r = TR, boss = true })
 
-	-- 머리 위 「땅」과 거기 매달린 섬 · 뿌리 · 둘레에 뜬 바위
+	-- 머리 위 「땅」: 불룩 내려온 흙언덕마다 풀밭 · 거꾸로 자란 보라 나무 · 꽃덩굴이 매달림(자리 18)
 	local mid = base + V3(0, 128, -40)
 	for x = -1, 1 do
 		for z = -2, 1 do
-			K.prop("EarthCeil", CFrame.new(mid + V3(x * 240, 0, z * 240 + 120)), shell, V3(2, 1.5, 2))
+			put("EarthCeil", CFrame.new(mid + V3(x * 240, 0, z * 240 + 120)), shell, V3(2.008, 1.5, 2.008)) -- 살짝 겹쳐 이음매로 하늘이 새지 않게
 		end
 	end
-	for i = 1, 9 do
-		local a = i * 2.4
-		local p = mid + V3(math.cos(a) * rng:NextNumber(50, 170), 0, math.sin(a) * rng:NextNumber(60, 260))
-		if i % 3 == 0 then -- 거꾸로 매달린 섬: 풀밭이 아래를 보고 나무가 아래로 자람
-			local h = p - V3(0, 34, 0)
-			K.prop("IsleA", CFrame.new(h) * CFrame.Angles(math.pi, a, 0), shell, 1.25)
-			K.prop("InvTree", CFrame.new(h - V3(0, 1, 0)), decor, 1.35)
-		else
-			K.prop("HangRoots", K.yaw(p - V3(0, 3, 0), a), decor, rng:NextNumber(1.6, 2.4))
+	for i, g in { { -58, 142, 1 }, { 66, 104, 1.1 }, { -84, 46, 1.2 }, { 46, 18, 0.85 }, { 118, -14, 1.3 }, { -52, -52, 0.95 }, { 84, -96, 1.15 }, { -112, -128, 1.35 }, { -52, -262, 1.2 }, { 92, -232, 1.25 }, { -170, 118, 1.5 }, { 176, 84, 1.5 } } do
+		local s = g[3]
+		local top = CFrame.new(base + V3(g[1], 131, g[2])) * CFrame.Angles(0, i * 1.3, 0)
+		put("HangGarden", top, shell, s)
+		local under = top * CFrame.new(0, -18.2 * s, 0)
+		put("InvTree", under * CFrame.new(rng:NextNumber(-3, 3) * s, 0.6, rng:NextNumber(-3, 3) * s) * CFrame.Angles(0, rng:NextNumber(0, TAU), 0), decor, rng:NextNumber(1.15, 1.4) * s)
+		for k = 0, 1 do
+			local a = i + k * 2.6
+			put("Wisteria", under * CFrame.new(math.cos(a) * 10.5 * s, 0.8, math.sin(a) * 10.5 * s) * CFrame.Angles(0, -a + math.pi / 2, 0), decor, s * rng:NextNumber(0.9, 1.25))
 		end
 	end
-	for i = 1, 9 do
-		local a = i * 0.7 + 0.4
-		local p = base + V3(math.cos(a) * rng:NextNumber(70, 130), rng:NextNumber(-34, 46), math.sin(a * 1.7) * 190)
-		K.prop("FloatRock", CFrame.new(p) * CFrame.Angles(0, a, 0), decor, rng:NextNumber(0.7, 1.7), { solid = false })
+
+	-- 둘레의 관상용 섬: 물이 흘러 떨어지는 큰 섬에 흰 회랑 · 꽃덤불 · 보라 나무(위에도, 거꾸로 매달린 것도). 못 건너감
+	local function grand(at: Vector3, s: number, rich: boolean)
+		local pos = base + at
+		local cf = CFrame.lookAt(pos, V3(base.X, pos.Y, pos.Z + (base.Z - 20 - pos.Z) * 0.35)) -- 앞 = 물길이 나가는 쪽(길 쪽)
+		put("GrandIsle", cf, shell, s, { solid = false })
+		local function on(x: number, y: number, z: number): CFrame
+			return cf * CFrame.new(V3(x, y, z) * s)
+		end
+		local function tree(x: number, y: number, z: number, k: number) -- 바로 선 보라 나무 = 거꾸로 나무를 뒤집은 것
+			put("InvTree", on(x, y, z) * CFrame.Angles(math.pi, rng:NextNumber(0, TAU), 0), decor, k * s)
+		end
+		tree(-13, 7.2, 12, 1.15)
+		tree(22, 0, 14, 1.35)
+		tree(-27, 0, -8, 1.05)
+		for _, u in { { 4, -33, 6, 1.5 }, { -20, -21, 10, 1.2 }, { 19, -22, -8, 1.15 } } do
+			put("InvTree", on(u[1], u[2], u[3]) * CFrame.Angles(0, rng:NextNumber(0, TAU), 0), decor, u[4] * s)
+		end
+		if rich then
+			put("Arcade", on(-2, 7.6, 22), decor, 0.72 * s, { solid = false })
+			put("FlowerArch", on(12, 0.4, -7) * CFrame.Angles(0, 0.7, 0), decor, 0.8 * s, { solid = false })
+			for _, m in { { -14, 0.25, -20 }, { 20, 0.25, -14 }, { 4, 7.5, 10 }, { -30, 0.25, 6 } } do
+				put("FlowerMat", on(m[1], m[2], m[3]), decor, V3(1.25, 1.1, 1.25) * s)
+			end
+		end
+		for k, b in { { -9, 0.4, -30, 1.5 }, { 11, 0.4, -31, 1.6 }, { -22, 0.4, -24, 1.7 }, { 27, 0.4, -20, 1.5 }, { -35, 0.4, -2, 1.6 }, { 35, 0.4, 2, 1.7 }, { 5, 7.6, 2, 1.4 }, { -20, 7.6, 9, 1.4 }, { 31, 0.4, 19, 1.6 } } do
+			if rich or k % 2 == 1 then
+				bush(on(b[1], b[2], b[3]), b[4] * s * (if rich then 1 else 1.35), k % 3 + 1)
+			end
+		end
+		local lip = K.solid(decor, V3(1, 1, 1), on(0, 0.7, -41))
+		lip.Name, lip.CanCollide, lip.CanQuery = "Fall", false, false
+		lip:SetAttribute("Len", 120 * s)
+		lip:SetAttribute("W", 6.2 * s)
+		CollectionService:AddTag(lip, "F4Fall") -- 떨어지는 물(client/Floor4Fx)
+	end
+	local NEAR = { { -128, -14, 112, 0.92 }, { 132, -6, 34, 0.98 }, { -140, 10, -58, 1.05 }, { 126, 16, -152, 1 }, { -112, 18, -262, 0.95 }, { 58, -26, -334, 1.25 }, { 104, -34, 236, 0.9 } }
+	for _, g in NEAR do
+		grand(V3(g[1], g[2], g[3]), g[4], true)
+	end
+	for _, g in { { -262, -58, 20, 1.6 }, { 268, -64, -96, 1.7 }, { -236, -70, -350, 1.9 }, { 246, -76, -410, 1.8 }, { -24, -96, -476, 2.1 }, { 262, -58, 250, 1.5 }, { -250, -66, 340, 1.8 } } do -- 구름 너머로 겹쳐 보이는 먼 섬. 옆 탑(560 칸)의 필드를 뚫지 않게 좌우 280 안에
+		grand(V3(g[1], g[2], g[3]), g[4], false)
+	end
+	local rocks, spots = 0, {}
+	for _ = 1, 60 do -- 길과 큰 섬에서 떨어진 자리에 뜬 바위(가까우면 카메라를 가리고, 섬에 박힘)
+		local at = V3((if rocks % 2 == 0 then 1 else -1) * rng:NextNumber(50, 96), rng:NextNumber(-36, 44), rng:NextNumber(-230, 215))
+		local free = true
+		for _, g in NEAR do
+			free = free and (at - V3(g[1], g[2], g[3])).Magnitude > 46 * g[4] + 16
+		end
+		for _, q in spots do
+			free = free and (at - q).Magnitude > 58
+		end
+		if free then
+			rocks += 1
+			table.insert(spots, at)
+			put("FloatRock", CFrame.new(base + at) * CFrame.Angles(0, rng:NextNumber(0, TAU), 0), decor, rng:NextNumber(0.55, 1.25), { solid = false })
+			if rocks >= 8 then
+				break
+			end
+		end
 	end
 	model.Parent = Gen.rootFolder()
 	return { model = model, decor = decor, islands = islands, base = base, terrace = c, arrive = CFrame.lookAt(islands[1].pos + V3(0, 3.3, 8), islands[2].pos + V3(0, 3, 0)) }

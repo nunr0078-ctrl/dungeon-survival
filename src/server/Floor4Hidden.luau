@@ -314,7 +314,7 @@ local function runLarkaz(tower, state)
 				if state.model.Parent then
 					-- 길목마다 촛대가 하나씩 켜지며 보스방까지 이어짐
 					K.prop("CandleStand", CFrame.new(pos) * CFrame.Angles(0, i * 1.9, 0), state.model, 0.62, { solid = false })
-					K.fire(pos + Vector3.new(0, 6, 0), state.model, "candle", 1.6, 150, 1.3)
+					K.fire(pos + Vector3.new(0, 6, 0), state.model, "candle", 1.6, 150, 0.6)
 				end
 			end)
 		end
@@ -326,14 +326,14 @@ local function runLarkaz(tower, state)
 	local function wake(room)
 		room.awake = true
 		for _, at in room.torches do
-			K.fire(at, L.decor, "torch", 1.1, 130, 0.42, Color3.fromRGB(255, 194, 140))
+			K.fire(at, L.decor, "torch", 0.9, 130, 0.5, Color3.fromRGB(255, 206, 158))
 		end
 		shake(tower, 0.3, 0.7)
 		task.wait(1.1)
 		if tower.hiddenState ~= token then
 			return
 		end
-		K.glow(room.circle, Color3.fromRGB(226, 46, 40))
+		K.glow(room.circle, Color3.fromRGB(150, 30, 26))
 		local lamp = K.light(L.decor, room.center + Vector3.new(0, 3, 0), Color3.fromRGB(255, 52, 40), 34, 1.1)
 		shake(tower, 0.55, 1.4)
 		task.wait(1.3)

@@ -137,7 +137,7 @@ function GridMaze:isDeadEnd(c: number, r: number): boolean
 	return n == 1
 end
 
--- 벽 세우기. makeWall(cf, size, key) 로 부품을 만들고 key("h:c:r"/"v:c:r") → 부품 표를 돌려준다
+-- 벽 세우기(끝을 0.02 들여 맞은 벽 속에 숨김: 겉면과 나란하면 그 자리만 무늬가 어긋남). makeWall(cf, size, key) 로 부품을 만들고 key("h:c:r"/"v:c:r") → 부품 표를 돌려준다
 function GridMaze:build(wallH: number, thick: number, makeWall: (CFrame, Vector3, string) -> BasePart?)
 	local parts = {}
 	local y = self.y
@@ -147,15 +147,51 @@ function GridMaze:build(wallH: number, thick: number, makeWall: (CFrame, Vector3
 			local here = self.skip[c * 100 + r]
 			if c <= self.cols and self.h[c][r] and not (here and self.skip[c * 100 + r - 1]) then
 				local key = string.format("h:%d:%d", c, r)
-				parts[key] = makeWall(CFrame.new(x + self.cell / 2, y + wallH / 2, z), Vector3.new(self.cell + thick, wallH, thick), key)
+				parts[key] = makeWall(CFrame.new(x + self.cell / 2, y + wallH / 2, z), Vector3.new(self.cell + thick - 0.04, wallH, thick), key)
 			end
 			if r <= self.rows and self.v[c][r] and not (here and self.skip[(c - 1) * 100 + r]) then
 				local key = string.format("v:%d:%d", c, r)
-				parts[key] = makeWall(CFrame.new(x, y + wallH / 2, z + self.cell / 2), Vector3.new(thick, wallH, self.cell + thick), key)
+				parts[key] = makeWall(CFrame.new(x, y + wallH / 2, z + self.cell / 2), Vector3.new(thick, wallH, self.cell + thick - 0.04), key)
 			end
 		end
 	end
 	return parts
+end
+
+-- 한 줄로 이어진 벽을 긴 부품 하나로: 벽돌 무늬가 칸마다 끊기지 않고, 겹친 끝이 깜빡이지 않으며 부품도 준다. keep[key] = 따로 여닫는 벽이라 그대로 둘 것
+function GridMaze:join(parts: { [string]: BasePart }, keep: { [string]: any }?)
+	local function line(kind: string, fixed: number, n: number)
+		local run: { string } = {}
+		local function flush()
+			if #run > 1 then
+				local first, last = parts[run[1]], parts[run[#run]]
+				local a, b = first.Position, last.Position
+				local len = (b - a).Magnitude
+				for k = 2, #run do
+					parts[run[k]]:Destroy()
+					parts[run[k]] = first
+				end
+				first.Size += if kind == "h" then Vector3.new(len, 0, 0) else Vector3.new(0, 0, len)
+				first.CFrame = first.CFrame.Rotation + (a + b) / 2
+			end
+			run = {}
+		end
+		for i = 1, n do
+			local key = if kind == "h" then string.format("h:%d:%d", i, fixed) else string.format("v:%d:%d", fixed, i)
+			if parts[key] and not (keep and keep[key]) then
+				table.insert(run, key)
+			else
+				flush()
+			end
+		end
+		flush()
+	end
+	for r = 1, self.rows + 1 do
+		line("h", r, self.cols)
+	end
+	for c = 1, self.cols + 1 do
+		line("v", c, self.rows)
+	end
 end
 
 -- 두 칸 사이 최단 경로(칸 목록)

@@ -40,3 +40,14 @@ def save2(name, rgb, a): im = np.dstack([np.clip(rgb, 0, 255)[:, :, ::-1], np.cl
 w1, w2 = tile(21, 4, 4, 3) - .5, tile(22, 4, 4, 3) - .5; n = warp(tile(23, 5, 5, 6, .52), w1 * 260, w2 * 260); big = warp(tile(24, 2, 2, 3), w2 * 120, w1 * 120); bil = 1 - np.abs(2 * warp(tile(25, 7, 7, 4), w1 * 160, w2 * 200) - 1)
 d = n * .62 + big * .38 + .10 * (bil - .6); lo, hi_ = np.percentile(d, 38), np.percentile(d, 93); a = sm(lo, hi_, d); lit = sm(.35, 1, a) * (.6 + .5 * bil); save2("f4_mist", np.stack([196 + 54 * lit, 210 + 40 * lit, 224 + 28 * lit], 2), a * .92)
 n = warp(tile(31, 3, 22, 5, .6), w1 * 200, w2 * 46); big = tile(32, 2, 4, 3); d = n * .7 + big * .3; a = sm(np.percentile(d, 52), np.percentile(d, 97), d); save2("f4_drift", np.stack([226 + 26 * a, 236 + 17 * a, 246 + 9 * a], 2), a * .85)
+
+# 정원의 큰 섬에서 떨어지는 물(f4_fall, 256×1024): 세로로 길게 찢긴 흰 물결, 위아래로 이어짐 · 양옆은 들쭉날쭉 사라짐 → client/Floor4Fx 의 F4Fall(Beam)
+s1, s2, s3 = tile(41, 14, 2, 4, .6), tile(42, 34, 3, 4, .62), tile(43, 5, 3, 3); w = warp(s1, (tile(44, 3, 3, 3) - .5) * 60, s3 * 0); v = warp(s2, (tile(45, 4, 4, 3) - .5) * 40, s3 * 0)
+x = np.abs(np.linspace(-1, 1, S, dtype=F))[None, :] * np.ones((S, 1), F); edge = 1 - sm(.52, .98, x + .42 * (tile(46, 6, 7, 4) - .5)); d = .55 * w + .45 * v; body = sm(np.percentile(d, 22), np.percentile(d, 80), d); st = sm(np.percentile(v, 72), np.percentile(v, 97), v)
+im = np.dstack([np.stack([196 + 54 * st + 16 * body, 222 + 28 * st + 8 * body, 238 + 15 * st + 4 * body], 2).clip(0, 255)[:, :, ::-1], np.clip((.26 + .50 * body + .36 * st) * edge, 0, 1) * 255]).astype(np.uint8); im = cv2.resize(im, (256, 1024), interpolation=cv2.INTER_AREA); cv2.imwrite(f"{OUT}/f4_fall.png", im)
+
+# 탑 속(4~6단계)에 꼭대기에서 쏟아지는 빛(f4_shaft, 256×1024): 가운데가 짙고 양옆은 스르르 사라지는 빛줄기 여러 가닥. 위 = 뚫린 자리, 아래로 갈수록 옅어짐 → client/Floor4Fx 의 빛줄기(Beam)
+hw, hh = 256, 1024; x = np.linspace(-1, 1, hw, dtype=F)[None, :]; y = np.linspace(0, 1, hh, dtype=F)[:, None]; r = np.random.RandomState(51); ray = np.zeros((hh, hw), F)
+for i in range(17): c = -.74 + 1.48 * (i + .5) / 17 + r.uniform(-.05, .05); w_ = r.uniform(.03, .12); l_ = r.uniform(.62, 1.1); ray += r.uniform(.15, 1) * np.exp(-((x - c * (.80 + .28 * y)) / w_) ** 2) * (1 - sm(l_ * .45, l_, y))  # 아래로 갈수록 살짝 벌어짐
+ray /= np.percentile(ray, 97); env = np.exp(-(x / .62) ** 2 * 1.5) * sm(1, .86, np.abs(x)); al = env * (.34 + .66 * np.clip(ray, 0, 1.15)) * (.30 + .70 * (1 - sm(.1, 1, y))) * sm(0, .02, y) * (1 - sm(.93, 1, y))
+cv2.imwrite(f"{OUT}/f4_shaft.png", np.dstack([np.full((hh, hw, 3), 255, F), np.clip(al, 0, 1) * 255]).astype(np.uint8))

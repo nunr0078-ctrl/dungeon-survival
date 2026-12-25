@@ -713,6 +713,18 @@ def AxeSwing(p):  # 53 도끼 추(길이 22). 돌쩌귀 = z 0
         for i in range(n + 1): t = i / n * 2 - 1; ex, ez = s * k * (5.9 - 1.15 * t * t), -17.0 + t * 5.5 * k; ix, iz = s * .5, -17.0 + t * 2.1; m = .74; mx_, mz_ = ix + (ex - ix) * m, iz + (ez - iz) * m ** 2.2; nk = U(p, -.16, .05) if 0 < i < n else 0; vs += [V(ix, -.36, iz), V(mx_, -.22, mz_), V(ex + s * nk, 0, ez), V(mx_, .22, mz_), V(ix, .36, iz)]
         for i in range(n): fs += [[i * 5 + a, i * 5 + a + 1, (i + 1) * 5 + a + 1, (i + 1) * 5 + a] for a in range(4)]
         A, B, C = (vs[fs[0][j]] for j in range(3)); fs = fs if (B - A).cross(C - A).dot(V(0, -1, 0)) > 0 else [f[::-1] for f in fs]; p.raw("Iron", vs, fs, [(c if i % 4 in (0, 3) else (176, 172, 170)) for i in range(len(fs))])
+@prop(533)
+def AxeSlot(p):  # 53 도끼날이 드나드는 벽 홈(폭 6.4, 높이 18.4, 벽에서 2.1 나옴). 뒤 = 벽 겉면(y 0). 홈 = 폭 1.9, 높이 4.4~16.6, 속은 새까만 어둠: 날 끝이 벽 두께 안에서 멈춤
+    B = lambda x, z, w, d, h, **k: blk(p, x, -d / 2 + .12, z, w, d, h, **dict(dict(cuts=5, bev=.12, dep=(.01, .06), ro=.18), **k)); c = (118, 88, 74)
+    B(0, -.4, 6.9, 2.9, 2.0); B(-1.55, 1.55, 3.05, 2.3, 2.75); B(1.6, 1.55, 2.95, 2.36, 2.75)
+    for s_ in (-1, 1):
+        z = 4.25
+        for i, h in enumerate((2.5, 2.35, 2.55, 2.4, 2.6)): w = 2.35 if (i + (s_ > 0)) % 2 else 1.95; B(s_ * (.97 + w / 2), z, w, 2.12, h * .985); z += h
+        p.chunk((.30, .34, 12.3), at(s_ * 1.06, -2.06, 10.45), cuts=3, depth=(.01, .06), bevel=.14, jit=.03, base=False, col=c, mat="Iron")  # 날에 쓸려 닳은 쇠테
+        p.chunk((.16, 1.9, 12.2), at(s_ * .98, -1.02, 10.45), cuts=2, depth=(.01, .04), bevel=.1, jit=.02, base=False, col=tint(c, .8), mat="Iron")
+        for z in (4.95, 7.7, 10.45, 13.2, 15.95): p.chunk((1.25, .24, .62), at(s_ * 1.62, -2.12, z), cuts=2, depth=(.01, .05), bevel=.14, jit=.03, base=False, col=tint(c, U(p, .9, 1.1)), mat="Iron"); rivet(p, s_ * 1.95, -2.28, z, .13)
+    B(0, 16.65, 6.6, 2.6, 1.8, cuts=7)
+    p.raw("Dark", [V(-1.05, -.08, 4.2), V(1.05, -.08, 4.2), V(1.05, -.08, 16.8), V(-1.05, -.08, 16.8)], [[0, 1, 2, 3]], [(8, 9, 12)])
 @prop(510)
 def ExitArch(p):  # 54 출구 계단문(뚫린 데 폭 15, 높이 21): 가운데 돌에 빛나는 눈
     c = (132, 138, 150); arch4(p, 15.0, 20.4, 5.6, 4.6, 9, c, imp=False); k, z0, fr = .92, 23.4, -3.75
@@ -751,7 +763,7 @@ def TrialLid(p):  # 56 뚜껑(돌쩌귀 = 뒤 아래 모서리 = 원점, 앞 = -
     for s in (-1, 1): p.chunk((9.8, .36, .95), at(0, c.y + s * 3.05, .46), cuts=3, depth=(.01, .05), bevel=.12, jit=.03, base=False, col=BD, mat="Iron"); p.chunk((.36, 6.3, .95), at(s * 4.75, c.y, .46), cuts=3, depth=(.01, .05), bevel=.12, jit=.03, base=False, col=BD, mat="Iron")
 @prop(526, False)
 def FateRing(p):  # 57 운명의 바퀴 테(지름 24, 높이 1). 바퀴살 = FateSpokes(도는 것)
-    tier(p, 9.6, 12.0, -.5, 1.0, 13, STONE, jit=.05, bev=.2); tier(p, 12.1, 14.6, -.5, .22, 15, tint(STONE, .9), off=.2, jit=.05, bev=.14); p.lathe([(9.7, -.2), (0.001, -.2)][::-1], n=24, col=(70, 68, 74)); p.lathe([(0.001, -.18), (9.7, -.18)], n=24, col=(66, 64, 70))
+    tier(p, 9.6, 12.0, -.5, 1.0, 13, STONE, jit=.05, bev=.2); tier(p, 12.1, 14.6, -.5, .22, 15, tint(STONE, .9), off=.2, jit=.05, bev=.14); [p.raw("Rock", [V(0, 0, z)] + [V(math.cos(TAU * i / 32) * 9.75, math.sin(TAU * i / 32) * 9.75, z) for i in range(32)], [[0, 1 + i, 1 + (i + 1) % 32] for i in range(32)], [(196, 194, 202)] * 32, True) for z in (.02,)]
 @prop(527, False)
 def FateSpokes(p):  # 57 도는 바퀴살 여덟과 가운데 통(반지름 9.5, 높이 .8)
     for i in range(8): a = 45 * i; p.chunk((7.0, 1.5, .8), rz(a) @ at(5.9, 0, .28), cuts=6, depth=(.01, .08), bevel=.14, rough=.15, jit=.04, base=False, col=tint(STONE, U(p, .92, 1.08)))
@@ -765,10 +777,20 @@ def RustShackles(p):  # 59 돌에 묶인 녹슨 족쇄 한 쌍(폭 8)
         for i in range(n + 1): a = math.radians(lerp(-88, 262, i / n)); vs += [V(cx + math.cos(a) * r, cy + math.sin(a) * r, .12 + z) for r, z in ((R0, 0), (R1, 0), (R1, h), (R0, h))]
         for i in range(n): fs += [[i * 4 + k, (i + 1) * 4 + k, (i + 1) * 4 + (k + 1) % 4, i * 4 + (k + 1) % 4] for k in range(4)]
         A, B, C = (vs[fs[1][j]] for j in range(3)); fs = fs if (B - A).cross(C - A).dot(A - V(cx, cy, .6)) > 0 else [f[::-1] for f in fs]; p.raw("Iron", vs, fs, [c] * len(fs)); [p.chunk((.32, .8, 1.15), at(cx + s * .24, cy - 1.55, .62), cuts=2, bevel=.12, jit=.03, base=False, col=FE_L, mat="Iron") for s in (-1, 1)]
+@prop(530, False)
+def MazePost(p):  # 58 지혜의 미로 벽 모서리에 서는 돌기둥(폭 4.2, 높이 30.4). 벽돌 줄보다 조금 튀어나온 긴 돌 · 짧은 돌이 번갈아
+    z = -.4; hs = (2.7, 2.5, 2.8, 2.5, 2.7, 2.4, 2.8, 2.6, 2.7, 2.5, 2.8, 2.4)
+    for i, h in enumerate(hs): w = 4.5 if i == 0 else (4.25 if i % 2 else 4.02); p.chunk((w, w, h * .985), at(U(p, -.04, .04), U(p, -.04, .04), z + h / 2), cuts=2, depth=(.02, .07), bevel=.12, rough=0, jit=.03, base=False, col=tint(STONE, U(p, .9, 1.07))); z += h
+@prop(531, False)
+def StatueStandEyes(p): p.raw("Rock", [V(0, .1, 6.8), V(.06, .1, 6.8), V(0, .1, 6.86)], [[0, 1, 2]], [STONE]); [p.ball(V(x, -.56, 6.97), .115, mat="Glow", col=(170, 236, 255)) for x in (-.105, .25)]  # 망각의 투기장: 석상 관중의 눈(StatueStandL 에 겹쳐 놓음)
+@prop(532, False)
+def StatueSitEyes(p): p.raw("Rock", [V(0, .3, 5.2), V(.06, .3, 5.2), V(0, .3, 5.26)], [[0, 1, 2]], [STONE]); [p.ball(V(x, -.18, 5.27), .115, mat="Glow", col=(170, 236, 255)) for x in (-.21, .136)]
 @prop(529)
 def CellSkeleton(p):  # 60 갇힌 해골과 다 탄 초(앉은 키 7)
     J = dict(hip=(0, 0, .85), neck=(.15, .55, 4.1), bend=V(-.05, .12, 0), shL=(1.12, .55, 3.85), shR=(-.85, .60, 3.80), elL=(1.75, .95, 2.15), wrL=(2.3, .65, .42), hdL=V(.35, -.75, -.25), elR=(-1.15, 1.0, 2.1), wrR=(-1.7, .35, .42), hdR=V(-.45, -.7, -.25), legL=(.48, -.1, .75), knL=(1.35, -2.4, 1.25), anL=(2.0, -4.9, .45), ftL=V(.35, -.8, .35), legR=(-.48, -.1, .75), knR=(-1.5, -1.6, 3.0), anR=(-2.0, -3.1, .45), ftR=V(-.25, -1, 0), front=V(0, -1, 0)); J["headM"] = at(.12, .32, 5.12) @ rz(-10) @ rx(2); skeleton4(p, J)
-    wx = (214, 188, 146); sculpt(p, [([V(-4.6, -1.2, .1), V(-4.6, -1.2, 1.2), V(-4.55, -1.2, 2.1)], [.62, .50, .42], wx), ([V(-4.95, -1.5, 1.5), V(-5.15, -1.7, .7), V(-5.4, -1.9, .08)], [.17, .18, .28], wx), ([V(-4.2, -1.0, 1.4), V(-3.9, -.9, .6), V(-3.7, -.8, .06)], [.16, .18, .26], wx)], [(0, at(-4.6, -1.2, 0), (1.25, 1.1, .22), 0, 0, .3)], h=.085, k=.16, tris=620, mat="Wax", col=wx, ridge=0, kind="clay", zcut=0); p.tube([V(-4.55, -1.2, 2.05), V(-4.5, -1.2, 2.5), V(-4.68, -1.2, 2.72)], .045, sides=4, col=DARK, mat="Dark")
+    wx = (226, 204, 164); C = at(-4.4, -1.3, 0) @ Matrix.Diagonal((.6, .6, .84, 1)); p.lathe([(1.36, .02), (1.30, .14), (1.02, .22), (.74, .30), (.62, .50), (.585, 1.0), (.56, 1.7), (.55, 2.35), (.61, 2.48), (.55, 2.58), (.40, 2.50), (.05, 2.44)], C, n=16, col=wx, mat="Wax", smooth=True, rough=.07)  # 굵은 초: 밑에 고인 촛농 · 녹아 말린 테
+    for a, l in ((.3, 1.5), (1.4, .8), (2.3, 1.95), (3.5, 1.1), (4.4, 1.75), (5.5, .9)): q, r = resample([V(math.cos(a) * .50, math.sin(a) * .50, 2.52), V(math.cos(a) * .64, math.sin(a) * .64, 2.36), V(math.cos(a + .05) * .63, math.sin(a + .05) * .63, 2.4 - l * .6), V(math.cos(a + .08) * .655, math.sin(a + .08) * .655, 2.44 - l), V(math.cos(a + .08) * .64, math.sin(a + .08) * .64, 2.28 - l)], [.12, .13, .10, .165, .05], .16); p.tube([C @ v for v in q], r, sides=7, col=tint(wx, U(p, .96, 1.06)), mat="Wax", smooth=True)
+    q, r = resample([V(0, 0, 2.4), V(.03, 0, 2.75), V(-.10, 0, 3.0)], [.05, .05, .035], .12); p.tube([C @ v for v in q], r, sides=5, col=DARK, mat="Dark")
 
 
 # ════════ 61~72 라르카즈의 미로 ════════
@@ -909,7 +931,8 @@ def CaveShell(p):  # 자리 16 돌문 안쪽 토굴 껍질(안쪽 폭 58, 깊이
 
 LOOK4.update({
     "EyeWall": dict(no=49), "EyePillar": dict(no=50, moss=.12, far=(18, 34, .7)), "SpikePlate": dict(no=51, rust=.7), "SpikeSet": dict(no=51, rust=.8, light=1.15), "ArrowHoles": dict(no=52), "ArrowBits": dict(no=51, see=52, rust=.5), "ArrowOne": dict(no=51, see=52, rust=.4, size=256), "AxeBeam": dict(no=53, rust=.8), "AxeSwing": dict(no=53, rust=.6, fit=.45), "ExitArch": dict(no=54, moss=.12, glow=((130, 214, 255), 3.6, .9)),
-    "Hourglass": dict(no=25, see=55, rust=.7, moss=.08), "HourBottom": dict(see=55, fit=0, light=.8, dirt=0, streak=0, size=256), "HourTop": dict(see=55, fit=0, light=.8, dirt=0, streak=0, size=256), "TrialChest": dict(no=56, rust=.9, moss=.12), "TrialLid": dict(no=56, rust=.9, moss=.06), "FateRing": dict(no=57, size=1024), "FateSpokes": dict(no=57), "RustShackles": dict(no=59, rust=.9, moss=.12), "CellSkeleton": dict(no=60),
+    "Hourglass": dict(no=25, see=55, rust=.7, moss=.08), "HourBottom": dict(see=55, fit=0, light=.8, dirt=0, streak=0, size=256), "HourTop": dict(see=55, fit=0, light=.8, dirt=0, streak=0, size=256), "TrialChest": dict(no=56, rust=.9, moss=.12), "TrialLid": dict(no=56, rust=.9, moss=.06), "FateRing": dict(no=57, size=1024), "FateSpokes": dict(no=57), "RustShackles": dict(no=59, rust=.9, moss=.12), "CellSkeleton": dict(no=60), "MazePost": dict(no=58, size=512, moss=.10), "AxeSlot": dict(no=58, size=1024, moss=.10, rust=.8), "StatueStandEyes": dict(fit=0, size=64), "StatueSitEyes": dict(fit=0, size=64),  # 눈은 Glow 만 씀(몸 = 굽는 도구가 요구하는 빈 조각 → floor4_kit 에서 버림)
+   
     "BrickPlinth": dict(no=61), "TorchPier": dict(no=62), "TorchIron": dict(see=62, rust=.18, fit=0, light=.62), "BrickRib": dict(no=62), "Portcullis": dict(no=27, see=63, rust=.8), "HallArch": dict(no=62, light=.9), "HiddenFrame": dict(no=62, see=64, light=.85), "BossFrame": dict(no=65, glow=None), "BossLeafL": dict(no=65, glow=((255, 120, 50), .9, .7)), "BossLeafR": dict(no=65, glow=((255, 120, 50), .9, .7)), "IronBrazier": dict(see=66, rust=.25, fit=0, light=.66, glow=((255, 130, 50), 2.6, .7)),
     "SkullHeap": dict(no=68), "SkullMount": dict(no=68, size=1024), "CircleStone": dict(no=69, size=1024, glow=((220, 40, 36), .5, .7)), "GemAltar": dict(no=57, see=70, glow=None), "RedGem": dict(see=70, fit=0, ao=.2, dirt=0, streak=0, wear=.8, size=512, paint={}), "MazeMap": dict(see=71, fit=0, light=.80, paint={"Pic": pic(mappic(), -4.9, 4.9, .75, 9.0), "Rock": stone4}, rust=.1), "BullSkull": dict(no=68, see=72), "GoatPoleFoot": dict(no=67), "CaveShell": dict(no=61, size=1024, light=1.25, dirt=.2),
 })
@@ -980,6 +1003,8 @@ GR_, GR_D, GR_L = (100, 122, 74), (70, 90, 58), (138, 150, 94); CLIF, CLIF_D = (
 def turf4(t):  # 잔디: 부드러운 풀빛 · 짧은 붓결 · 가장자리로 갈수록 어두운 술
     q = t.p; f = _pb.fbm(q, .22, 3, 1); g = _pb.fbm(q, .9, 3, 2); s_ = _pb.fbm(np.stack([q[:, 0] * 4.2 + q[:, 1] * 1.4, q[:, 1] * 1.6, q[:, 2] * .9], 1), 1, 2, 3); b = _pb.ss(.18, .42, s_); d = _pb.ss(-1.2, .1, q[:, 2] - t.p[:, 2].max() + .9) if False else 1; c = t.c * (.92 + .20 * f + .16 * g)[:, None]; c = _pb.mx(c, c * _F([1.26, 1.20, 1.02]), b * .55); so = _pb.ss(.10, .24, _pb.fbm(q, .105, 3, 8) + .25 * _pb.fbm(q, .6, 2, 9)); c = _pb.mx(c, _F([.46, .37, .27]) * (1 + .3 * g + .25 * s_)[:, None], so * .85); return _pb.mx(c, c * _F([.70, .80, .82]), _pb.ss(.12, .40, -g) * .5), .03 * b
 _pb.PAINT.update(Turf=turf4); MATS.update(Turf=1)
+def pond4(t): f = _pb.fbm(t.p, .16, 3, 5); g = _pb.fbm(np.stack([t.p[:, 0] * 1.6, t.p[:, 1] * .35, t.p[:, 2]], 1), 1, 3, 6); return t.c * (.86 + .22 * f + .20 * _pb.ss(.1, .5, g))[:, None], 0 * f  # 연못 · 물길(그림으로)
+_pb.PAINT.update(Pond=pond4); MATS.update(Pond=1)
 def turf(p, R_, z=0.0, h=.5, rag=.10, seed=1.0, tuftn=60, m=Matrix()):  # 풀 덮인 윗면: 가장자리가 들쭉날쭉하고 아래로 살짝 늘어짐
     n = 34; rg = 5; vs = [m @ V(0, 0, z + h)]; fs = []; rr = [R_ * (1 + rag * noise.noise(V(math.cos(TAU * i / n) * 1.7 + seed, math.sin(TAU * i / n) * 1.7, 0)) + U(p, -.02, .02)) for i in range(n)]
     for k in range(1, rg + 1): u = (.35, .65, .88, 1.0, 1.02)[k - 1]; zz = (h * .9, h * .7, h * .35, -.10, -min(2.4, .55 + R_ * .09))[k - 1]; vs += [m @ V(math.cos(TAU * i / n) * rr[i] * u, math.sin(TAU * i / n) * rr[i] * u, z + zz + (.22 * noise.noise(V(math.cos(TAU * i / n) * u * R_ * .2, math.sin(TAU * i / n) * u * R_ * .2, seed)) if k < 4 else (U(p, -.7, .25) if k == 5 else 0))) for i in range(n)]
@@ -995,10 +1020,13 @@ def rockcone(p, R_, H, z=-.6, rings=((1.0, 0, .46, 11), (.74, .30, .40, 8), (.42
         o = U(p, 0, 6)
         for i in range(n): a = o + TAU * i / n + U(p, -.12, .12); w = TAU * R_ * r / n * 1.22; hh = H * h * U(p, .8, 1.25); d = R_ * .62; p.chunk((w, d, hh), at(math.cos(a) * (R_ * r - d * .46), math.sin(a) * (R_ * r - d * .46), z - H * dz - hh * .46) @ rz(math.degrees(a) + 90) @ rx(U(p, 9, 20)) @ ry(U(p, -6, 6)), cuts=9, depth=(.03, .16), bevel=.08, rough=.22, jit=.06, taper=1.28, base=False, col=tint(mix(col, col2, k * .42), U(p, .86, 1.12)))
     p.chunk((R_ * .8, R_ * .8, H * .5), at(0, 0, z - H * .82), cuts=12, depth=(.05, .2), bevel=.08, rough=.24, taper=1.6, base=False, col=col2); p.chunk((R_ * 1.5, R_ * 1.5, H * .3), at(0, 0, z - H * .12), cuts=6, bevel=.05, rough=0, base=False, col=col2)
-def roots4(p, n, R_, z, L, r=.42, col=(118, 92, 64), spread=.8, kids=2, a0=0, a1=TAU, sw=1.0):  # 아래로 늘어지는 뿌리
+def roots4(p, n, R_, z, L, r=.42, col=(118, 92, 64), spread=.8, kids=2, a0=0, a1=TAU, sw=1.0, fine=9, top=1.0):  # 아래로 늘어지는 뿌리. top = 위로 더 뻗어 흙에 박히는 길이. fine = 한 줄기의 마디 수(크면 매끈하게 휨)
     for i in range(n):
-        a = lerp(a0, a1, (i + U(p, .2, .8)) / n); d = DIR(a); q = d * R_ * U(p, .45, 1) + V(0, 0, z); l = L * U(p, .6, 1.15); s_ = V(-d.y, d.x, 0) * p.R.choice((-1, 1)) * U(p, .35, 1) * spread * sw; pts = [q + V(0, 0, 1.0), q, q + d * l * .10 * spread + V(0, 0, -l * .25), q + d * l * .16 * spread + s_ * l * .12 + V(0, 0, -l * .52), q + d * l * .10 * spread - s_ * l * .08 + V(0, 0, -l * .78), q + d * l * .18 * spread + s_ * l * .05 + V(0, 0, -l)]; Q, Rr = resample(pts, [r, r, r * .8, r * .58, r * .36, r * .07], max(.7, l / 9)); bark(p, Q, Rr, 6, tint(col, U(p, .86, 1.12)), knot=.12, twist=.15, caps=False)
-        for _ in range(kids): j = p.R.randint(2, len(Q) - 3); e = V(U(p, -1, 1), U(p, -1, 1), U(p, -1.3, -.3)).normalized(); l2 = l * U(p, .18, .36); bark(p, [Q[j], Q[j] + e * l2 * .5 + V(0, 0, -.1 * l2), Q[j] + e * l2 * .8 + V(0, 0, -.5 * l2)], [Rr[j] * .6, Rr[j] * .4, .03], 5, tint(col, U(p, .86, 1.1)), knot=.1, caps=False)
+        a = lerp(a0, a1, (i + U(p, .2, .8)) / n); d = DIR(a); q = d * R_ * U(p, .45, 1) + V(0, 0, z); l = L * U(p, .6, 1.15); s_ = V(-d.y, d.x, 0) * p.R.choice((-1, 1)) * U(p, .35, 1) * spread * sw; pts = [q + V(0, 0, top), q, q + d * l * .10 * spread + V(0, 0, -l * .25), q + d * l * .16 * spread + s_ * l * .12 + V(0, 0, -l * .52), q + d * l * .10 * spread - s_ * l * .08 + V(0, 0, -l * .78), q + d * l * .18 * spread + s_ * l * .05 + V(0, 0, -l)]; Q, Rr = resample(pts, [r, r, r * .8, r * .58, r * .36, r * .07], l / fine if fine > 9 else max(.7, l / 9)); bark(p, Q, Rr, 7 if fine > 9 else 6, tint(col, U(p, .86, 1.12)), knot=.04 if fine > 9 else .12, twist=.07 if fine > 9 else .15, caps=False)
+        for _ in range(kids):
+            j = p.R.randint(2, len(Q) - 3); e = V(U(p, -1, 1), U(p, -1, 1), U(p, -1.3, -.3)).normalized(); l2 = l * U(p, .18, .36)
+            if fine > 9: e2 = V(-e.y, e.x, 0) * U(p, -.5, .5); Q2, R2 = resample([Q[j], Q[j] + e * l2 * .45 + V(0, 0, -.12 * l2), Q[j] + (e + e2) * l2 * .7 + V(0, 0, -.55 * l2), Q[j] + (e + e2 * .4) * l2 * .82 + V(0, 0, -1.0 * l2)], [Rr[j] * .55, Rr[j] * .42, Rr[j] * .26, .03], l2 * 1.3 / 9); bark(p, Q2, R2, 5, tint(col, U(p, .86, 1.1)), knot=.03, twist=.06, caps=False); continue
+            bark(p, [Q[j], Q[j] + e * l2 * .5 + V(0, 0, -.1 * l2), Q[j] + e * l2 * .8 + V(0, 0, -.5 * l2)], [Rr[j] * .6, Rr[j] * .4, .03], 5, tint(col, U(p, .86, 1.1)), knot=.1, caps=False)
 def violet(p, c, R_, n=5):  # 보랏빛 잎 덩이(거꾸로: 밑이 볼록). 덩이 목록을 돌려줌
     out = []
     for i in range(n): a = TAU * i / n + U(p, -.4, .4); r = R_ * (.0 if i == 0 else .62); q = V(*c) + V(math.cos(a) * r, math.sin(a) * r, U(p, -.25, .15) * R_); s_ = R_ * (.78 if i == 0 else U(p, .5, .66)); sculpt(p, (), [(0, at(*q), (s_, s_, s_ * .80), 0, 0, .1)] + [(0, at(*(q + V(math.cos(b) * math.cos(e), math.sin(b) * math.cos(e), math.sin(e) * .8) * s_ * .72)), (s_ * .42,) * 3, 0, 0, s_ * .1) for b, e in [(U(p, 0, TAU), U(p, -1.2, 1.0)) for _ in range(9)]], h=max(.25, s_ * .13), k=.3, tris=300 if i else 420, mat="Violet", col=tint(mix(VIO4, VIO4_L, U(p, 0, .5)), U(p, .95, 1.05)), bump=s_ * .10, bf=1.6 / s_, zcut=None); out.append((q, s_ * 1.06))
@@ -1008,6 +1036,13 @@ def violet4(t):  # 잎이 다닥다닥 겹친 덩이(색은 물건이 정함): �
     for k, (s_, lo, hi) in enumerate(((1.0, .78, .96), (1.35, .88, 1.10), (1.75, 1.00, 1.26))): a, b, i, v = _pb.worley(t.p + k * 7.7, s_, 1, 10 + k); d = _pb.dirs(i, k); al = (v * d).sum(1); pr = np.linalg.norm(v - al[:, None] * d, axis=1); w = .30 * np.sqrt(np.clip(1 - (al / .58) ** 2, 0, 1)); m = 1 - _pb.ss(w * .82, w + .02, pr); g = np.clip(.5 + al * .9, 0, 1); q = t.c * (lo + (hi - lo) * g)[:, None] * (1 + .12 * (i - .5))[:, None]; c = _pb.mx(c, q, m * (.75 if k < 2 else _pb.ss(-.25, .15, big))); h = h * (1 - m) + m * (.05 * k + .04 * g + .03)
     lt = _pb.ss(-.9, .9, t.n[:, 2]); return c * (.78 + .40 * lt)[:, None] * (1 + .22 * big)[:, None], h
 _pb.PAINT.update(Violet=violet4); MATS.update(Violet=1)
+def scaleball(p, c, R_, L, sq=.86, over=1.75, cols=((128, 98, 172), (164, 136, 206)), mat="Violet"):  # 비늘처럼 겹친 잎 덩이(자리 18): 속은 짙은 공, 겉은 끝이 아래로 눕는 잎 한 장 한 장
+    p.ball(V(*c), R_ * .95, col=tint(cols[0], .62), mat=mat, sub=2, squash=(1, 1, sq)); n = int(4 * math.pi * R_ * R_ * over / (L * L * .33)); vs, fs, cs = [], [], []
+    for i in range(n):
+        z = 1 - 2 * (i + .5) / n; a = i * 2.399963 + U(p, -.12, .12); h = math.sqrt(max(0, 1 - z * z)); d = V(math.cos(a) * h, math.sin(a) * h, z); q = V(*c) + V(d.x, d.y, d.z * sq) * R_ * .955; dn = V(0, 0, -1) - d * (-d.z)
+        t = dn.normalized() if dn.length > .22 else V(math.cos(a * 3), math.sin(a * 3), 0); t = (t + d * U(p, .26, .52) + d.cross(t) * U(p, -.35, .35)).normalized(); sd = t.cross(d).normalized(); l = L * U(p, .82, 1.22); w = l * U(p, .56, .70); o = len(vs)
+        vs += [q - t * l * .16 + d * .03, q + t * l * .40 + sd * w / 2 - d * l * .05, q + t * l - d * l * .02, q + t * l * .40 - sd * w / 2 - d * l * .05]; fs += [[o, o + 1, o + 2], [o, o + 2, o + 3]]; k = .5 + .5 * noise.noise(q * .35); c_ = tint(mix(cols[0], cols[1], min(1, max(0, k * .8 + U(p, -.1, .3)))), U(p, .90, 1.10)); cs += [tint(c_, 1.06), tint(c_, .92)]
+    p.raw("Petal", vs, fs, cs, False)
 def leafrim(p, blobs, n, L, col, col2):  # 잎 덩이 윤곽에 삐죽 나온 잎: blobs = [(가운데, 반지름)]
     for _ in range(n):
         c, r = p.R.choice(blobs); d = V(p.R.gauss(0, 1), p.R.gauss(0, 1), p.R.gauss(0, 1) * .8).normalized(); q = c + V(d.x * r, d.y * r, d.z * r * .85)
@@ -1023,7 +1058,9 @@ def invtree(p, x, y, z, H, r, R_, n=6, roots_=True):  # 거꾸로 자란 나무:
             for sg in (-1, 1): S.append((*resample([q[2], q[2] + d * r * .9 + sd * sg * r * .8 + V(0, 0, H * .045), q[2] + d * r * 1.5 + sd * sg * r * 1.9 + V(0, 0, H * .11)], [r * .27, r * .18, r * .06], .9), (112, 104, 94)))
     e = tr[-1]; tips = []
     for i in range(n): a = TAU * i / n + U(p, -.3, .3); d = DIR(a); q = e + d * R_ * U(p, .55, .85) + V(0, 0, -H * U(p, .10, .30)); S.append((*resample([e + V(0, 0, H * .10), e + d * R_ * .28 + V(0, 0, -H * .05), q], [r * .55, r * .38, r * .14], 1.0), (110, 102, 92))); tips.append(q)
-    sculpt(p, S, h=max(.17, r * .16), k=r * .22, tris=2000, col=(112, 104, 94), zcut=None); B_ = violet(p, e + V(0, 0, -H * .34), R_ * .80, 6); [B_.extend(violet(p, q + V(0, 0, -R_ * .12), R_ * .42, 2)) for q in tips[::2]]; leafrim(p, B_, 190, R_ * .13, VIO4, VIO4_L)
+    sculpt(p, S, h=max(.17, r * .16), k=r * .22, tris=1900, col=(112, 104, 94), zcut=None)
+    scaleball(p, e + V(0, 0, -H * .30), R_ * .50, R_ * .165); m = n - 1  # 가운데 큰 덩이 + 둘레 덩이(시안: 다섯~여섯 개가 송이처럼)
+    for i in range(m): a = TAU * i / m + U(p, -.25, .25); up = i % 2; scaleball(p, e + DIR(a) * R_ * (.62 if up else .50) + V(0, 0, -H * (.17 if up else .40) + U(p, -.6, .6)), R_ * U(p, .34, .41) * (1 if up else .92), R_ * .15)
 @prop(601, False)
 def IsleA(p):  # 79 떠 있는 섬 큰 것(반지름 21, 아래로 22). 윗면 = z 0
     rockcone(p, 20.0, 20, -2.6); turf(p, 21, 0, .35, .09, 1.0); fringe(p, 20.6, .1, 64, (.8, 1.5)); blades4(p, 19.5, 70, .2, (.6, 1.4)); [p.stone(r, at(math.cos(a) * d, math.sin(a) * d, r * .4), flat=.75, col=CLIF, cuts=8) for r, a, d in ((2.2, .7, 18.0), (1.5, 1.0, 16.0), (1.2, 3.6, 18.6), (.8, 5.2, 15))]; roots4(p, 9, 17, -7, 9, .42)
@@ -1037,7 +1074,7 @@ def StepIsle(p):  # 80 떠 있는 징검돌(반지름 6, 아래로 6)
 def InvTree(p): invtree(p, 0, 0, 0, 26, 2.1, 11.5)  # 81 거꾸로 자란 나무(높이 26). 뿌리 = z 0 위(섬 밑에 붙임)
 @prop(605, False)
 def HangRoots(p):  # 82 늘어진 뿌리(반지름 6, 길이 19). 윗면 = z 0
-    mound(p, 5.6, 1.0, .9, at(0, 0, -.6), 16, 3, "Dirt", (96, 80, 58)); roots4(p, 12, 4.9, -.6, 18, .86, (140, 108, 74), 1.0, 3, sw=2.1); roots4(p, 6, 2.6, -.8, 14, .64, (120, 92, 64), .9, 2, sw=1.8)
+    roots4(p, 11, 4.9, -.6, 18, .84, (140, 108, 74), 1.0, 2, sw=2.3, fine=20, top=10); roots4(p, 5, 2.6, -.8, 14, .62, (120, 92, 64), .9, 2, sw=2.0, fine=18, top=10)
 FL4 = ((226, 150, 178), (156, 134, 206), (214, 128, 132), (188, 160, 222))
 def flower5(p, c, k=1.0, col=None, n=5, up=V(0, 0, 1), stem=0.0):  # 다섯 잎 꽃
     c = V(*c) if not isinstance(c, Vector) else c; col = col or p.R.choice(FL4); up = Vector(up).normalized(); a0 = up.cross(V(.3, .9, .2)).normalized(); b0 = up.cross(a0); o = U(p, 0, 6)
@@ -1127,15 +1164,79 @@ def Arcade(p):  # 자리 19 무너진 돌 회랑(아치 셋, 길이 38, 높이 3
 def EarthCeil(p):  # 자리 18·19 머리 위를 덮은 땅 한 장(120 x 120, 아래를 봄): 굵은 뿌리가 늘어짐. 가장자리는 옆 장과 이어짐
     n = 20; W_ = 120; vs, fs = [], []; T_ = lambda x, y: (math.cos(x * TAU / W_) * 2.4, math.sin(x * TAU / W_) * 2.4, y); fz = lambda x, y, s_, o: noise.noise(V(math.cos(x * TAU / W_) * s_ + o, math.sin(x * TAU / W_) * s_, math.cos(y * TAU / W_) * s_ + math.sin(y * TAU / W_) * s_ * 1.7))
     for i in range(n + 1):
-        for j in range(n + 1): x, y = -60 + 120 * i / n, -60 + 120 * j / n; vs.append(V(x, y, 7.5 * fz(x, y, 1.6, 3) + 4.5 * fz(x, y, 3.4, 9) + 2.2 * fz(x, y, 7.0, 21)))
+        for j in range(n + 1): x, y = -60 + 120 * i / n, -60 + 120 * j / n; vs.append(V(x, y, 5.6 * fz(x, y, 1.6, 3) + 3.4 * fz(x, y, 3.4, 9) + 1.8 * fz(x, y, 7.0, 21)))
     for i in range(n):
         for j in range(n): a, b = i * (n + 1) + j, (i + 1) * (n + 1) + j; fs.append([a, a + 1, b + 1, b])
     p.raw("Dirt", vs, fs, [(84, 62, 50)] * len(fs), True); "pc" in p.__dict__ and p.pc[-1].update(kind="clay")
-    for _ in range(9): x, y = U(p, -48, 48), U(p, -48, 48); z = 7.5 * fz(x, y, 1.6, 3) + 4.5 * fz(x, y, 3.4, 9); q = len(p.d["Wood"]["v"]) if "Wood" in p.d else 0; a = U(p, 0, TAU); d = DIR(a); L_ = U(p, 12, 24); Q, Rr = resample([V(x, y, z + 2), V(x, y, z - 1) + d * 2, V(x, y, z - L_ * .4) + d * L_ * .30, V(x, y, z - L_ * .7) + d * L_ * .22, V(x, y, z - L_) + d * L_ * .42], [1.0, .9, .62, .36, .05], 4.4); bark(p, Q, Rr, 5, (96, 74, 56), knot=.12, twist=.1, caps=False); [bark(p, [Q[k], Q[k] + e * 4, Q[k] + e * 6 + V(0, 0, -4)], [Rr[k] * .6, Rr[k] * .4, .04], 5, (96, 74, 56), knot=.1, caps=False) for k, e in [(p.R.randint(2, len(Q) - 3), V(U(p, -1, 1), U(p, -1, 1), U(p, -.9, 0)).normalized()) for _ in range(3)]]
+    for _ in range(3): x, y = U(p, -48, 48), U(p, -48, 48); z = 5.6 * fz(x, y, 1.6, 3) + 3.4 * fz(x, y, 3.4, 9); q = len(p.d["Wood"]["v"]) if "Wood" in p.d else 0; a = U(p, 0, TAU); d = DIR(a); L_ = U(p, 12, 24); Q, Rr = resample([V(x, y, z + 5), V(x, y, z - 1) + d * 1.6, V(x, y, z - L_ * .4) + d * L_ * .30, V(x, y, z - L_ * .7) + d * L_ * .22, V(x, y, z - L_) + d * L_ * .42], [1.3, 1.15, .8, .46, .06], L_ / 13); bark(p, Q, Rr, 6, (96, 74, 56), knot=.05, twist=.06, caps=False); [bark(p, *resample([Q[k], Q[k] + e * 3.4, Q[k] + e * 5.2 + V(0, 0, -2.4), Q[k] + e * 5.6 + V(0, 0, -5.6)], [Rr[k] * .6, Rr[k] * .46, Rr[k] * .3, .04], 1.3), 5, (96, 74, 56), knot=.04, twist=.06, caps=False) for k, e in [(p.R.randint(2, len(Q) - 3), V(U(p, -1, 1), U(p, -1, 1), U(p, -.9, 0)).normalized()) for _ in range(3)]]
+
+
+# ════════ 정원 둘레를 채우는 것(12-25 사용자 「너무 옹졸해 · 관상용 땅이라도 더 화려하게」). 자리 18 · 19 그림의 매단 나무 · 꽃밭 · 흰 돌을 그대로 씀 ════════
+PINK4, ROSE4 = ((206, 128, 164), (238, 178, 202)), ((196, 160, 206), (232, 208, 236)); LEAF4 = ((88, 116, 64), (128, 152, 86))
+@prop(620, False)
+def HangGarden(p):  # 하늘의 땅에서 불룩 내려온 흙언덕(반지름 25 → 13, 아래로 19). 밑면은 거꾸로 자라는 풀밭 · 꽃. 위 22 는 땅속
+    n = 26; pr = [(27, 22), (26, 6), (24.4, -1), (21.4, -6), (18.2, -10.5), (15.6, -14.5), (13.9, -17.6), (12.6, -18.9)]; vs, fs, cs = [], [], []
+    for k, (r, z) in enumerate(pr):
+        for i in range(n): a = TAU * i / n; q = V(math.cos(a), math.sin(a), 0); w = 1 + .13 * noise.noise(V(q.x * 1.5, q.y * 1.5, z * .07 + 4)) + .06 * noise.noise(V(q.x * 4, q.y * 4, z * .22)); vs.append(V(q.x * r * w, q.y * r * w, z + 1.2 * noise.noise(V(q.x * 2.2, q.y * 2.2, k + .5))))
+    for k in range(len(pr) - 1):
+        for i in range(n): j = (i + 1) % n; fs.append([k * n + i, (k + 1) * n + i, (k + 1) * n + j, k * n + j]); cs.append(tint(mix((66, 48, 40), (58, 42, 35), k / 7), U(p, .94, 1.07)))
+    p.raw("Dirt", vs, fs, cs, True); "pc" in p.__dict__ and p.pc[-1].update(kind="clay"); M = at(0, 0, -18.4) @ rx(180)
+    gv, gf = [], []  # 풀이 옆면을 타고 올라간 자락(윗선이 들쭉날쭉)
+    for i in range(n * 2):
+        a = TAU * i / (n * 2); q = V(math.cos(a), math.sin(a), 0); tz = -13.2 + 3.4 * noise.noise(V(q.x * 2.1, q.y * 2.1, 9)) + U(p, -.9, .9)
+        for t in (0, .5, 1): z = lerp(tz, -18.7, t); r = 13.2 + (z + 18.9) * -.0 + max(0, z + 18.9) * .62; w = 1 + .13 * noise.noise(V(q.x * 1.5, q.y * 1.5, z * .07 + 4)) + .06 * noise.noise(V(q.x * 4, q.y * 4, z * .22)); gv.append(V(q.x * (r * w + .45), q.y * (r * w + .45), z))
+    for i in range(n * 2):
+        j = (i + 1) % (n * 2)
+        for t in (0, 1): gf.append([i * 3 + t, i * 3 + t + 1, j * 3 + t + 1, j * 3 + t])
+    p.raw("Turf", gv, gf, [tint(GR_, U(p, .94, 1.05)) for _ in gf], True)
+    turf(p, 14.2, 0, 1.3, .12, 3.0, m=M); fringe(p, 13.9, .1, 50, (1.0, 2.1), m=M); blades4(p, 12.8, 44, .5, (.9, 2.0), m=M)
+    for _ in range(20): a, r = U(p, 0, TAU), 12.4 * math.sqrt(p.R.random()); h = U(p, .9, 1.7); flower5(p, M @ V(math.cos(a) * r, math.sin(a) * r, .7 + h), U(p, 1.3, 2.0), up=V(0, 0, -1), stem=h)
+    [p.stone(r, at(math.cos(a) * d, math.sin(a) * d, z), flat=.8, col=CLIF_D, cuts=8) for r, a, d, z in ((2.6, .6, 20.0, -8), (1.9, 2.3, 17.0, -12), (2.3, 3.9, 21.5, -5), (1.6, 5.1, 16.4, -13))]; roots4(p, 8, 19, -6, 20, .72, (118, 90, 64), .8, 2, sw=1.8, fine=18, top=5)
+def bush4(p, balls, L, cols, mat="Violet"): [scaleball(p, c, r, L, .82, 1.6, cols, mat) for c, r in balls]
+def bloom(p, balls, n, cols, k=(.8, 1.2)):  # 덤불 겉에 핀 꽃
+    for _ in range(n):
+        c, r = p.R.choice(balls); a = U(p, 0, TAU); e = U(p, .05, 1.35); d = V(math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)); q = V(*c) + V(d.x, d.y, d.z * .82) * r * 1.05
+        if any((q - V(*c2)).length < r2 * .94 for c2, r2 in balls if c2 != c): continue
+        flower5(p, q, U(p, *k), p.R.choice(cols), up=d)
+@prop(621)
+def BushRose(p):  # 분홍 꽃덤불(폭 8, 높이 4.6)
+    B = [((0, .2, 2.2), 2.5), ((2.4, -.4, 1.5), 1.75), ((-2.2, -.5, 1.4), 1.8), ((.4, -2.0, 1.1), 1.4)]; bush4(p, B, .82, PINK4[0:2]); blades4(p, 4.2, 14, 0, (.7, 1.5), r0=3.0)
+@prop(622)
+def BushViolet(p):  # 보라 꽃덤불(폭 7.4, 높이 4)
+    B = [((-.6, .3, 1.9), 2.1), ((1.7, 0, 1.5), 1.75), ((-2.3, -.7, 1.1), 1.35)]; bush4(p, B, .80, ((126, 98, 174), (168, 142, 212))); blades4(p, 3.8, 12, 0, (.7, 1.5), r0=2.6)
+@prop(623)
+def BushGreen(p):  # 푸른 잎에 흰 · 분홍 꽃이 핀 덤불(폭 8.4, 높이 4.4)
+    B = [((.2, .3, 2.0), 2.35), ((-2.4, 0, 1.5), 1.8), ((2.4, -.2, 1.4), 1.7), ((-.6, -2.0, 1.1), 1.35)]; bush4(p, B, .92, LEAF4, "Canopy"); bloom(p, B, 46, ((244, 232, 236), (238, 178, 202), (206, 184, 232)), (.75, 1.15)); blades4(p, 4.3, 14, 0, (.7, 1.5), r0=3.0)
+@prop(624, False)
+def Wisteria(p):  # 늘어진 꽃덩굴(폭 11, 길이 17). 윗줄 = z 0. 회랑 · 섬 가장자리 · 하늘의 땅에 매닮
+    for i in range(8):
+        x = -5.2 + i * 1.5 + U(p, -.35, .35); y = U(p, -.35, .35); l = U(p, 8, 17) * (1 if i % 2 else .74); s_ = U(p, -.8, .8); Q, Rr = resample([V(x, y, 1.0), V(x, y, 0), V(x + s_ * .5, y - .3, -l * .3), V(x - s_ * .4, y + .1, -l * .62), V(x + s_ * .3, y, -l)], [.16, .16, .12, .09, .04], 1.2); p.tube(Q, Rr, sides=5, col=(98, 104, 66), mat="Leaf", smooth=True, caps=False); m = len(Q)
+        for k in range(1, m):
+            for _ in range(2): a = U(p, 0, TAU); d = DIR(a); leaf(p, Q[k], d + V(0, 0, -.9), d, U(p, .7, 1.15), .42, tint(mix(*LEAF4, p.R.random()), 1.2))
+        n0 = Q[int(m * .52)]; e = Q[-1]; L_ = (n0 - e).length; col = PINK4 if i % 3 == 1 else ((128, 108, 190), (176, 156, 226)); vs, fs, cs = [], [], []
+        for k in range(46): u = (k + .5) / 46; a = k * 2.4 + U(p, -.2, .2); d = DIR(a); c = n0.lerp(e, u) + V(0, 0, -L_ * .10 * u); r = lerp(.62, .10, u ** 1.1); q = c + d * r; t = (d * .75 + V(0, 0, -.75)).normalized(); sd = V(-d.y, d.x, 0); l2 = lerp(.62, .34, u); o = len(vs); vs += [q - t * l2 * .3, q + t * l2 * .3 + sd * l2 * .36, q + t * l2 * .8, q + t * l2 * .3 - sd * l2 * .36]; fs += [[o, o + 1, o + 2], [o, o + 2, o + 3], [o + 2, o + 1, o], [o + 3, o + 2, o]]; c_ = tint(mix(col[0], col[1], min(1, u * .7 + p.R.random() * .4)), U(p, .94, 1.08)); cs += [c_, tint(c_, .9)] * 2
+        p.raw("Petal", vs, fs, cs, False)
+@prop(625, False)
+def GrandIsle(p):  # 멀리 뜬 큰 섬(반지름 40, 아래로 46). 윗면 = z 0, 뒤쪽은 7 높은 언덕, 앞(-Y) 가장자리로 물이 흘러 떨어짐: 물길 끝 = (0, -39.5, .2)
+    rockcone(p, 38, 42, -3.2, rings=((1.0, 0, .40, 14), (.78, .24, .36, 11), (.54, .46, .36, 8), (.30, .68, .34, 5))); turf(p, 40.5, 0, .6, .10, 2.0); fringe(p, 39.6, .1, 70, (1.4, 2.6))
+    for i in range(11): a = math.radians(18 + 150 * i / 10) + U(p, -.05, .05); w = U(p, 8, 10.5); p.chunk((w, 7.5, U(p, 7.5, 9.5)), at(math.cos(a) * 19 + 4, math.sin(a) * 15 + 13, 3.0) @ rz(math.degrees(a) + 90) @ rx(U(p, -4, 8)), cuts=7, depth=(.03, .14), bevel=.10, rough=.18, jit=.05, base=False, col=tint(CLIF, U(p, .9, 1.1)))
+    for i in range(7): a = math.radians(196 + 148 * i / 6); p.chunk((U(p, 7, 9), 6.5, U(p, 6.5, 8.5)), at(math.cos(a) * 19 + 4, math.sin(a) * 15 + 13, 2.6) @ rz(math.degrees(a) + 90) @ rx(U(p, 4, 12)), cuts=7, depth=(.03, .14), bevel=.10, rough=.18, jit=.05, base=False, col=tint(CLIF, U(p, .9, 1.1)))
+    turf(p, 19.5, 7.2, .7, .14, 5.0, m=at(4, 13, 0) @ Matrix.Diagonal((1, .84, 1, 1))); fringe(p, 18.6, 7.2, 40, (1.2, 2.2), m=at(4, 13, 0) @ Matrix.Diagonal((1, .84, 1, 1)))
+    c = V(-3, -15, 0); k = 22; pv = [c + V(0, 0, .72)] + [c + V(math.cos(TAU * i / k) * 9.4 * (1 + .12 * noise.noise(V(math.cos(TAU * i / k) * 1.4, math.sin(TAU * i / k) * 1.4, 7))), math.sin(TAU * i / k) * 7.6, .72) for i in range(k)]; p.raw("Pond", pv, [[0, 1 + i, 1 + (i + 1) % k] for i in range(k)], [(112, 176, 204)] * k, True)
+    sx = [(-3, -21), (-2.2, -27), (-.8, -33), (0, -38), (0, -41.5)]; q = []
+    for i, (x, y) in enumerate(sx): w = (3.0, 2.3, 2.1, 2.5, 2.9)[i]; q += [V(x - w, y, .74 if i < 4 else .2), V(x + w, y, .74 if i < 4 else .2)]
+    p.raw("Pond", q, [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(4)], [(140, 198, 220)] * 4, True)
+    for i in range(20):
+        a = TAU * i / 20 + U(p, -.08, .08)
+        if math.sin(a) > -.86: p.stone(U(p, .9, 1.7), at(c.x + math.cos(a) * 9.9, c.y + math.sin(a) * 8.1, .5), flat=.7, col=tint((172, 160, 142), U(p, .92, 1.08)), cuts=6)
+    for x, y, r in ((-5.6, -27, 1.3), (1.4, -28.5, 1.1), (-4.0, -34, 1.5), (2.6, -35, 1.6), (-3.8, -38.6, 2.1), (3.9, -38.8, 2.3)): p.stone(r, at(x, y, .5), flat=.75, col=tint((172, 160, 142), U(p, .92, 1.08)), cuts=7)
+    blades4(p, 38, 60, .4, (1.2, 2.4), w=.2); roots4(p, 9, 32, -14, 20, .9, (118, 92, 64), .8, 2, sw=1.6, fine=14)
 
 
 LOOK4.update({
     "Stand": dict(no=73, size=1024), "StandStep": dict(no=73), "ArenaCap": dict(no=76), "ArenaPost": dict(no=76), "ArenaGate": dict(no=76, moss=.05), "ArenaBars": dict(no=27, see=76, rust=.9), "SandWeapons": dict(no=77, dirtc=(150, 124, 92), rust=.10), "LooseSword": dict(no=77, fit=.4, rust=.4), "LooseSpear": dict(no=77, fit=.4, rust=.4), "LooseShield": dict(no=77, fit=.4, rust=.4), "BronzeGong": dict(no=78, rust=.2), "StandArch": dict(no=73),
-    "IsleA": dict(see=79, fit=0, light=.80, size=1024, streak=.3, dirt=.2), "IsleB": dict(see=79, fit=0, light=.80, size=1024, streak=.3, dirt=.2), "StepIsle": dict(no=80), "InvTree": dict(see=81, fit=0, light=.84, dirt=0, size=1024, ao=.75), "HangRoots": dict(no=82), "FlowerMat": dict(no=83, ao=.45, dirt=.1, fit=.6), "FloatRock": dict(see=84, fit=0, light=.80, dirt=.2), "FlowerArch": dict(no=85, moss=.10, ao=.62, gain=1.26), "InvFountain": dict(no=85, see=86, moss=.14), "Hedge": dict(see=87, fit=0, light=.80, moss=.06, ao=.75), "GardenLamp": dict(no=27, see=88, rust=.5, glow=((255, 196, 116), 2.4, .8), fit=.5), "VineBench": dict(no=89, moss=.12, ao=.7, gain=1.16), "GardenShears": dict(no=90, rust=.8), "TerraceRim": dict(no=85, moss=.10), "TerraceUnder": dict(no=85, moss=.05), "Arcade": dict(no=85, moss=.08, size=1024, light=1.12), "GardenSlab": dict(no=85, moss=.08, gain=1.2), "FountainJet": dict(see=86, fit=0), "EarthCeil": dict(see=82, fit=0, size=1024, light=1.35, dirt=0, ao=.45),
+    "IsleA": dict(see=79, fit=0, light=.80, size=1024, streak=.3, dirt=.2), "IsleB": dict(see=79, fit=0, light=.80, size=1024, streak=.3, dirt=.2), "StepIsle": dict(no=80), "InvTree": dict(see=81, fit=0, light=.98, dirt=0, size=1024, ao=.62), "HangRoots": dict(no=82), "FlowerMat": dict(no=83, ao=.45, dirt=.1, fit=.6), "FloatRock": dict(see=84, fit=0, light=.80, dirt=.2), "FlowerArch": dict(no=85, moss=.10, ao=.62, gain=1.26), "InvFountain": dict(no=85, see=86, moss=.14), "Hedge": dict(see=87, fit=0, light=.80, moss=.06, ao=.75), "GardenLamp": dict(no=27, see=88, rust=.5, glow=((255, 196, 116), 2.4, .8), fit=.5), "VineBench": dict(no=89, moss=.12, ao=.7, gain=1.16), "GardenShears": dict(no=90, rust=.8), "TerraceRim": dict(no=85, moss=.10), "TerraceUnder": dict(no=85, moss=.05), "Arcade": dict(no=85, moss=.08, size=1024, light=1.12), "GardenSlab": dict(no=85, moss=.08, gain=1.2), "FountainJet": dict(see=86, fit=0), "EarthCeil": dict(see=82, fit=0, size=1024, light=1.35, dirt=0, ao=.45),
+    "HangGarden": dict(see=82, fit=0, size=1024, light=1.2, dirt=0, ao=.5), "BushRose": dict(see=83, fit=0, light=1.0, size=1024, dirt=0, ao=.6), "BushViolet": dict(see=81, fit=0, light=1.0, size=1024, dirt=0, ao=.6), "BushGreen": dict(see=87, fit=0, light=1.0, size=1024, dirt=0, ao=.6),
+    "Wisteria": dict(see=81, fit=0, light=1.05, size=512, dirt=0, ao=.45), "GrandIsle": dict(see=79, fit=0, light=.92, size=1024, streak=.3, dirt=.1),
 })
 # ── 여기까지 5 ──

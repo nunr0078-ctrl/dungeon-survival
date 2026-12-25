@@ -97,6 +97,10 @@
   - `CollisionFidelity` 는 **게임 안에 넣은 뒤에** 정해야 남음 — 밖에서 정하면 말없이 Default 로 돌아감
 - **움직이는 모형(뼈대)**(12-25 영혼수): `tools/companions_rig.py`(트리포 GLB → 면 줄이기·그림 굽기·뼈대·무게 → FBX) → 올려 넣으면 `RootPart` 아래 `Bone` 이 살아 있음(뼈대 파일은 100배 크기로 들어와 `Model:ScaleTo(0.01)`) → `tools/companions_kit.luau` → `ReplicatedStorage.CompanionModels`. 동작은 클라이언트가 `Bone.Transform` 을 매 프레임 넣음(동작 파일 없이). 뼈에 직접 붙인 입자는 안 따라오므로 `Root` 에 붙인 Attachment 를 옮겨 씀. 몬스터 3D 때도 이 방법. 서버 없이 보기 `tools/film/companion_show.luau` · 종족 바꿔 보기 `/setrace Beastkin` → `/raceenh 4 wolf|bear|hawk`, `/setrace Fairy` → `/raceenh 6 fire`(먼저 `/snap`, 끝나면 `/restore`)
   - 띠(`Trail`, Stretch)는 그림의 **오른쪽이 새것**
+- **4층 모형**(12-25 밤): 모양 `tools/floor4_props.py` → 굽기 `tools/floor4_paint.py <출력> <이름,…>` → `… merge <이름,…> <파일 이름>` → 먼 모형 `tools/floor4_lod.py` → 올리기 → `tools/floor4_kit.luau`(있는 것만 넣으므로 몇 개만 고쳐도 됨. 올라간 번호는 파일 머리말) · 벽과 바닥 그림 `tools/floor4_tiles.py` → `tools/floor4_mats.luau`(MaterialVariant) · 트리포 여섯 `tools/floor4_tripo.py`·`floor4_statues.py` · 화면 그림(열기 · 서리 · 안개 · 폭포 · 빛줄기) `tools/floor4_fx.py` · 불꽃 `tools/floor4_flame.py` · 하늘 `tools/sky_floor4.py`(구름바다 `sky_clouds.c`)
+  - 벽은 `GridMaze:build` → `join`(곧은 벽을 한 부품으로: 무늬가 안 끊기고 부품이 줄어듦. 끝은 맞은 벽 속 0.02 에 숨김). 꺾이는 자리는 모서리 돌기둥 `MazePost` 가 덮음
+  - 처음 들어갈 때 회색으로 보이지 않게 그림을 미리 받음: `Floor4Generator.PRELOAD` 에 모형 이름을 적음(히든 필드 · 솟는 얼음까지). 새 모형을 만들면 여기에도
+- **층을 끝내기 전 두 가지 검사**(12-25 밤): 크기와 밝기(`ART_STYLE` 「크기와 밝기 재는 법」, `tools/tone_check.py`) · 벽을 뚫은 것(`tools/pierce_check.luau`, 플레이 중 Client)
 - **판마다 달라지는 층은 한 판만 보고 끝내지 말 것**: `python3 tools/sim/floor3_sim.py` 가 스튜디오 없이 수십 판을 돌려 소품 수 · 길 막힘 · 뜬 것을 찾음. 4층부터도 같은 방법으로
 
 ### 플레이 시험 순서 (이펙트·동작 확인)
@@ -108,7 +112,7 @@
 6. `video_capture` datamodel_type "Client" is_start true → `Remotes.CombatAction:FireServer("basic", nil, look, pos)` 몇 번 → is_start false
 7. 옆 모습은 Scriptable 카메라를 RenderStepped 로
 8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` → 블렌더 파이썬으로 `DungeonAssets\vids\` 에 복사 → `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
-- **던전 둘러보기 도우미**(12-25): 플레이를 시작한 뒤 `tools/dev_view.luau` 내용을 Client 에서 한 번 실행 → `_G.at`(그 자리에서 보기) · `_G.see`(안 막힌 쪽을 골라 보기) · `_G.use("들어가기")` · `_G.walk` · `_G.perf`(그리는 양). 먼저 서버에서 5초 기다렸다 `/god` — 안 하면 몬스터에 맞아 결산 창과 흐림이 화면을 가림. 구역 이동 `/f2 N|E|S|W`, 다른 층 `/f3 ORC` 처럼. 3층은 `_G.spot(x, z, 보는 x, 보는 z, 뒤, 위, 시야각, 기다림)`(층 가운데 기준) · 하늘 보기 `_G.up(올려다보는 각, 방향 180 = 서쪽)`
+- **던전 둘러보기 도우미**(12-25): 플레이를 시작한 뒤 `tools/dev_view.luau` 내용을 Client 에서 한 번 실행 → `_G.at`(그 자리에서 보기) · `_G.see`(안 막힌 쪽을 골라 보기) · `_G.use("들어가기")` · `_G.walk` · `_G.perf`(그리는 양). 먼저 서버에서 5초 기다렸다 `/god` — 안 하면 몬스터에 맞아 결산 창과 흐림이 화면을 가림. 구역 이동 `/f2 N|E|S|W`, 다른 층 `/f3 ORC` 처럼. 4층은 `/f4 <단계 1~10> [DOOR|COURAGE|HEAT|COLD|GRIEF|RARE5|WISDOM|FATE|SPECIAL|LOCKED|LARKAZ|ARENA|GARDEN]`(지혜 · 밀실은 문만 열리니 `/slay` 몇 번 뒤 문 앞에서 E, 시련 시간은 서버 `workspace` 속성 `DevTrial = 900`). 조명 값을 바꿔 보며 잴 땐 화면에서 먼저 시험하고, **화면 쪽 속성은 화면에서 지울 것**(서버에서 지우면 안 지워져 다음 방까지 따라감). 3층은 `_G.spot(x, z, 보는 x, 보는 z, 뒤, 위, 시야각, 기다림)`(층 가운데 기준) · 하늘 보기 `_G.up(올려다보는 각, 방향 180 = 서쪽)`
 - **폰 화면으로 보기**(12-25): 편집 모드에서 `ReplicatedStorage` 속성 `DevPhone = true` → 플레이(폰용 개수 · 폰용 그리는 거리로 돎, `Shared/Device`). **저장하기 전에 속성을 꼭 지울 것**
 - **대장간 강화 연출 보기**(12-24): `/gearset 4` → `/enh 11 success`(또는 `fail`·`break`, 끝나면 `/enh off`) → 서버에서 캐릭터를 `workspace:GetAttribute("TownNpc_Smith")` 앞 6칸으로 → E → 「장비를 강화한다」. 보호권은 창에서 켜고 `break`
 - **정수 강화 연출 보기**(12-24): `/setess SirenQueen,VolHerchan,Milayel` → `/essenh 6` → `/essinv SirenQueen 5` → `/essres success`(또는 `fail`·`break`, 끝나면 `off`) → `TownNpc_Priest` 앞 6칸 → E → 「정수를 강화한다」. `/snap` 은 서버 메모리에만 남으니 **플레이를 멈추기 전에 꼭 `/restore`**(잊었으면 `PlayerData_v1_studio` 의 이전 판에서 되살림)

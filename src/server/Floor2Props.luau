@@ -33,8 +33,6 @@ P.TINT = {
 	F3TS = { Rock = { M.Slate, rgb(196, 214, 224) } }, -- 사원 바닥 돌판. 1·2층 돌 모형은 면 색이 갈빛이라 푸른 쪽으로 눌러야 회백색이 됨
 	F3P = { Rock = { M.Slate, rgb(140, 160, 170) } }, -- 강어귀 징검돌: 검은 뻘에서 길이 보이게
 	F3O = { Rock = { M.Basalt, rgb(168, 146, 130) }, Earth = { M.Asphalt, rgb(82, 66, 52) }, Dirt = { M.Ground, rgb(170, 140, 116) } }, -- 오크 군락지
-	F4L = { Body = { M.Plaster, rgb(196, 162, 146) } }, -- 4층 라르카즈의 미로: 푸른 돌 소품을 붉은 벽돌 쪽으로
-	F4S = { Body = { M.Plaster, rgb(196, 204, 220) } }, -- 석실 바닥 문양: 그대로 두면 푸른 바닥 위에서 갈색으로 뜸
 	F3G = { Rock = { M.Basalt, rgb(176, 174, 164) }, Earth = { M.LeafyGrass, rgb(70, 104, 58) }, Moss = { M.Grass, rgb(214, 232, 180) }, Canopy = { M.Plaster, rgb(255, 255, 226) }, Leaf = { M.SmoothPlastic, rgb(236, 255, 206) } }, -- 오두막 꽃밭
 }
 -- 그림이 구워진 모형을 다른 층에서 다른 색으로 쓸 때 갈아 끼우는 그림(원래 그림을 다시 칠한 것, tools/skin_f3.py): 「물들임.모형」
@@ -43,6 +41,11 @@ local SKIN = {
 	-- 4층 하얀 석실의 문 · 계단(tools/skin_f4.py)
 	["F4P.DoorFrame"] = "rbxassetid://112520180731725", ["F4P.DoorLeafL"] = "rbxassetid://93000099558484", ["F4P.DoorLeafR"] = "rbxassetid://73259132726765", ["F4P.BackDoor"] = "rbxassetid://133516636288601", ["F4P.StairFlight"] = "rbxassetid://79240718633006",
 	["F4P.KeyCourage"] = "rbxassetid://137115651554781", ["F4P.KeyWisdom"] = "rbxassetid://72118738080451", ["F4P.KeyEndurance"] = "rbxassetid://89892960846789", ["F4P.KeyFate"] = "rbxassetid://95311647322145",
+	-- 자리 그림과 재어 밝기 · 빛깔을 맞춘 그림(tools/skin_f4.py tone). 그림이 구워진 모형은 부품 Color 로는 안 물든다
+	TorchPier = "rbxassetid://120684429241595", HallArch = "rbxassetid://112094726701590", BrickRib = "rbxassetid://139114023031328", HiddenFrame = "rbxassetid://102801969684947", BossFrame = "rbxassetid://74829726821291", CircleStone = "rbxassetid://84801568344691", GemAltar = "rbxassetid://88863796349133", CaveShell = "rbxassetid://109109666085209", IceDoor = "rbxassetid://118912796648628", Icicles = "rbxassetid://114083368094033", IceSpikesB = "rbxassetid://85368769699546", PillarFrost = "rbxassetid://99346309281929", FrozenMan = "rbxassetid://128968284746516", PaleColumn = "rbxassetid://124787742755034", WingWall = "rbxassetid://103321166818118", WingPanel = "rbxassetid://117253012902874", FateRing = "rbxassetid://125669894058159", ArenaPost = "rbxassetid://97816369051825", ArenaCap = "rbxassetid://102925505178631", ArenaGate = "rbxassetid://98903833280597", MazePost = "rbxassetid://138578607904648", ExitArch = "rbxassetid://127092603712781", ArrowHoles = "rbxassetid://104287213353891", AxeSlot = "rbxassetid://102868885972044", Stand = "rbxassetid://94602655142846", StandStep = "rbxassetid://118694369679633", StandArch = "rbxassetid://102163368237336", StatueSitL = "rbxassetid://90806425198576", StatueStandL = "rbxassetid://100582540607795", FateSpokes = "rbxassetid://132685626355471",
+	["F4S.FloorSeal"] = "rbxassetid://108799836719936", ["F4LS.FloorSeal"] = "rbxassetid://83747093072779", -- 바닥 문양: 석실 · 라르카즈 보스방
+	-- 뒤집힌 정원(같은 도구 garden): 볕 아래에서 시안 밝기가 나오게
+	["F4G.Arcade"] = "rbxassetid://135781414245283", ["F4G.TerraceRim"] = "rbxassetid://119816999157774", ["F4G.TerraceUnder"] = "rbxassetid://87579746288930", ["F4G.GardenSlab"] = "rbxassetid://129404452853672", ["F4G.FlowerArch"] = "rbxassetid://78084041727454", ["F4G.InvFountain"] = "rbxassetid://108305773830115", ["F4G.VineBench"] = "rbxassetid://77771789476013", ["F4G.Hedge"] = "rbxassetid://118775105292018", ["F4G.StepIsle"] = "rbxassetid://75164474052506", ["F4G.IsleA"] = "rbxassetid://96770269819070", ["F4G.IsleB"] = "rbxassetid://73567721450485", ["F4G.FlowerMat"] = "rbxassetid://87863273210720", ["F4G.FloatRock"] = "rbxassetid://108793902156063",
 }
 P.SKIN = SKIN
 -- 모형 하나하나에 정해 둔 재질·색(구역 색보다 먼저). 나무줄기는 Wood 로 두면 결이 가로로 누워 합판처럼 보임 → 껍질처럼 거친 Basalt
@@ -54,9 +57,6 @@ local FIX = {
 	["MudPool.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
 	["FishLamp.Glow"] = { M.Neon, rgb(158, 166, 84) }, -- 부레 등불: 더 밝으면 형광으로 번짐
 	["PuddleA.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleB.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleC.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
-	["IceDoor.Body"] = { M.Plaster, rgb(206, 190, 196) }, ["Icicles.Body"] = { M.Plaster, rgb(206, 190, 196) }, ["IceSpikesB.Body"] = { M.Plaster, rgb(212, 196, 202) }, ["PillarFrost.Body"] = { M.Plaster, rgb(222, 208, 212) }, -- 얼음: 하늘빛이 너무 짙어 회색 쪽으로
-	["PaleColumn.Body"] = { M.Plaster, rgb(208, 206, 216) }, ["WingWall.Body"] = { M.Plaster, rgb(206, 204, 214) }, ["WingPanel.Body"] = { M.Plaster, rgb(206, 204, 214) }, -- 하얀 석실: 누런 기를 누름
-	["EarthCeil.Body"] = { M.Plaster, rgb(255, 206, 172) }, ["GardenLamp.Glow"] = { M.Neon, rgb(206, 140, 66) }, -- 정원: 머리 위 흙은 갈색으로, 한낮의 등불은 은은하게
 	["PuddleA.Stain"] = { M.Mud, rgb(36, 32, 30) }, ["PuddleB.Stain"] = { M.Mud, rgb(36, 32, 30) }, ["PuddleC.Stain"] = { M.Mud, rgb(36, 32, 30) },
 }
 local SINK = { OldTreeT = 0.9 } -- 뿌리가 땅에서 들떠 보이는 것: 크기 1 일 때 이만큼 더 묻음
@@ -82,7 +82,7 @@ end
 for _, n in { "Plinth", "PlinthB", "CornerPillar", "PaleColumn", "Niche", "StatueGuard", "StatueFallen", "RubbleHeap", "CampPot", "TallyStone", "Backpack", "SteleDais", "BrokenShackle", "BigBones", -- 4층: 석실
 	"EmberHeap", "IceSpikesB", "FrozenMan", "SnowHeap", "OldTable", "OldClock", "LoneDoor", "RockingHorse", -- 인내의 시련
 	"EyePillar", "CellSkeleton", "RustShackles", "TorchPier", "IronBrazier", "SkullHeap", "SkullMount", "GemAltar", "GoatPole", "BullBlock", -- 미로 · 라르카즈
-	"ArenaPost", "BronzeGong", "Hedge", "VineBench", "GardenLamp", "GardenShears", "TerraceRim", "Arcade", "FlowerArch" } do -- 투기장 · 정원
+	"ArenaPost", "BronzeGong", "Hedge", "VineBench", "GardenShears", "TerraceRim", "Arcade", "FlowerArch" } do -- 투기장 · 정원
 	SOLID[n] = true
 end
 local HARD_PART = { Rock = true, Body = true, Bone = true }
@@ -112,7 +112,7 @@ function P.place(name: string, cf: CFrame, parent: Instance, scale: any, tint: s
 	end
 	local s = if typeof(scale) == "Vector3" then scale else Vector3.one * (scale or 1)
 	local T = P.TINT[tint or ""] or {}
-	local skin = tint and SKIN[tint .. "." .. name]
+	local skin = (tint and SKIN[tint .. "." .. name]) or SKIN[name]
 	local solid = SOLID[name] and not (o and o.solid == false)
 	for _, part in src:GetChildren() do
 		if o and ((o.only and part.Name ~= o.only) or o.skip == part.Name) then
