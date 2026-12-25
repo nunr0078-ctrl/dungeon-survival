@@ -74,7 +74,8 @@ TownNpcClient.start() -- 마을 건물 앞 NPC 말 걸기
 require(script.Parent.PortalFx).start() -- 12-24 포탈 모양(마을·던전 공용)
 require(script.Parent.RiftFx).start() -- 12-24 균열 입구 모양(찢어진 틈 + 깨진 유리)
 require(script.Parent.Floor2Fx).start() -- 12-25 2층 불꽃·공기(횃불·흙먼지·안개·별가루)
-require(script.Parent.FarCull).start() -- 12-25 2층 소품: 안개 너머 안 그리기 · 먼 나무는 가벼운 모형
+require(script.Parent.Floor3Fx).start() -- 12-25 3층 조명·안개·물결·은빛 홀씨(들어가 있는 동안은 DungeonClient 가 부름)
+require(script.Parent.FarCull).start() -- 12-25 2·3층 소품: 안개 너머 안 그리기 · 먼 나무는 가벼운 모형
 TownAmbience.start() -- 불빛 일렁임·나무 흔들림·깃발·빛 먼지(내 화면만)
 TownSound.start() -- 마을 배경음악·웅성임·분수·화로 소리
 ControlsGuide.start() -- 초보자 퀘스트 중 던전에 들어가면 조작 안내(12-10)

@@ -1,20 +1,21 @@
 -- 2층 둘레 효과(12-25, 시안 assets/floor2): 횃불·화로·모닥불의 불꽃과 빛, 구역마다 공기에 떠다니는 것
 --   불: 서버(Floor2Props.fire)가 꼬리표 VfxFire 로 자리만 알려 준다(속성 Kind torch · basket · camp · ember, S 크기). 가까운 것만 켠다(빛은 가장 가까운 몇 개만 — 폰)
---   공기: 카메라를 따라다니는 큰 상자에서 — 숲 별가루 티끌 · 협곡 흙먼지 바람 · 망자의 땅 낮은 안개 · 사막 모래 바람
+--     3층(12-25): candle 촛불 · hearth 벽난로(속성 Dim 만큼 꺼져 감). 멀리 트인 곳(3층 언덕)에서는 먼 모닥불을 빛 점으로만
+--   공기: 카메라를 따라다니는 큰 상자에서 — 숲 별가루 티끌 · 협곡 흙먼지 바람 · 망자의 땅 낮은 안개 · 사막 모래 바람. 3층 필드는 client/Floor3Fx 가 AIR · HIGH · more 에 더함
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Device = require(ReplicatedStorage.Shared.Device)
 local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
 local VfxAssets = require(ReplicatedStorage.Shared.Config.VfxAssets)
 local Kit = require(script.Parent.VfxKit)
 
 local Floor2Fx = {}
 local V3, rgb, NR = Vector3.new, Color3.fromRGB, NumberRange.new
-local PHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local PHONE = Device.PHONE
 local LIGHTS = if PHONE then 6 else 14 -- 한꺼번에 켜는 빛
 local NEAR = if PHONE then 130 else 210 -- 이 안의 불만 타오름
 
@@ -45,6 +46,8 @@ local KIND = { -- 불꽃 크기 · 빈도 · 빛 닿는 거리 · 빛 세기
 	basket = { size = 2.1, rate = 15, range = 44, bright = 1.1, high = 2 },
 	camp = { size = 1.7, rate = 8, range = 34, bright = 1.1, high = 1.6 },
 	ember = { size = 0.7, rate = 3, range = 20, bright = 0.9, high = 0.4 },
+	candle = { size = 0.78, rate = 6, range = 20, bright = 1.1, high = 0.9, calm = true },
+	hearth = { size = 1.55, rate = 13, range = 36, bright = 1.25, high = 1.4, calm = true },
 }
 local fires: { [BasePart]: any } = {}
 local rng = Random.new()
@@ -58,7 +61,7 @@ local function build(p: BasePart)
 	at.Parent = p
 	local z = d.size * s
 	local list = {
-		emitter("sv_flame", at, { -- 불 혀
+		emitter("sv_flame", at, { -- 불 혀(맨 앞: Dim 이 이 불꽃을 줄임)
 			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s, 3.2 * s), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,
 			LightEmission = 0.7, Brightness = 1.7, Color = FLAME, Transparency = Kit.seq({ 0.25, 0.05, 0.35, 1 }), Size = Kit.seq({ z * 0.75, z * 1.15, z * 0.6 }), ZOffset = 0.2,
 		}),
@@ -70,7 +73,11 @@ local function build(p: BasePart)
 			Rate = 2.2, Lifetime = NR(0.8, 1.2), Speed = NR(0, 0), LightEmission = 1, Brightness = 0.8, Color = ColorSequence.new(rgb(255, 142, 62)), Transparency = Kit.seq({ 1, 0.8, 0.8, 1 }), Size = Kit.seq({ z * 2.6, z * 3.2 }), ZOffset = -0.6,
 		}),
 	}
-	if kind ~= "ember" and not PHONE then
+	if kind == "candle" then -- 촛불은 불티 없이
+		(list[2] :: ParticleEmitter):Destroy()
+		table.remove(list, 2)
+	end
+	if kind ~= "ember" and not d.calm and not PHONE then
 		table.insert(list, emitter("smoke_a", at, {
 			Rate = 1.6, Lifetime = NR(1.6, 2.6), Speed = NR(2.4 * s, 4 * s), SpreadAngle = Vector2.new(10, 10), Acceleration = V3(-1, 1, 0.4), Rotation = NR(0, 360), RotSpeed = NR(-20, 20), LightInfluence = 0.6,
 			Color = ColorSequence.new(rgb(74, 62, 56), rgb(30, 28, 30)), Transparency = Kit.seq({ 1, 0.8, 0.9, 1 }), Size = Kit.seq({ z * 0.8, z * 2.4 }), ZOffset = -1,
@@ -86,7 +93,7 @@ local function build(p: BasePart)
 	up.Position = V3(0, d.high * s, 0)
 	up.Parent = p
 	l.Parent = up
-	fires[p] = { list = list, light = l, bright = d.bright, on = false, seed = rng:NextNumber(0, 100), at = at }
+	fires[p] = { list = list, light = l, bright = d.bright, on = false, seed = rng:NextNumber(0, 100), at = at, size = z, rate = d.rate, dim = 0, far = nil :: BillboardGui?, big = (kind == "camp" or kind == "basket" or kind == "torch") and z }
 	for _, e in list do
 		e.Enabled = false
 	end
@@ -94,6 +101,38 @@ end
 
 local function clean(p: BasePart)
 	fires[p] = nil
+end
+
+-- 꺼져 가는 불(속성 Dim 0~1)
+local function dimTo(f, dim: number)
+	f.dim = dim
+	local s = 1 - dim * 0.75
+	local e = f.list[1] :: ParticleEmitter
+	e.Rate = f.rate * (1 - dim * 0.6)
+	e.Size = Kit.seq({ f.size * 0.75 * s, f.size * 1.15 * s, f.size * 0.6 * s })
+	f.bright = KIND.hearth.bright * (1 - dim)
+end
+
+-- 멀리 트인 곳에서 보이는 먼 불: 빛 점 하나
+local FAR = 900
+local function farGlow(p: BasePart, f, on: boolean)
+	local g = f.far
+	if on and not g then
+		local b = Instance.new("BillboardGui")
+		b.Name = "FarGlow"
+		b.Size = UDim2.fromScale(f.big * 3.4, f.big * 3.4)
+		b.LightInfluence, b.Brightness, b.MaxDistance = 0, 1.6, FAR + 60
+		b.StudsOffset = V3(0, f.big * 0.4, 0)
+		local i = Instance.new("ImageLabel")
+		i.BackgroundTransparency, i.Size = 1, UDim2.fromScale(1, 1)
+		i.Image, i.ImageColor3 = VfxAssets.tex.glow.id, rgb(255, 150, 66)
+		i.Parent = b
+		b.Parent = p
+		f.far, g = b, b
+	end
+	if g and g.Enabled ~= on then
+		g.Enabled = on
+	end
 end
 
 ---------------------------------------------------------------- 공기. box = 카메라를 따라다니는 상자(가로 150 · 높이 22)
@@ -114,6 +153,8 @@ local function veil(box: BasePart, props) -- 바람에 쓸린 옅은 장막
 	props.LightInfluence = props.LightInfluence or 0.6
 	return air("dust_veil", box, props)
 end
+Floor2Fx.emitter, Floor2Fx.air, Floor2Fx.veil, Floor2Fx.AIR = emitter, air, veil, AIR
+Floor2Fx.more = nil :: ((Vector3) -> string?)? -- 2층이 아닌 곳의 공기 이름(Floor3Fx)
 function AIR.N(box)
 	return {
 		air("svd_dot", box, { Rate = 26, Lifetime = NR(4, 8), Speed = NR(0.3, 1.1), SpreadAngle = Vector2.new(180, 180), Acceleration = V3(0, 0.05, 0), LightEmission = 0.9, Brightness = 2.4, Color = ColorSequence.new(rgb(190, 255, 244), rgb(84, 214, 200)), Transparency = Kit.seq({ 1, 0.15, 0.6, 0.15, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.11, 0.05), NumberSequenceKeypoint.new(1, 0.09, 0.04) }) }),
@@ -142,6 +183,7 @@ function AIR.W(box)
 	}
 end
 local HIGH = { N = 24, E = 20, S = 5, W = 9 } -- 상자 높이
+Floor2Fx.HIGH = HIGH
 
 function Floor2Fx.start()
 	for _, p in CollectionService:GetTagged("VfxFire") do
@@ -165,8 +207,16 @@ function Floor2Fx.start()
 			local here = cam.CFrame.Position
 			-- 가까운 불만, 빛은 그 가운데 가장 가까운 몇 개
 			local near = {}
+			local open = game:GetService("Lighting").FogEnd > 640
 			for p, f in fires do
 				local d = (p.Position - here).Magnitude
+				if f.big then
+					farGlow(p, f, open and d >= NEAR and d < FAR)
+				end
+				local dim = p:GetAttribute("Dim")
+				if dim and dim ~= f.dim then
+					dimTo(f, dim)
+				end
 				if d < NEAR then
 					table.insert(near, { f, d })
 				elseif f.on then
@@ -191,7 +241,7 @@ function Floor2Fx.start()
 				f.light.Enabled = i <= LIGHTS
 			end
 			-- 공기
-			local dir = Floor2.regionAt(here)
+			local dir = Floor2.regionAt(here) or (Floor2Fx.more and Floor2Fx.more(here))
 			if dir ~= kind then
 				kind = dir
 				deepDust = nil

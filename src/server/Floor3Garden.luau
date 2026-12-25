@@ -61,6 +61,9 @@ function Garden.build(rng: Random)
 			local d = math.sqrt(x * x + z * z)
 			local flat = math.clamp((math.max(math.abs(x) - 17, math.abs(z - HOUSE.Z) - 15) - 2) / 10, 0, 1) * math.clamp((path(x, z) - 3) / 6, 0, 1)
 			local h = 2 + (math.noise(x / 21, z / 21, 7.3) * 1.5 + 0.3) * flat + math.max(0, d - R - 4) ^ 1.25 * 0.16 * (1 + 0.5 * math.noise(x / 26, z / 26, 2.1))
+			if math.abs(x) < 15 and math.abs(z - HOUSE.Z) < 13.6 then -- 집 밑은 살짝 낮게(마룻바닥 위로 흙이 솟지 않게)
+				h = 1.2
+			end
 			local L = (math.min(h, 46) - 2 + 12) / 4
 			local full = math.floor(L)
 			local mat = if path(x, z) < 3.4 or (math.abs(x) < 14 and math.abs(z - HOUSE.Z) < 12) then M.Ground else M.LeafyGrass
@@ -109,7 +112,7 @@ function Garden.build(rng: Random)
 	end
 
 	---------------------------------------------------------------- 오두막: 문은 남쪽(+Z)
-	local floor = groundAt(O + HOUSE).Y
+	local floor = O.Y + 2
 	local base = CFrame.new(O.X + HOUSE.X, floor, O.Z + HOUSE.Z) * CFrame.Angles(0, math.pi, 0)
 	for _, n in { "HouseFront", "HouseBack", "HouseRoof", "HouseInside", "HouseFloor" } do
 		Props.place(n, base, folder, K)
@@ -212,10 +215,14 @@ function Garden.build(rng: Random)
 	---------------------------------------------------------------- 돌아가는 나무
 	local tv = V3(0, 0, 62)
 	local g = groundAt(O + tv)
-	Props.place("LightTree", Props.face(g, V3(0, 0, -1)), folder, 0.9)
+	for _, p in Props.place("LightTree", Props.face(g, V3(0, 0, -1)), folder, 0.9) do
+		if p.Name == "LightTree.Glow" then -- 낮이라 밤 숲의 색 그대로면 하얗게 탐
+			p.Color = rgb(128, 84, 206)
+		end
+	end
 	local exit = Props.trunk(g, 3, 14, folder)
 	exit.Name = "GardenExit"
-	Props.gleam(g + V3(0, 9, -5), folder, rgb(196, 160, 255), 26, 1.4)
+	Props.gleam(g + V3(0, 9, -5), folder, rgb(196, 160, 255), 20, 0.6)
 	local stand = groundAt(O + V3(0, 0, 50))
 	return {
 		folder = folder,

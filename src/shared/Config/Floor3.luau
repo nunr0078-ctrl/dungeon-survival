@@ -100,7 +100,7 @@ Floor3.WITCH = {
 	hutGap = 120, -- 사라진 뒤 다음 오두막까지(설계)
 	hutGuests = 5, -- 다섯 명까지(원작)
 	hutSites = 6, -- 빛나는 나무가 설 수 있는 빈터 수
-	clearingR = 60, -- 한가운데 첨탑과 4층 포탈 빈터
+	clearingR = 68, -- 한가운데 첨탑과 4층 포탈 빈터
 	treeSpacing = 26, -- 12-25 시안: 12 → 26, 대신 한 그루를 크게(약 1,140그루 → 260그루)
 	movingEvery = 12, -- 움직이는 나무(원작): 이 간격마다 근처 나무 몇 그루가 슬그머니 자리를 옮긴다
 	movingCount = 4,
@@ -114,25 +114,49 @@ Floor3.SILVER = { dur = 72, first = { 200, 420 }, again = { 2100, 2700 } }
 -- 오크 군락지 제단(원작: 오크 대전사의 마석 777개 → 12-03 확정 7개)
 Floor3.ALTAR = { stones = 7, reform = 300 } -- reform = 영웅 셋이 다 쓰러지면 석상이 다시 굳는 시간(설계)
 
--- 필드마다 내 화면 조명(설계). 원작: 3층은 대개 너무 어두워 분간하기 어렵다
-local function light(amb: Color3, out: Color3, bright: number, fog: Color3, fogStart: number, fogEnd: number, expo: number)
+-- 필드마다 내 화면 조명(클라이언트 client/Floor3Fx 가 부드럽게 섞음). 원작: 3층은 대개 너무 어두워 분간하기 어렵다. 색은 12-25 시안 자리 1~20
+--   2층과 같은 방식: 시각은 낮(14시)으로 두고 해를 약하게(밤 시각이면 하늘 그림이 꺼짐)
+--   band · haze = 하늘 아래쪽을 안개 색으로 덮는 정도(0~1): band 지평선 위 12도까지 · haze 머리 위까지 옅어지며(마녀의 숲)
+--   hand = 손불 { 밝기, 거리, 색 } · silver = 은빛 홀씨가 떠오를 때 밝아지는 정도
+local rgb = Color3.fromRGB
+local HAND = rgb(255, 214, 170)
+local function light(amb: Color3, bright: number, top: Color3, fog: Color3, fogStart: number, fogEnd: number, expo: number, o: any)
 	return {
-		Ambient = amb, OutdoorAmbient = out, Brightness = bright, ClockTime = 0,
-		FogColor = fog, FogStart = fogStart, FogEnd = fogEnd,
-		EnvironmentDiffuseScale = 0.15, EnvironmentSpecularScale = 0, ExposureCompensation = expo,
+		Ambient = amb, OutdoorAmbient = amb, Brightness = bright, ColorShift_Top = top, ColorShift_Bottom = Color3.new(),
+		ClockTime = 14, GeographicLatitude = 28, FogColor = fog, FogStart = fogStart, FogEnd = fogEnd, ExposureCompensation = expo,
+		EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0.35,
+		band = o.band or 1, haze = o.haze or 0, hand = o.hand or { 0.5, 26, HAND }, silver = o.silver or 1,
 	}
 end
 Floor3.LIGHTING = {
-	DEFAULT = light(Color3.fromRGB(56, 58, 66), Color3.fromRGB(62, 64, 74), 0.3, Color3.fromRGB(18, 18, 22), 40, 260, 0.2),
-	N = light(Color3.fromRGB(50, 62, 46), Color3.fromRGB(58, 70, 50), 0.25, Color3.fromRGB(22, 28, 18), 30, 200, 0.2),
-	E = light(Color3.fromRGB(64, 70, 82), Color3.fromRGB(74, 80, 94), 0.4, Color3.fromRGB(26, 30, 38), 80, 620, 0.25), -- 고지대: 멀리까지 보인다
-	S = light(Color3.fromRGB(40, 38, 36), Color3.fromRGB(46, 42, 40), 0.15, Color3.fromRGB(12, 11, 10), 20, 150, 0.1),
-	W = light(Color3.fromRGB(84, 60, 62), Color3.fromRGB(98, 66, 64), 0.35, Color3.fromRGB(64, 36, 40), 50, 340, 0.25), -- 황혼빛(설계)
-	TEMPLE = light(Color3.fromRGB(66, 64, 62), Color3.fromRGB(74, 72, 68), 0.3, Color3.fromRGB(30, 30, 30), 40, 260, 0.2),
-	ORC = light(Color3.fromRGB(76, 56, 42), Color3.fromRGB(84, 62, 46), 0.3, Color3.fromRGB(34, 22, 16), 40, 280, 0.2), -- 화톳불빛
-	REED = light(Color3.fromRGB(70, 66, 50), Color3.fromRGB(78, 72, 54), 0.3, Color3.fromRGB(34, 30, 20), 40, 240, 0.2),
-	WITCH = light(Color3.fromRGB(46, 38, 56), Color3.fromRGB(50, 40, 62), 0.1, Color3.fromRGB(14, 10, 20), 6, 72, 0.05), -- 짙은 안개
+	DEFAULT = light(rgb(96, 104, 130), 0.75, rgb(40, 56, 104), rgb(24, 30, 48), 30, 420, 0.15, { band = 0.9 }),
+	N = light(rgb(84, 112, 94), 0.7, rgb(36, 92, 66), rgb(20, 37, 31), 18, 280, 0.15, { band = 1, haze = 0.25 }), -- 습지: 풀빛 물안개
+	E = light(rgb(102, 122, 158), 1, rgb(56, 92, 160), rgb(27, 38, 64), 90, 1000, 0.2, { band = 0.55, hand = { 0.4, 24, HAND } }), -- 고지대: 3층이 한눈에
+	S = light(rgb(66, 68, 56), 0.35, rgb(56, 58, 24), rgb(38, 40, 22), 12, 215, 0.1, { band = 1, hand = { 0.9, 32, HAND } }), -- 강어귀: 지평선에 깔린 누런 풀빛 안개
+	W = light(rgb(114, 98, 122), 0.8, rgb(124, 72, 84), rgb(56, 47, 66), 40, 460, 0.15, { band = 0.3 }), -- 비탈길: 지는 빛(지평선 노을이 보이게 띠를 옅게)
+	TEMPLE = light(rgb(112, 122, 144), 1, rgb(80, 104, 150), rgb(27, 35, 51), 30, 340, 0.15, { band = 0.9 }), -- 사원: 차고 흰 빛
+	ORC = light(rgb(86, 76, 80), 0.45, rgb(84, 52, 32), rgb(35, 27, 30), 30, 360, 0.12, { band = 0.9, hand = { 0.35, 24, HAND } }), -- 군락지: 빛은 모닥불이 맡음
+	REED = light(rgb(114, 112, 120), 0.8, rgb(70, 70, 92), rgb(30, 34, 51), 30, 400, 0.15, { band = 0.9 }),
+	WITCH = light(rgb(90, 80, 108), 0.5, rgb(84, 62, 130), rgb(80, 62, 100), 8, 124, 0.12, { band = 1, haze = 1, silver = 0.45, hand = { 0.55, 26, HAND } }), -- 숲: 몇 걸음 앞만 보이는 보랏빛 안개
+	GARDEN = light(rgb(142, 138, 124), 2.3, rgb(255, 214, 150), rgb(186, 196, 160), 70, 460, 0.05, { band = 0, silver = 0, hand = { 0, 20, HAND } }), -- 꽃밭: 밖과 정반대로 따뜻한 낮
+	COTTAGE = light(rgb(98, 78, 64), 0.25, rgb(120, 80, 40), rgb(150, 158, 126), 60, 420, 0.05, { band = 0, silver = 0, hand = { 0.1, 20, HAND } }), -- 오두막 안: 벽난로 빛
 }
+local function sky(ft: number, bk: number, lf: number, rt: number, up: number, dn: number): { [string]: string }
+	local id = "rbxassetid://%d"
+	return { SkyboxFt = id:format(ft), SkyboxBk = id:format(bk), SkyboxLf = id:format(lf), SkyboxRt = id:format(rt), SkyboxUp = id:format(up), SkyboxDn = id:format(dn) }
+end
+Floor3.SKY = { -- tools/sky_floor2.py (L3 · G3)
+	F3 = sky(72827319689855, 124517173814989, 96057828976699, 81401683072046, 114278382023253, 102770480539303),
+	F3G = sky(120537027896027, 82641729657525, 130384787158385, 122258888376286, 131265857716005, 133243116526099),
+}
+-- 지형 재질 색을 3층에 있는 동안 내 화면에서만 바꿈(SetMaterialColor 는 맵 전체에 걸리지만, 클라이언트에서 부르면 그 사람 화면에만 — 떠나면 되돌림). 다른 층이 쓰는 재질도 여기 적으면 이 층 색으로 쓸 수 있다
+Floor3.PALETTE = {
+	Sandstone = rgb(92, 82, 77), -- 비탈길 · 갈대밭 마른 흙(2층에서는 붉은 절벽)
+	Slate = rgb(112, 100, 91), -- 그 위 밟힌 길(1층에서는 다진 바닥)
+	Ground = rgb(78, 71, 56), -- 그냥 땅(2층에서는 풀빛 숲 흙)
+	Limestone = rgb(86, 92, 104), -- 강철바위 언덕(2층에서는 검은 절벽)
+}
+Floor3.WIND = { E = Vector3.new(16, 0, 5), W = Vector3.new(9, 0, 2) } -- 나머지는 바람 없음
 
 local function rel(pos: Vector3): Vector2
 	return Vector2.new(pos.X - Floor3.ORIGIN.X, pos.Z - Floor3.ORIGIN.Z)
@@ -170,6 +194,19 @@ function Floor3.fieldAt(pos: Vector3): string?
 		end
 	end
 	return best
+end
+
+-- 이 자리의 화면 조명 이름: 필드 · DEFAULT(필드 사이) · GARDEN · COTTAGE
+function Floor3.lookAt(pos: Vector3): string
+	if Floor3.inGarden(pos) then
+		local o = Floor3.GARDEN.ORIGIN
+		return if math.abs(pos.X - o.X) < 13.4 and math.abs(pos.Z - o.Z + 16) < 11.6 then "COTTAGE" else "GARDEN"
+	end
+	local id = Floor3.fieldAt(pos)
+	if not id and (rel(pos) - Floor3.FIELDS.E.at).Magnitude < 436 then -- 언덕을 오르는 비탈부터 언덕 빛
+		id = "E"
+	end
+	return id or "DEFAULT"
 end
 
 function Floor3.fieldName(id: string?): string

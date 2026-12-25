@@ -271,10 +271,10 @@ def SpireWallA(p):  # 1 첨탑 맨 아래 한 면(폭 36, 높이 27). 앞 = -Y. 
     for x in (-5.4, 4.6): p.chunk((3.0, 2.0, 25), at(x, -.35, 12.0) @ rx(-1.5), cuts=6, depth=(.01, .07), bevel=.10, rough=.4, jit=.03, front=True, base=False); p.chunk((3.6, 2.8, 2.2), at(x, -.5, .6), cuts=5, bevel=.12, rough=.4, base=False)
 @prop(302)
 def SpireWallDoor(p):  # 1 문이 있는 면(뚫린 데 폭 18, 높이 24)
-    buttress(p, -15.4, 6.0, 26.4); panels(p, -12.6, -9.0, -.5, 25.6, 1, 1); panels(p, 9.0, 12.6, -.5, 25.6, 1, 1); panels(p, -9.0, 9.0, 23.8, 25.6, 1, 1); crest(p, -12.6, 12.6, 24.9, 1.7)
+    buttress(p, -15.4, 6.0, 26.4); panels(p, -12.6, -9.0, -.5, 25.6, 1, 1); panels(p, 9.0, 12.6, -.5, 25.6, 1, 1); panels(p, -9.0, 9.0, 21.2, 25.6, 1, 1); crest(p, -12.6, 12.6, 24.9, 1.7)
 @prop(303, False)
 def SpireWallB(p):  # 1 위쪽 한 면(폭 30, 높이 25, 창 셋). 네 번 돌려 세우고, 위로 갈수록 작게 되풀이
-    buttress(p, -13.0, 4.8, 24.2, steps=((1.26, 1.7), (1.1, 1.3)), cap=.9, up=2.2); panels(p, -10.8, 10.8, -.5, 23.6, 3, 1); [slitwin(p, x, 11.0) for x in (-6.2, 0, 6.2)]; crest(p, -10.8, 10.8, 22.9, 1.5)
+    buttress(p, -13.0, 4.8, 24.2, steps=((1.26, 1.7), (1.1, 1.3)), cap=.9, up=2.2); panels(p, -10.8, 10.8, -.5, 23.6, 1, 1); [slitwin(p, x, 11.0) for x in (-6.2, 0, 6.2)]; crest(p, -10.8, 10.8, 22.9, 1.5)
 
 
 @prop(304)
@@ -544,8 +544,8 @@ def HouseBack(p):  # 뒷벽(창 하나)과 오른쪽 박공
     for x in (-HW, HW): post(p, V(x, HD, -.4), V(x, HD, HZ + .5), 1.7, 1.7, TIM, bow=.16 * (1 if x > 0 else -1))
     post(p, V(-HW - .6, HD + .3, HZ), V(HW + .6, HD + .3, HZ), 1.1, 1.1, TIM); [brace(p, (e * (HW - .6), HZ - 4.4), (e * (HW - 4.0), HZ - .4), .85, M, -.5) for e in (-1, 1)]; [post(p, V(a[0], -.3, a[1]), V(b[0], -.3, b[1]), .75, 1.6, TIM, M) for a, b in (((W_ - 2.5, 3.5), (W_ + 2.5, 3.5)), ((W_ - 2.5, 8.3), (W_ + 2.5, 8.3)), ((W_ - 1.9, 3.6), (W_ - 1.9, 8.2)), ((W_ + 1.9, 3.6), (W_ + 1.9, 8.2)))]; [post(p, V(a[0], 0, a[1]), V(b[0], 0, b[1]), .28, .3, TIM, M) for a, b in (((W_, 3.8), (W_, 8.1)), ((W_ - 1.6, 5.9), (W_ + 1.6, 5.9)))]
 def shingle(p, x, y0, y1, w, s, f, c, lift=0.0):  # 지붕널 한 장. f(x, y) = 지붕 높이
-    a, b, e = x - w / 2, x + w / 2, p.R.uniform(-.28, .28); tl = p.R.uniform(-.10, .10); T_ = lambda q, y, h: V(q, s * y, f(q, y) + h); vs = [T_(a, y0, .06 + lift), T_(b, y0, .06 + lift), T_(b, y1 + e + tl, .52 + lift), T_(a, y1 + e - tl, .46 + lift), T_(a, y1 + e - tl, .16 + lift), T_(b, y1 + e + tl, .18 + lift)]; fs = [[0, 1, 2, 3], [3, 2, 5, 4], [0, 3, 4], [1, 5, 2]]; fs = fs if s < 0 else [q[::-1] for q in fs]
-    if (vs[1] - vs[0]).cross(vs[2] - vs[0]).z < 0: fs = [q[::-1] for q in fs]
+    a, b, e = x - w / 2, x + w / 2, p.R.uniform(-.28, .28); tl = p.R.uniform(-.10, .10); T_ = lambda q, y, h: V(q, s * y, f(q, y) + h); vs = [T_(a, y0, .06 + lift), T_(b, y0, .06 + lift), T_(b, y1 + e + tl, .52 + lift), T_(a, y1 + e - tl, .46 + lift), T_(a, y1 + e - tl, .16 + lift), T_(b, y1 + e + tl, .18 + lift)]; fs = [[0, 1, 2, 3], [3, 2, 5, 4], [0, 3, 4], [1, 5, 2]]
+    if (vs[1] - vs[0]).cross(vs[2] - vs[0]).z < 0: fs = [q[::-1] for q in fs]  # 겉이 위를 보게(한 번만: 예전에는 뒤쪽 지붕이 두 번 뒤집혀 게임에서 뚫려 보였음)
     p.raw("Shingle", vs, fs, [c, tint(c, .8), tint(c, .7), tint(c, .7)])
 @prop(343, False)
 def HouseRoof(p):  # 지붕널 · 휜 용마루 · 지붕창 · 굴뚝
@@ -555,11 +555,11 @@ def HouseRoof(p):  # 지붕널 · 휜 용마루 · 지붕창 · 굴뚝
             y0, y1 = RY * r / rows - .25, RY * (r + 1) / rows + .55; x = -RX - (.9 if r % 2 else 0)
             while x < RX - .3:
                 w = U(1.7, 2.9); a, b = max(-RX + U(-.25, .25), x), min(RX + U(-.25, .25), x + w); x += w
-                if b - a > .5 and not dm((a + b) / 2, (y0 + y1) / 2, s): shingle(p, (a + b) / 2, max(0, y0), y1, (b - a) * .97, s, roofz, mix(C1, (98, 104, 62), U(0, .55) if U(0, 1) < .45 else 0) if U(0, 1) > .12 else tint(C1, .72), U(-.03, .05))
+                if b - a > .5 and not dm((a + b) / 2, (y0 + y1) / 2, s): shingle(p, (a + b) / 2, max(0, y0), y1, (b - a) * 1.01, s, roofz, mix(C1, (98, 104, 62), U(0, .55) if U(0, 1) < .45 else 0) if U(0, 1) > .12 else tint(C1, .72), U(-.03, .05))
         for e in (-1, 1): q = [V(e * (RX - .1), s * RY * t, roofz(e * RX, RY * t) - .55) for t in (0, .25, .5, .75, 1.03)]; [post(p, q[i], q[i + 1], .95, .8, TIM) for i in range(4)]
     q = [V(x, 0, HR + sag(x) + .55) for x in (-RX - 1.3, -8, -2.7, 2.7, 8, RX + 1.0)]; [post(p, q[i], q[i + 1], 1.25, 1.15, TIM) for i in range(5)]
     for s in (-1, 1):  # 지붕 밑면
-        g = [(x, y) for x in (-RX, -5, 5, RX) for y in (0, RY * .5, RY)]; vs = [V(x, s * y, roofz(x, y) - .12) for x, y in g]; f = [[i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3] for i in range(3) for j in range(2)]; p.raw("Wood", vs, f if (vs[1] - vs[0]).cross(vs[4] - vs[0]).z < 0 else [k[::-1] for k in f], [(86, 66, 50)] * 6)
+        g = [(x, y) for x in (-RX, -5, 5, RX) for y in (0, RY * .5, RY)]; vs = [V(x, s * y, roofz(x, y) - .12) for x, y in g]; f = [[i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3] for i in range(3) for j in range(2)]; f = f if (vs[1] - vs[0]).cross(vs[4] - vs[0]).z < 0 else [k[::-1] for k in f]; p.raw("Wood", vs, f, [(86, 66, 50)] * 6)
     dx, yf = DX + 1.0, 9.3; zb = roofz(dx, yf) + .5; wz, top = zb + 3.9, zb + 7.6; sl = (top - wz) / 2.7; p.raw("Plast", [V(dx + x, -yf, z) for x, z in ((-2.7, zb - .6), (2.7, zb - .6), (2.7, wz), (0, top), (-2.7, wz))], [[0, 1, 2, 3, 4]], [(196, 186, 166)]); [p.raw("Plast", [V(dx + e * 2.7, -yf, zb - .9), V(dx + e * 2.7, -yf, wz), V(dx + e * 2.7, -yf + 5, wz), V(dx + e * 2.7, -yf + 5, zb)], [[0, 1, 2, 3] if e < 0 else [3, 2, 1, 0]], [(180, 170, 150)]) for e in (-1, 1)]
     [post(p, V(dx + e * 2.6, -yf - .15, zb - .8), V(dx + e * 2.6, -yf - .15, wz + .2), .65, .65, TIM) for e in (-1, 1)]; [post(p, V(dx + e * 3.6, -yf - .7, wz - .95 * sl + .1), V(dx, -yf - .7, top + .25), .6, .6, TIM) for e in (-1, 1)]; post(p, V(dx - 2.7, -yf - .12, wz), V(dx + 2.7, -yf - .12, wz), .5, .5, TIM); p.raw("Dark", [V(dx + x, -yf - .06, zb + z) for x, z in ((-.95, .5), (.95, .5), (.95, 2.9), (-.95, 2.9))], [[0, 1, 2, 3]], [(22, 19, 20)]); [post(p, V(dx + a, -yf - .25, zb + b), V(dx + c, -yf - .25, zb + d), .4, .42, TIM) for a, b, c, d in ((-1.3, .4, 1.3, .4), (-1.3, 3.0, 1.3, 3.0), (-1.1, .4, -1.1, 3.0), (1.1, .4, 1.1, 3.0), (0, .5, 0, 2.9))]
     for e in (-1, 1):
@@ -569,11 +569,12 @@ def HouseRoof(p):  # 지붕널 · 휜 용마루 · 지붕창 · 굴뚝
                 w = U(1.3, 2.0); d0, d1 = 3.8 * r / 4, 3.8 * (r + 1) / 4 + .35; h = lambda q: top + .1 - sl * q; ya, yb = y, y + w * .97; y += w
                 if h((d0 + d1) / 2) < roofz(dx + e * d0, (ya + yb) / 2) - .3: continue
                 ve = [V(dx + e * a_, b_, h(a_) + c_) for a_, b_, c_ in ((d0, ya, .1), (d0, yb, .1), (d1, yb, .48), (d1 + U(-.12, .15), ya, .45), (d1, ya, .16), (d1, yb, .16))]; c = mix(C1, (98, 104, 62), U(0, .5)); f = [[0, 1, 2, 3], [3, 2, 5, 4], [0, 3, 4], [1, 5, 2]]; f = f if (ve[1] - ve[0]).cross(ve[2] - ve[0]).z > 0 else [q_[::-1] for q_ in f]; p.raw("Shingle", ve, f, [c, tint(c, .8), tint(c, .7), tint(c, .7)])
-    post(p, V(dx, -yf - 1.5, top + .45), V(dx, -1.6, top + .55), .75, .65, TIM); X0, Y0 = 1.6, 3.4; z = roofz(X0, Y0) - 2.8
+    post(p, V(dx, -yf - 1.5, top + .45), V(dx, -1.6, top + .55), .75, .65, TIM); X0, Y0 = 1.6, 3.4; z = roofz(X0, Y0) - 2.8; n0 = len(p.d["Rock"]["v"]) if "Rock" in p.d else 0
     for k in range(6):
         for a in range(4): M = at(X0, Y0, z) @ rz(90 * a); [p.chunk((w, 1.0, 1.62), M @ at(x, -1.35, .8), cuts=5, depth=(.03, .12), bevel=.14, rough=.3, base=False, col=tint(ROCK, U(.82, 1.08))) for x, w in ((-.75 + .3 * (k % 2), 1.75 - .5 * (k % 2)), (1.0 + .1 * (k % 2), 1.6))]
         z += 1.6
     [p.chunk((4.5, 1.3, .8), at(X0, Y0, z + .3) @ rz(90 * a) @ at(0, -1.6, 0), cuts=4, bevel=.18, rough=.3, base=False, col=ROCK_L) for a in range(4)]; p.raw("Dark", [V(X0 + a, Y0 + b, z - .2) for a, b in ((-1.1, -1.1), (1.1, -1.1), (1.1, 1.1), (-1.1, 1.1))], [[0, 1, 2, 3]], [DARK])
+    for i, v in enumerate(p.d["Rock"]["v"][n0:]): v.z = max(v.z, roofz(v.x, v.y) + .03 + .01 * (i * 7 % 5))  # 지붕 밑으로 내려온 굴뚝 밑동은 지붕면까지 눌러 집 안에서 안 보이게
 @prop(344)
 def HouseInside(p):  # 회벽 · 흙바닥 · 서까래와 들보 · 벽 선반
     U = p.R.uniform; w, d = HW - .7, HD - .7; W2 = 6.0; PL = (176, 156, 124); lo = lambda x, z: V(x, z)
@@ -584,7 +585,7 @@ def HouseInside(p):  # 회벽 · 흙바닥 · 서까래와 들보 · 벽 선반
             for a, b in zs:
                 if b - a > .05: n = max(1, int((xs[i + 1] - xs[i]) / 5)); [p.raw("Plast", [M @ V(lerp(xs[i], xs[i + 1], k / n), 0, a), M @ V(lerp(xs[i], xs[i + 1], (k + 1) / n), 0, a), M @ V(lerp(xs[i], xs[i + 1], (k + 1) / n), 0, b), M @ V(lerp(xs[i], xs[i + 1], k / n), 0, b)], [[0, 1, 2, 3]], [PL]) for k in range(n)]
     wall(at(0, d, 0), -w, w, HZ, (W2 - 1.85, W2 + 1.85, 3.7, 8.1)); wall(at(0, -d, 0) @ rz(180), -w, w, HZ, (-DX - DW / 2, -DX + DW / 2, 0, DH + .2)); wall(at(-w, 0, 0) @ rz(90), -d, d, HZ); wall(at(w, 0, 0) @ rz(-90), -d, d, HZ)
-    for s in (-1, 1): p.raw("Plast", [V(s * w, -d, HZ), V(s * w, d, HZ), V(s * w, 0, HR + sag(w) - 1.0)], [[0, 1, 2] if s > 0 else [2, 1, 0]], [PL]); [post(p, V(s * (w - .1), e, 0), V(s * (w - .1), e, HZ), .9, .5, TIM) for e in (-d + .4, 0, d - .4)]; post(p, V(s * (w - .15), -d, HZ - .2), V(s * (w - .15), d, HZ - .2), .9, .6, TIM)
+    for s in (-1, 1): p.raw("Plast", [V(s * w, -d, HZ), V(s * w, d, HZ), V(s * w, 0, HR + sag(w) - 1.0)], [[2, 1, 0] if s > 0 else [0, 1, 2]], [PL]); [post(p, V(s * (w - .1), e, 0), V(s * (w - .1), e, HZ), .9, .5, TIM) for e in (-d + .4, 0, d - .4)]; post(p, V(s * (w - .15), -d, HZ - .2), V(s * (w - .15), d, HZ - .2), .9, .6, TIM)
     [post(p, V(x, e * (d - .1), 0), V(x, e * (d - .1), HZ), .9, .5, TIM) for x in (-w + .5, w - .5) for e in (-1, 1)]; [post(p, V(-w, e * (d - .15), HZ - .1), V(w, e * (d - .15), HZ - .1), 1.0, .7, TIM) for e in (-1, 1)]; [post(p, V(a, d - .15, 0), V(a, d - .15, HZ), .8, .5, TIM) for a in (3.2, 8.8)]; post(p, V(3.2, d - .2, 3.2), V(8.8, d - .2, 3.2), .6, .9, TIM); post(p, V(3.2, d - .2, 8.5), V(8.8, d - .2, 8.5), .6, .7, TIM)
     for x in (-6.8, 0, 6.8): post(p, V(x, -d, HZ + .2), V(x, d, HZ + .2), 1.15, 1.25, TIM, bow=.2)
     for s in (-1, 1):
@@ -940,6 +941,9 @@ def LizardHut(p):  # 61 물 위 기둥 움막(마루 높이 5, 문 = 앞 -Y). �
             for i in range(n + 1): y = lerp(Y0 - .8, Y1 + .5, i / n); a, b = ar(s_ * u0), ar(s_ * u1); nn = V((b - a).z * -s_, 0, (b - a).x * s_).normalized(); nn = nn if nn.x * s_ > 0 or nn.z > 0 else -nn; e = U(-.5, .35); vs += [a + V(0, y, 0) + nn * .12, a.lerp(b, .55) + V(0, y + U(-.1, .1), 0) + nn * (.42 + .06 * r), b + V(0, y + U(-.25, .25), 0) + (b - a).normalized() * e + nn * .50, b + V(0, y, 0) - nn * .05]
             for i in range(n): fs += [[i * 4 + k, i * 4 + k + 1, i * 4 + k + 5, i * 4 + k + 4] for k in range(3)]
             A, B, C = (vs[fs[0][k]] for k in range(3)); fs = fs if (B - A).cross(C - A).dot(V(s_, 0, .4)) > 0 else [q[::-1] for q in fs]; p.raw("Straw", vs, fs, [tint(RD, U(.84, 1.1)) for _ in fs], True)
+            for i, e in ((0, -1), (n, 1)): q = vs[i * 4:i * 4 + 4]; q = q if (q[1] - q[0]).cross(q[2] - q[0]).y * e > 0 else q[::-1]; p.raw("Straw", q, [[0, 1, 2, 3]], [tint(RD, .8)])  # 짚 두께의 끝막이
+        for ya, yb in ((Y0 - 1.0, Y0 + .15), (Y1 - .15, Y1 + .7)):  # 앞뒤로 내민 지붕의 안쪽(없으면 밑에서 볼 때 뚫려 보임)
+            for r in range(6): a, b = ar(s_ * r / 6 * .98), ar(s_ * (r + 1) / 6 * .98); q = [a + V(0, ya, 0), b + V(0, ya, 0), b + V(0, yb, 0), a + V(0, yb, 0)]; q = q if (q[1] - q[0]).cross(q[2] - q[0]).dot(V(-s_, 0, -.6)) > 0 else q[::-1]; p.raw("Straw", q, [[0, 1, 2, 3]], [tint(RD, .62)])
         for y in (-3.4, .6, 4.6): p.rope([ar(s_ * t) + V(s_ * .55 * math.sin(min(1, t) * 1.5), y, .55 * math.cos(t * 1.5)) for t in [k / 10 for k in range(11)]], .11, sides=4)
     for y, s_ in ((Y0, -1), (Y1, 1)):  # 앞뒤 짚벽
         us = [k / 10 for k in range(-10, 11)]; door = lambda x: y < 0 and abs(x) < 1.55
@@ -1278,7 +1282,7 @@ def Barricade(p):  # 108 엇갈린 말뚝 바리케이드(폭 17, 높이 9)
 @prop(438)
 def WarDrum(p):  # 109 큰 전쟁북(지름 11). 북면 = 앞(-Y) 오른쪽
     U = p.R.uniform; M = at(0, .4, 6.6) @ rz(46) @ rx(90) @ at(0, 0, -.6); L, R = 4.2, 5.2; p.lathe([(R * .90, -L), (R * 1.0, -L * .5), (R * 1.03, 0), (R * 1.0, L * .5), (R * .93, L)], M, n=24, col=(96, 82, 68), mat="Hide", smooth=True)
-    for s_ in (-1, 1): n = 28; vs = [M @ V(0, 0, s_ * (L + .28))] + [M @ V(math.cos(TAU * i / n) * r, math.sin(TAU * i / n) * r, s_ * z) for r, z in ((R * .6, L + .26), (R * .95, L + .12), (R * 1.03, L - .3)) for i in range(n)] + [M @ V(math.cos(TAU * i / n) * R * 1.05, math.sin(TAU * i / n) * R * 1.05, s_ * (L - .9 + (.35 if i % 2 else -.25) + U(-.12, .12))) for i in range(n)]; f = [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + k * n + i, 1 + (k + 1) * n + i, 1 + (k + 1) * n + (i + 1) % n, 1 + k * n + (i + 1) % n] for k in range(3) for i in range(n)]; f = f if s_ > 0 else [q[::-1] for q in f]; p.raw("Cloth", vs, f, [(158, 138, 110)] * len(f), True)
+    for s_ in (-1, 1): n = 28; vs = [M @ V(0, 0, s_ * (L + .28))] + [M @ V(math.cos(TAU * i / n) * r, math.sin(TAU * i / n) * r, s_ * z) for r, z in ((R * .6, L + .26), (R * .95, L + .12), (R * 1.03, L - .3)) for i in range(n)] + [M @ V(math.cos(TAU * i / n) * R * 1.05, math.sin(TAU * i / n) * R * 1.05, s_ * (L - .9 + (.35 if i % 2 else -.25) + U(-.12, .12))) for i in range(n)]; f = [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + k * n + i, 1 + (k + 1) * n + i, 1 + (k + 1) * n + (i + 1) % n, 1 + k * n + (i + 1) % n] for k in range(3) for i in range(n)]; vs += [M @ V(math.cos(TAU * i / n) * R * .93, math.sin(TAU * i / n) * R * .93, s_ * (L - 1.0)) for i in range(n)]; f += [[1 + 3 * n + i, 1 + 4 * n + i, 1 + 4 * n + (i + 1) % n, 1 + 3 * n + (i + 1) % n] for i in range(n)]; f = f if s_ > 0 else [q[::-1] for q in f]; p.raw("Cloth", vs, f, [(158, 138, 110)] * len(f), True)
     m = 11; q = []; [q.extend([M @ V(math.cos(a) * R * 1.05, math.sin(a) * R * 1.05, -L + .9), M @ V(math.cos(a + math.pi / m) * R * 1.09, math.sin(a + math.pi / m) * R * 1.09, 0), M @ V(math.cos(a + math.pi / m) * R * 1.05, math.sin(a + math.pi / m) * R * 1.05, L - .9)]) for a in [TAU * i / m for i in range(m)]]; p.tube(q + q[:1], .12, sides=4, col=(142, 118, 82), mat="Rope", caps=False)
     X = at(0, .4, 0) @ rz(46)
     for y in (-3.9, 3.9): [post(p, X @ V(e * 6.4, y, -.3), X @ V(-e * .6 + e * 3.9, y, 7.6), .95, .85, TB_D) for e in (-1, 1)]; post(p, X @ V(-6.9, y, .3), X @ V(6.9, y, .3), .9, .8, TB_D); [post(p, X @ V(e * 2.6, y, .6), X @ V(e * 5.4, y, 3.4), .7, .6, TB_D) for e in (-1, 1)]; [lash(p, X @ V(e * 6.0, y, .5), .8, (0, 0, 1), .12, 2.4) for e in (-1, 1)]
@@ -1415,18 +1419,25 @@ def MudTree(p):  # 69 뻘에 선 죽은 나무: 땅을 움켜쥔 뿌리 · 옆�
 
 
 @prop(467, False)
-def SpireShaft(p):  # 첨탑 위쪽 몸통 한 토막(폭 25, 높이 63). 위로 되풀이해 천장까지
-    U = p.R.uniform; w = 12.4
+def SpireShaft(p):  # 1 첨탑 위쪽 몸통 한 토막(폭 21, 높이 63): 모서리 큰 돌기둥 · 매끈한 벽에 세로 골 셋 · 창 셋 · 맨 위 돌띠. 위로 되풀이해 천장까지
+    U = p.R.uniform; w = 9.7
     for k in range(4):
-        M = rz(90 * k)
-        for j in range(3):
-            z = j * 21
-            for r in range(3):  # 큰 돌을 엇갈려 세 줄
-                xs = [-10.7, U(-5, -2), U(3, 6), 10.7] if (r + j + k) % 2 else [-10.7, U(-1.5, 1.5), 10.7]
-                for x0, x1 in zip(xs, xs[1:]): p.chunk(((x1 - x0) * .99, 2.4, 6.95), M @ at((x0 + x1) / 2, -w + 1.2 + U(-.12, .12), z + 3.4 + r * 6.8), cuts=1, depth=(.01, .05), bevel=.14, rough=0, jit=.01, front=True, base=False, col=tint(ROCK, U(.90, 1.08)))
-            p.chunk((21.8, 1.5, 1.5), M @ at(0, -w - .05, z + 20.4), cuts=1, depth=(.02, .06), bevel=.16, rough=0, base=False, col=ROCK_L); p.chunk((4.5, 4.5, 20.95), M @ at(-w + 1.0, -w + 1.0, z + 10.5), cuts=1, depth=(.02, .06), bevel=.14, rough=0, jit=.012, base=False, col=tint(ROCK, U(.92, 1.06)))
-            if (j + k) % 2 == 0:
-                x = U(-3, 3); o = -w - .10; p.raw("Dark", [M @ V(x + a, o, z + 8 + c) for a, c in ((-.6, 0), (.6, 0), (.6, 4.6), (-.6, 4.6))], [[0, 1, 2, 3]], [(16, 14, 20)]); [p.chunk(d, M @ at(x + a, o + .1, z + c), cuts=0, bevel=.06, rough=0, base=False, col=ROCK_L) for d, a, c in (((.5, .6, 5.4), -.9, 10.3), ((.5, .6, 5.4), .9, 10.3), ((2.6, .7, .6), 0, 13.0), ((3.0, .9, .6), 0, 7.6))]
+        M = rz(90 * k); C = -w + .75; z = 0
+        for j, h in enumerate((11.2, 9.4, 12.0, 8.8, 10.6, 8.4)): a = 4.5 if j % 2 else 3.95; p.chunk((a, a, h * .995), M @ at(C + U(-.06, .06), C + U(-.06, .06), z + h / 2), cuts=2, depth=(.02, .10), bevel=.13, rough=0, jit=.02, base=False, col=tint(ROCK, U(.92, 1.07))); z += h
+        for i, x in enumerate((-5.15, 0, 5.15)):
+            z = 0
+            for h in ((23, 38), (34, 27), (18, 43))[(i + k) % 3]: p.chunk((5.2, 2.2, h * .998), M @ at(x, -w + 1.1 + U(-.07, .07), z + h / 2), cuts=3, depth=(.006, .03), bevel=.05, rough=0, jit=.008, front=True, base=False, col=tint(ROCK, U(.93, 1.04))); z += h
+            o = -w - .02; q = lambda a, b, c: M @ V(x + a, o - b, 41 + c)
+            p.raw("Dark", [q(-.65, .08, 0), q(.65, .08, 0), q(.65, .08, 5.2), q(-.65, .08, 5.2)], [[0, 1, 2, 3]], [(16, 14, 20)]); [p.tube([q(e, .16, 0), q(e, .16, 5.2)], .07, sides=3, col=(60, 56, 60), mat="Iron", caps=False) for e in (-.2, .2)]
+            for d, e, c in (((.6, .7, 6.0), -.95, 2.7), ((.6, .7, 6.0), .95, 2.7), ((2.6, .8, .7), 0, 5.75), ((3.1, 1.1, .8), 0, -.55)): p.chunk(d, M @ at(x + e, o - .15, 41 + c), cuts=0, bevel=.10, rough=0, jit=.02, base=False, col=ROCK_L)
+        for x in (-2.58, 2.58):
+            z = 0
+            for h in (17.5, 14.6, 15.8, 12.6): p.chunk((1.75, 1.7, h * .995), M @ at(x + U(-.04, .04), -w - .10, z + h / 2), cuts=2, depth=(.01, .06), bevel=.12, rough=0, jit=.015, front=True, base=False, col=tint(ROCK, U(.95, 1.06))); z += h
+        for x in (-4.6, .2, 4.9): p.chunk((4.9, 2.7, 1.9), M @ at(x, -w + .25, 61.3 + U(-.05, .05)), cuts=2, depth=(.02, .08), bevel=.18, rough=0, base=False, col=ROCK_L)
+        p.chunk((14.2, 2.2, .9), M @ at(0, -w + .3, 59.8), cuts=2, depth=(.01, .05), bevel=.16, rough=0, base=False); p.chunk((5.5, 5.5, 2.6), M @ at(C, C, 61.7), cuts=3, depth=(.03, .1), bevel=.18, rough=0, base=False, col=ROCK_L)
+@prop(469, False)
+def SpireWallC(p):  # 1 첨탑 셋째 단 한 면(폭 24, 높이 30, 창 셋): 모서리 기둥이 벽 위로 솟음. 네 번 돌려 세움
+    buttress(p, -10.6, 4.1, 29.2, steps=((1.24, 1.5), (1.1, 1.1)), cap=.8, up=4.4); panels(p, -8.9, 8.9, -.5, 28.6, 1, 1); [slitwin(p, x, 15.6, h=5.2) for x in (-5.3, 0, 5.3)]; crest(p, -8.9, 8.9, 27.9, 1.5)
 @prop(468, False)
 def ManaGem(p):  # 제단 홈에 놓이는 마석: 거친 돌 받침 위 육각 결정
     [p.stone(p.R.uniform(.34, .5), at(math.cos(a) * .62, math.sin(a) * .62, .08), flat=.6, cuts=4) for a in (.3, 1.6, 2.7, 3.9, 5.2)]; p.lathe([(0.001, .1), (.62, .55), (.80, 1.05), (.46, 2.0), (0.001, 2.75)], rz(12) @ rx(7), n=6, col=(214, 90, 74), mat="Glow", smooth=False)
@@ -1434,7 +1445,7 @@ def ManaGem(p):  # 제단 홈에 놓이는 마석: 거친 돌 받침 위 육각 
 
 # ════════ 표면 그림 굽기 ════════  no = 시안 번호(색을 그 그림에 맞춤) · moss = 이끼 · wear = 닳은 모서리 · glow = (색, 번지는 거리, 세기)
 LOOK3 = {
-    "SpireWallA": dict(no=1, size=1024, far=(40, 60, 1), moss=.25), "SpireWallDoor": dict(no=1, size=1024, far=(40, 60, 1), moss=.25), "SpireWallB": dict(no=1, size=1024, far=(40, 60, 1)), "SpireDoor": dict(no=2, moss=.2), "PortalDais": dict(no=4, moss=.25, mossc=(96, 74, 44)), "FirePost": dict(no=5, rust=.25), "SpireChunk": dict(no=6, moss=.3),
+    "SpireWallA": dict(no=1, size=1024, far=(40, 60, 1), moss=.16, stain=.95, streak=.16, light=1.32, sat=.8, cont=.9, post=(.98, .97, 1.06)), "SpireWallDoor": dict(no=1, size=1024, far=(40, 60, 1), moss=.16, stain=.95, streak=.16, light=1.32, sat=.8, cont=.9, post=(.98, .97, 1.06)), "SpireWallB": dict(no=1, size=1024, far=(40, 60, 1), moss=.12, stain=.85, streak=.16, light=1.32, sat=.8, cont=.9, post=(.98, .97, 1.06)), "SpireWallC": dict(no=1, size=1024, far=(40, 60, 1), moss=.10, stain=.75, streak=.16, light=1.32, sat=.8, cont=.9, post=(.98, .97, 1.06)), "SpireDoor": dict(no=2, moss=.2, light=1.12), "PortalDais": dict(no=4, moss=.25, mossc=(96, 74, 44)), "FirePost": dict(no=5, rust=.25), "SpireChunk": dict(no=6, moss=.3),
     "GlowTree": dict(no=7, glow=((186, 140, 255), 1.9, .75)), "TwinTree": dict(no=9), "FingerStump": dict(no=11), "LightTree": dict(no=12, glow=((186, 150, 255), .55, .55)), "ThornTreeA": dict(no=7), "ThornTreeB": dict(no=7), "ThornTreeC": dict(no=7),
     "SnakeBush": dict(no=13), "ThornArch": dict(no=14, glow=((186, 140, 255), .9, .6)), "CrawlRoots": dict(no=15, paint={"Dirt": paintbake.mud}), "VineCurtain": dict(no=16), "VioletCaps": dict(no=17), "WitchLantern": dict(no=19, rust=.4), "CrossbowTrap": dict(no=20, rust=.3), "GuideRope": dict(no=21), "HoundBones": dict(no=22, rust=.7), "FairyNest": dict(no=24, moss=.12),
     "HouseFront": dict(no=25, size=1024, moss=.22, far=(40, 60, 1)), "HouseBack": dict(no=25, size=1024, moss=.22, far=(40, 60, 1)), "HouseRoof": dict(no=25, size=1024, moss=.45, far=(60, 90, 1)), "HouseInside": dict(size=1024, far=(60, 90, 1), dirt=.35, light=.8), "HouseFloor": dict(size=1024, light=.8), "WitchDoor": dict(no=25, fit=.6), "FlowerA": dict(no=26, fit=0, ao=.45, dirt=.2, light=.86), "FlowerB": dict(no=26, fit=0, ao=.45, dirt=.2, light=.86), "FlowerC": dict(no=26, fit=0, ao=.45, dirt=.2, light=.86), "GardenFence": dict(no=28), "GardenGate": dict(no=28), "GardenWell": dict(no=29, moss=.12), "BenchApples": dict(no=30), "Hearth": dict(no=31, fit=.7, rust=.2, glow=((255, 140, 58), 4.4, .85), far=(40, 60, 1)), "BookShelf": dict(no=32, ao=.7, far=(40, 60, 1)), "RoundTable": dict(no=33), "PatchBed": dict(no=34), "RoundRug": dict(no=35), "HerbBeam": dict(no=36, ao=.55),
@@ -1444,7 +1455,7 @@ LOOK3 = {
     "LedgeRock": dict(no=79), "DryWall": dict(no=80), "WindTree": dict(no=81), "EarthSteps": dict(no=84), "StoneStackA": dict(no=85), "StoneStackB": dict(no=85), "Shrine": dict(no=86), "StaffRow": dict(no=87), "CandlePost": dict(no=88), "RestBench": dict(no=89), "BellPost": dict(no=90, rust=.12),
     "GiantColumn": dict(no=91, far=(16, 34, .5)), "GiantColumnBroken": dict(no=91), "ColumnFallen": dict(no=91), "ArchWall": dict(no=92, moss=.08), "GrandStair": dict(no=93), "DomeShard": dict(no=94, far=(40, 60, 1), size=1024), "Pedestal": dict(no=102), "FeetPedestal": dict(no=102),
     "LogWall": dict(no=103), "TuskGate": dict(no=104), "GateBeam": dict(no=103), "HideTent": dict(no=105, fit=.85), "WatchTower": dict(no=106, far=(40, 60, 1)), "BigFire": dict(no=107, fit=.5, glow=((255, 130, 50), 3.4, .7)), "Barricade": dict(no=108), "WarDrum": dict(no=109), "MeatRack": dict(no=110, rust=.3), "WeaponRack": dict(no=111, rust=.3), "OrcForge": dict(no=112, rust=.2, glow=((255, 110, 44), 3.2, .6)), "OrcAltar": dict(no=115, size=1024, moss=.1, far=(40, 60, 1)), "OfferTable": dict(no=116, blood=.5), "StoneBrazier": dict(no=119, fit=.6, glow=((255, 130, 50), 2.6, .7)), "PebbleBasin": dict(no=120),
-    "StoneBridge": dict(no=1, moss=.13, far=(40, 60, 1), size=1024), "HexPaveA": dict(rock=(.86, .94, 1.03), no=44, moss=0), "HexPaveB": dict(rock=(.86, .94, 1.03), no=44, moss=0), "RotReeds": dict(no=68, ao=.5), "MudTree": dict(no=69, moss=.34), "SpireShaft": dict(no=1, moss=.10, size=1024, streak=.2, far=(40, 60, 1)), "ManaGem": dict(size=256),
+    "StoneBridge": dict(no=1, moss=.13, far=(40, 60, 1), size=1024), "HexPaveA": dict(rock=(.86, .94, 1.03), no=44, moss=0), "HexPaveB": dict(rock=(.86, .94, 1.03), no=44, moss=0), "RotReeds": dict(no=68, ao=.5), "MudTree": dict(no=69, moss=.34), "SpireShaft": dict(no=1, size=1024, far=(40, 60, 1), moss=.06, stain=.6, streak=.16, light=1.32, sat=.8, cont=.9, post=(.98, .97, 1.06)), "ManaGem": dict(size=256),
     "ThornReedA": dict(no=37, ao=.4), "ThornReedB": dict(no=37, ao=.4), "BentReeds": dict(no=38, ao=.4), "ReedNest": dict(no=39, ao=.55), "ReedStubble": dict(no=40), "ReedBundle": dict(no=42),
 }
 

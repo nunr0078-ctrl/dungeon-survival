@@ -25,6 +25,7 @@ local Races = require(ReplicatedStorage.Shared.Config.Races)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ScreenFx = require(script.Parent.ScreenFx)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
+local Floor3Fx = require(script.Parent.Floor3Fx)
 
 local player = Players.LocalPlayer
 local DungeonClient = {}
@@ -52,13 +53,14 @@ local skyKey: string? = nil
 local cloudsOff: Clouds? = nil
 local mood = 0 -- 2층 구역 안에서 얼마나 깊이 왔나(0~1) → 조명을 섞음
 local savedWind: Vector3? = nil
+local third: string? = nil -- 3층에서 지금 자리의 조명 이름(Floor3.lookAt)
 
 local function setSky(key: string?)
 	if key == skyKey then
 		return
 	end
 	skyKey = key
-	local look = key and Floor2.SKY[key]
+	local look = key and (Floor2.SKY[key] or Floor3.SKY[key])
 	if zoneSky then
 		zoneSky:Destroy()
 		zoneSky = nil
@@ -103,6 +105,8 @@ local function enterDungeon(z: string)
 	zone = z
 	if z == "F1" then
 		preloadSkies()
+	elseif string.sub(z, 1, 2) == "F2" then
+		Floor3Fx.preload()
 	end
 	ScreenFx.setDungeon(true)
 	-- 들어서자마자 카메라를 캐릭터가 보는 쪽(갈 방향) 뒤로 돌린다. 예전 카메라 방향이 남아 있으면
@@ -117,7 +121,7 @@ local function enterDungeon(z: string)
 	end
 	saved = {}
 	local lighting = if z == "F1" then DUNGEON_LIGHTING
-		elseif z == "F3" then Floor3.LIGHTING.DEFAULT
+		elseif z == "F3" then Floor3Fx.lightAt(if root then root.Position else Floor3.ORIGIN)
 		elseif z == "F4" then Floor4.LIGHTING.DEFAULT
 		elseif z == "F5" then Floor5.LIGHTING.DEFAULT
 		elseif z == "F6" then Floor6.LIGHTING
@@ -145,7 +149,7 @@ local function enterDungeon(z: string)
 		end
 	end
 	-- 바람(원작: 짐승의 소굴은 들어서면 바람이 세다)
-	local wind = if z == "F8" then Floor8.WIND else Floor2.WIND[string.sub(z, 3)] -- 8층: 따스한 바람(원작)
+	local wind = if z == "F8" then Floor8.WIND elseif z == "F3" then Workspace.GlobalWind else Floor2.WIND[string.sub(z, 3)] -- 8층: 따스한 바람(원작) · 3층은 필드마다(아래에서 섞음)
 	if wind then
 		savedWind = Workspace.GlobalWind
 		Workspace.GlobalWind = wind
@@ -156,6 +160,10 @@ local function enterDungeon(z: string)
 		local r = rootNow()
 		mood = if r then Floor2.mood(f2, r.Position) else 0
 		setSky(f2)
+	elseif z == "F3" then
+		Floor3Fx.enter()
+	end
+	if f2 or z == "F3" then
 		local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
 		if clouds and clouds.Enabled then
 			clouds.Enabled = false
@@ -165,6 +173,10 @@ local function enterDungeon(z: string)
 end
 
 local function leaveDungeon()
+	if zone == "F3" then
+		Floor3Fx.leave()
+		third = nil
+	end
 	inside = false
 	zone = nil
 	setSky(nil)
@@ -272,7 +284,7 @@ function DungeonClient.start()
 			if root then
 				if Floor1.contains(root.Position) then
 					nowZone = "F1"
-				elseif Floor3.contains(root.Position) then
+				elseif Floor3.contains(root.Position) or Floor3.inGarden(root.Position) then
 					nowZone = "F3"
 				elseif Floor4.contains(root.Position) then
 					nowZone = "F4"
@@ -340,7 +352,7 @@ function DungeonClient.start()
 	RunService.RenderStepped:Connect(function(dt)
 		if zone ~= "F1" then -- 고리별 밝기는 1층 수정동굴만
 			local dir = if zone and string.sub(zone, 1, 2) == "F2" then string.sub(zone, 3) else nil
-			local hand = dir and (mood > 0.5 and Floor2.HAND_FAR[dir] or Floor2.HAND[dir])
+			local hand = if dir then (mood > 0.5 and Floor2.HAND_FAR[dir] or Floor2.HAND[dir]) elseif zone == "F3" and third then Floor3.LIGHTING[third].hand else nil
 			if Lighting:GetAttribute("DevHold") then -- 시험 도구: 조명을 손으로 만지는 동안
 				return
 			end
@@ -450,27 +462,21 @@ function DungeonClient.start()
 		end
 	end)
 
-	-- 3층: 필드마다 조명을 부드럽게 바꾼다(고지대는 멀리까지, 마녀의 숲은 짙은 안개)
+	-- 3층: 필드마다 조명 · 하늘 · 바람(모양은 client/Floor3Fx)
 	local LERP_KEYS = { "Ambient", "OutdoorAmbient", "FogColor" }
 	RunService.RenderStepped:Connect(function(dt)
 		if zone ~= "F3" then
 			ScreenFx.setEye(0)
 			return
 		end
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local root = rootNow()
 		if not root then
 			return
 		end
-		local field = Floor3.fieldAt(root.Position)
-		local L = Floor3.LIGHTING[field or "DEFAULT"] or Floor3.LIGHTING.DEFAULT
-		local k = math.min(1, dt * 1.2)
-		for _, key in LERP_KEYS do
-			(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
-		end
-		Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
-		Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
-		Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
-		Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
+		local key = Floor3Fx.step(dt, root.Position)
+		third = key
+		setSky(if key == "GARDEN" or key == "COTTAGE" then "F3G" else "F3")
+		Workspace.GlobalWind = Workspace.GlobalWind:Lerp(Floor3.WIND[key] or Vector3.zero, math.min(1, dt))
 		ScreenFx.setEye(player:GetAttribute("WitchEye") or 0) -- 마녀의 눈: 한자리에 오래 있을수록 가장자리가 보랏빛으로 차오른다
 	end)
 

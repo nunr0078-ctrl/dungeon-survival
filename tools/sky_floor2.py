@@ -1,6 +1,7 @@
-# 2층 네 구역 하늘(스카이박스) 그리기: 안개 색으로 시작하는 지평선 + 멀리 희미한 실루엣 + 구역마다 다른 천장(별가루 · 먹구름 · 잿빛 안개 · 사막 밤)
-#   python3 tools/sky_floor2.py <출력 폴더> [N,E,S,W,WS]     → sky_<구역>_<Ft|Bk|Lf|Rt|Up|Dn>.png + 미리보기 sky_<구역>.jpg
+# 2층 네 구역과 3층 하늘(스카이박스) 그리기: 안개 색으로 시작하는 지평선 + 멀리 희미한 실루엣 + 구역마다 다른 천장(별가루 · 먹구름 · 잿빛 안개 · 사막 밤)
+#   python3 tools/sky_floor2.py <출력 폴더> [N,E,S,W,WS,L3,G3]     → sky_<구역>_<Ft|Bk|Lf|Rt|Up|Dn>.png + 미리보기 sky_<구역>.jpg
 #   E(짐승의 소굴)는 한 장에 두 하늘: 서쪽(들어온 쪽) 흙빛 · 동쪽(깊은 쪽) 검푸름 → 걸어가다 하늘이 뚝 바뀌지 않는다 · WS = 바위사막 모래폭풍(지평선부터 천장까지 모래)
+#   L3 = 3층 전체(12-25): 별 뜬 밤, 검은 산줄기, 서쪽 지평선에만 노을(황혼의 비탈길). 지평선 가까이는 client/Floor3Fx 가 구역 안개 색으로 덮음 · G3 = 마녀의 오두막 꽃밭의 따뜻한 낮
 # 로블록스 방향(12-25 시험판으로 확인): Bk=+Z(왼쪽이 +X) · Ft=-Z(왼쪽이 -X) · Lf=+X(왼쪽이 -Z) · Rt=-X(왼쪽이 +Z) · Up: 왼쪽이 +Z, 위가 +X
 # 밤 시각(ClockTime 0)이면 스카이박스가 새까맣게 꺼진다 → 이 하늘을 쓰는 구역은 ClockTime 14 + Brightness 를 낮춰 밤처럼(Config/Floor2.LIGHTING)
 import sys, os, math, random
@@ -75,6 +76,25 @@ def rocks(n, h0, h1, mesa=.3):  # 선바위·바위산
     return rep(f)
 
 
+def grove(n, h0, h1):  # 둥근 나무 머리가 겹친 숲
+    def f(c, R, X, Y):
+        for i in range(n):
+            a = 360 * (i + R.uniform(-.4, .4)) / n; h = R.uniform(h0, h1)
+            for k in range(7): t = R.uniform(-1, 1); r = h * R.uniform(.20, .34); cx, cy = a + t * h * .42, h * (1 - .30 * t * t) - r + R.uniform(-.1, .05) * h; m = 22; poly(c, [(X(cx + math.cos(q * math.tau / m) * r * 1.15 * (1 + .07 * math.sin(q * 5 + k * 2))), Y(cy + math.sin(q * math.tau / m) * r * (1 + .09 * math.sin(q * 4 + k)))) for q in range(m)])
+            poly(c, [(X(a - h * .6), Y(-5)), (X(a - h * .55), Y(h * .5)), (X(a + h * .55), Y(h * .5)), (X(a + h * .6), Y(-5))])
+    return rep(f)
+def peaks(n, h0, h1, rough=.55, seed=1):  # 뾰족한 산줄기: 큰 봉우리 사이를 잘게 꺾음
+    def f(c, R, X, Y):
+        T = [(360 * (i + R.uniform(-.3, .3)) / n, R.uniform(h0, h1)) for i in range(n)]; T.append((T[0][0] + 360, T[0][1])); P = [T[0]]
+        for a, b in zip(T, T[1:]): P += [(a[0] + (b[0] - a[0]) * R.uniform(.36, .64), R.uniform(h0 * .15, h0 * .8)), b]  # 골짜기는 두 봉우리 사이(예전에는 자리가 겹쳐 깎아지른 벽이 섰음)
+        for k in range(5):
+            Q = [P[0]]
+            for a, b in zip(P, P[1:]): d = b[0] - a[0]; Q += [((a[0] + b[0]) / 2 + R.uniform(-.12, .12) * d, max(.2, (a[1] + b[1]) / 2 + R.uniform(-.5, .5) * d * rough)), b]
+            P = Q
+        poly(c, [(X(P[0][0]), Y(-5))] + [(X(a), Y(h)) for a, h in P] + [(X(P[-1][0]), Y(-5))])
+    return rep(f)
+
+
 def stars(img, face, n, seed, size, col, bright, emin=14, clump=None):
     H = img.shape[0]; R = np.random.RandomState(seed); d = R.normal(size=(n, 3)).astype(np.float32); d /= np.linalg.norm(d, axis=1, keepdims=True); d[:, 1] = np.abs(d[:, 1]); e = np.degrees(np.arcsin(d[:, 1])); keep = (e > emin) & (R.rand(n) < smooth(emin, emin + 26, e) * .85 + .15)
     if clump: q = fbm(d[:, 0] * 2.1 + 7, d[:, 1] * 2.1, d[:, 2] * 2.1 + 3, 3); keep &= R.rand(n) < smooth(*clump, q) * .84 + .16
@@ -102,6 +122,8 @@ Z = {
     "E2": dict(n=768, fog=(32, 38, 49), stops=((-90, (32, 38, 49)), (0, (32, 38, 49)), (12, (50, 60, 78)), (30, (34, 42, 57)), (60, (18, 23, 33)), (90, (13, 17, 26))), sil=((rocks(16, 10, 17, .7), (36, 43, 56)),), cloud=((72, 86, 112), .42, .80, .9)),
     "S": dict(n=768, fog=(46, 50, 55), stops=((-90, (46, 50, 55)), (0, (46, 50, 55)), (6, (82, 88, 95)), (18, (72, 78, 85)), (38, (40, 44, 50)), (70, (17, 19, 23)), (90, (13, 15, 18))), sil=((ruins(34, 7, 13), (68, 73, 80)), (ruins(26, 5, 10), (57, 62, 68)), (ruins(20, 3, 6.5), (49, 53, 58))), cloud=((84, 90, 98), .46, .82, .55)),
     "WS": dict(n=512, fog=(84, 62, 42), stops=((-90, (84, 62, 42)), (0, (84, 62, 42)), (14, (92, 69, 47)), (42, (76, 56, 39)), (90, (56, 42, 30))), sil=(), cloud=((132, 100, 68), .30, .74, .8)),
+    "L3": dict(n=1024, fog=(24, 29, 46), stops=((-90, (24, 29, 46)), (0, (24, 29, 46)), (5, (38, 44, 74)), (14, (33, 38, 72)), (30, (21, 25, 53)), (58, (11, 14, 34)), (90, (8, 10, 26))), sil=((peaks(26, 6.5, 13.5), (25, 28, 48)), (peaks(19, 3.5, 9.5), (13, 14, 25))), cloud=((52, 50, 92), .47, .84, .42)),
+    "G3": dict(n=768, fog=(186, 196, 160), stops=((-90, (186, 196, 160)), (0, (186, 196, 160)), (8, (206, 212, 184)), (24, (170, 200, 210)), (55, (112, 164, 204)), (90, (84, 140, 192))), sil=((grove(46, 11, 19), (132, 152, 108)), (grove(40, 8, 14), (100, 124, 78)), (grove(36, 5, 9.5), (76, 98, 58))), cloud=((250, 244, 226), .50, .74, .75)),
     "W": dict(n=1024, fog=(50, 34, 26), stops=((-90, (50, 34, 26)), (0, (50, 34, 26)), (4, (92, 60, 38)), (11, (64, 47, 42)), (24, (32, 31, 46)), (45, (17, 20, 40)), (90, (10, 13, 29))), sil=((rocks(26, 8, 15, .35), (62, 42, 31)), (rocks(18, 5, 10, .4), (49, 33, 25)))),
 }
 
@@ -111,14 +133,19 @@ def paint(key, face, bands):  # 하늘 한 면(실수 그림)
     z = Z[key]; m = z["n"]; x, y, zz = dirs(face, m); e = np.degrees(np.arcsin(np.clip(y, -1, 1))); az = (np.degrees(np.arctan2(x, -zz)) % 360).astype(np.float32); img = grad(e, z["stops"])
     if key == "N":  # 별가루 띠: 천장을 가로지르는 은하수 같은 빛
         q = fbm(x * 2.1 + 7, y * 2.1, zz * 2.1 + 3, 5); g = smooth(.44, .74, q) * smooth(16, 46, e); img += g[..., None] * C(26, 74, 76); img += (smooth(.52, .8, fbm(x * 5 + 1, y * 5, zz * 5, 5)) * smooth(20, 50, e))[..., None] * C(10, 34, 36)
+    if key == "L3":  # 서쪽(-X)에만 지는 빛, 하늘 한가운데는 성운 같은 옅은 빛
+        d = np.abs((az - 270 + 180) % 360 - 180); img += (np.exp(-(d / 27) ** 2) * np.exp(-np.maximum(e - 5.5, 0) / 3.6))[..., None] * C(214, 136, 84) + (np.exp(-(d / 50) ** 2) * np.exp(-((e - 13) / 11) ** 2))[..., None] * C(46, 26, 30)  # 비탈 등성이가 아래 5도쯤을 가리므로 그 위에서 빛나게
+        q = fbm(x * 1.9 + 4, y * 1.9, zz * 1.9 + 9, 5); img += (smooth(.46, .76, q) * smooth(18, 50, e))[..., None] * C(9, 22, 37)
     if "cloud" in z:
         col, a, b, k = z["cloud"]; s = 1 / (np.maximum(y, .02) + .22); q = fbm(x * s * 1.5 + 11, zz * s * 1.5 + 5, y * 1.2 + 2, 6); q2 = fbm(x * s * 1.5 + 11.25, zz * s * 1.5 + 5.2, y * 1.2 + 2, 6); m_ = smooth(a, b, q) * smooth(3, 22, e) * k; lit = np.clip((q - q2) * 5 + .45, 0, 1); img = img * (1 - m_[..., None] * .75) + m_[..., None] * (C(*col) * lit[..., None] + np.array(z["stops"][-1][1], np.float32) * (1 - lit[..., None])) * .95
     if key == "W": img += (smooth(.48, .8, fbm(x * 1.8 + 2, y * 1.8, zz * 1.8 + 8, 5)) * smooth(18, 50, e))[..., None] * C(12, 13, 26)
     if key == "N": stars(img, face, 15000, 3, .78, (120, 236, 228), 1.0, 14, (.40, .66)); stars(img, face, 160, 9, 1.7, (150, 255, 244), 1.05, 20)
+    if key == "L3": stars(img, face, 9000, 5, .74, (170, 214, 255), .95, 13, (.38, .66)); stars(img, face, 130, 12, 1.6, (186, 226, 255), 1.0, 20)
     if key == "W": stars(img, face, 5200, 4, .7, (214, 206, 236), .75, 18, (.40, .72)); stars(img, face, 60, 8, 1.4, (255, 226, 190), .85, 24)
     if key == "E": stars(img, face, 900, 6, .7, (236, 206, 170), .5, 30, (.5, .7))
     for a, col in bands:
-        mx, my = az / 360 * SW - .5, (E1 - e) / (E1 - E0) * SH - .5; c = cv2.GaussianBlur(cv2.remap(a, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), (0, 0), .9)
+        e_ = e / (1 - .52 * np.exp(-(((az - 270 + 180) % 360 - 180) / 34) ** 2)) if key == "L3" else e  # 노을 지는 쪽은 산을 낮게
+        mx, my = az / 360 * SW - .5, (E1 - e_) / (E1 - E0) * SH - .5; c = cv2.GaussianBlur(cv2.remap(a, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), (0, 0), .9)
         c = np.where(e < E1 - .5, c, 0)[..., None]; base = C(*z["fog"]); t = smooth(-1, 7, e)[..., None]; img = img * (1 - c) + c * (base * (1 - t) + col * t)
     low = smooth(1.6, -.6, e)[..., None]; return img * (1 - low) + C(*z["fog"]) * low, x
 

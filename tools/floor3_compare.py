@@ -3,7 +3,7 @@ import sys, os, json, math
 sys.path.insert(0, "/home/claude/dungeon-survival/tools/paint"); import bpy, numpy as np
 from mathutils import Matrix as Mx
 import paintbake as pb
-OUT, TITLE, NAMES, COLS = sys.argv[1], sys.argv[2], sys.argv[3].split(","), int(sys.argv[4]); FIN = "/tmp/f3/fin"
+OUT, TITLE, NAMES, COLS = sys.argv[1], sys.argv[2], sys.argv[3].split(","), int(sys.argv[4]); FIN = os.environ.get("FIN", "/tmp/f3/fin")
 src = open("/home/claude/dungeon-survival/tools/floor3_props.py", encoding="utf-8").read(); i = src.index("LOOK3 = {"); import re
 NO = {m.group(1): int(m.group(2)) for m in re.finditer(r'"(\w+)": dict\((?:[^()]|\([^()]*\))*?no=(\d+)', src[i:src.index("\n}", i)])}
 NO.update(SpireAll=1, HouseAll=25, HouseInside=25, StatuePray=97, StatueKneel=99, OrcHero=117, LizardPost=64, BentTree=8)
@@ -36,8 +36,10 @@ for n in NAMES:
     if n in TRI: groups[n] = tri[n]; continue
     if n == "SpireAll":
         g = []
-        for k in range(4): g += load("SpireWallDoor" if k == 0 else "SpireWallA", Rz(90 * k) @ T((0, -18, 0))) + load("SpireWallB", T((0, 0, 27)) @ Rz(90 * k) @ T((0, -15, 0)))
-        groups[n] = g + load("SpireDoor", T((0, -16.6, 0))) + load("SpireShaft", T((0, 0, 52))); continue
+        for k in range(4): g += load("SpireWallDoor" if k == int(os.environ.get("DOOR","0")) else "SpireWallA", Rz(90 * k) @ T((0, -18, 0))) + load("SpireWallB", T((0, 0, 27)) @ Rz(90 * k) @ T((0, -15, 0))) + load("SpireWallC", T((0, 0, 52)) @ Rz(90 * k) @ T((0, -12.3, 0)))
+        groups[n] = g + load("SpireDoor", Rz(90 * int(os.environ.get("DOOR","0"))) @ T((0, -16.6, 0))) + (load("SpireShaft", T((0, 0, 82))) if not os.environ.get("NOSHAFT") else [])
+        for o in groups[n]: o.data.transform(Mx.Diagonal((1.16, 1.16, 1, 1)))
+        continue
     if n == "HouseAll": groups[n] = load("HouseFront") + load("HouseBack") + load("HouseRoof") + load("WitchDoor", T((.85, -10.35, 0))); continue
     groups[n] = load(n)
 CE = int(os.environ.get("CELL", 380)); pb.board(groups, "/tmp/f3/t/_f%d.png" % os.getpid(), COLS, CE)

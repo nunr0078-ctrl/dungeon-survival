@@ -26,13 +26,17 @@ P.TINT = {
 	F3 = { Rock = { M.Basalt, rgb(152, 150, 154) }, Earth = { M.Ground, rgb(74, 70, 46) }, Dirt = { M.Ground, rgb(170, 160, 140) }, Moss = { M.Grass, rgb(196, 208, 176) }, Body = { M.Plaster, rgb(214, 212, 214) } },
 	F3F = { Rock = { M.Basalt, rgb(116, 108, 128) }, Earth = { M.Mud, rgb(56, 51, 47) }, Leaf = { M.SmoothPlastic, rgb(82, 72, 92) }, Wood = { M.Basalt, rgb(150, 138, 146) }, Moss = { M.Grass, rgb(132, 124, 140) }, Body = { M.Plaster, rgb(196, 188, 204) } }, -- 마녀의 숲: 검보라
 	F3N = { Rock = { M.Basalt, rgb(146, 158, 138) }, Earth = { M.Grass, rgb(64, 78, 46) }, Moss = { M.Grass, rgb(198, 220, 156) }, Leaf = { M.SmoothPlastic, rgb(212, 232, 196) }, Body = { M.Plaster, rgb(206, 218, 200) } }, -- 녹빛꼬리 습지
-	F3E = { Rock = { M.Basalt, rgb(132, 144, 168) }, Earth = { M.Concrete, rgb(86, 92, 104) }, Leaf = { M.SmoothPlastic, rgb(168, 176, 190) }, Moss = { M.Grass, rgb(150, 164, 160) }, Dirt = { M.Ground, rgb(150, 150, 156) } }, -- 강철바위 언덕
+	F3E = { Rock = { M.Slate, rgb(150, 168, 204) }, Earth = { M.Limestone, rgb(86, 92, 104) }, Leaf = { M.SmoothPlastic, rgb(168, 176, 190) }, Moss = { M.Grass, rgb(150, 164, 160) }, Dirt = { M.Ground, rgb(150, 150, 156) } }, -- 강철바위 언덕
 	F3S = { Rock = { M.Basalt, rgb(108, 106, 108) }, Earth = { M.Snow, rgb(32, 30, 28) }, Dirt = { M.Mud, rgb(60, 56, 52) } }, -- 칠흑의 강어귀
-	F3W = { Rock = { M.Basalt, rgb(182, 160, 136) }, Earth = { M.Sand, rgb(104, 82, 60) }, Moss = { M.Grass, rgb(186, 176, 140) }, Leaf = { M.SmoothPlastic, rgb(255, 244, 222) } }, -- 황혼의 비탈길
-	F3T = { Rock = { M.Basalt, rgb(226, 220, 208) }, Earth = { M.Ground, rgb(120, 112, 98) }, Dirt = { M.Ground, rgb(150, 144, 132) }, Moss = { M.Grass, rgb(170, 176, 150) }, Leaf = { M.SmoothPlastic, rgb(226, 214, 186) }, Body = { M.Plaster, rgb(246, 244, 236) } }, -- 조각 사원
+	F3W = { Rock = { M.Basalt, rgb(182, 160, 136) }, Earth = { M.Sandstone, rgb(92, 82, 77) }, Moss = { M.Grass, rgb(186, 176, 140) }, Leaf = { M.SmoothPlastic, rgb(255, 244, 222) } }, -- 황혼의 비탈길
+	F3T = { Rock = { M.Slate, rgb(190, 216, 232) }, Earth = { M.Ground, rgb(120, 112, 98) }, Dirt = { M.Ground, rgb(150, 144, 132) }, Moss = { M.Grass, rgb(170, 176, 150) }, Leaf = { M.SmoothPlastic, rgb(226, 214, 186) }, Body = { M.Plaster, rgb(246, 244, 236) } }, -- 조각 사원
+	F3TS = { Rock = { M.Slate, rgb(196, 214, 224) } }, -- 사원 바닥 돌판. 1·2층 돌 모형은 면 색이 갈빛이라 푸른 쪽으로 눌러야 회백색이 됨
+	F3P = { Rock = { M.Slate, rgb(140, 160, 170) } }, -- 강어귀 징검돌: 검은 뻘에서 길이 보이게
 	F3O = { Rock = { M.Basalt, rgb(168, 146, 130) }, Earth = { M.Asphalt, rgb(82, 66, 52) }, Dirt = { M.Ground, rgb(170, 140, 116) } }, -- 오크 군락지
 	F3G = { Rock = { M.Basalt, rgb(176, 174, 164) }, Earth = { M.LeafyGrass, rgb(70, 104, 58) }, Moss = { M.Grass, rgb(214, 232, 180) }, Canopy = { M.Plaster, rgb(255, 255, 226) }, Leaf = { M.SmoothPlastic, rgb(236, 255, 206) } }, -- 오두막 꽃밭
 }
+-- 그림이 구워진 모형을 다른 층에서 다른 색으로 쓸 때 갈아 끼우는 그림(원래 그림을 다시 칠한 것, tools/skin_f3.py): 「물들임.모형」
+local SKIN = { ["F3T.StoneFace"] = "rbxassetid://132496599212639", ["F3O.SkullPost"] = "rbxassetid://96153516426261" }
 -- 모형 하나하나에 정해 둔 재질·색(구역 색보다 먼저). 나무줄기는 Wood 로 두면 결이 가로로 누워 합판처럼 보임 → 껍질처럼 거친 Basalt
 local BARK = { M.Basalt, rgb(214, 196, 180) }
 local FIX = {
@@ -90,6 +94,7 @@ function P.place(name: string, cf: CFrame, parent: Instance, scale: any, tint: s
 	end
 	local s = if typeof(scale) == "Vector3" then scale else Vector3.one * (scale or 1)
 	local T = P.TINT[tint or ""] or {}
+	local skin = tint and SKIN[tint .. "." .. name]
 	local solid = SOLID[name] and not (o and o.solid == false)
 	for _, part in src:GetChildren() do
 		if o and ((o.only and part.Name ~= o.only) or o.skip == part.Name) then
@@ -104,6 +109,9 @@ function P.place(name: string, cf: CFrame, parent: Instance, scale: any, tint: s
 			if look[3] then
 				p.Reflectance = look[3]
 			end
+		end
+		if skin and part.Name == "Body" then
+			(p :: MeshPart).TextureID = skin
 		end
 		if solid and (HARD_PART[part.Name] or (part.Name == "Wood" and WOOD_HARD[name])) then
 			p.CanCollide = true

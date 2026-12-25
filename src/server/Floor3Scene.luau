@@ -105,6 +105,16 @@ function Scene.context(O: Vector3, land, rng: Random, root: Instance)
 		X.breathe()
 		return parts, cf
 	end
+	-- 비탈에 붙여 놓기: 땅 기울기만큼 눕힘(바닥 판돌)
+	function X.lay(f: Instance, name: string, v: Vector2, yaw: number, scale: any, dy: number)
+		local a, b, c, d = X.ground(v + V2(7, 0)), X.ground(v - V2(7, 0)), X.ground(v + V2(0, 7)), X.ground(v - V2(0, 7))
+		local up = (c - d):Cross(a - b).Unit
+		local at = (a + b + c + d) / 4 + up * dy
+		local fwd = V3(math.sin(yaw), 0, math.cos(yaw))
+		local right = fwd:Cross(up).Unit
+		Props.place(name, CFrame.fromMatrix(at, right, up), f, scale)
+		X.breathe()
+	end
 	-- 구역 안에 흩뿌리기: 길·물가·이미 차지한 자리를 피해 count 개. o = { road, water(물가에서 이만큼 밖), gap, inner(가운데 비움), tries, at, r }
 	function X.scatter(zone: string?, count: number, o: any, fn: (Vector2, number) -> ())
 		local c, r = o.at or (if zone then F[zone].at else V2(0, 0)), o.r or (if zone then F[zone].r * 1.03 else Floor3.RADIUS)
@@ -198,45 +208,56 @@ function Scene.bridges(X)
 	end
 end
 
----------------------------------------------------------------- 첨탑(자리 4): 천장까지 솟은 돌탑. 돌문과 포탈 돌단은 남쪽. 늘 보이게(스트리밍에서 안 빠지게)
+---------------------------------------------------------------- 첨탑(자리 1 · 4): 세 단으로 좁아지며 천장까지 솟은 돌탑. 돌문과 포탈 돌단은 남쪽. 늘 보이게(스트리밍에서 안 빠지게)
+--   맨 위는 어둠 속으로 사라짐: 몸통 두 토막 위로 client/Floor3Fx 가 옅어지는 그림(DungeonFx.F3Fade)을 세움. 자리는 모델 속성 FadeY(몸통 끝) · ShaftY(몸통 시작) · Width
 local rot = CFrame.Angles
+local SW, SH = 1.5, 1.25 -- 첨탑 크기: 옆으로 · 위로(시안은 만든 것보다 굵음)
 function Scene.spire(X): any
 	local m = Instance.new("Model")
 	m.Name = "Spire"
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	local base = CFrame.new(W(V2(0, 0), Land.LEVEL)) * rot(0, math.pi, 0) -- 문이 +Z(남쪽)를 봄
-	local function core(y0: number, y1: number, w: number)
-		local p = invisible(m, "Core", base * CFrame.new(0, (y0 + y1) / 2, 0), V3(w, y1 - y0, w))
-		p.Transparency, p.Color, p.Material = 0, rgb(22, 20, 27), Enum.Material.SmoothPlastic
+	local S = V3(SW, SH, SW)
+	local function core(y0: number, y1: number, w: number): Part -- 속이 비어 보이지 않게 채우는 어두운 돌
+		local p = invisible(m, "Core", base * CFrame.new(0, (y0 + y1) / 2 * SH, 0), V3(w * SW, (y1 - y0) * SH, w * SW))
+		p.Transparency, p.Color, p.Material = 0, rgb(30, 28, 34), Enum.Material.SmoothPlastic
 		p:SetAttribute("CamBlock", true)
+		return p
 	end
-	core(-2, 26, 31)
-	core(26, 52, 27)
+	core(-2, 25.6, 31)
+	core(25.6, 50.6, 26)
+	core(50.6, 80.4, 21)
+	core(80.4, 208, 17).Name = "ShaftCore" -- 숲 안에서는 몸통과 함께 사라짐(client/Floor3Fx)
 	for k = 0, 3 do
 		local r = rot(0, k * math.pi / 2, 0)
-		Props.place(if k == 0 then "SpireWallDoor" else "SpireWallA", base * r * CFrame.new(0, 0, -18), m, 1, nil, { solid = false })
-		Props.place("SpireWallB", base * CFrame.new(0, 27, 0) * r * CFrame.new(0, 0, -15), m, 1, nil, { solid = false })
+		Props.place(if k == 0 then "SpireWallDoor" else "SpireWallA", base * r * CFrame.new(0, 0, -18 * SW), m, S, nil, { solid = false })
+		Props.place("SpireWallB", base * CFrame.new(0, 27 * SH, 0) * r * CFrame.new(0, 0, -15 * SW), m, S, nil, { solid = false })
+		Props.place("SpireWallC", base * CFrame.new(0, 52 * SH, 0) * r * CFrame.new(0, 0, -12.3 * SW), m, S, nil, { solid = false })
 	end
-	Props.place("SpireDoor", base * CFrame.new(0, 0, -16.6), m, 1, nil, { solid = false })
-	invisible(m, "DoorBlock", base * CFrame.new(0, 11, -17), V3(18, 24, 4))
-	for k = 0, 4 do -- 위쪽 몸통: 같은 토막을 천장까지
-		Props.place("SpireShaft", base * CFrame.new(0, 52 + k * 63, 0) * rot(0, k * math.pi / 2, 0), m, 1)
+	Props.place("SpireDoor", base * CFrame.new(0, 0, -16.6 * SW), m, S, nil, { solid = false })
+	invisible(m, "DoorBlock", base * CFrame.new(0, 13, -17 * SW), V3(18 * SW, 30, 4 * SW))
+	invisible(m, "DoorStep", base * CFrame.new(0, -0.2, -21 * SW), V3(15 * SW, 3.6, 6 * SW)) -- 문 앞 계단 두 단
+	for k = 0, 1 do
+		Props.place("SpireShaft", base * CFrame.new(0, (82 + k * 63) * SH, 0) * rot(0, k * math.pi / 2, 0), m, S)
 	end
+	m:SetAttribute("ShaftY", X.O.Y + Land.LEVEL + 82 * SH)
+	m:SetAttribute("FadeY", X.O.Y + Land.LEVEL + 208 * SH)
+	m:SetAttribute("Width", 23.54 * SW)
 	m.Parent = X.root
 	local f = X.folder("Clearing")
-	local dais = V2(0, 33)
+	local dais = V2(0, 48)
 	local cf = Props.face(X.ground(dais), V3(0, 0, 1))
 	Props.place("PortalDais", cf, f, 1)
-	X.block(V2(0, 6), 26)
+	X.block(V2(0, 8), 34)
 	X.block(dais, 15)
-	for _, p in { { 13, 46, 1 }, { -13, 46, 1 }, { 21, 22, 1 }, { -21, 22, 1 }, { 27, -27, 0.95 }, { -29, -25, 0.95 }, { 44, 6, 0.9 }, { -45, 10, 0.9 } } do -- 꺼진 화로 기둥
-		X.put(f, "FirePost", V2(p[1], p[2]), { scale = p[3], look = V2(p[1], p[2]), sit = 2, block = 3, tilt = if math.abs(p[1]) > 40 then { 0, X.rnd(-0.09, 0.09) } else nil })
+	for _, p in { { 14, 61, 1 }, { -14, 61, 1 }, { 32, 34, 1 }, { -32, 34, 1 }, { 38, -36, 0.95 }, { -40, -34, 0.95 }, { 56, 4, 0.9 }, { -57, 8, 0.9 } } do -- 꺼진 화로 기둥
+		X.put(f, "FirePost", V2(p[1], p[2]), { scale = p[3], look = V2(p[1], p[2]), sit = 2, block = 3, tilt = if math.abs(p[1]) > 50 then { 0, X.rnd(-0.09, 0.09) } else nil })
 	end
-	for _, p in { { -36, -6, 1.1, 0.6 }, { 34, -14, 0.9, 2.1 }, { -16, -38, 0.75, 4 }, { 40, 30, 0.7, 5.2 } } do -- 탑에서 떨어진 벽 조각
+	for _, p in { { -45, -12, 1.2, 0.6 }, { 46, -18, 1, 2.1 }, { -18, -50, 0.85, 4 }, { 48, 38, 0.75, 5.2 } } do -- 탑에서 떨어진 벽 조각
 		X.put(f, "SpireChunk", V2(p[1], p[2]), { scale = p[3], yaw = p[4], sit = 6, block = 9 * p[3] })
 	end
-	for _ = 1, 16 do
-		local v = dirOf(X.rnd(0, TAU)) * X.rnd(25, 58)
+	for _ = 1, 20 do
+		local v = dirOf(X.rnd(0, TAU)) * X.rnd(34, 66)
 		if X.free(v, 3) then
 			X.put(f, X.pick({ "PebblesA", "PebblesB", "LeafScatter", "LeafPile" }), v, { tint = "F3F", scale = X.rnd(0.8, 1.3) })
 		end
@@ -555,9 +576,9 @@ function Scene.hill(X)
 	-- 비탈 셋: 양옆 바위벽에 기댄 판돌, 바위기둥 위 매 둥지
 	for i, d in land.ramps do
 		local s = side(d)
-		for u = 236, 392, 14 do
+		for u = 236, 436, 14 do
 			for _, q in { -1, 1 } do
-				local w = 25 + math.max(0, u - 330) * 0.1
+				local w = 20.5 + math.max(0, u - 330) * 0.1
 				local v = E.at + d * (u + rnd(-3, 3)) + s * q * (w - rnd(1, 4))
 				local k = X.rng:NextNumber()
 				if k < 0.26 then
@@ -575,8 +596,21 @@ function Scene.hill(X)
 			X.put(f, "FalconNest", v, { scale = rnd(1.05, 1.3), sit = 4, block = 6 })
 			X.block(v, 6)
 		end
-		for u = 230, 404, 12 do -- 비탈 바닥 판돌
-			X.block(E.at + d * u, 12)
+		for u = 226, 442, 12 do -- 비탈 폭 전체를 비움(들판의 나무 · 바위가 올라오지 않게)
+			for _, q in { -15, 0, 15 } do
+				X.block(E.at + d * u + s * q, 11)
+			end
+		end
+		for u = 246, 418, 21 do -- 비탈 바닥에 드문드문 드러난 육각 판
+			X.lay(f, if u % 2 == 0 then "HexPaveB" else "HexPaveA", E.at + d * u + s * rnd(-9, 9), rnd(0, TAU), V3(1, 1, 1) * rnd(0.62, 0.86), 0.12)
+		end
+		for _, q in { -1, 1 } do -- 양옆에 선 바위벽(시안 자리 10)
+			for n, u in { 306, 330, 354, 378, 402, 424 } do
+				local low = Land.rampFloor(u)
+				local tall = Land.rampWall(u) - low + (if u > 408 then rnd(2, 5) else rnd(3, 9))
+				local w = 22.5 + math.max(0, u - 330) * 0.1 + rnd(0, 2.5)
+				X.put(f, ({ "CliffB", "CliffA", "CliffC" })[(n + i + q) % 3 + 1], E.at + d * u + s * q * w, { look = -s * q + d * rnd(-0.12, 0.12), tint = T, scale = V3(0.66, tall / 56, 0.62), y = low - 1.5 })
+			end
 		end
 	end
 	-- 벼랑: 서쪽(숲에서 보이는 쪽) 둘레에 바위벽
@@ -658,8 +692,15 @@ function Scene.hill(X)
 	X.block(look, 24)
 	X.put(f, "SteelLedge", look + V2(2, 0), { scale = V3(0.8, 0.4, 0.8), look = V2(-1, 0) })
 	X.put(f, "SlateCairn", look + V2(8, -14), { scale = 1.1, sit = 3, block = 5 })
-	-- 바닥을 덮은 육각 판(자리 9)
-	X.scatter("E", 95, { r = E.r, road = 2, gap = 9, tries = 20 }, function(v, i)
+	-- 바닥을 덮은 육각 판(자리 9): 큰길은 판에서 판으로 이어짐
+	for i = 6, #land.roads.E, 5 do
+		local v = land.roads.E[i]
+		if onTop(v, 4) then
+			X.lay(f, if i % 2 == 0 then "HexPaveA" else "HexPaveB", v + V2(rnd(-2, 2), rnd(-4, 4)), rnd(0, TAU), V3(1, 1, 1) * rnd(0.86, 1.02), 0.02)
+			X.block(v, 11)
+		end
+	end
+	X.scatter("E", 120, { r = E.r, road = 2, gap = 9, tries = 20 }, function(v, i)
 		if onTop(v, 22) then
 			X.put(f, if i % 3 == 0 then "HexPaveA" else "HexPaveB", v, { scale = V3(1.05, 1, 1.05) * rnd(0.85, 1.15), dy = -0.05, block = if i % 3 == 0 then 15 else 10 })
 		end
@@ -683,9 +724,13 @@ function Scene.estuary(X)
 		local v = c[i]
 		if land.zone(v.X, v.Y) == "S" or land.edge(v.X, v.Y) < 3 then
 			local g = X.ground(v)
-			local y = math.max(g.Y - X.O.Y - 0.95, Y - 0.85)
-			local s = rnd(0.42, 0.54)
-			X.put(f, "FlatRock", v + V2(rnd(-0.8, 0.8), 0), { tint = "F3S", scale = V3(s, 0.62, s), y = y })
+			local y = math.max(g.Y - X.O.Y - 0.86, Y - 0.8)
+			local s = rnd(0.40, 0.56)
+			X.put(f, "FlatRock", v + V2((if i % 4 == 3 then 1.6 else -1.6) + rnd(-0.6, 0.6), 0), { tint = "F3P", scale = V3(s, 0.62, s), y = y })
+			if X.chance(0.45) then
+				local q = rnd(0.18, 0.26)
+				X.put(f, "FlatRock", v + V2((if i % 4 == 3 then -5 else 5) + rnd(-1, 1), rnd(-3, 3)), { tint = "F3P", scale = V3(q, 0.5, q), y = y + 0.12 })
+			end
 		end
 	end
 	-- 프로그맨 집터: 못가 마른 뻘 위 진흙 움집
@@ -854,7 +899,7 @@ function Scene.temple(X): any
 	for x = -132, 132, 15 do
 		for z = -34, 34, 13.6 do
 			if X.chance(0.86) then
-				X.put(f, "CrackedSlabs", H + V2(x + rnd(-1, 1), z + rnd(-1, 1)), { tint = T, scale = V3(0.98, 1, 0.98), yaw = X.rng:NextInteger(0, 3) * math.pi / 2 + rnd(-0.04, 0.04), dy = -0.35 })
+				X.put(f, "CrackedSlabs", H + V2(x + rnd(-1, 1), z + rnd(-1, 1)), { tint = "F3TS", scale = V3(0.98, 1, 0.98), yaw = X.rng:NextInteger(0, 3) * math.pi / 2 + rnd(-0.04, 0.04), dy = -0.35 })
 			end
 		end
 	end
@@ -924,7 +969,7 @@ function Scene.temple(X): any
 		for _, q in { -16, 0, 16 } do
 			local v = foot + d * u + s * q
 			if X.chance(0.72) and land.height(v.X, v.Y) < 4 then
-				X.put(f, "CrackedSlabs", v, { tint = T, look = d, scale = V3(0.95, 1, 0.95), dy = -0.4 })
+				X.put(f, "CrackedSlabs", v, { tint = "F3TS", look = d, scale = V3(0.95, 1, 0.95), dy = -0.4 })
 			end
 		end
 	end
@@ -949,7 +994,8 @@ function Scene.temple(X): any
 		X.put(f, X.pick({ "BlockHeap", "RuinHeap", "StairStub", "StumpPillar", "BlockHeap" }), v, { tint = T, scale = rnd(0.7, 1.1), sit = 6, block = 10 })
 	end)
 	X.scatter("TEMPLE", 60, { road = 1, gap = 1 }, function(v)
-		X.put(f, X.pick({ "CrackedSlabs", "PebblesA", "PebblesB", "DryGrass", "CrackedSlabs" }), v, { tint = T, scale = rnd(0.6, 1), dy = -0.2 })
+		local n = X.pick({ "CrackedSlabs", "PebblesA", "PebblesB", "DryGrass", "CrackedSlabs" })
+		X.put(f, n, v, { tint = if n == "CrackedSlabs" then "F3TS" else T, scale = rnd(0.6, 1), dy = -0.2 })
 	end)
 	return court
 end
@@ -988,13 +1034,13 @@ function Scene.camp(X): any
 			local _, cf = X.put(f, "TuskGate", p + s * q * 13.5, { look = if q > 0 then -g else g, scale = 1.08, sit = 3, block = 5 })
 			local post = p + s * q * 21 + g * 3
 			local _, tf = X.put(f, "PostTorch", post, { look = g, tint = T, scale = 0.95, sit = 2, block = 3 })
-			Props.fire((tf * CFrame.new(0, 12.6, 0)).Position, f, "torch", 1.1)
+			Props.fire((tf * CFrame.new(0, 12.6, 0)).Position, f, "torch", 0.65)
 			if i <= 2 or q > 0 then
 				X.put(f, "WatchTower", at + g * (R - 17) + s * q * 34, { look = -g, scale = rnd(0.95, 1.05), sit = 5, block = 8 })
 			end
 			local b = p + g * rnd(17, 26) + s * q * rnd(15, 25)
 			X.put(f, "Barricade", b, { look = g + s * q * 0.3, scale = rnd(0.8, 0.95), sit = 4, block = 7 })
-			X.put(f, "SkullPost", p + s * q * 17.5 + g * 9, { look = g, scale = rnd(0.85, 1), sit = 2, block = 2.5 })
+			X.put(f, "SkullPost", p + s * q * 17.5 + g * 9, { look = g, tint = T, scale = rnd(0.85, 1), sit = 2, block = 2.5 })
 			_ = cf
 		end
 		X.put(f, "GateBeam", p, { look = g, scale = V3(1.22, 1, 1.1), y = Land.LEVEL + 15.2 })
@@ -1055,7 +1101,7 @@ function Scene.camp(X): any
 	local home = { r = R - 14, inner = 42, road = 2, gap = 6 }
 	for _, q in { { "WarDrum", 3, 1 }, { "MeatRack", 6, 0.95 }, { "WeaponRack", 7, 0.95 }, { "OrcForge", 2, 1 }, { "SkullPost", 9, 1 }, { "Barricade", 6, 0.8 } } do
 		X.scatter("ORC", q[2], home, function(v)
-			X.put(f, q[1], v, { look = (at - v).Unit + V2(rnd(-0.5, 0.5), rnd(-0.5, 0.5)), scale = q[3] * rnd(0.92, 1.06), sit = 4, block = 6 })
+			X.put(f, q[1], v, { look = (at - v).Unit + V2(rnd(-0.5, 0.5), rnd(-0.5, 0.5)), tint = T, scale = q[3] * rnd(0.92, 1.06), sit = 4, block = 6 })
 			if q[1] == "OrcForge" then
 				Props.fire(X.ground(v) + V3(0, 4.4, 0), f, "ember", 2)
 			end

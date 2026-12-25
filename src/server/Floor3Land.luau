@@ -28,21 +28,31 @@ local M = Enum.Material
 local MATS = {
 	M.Ground, -- 1 그냥 땅
 	M.Grass, -- 2 녹빛 이끼(이 층)
-	M.Concrete, -- 3 강철빛 바위(이 층)
+	M.Limestone, -- 3 강철빛 바위(색은 PALETTE). Concrete 는 겉면이 2칸 단위로 꺾여 비탈이 계단처럼, 벽이 판자처럼 보여서 바꿈(12-25 잼)
 	M.Snow, -- 4 검은 뻘(이 층)
-	M.Sand, -- 5 마른 흙(바위사막과 같은 색: 비탈길은 사막에서 이어짐)
+	M.Sandstone, -- 5 마른 흙(비탈길 · 갈대밭). 색은 내 화면에서만 바꿈(Config/Floor3.PALETTE)
 	M.Salt, -- 6 빛바랜 돌바닥(이 층)
 	M.Asphalt, -- 7 밟아 다진 흙(이 층)
 	M.Mud, -- 8 축축한 흙(망자의 땅과 같은 색)
 	M.Rock, -- 9 바위산
+	M.Slate, -- 10 마른 흙 위 밟힌 길(색은 PALETTE)
 }
-local SOIL, MOSS, STEEL, PEAT, DRY, PALE, TROD, MUD, ROCK = 1, 2, 3, 4, 5, 6, 7, 8, 9
-local WITCH, ZN, ZE, ZS, ZW, TEMPLE, ORC, REED = 1, 2, 3, 4, 5, 6, 7, 8
+local SOIL, MOSS, STEEL, PEAT, DRY, PALE, TROD, MUD, ROCK, TRACK = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+local WITCH, ZN, ZS, ZW, TEMPLE, ORC, REED = 1, 2, 4, 5, 6, 7, 8 -- 3 = 언덕(E)
 local ZONES = { "WITCH", "N", "E", "S", "W", "TEMPLE", "ORC", "REED" }
 
 local function smooth(t: number): number
 	t = clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
+end
+
+-- 언덕을 오르는 비탈: 언덕 가운데에서 U0(꼭대기) ~ U1(발치). 길바닥 높이와 양옆 바위벽 높이
+local U0, U1 = 224, 408
+function Land.rampFloor(u: number): number
+	return Land.HILL - (Land.HILL - Land.LEVEL) * clamp((u - U0) / (U1 - U0), 0, 1)
+end
+function Land.rampWall(u: number): number -- 발치로 갈수록 낮아짐
+	return Land.LEVEL + (Land.HILL - Land.LEVEL) * (1 - 0.40 * smooth((u - 268) / (U1 - 262)) - 0.42 * smooth((u - U1 + 8) / 34))
 end
 
 -- 점들을 지나는 매끈한 선(캣멀롬), 간격 step
@@ -227,7 +237,6 @@ function Land.build(O: Vector3, rng: Random)
 		local a = k / 720 * 6.28318
 		rim[k] = 294 + 13 * noise(cos(a) * 2.1, sin(a) * 2.1, sd) + 8 * noise(cos(a) * 6.3, sin(a) * 6.3, sd + 5)
 	end
-	local U0, U1 = 224, 408 -- 비탈 시작·끝(언덕 가운데에서)
 	local ramps = {}
 	for i, t in { F.WITCH.at, F.ORC.at, F.TEMPLE.at } do
 		ramps[i] = (t - E.at).Unit
@@ -294,7 +303,7 @@ function Land.build(O: Vector3, rng: Random)
 				h += n2 * 0.35 * open
 				mat = if n2 < -0.36 then SOIL else TROD
 			elseif zone == REED then
-				mat = if n2 > 0.12 then DRY else SOIL
+				mat = if n2 + n1 * 0.4 < -0.34 then MUD else DRY
 			end
 			-- 황혼의 비탈길: 서쪽으로 길고 완만하게, 길 밖은 돌담마다 한 층씩 높아지는 층층 밭
 			if x < -462 then
@@ -331,7 +340,7 @@ function Land.build(O: Vector3, rng: Random)
 					if u > U0 - 8 and u < U1 + 26 then
 						local w = abs(ex * dz - ez * dx)
 						local flare = 26 + rough * 3 + max(0, u - 330) * 0.10
-						local top = HILL - (HILL - LEVEL) * clamp((u - U0) / (U1 - U0), 0, 1)
+						local top = Land.rampFloor(u)
 						if w < flare then
 							if u < U1 then
 								h, mat = top + 0.25 * n2, STEEL
@@ -339,7 +348,10 @@ function Land.build(O: Vector3, rng: Random)
 						else -- 양옆 바위벽: 아래로 갈수록 낮아짐
 							local wide = flare + 20 + rough * 10 - max(0, u - 350) * 0.12
 							if w < wide and er > edge - 30 then
-								local s = LEVEL + (HILL - LEVEL) * (1 - 0.80 * smooth((u - 268) / (U1 - 262))) * (0.92 + 0.42 * rough)
+								local s = LEVEL + (Land.rampWall(u) - LEVEL) * (0.94 + 0.34 * rough)
+								if er < edge then -- 언덕 위로는 안 솟게(전망 자리 앞을 둔덕이 가렸음)
+									s = min(s, HILL)
+								end
 								if s > h then
 									h, mat = s, STEEL
 								end
@@ -359,10 +371,12 @@ function Land.build(O: Vector3, rng: Random)
 				local t = smooth(dm / 95)
 				local ridge = 1 - abs(noise(x / 118, z / 118, sd + 41)) * 2.1
 				local spike = 1 - abs(noise(x / 47, z / 47, sd + 47)) * 2.1
-				h += 24 * smooth(dm / 11) + t * (26 + 96 * max(0, ridge) ^ 1.6 + 38 * max(0, spike) ^ 1.4) + noise(x / 15, z / 15, sd + 51) * 7 * smooth(dm / 11)
+				-- 황혼의 비탈길 너머(서쪽 끝)는 낮게: 지평선의 노을이 보이는 단 한 곳(시안 자리 15)
+				local west = if x < 0 then 1 - smooth((abs(math.atan2(z, -x)) - 0.10) / 0.20) else 0
+				h += (24 * smooth(dm / 11) + t * (26 + 96 * max(0, ridge) ^ 1.6 + 38 * max(0, spike) ^ 1.4) + noise(x / 15, z / 15, sd + 51) * 7 * smooth(dm / 11)) * (1 - 0.92 * west)
 				mat = ROCK
 			elseif road < 0 then -- 길바닥
-				mat = if zone == ZW or zone == REED then DRY elseif zone == ZS then MUD elseif zone == TEMPLE then PALE elseif zone == WITCH then SOIL else TROD
+				mat = if er < U1 + 6 then STEEL elseif zone == ZW or zone == REED then TRACK elseif zone == ZS then MUD elseif zone == TEMPLE then PALE elseif zone == WITCH then SOIL else TROD
 				if zone == ZN then -- 습지 흙길은 둑처럼 살짝 높게
 					h = max(h, LEVEL + 0.9 * smooth(-road / 5))
 				end
@@ -470,9 +484,8 @@ end
 
 function Land.colors()
 	terrain:SetMaterialColor(M.Grass, Color3.fromRGB(64, 78, 46))
-	terrain:SetMaterialColor(M.Concrete, Color3.fromRGB(86, 92, 104))
 	terrain:SetMaterialColor(M.Snow, Color3.fromRGB(32, 30, 28))
-	terrain:SetMaterialColor(M.Salt, Color3.fromRGB(128, 124, 116))
+	terrain:SetMaterialColor(M.Salt, Color3.fromRGB(116, 118, 122))
 	terrain:SetMaterialColor(M.Asphalt, Color3.fromRGB(82, 66, 52))
 end
 
