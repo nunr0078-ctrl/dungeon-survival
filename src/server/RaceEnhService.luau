@@ -309,115 +309,38 @@ end
 local companions: { [Player]: any } = {}
 local folder: Folder
 
-local function mk(model: Model, props): BasePart
+-- 12-25: 서버는 안 보이는 부품 하나(자리)와 속성만. 모형·움직임·연기는 client/CompanionFx 가 붙인다(시안 assets/companions)
+--   짐승(늑대·곰) 자리 = 발밑 땅 · 매와 정령 자리 = 떠 있는 곳. 때릴 때 AtkPos → Atk(번호) 를 올리면 화면에서 동작을 하고, 닿는 때에 맞춰 여기서 피해를 준다
+local function build(player: Player, want): BasePart
 	local p = Instance.new("Part")
+	p.Name = player.Name .. "_Companion"
+	p.Size = Vector3.one
+	p.Transparency = 1
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
 	p.CastShadow = false
-	p.Material = Enum.Material.Neon
-	for k, v in props do
-		if k ~= "off" then
-			(p :: any)[k] = v
-		end
-	end
-	p:SetAttribute("Off", props.off or CFrame.new())
-	p.Parent = model
+	p:SetAttribute("Kind", if want.kind == "spirit" then "spirit" else want.beast)
+	p:SetAttribute("El", want.el)
+	p:SetAttribute("Greater", want.greater)
+	p:SetAttribute("Owner", player.UserId)
+	p:SetAttribute("Atk", 0)
 	return p
-end
-
--- 짐승 모양(영혼이라 반투명하게 빛난다). 몸 중심 기준 off
-local function buildBeast(kind: string, color: Color3): Model
-	local m = Instance.new("Model")
-	m.Name = "SpiritBeast"
-	local dim = color:Lerp(Color3.new(0, 0, 0), 0.25)
-	local T = 0.35
-	if kind == "wolf" then
-		mk(m, { Size = Vector3.new(1.3, 1.2, 3), Color = color, Transparency = T, off = CFrame.new() })
-		mk(m, { Size = Vector3.new(1.1, 1, 1.2), Color = color, Transparency = T, off = CFrame.new(0, 0.45, -1.8) })
-		mk(m, { Size = Vector3.new(0.6, 0.5, 0.8), Color = dim, Transparency = T, off = CFrame.new(0, 0.25, -2.6) })
-		mk(m, { Size = Vector3.new(0.25, 0.5, 0.2), Color = color, Transparency = T, off = CFrame.new(-0.35, 1.15, -1.7) })
-		mk(m, { Size = Vector3.new(0.25, 0.5, 0.2), Color = color, Transparency = T, off = CFrame.new(0.35, 1.15, -1.7) })
-		for _, o in { Vector3.new(-0.45, -1, -1), Vector3.new(0.45, -1, -1), Vector3.new(-0.45, -1, 1), Vector3.new(0.45, -1, 1) } do
-			mk(m, { Size = Vector3.new(0.35, 1.1, 0.35), Color = dim, Transparency = T, off = CFrame.new(o) })
-		end
-		mk(m, { Size = Vector3.new(0.3, 0.3, 1.3), Color = color, Transparency = T, off = CFrame.new(0, 0.5, 1.9) * CFrame.Angles(math.rad(25), 0, 0) })
-	elseif kind == "bear" then
-		mk(m, { Size = Vector3.new(2.4, 2.2, 3.6), Color = color, Transparency = T, off = CFrame.new() })
-		mk(m, { Size = Vector3.new(1.6, 1.5, 1.5), Color = color, Transparency = T, off = CFrame.new(0, 0.6, -2.2) })
-		mk(m, { Size = Vector3.new(0.8, 0.6, 0.6), Color = dim, Transparency = T, off = CFrame.new(0, 0.3, -3.1) })
-		mk(m, { Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.5, 0.5), Color = color, Transparency = T, off = CFrame.new(-0.6, 1.45, -2.1) })
-		mk(m, { Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.5, 0.5), Color = color, Transparency = T, off = CFrame.new(0.6, 1.45, -2.1) })
-		for _, o in { Vector3.new(-0.8, -1.5, -1.2), Vector3.new(0.8, -1.5, -1.2), Vector3.new(-0.8, -1.5, 1.2), Vector3.new(0.8, -1.5, 1.2) } do
-			mk(m, { Size = Vector3.new(0.7, 1.2, 0.7), Color = dim, Transparency = T, off = CFrame.new(o) })
-		end
-	else -- hawk
-		mk(m, { Size = Vector3.new(0.7, 0.6, 1.6), Color = color, Transparency = T, off = CFrame.new() })
-		mk(m, { Size = Vector3.new(0.55, 0.55, 0.55), Color = color, Transparency = T, off = CFrame.new(0, 0.25, -0.95) })
-		mk(m, { Size = Vector3.new(0.18, 0.18, 0.35), Color = Color3.fromRGB(255, 220, 120), Transparency = 0.2, off = CFrame.new(0, 0.15, -1.35) })
-		mk(m, { Size = Vector3.new(2.2, 0.12, 0.9), Color = dim, Transparency = T, off = CFrame.new(-1.3, 0.1, 0) * CFrame.Angles(0, 0, math.rad(12)) })
-		mk(m, { Size = Vector3.new(2.2, 0.12, 0.9), Color = dim, Transparency = T, off = CFrame.new(1.3, 0.1, 0) * CFrame.Angles(0, 0, math.rad(-12)) })
-		mk(m, { Size = Vector3.new(0.6, 0.1, 0.8), Color = dim, Transparency = T, off = CFrame.new(0, 0, 1.1) })
-	end
-	local core = m:GetChildren()[1] :: BasePart
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Range = 10
-	light.Brightness = 1.2
-	light.Parent = core
-	local sp = Instance.new("ParticleEmitter")
-	sp.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.5))
-	sp.LightEmission = 1
-	sp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0) })
-	sp.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
-	sp.Lifetime = NumberRange.new(0.6, 1.2)
-	sp.Rate = 10
-	sp.Speed = NumberRange.new(0.5, 1.5)
-	sp.SpreadAngle = Vector2.new(180, 180)
-	sp.Parent = core
-	m.PrimaryPart = core
-	return m
-end
-
-local ELEMENT_COLOR = {
-	fire = Color3.fromRGB(255, 120, 60), frost = Color3.fromRGB(140, 210, 255), lightning = Color3.fromRGB(255, 240, 120),
-	earth = Color3.fromRGB(200, 160, 100), wind = Color3.fromRGB(160, 255, 200), water = Color3.fromRGB(80, 160, 255),
-}
-
-local function buildSpirit(el: string, greater: boolean): Model
-	local m = Instance.new("Model")
-	m.Name = "Spirit"
-	local color = ELEMENT_COLOR[el] or Color3.new(1, 1, 1)
-	local s = if greater then 1.6 else 1
-	local core = mk(m, { Shape = Enum.PartType.Ball, Size = Vector3.one * 0.7 * s, Color = color:Lerp(Color3.new(1, 1, 1), 0.6), off = CFrame.new() })
-	mk(m, { Shape = Enum.PartType.Ball, Size = Vector3.one * 1.3 * s, Color = color, Transparency = 0.6, off = CFrame.new() })
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Range = 12 * s
-	light.Brightness = 1.6
-	light.Parent = core
-	local sp = Instance.new("ParticleEmitter")
-	sp.Color = ColorSequence.new(color)
-	sp.LightEmission = 1
-	sp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35 * s), NumberSequenceKeypoint.new(1, 0) })
-	sp.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
-	sp.Lifetime = NumberRange.new(0.4, 0.8)
-	sp.Rate = 18
-	sp.Speed = NumberRange.new(0.3, 1)
-	sp.SpreadAngle = Vector2.new(180, 180)
-	sp.Parent = core
-	m.PrimaryPart = core
-	return m
 end
 
 local function place(c, cf: CFrame)
 	c.cf = cf
-	for _, p in c.model:GetChildren() do
-		if p:IsA("BasePart") then
-			p.CFrame = cf * (p:GetAttribute("Off") :: CFrame)
-		end
-	end
+	c.model.CFrame = cf
+end
+
+local HIT_AT = { wolf = 0.27, bear = 0.56, hawk = 0.42, spirit = 0.2 } -- 동작을 시작해 닿기까지(CompanionFx.KIND 의 atk.hit 과 같게)
+local ORB_SPEED = 78 -- 정령의 탄(CompanionFx.ORB_SPEED 와 같게)
+local function strike(c, kind: string, at: Vector3, from: Vector3?, hit: () -> ())
+	c.model:SetAttribute("AtkPos", at)
+	c.model:SetAttribute("Atk", (c.model:GetAttribute("Atk") or 0) + 1)
+	local fly = if from then math.clamp((at - from).Magnitude / ORB_SPEED, 0.08, 0.6) else 0
+	task.delay(HIT_AT[kind] + fly, hit)
 end
 
 local groundParams = RaycastParams.new()
@@ -482,9 +405,9 @@ local function stepCompanion(player: Player, c, want, root: BasePart, dt: number
 		-- 어깨 위에 떠서 천천히 맴돈다, 가까운 적에게 속성 화살
 		local S = RaceEnh.SPIRIT
 		c.t = (c.t or 0) + dt
-		local goal = ownerPos + side * 2.2 + Vector3.new(0, 2.6 + math.sin(c.t * 2) * 0.3, 0) - flatLook * 0.6
+		local goal = ownerPos + side * 2.7 + Vector3.new(0, 2.1, 0) - flatLook * 0.7
 		local pos = c.cf.Position:Lerp(goal, math.min(1, dt * 8))
-		place(c, CFrame.new(pos))
+		place(c, CFrame.lookAt(pos, pos + flatLook))
 		if now >= (c.next or 0) then
 			local target = nil
 			local best = S.range
@@ -496,18 +419,17 @@ local function stepCompanion(player: Player, c, want, root: BasePart, dt: number
 			end
 			if target then
 				c.next = now + S.every
-				local color = ELEMENT_COLOR[want.el] or Color3.new(1, 1, 1)
-				CombatService.fxAll({ t = "beam", a = pos, b = target.root.Position, w = 0.35, h = 0.35, color = color, hold = 0, dur = 0.25 })
 				local mult = S.dmg * (if want.greater then S.greaterMult else 1)
-				CombatService.companionHit(player, target, mult, { element = want.el })
-				if want.greater then
-					for _, rec in nearbyFoes(target.root.Position, S.splash) do
-						if rec ~= target then
-							CombatService.companionHit(player, rec, mult * 0.5, { element = want.el })
+				strike(c, "spirit", target.root.Position, pos, function()
+					CombatService.companionHit(player, target, mult, { element = want.el })
+					if want.greater then
+						for _, rec in nearbyFoes(target.root.Position, S.splash) do
+							if rec ~= target then
+								CombatService.companionHit(player, rec, mult * 0.5, { element = want.el })
+							end
 						end
 					end
-					CombatService.fxAll({ t = "burst", pos = target.root.Position, r = S.splash * 0.5, color = color, dur = 0.35 })
-				end
+				end)
 			end
 		end
 		return
@@ -529,46 +451,63 @@ local function stepCompanion(player: Player, c, want, root: BasePart, dt: number
 	end
 	c.target = target
 	local pos = c.cf.Position
-	local faceDir = flatLook
-	local goal
+	-- 주인이 보는 쪽은 천천히 따라 돎(시점을 휙 돌려도 짐승이 덩달아 뛰지 않게)
+	c.look = ((c.look or flatLook):Lerp(flatLook, math.min(1, dt * 1.6)) :: Vector3)
+	local lk = if c.look.Magnitude > 0.05 then c.look.Unit else flatLook
+	local faceDir = c.cf.LookVector
+	faceDir = Vector3.new(faceDir.X, 0, faceDir.Z)
+	local wantV = Vector3.zero -- 가고 싶은 빠르기
 	if target then
 		local tp = target.root.Position
 		local to = Vector3.new(tp.X - pos.X, 0, tp.Z - pos.Z)
 		if to.Magnitude > 0.1 then
 			faceDir = to.Unit
 		end
-		local stopAt = if b.ranged then 10 else target.def.radius + 2
-		goal = if to.Magnitude > stopAt then pos + to.Unit * math.min(to.Magnitude - stopAt, b.speed * dt) else pos
+		local stopAt = if b.ranged then 13 else target.def.radius + (if want.beast == "bear" then 3.2 else 2.6)
+		if to.Magnitude > stopAt then
+			wantV = to.Unit * math.min(b.speed, (to.Magnitude - stopAt) * 5 + 2)
+		elseif to.Magnitude < stopAt - 1.6 then -- 너무 붙으면 물러남(몸이 겹치지 않게)
+			wantV = -to.Unit * math.min(b.speed * 0.5, (stopAt - to.Magnitude) * 3)
+		end
 		if to.Magnitude <= (if b.ranged then b.range else stopAt + 1.5) and now >= (c.next or 0) then
 			c.next = now + b.every
 			local mult = b.dmg * (if want.boost then RaceEnh.BEAST_BOOST else 1)
-			if b.ranged then
-				CombatService.fxAll({ t = "beam", a = pos, b = tp, w = 0.3, h = 0.3, color = b.color, hold = 0, dur = 0.2 })
-			else
-				CombatService.fxAll({ t = "slash", pos = tp, dir = faceDir, big = want.beast == "bear", color = b.color, range = if want.beast == "bear" then 5 else 3 })
-			end
-			CombatService.companionHit(player, target, mult)
+			strike(c, want.beast, tp, nil, function()
+				CombatService.companionHit(player, target, mult)
+			end)
+			c.busy = now + (if b.ranged then 0.9 else HIT_AT[want.beast] + 0.2) -- 때리는 동안은 제자리(화면에서 튀어 나갔다 돌아옴)
+		end
+		if now < (c.busy or 0) then
+			wantV = Vector3.zero
 		end
 	else
-		-- 주인 옆(뒤쪽 옆)으로
-		local spot = ownerPos - flatLook * 3 + side * 3
+		-- 주인 옆(뒤쪽 옆)으로. 가까우면 천천히, 멀면 빨리
+		local spot = ownerPos - lk * 3.2 + Vector3.new(-lk.Z, 0, lk.X) * 4
 		local to = Vector3.new(spot.X - pos.X, 0, spot.Z - pos.Z)
 		if to.Magnitude > 60 then
 			pos = spot -- 너무 멀어지면(포탈 이동 등) 곁으로 순간이동
-			to = Vector3.zero
+			c.v = Vector3.zero
+		elseif to.Magnitude > (if c.moving then 0.5 else 2.2) then
+			c.moving = true
+			wantV = to.Unit * math.min(b.speed + 10, to.Magnitude * 3.2)
+		else
+			c.moving = false
 		end
-		goal = if to.Magnitude > 1.5 then pos + to.Unit * math.min(to.Magnitude - 1, (b.speed + 6) * dt) else pos
+		if wantV.Magnitude < 1 and lk.Magnitude > 0.1 then
+			faceDir = lk
+		end
 	end
+	c.v = (c.v or Vector3.zero):Lerp(wantV, math.min(1, dt * 7))
+	local goal = pos + c.v * dt
 	local y
 	if b.ranged then
-		c.t = (c.t or 0) + dt
-		y = math.max(groundY(goal, ownerPos.Y - 3), ownerPos.Y - 3) + 6 + math.sin(c.t * 3) * 0.6
+		local gy = math.max(groundY(goal, ownerPos.Y - 3), ownerPos.Y - 3) + 6.2
+		y = c.cf.Position.Y + (gy - c.cf.Position.Y) * math.min(1, dt * 4)
 	else
-		local hipH = if want.beast == "bear" then 2.7 else 1.55
-		y = groundY(goal, ownerPos.Y - 3) + hipH
+		y = groundY(goal, ownerPos.Y - 3)
 	end
 	local p2 = Vector3.new(goal.X, y, goal.Z)
-	place(c, CFrame.lookAt(p2, p2 + faceDir))
+	place(c, CFrame.lookAt(p2, p2 + (if faceDir.Magnitude > 0.05 then faceDir.Unit else flatLook)))
 end
 
 local function companionLoop()
@@ -596,12 +535,15 @@ local function companionLoop()
 				c = nil
 			end
 			if not c then
-				local model = if want.kind == "spirit" then buildSpirit(want.el, want.greater) else buildBeast(want.beast, RaceEnh.BEASTS[want.beast].color)
-				model.Name = player.Name .. "_" .. model.Name
+				local model = build(player, want)
+				local fl = root.CFrame.LookVector
+				local side = Vector3.new(-fl.Z, 0, fl.X)
+				local at = root.Position + side * 3.4 - fl * 2
+				at = if want.kind == "spirit" then root.Position + side * 2.7 + Vector3.new(0, 2.1, 0) elseif RaceEnh.BEASTS[want.beast].ranged then at + Vector3.new(0, 3.2, 0) else Vector3.new(at.X, groundY(at, root.Position.Y - 3), at.Z)
+				c = { model = model, key = want.key, cf = CFrame.lookAt(at, at + Vector3.new(fl.X, 0, fl.Z)) }
+				model.CFrame = c.cf
 				model.Parent = folder
-				c = { model = model, key = want.key, cf = CFrame.new(root.Position - root.CFrame.LookVector * 3) }
 				companions[player] = c
-				CombatService.fxAll({ t = "burst", pos = c.cf.Position, r = 2.5, color = if want.kind == "spirit" then (ELEMENT_COLOR[want.el] or Color3.new(1, 1, 1)) else RaceEnh.BEASTS[want.beast].color, dur = 0.5 })
 			end
 			local ok, err = pcall(stepCompanion, player, c, want, root, step)
 			if not ok then

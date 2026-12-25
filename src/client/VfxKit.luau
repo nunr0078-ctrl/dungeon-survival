@@ -322,6 +322,9 @@ function Kit.emit(at: CFrame | Vector3, spec)
 			e.FlipbookFramerate = NumberRange.new(spec.fps or 18)
 			e.FlipbookStartRandom = mode ~= "OneShot"
 		end
+		if spec.blend then -- 12-25 장면 사이를 이어 붙임(연기)
+			e.FlipbookBlendFrames = true
+		end
 	end
 	local life = spec.life or { 0.4, 0.4 }
 	if type(life) == "number" then

@@ -6,6 +6,18 @@
 local VfxAssets = {}
 
 VfxAssets.tex = {
+	-- 12-25 영혼수·정령(src/client/CompanionFx): 흐름을 실제로 푼 연기(tools/soul_smoke.py) · 떠다니는 잎과 물방울(tools/soul_bits.py)
+	soul_wisp = { id = "rbxassetid://82862750842432", px = 1024, grid = 4, mode = "OneShot" }, -- 피어올라 말리는 가는 줄기(뿌리가 아래)
+	soul_wisp_b = { id = "rbxassetid://105161957232196", px = 1024, grid = 4, mode = "OneShot" },
+	soul_puff = { id = "rbxassetid://73098516277898", px = 1024, grid = 4, mode = "OneShot" }, -- 훅 퍼지는 덩이
+	soul_sweep = { id = "rbxassetid://71798566551061", px = 1024, grid = 4, mode = "OneShot" }, -- 옆으로 쓸리는 갈래
+	soul_curl = { id = "rbxassetid://97386381963696", px = 1024, grid = 4, mode = "OneShot" }, -- 말려 드는 소용돌이
+	soul_ribbon = { id = "rbxassetid://80135708328001", px = 1024 }, -- 길게 흘러가는 띠(Trail 용 1024×256, 왼쪽이 새것)
+	soul_ribbon_b = { id = "rbxassetid://99203634601480", px = 1024 },
+	soul_leaf = { id = "rbxassetid://127079003585213", px = 1024, grid = 2, mode = "Static" }, -- 잎 넷
+	soul_drop = { id = "rbxassetid://116037441183777", px = 1024, grid = 2, mode = "Static" }, -- 물방울 넷
+	snowflake = { id = "rbxassetid://72004501805064", px = 1024, grid = 2, mode = "Static" }, -- 싸락눈 넷(tools/floor3_snow.py)
+
 	-- 12-18 디테일 층(src/client/VfxDetail.luau)용 Sine VFX 잔 재료 — 작고 또렷한 것만(큰 덩어리 X). 고른 까닭·번호 = docs/research/2026-12-18_sine_vfx_library.md
 	svd_needle = { id = "rbxassetid://18446116513", px = 1024 }, -- 가는 빛 바늘(양끝이 뾰족한 결) — 속도 방향으로 늘여 쏨
 	svd_shard = { id = "rbxassetid://8030734851", px = 512 }, -- 조금 굵은 바늘
