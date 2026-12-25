@@ -100,6 +100,7 @@
 - **4층 모형**(12-25 밤): 모양 `tools/floor4_props.py` → 굽기 `tools/floor4_paint.py <출력> <이름,…>` → `… merge <이름,…> <파일 이름>` → 먼 모형 `tools/floor4_lod.py` → 올리기 → `tools/floor4_kit.luau`(있는 것만 넣으므로 몇 개만 고쳐도 됨. 올라간 번호는 파일 머리말) · 벽과 바닥 그림 `tools/floor4_tiles.py` → `tools/floor4_mats.luau`(MaterialVariant) · 트리포 여섯 `tools/floor4_tripo.py`·`floor4_statues.py` · 화면 그림(열기 · 서리 · 안개 · 폭포 · 빛줄기) `tools/floor4_fx.py` · 불꽃 `tools/floor4_flame.py` · 하늘 `tools/sky_floor4.py`(구름바다 `sky_clouds.c`)
   - 벽은 `GridMaze:build` → `join`(곧은 벽을 한 부품으로: 무늬가 안 끊기고 부품이 줄어듦. 끝은 맞은 벽 속 0.02 에 숨김). 꺾이는 자리는 모서리 돌기둥 `MazePost` 가 덮음
   - 처음 들어갈 때 회색으로 보이지 않게 그림을 미리 받음: `Floor4Generator.PRELOAD` 에 모형 이름을 적음(히든 필드 · 솟는 얼음까지). 새 모형을 만들면 여기에도
+  - 출력 창의 `No asset content representation found …` 는 갓 올린 그림의 줄인 판이 아직 없다는 로블록스 쪽 알림(그림은 원본으로 잘 나옴). `could not fetch` 가 한두 개 떠도 그 물건이 실제로 나올 때 다시 받아서 보임(12-25 밤 분수 물줄기 · 전지가위로 확인)
 - **층을 끝내기 전 두 가지 검사**(12-25 밤): 크기와 밝기(`ART_STYLE` 「크기와 밝기 재는 법」, `tools/tone_check.py`) · 벽을 뚫은 것(`tools/pierce_check.luau`, 플레이 중 Client)
 - **판마다 달라지는 층은 한 판만 보고 끝내지 말 것**: `python3 tools/sim/floor3_sim.py` 가 스튜디오 없이 수십 판을 돌려 소품 수 · 길 막힘 · 뜬 것을 찾음. 4층부터도 같은 방법으로
 
