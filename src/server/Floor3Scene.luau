@@ -115,7 +115,17 @@ function Scene.context(O: Vector3, land, rng: Random, root: Instance)
 		Props.place(name, CFrame.fromMatrix(at, right, up), f, scale)
 		X.breathe()
 	end
-	-- 구역 안에 흩뿌리기: 길·물가·이미 차지한 자리를 피해 count 개. o = { road, water(물가에서 이만큼 밖), gap, inner(가운데 비움), tries, at, r }
+	-- 둘레 r 안에서 땅 높이가 most 넘게 차이 나지 않는가(벼랑 · 산비탈에 걸치면 뜨거나 파묻힘)
+	function X.flat(v: Vector2, r: number, most: number): boolean
+		local lo = land.height(v.X, v.Y)
+		local hi = lo
+		for k = 0, 5 do
+			local h = land.height(v.X + math.cos(k * TAU / 6) * r, v.Y + math.sin(k * TAU / 6) * r)
+			lo, hi = math.min(lo, h), math.max(hi, h)
+		end
+		return hi - lo < most
+	end
+	-- 구역 안에 흩뿌리기: 길·물가·비탈·이미 차지한 자리를 피해 count 개. o = { road, water(물가에서 이만큼 밖), gap, inner(가운데 비움), tries, at, r, steep(둘레 높이 차), ok(자리) = 더 볼 조건 }
 	function X.scatter(zone: string?, count: number, o: any, fn: (Vector2, number) -> ())
 		local c, r = o.at or (if zone then F[zone].at else V2(0, 0)), o.r or (if zone then F[zone].r * 1.03 else Floor3.RADIUS)
 		local done, t = 0, 0
@@ -124,12 +134,15 @@ function Scene.context(O: Vector3, land, rng: Random, root: Instance)
 			local d = math.sqrt(rng:NextNumber()) * r
 			if d >= (o.inner or 0) then
 				local v = c + dirOf(rng:NextNumber(0, TAU)) * d
-				if land.zone(v.X, v.Y) == zone and v.Magnitude < Floor3.RADIUS - 34 and land.road(v.X, v.Y) > (o.road or 3) and land.edge(v.X, v.Y) > (o.water or 2) and land.height(v.X, v.Y) < 64 and X.free(v, o.gap or 0) then
+				if land.zone(v.X, v.Y) == zone and v.Magnitude < Floor3.RADIUS - 34 and land.road(v.X, v.Y) > (o.road or 3) and land.edge(v.X, v.Y) > (o.water or 2) and land.height(v.X, v.Y) < 64 and X.free(v, o.gap or 0) and X.flat(v, math.max(5, o.gap or 0), o.steep or 5) and (not o.ok or o.ok(v)) then
 					done += 1
 					fn(v, done)
 				end
 			end
 		end
+	end
+	for _, h in Land.HOMES do -- 프로그맨 집터는 무엇보다 먼저
+		X.block(h, 13)
 	end
 	return X
 end
@@ -250,7 +263,7 @@ function Scene.spire(X): any
 	Props.place("PortalDais", cf, f, 1)
 	X.block(V2(0, 8), 34)
 	X.block(dais, 15)
-	for _, p in { { 14, 61, 1 }, { -14, 61, 1 }, { 32, 34, 1 }, { -32, 34, 1 }, { 38, -36, 0.95 }, { -40, -34, 0.95 }, { 56, 4, 0.9 }, { -57, 8, 0.9 } } do -- 꺼진 화로 기둥
+	for _, p in { { 14, 61, 1 }, { -14, 61, 1 }, { 32, 34, 1 }, { -32, 34, 1 }, { 38, -36, 0.95 }, { -40, -34, 0.95 }, { 55, 16, 0.9 }, { -56, -15, 0.9 } } do -- 꺼진 화로 기둥
 		X.put(f, "FirePost", V2(p[1], p[2]), { scale = p[3], look = V2(p[1], p[2]), sit = 2, block = 3, tilt = if math.abs(p[1]) > 50 then { 0, X.rnd(-0.09, 0.09) } else nil })
 	end
 	for _, p in { { -45, -12, 1.2, 0.6 }, { 46, -18, 1, 2.1 }, { -18, -50, 0.85, 4 }, { 48, 38, 0.75, 5.2 } } do -- 탑에서 떨어진 벽 조각
@@ -471,10 +484,12 @@ function Scene.swamp(X)
 		for _, s in { -1, 1 } do -- 들머리: 도마뱀 머리 기둥 둘
 			X.put(f, "LizardPost", from - d * 4 + side(d) * s * 6.5, { look = side(d) * s, scale = rnd(0.9, 1), sit = 2, block = 3 })
 		end
-		for k = 1, 3 do -- 매어 둔 갈대배
+		local boats = 0
+		for _ = 1, 60 do -- 매어 둔 갈대배 둘
 			local v = c + dirOf(rnd(0, TAU)) * r * rnd(0.25, 0.8)
-			if land.edge(v.X, v.Y) < -7 and X.free(v, 7) then
+			if boats < 2 and land.edge(v.X, v.Y) < -6 and X.free(v, 6) then
 				X.put(f, "ReedBoat", v, { scale = 0.8, y = Y - 0.75, block = 7 })
+				boats += 1
 			end
 		end
 		return ends
@@ -532,7 +547,7 @@ function Scene.swamp(X)
 		for _ = 1, math.floor(p.r / 7) do
 			local v = p.at + dirOf(rnd(0, TAU)) * p.r * math.sqrt(X.rng:NextNumber()) * 0.8
 			if land.edge(v.X, v.Y) < -4 and X.free(v, 2) then
-				X.put(f, "LilyPads", v, { scale = V3(1.1, 1, 1.1) * rnd(0.8, 1.35), y = Y - 0.12 })
+				X.put(f, "LilyPads", v, { scale = V3(1.1, 1, 1.1) * rnd(0.8, 1.35), y = Y - 0.01 }) -- 잎이 물 위로 0.04 쯤 뜸(더 낮추면 물에 잠겨 테두리만 보임)
 			end
 		end
 	end
@@ -629,52 +644,41 @@ function Scene.hill(X)
 			X.put(f, X.pick({ "CliffA", "CliffB", "CliffC" }), v, { look = d, tint = T, scale = V3(1.05, rnd(0.70, 0.80), 0.9), y = 0.6, solid = false })
 		end
 	end
+	for _, v in { V2(850, -120), V2(735, 170) } do -- 무너진 망루
+		X.put(f, "WallCorner", v, { tint = T, scale = 1.35, sit = 6, block = 15 })
+		X.put(f, "RuinHeap", v + V2(9, 7), { tint = T, scale = 0.9, sit = 6 })
+	end
 	-- 육각 기둥 무리
-	X.scatter("E", 30, { r = E.r, road = 13, gap = 17 }, function(v, i)
-		if onTop(v, 14) then
-			local name = if i % 5 < 2 then "HexColumnsA" elseif i % 5 < 4 then "HexColumnsB" else "HexColumnsC"
-			X.put(f, name, v, { scale = rnd(0.85, 1.25), sit = 6, block = 11 })
-		end
+	local function top(road: number, gap: number, inset: number): any -- 언덕 위에만 흩뿌리는 조건
+		return { r = E.r, road = road, gap = gap, tries = 30, ok = function(v)
+			return onTop(v, inset)
+		end }
+	end
+	X.scatter("E", 26, top(13, 17, 14), function(v, i)
+		local name = if i % 5 < 2 then "HexColumnsA" elseif i % 5 < 4 then "HexColumnsB" else "HexColumnsC"
+		X.put(f, name, v, { scale = rnd(0.85, 1.25), sit = 6, block = 11 })
 	end)
-	X.scatter("E", 9, { r = E.r, road = 12, gap = 14 }, function(v)
-		if onTop(v, 18) then
-			X.put(f, "SteelLedge", v, { scale = rnd(0.85, 1.15), sit = 6, block = 13 })
-		end
+	X.scatter("E", 7, top(12, 14, 18), function(v)
+		X.put(f, "SteelLedge", v, { scale = rnd(0.85, 1.15), sit = 6, block = 13 })
 	end)
-	X.scatter("E", 14, { r = E.r, road = 10, gap = 11 }, function(v)
-		if onTop(v, 10) then
-			X.put(f, "LeanSlab", v, { scale = rnd(0.6, 0.95), sit = 5, block = 8 })
-		end
+	X.scatter("E", 12, top(10, 11, 10), function(v)
+		X.put(f, "LeanSlab", v, { scale = rnd(0.6, 0.95), sit = 5, block = 8 })
 	end)
-	X.scatter("E", 15, { r = E.r, road = 9, gap = 10 }, function(v)
-		if onTop(v, 12) then
-			X.put(f, "WindPine", v, { look = V2(rnd(-0.3, 0.3), 1), scale = rnd(0.85, 1.2), sit = 4, block = 6 })
-			Props.trunk(X.ground(v), 3, 9, f)
-		end
+	X.scatter("E", 12, top(9, 10, 12), function(v)
+		X.put(f, "WindPine", v, { look = V2(rnd(-0.3, 0.3), 1), scale = rnd(0.85, 1.2), sit = 4, block = 6 })
+		Props.trunk(X.ground(v), 3, 9, f)
 	end)
-	X.scatter("E", 7, { r = E.r, road = 10, gap = 13 }, function(v)
-		if onTop(v, 14) then
-			X.put(f, "WormBoulder", v, { scale = rnd(0.9, 1.2), sit = 5, block = 10 })
-		end
+	X.scatter("E", 5, top(10, 13, 14), function(v)
+		X.put(f, "WormBoulder", v, { scale = rnd(0.9, 1.2), sit = 5, block = 10 })
 	end)
-	X.scatter("E", 5, { r = E.r, road = 14, gap = 12 }, function(v)
-		if onTop(v, 14) then
-			X.put(f, "FalconNest", v, { scale = rnd(1.1, 1.4), sit = 4, block = 7 })
-		end
+	X.scatter("E", 4, top(14, 12, 14), function(v)
+		X.put(f, "FalconNest", v, { scale = rnd(1.1, 1.4), sit = 4, block = 7 })
 	end)
-	X.scatter("E", 10, { r = E.r, road = 6, gap = 7 }, function(v)
-		if onTop(v, 8) then
-			X.put(f, "SteelShield", v, { scale = rnd(0.7, 0.85), sit = 3, block = 4 })
-		end
+	X.scatter("E", 8, top(6, 7, 8), function(v)
+		X.put(f, "SteelShield", v, { scale = rnd(0.7, 0.85), sit = 3, block = 4 })
 	end)
 	for i, v in { V2(886, 24), V2(690, -22), V2(560, 18) } do -- 길표시 돌무더기
 		X.put(f, "SlateCairn", v, { scale = 1, sit = 3, block = 5, yaw = i })
-	end
-	for _, v in { V2(850, -120), V2(735, 170) } do -- 무너진 망루
-		if X.free(v, 12) then
-			X.put(f, "WallCorner", v, { tint = T, scale = 1.35, sit = 6, block = 15 })
-			X.put(f, "RuinHeap", v + V2(9, 7), { tint = T, scale = 0.9, sit = 6 })
-		end
 	end
 	-- 쇠사슬 난간: 큰길을 따라 벼랑 끝 전망 자리로(자리 1 · 9)
 	local look = E.at + dirOf(math.pi - 0.20) * (land.rim(math.pi - 0.20) - 9)
@@ -700,15 +704,11 @@ function Scene.hill(X)
 			X.block(v, 11)
 		end
 	end
-	X.scatter("E", 120, { r = E.r, road = 2, gap = 9, tries = 20 }, function(v, i)
-		if onTop(v, 22) then
-			X.put(f, if i % 3 == 0 then "HexPaveA" else "HexPaveB", v, { scale = V3(1.05, 1, 1.05) * rnd(0.85, 1.15), dy = -0.05, block = if i % 3 == 0 then 15 else 10 })
-		end
+	X.scatter("E", 88, top(2, 9, 22), function(v, i)
+		X.put(f, if i % 3 == 0 then "HexPaveA" else "HexPaveB", v, { scale = V3(1.05, 1, 1.05) * rnd(0.85, 1.15), dy = -0.05, block = if i % 3 == 0 then 15 else 10 })
 	end)
-	X.scatter("E", 46, { r = E.r, road = 2, gap = 2 }, function(v)
-		if onTop(v, 6) then
-			X.put(f, X.pick({ "TeethRocks", "PebblesA", "PebblesB", "PebblesA", "DryGrass" }), v, { tint = T, scale = rnd(0.5, 1), sit = 3 })
-		end
+	X.scatter("E", 40, top(2, 2, 6), function(v)
+		X.put(f, X.pick({ "TeethRocks", "PebblesA", "PebblesB", "PebblesA", "DryGrass" }), v, { tint = T, scale = rnd(0.5, 1), sit = 3 })
 	end)
 end
 
@@ -736,25 +736,18 @@ function Scene.estuary(X)
 	-- 프로그맨 집터: 못가 마른 뻘 위 진흙 움집
 	local L = Land.LAGOON
 	local homes = {}
-	for _, a in { -1.15, -0.72, -0.30, 0.14, 0.55, -1.62 } do
-		for d = L.r + 6, L.r + 60, 4 do
-			local v = L.at + dirOf(a) * d
-			if land.edge(v.X, v.Y) > 12 and X.free(v, 13) and land.zone(v.X, v.Y) == "S" then
-				X.put(f, "MudDome", v, { look = (L.at - v).Unit + V2(rnd(-0.4, 0.4), rnd(-0.4, 0.4)), scale = rnd(1, 1.3), sit = 7, block = 11 })
-				table.insert(homes, v)
-				break
-			end
-		end
+	for _, h in Land.HOMES do -- 자리는 땅을 만들 때부터 잡아 둠(X.block 은 context 에서)
+		local v = h + V2(rnd(-3, 3), rnd(-3, 3))
+		X.put(f, "MudDome", v, { look = (L.at - v).Unit + V2(rnd(-0.4, 0.4), rnd(-0.4, 0.4)), scale = rnd(1, 1.3), sit = 7 })
+		table.insert(homes, v)
 	end
 	for i, h in homes do
 		local d = (L.at - h).Unit
 		local v = h + d * 15 + side(d) * (if i % 2 == 0 then 8 else -8)
-		if X.free(v, 2) then
-			local _, cf = X.put(f, "FishLamp", v, { look = d, scale = 1, sit = 2, block = 2 })
-			Props.gleam((cf * CFrame.new(3.4, 6.6, 0)).Position, f, rgb(196, 226, 74), 26, 1.5)
-		end
-		local w = h - d * 14 + side(d) * rnd(-6, 6)
-		if X.free(w, 6) then
+		local _, cf = X.put(f, "FishLamp", v, { look = d, scale = 1, sit = 2, block = 2 })
+		Props.gleam((cf * CFrame.new(3.4, 6.6, 0)).Position, f, rgb(196, 212, 104), 25, 1.15)
+		local w = h - d * rnd(4, 9) + side(d) * (if i % 2 == 0 then -21 else 21)
+		if X.free(w, 5) then
 			X.put(f, if i % 2 == 0 then "HarpoonNet" else "FishTrap", w, { look = d, scale = 0.9, sit = 4, block = 6 })
 		end
 	end
@@ -839,6 +832,12 @@ function Scene.slope(X)
 	end
 	for _, q in { { -930, 1, "Shrine" }, { -775, -1, "Shrine" }, { -585, 1, "Shrine" }, { -862, -1, "RestBench" }, { -690, 1, "RestBench" }, { -520, -1, "RestBench" }, { -965, -1, "BellPost" }, { -640, -1, "BellPost" }, { -900, -1, "StaffRow" }, { -735, 1, "StaffRow" }, { -545, 1, "StaffRow" } } do
 		local v = V2(q[1], q[2] * (if q[3] == "Shrine" then 24 else 20))
+		for _, dx in { 0, 9, -9, 18, -18 } do -- 자리가 차 있으면 앞뒤로 비켜서
+			if X.free(v + V2(dx, 0), 4) then
+				v += V2(dx, 0)
+				break
+			end
+		end
 		if X.free(v, 4) then
 			local _, cf = X.put(f, q[3], v, { look = V2(0, -q[2]), scale = if q[3] == "Shrine" then 1 else 0.95, sit = 3, block = 6 })
 			if q[3] == "Shrine" then
@@ -965,6 +964,9 @@ function Scene.temple(X): any
 		end
 		table.insert(court, foot + d * u)
 	end
+	for u = 0, len + 10, 13 do -- 마당 가운데 길은 비움(흩뿌린 계단 토막이 길 한복판에 섰음)
+		X.block(foot + d * u, 14)
+	end
 	for u = 6, len, 14 do -- 마당 바닥 돌판
 		for _, q in { -16, 0, 16 } do
 			local v = foot + d * u + s * q
@@ -1022,7 +1024,16 @@ function Scene.camp(X): any
 			end
 		end
 		if not open then
-			X.put(f, "LogWall", at + d * (R + rnd(-0.6, 0.6)), { look = d, scale = V3(1.06, rnd(0.9, 1.12), 1), sit = 4 })
+			local v = at + d * (R + rnd(-0.6, 0.6))
+			local low = nil
+			if not X.flat(v, 6, 5) then -- 언덕 비탈 바위벽과 만나는 곳: 바위 위로 기어오르지 않고 발치에 기대 섬
+				low = land.height(v.X, v.Y)
+				for a = 0, 5 do
+					local q = v + dirOf(a * TAU / 6) * 6
+					low = math.min(low, land.height(q.X, q.Y))
+				end
+			end
+			X.put(f, "LogWall", v, { look = d, scale = V3(1.06, rnd(0.9, 1.12), 1), sit = 4, y = low })
 			X.block(at + d * R, 5)
 		end
 	end

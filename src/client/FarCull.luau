@@ -39,6 +39,9 @@ ghosts.Name = "FarTrees"
 -- 이보다 멀면 안 그림(크기로). 3층은 언덕에서 온 층이 내려다보여 안개만으로는 안 끊긴다: 숲 밑의 뿌리 · 덩굴 · 뼈가 언덕 전망 삼각형의 절반이었음(12-25 잼) — 숲 밖에서는 나무에 가려 어차피 안 보임
 local WITCH = Floor3.FIELDS.WITCH.r + 12
 local function limitOf(p: MeshPart, m: number): number
+	if string.sub(p.Name, -5) == ".Glow" and m < 11 then -- 등불 속 빛은 작아도 멀리서 보여야 함(몸통만 남고 불이 꺼져 보였음)
+		return 320 * K
+	end
 	local flat = p.Size.Y < 0.6
 	if m < 3.4 or flat then
 		return 100 * K

@@ -74,6 +74,7 @@ end
 -- 강: 습지 → 숲 동쪽을 감쌈 → 강어귀 검은 못
 Land.RIVER = { V2(148, -700), V2(122, -622), V2(92, -545), V2(92, -465), V2(100, -370), V2(150, -285), V2(225, -215), V2(288, -108), V2(308, 0), V2(288, 108), V2(225, 215), V2(150, 290), V2(118, 385), V2(95, 480), V2(15, 650), V2(-60, 770), V2(-125, 868), V2(-168, 930) }
 Land.LAGOON = { at = V2(-170, 930), r = 95 }
+Land.HOMES = { V2(-58, 868), V2(-44, 922), V2(-58, 976), V2(-196, 800), V2(-250, 815) } -- 프로그맨 움집 자리: 도랑이 비켜 흐른다(운에 맡기면 어떤 판에는 집이 하나도 없었음)
 -- 큰길 넷(도착 자리 → 숲)과 다리 건너는 샛길 둘
 Land.ROADS = {
 	N = { V2(0, -1000), V2(6, -880), V2(-7, -760), V2(5, -640), V2(-4, -500), V2(2, -380), V2(0, -262) },
@@ -185,6 +186,12 @@ function Land.build(O: Vector3, rng: Random)
 			hx = clamp(hx * 0.86 + rnd(-0.22, 0.22) + clamp((Land.LAGOON.at.X - x) / 2400, -0.03, 0.03), -0.5, 0.5)
 			x += hx * 14
 			z += 13
+			for _, h in Land.HOMES do -- 집터를 돌아 흐름
+				local dx, dz = x - h.X, z - h.Y
+				if abs(dx) < 34 and abs(dz) < 34 then
+					x += (if dx < 0 then -1 else 1) * (34 - abs(dx)) * 0.55
+				end
+			end
 			if (V2(x, z) - S.at).Magnitude > S.r * 0.99 or V2(x, z).Magnitude > R - 34 then
 				break
 			end
@@ -193,8 +200,11 @@ function Land.build(O: Vector3, rng: Random)
 		if #pts > 3 then
 			local c = Land.curve(pts, 5)
 			for i, p in c do
-				local out = (p - Floor3.ARRIVALS.S.at).Magnitude -- 도착 자리는 마른 땅
-				if out > 34 then
+				local dry = (p - Floor3.ARRIVALS.S.at).Magnitude > 34 -- 도착 자리와 집터는 마른 땅
+				for _, h in Land.HOMES do
+					dry = dry and (p - h).Magnitude > 24
+				end
+				if dry then
 					stamp(WB, p.X, p.Y, w * (0.55 + 0.45 * smooth(i / 8)) * (1 + 0.3 * noise(i * 0.13, k * 3.1, sd)), -0.55)
 				end
 			end
@@ -218,7 +228,7 @@ function Land.build(O: Vector3, rng: Random)
 		local a = k * 1.5708
 		local pts = {}
 		for d = 56, 276, 20 do
-			local b = a + sin(d * 0.03 + k * 1.7) * 0.10
+			local b = a + sin(d * 0.03 + k * 1.7) * 0.10 * smooth((268 - d) / 90) -- 숲 어귀는 큰길과 한 줄로(가시 아치가 길 옆으로 비켜 섰음)
 			table.insert(pts, V2(cos(b), sin(b)) * d)
 		end
 		pts[#pts] = V2(cos(a), sin(a)) * 276
@@ -367,6 +377,8 @@ function Land.build(O: Vector3, rng: Random)
 				local mx, mz = x - m.at.X, z - m.at.Y
 				dm = max(dm, m.r + nm * 66 - sqrt(mx * mx + mz * mz))
 			end
+			local cx, cz = x - F.ORC.at.X, z - F.ORC.at.Y
+			dm = min(dm, sqrt(cx * cx + cz * cz) - 246) -- 오크 군락지 울타리(반지름 205)와 바깥 문 앞은 바위산이 덮지 않게
 			if dm > 0 then
 				local t = smooth(dm / 95)
 				local ridge = 1 - abs(noise(x / 118, z / 118, sd + 41)) * 2.1

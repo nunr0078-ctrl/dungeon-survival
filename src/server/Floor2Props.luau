@@ -44,6 +44,7 @@ local FIX = {
 	["OldTree.Leaf"] = { M.SmoothPlastic, rgb(118, 132, 118) }, ["OldTreeB.Leaf"] = { M.SmoothPlastic, rgb(118, 132, 118) }, -- 줄기에 늘어진 덩굴(그대로 두면 형광 연두)
 	["HandCart.Body"] = { M.Plaster, rgb(240, 214, 198) }, ["TrashHeap.Body"] = { M.Plaster, rgb(246, 216, 198) },
 	["MudPool.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
+	["FishLamp.Glow"] = { M.Neon, rgb(158, 166, 84) }, -- 부레 등불: 더 밝으면 형광으로 번짐
 	["PuddleA.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleB.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleC.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
 	["PuddleA.Stain"] = { M.Mud, rgb(36, 32, 30) }, ["PuddleB.Stain"] = { M.Mud, rgb(36, 32, 30) }, ["PuddleC.Stain"] = { M.Mud, rgb(36, 32, 30) },
 }

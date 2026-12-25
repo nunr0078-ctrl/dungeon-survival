@@ -46,7 +46,7 @@ local KIND = { -- 불꽃 크기 · 빈도 · 빛 닿는 거리 · 빛 세기
 	basket = { size = 2.1, rate = 15, range = 44, bright = 1.1, high = 2 },
 	camp = { size = 1.7, rate = 8, range = 34, bright = 1.1, high = 1.6 },
 	ember = { size = 0.7, rate = 3, range = 20, bright = 0.9, high = 0.4 },
-	candle = { size = 0.78, rate = 6, range = 20, bright = 1.1, high = 0.9, calm = true },
+	candle = { size = 0.7, rate = 7, range = 20, bright = 1.1, high = 0.9, calm = true, rise = 0.3 }, -- rise = 불꽃이 솟는 정도(1 이면 두세 칸: 돌기둥 홈 위로 삐져나왔음)
 	hearth = { size = 1.55, rate = 13, range = 36, bright = 1.25, high = 1.4, calm = true },
 }
 local fires: { [BasePart]: any } = {}
@@ -60,9 +60,10 @@ local function build(p: BasePart)
 	at.Name = "Flame"
 	at.Parent = p
 	local z = d.size * s
+	local up_ = d.rise or 1
 	local list = {
 		emitter("sv_flame", at, { -- 불 혀(맨 앞: Dim 이 이 불꽃을 줄임)
-			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s, 3.2 * s), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,
+			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s * up_, 3.2 * s * up_), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s * up_, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,
 			LightEmission = 0.7, Brightness = 1.7, Color = FLAME, Transparency = Kit.seq({ 0.25, 0.05, 0.35, 1 }), Size = Kit.seq({ z * 0.75, z * 1.15, z * 0.6 }), ZOffset = 0.2,
 		}),
 		emitter("svd_dot", at, { -- 불티

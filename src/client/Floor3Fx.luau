@@ -188,8 +188,8 @@ local function build()
 		local function box(y: number): MeshPart
 			local p = fade:Clone()
 			p.Name = "SpireEnd"
-			p.Size = V3(w, h, w)
-			p.CFrame = CFrame.new(ORIGIN.X, y + h / 2, ORIGIN.Z)
+			p.Size = V3(w * 1.004, h, w * 1.004)
+			p.CFrame = CFrame.new(ORIGIN.X, y + h / 2 - 1.2, ORIGIN.Z) -- 몸통 맨 위와 조금 겹침(멀리서 이음매로 하늘이 비쳤음)
 			p.Material, p.Color = Enum.Material.Plaster, Color3.new(0.91, 0.886, 0.878)
 			p.TextureID = TEX.fade
 			p.Transparency = 1
