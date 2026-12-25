@@ -177,14 +177,8 @@
 - 코드: 석실 · 시련 · 미로 `server/Floor4Generator` · 돌과 소품 놓기 `Floor4Kit` · 투기장 · 정원 `Floor4Fields` · 라르카즈 · 밀실 `Floor4Hidden` · 진행 `Floor4Service` · 숫자와 조명 `Config/Floor4` · 불꽃 · 안개 · 하늘 `client/Floor4Fx` · 먼 것 가볍게 `client/FarCull`
 - 만드는 도구 `tools/floor4_*`(쓰는 순서는 `HANDOFF` 3장 「4층 모형」)
 
-### 5층 대마경 — 하는 중(12-25 밤 원작 조사 끝, 시안 뽑다가 멈춤)
-**여기서 이어 하기**(12-25 23:33 사용자 「오늘 스탑, 5층 내일 마저 이어서 · 내가 시작해 하면 바로 시작할 수 있게」)
-1. 문구는 다 써 둠: `tools/concept/floor5_prompts.py` 35장(자리 21 · 소품 장 14 = 84가지). 뽑는 도우미 `tools/concept/tripo_gen.js`(쓰는 순서는 머리말), 받은 것 풀기 `tools/concept/unpack.py`
-2. **나온 것 7장** `assets/floor5/뽑는중/`: s1(두 장) · s1b · s2 · h1 · h2 · h4 — 그림체와 분위기 모두 1~4층과 맞음
-3. **다시 뽑을 것 1장**: h3(끊긴 길과 로프) — 네 칸짜리 묶음으로 나옴
-4. **아직 안 뽑은 것**: 자리 14장 w1 w2 w3 f0 f1 f2 a1 l1 d1 m1 m2 m3 m4 m5 → 소품 장 14장(기준 그림을 `assets/style/던전소품_기준판.jpg` 로 갈아 붙이고 4:3). 한 장씩만, 어긋난 것만 다시
-5. 시안 판 `floor5_boards.py`(`floor4_boards.py` 본뜨기) · 구성 그림 `floor5_plan.py`(위에서 본 협곡 + 옆에서 자른 쟁반 바위 + 불의 거울 지도)
-6. 카드로 아래 「정할 것」을 여쭤봄 → 오케이 뒤 만들기(트리포 3D 는 몇 개 · 몇 크레딧인지 먼저 묻기)
+### 5층 대마경 — 하는 중(12-26 아침 시안 다 뽑음, 고르시는 중)
+시안 `assets/floor5/5층_시안_0`(구성) ~ `_5`: 자리 21 · 소품 84. 문구 `tools/concept/floor5_prompts.py` · 판 `floor5_boards.py` · 구성 그림 `floor5_plan.py` · 뽑는 도우미 `tripo_gen.js`
 
 **원작에서 찾은 것**(나무위키 「설정/미궁」 4.5 · 7.2.1, 「설정/몬스터」, 영문 위키 「Labyrinth/Fifth Floor」·「Orb of Fire」·Bestiary. 네이버 웹툰 본편은 막혀 있음)
 - 생김새: **쟁반처럼 넓적한 바위 하나에서 네 방향으로 미끄럼틀이 뻗은 모양.** 미끄럼틀이 수십 갈래로 나뉘고, 중간에 끊기거나 다른 길과 이어짐 · 좁은 길목들 사이에 넓은 원반 같은 땅이 나타나고 곳마다 이름이 있음 · 절벽에 난 동굴로 들어가는 필드도 있음 · 끊긴 곳은 로프
