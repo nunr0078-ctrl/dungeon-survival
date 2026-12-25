@@ -26,8 +26,8 @@ def note(d,x,y,w,h,tt,ls,col):
     d.rounded_rectangle((x,y,x+w,y+h),14,fill=(32,29,37),outline=(70,65,78),width=2); d.text((x+34,y+22),tt,font=F(33),fill=col); q=y+80
     for t in ls:
         hd=not t.startswith((' ','·')); d.text((x+34,q+(6 if hd else 0)),t.strip() if hd else t,font=F(25,hd),fill=(240,234,222) if hd else (196,190,178)); q+=46 if hd else 38
-def make(BOARDS,SRC,OUT,head,M=None,plan=None):
-    os.makedirs(OUT,exist_ok=True); n=pl=1
+def make(BOARDS,SRC,OUT,head,M=None,plan=None,start=(1,1)):  # start = (자리, 소품) 번호를 어디서부터
+    os.makedirs(OUT,exist_ok=True); pl,n=start
     for bi,(name,secs) in enumerate(BOARDS):
         im=Image.new('RGB',(W,7000),BG); d=ImageDraw.Draw(im); y=14
         for si,sec in enumerate(secs):
@@ -48,4 +48,4 @@ def make(BOARDS,SRC,OUT,head,M=None,plan=None):
         im=im.crop((0,0,W,y-8)); im.save(OUT+f'{head}_{name}.jpg',quality=86); print(name,im.size)
         if M: im.save(f'{M}_{bi+1}.jpg',quality=88)
     if plan: p=Image.open(plan).convert('RGB'); p.save(OUT+f'{head}_0_구성.jpg',quality=88); M and p.save(f'{M}_0.jpg',quality=90)
-    print('자리',pl-1,'소품',n-1)
+    print('자리',pl-start[0],'소품',n-start[1])
