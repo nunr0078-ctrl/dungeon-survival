@@ -17,7 +17,17 @@ function GridMaze.new(cols: number, rows: number, cell: number, center: Vector3)
 		end
 	end
 	self.distCache = {}
+	self.skip = {} :: { [number]: boolean } -- 미로로 안 쓰는 칸(그 자리에 따로 지은 방이 있음)
 	return self
+end
+
+-- 칸 w×h 덩어리를 미로에서 뺀다: 길을 안 파고, 안쪽 벽도 안 세움(둘레 벽만). 들고 나는 곳 · 안에서 다닐 수 있는 칸은 setOpen 으로 따로 연다
+function GridMaze:block(c0: number, r0: number, w: number, h: number)
+	for c = c0, c0 + w - 1 do
+		for r = r0, r0 + h - 1 do
+			self.skip[c * 100 + r] = true
+		end
+	end
 end
 
 function GridMaze:cellPos(c: number, r: number): Vector3
@@ -67,6 +77,9 @@ function GridMaze:carve(rng: Random, startC: number, startR: number, loops: numb
 	local visited = {}
 	for c = 1, self.cols do
 		visited[c] = {}
+		for r = 1, self.rows do
+			visited[c][r] = self.skip[c * 100 + r]
+		end
 	end
 	local stack = { { startC, startR } }
 	visited[startC][startR] = true
@@ -93,7 +106,7 @@ function GridMaze:carve(rng: Random, startC: number, startR: number, loops: numb
 		local c, r = rng:NextInteger(1, self.cols), rng:NextInteger(1, self.rows)
 		local d = DIRS[rng:NextInteger(1, 4)]
 		local nc, nr = c + d[1], r + d[2]
-		if nc >= 1 and nc <= self.cols and nr >= 1 and nr <= self.rows then
+		if nc >= 1 and nc <= self.cols and nr >= 1 and nr <= self.rows and not self.skip[c * 100 + r] and not self.skip[nc * 100 + nr] then
 			self:setOpen(c, r, d[1], d[2])
 		end
 	end
@@ -131,11 +144,12 @@ function GridMaze:build(wallH: number, thick: number, makeWall: (CFrame, Vector3
 	for c = 1, self.cols + 1 do
 		for r = 1, self.rows + 1 do
 			local x, z = self.x0 + (c - 1) * self.cell, self.z0 + (r - 1) * self.cell
-			if c <= self.cols and self.h[c][r] then
+			local here = self.skip[c * 100 + r]
+			if c <= self.cols and self.h[c][r] and not (here and self.skip[c * 100 + r - 1]) then
 				local key = string.format("h:%d:%d", c, r)
 				parts[key] = makeWall(CFrame.new(x + self.cell / 2, y + wallH / 2, z), Vector3.new(self.cell + thick, wallH, thick), key)
 			end
-			if r <= self.rows and self.v[c][r] then
+			if r <= self.rows and self.v[c][r] and not (here and self.skip[(c - 1) * 100 + r]) then
 				local key = string.format("v:%d:%d", c, r)
 				parts[key] = makeWall(CFrame.new(x, y + wallH / 2, z + self.cell / 2), Vector3.new(thick, wallH, self.cell + thick), key)
 			end

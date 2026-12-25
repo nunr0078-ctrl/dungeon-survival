@@ -1,6 +1,7 @@
 -- 2층 둘레 효과(12-25, 시안 assets/floor2): 횃불·화로·모닥불의 불꽃과 빛, 구역마다 공기에 떠다니는 것
---   불: 서버(Floor2Props.fire)가 꼬리표 VfxFire 로 자리만 알려 준다(속성 Kind torch · basket · camp · ember, S 크기). 가까운 것만 켠다(빛은 가장 가까운 몇 개만 — 폰)
+--   불: 서버(Floor2Props.fire)가 꼬리표 VfxFire 로 자리만 알려 준다(속성 Kind torch · basket · camp · ember, S 크기, Near = 이 안에서만 타오름). 가까운 것만 켠다(빛은 가장 가까운 몇 개만 — 폰)
 --     3층(12-25): candle 촛불 · hearth 벽난로(속성 Dim 만큼 꺼져 감). 멀리 트인 곳(3층 언덕)에서는 먼 모닥불을 빛 점으로만
+--     4층(12-25): soul 공중에 뜬 푸르스름한 불꽃(원작) · soulv 운명의 방 보라 불꽃 · grate 바닥 창살에서 솟는 불 · vent 벽 구멍의 불
 --   공기: 카메라를 따라다니는 큰 상자에서 — 숲 별가루 티끌 · 협곡 흙먼지 바람 · 망자의 땅 낮은 안개 · 사막 모래 바람. 3층 필드는 client/Floor3Fx 가 AIR · HIGH · more 에 더함
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -48,6 +49,18 @@ local KIND = { -- 불꽃 크기 · 빈도 · 빛 닿는 거리 · 빛 세기
 	ember = { size = 0.7, rate = 3, range = 20, bright = 0.9, high = 0.4 },
 	candle = { size = 0.7, rate = 7, range = 20, bright = 1.1, high = 0.9, calm = true, rise = 0.3 }, -- rise = 불꽃이 솟는 정도(1 이면 두세 칸: 돌기둥 홈 위로 삐져나왔음)
 	hearth = { size = 1.55, rate = 13, range = 36, bright = 1.25, high = 1.4, calm = true },
+	soul = { size = 2.3, rate = 15, range = 36, bright = 1.15, high = 0.8, calm = true, rise = 1.25, float = 0.45 },
+	soulv = { size = 2.5, rate = 15, range = 40, bright = 1.3, high = 0.8, calm = true, rise = 1.25, float = 0.5 },
+	grate = { size = 3.6, rate = 20, range = 46, bright = 1.5, high = 4, rise = 1.9 },
+	vent = { size = 2.7, rate = 18, range = 34, bright = 1.3, high = 1.6 },
+}
+-- 불빛 색(심지 · 가운데 · 끝, 번지는 빛, 둘레를 비추는 빛). 없으면 보통 불
+local function hue(a: Color3, b: Color3, c: Color3): ColorSequence
+	return ColorSequence.new({ ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(0.35, b), ColorSequenceKeypoint.new(1, c) })
+end
+local HUE = {
+	soul = { hue(rgb(236, 255, 255), rgb(112, 218, 255), rgb(24, 96, 200)), rgb(96, 206, 255), rgb(140, 206, 255), rgb(196, 244, 255) },
+	soulv = { hue(rgb(255, 240, 255), rgb(196, 124, 255), rgb(88, 34, 190)), rgb(178, 104, 255), rgb(196, 150, 255), rgb(236, 206, 255) },
 }
 local fires: { [BasePart]: any } = {}
 local rng = Random.new()
@@ -61,19 +74,25 @@ local function build(p: BasePart)
 	at.Parent = p
 	local z = d.size * s
 	local up_ = d.rise or 1
+	local hues = HUE[kind]
 	local list = {
 		emitter("sv_flame", at, { -- 불 혀(맨 앞: Dim 이 이 불꽃을 줄임)
 			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s * up_, 3.2 * s * up_), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s * up_, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,
-			LightEmission = 0.7, Brightness = 1.7, Color = FLAME, Transparency = Kit.seq({ 0.25, 0.05, 0.35, 1 }), Size = Kit.seq({ z * 0.75, z * 1.15, z * 0.6 }), ZOffset = 0.2,
+			LightEmission = 0.7, Brightness = if hues then 2.1 else 1.7, Color = if hues then hues[1] else FLAME, Transparency = Kit.seq({ 0.25, 0.05, 0.35, 1 }), Size = Kit.seq({ z * 0.75, z * 1.15, z * 0.6 }), ZOffset = 0.2,
 		}),
 		emitter("svd_dot", at, { -- 불티
 			Rate = d.rate * 0.42, Lifetime = NR(0.9, 2.1), Speed = NR(1.8 * s, 4.6 * s), SpreadAngle = Vector2.new(26, 26), Acceleration = V3(-0.7, 1.5, 0.3), Drag = 0.5,
-			LightEmission = 0.9, Brightness = 3, Color = ColorSequence.new(rgb(255, 214, 140), rgb(236, 96, 34)), Transparency = Kit.seq({ 0.1, 0.1, 0.5, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.13 * s, 0.05 * s), NumberSequenceKeypoint.new(1, 0) }),
+			LightEmission = 0.9, Brightness = 3, Color = if hues then ColorSequence.new(hues[4], hues[2]) else ColorSequence.new(rgb(255, 214, 140), rgb(236, 96, 34)), Transparency = Kit.seq({ 0.1, 0.1, 0.5, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.13 * s, 0.05 * s), NumberSequenceKeypoint.new(1, 0) }),
 		}),
 		emitter("glow", at, { -- 둘레로 번지는 빛
-			Rate = 2.2, Lifetime = NR(0.8, 1.2), Speed = NR(0, 0), LightEmission = 1, Brightness = 0.8, Color = ColorSequence.new(rgb(255, 142, 62)), Transparency = Kit.seq({ 1, 0.8, 0.8, 1 }), Size = Kit.seq({ z * 2.6, z * 3.2 }), ZOffset = -0.6,
+			Rate = 2.2, Lifetime = NR(0.8, 1.2), Speed = NR(0, 0), LightEmission = 1, Brightness = if hues then 1.2 else 0.8, Color = ColorSequence.new(if hues then hues[2] else rgb(255, 142, 62)), Transparency = Kit.seq({ 1, 0.8, 0.8, 1 }), Size = Kit.seq({ z * 2.6, z * 3.2 }), ZOffset = -0.6,
 		}),
 	}
+	if hues then -- 떠 있는 불꽃의 둥근 심지
+		table.insert(list, emitter("svd_glow", at, {
+			Rate = 5, Lifetime = NR(0.5, 0.8), Speed = NR(0, 0.3), Rotation = NR(0, 360), LightEmission = 1, Brightness = 2.2, Color = ColorSequence.new(hues[4]), Transparency = Kit.seq({ 1, 0.35, 0.35, 1 }), Size = Kit.seq({ z * 0.9, z * 0.7 }), ZOffset = 0.3,
+		}))
+	end
 	if kind == "candle" then -- 촛불은 불티 없이
 		(list[2] :: ParticleEmitter):Destroy()
 		table.remove(list, 2)
@@ -85,7 +104,7 @@ local function build(p: BasePart)
 		}))
 	end
 	local l = Instance.new("PointLight")
-	l.Color = if kind == "ember" then rgb(255, 112, 44) else rgb(255, 180, 116) -- 더 붉으면 모래·돌이 온통 주황으로 뜬다
+	l.Color = if hues then hues[3] elseif kind == "ember" or kind == "grate" or kind == "vent" then rgb(255, 118, 50) else rgb(255, 180, 116) -- 더 붉으면 모래·돌이 온통 주황으로 뜬다
 	l.Range = d.range * math.min(1.2, s)
 	l.Brightness = 0
 	l.Shadows = false
@@ -94,7 +113,7 @@ local function build(p: BasePart)
 	up.Position = V3(0, d.high * s, 0)
 	up.Parent = p
 	l.Parent = up
-	fires[p] = { list = list, light = l, bright = d.bright, on = false, seed = rng:NextNumber(0, 100), at = at, size = z, rate = d.rate, dim = 0, far = nil :: BillboardGui?, big = (kind == "camp" or kind == "basket" or kind == "torch") and z }
+	fires[p] = { list = list, light = l, bright = d.bright, on = false, seed = rng:NextNumber(0, 100), at = at, size = z, rate = d.rate, dim = 0, far = nil :: BillboardGui?, big = (kind == "camp" or kind == "basket" or kind == "torch") and z, near = p:GetAttribute("Near") or NEAR, float = d.float }
 	for _, e in list do
 		e.Enabled = false
 	end
@@ -155,7 +174,8 @@ local function veil(box: BasePart, props) -- 바람에 쓸린 옅은 장막
 	return air("dust_veil", box, props)
 end
 Floor2Fx.emitter, Floor2Fx.air, Floor2Fx.veil, Floor2Fx.AIR = emitter, air, veil, AIR
-Floor2Fx.more = nil :: ((Vector3) -> string?)? -- 2층이 아닌 곳의 공기 이름(Floor3Fx)
+Floor2Fx.more = nil :: ((Vector3) -> string?)? -- 2층이 아닌 곳의 공기 이름(Floor3Fx · Floor4Fx)
+Floor2Fx.floorAt = nil :: ((Vector3) -> number?)? -- 지형이 없는 층의 바닥 높이(Floor4Fx)
 function AIR.N(box)
 	return {
 		air("svd_dot", box, { Rate = 26, Lifetime = NR(4, 8), Speed = NR(0.3, 1.1), SpreadAngle = Vector2.new(180, 180), Acceleration = V3(0, 0.05, 0), LightEmission = 0.9, Brightness = 2.4, Color = ColorSequence.new(rgb(190, 255, 244), rgb(84, 214, 200)), Transparency = Kit.seq({ 1, 0.15, 0.6, 0.15, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.11, 0.05), NumberSequenceKeypoint.new(1, 0.09, 0.04) }) }),
@@ -218,7 +238,7 @@ function Floor2Fx.start()
 				if dim and dim ~= f.dim then
 					dimTo(f, dim)
 				end
-				if d < NEAR then
+				if d < f.near then
 					table.insert(near, { f, d })
 				elseif f.on then
 					f.on = false
@@ -262,7 +282,7 @@ function Floor2Fx.start()
 			end
 			if box and dir then
 				local hit = Workspace:Raycast(here, V3(0, -80, 0), ray)
-				local y = if hit then hit.Position.Y else here.Y - 8
+				local y = if hit then hit.Position.Y else (Floor2Fx.floorAt and Floor2Fx.floorAt(here)) or here.Y - 8
 				box.CFrame = CFrame.new(here.X, y + HIGH[dir] / 2 + 0.5, here.Z) * CFrame.Angles(0, if dir == "E" then -0.21 elseif dir == "W" then 0.32 else 0, 0)
 				if dir == "W" then
 					local storm = Workspace:GetAttribute("SandstormW") == true
@@ -297,6 +317,9 @@ function Floor2Fx.start()
 			if f.light.Enabled then
 				local n = math.noise(t * 3.1, f.seed) * 0.5 + math.noise(t * 8.3, f.seed + 9) * 0.28
 				f.light.Brightness = f.bright * (1 + n * 0.42)
+			end
+			if f.float and f.on then -- 공중에 뜬 불꽃: 천천히 오르내림
+				f.at.Position = V3(math.sin(t * 0.7 + f.seed) * 0.2, math.sin(t * 1.25 + f.seed * 2) * f.float, 0)
 			end
 		end
 	end)

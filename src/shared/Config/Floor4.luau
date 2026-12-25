@@ -24,14 +24,24 @@ Floor4.NAME = "천공의 탑"
 Floor4.ORIGIN = Vector3.new(-2600, 600, 6000) -- 0번 탑 자리(1층 석실 바닥 중심). 탑은 +X로 나란히
 Floor4.SLOT_GAP = 560 -- 탑 사이 간격
 Floor4.SLOTS = 10 -- 동시에 열려 있을 수 있는 탑 수
-Floor4.STAGE_GAP = 60 -- 단계마다 석실이 이만큼 위에 생긴다(오를수록 높이)
+Floor4.STAGE_GAP = 200 -- 단계마다 석실이 이만큼 위에 생긴다(오를수록 높이). 위로 뚫린 탑 속(4~6단계)이 160 까지 솟음
 Floor4.STAGES = 10 -- 10단계에 5층 포탈(원작 100단계 축소)
 Floor4.JOIN_WINDOW = 300 -- 원작: 약 5분 뒤 포탈 색이 변하며 아무도 못 들어온다
 
-Floor4.ROOM = 64 -- 석실 한 변(스터드)
-Floor4.WALL_H = 26
-Floor4.DOOR_W = 12
-Floor4.DOOR_H = 16
+Floor4.ROOM = 112 -- 석실 한 변(스터드). 12-25 시안대로 넓힘(64 → 112): 원작 40평보다 크지만 여럿이 싸울 자리
+Floor4.WALL_H = 48
+Floor4.DOOR_W = 16
+Floor4.DOOR_H = 24
+-- 오를수록 바뀌는 모습(12-25 사용자 확정): 1~3 닫힌 석실 · 4~6 위로 뚫린 탑 속 · 7~9 하얀 높은 석실 · 10 꼭대기 둥근 홀
+Floor4.SHAFT_H = 160
+Floor4.PALE_H = 76
+Floor4.TOP = { sides = 18, side = 26, r = 73.7, h = 42, eye = 27 } -- 벽 한 면 = 벽 그림 한 장 너비(26)라 이음매가 안 보임
+function Floor4.look(stage: number): string
+	return if stage >= 10 then "TOP" elseif stage >= 7 then "PALE" elseif stage >= 4 then "SHAFT" else "ROOM"
+end
+Floor4.MAZE_Z = 350 -- 지혜의 미로 가운데(탑 자리에서 +Z)
+Floor4.CELL_Z = 200 -- 밀실
+Floor4.HIDDEN_Z = 1100 -- 히든 필드 가운데(서로 · 탑과 안 보이게 멀리)
 
 -- 문(계단) 종류. 문양은 석판에 새긴 도형, 색은 은은한 빛
 Floor4.DOORS = {
@@ -74,7 +84,12 @@ Floor4.ENDURANCE = {
 }
 
 -- 지혜: 복잡한 통로 미로, 함정(바닥 가시), 간간이 몬스터
-Floor4.WISDOM = { cols = 7, rows = 7, cell = 18, wallH = 16, spikes = 9, spikeMult = 0.14, packs = 2, packSize = { 2, 3 } }
+--   12-25: 시안대로 함정 셋 — 바닥 가시 · 벽에서 나오는 화살 · 흔들리는 도끼 추. 아픈 정도는 셋 다 같음(spikeMult)
+Floor4.WISDOM = { cols = 7, rows = 7, cell = 28, wallH = 30, spikes = 5, arrows = 3, axes = 3, spikeMult = 0.14, packs = 2, packSize = { 2, 3 } }
+Floor4.AXE = { amp = 52, period = 3, len = 17, hinge = 25.4 } -- 도끼 추: 흔들리는 각도 · 한 번 오가는 시간 · 날까지 길이 · 매단 높이
+function Floor4.axeAngle(t: number, phase: number): number -- 서버(맞았나)와 화면(모양)이 같은 식
+	return math.rad(Floor4.AXE.amp) * math.sin((t / Floor4.AXE.period + phase) * math.pi * 2)
+end
 
 -- 히든 필드 3종(특수 단계의 세 문): 라르카즈의 미로(원작) · 망각의 투기장(설계) · 뒤집힌 정원(설계)
 Floor4.HIDDEN = { "LARKAZ", "ARENA", "GARDEN" }
@@ -87,16 +102,32 @@ local function light(amb: Color3, out: Color3, bright: number, fog: Color3, fs: 
 		FogStart = fs, FogEnd = fe, EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0, ExposureCompensation = exp,
 	}
 end
+local rgb = Color3.fromRGB
 Floor4.LIGHTING = {
-	DEFAULT = light(Color3.fromRGB(112, 114, 130), Color3.fromRGB(118, 120, 136), 0, Color3.fromRGB(12, 12, 16), 60, 220, 0.4),
-	HEAT = light(Color3.fromRGB(120, 72, 52), Color3.fromRGB(128, 78, 56), 0, Color3.fromRGB(40, 16, 8), 30, 160, 0.3),
-	COLD = light(Color3.fromRGB(84, 100, 128), Color3.fromRGB(90, 108, 136), 0, Color3.fromRGB(150, 170, 200), 20, 140, 0.3),
-	GRIEF = light(Color3.fromRGB(58, 54, 66), Color3.fromRGB(62, 58, 70), 0, Color3.fromRGB(6, 6, 8), 14, 90, 0.15),
-	WISDOM = light(Color3.fromRGB(98, 96, 106), Color3.fromRGB(104, 102, 112), 0, Color3.fromRGB(8, 8, 10), 30, 120, 0.3),
-	LOCKED = light(Color3.fromRGB(50, 50, 56), Color3.fromRGB(54, 54, 60), 0, Color3.fromRGB(4, 4, 6), 10, 60, 0.1),
-	LARKAZ = light(Color3.fromRGB(100, 86, 78), Color3.fromRGB(106, 92, 82), 0, Color3.fromRGB(10, 6, 4), 26, 110, 0.3), -- 횃불 통로
-	ARENA = light(Color3.fromRGB(100, 96, 108), Color3.fromRGB(108, 104, 116), 0, Color3.fromRGB(20, 18, 24), 80, 300, 0.25),
-	GARDEN = light(Color3.fromRGB(110, 104, 130), Color3.fromRGB(130, 122, 150), 0, Color3.fromRGB(150, 160, 200), 120, 520, 0.25), -- 발밑이 하늘
+	ROOM = light(rgb(66, 76, 96), rgb(72, 82, 102), 0, rgb(8, 11, 17), 40, 260, 0.35), -- 푸른 불꽃만 떠 있는 닫힌 석실
+	SHAFT = light(rgb(62, 73, 92), rgb(68, 79, 98), 0, rgb(11, 16, 24), 50, 300, 0.35), -- 위로 뚫린 탑 속
+	PALE = light(rgb(92, 104, 122), rgb(98, 110, 128), 0, rgb(30, 38, 52), 40, 260, 0.3), -- 하얀 높은 석실
+	TOP = light(rgb(56, 66, 92), rgb(62, 72, 100), 0, rgb(8, 10, 20), 60, 320, 0.3), -- 별 뜬 꼭대기
+	HEAT = light(rgb(122, 62, 40), rgb(128, 68, 44), 0, rgb(58, 22, 8), 16, 190, 0.3),
+	COLD = light(rgb(104, 126, 156), rgb(110, 132, 162), 0, rgb(120, 146, 178), 14, 190, 0.3),
+	GRIEF = light(rgb(70, 68, 66), rgb(74, 72, 70), 0, rgb(0, 0, 0), 26, 120, 0.2),
+	WISDOM = light(rgb(56, 76, 92), rgb(60, 82, 98), 0, rgb(6, 12, 18), 30, 170, 0.35),
+	LOCKED = light(rgb(66, 62, 84), rgb(70, 66, 90), 0, rgb(8, 7, 12), 24, 120, 0.3),
+	LARKAZ = light(rgb(70, 44, 34), rgb(76, 48, 38), 0, rgb(9, 4, 3), 34, 170, 0.35), -- 횃불 통로
+	ARENA = light(rgb(92, 84, 82), rgb(98, 90, 88), 0, rgb(6, 6, 9), 90, 300, 0.3),
+	GARDEN = light(rgb(150, 150, 168), rgb(168, 170, 190), 2.1, rgb(232, 232, 240), 160, 900, 0.1), -- 발밑이 하늘
+}
+Floor4.LIGHTING.DEFAULT = Floor4.LIGHTING.ROOM
+-- 하늘 그림을 쓰는 곳(tools/sky_floor4.py). 밤 시각이면 그림이 새까맣게 꺼지므로 낮 시각에 햇빛만 끈다(2층과 같음)
+Floor4.LIGHTING.TOP.ClockTime = 14
+Floor4.LIGHTING.GARDEN.ClockTime = 15.2
+local function sky(ft: number, bk: number, lf: number, rt: number, up: number, dn: number): { [string]: string }
+	local id = "rbxassetid://%d"
+	return { SkyboxFt = id:format(ft), SkyboxBk = id:format(bk), SkyboxLf = id:format(lf), SkyboxRt = id:format(rt), SkyboxUp = id:format(up), SkyboxDn = id:format(dn) }
+end
+Floor4.SKY = { -- tools/sky_floor4.py (T4 · G4)
+	F4T = sky(120406697532760, 140346997362405, 88087522396624, 89104973271531, 128842693533090, 86543609144207),
+	F4G = sky(70512050059232, 131859059272357, 129685065004445, 102803649727830, 135361036669313, 80228242174955),
 }
 
 function Floor4.slotOrigin(slot: number): Vector3
@@ -110,8 +141,8 @@ end
 -- 탑 구역 안인가(클라이언트 조명·나침반용)
 function Floor4.contains(pos: Vector3): boolean
 	local o = Floor4.ORIGIN
-	return pos.X > o.X - 320 and pos.X < o.X + Floor4.SLOTS * Floor4.SLOT_GAP
-		and math.abs(pos.Z - o.Z) < 620 and pos.Y > o.Y - 140 and pos.Y < o.Y + Floor4.STAGES * Floor4.STAGE_GAP + 200
+	return pos.X > o.X - 280 and pos.X < o.X + Floor4.SLOTS * Floor4.SLOT_GAP - 280
+		and pos.Z > o.Z - 300 and pos.Z < o.Z + Floor4.HIDDEN_Z + 420 and pos.Y > o.Y - 240 and pos.Y < o.Y + Floor4.STAGES * Floor4.STAGE_GAP + 200
 end
 
 function Floor4.slotAt(pos: Vector3): number

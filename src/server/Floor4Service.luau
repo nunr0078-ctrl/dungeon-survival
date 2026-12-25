@@ -3,10 +3,9 @@
 --   단계마다 석실 하나: 시련(용기 = 몬스터 / 인내 = 30초 버티기 / 지혜 = 함정 미로로 3단계 / 운명 = 무작위·함정)을 넘기면
 --   문 셋이 열리고, 고른 문의 계단으로 위 단계에 오른다. 10단계엔 트롤과 5층 포탈 비석
 --   세 문이 모두 운명이면 특수 단계 → 히든 필드 3종(Floor4Hidden)
--- 플레이어 속성(클라이언트가 씀): Floor4Zone(조명: ROOM·HEAT·COLD·GRIEF·WISDOM·LOCKED·히든 키) · TowerSlot
+-- 플레이어 속성(클라이언트가 씀): Floor4Zone(조명·공기: ROOM·SHAFT·PALE·TOP 석실 모습 / HEAT·COLD·GRIEF·WISDOM·LOCKED / 히든 키) · TowerSlot
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
@@ -18,6 +17,7 @@ local MonsterService = require(script.Parent.MonsterService)
 local EssenceService = require(script.Parent.EssenceService)
 local PlayerData = require(script.Parent.PlayerData)
 local Gen = require(script.Parent.Floor4Generator)
+local K = require(script.Parent.Floor4Kit)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local PortalGate = require(script.Parent.PortalGate)
 
@@ -103,6 +103,13 @@ local function moveAll(tower, cf: CFrame)
 end
 Floor4Service.moveAll = moveAll
 
+-- 화면을 잠깐 덮었다 걷음(석실이 다른 모습으로 바뀔 때)
+local function blinkAll(tower)
+	for _, p in memberList(tower) do
+		Remotes.CombatEvent:FireClient(p, { t = "fade", dur = 0.9 })
+	end
+end
+
 local function shakeAll(tower, power: number, dur: number)
 	for _, p in memberList(tower) do
 		Remotes.CombatEvent:FireClient(p, { t = "shake", power = power, dur = dur })
@@ -180,7 +187,7 @@ end
 local function spawnChest(tower, title: string, onOpened: (() -> ())?)
 	local room = tower.room
 	local at = room.center
-	local model, pr = Gen.chest(room.model, at, title)
+	local model, pr = Gen.chest(room.model, at, title, room.arrive.Position - at)
 	local claimed = {}
 	fxAll({ t = "burst", pos = at + Vector3.new(0, 1.5, 0), r = 3, color = Color3.fromRGB(255, 220, 150), dur = 0.6 })
 	pr.Triggered:Connect(function(player)
@@ -195,12 +202,9 @@ local function spawnChest(tower, title: string, onOpened: (() -> ())?)
 				all = false
 			end
 		end
+		Gen.openChest(model)
 		if all then
 			pr.Enabled = false
-			local lid = model:FindFirstChild("Lid") :: BasePart?
-			if lid then
-				TweenService:Create(lid, TweenInfo.new(0.5), { CFrame = lid.CFrame * CFrame.new(0, 0.6, 1.2) * CFrame.Angles(-1.1, 0, 0) }):Play()
-			end
 		end
 		if onOpened then
 			onOpened()
@@ -244,8 +248,10 @@ local function openDoors(tower)
 			return
 		end
 		tower.phase = "choose"
-		rollDoors(tower)
-		shakeAll(tower, 0.25, 1.4)
+		if tower.forceDoor or tower.forceSpecial then -- 개발 명령: 이미 새겨진 문양을 바꿔 끼움
+			rollDoors(tower)
+		end
+		shakeAll(tower, 0.25, 1.9)
 		for _, key in CHOICE_DOORS do
 			Gen.openDoor(tower.room.doors[key])
 		end
@@ -350,7 +356,10 @@ local function endurance(tower, kind: string?)
 	tower.endureKind = kind
 	setZone(tower, kind :: string)
 	local room = tower.room
-	local glass, setGlass = Gen.hourglass(room.model, room.center)
+	if not room.theme then
+		Gen.theme(room, kind, rng)
+	end
+	local glass = Gen.hourglass(room.model, room.center, E.time)
 	local token = tower.token
 	local shades = {}
 	task.spawn(function()
@@ -359,7 +368,6 @@ local function endurance(tower, kind: string?)
 		while tower.token == token and not tower.dead do
 			local now = os.clock()
 			local f = (now - t0) / E.time
-			setGlass(math.clamp(f, 0, 1))
 			if f >= 1 then
 				break
 			end
@@ -422,7 +430,7 @@ local function endurance(tower, kind: string?)
 				for _ = 1, math.min(E.grief.count, E.grief.max - alive) do
 					local m = list[rng:NextInteger(1, #list)]
 					local a = rng:NextNumber(0, math.pi * 2)
-					local at = room.center + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(14, Floor4.ROOM / 2 - 6) + Vector3.new(0, 3, 0)
+					local at = room.center + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(14, 42) + Vector3.new(0, 3, 0)
 					local rec = track(tower, MonsterService.spawn("MemoryShade", at, false))
 					if rec then
 						rec.target = m.p
@@ -442,12 +450,11 @@ local function endurance(tower, kind: string?)
 				MonsterService.remove(s)
 			end
 		end
-		setZone(tower, "ROOM")
-		task.delay(1.5, function()
-			if glass.Parent then
-				glass:Destroy()
-			end
-		end)
+		-- 환각이 걷히고 석실이 제 모습으로
+		blinkAll(tower)
+		setZone(tower, room.look)
+		glass:Destroy()
+		Gen.untheme(room)
 		spawnChest(tower, "인내의 상자")
 		trialDone(tower)
 	end)
@@ -456,7 +463,7 @@ end
 ---------------------------------------------------------------- 운명의 5등급 / 5층 포탈 단계
 local function rare5(tower)
 	local token = tower.token
-	local at = tower.room.center + Vector3.new(0, 3, -Floor4.ROOM / 2 + 12)
+	local at = tower.room.center + Vector3.new(0, 3, -Floor4.ROOM / 2 + 18)
 	shakeAll(tower, 0.5, 1.6)
 	local group = spawnWave(tower, { Floor4.RARE5 }, { at }, function()
 		if tower.token == token then
@@ -482,10 +489,10 @@ end
 
 local function portalStage(tower)
 	local room = tower.room
-	local slab = Gen.stele(room.model, room.center)
-	PortalGate.slab(slab, room.arrive.Position)
+	local slab = Gen.stele(room.shell, room.center, room.arrive.Position)
 	DungeonRun.addWaitPrompt(slab)
 	local function openFifth()
+		Gen.wakeStele(slab)
 		local gate = PortalGate.before(slab, true)
 		local pr = Instance.new("ProximityPrompt")
 		pr.ActionText = "들어가기"
@@ -502,17 +509,29 @@ local function portalStage(tower)
 		DungeonRun.addWaitPrompt(gate)
 	end
 	-- 원작: 5층 포탈이 있는 단계엔 무조건 5등급이 나온다
+	--   트롤은 북쪽 쇠창살 뒤에 갇혀 있다가 창살을 벌리고 나온다
 	local token = tower.token
-	local at = room.center + Vector3.new(0, 3, -Floor4.ROOM / 2 + 12)
-	shakeAll(tower, 0.5, 1.8)
-	spawnWave(tower, { Floor4.RARE5 }, { at }, function()
-		if tower.token ~= token then
+	task.delay(2.2, function()
+		if tower.token ~= token or tower.dead then
 			return
 		end
-		tower.phase = "portal"
-		openFifth()
-		shakeAll(tower, 0.3, 1.2)
-	end, 0)
+		shakeAll(tower, 0.35, 0.5)
+		task.wait(0.9)
+		if tower.token ~= token or tower.dead then
+			return
+		end
+		local at = Gen.burstGate(room)
+		shakeAll(tower, 0.7, 1.8)
+		fxAll({ t = "burst", pos = at + Vector3.new(0, 5, 0), r = 9, color = Color3.fromRGB(150, 146, 140), dur = 0.7 })
+		spawnWave(tower, { Floor4.RARE5 }, { at }, function()
+			if tower.token ~= token then
+				return
+			end
+			tower.phase = "portal"
+			openFifth()
+			shakeAll(tower, 0.3, 1.2)
+		end, 0)
+	end)
 end
 
 ---------------------------------------------------------------- 단계 이동
@@ -521,6 +540,9 @@ local startTrial -- 아래에서 정의
 local function connectDoors(tower, room)
 	for _, key in CHOICE_DOORS do
 		local door = room.doors[key]
+		if not door then -- 꼭대기 홀에는 문이 없다(비석뿐)
+			continue
+		end
 		door.prompt.Triggered:Connect(function(player)
 			if tower.dead or not tower.members[player] or tower.room ~= room or not door.open or tower.phase ~= "choose" then
 				return
@@ -539,8 +561,18 @@ local function nextStage(tower, stage: number, trial: string?)
 	local room = Gen.room(tower.slot, tower.stage)
 	tower.room = room
 	connectDoors(tower, room)
+	if tower.stage < Floor4.STAGES then
+		rollDoors(tower) -- 문양은 처음부터 새겨져 있고(원작: 음각 문양), 시련을 마치면 빛난다
+	end
+	if trial == "ENDURANCE" then
+		trial = ENDURE_KINDS[tower.rng:NextInteger(1, #ENDURE_KINDS)]
+	end
+	local endure = trial and table.find(ENDURE_KINDS, trial) ~= nil and tower.stage < Floor4.STAGES
+	if endure then
+		Gen.theme(room, trial, tower.rng) -- 들어서는 순간부터 덥고 · 춥고 · 슬프다
+	end
 	setArea(tower, room)
-	setZone(tower, "ROOM")
+	setZone(tower, if endure then trial :: string else room.look)
 	refreshName(tower)
 	if tower.stage >= Floor4.STAGES then
 		portalStage(tower)
@@ -582,49 +614,100 @@ local function wisdom(tower)
 			track(tower, rec)
 		end
 	end
-	-- 바닥 가시: 밟으면 잠깐 뒤 솟는다
+	-- 함정 셋: 바닥 가시(밟으면 잠깐 뒤 솟음) · 벽의 화살(앞을 지나면 잠깐 뒤 다섯 대) · 흔들리는 도끼 추
+	local function strike(p: Player, at: Vector3, root: number?)
+		hurt(p, W.spikeMult, at)
+		if root and MonsterService.statusPlayer then
+			MonsterService.statusPlayer(p, { root = root })
+		end
+	end
+	local function people(): { any }
+		local list = {}
+		for _, p in memberList(tower) do
+			local _, hum, r = charOf(p)
+			if hum and r and hum.Health > 0 then
+				table.insert(list, { p = p, pos = r.Position })
+			end
+		end
+		return list
+	end
+	local function inLine(ar, pos: Vector3, half: number): boolean
+		local q = ar.cf:PointToObjectSpace(pos)
+		return math.abs(q.X) < half and q.Z < 0 and q.Z > -W.cell and q.Y < 12 and q.Y > -2
+	end
 	task.spawn(function()
 		while tower.token == token and not tower.dead do
 			local now = os.clock()
-			for _, sp in maze.spikes do
-				if not sp.firing then
-					local near = false
-					for _, p in memberList(tower) do
-						local _, _, r = charOf(p)
-						if r and flat(r.Position, sp.pos) < 3.4 and math.abs(r.Position.Y - sp.pos.Y) < 6 then
-							near = true
-						end
-					end
-					if near and now >= sp.armedAt then
-						sp.firing = true
-						task.delay(0.35, function()
-							if tower.token ~= token then
-								return
-							end
-							for _, t in sp.tips do
-								TweenService:Create(t, TweenInfo.new(0.08), { CFrame = t.CFrame + Vector3.new(0, 2.4, 0) }):Play()
-							end
-							for _, p in memberList(tower) do
-								local _, _, r = charOf(p)
-								if r and flat(r.Position, sp.pos) < 3.8 and math.abs(r.Position.Y - sp.pos.Y) < 6 then
-									hurt(p, W.spikeMult, sp.pos)
-									if MonsterService.statusPlayer then
-										MonsterService.statusPlayer(p, { root = 0.5 })
-									end
-								end
-							end
-							task.wait(1.1)
-							for _, t in sp.tips do
-								TweenService:Create(t, TweenInfo.new(0.4), { CFrame = t.CFrame - Vector3.new(0, 2.4, 0) }):Play()
-							end
-							task.wait(0.5)
-							sp.armedAt = os.clock() + 1.0
-							sp.firing = false
-						end)
+			local list = people()
+			for _, ax in maze.axes do
+				local a = Floor4.axeAngle(Workspace:GetServerTimeNow(), ax.phase)
+				local bx, by = math.sin(a) * Floor4.AXE.len, -math.cos(a) * Floor4.AXE.len
+				for _, m in list do
+					local q = ax.hinge:PointToObjectSpace(m.pos)
+					if math.abs(q.Z) < 2.8 and math.abs(q.X - bx) < 4.6 and math.abs(q.Y - by) < 7 and now - (ax.hit[m.p] or 0) > 1.5 then
+						ax.hit[m.p] = now
+						strike(m.p, m.pos, 0.35)
 					end
 				end
 			end
-			task.wait(0.12)
+			for _, sp in maze.spikes do
+				if sp.firing or now < sp.armedAt then
+					continue
+				end
+				for _, m in list do
+					if flat(m.pos, sp.pos) < 4.9 and math.abs(m.pos.Y - sp.pos.Y) < 6 then
+						sp.firing = true
+						break
+					end
+				end
+				if sp.firing then
+					task.delay(0.35, function()
+						if tower.token ~= token then
+							return
+						end
+						K.move(sp.tips, { slide = Vector3.new(0, 4.5, 0), dur = 0.09, ease = "Quad", dir = "Out" })
+						for _, m in people() do
+							if flat(m.pos, sp.pos) < 5.2 and math.abs(m.pos.Y - sp.pos.Y) < 6 then
+								strike(m.p, sp.pos, 0.5)
+							end
+						end
+						task.wait(1.1)
+						K.move(sp.tips, { slide = Vector3.new(0, -4.5, 0), dur = 0.4 })
+						task.wait(0.7)
+						sp.armedAt = os.clock() + 1.0
+						sp.firing = false
+					end)
+				end
+			end
+			for _, ar in maze.arrows do
+				if ar.firing or now < ar.armedAt then
+					continue
+				end
+				for _, m in list do
+					if inLine(ar, m.pos, 6) then
+						ar.firing = true
+						break
+					end
+				end
+				if ar.firing then
+					if ar.part then
+						ar.part:SetAttribute("FireAt", Workspace:GetServerTimeNow() + 0.55)
+					end
+					task.delay(0.68, function()
+						if tower.token ~= token then
+							return
+						end
+						for _, m in people() do
+							if inLine(ar, m.pos, 7.2) then
+								strike(m.p, m.pos)
+							end
+						end
+						ar.armedAt = os.clock() + 2.4
+						ar.firing = false
+					end)
+				end
+			end
+			task.wait(0.1)
 		end
 	end)
 	maze.prompt.Triggered:Connect(function(player)
@@ -783,8 +866,7 @@ function Floor4Service.enter(player: Player): boolean
 		nextStage(join, 1, "COURAGE") -- 들어서자마자 첫 시련으로 몬스터가 쏟아진다(원작)
 		-- 1단계 석실 남쪽 문 앞: 들어온 포탈(여기서 기다리기 = 귀환)
 		local o = Floor4.slotOrigin(join.slot)
-		local at = Vector3.new(o.X, Floor4.stageY(1) + 2, o.Z + Floor4.ROOM / 2 - 3)
-		at += Vector3.new(12, 0, -2) -- 문 정면이면 들어오자마자 내 뒤 카메라를 가림 → 문 옆
+		local at = Vector3.new(o.X + 22, Floor4.stageY(1) + 2, o.Z + Floor4.ROOM / 2 - 8) -- 문 정면이면 들어오자마자 내 뒤 카메라를 가림 → 문 옆
 		local gate = PortalGate.stand("EntryPortal", at, Vector3.new(o.X, at.Y, o.Z), 3.6, join.room.model)
 		DungeonRun.addWaitPrompt(gate)
 	else

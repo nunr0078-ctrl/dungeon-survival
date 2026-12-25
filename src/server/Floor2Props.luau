@@ -33,6 +33,7 @@ P.TINT = {
 	F3TS = { Rock = { M.Slate, rgb(196, 214, 224) } }, -- 사원 바닥 돌판. 1·2층 돌 모형은 면 색이 갈빛이라 푸른 쪽으로 눌러야 회백색이 됨
 	F3P = { Rock = { M.Slate, rgb(140, 160, 170) } }, -- 강어귀 징검돌: 검은 뻘에서 길이 보이게
 	F3O = { Rock = { M.Basalt, rgb(168, 146, 130) }, Earth = { M.Asphalt, rgb(82, 66, 52) }, Dirt = { M.Ground, rgb(170, 140, 116) } }, -- 오크 군락지
+	F4L = { Body = { M.Plaster, rgb(236, 190, 164) } }, -- 4층 라르카즈의 미로: 푸른 돌 소품을 붉은 벽돌 쪽으로
 	F3G = { Rock = { M.Basalt, rgb(176, 174, 164) }, Earth = { M.LeafyGrass, rgb(70, 104, 58) }, Moss = { M.Grass, rgb(214, 232, 180) }, Canopy = { M.Plaster, rgb(255, 255, 226) }, Leaf = { M.SmoothPlastic, rgb(236, 255, 206) } }, -- 오두막 꽃밭
 }
 -- 그림이 구워진 모형을 다른 층에서 다른 색으로 쓸 때 갈아 끼우는 그림(원래 그림을 다시 칠한 것, tools/skin_f3.py): 「물들임.모형」
@@ -66,6 +67,12 @@ for _, n in { "PortalDais", "FirePost", "SpireChunk", "FingerStump", "ThornArch"
 	"GiantColumnBroken", "ColumnFallen", "ArchWall", "DomeShard", "GrandStair", "Pedestal", "FeetPedestal", "StatuePray", "StatueKneel", -- 사원
 	"LogWall", "TuskGate", "HideTent", "WatchTower", "BigFire", "Barricade", "WarDrum", "MeatRack", "WeaponRack", "OrcForge", "OrcAltar", "OfferTable", "StoneBrazier", "PebbleBasin", "OrcHero", -- 군락지
 	"GardenFence", "GardenGate", "GardenWell", "BenchApples", "Hearth", "BookShelf", "RoundTable", "PatchBed" } do -- 꽃밭·오두막 안
+	SOLID[n] = true
+end
+for _, n in { "Plinth", "PlinthB", "CornerPillar", "PaleColumn", "Niche", "StatueGuard", "StatueFallen", "RubbleHeap", "CampPot", "TallyStone", "Backpack", "SteleDais", "BrokenShackle", "BigBones", -- 4층: 석실
+	"EmberHeap", "IceSpikesB", "FrozenMan", "SnowHeap", "OldTable", "OldClock", "LoneDoor", "RockingHorse", -- 인내의 시련
+	"EyePillar", "CellSkeleton", "RustShackles", "TorchPier", "IronBrazier", "SkullHeap", "SkullMount", "GemAltar", "GoatPole", "BullBlock", -- 미로 · 라르카즈
+	"ArenaPost", "BronzeGong", "Hedge", "VineBench", "GardenLamp", "GardenShears", "TerraceRim", "Arcade", "FlowerArch" } do -- 투기장 · 정원
 	SOLID[n] = true
 end
 local HARD_PART = { Rock = true, Body = true, Bone = true }
