@@ -128,7 +128,13 @@
 5. 어두운 층(3·7·9·10층)은 `_G.lift(0.3~0.8, 0.5, 1.4)` 로 촬영할 때만 밝게. 4층 히든 방에서는 `/runtime 1` 로 나온 뒤에 다른 층으로
 6. 다 찍으면 `/restore` → 플레이 멈춤 → 화면 크기 되돌림
 7. 자르기(컨테이너): 녹화 파일을 `DungeonAssets\vids` 로 옮겨 가져온 뒤 `tools/film/multi.sh`(훑어보기) → `smooth.py`(끊김·보이는 구간) → `join.py 목록.json`(조각을 이어 세로·가로로, 한 편 23MB 안쪽) · 스킬은 `skills.py` 가 조용한 데를 빼 줌
-- 12-25 촬영분: 사용자 컴퓨터 `Downloads\홍보영상_게임장면\세로 · 가로 · 원본_정사각`(1·2층 11 · 3~10층 8 · 마을 3 · 균열 3 · 직업 스킬 8). 3~10층은 **고치기 전 모습**이라 다시 못 찍음
+- 12-25 촬영분: 사용자 컴퓨터 `Downloads\홍보영상_게임장면\세로 · 가로 · 원본_정사각`. 새벽: 1·2층 11 · 3~10층 8 · 마을 3 · 균열 3 · 직업 스킬 8(3~10층은 **고치기 전 모습**이라 다시 못 찍음) / 낮: 「새로 찍을 장면」 2~9화 79개
+- **창·기능 장면 찍기(12-25 낮)** — 사용자: 「내 캐릭터는 원래 아바타 옷 입고」 「이름 나와도 되는데 느낌 있게, 모르겠으면 평범하게」. 창은 가운데에 크게 띄우고 마우스로 천천히. 다른 사람 캐릭터는 안 나오게
+  1. 화면은 2160×2160(위 1번에서 숫자만 바꿈). 도우미는 `tools/film/pack.py` 로 묶어 동기화 에셋에 올리고, 플레이 중에 `game:GetObjects("https://assetdelivery.roblox.com/v1/asset/?id=124865389449097&version=N")[1]` 의 모듈을 `require()()` — Server: `stage` · `dev_film_server`, Client: `dev_view` · `dev_film` · `shoot` · `scene`. 쓰는 법은 파일마다 머리말
+  2. 순서: `_G.dc("/snap")` → 옷 `_G.bare()` + `Remotes.LookAction:FireServer("hide", true)` → 마을은 `_G.look(true)` · `_G.soft(0.45, 0.5)`(얼굴·흰 옷이 등불에 하얗게 타는 것 누름) → `_G.quiet{ 보일 창 }` → 녹화 켜기 → 장면 함수를 `task.spawn` → 마우스·키는 `user_mouse_input`·`user_keyboard_input`(좌표 = `_G.buttons(창)`) → 끄기
+  3. 창 내용이 비면 내 사본이 서버 자료를 못 받은 것 → 그 모듈의 `.start()`, 또는 `_G.fake`(stage) · `_G.patch`(고친 사본)
+  4. 자르기 `tools/film/cut.py 목록.json`(창은 `win`·`winh`, 가로 자를 높이는 `yw` — 대화는 1480 이어야 상대 얼굴이 안 잘림). 뒤에서 여러 목록을 이을 땐 `;` 로 한 줄에(`pgrep -f` 로 기다리면 자기 자신을 보고 끝없이 돎)
+  5. 다 자르면 **`tools/film/look.py done`** 으로 까만 장면이 섞였는지 꼭 확인 → 폴더로 보내기는 짧은 영문 이름으로 올린 뒤 블렌더 파이썬으로 한글 이름에 옮김. 녹화 원본은 60개쯤 넘으면 스튜디오가 오래된 것부터 지우므로 **그날 바로** `원본_정사각` 으로 복사
 
 ### 꼭 알아둘 것
 - **코드 점검(12-23)**: 공식 Luau 검사기를 깃허브에서 받아 돌림 — `luau-lang/luau` 의 `luau-ubuntu.zip`(문법 `luau-compile --null`), `JohnnyMorganz/luau-lsp` 의 `luau-lsp-linux-x86_64.zip` + `scripts/globalTypes.d.luau`(`luau-lsp analyze` 로 안 쓰는 변수·함수·타입 오류). 이펙트 코드를 정리할 땐 `luau-compile --text -O1 -g0` 결과를 전후로 비교하면 모양이 안 바뀐 걸 확인할 수 있음

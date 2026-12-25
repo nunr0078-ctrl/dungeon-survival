@@ -260,9 +260,37 @@ local function groundStop(fade: number)
 	stopMove(fade)
 end
 
+-- 앉기·쓰러짐 동안 몸을 똑바로 붙듦(12-25): 앉은 상태에서는 휴머노이드가 몸을 세워 주지 않아, 의자 없이 앉으면 통째로 뒤로 넘어가 다리가 하늘을 봤다
+local function upright(on: boolean)
+	local r, h = root, hum
+	if not r or not h then
+		return
+	end
+	local old = r:FindFirstChild("SitUpright")
+	if not on or h.SeatPart then
+		if old then
+			old:Destroy()
+		end
+		return
+	end
+	local at = r:FindFirstChild("RootAttachment") or r:FindFirstChildOfClass("Attachment")
+	if old or not at then
+		return
+	end
+	local _, yaw = r.CFrame:ToOrientation()
+	local o = Instance.new("AlignOrientation")
+	o.Name = "SitUpright"
+	o.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	o.Attachment0 = at :: Attachment
+	o.RigidityEnabled = true
+	o.CFrame = CFrame.fromOrientation(0, yaw, 0) * (at :: Attachment).CFrame.Rotation
+	o.Parent = r
+end
+
 local function switch(to: string)
 	local from = state
 	state = to
+	upright(to == "sit" or to == "downed")
 	if from == "ground" then
 		groundStop(if to == "air" then 0.15 else 0.25)
 	elseif from == "air" then

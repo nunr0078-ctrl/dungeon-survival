@@ -90,6 +90,21 @@ function Manastones.format(t): string
 	return table.concat(parts, " · ")
 end
 
+-- 좁은 자리(창 제목 줄)용: 가진 등급이 넷을 넘으면 높은 셋만 적고 나머지는 「외 n가지」(12-25: 아홉 등급을 다 적으면 제목을 덮고 창 밖으로 나갔다)
+function Manastones.short(t): string
+	local list = {}
+	for _, g in Manastones.GRADES do
+		local c = t and (t[tostring(g)] or t[g]) or 0
+		if c > 0 then
+			table.insert(list, 1, string.format("%d등급 %d", g, c))
+		end
+	end
+	if #list <= 4 then
+		return table.concat(list, " · ")
+	end
+	return table.concat(list, " · ", 1, 3) .. string.format(" 외 %d가지", #list - 3)
+end
+
 -- 화면이 읽는 가진 수(속성 이름 → 개수)
 function Manastones.held(player: Player): { [number]: number }
 	local t = {}

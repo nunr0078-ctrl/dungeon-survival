@@ -334,7 +334,7 @@ local function regenLoop()
 						local parts = {}
 						local feared = now < (st.fearUntil or 0)
 						local charmed = now < (st.charmUntil or 0)
-						if now < st.stunUntil and not feared and not charmed then
+						if now < st.stunUntil and now >= st.downedUntil and not feared and not charmed then -- 쓰러진 동안은 기절 별을 안 띄움(엎드린 몸 위 허공에 떠 보였다, 12-25)
 							table.insert(parts, "stun")
 						end
 						if feared then

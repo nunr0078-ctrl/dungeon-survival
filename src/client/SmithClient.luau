@@ -595,7 +595,7 @@ render = function()
 	end
 	local body = win.body
 	body:ClearAllChildren()
-	local f = Manastones.format(Manastones.held(player))
+	local f = Manastones.short(Manastones.held(player))
 	win.setSub('<font color="#9684BA">◆ 마석 ' .. (if f == "" then "없음" else f) .. "</font>")
 	local shown = 0
 	for _, t in { { "buy", "구매" }, { "craft", "제작" }, { "enhance", "강화" }, { "inherit", "승계" }, { "gear", "내 장비" }, { "show", "진열대" } } do

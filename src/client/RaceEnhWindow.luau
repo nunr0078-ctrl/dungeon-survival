@@ -196,7 +196,7 @@ function RaceEnhWindow.open(camera, onClose)
 		end
 
 		-- 비용 + 버튼
-		local by = math.max(y + 8, 300)
+		local by = math.max(y + 8, if race == "Dwarf" and cur >= 3 then 200 else 300) -- 드워프 3단계부터는 아래 190칸이 장비 룬 자리 → 단추가 그 밑에 깔렸다(12-25)
 		if done then
 			txt({ Position = UDim2.fromOffset(0, by), Size = UDim2.new(1, 0, 0, 30), Text = '<font color="#96C878">새김</font> · 영구', TextSize = 19, TextXAlignment = L, Parent = right })
 		elseif not nextOne then
