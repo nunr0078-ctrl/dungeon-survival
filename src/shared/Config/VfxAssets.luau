@@ -12,8 +12,8 @@ VfxAssets.tex = {
 	soul_puff = { id = "rbxassetid://73098516277898", px = 1024, grid = 4, mode = "OneShot" }, -- 훅 퍼지는 덩이
 	soul_sweep = { id = "rbxassetid://71798566551061", px = 1024, grid = 4, mode = "OneShot" }, -- 옆으로 쓸리는 갈래
 	soul_curl = { id = "rbxassetid://97386381963696", px = 1024, grid = 4, mode = "OneShot" }, -- 말려 드는 소용돌이
-	soul_ribbon = { id = "rbxassetid://80135708328001", px = 1024 }, -- 길게 흘러가는 띠(Trail 용 1024×256, 왼쪽이 새것)
-	soul_ribbon_b = { id = "rbxassetid://99203634601480", px = 1024 },
+	soul_ribbon = { id = "rbxassetid://89774715850443", px = 1024 }, -- 길게 흘러가는 띠(Trail 용 1024×256, 오른쪽이 새것)
+	soul_ribbon_b = { id = "rbxassetid://70792015827705", px = 1024 },
 	soul_leaf = { id = "rbxassetid://127079003585213", px = 1024, grid = 2, mode = "Static" }, -- 잎 넷
 	soul_drop = { id = "rbxassetid://116037441183777", px = 1024, grid = 2, mode = "Static" }, -- 물방울 넷
 	snowflake = { id = "rbxassetid://72004501805064", px = 1024, grid = 2, mode = "Static" }, -- 싸락눈 넷(tools/floor3_snow.py)

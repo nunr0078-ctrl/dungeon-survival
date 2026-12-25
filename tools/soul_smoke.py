@@ -1,5 +1,5 @@
 # 영혼 연기 그림(영혼수·정령, client/CompanionFx): 흐름을 실제로 푼 가는 연기(tools/soul_smoke.c) → 1024 한 장에 4×4 장면(흰색 + 투명)
-#   python3 tools/soul_smoke.py <출력 폴더> [종류,…] [씨앗]      0 피어오르는 줄기 · 1 훅 퍼지는 덩이 · 2 옆으로 쓸리는 갈래 · 3 말리는 소용돌이 · 4 길게 흘러가는 띠(1024×256 한 장, 왼쪽이 새것)
+#   python3 tools/soul_smoke.py <출력 폴더> [종류,…] [씨앗]      0 피어오르는 줄기 · 1 훅 퍼지는 덩이 · 2 옆으로 쓸리는 갈래 · 3 말리는 소용돌이 · 4 길게 흘러가는 띠(1024×256 한 장, 오른쪽이 새것)
 #   쓴 씨앗(12-25): wisp 11 · 88(b) · puff 33 · sweep 22 · curl 3 · ribbon 4 · 6(b)
 import os, subprocess, sys
 import cv2
@@ -12,7 +12,8 @@ for k in KIND:
     if k == 4:
         rx = os.path.join(OUT, "_rib"); subprocess.check_call(["gcc", "-O3", "-march=native", "-ffast-math", "-fopenmp", "-w", "-DNX=640", "-DNY=160", "-o", rx, os.path.join(HERE, "soul_smoke.c"), "-lm"]); raw = os.path.join(OUT, "_k.raw"); subprocess.check_call([rx, "4", str(SEED), "14", "256", raw]); a = np.fromfile(raw, np.float32).reshape(512, 2048); os.remove(raw)
         d = (cv2.GaussianBlur(a, (0, 0), 1.6) * .55 + cv2.GaussianBlur(a, (0, 0), 7) * 1.1 + cv2.GaussianBlur(a, (0, 0), 26) * .9) / np.percentile(a[a > 0], 95); d = cv2.resize(d[:, 40:], (1024, 256), interpolation=cv2.INTER_AREA); y = np.abs(np.arange(256) - 127.5)[:, None] / 127.5; x = np.arange(1024)[None] / 1023
-        al = (1 - np.exp(-d * 1.4)) * (1 - sm(.62, .98, y)) * (1 - sm(.62, 1, x)) * sm(0, .012, x); im = np.full((256, 1024, 4), 255, np.uint8); im[..., 3] = np.clip(al * 255, 0, 255); cv2.imwrite(os.path.join(OUT, "soul_ribbon.png"), im); print("soul_ribbon", round(float(al.mean()), 3)); continue
+        al = (1 - np.exp(-d * 1.4)) * (1 - sm(.62, .98, y)) * (1 - sm(.62, 1, x)) * sm(0, .012, x); im = np.full((256, 1024, 4), 255, np.uint8); im[..., 3] = np.clip(al * 255, 0, 255); cv2.imwrite(os.path.join(OUT, "soul_ribbon.png"), im[:, ::-1]);  # 로블록스 Trail(Stretch)은 그림의 오른쪽이 새것 → 뒤집어 저장
+        print("soul_ribbon", round(float(al.mean()), 3)); continue
     raw = os.path.join(OUT, "_k.raw"); subprocess.check_call([exe, str(k), str(SEED), "5", str(S), raw]); D = S * 2; a = np.fromfile(raw, np.float32).reshape(-1, D, D)[:F]; os.remove(raw)
     ref = np.percentile(a[a > 0], 97); out = np.zeros((G * S, G * S), np.uint8); f0, f1 = PICK[k]
     e = np.minimum(np.arange(S), S - 1 - np.arange(S)) / (S * .09); edge = sm(0, 1, np.minimum.outer(e, e) if False else np.minimum(e[None], e[:, None]))

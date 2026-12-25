@@ -95,6 +95,8 @@
 - **3층부터는 표면 그림을 구워서 올림**(12-25, 사용자 「트리포와 같은 품질이거나 더 좋게」): `tools/floor3_props.py`(모양) → `tools/floor3_paint.py <출력> all` → `… merge`(그림 붙은 FBX, 한 파일 18MB 이하) → 올리기 → `tools/floor3_kit.luau`. 먼 모형 `tools/floor3_lod.py`(자잘한 것은 `small`). 시안과 맞대 보기 `tools/floor3_compare.py`. 뒤집힌 면 찾기 `tools/paint/holes.py`(게임은 면의 뒤를 안 그려서 그 자리가 뚫려 보임)
   - 올라간 것: 소품 127526824458411 · 113583471318564 · 100869867713748 · 트리포 129253807200373 · 먼 모형 80887778083653 · 129443843321656 · 첨탑 74392693102270(먼 것 97747557839454) · 하늘 둘레 91327212758072 · 고친 것 117953898011542(먼 오두막 96620433558913) · 눈송이 판 107136282694211(`ReplicatedStorage.DungeonFx.F3Flake`)
   - `CollisionFidelity` 는 **게임 안에 넣은 뒤에** 정해야 남음 — 밖에서 정하면 말없이 Default 로 돌아감
+- **움직이는 모형(뼈대)**(12-25 영혼수): `tools/companions_rig.py`(트리포 GLB → 면 줄이기·그림 굽기·뼈대·무게 → FBX) → 올려 넣으면 `RootPart` 아래 `Bone` 이 살아 있음(뼈대 파일은 100배 크기로 들어와 `Model:ScaleTo(0.01)`) → `tools/companions_kit.luau` → `ReplicatedStorage.CompanionModels`. 동작은 클라이언트가 `Bone.Transform` 을 매 프레임 넣음(동작 파일 없이). 뼈에 직접 붙인 입자는 안 따라오므로 `Root` 에 붙인 Attachment 를 옮겨 씀. 몬스터 3D 때도 이 방법. 서버 없이 보기 `tools/film/companion_show.luau` · 종족 바꿔 보기 `/setrace Beastkin` → `/raceenh 4 wolf|bear|hawk`, `/setrace Fairy` → `/raceenh 6 fire`(먼저 `/snap`, 끝나면 `/restore`)
+  - 띠(`Trail`, Stretch)는 그림의 **오른쪽이 새것**
 - **판마다 달라지는 층은 한 판만 보고 끝내지 말 것**: `python3 tools/sim/floor3_sim.py` 가 스튜디오 없이 수십 판을 돌려 소품 수 · 길 막힘 · 뜬 것을 찾음. 4층부터도 같은 방법으로
 
 ### 플레이 시험 순서 (이펙트·동작 확인)

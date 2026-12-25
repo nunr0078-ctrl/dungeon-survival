@@ -5,6 +5,7 @@
 --   걸음   네발짐승은 발 디딜 자리를 먼저 정하고 다리를 거기에 맞춤(발이 안 미끄러짐). 느린 걸음 → 빠른 걸음 → 달리기가 빠르기에 따라 이어짐
 --   늘어진 것 갈기·꼬리·정령 아래쪽은 점마다 관성·탄성·바람을 받아 늦게 따라옴(chain)
 --   연기   실제로 흐름을 푼 그림(tools/soul_smoke.py): 피어오르는 줄기 · 길게 흘러가는 띠(꼬리 뒤) · 훅 퍼지는 덩이(발자국) · 말리는 소용돌이(나타나고 사라질 때)
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -146,15 +147,15 @@ local function trail(o, name: string, w: number, life: number, tex: string?, c0:
 	t.FaceCamera = true
 	t.Lifetime = life
 	t.MinLength = 0.05
-	t.LightEmission = 0.6
+	t.LightEmission = 0.5
 	t.LightInfluence = 0
-	t.Brightness = bright
+	t.Brightness = if tex then bright * 0.72 else bright
 	t.Color = ColorSequence.new(c0, c1)
 	if tex then
 		t.Texture = Assets.tex[tex].id
 		t.TextureMode = Enum.TextureMode.Stretch
-		t.WidthScale = seq({ { 0, 0.45 }, { 0.25, 0.85 }, { 1, 1.7 } })
-		t.Transparency = seq({ { 0, t0 }, { 0.5, t0 + 0.12 }, { 1, 1 } })
+		t.WidthScale = seq({ { 0, 0.5 }, { 0.25, 0.85 }, { 1, 1.7 } })
+		t.Transparency = seq({ { 0, 1 }, { 0.10, 0.9 }, { 0.24, t0 }, { 0.55, t0 + 0.12 }, { 1, 1 } }) -- 앞머리는 스르르(천천히 움직일 때 별처럼 뭉쳐 보이던 것)
 	else
 		t.WidthScale = seq({ { 0, 1 }, { 1, 0.1 } })
 		t.Transparency = seq({ { 0, t0 }, { 1, 1 } })
@@ -527,8 +528,8 @@ local function dress(o) -- 모습마다 붙이는 것
 		add(o, "AHL", "soul_wisp_b", 2, wispProps(P, 0.42 * s, 0.7), 1.2)
 		add(o, "AHR", "soul_wisp", 2, wispProps(P, 0.42 * s, 0.7), 1.2)
 		add(o, "Back", "svd_dot", 6, motes(P, 0.055, { Speed = NR(0.6, 2.2) }), 0.8)
-		trail(o, "TailT", 1.9, 0.85, "soul_ribbon", P.hot, P.main, 0.12, 1.5)
-		trail(o, "ManeT", 1.5, 0.62, "soul_ribbon_b", P.hot, P.main, 0.2, 1.4)
+		trail(o, "TailT", 1.9, 0.85, "soul_ribbon", P.main, P.deep, 0.2, 1.6)
+		trail(o, "ManeT", 1.5, 0.62, "soul_ribbon_b", P.main, P.deep, 0.28, 1.5)
 		trail(o, "AFL", 0.55, 0.34, "soul_ribbon_b", P.hot, P.main, 0.3, 1.3)
 		trail(o, "AHL", 0.6, 0.38, "soul_ribbon", P.hot, P.main, 0.3, 1.3)
 		trail(o, "AHR", 0.6, 0.38, "soul_ribbon_b", P.hot, P.main, 0.3, 1.3)
@@ -538,8 +539,8 @@ local function dress(o) -- 모습마다 붙이는 것
 		add(o, "Back", "soul_wisp_b", 5, wispProps(P, 1.0 * s, 1.2), 0.8)
 		add(o, "BackB", "soul_wisp", 3, wispProps(P, 0.8 * s, 1.05), 0.8)
 		add(o, "Back", "svd_dot", 7, motes(P, 0.065, { Speed = NR(0.8, 2.6) }), 0.6)
-		trail(o, "Back", 2.4, 0.7, "soul_ribbon", P.hot, P.main, 0.28, 1.3)
-		trail(o, "ManeT", 2.0, 0.6, "soul_ribbon_b", P.hot, P.main, 0.25, 1.3)
+		trail(o, "Back", 2.4, 0.7, "soul_ribbon", P.main, P.deep, 0.32, 1.4)
+		trail(o, "ManeT", 2.0, 0.6, "soul_ribbon_b", P.main, P.deep, 0.32, 1.4)
 	elseif k == "hawk" then
 		add(o, "WL", "soul_wisp", 5, wispProps(P, 0.62 * s, 0.85), 0.6)
 		add(o, "WR", "soul_wisp_b", 5, wispProps(P, 0.62 * s, 0.85), 0.6)
@@ -548,9 +549,9 @@ local function dress(o) -- 모습마다 붙이는 것
 		add(o, "TailL", "soul_wisp", 2.4, wispProps(P, 0.5 * s, 0.8), 0.8)
 		add(o, "TailR", "soul_wisp_b", 2.4, wispProps(P, 0.5 * s, 0.8), 0.8)
 		add(o, "Back", "svd_dot", 5, motes(P, 0.05), 0.8)
-		trail(o, "WL", 1.15, 0.6, "soul_ribbon", P.hot, P.main, 0.2, 1.5)
-		trail(o, "WR", 1.15, 0.6, "soul_ribbon_b", P.hot, P.main, 0.2, 1.5)
-		trail(o, "TailL", 1.0, 0.5, "soul_ribbon_b", P.hot, P.main, 0.3, 1.3)
+		trail(o, "WL", 1.0, 0.5, "soul_ribbon", P.main, P.deep, 0.3, 1.5)
+		trail(o, "WR", 1.0, 0.5, "soul_ribbon_b", P.main, P.deep, 0.3, 1.5)
+		trail(o, "TailL", 0.9, 0.45, "soul_ribbon_b", P.main, P.deep, 0.36, 1.4)
 	else
 		add(o, "TailT", "soul_wisp", 7, wispProps(P, 0.42 * s, 0.95), 0.6)
 		add(o, "TailM", "soul_wisp_b", 5, wispProps(P, 0.48 * s, 1.0), 0.6)
@@ -606,7 +607,11 @@ local function dress(o) -- 모습마다 붙이는 것
 	l.Range = o.def.light * (if o.greater then 1.25 else 1)
 	l.Brightness = 1
 	l.Shadows = false
-	l.Parent = o.at[if k == "spirit" then "Chest" elseif k == "hawk" then "Back" else "ManeT"] or o.root
+	local mid = Instance.new("Attachment") -- 몸 한가운데: 겉면은 모두 바깥을 보니 제 몸은 안 태우고 땅과 둘레만 비춤
+	mid.Name = "Mid"
+	mid.Position = V3(0, (if k == "spirit" then 1.45 elseif k == "hawk" then 1.55 else o.def.hip * 0.95) * s, 0)
+	mid.Parent = o.root
+	l.Parent = mid
 	o.light = l
 end
 
@@ -723,7 +728,7 @@ local function vanish(o, how: string) -- 연기로 풀림. merge = 주인 몸으
 				if hrp.Parent then
 					curl(hrp.Position, 5, P, 0.7, 0)
 					puffs(hrp.Position, 4, P, 2.4, 5, 0.6)
-					Kit.flash(hrp.Position, P.main, 14, 0.35, 2)
+					Kit.flash(hrp.Position, P.main, 12, 0.3, 0.9)
 				end
 			end)
 			Sfx.layer("backWind", c, { lead = 0.7, vol = 0.8, mine = o.owner == me.UserId })
@@ -1178,11 +1183,14 @@ local function fxStep(o, dt: number, v: number)
 			local c = tipAt(o, r.name)
 			local upv = o.root.CFrame:VectorToObjectSpace(UP) * (r.w / 2)
 			r.a0.Position, r.a1.Position = c + upv, c - upv
-			r.t.Enabled = on and (v > 3.5 or o.atk ~= nil or o.kind == "spirit" or (o.kind == "hawk" and r.name ~= "TailL"))
+			local w = o.root.CFrame * c -- 거의 안 움직이는 끝에는 띠를 안 냄
+			r.sp = (r.sp or 0) + ((if r.last then (w - r.last).Magnitude / math.max(dt, 1e-3) else 0) - (r.sp or 0)) * math.min(1, dt * 8)
+			r.last = w
+			r.t.Enabled = on and r.sp > (if o.kind == "spirit" then 2.2 else 3.5)
 		end
 	end
 	if o.light then
-		o.light.Brightness = 0.95 + math.noise(o.t * 1.7, 3) * 0.35 + (if o.atk then 0.5 else 0)
+		o.light.Brightness = 0.8 + math.noise(o.t * 1.7, 3) * 0.3 + (if o.atk then 0.4 else 0)
 	end
 	if o.rocks then -- 땅 정령: 작은 돌이 둘레를 돎
 		for i, p in o.rocks do
@@ -1324,6 +1332,16 @@ function CompanionFx.start()
 		if not models or not f then
 			return
 		end
+		task.spawn(function() -- 처음 나타날 때 그림이 늦어 잿빛 몸으로 보이지 않게
+			local list: { any } = models:GetDescendants()
+			for _, id in SPIRIT_TEX do
+				table.insert(list, "rbxassetid://" .. id)
+			end
+			for _, k in { "soul_wisp", "soul_wisp_b", "soul_puff", "soul_sweep", "soul_curl", "soul_ribbon", "soul_ribbon_b", "soul_leaf", "soul_drop" } do
+				table.insert(list, Assets.tex[k].id)
+			end
+			pcall(ContentProvider.PreloadAsync, ContentProvider, list)
+		end)
 		f.ChildAdded:Connect(function(p)
 			task.spawn(join, p)
 		end)
