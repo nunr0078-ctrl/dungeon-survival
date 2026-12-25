@@ -18,6 +18,7 @@ local EssenceService = require(script.Parent.EssenceService)
 local PlayerData = require(script.Parent.PlayerData)
 local Gen = require(script.Parent.Floor4Generator)
 local K = require(script.Parent.Floor4Kit)
+local SteerNav = require(script.Parent.SteerNav)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local PortalGate = require(script.Parent.PortalGate)
 
@@ -293,7 +294,7 @@ local function spawnWave(tower, ids: { string }, positions: { Vector3 }, onWiped
 		table.insert(entries, { id = id, pos = pos })
 		fxAll({ t = "burst", pos = pos, r = 2.4, color = Color3.fromRGB(40, 30, 60), dur = 0.5 })
 	end
-	local group = MonsterService.spawnMixed(entries, onWiped, { noNav = true, bold = true, eliteChance = eliteChance })
+	local group = MonsterService.spawnMixed(entries, onWiped, { nav = tower.room and tower.room.nav, noNav = true, bold = true, eliteChance = eliteChance }) -- 기둥 · 비석은 돌아가고 나머지는 곧장
 	local list = memberList(tower)
 	for _, rec in group.members do
 		track(tower, rec)
@@ -359,7 +360,9 @@ local function endurance(tower, kind: string?)
 	if not room.theme then
 		Gen.theme(room, kind, rng)
 	end
-	local glass = Gen.hourglass(room.model, room.center, E.time)
+	local time = Workspace:GetAttribute("DevTrial") or E.time -- DevTrial: 스튜디오에서 오래 둘러볼 때
+	local glass = Gen.hourglass(room.model, room.center, time)
+	local around = SteerNav.new({ { room.center, 5 } }) -- 모래시계를 돌아서
 	local token = tower.token
 	local shades = {}
 	task.spawn(function()
@@ -367,7 +370,7 @@ local function endurance(tower, kind: string?)
 		local nextHazard, nextShade, nextTick = t0 + 2, t0 + 1, t0
 		while tower.token == token and not tower.dead do
 			local now = os.clock()
-			local f = (now - t0) / E.time
+			local f = (now - t0) / time
 			if f >= 1 then
 				break
 			end
@@ -406,7 +409,7 @@ local function endurance(tower, kind: string?)
 					if tower.token ~= token then
 						return
 					end
-					fxAll({ t = "burst", pos = at + Vector3.new(0, 1.5, 0), r = radius, color = color, dur = 0.45 })
+					fxAll({ t = "f4burst", kind = kind, pos = at, r = radius }) -- 불기둥 · 얼음 결정(client/Floor4Fx)
 					for _, p in memberList(tower) do
 						local _, _, r = charOf(p)
 						if r and flat(r.Position, at) <= radius and math.abs(r.Position.Y - at.Y) < 8 then
@@ -433,7 +436,7 @@ local function endurance(tower, kind: string?)
 					local at = room.center + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(14, 42) + Vector3.new(0, 3, 0)
 					local rec = track(tower, MonsterService.spawn("MemoryShade", at, false))
 					if rec then
-						rec.target = m.p
+						rec.target, rec.nav = m.p, around
 						table.insert(shades, rec)
 						fxAll({ t = "burst", pos = at, r = 2, color = Color3.fromRGB(20, 18, 26), dur = 0.6 })
 					end
@@ -971,6 +974,7 @@ function Floor4Service.debug(player: Player, args: { string }): string
 end
 
 function Floor4Service.start()
+	task.defer(Gen.publishPreload)
 	task.spawn(function()
 		while true do
 			task.wait(0.5)

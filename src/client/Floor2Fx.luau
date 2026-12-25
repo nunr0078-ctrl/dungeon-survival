@@ -49,18 +49,27 @@ local KIND = { -- 불꽃 크기 · 빈도 · 빛 닿는 거리 · 빛 세기
 	ember = { size = 0.7, rate = 3, range = 20, bright = 0.9, high = 0.4 },
 	candle = { size = 0.7, rate = 7, range = 20, bright = 1.1, high = 0.9, calm = true, rise = 0.3 }, -- rise = 불꽃이 솟는 정도(1 이면 두세 칸: 돌기둥 홈 위로 삐져나왔음)
 	hearth = { size = 1.55, rate = 13, range = 36, bright = 1.25, high = 1.4, calm = true },
-	soul = { size = 2.3, rate = 15, range = 36, bright = 1.15, high = 0.8, calm = true, rise = 1.25, float = 0.45 },
-	soulv = { size = 2.5, rate = 15, range = 40, bright = 1.3, high = 0.8, calm = true, rise = 1.25, float = 0.5 },
-	grate = { size = 3.6, rate = 20, range = 46, bright = 1.5, high = 4, rise = 1.9 },
-	vent = { size = 2.7, rate = 18, range = 34, bright = 1.3, high = 1.6 },
+	soul = { size = 2.3, rate = 9, range = 36, bright = 1.1, high = 1.4, calm = true, float = 0.45 },
+	soulv = { size = 2.6, rate = 10, range = 44, bright = 1.3, high = 1.4, calm = true, float = 0.5 },
+	grate = { size = 3.4, rate = 26, range = 46, bright = 1.35, high = 3.4, calm = true },
+	vent = { size = 2.4, rate = 16, range = 34, bright = 1.2, high = 1.6, calm = true },
 }
+-- 4층 시안의 그린 불꽃(tools/floor4_flame.py 열여섯 칸이 끊김 없이 돎): 두 바퀴 사는 그림 한 장을 한 바퀴마다 겹쳐 내보내면 같은 칸끼리 포개져 이어져 보임
+local PAINT = { -- 그림 · 한 변(칸) · 가운데를 올릴 만큼(그림 속 불꽃 뿌리가 자리에 오게)
+	soul = { tex = "f4_soul", size = 8.2, up = 0.2 },
+	soulv = { tex = "f4_soulv", size = 9, up = 0.2 },
+	grate = { tex = "f4_fire", size = 10.4, up = 0.36 },
+	vent = { tex = "f4_fire", size = 6.6, up = 0.3 },
+}
+local LOOP = 1.28 -- 한 바퀴(초)
+local STEADY = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.07, 0), NumberSequenceKeypoint.new(0.57, 0), NumberSequenceKeypoint.new(0.64, 1), NumberSequenceKeypoint.new(1, 1) })
 -- 불빛 색(심지 · 가운데 · 끝, 번지는 빛, 둘레를 비추는 빛). 없으면 보통 불
 local function hue(a: Color3, b: Color3, c: Color3): ColorSequence
 	return ColorSequence.new({ ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(0.35, b), ColorSequenceKeypoint.new(1, c) })
 end
 local HUE = {
-	soul = { hue(rgb(236, 255, 255), rgb(112, 218, 255), rgb(24, 96, 200)), rgb(96, 206, 255), rgb(140, 206, 255), rgb(196, 244, 255) },
-	soulv = { hue(rgb(255, 240, 255), rgb(196, 124, 255), rgb(88, 34, 190)), rgb(178, 104, 255), rgb(196, 150, 255), rgb(236, 206, 255) },
+	soul = { hue(rgb(236, 255, 255), rgb(112, 218, 255), rgb(24, 96, 200)), rgb(84, 190, 255), rgb(184, 218, 238), rgb(196, 244, 255) },
+	soulv = { hue(rgb(255, 240, 255), rgb(196, 124, 255), rgb(88, 34, 190)), rgb(160, 92, 255), rgb(190, 150, 250), rgb(236, 206, 255) },
 }
 local fires: { [BasePart]: any } = {}
 local rng = Random.new()
@@ -75,8 +84,20 @@ local function build(p: BasePart)
 	local z = d.size * s
 	local up_ = d.rise or 1
 	local hues = HUE[kind]
+	local paint = PAINT[kind]
+	if paint then
+		z = paint.size * s * 0.3 -- 둘레 빛 · 불티 크기의 기준
+	end
+	local tall = Instance.new("Attachment") -- 그린 불꽃의 가운데
+	if paint then
+		tall.Position = V3(0, paint.up * paint.size * s, 0)
+		tall.Parent = p
+	end
 	local list = {
-		emitter("sv_flame", at, { -- 불 혀(맨 앞: Dim 이 이 불꽃을 줄임)
+		if paint then emitter(paint.tex, tall, {
+			Rate = 0, Lifetime = NR(LOOP * 2), Speed = NR(0, 0), FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NR(16 / LOOP), FlipbookBlendFrames = true, FlipbookStartRandom = false,
+			LightEmission = 0.35, Brightness = 1.35, Transparency = STEADY, Size = NumberSequence.new(paint.size * s / 2), ZOffset = 0.4,
+		}) else emitter("sv_flame", at, { -- 불 혀(맨 앞: Dim 이 이 불꽃을 줄임)
 			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s * up_, 3.2 * s * up_), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s * up_, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,
 			LightEmission = 0.7, Brightness = if hues then 2.1 else 1.7, Color = if hues then hues[1] else FLAME, Transparency = Kit.seq({ 0.25, 0.05, 0.35, 1 }), Size = Kit.seq({ z * 0.75, z * 1.15, z * 0.6 }), ZOffset = 0.2,
 		}),
@@ -88,11 +109,6 @@ local function build(p: BasePart)
 			Rate = 2.2, Lifetime = NR(0.8, 1.2), Speed = NR(0, 0), LightEmission = 1, Brightness = if hues then 1.2 else 0.8, Color = ColorSequence.new(if hues then hues[2] else rgb(255, 142, 62)), Transparency = Kit.seq({ 1, 0.8, 0.8, 1 }), Size = Kit.seq({ z * 2.6, z * 3.2 }), ZOffset = -0.6,
 		}),
 	}
-	if hues then -- 떠 있는 불꽃의 둥근 심지
-		table.insert(list, emitter("svd_glow", at, {
-			Rate = 5, Lifetime = NR(0.5, 0.8), Speed = NR(0, 0.3), Rotation = NR(0, 360), LightEmission = 1, Brightness = 2.2, Color = ColorSequence.new(hues[4]), Transparency = Kit.seq({ 1, 0.35, 0.35, 1 }), Size = Kit.seq({ z * 0.9, z * 0.7 }), ZOffset = 0.3,
-		}))
-	end
 	if kind == "candle" then -- 촛불은 불티 없이
 		(list[2] :: ParticleEmitter):Destroy()
 		table.remove(list, 2)
@@ -104,8 +120,8 @@ local function build(p: BasePart)
 		}))
 	end
 	local l = Instance.new("PointLight")
-	l.Color = if hues then hues[3] elseif kind == "ember" or kind == "grate" or kind == "vent" then rgb(255, 118, 50) else rgb(255, 180, 116) -- 더 붉으면 모래·돌이 온통 주황으로 뜬다
-	l.Range = d.range * math.min(1.2, s)
+	l.Color = p:GetAttribute("LC") or if hues then hues[3] elseif kind == "ember" or kind == "grate" or kind == "vent" then rgb(255, 118, 50) else rgb(255, 180, 116) -- 더 붉으면 모래·돌이 온통 주황으로 뜬다
+	l.Range = math.min(60, d.range * math.min(1.2, s))
 	l.Brightness = 0
 	l.Shadows = false
 	l.Enabled = false
@@ -113,7 +129,10 @@ local function build(p: BasePart)
 	up.Position = V3(0, d.high * s, 0)
 	up.Parent = p
 	l.Parent = up
-	fires[p] = { list = list, light = l, bright = d.bright, on = false, seed = rng:NextNumber(0, 100), at = at, size = z, rate = d.rate, dim = 0, far = nil :: BillboardGui?, big = (kind == "camp" or kind == "basket" or kind == "torch") and z, near = p:GetAttribute("Near") or NEAR, float = d.float }
+	fires[p] = {
+		paint = if paint then list[1] else nil, rise = tall.Position, next = 0,
+		list = list, light = l, bright = d.bright * (p:GetAttribute("L") or 1), on = false, seed = rng:NextNumber(0, 100), at = at, size = z, rate = d.rate, dim = 0, far = nil :: BillboardGui?, big = (kind == "camp" or kind == "basket" or kind == "torch") and z, near = p:GetAttribute("Near") or NEAR, float = d.float,
+	}
 	for _, e in list do
 		e.Enabled = false
 	end
@@ -254,7 +273,7 @@ function Floor2Fx.start()
 			for i, n in near do
 				local f = n[1]
 				if not f.on then
-					f.on = true
+					f.on, f.next = true, 0
 					for _, e in f.list do
 						e.Enabled = true
 					end
@@ -319,7 +338,13 @@ function Floor2Fx.start()
 				f.light.Brightness = f.bright * (1 + n * 0.42)
 			end
 			if f.float and f.on then -- 공중에 뜬 불꽃: 천천히 오르내림
-				f.at.Position = V3(math.sin(t * 0.7 + f.seed) * 0.2, math.sin(t * 1.25 + f.seed * 2) * f.float, 0)
+				local o = V3(math.sin(t * 0.7 + f.seed) * 0.2, math.sin(t * 1.25 + f.seed * 2) * f.float, 0)
+				f.at.Position = o
+				f.paint.Parent.Position = f.rise + o
+			end
+			if f.paint and f.on and t >= f.next then -- 그린 불꽃 한 장 더(낮은 그래픽에서 빈도가 깎여도 끊기지 않게 직접 내보냄)
+				f.paint:Emit(1)
+				f.next = if t - f.next > LOOP then t + LOOP else f.next + LOOP
 			end
 		end
 	end)

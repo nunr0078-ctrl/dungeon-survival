@@ -24,3 +24,19 @@ def worley(seed, cx, cy):
 m1, m2, m3 = per(7, 7, 3), per(8, 26, 12), per(12, 90, 44, 3); top = .24 + .84 * per(9, 5, 1, 3) ** 1.5; f = np.clip(1 - Y / np.maximum(top, .05), 0, 1); rid = 0
 for s, cx, cy, w in ((12, 52, 26, 1.0), (13, 100, 50, .6)): d1, d2 = worley(s, cx, cy); rid = np.maximum(rid, w * np.exp(-((d2 - d1) / .16) ** 2))
 g = f * 1.05 + .85 * (m1 - .5) + .75 * (m2 - .5) + .42 * (m3 - .5) + .10 * rid; a = .80 * sm(.30, .62, g) + .38 * sm(.05, .45, g) * (.5 + .8 * m3); a = a * sm(0, .22, f); hi = sm(.45, .95, g + .3 * (m3 - .5)); c = np.stack([190 + 60 * hi, 212 + 40 * hi, 236 + 19 * hi], 2); save("f4_frost", c, a * .96)
+
+# 12-25 밤: 벽 띠(Beam)는 그림의 세로가 띠의 길이로 깔림 → 옆으로 눕힌 것을 씀(f4_heat_v · f4_frost_v)
+for n in ("f4_heat", "f4_frost"): q = np.rot90(cv2.imread(f"{OUT}/{n}.png", -1), 1).copy(); q[:, :3, 3] = 0; q[:, -3:, 3] = 0; cv2.imwrite(f"{OUT}/{n}_v.png", q)  # 양옆 끝은 비움(이어 붙는 가장자리에서 가는 줄이 비쳤음)
+
+# 바닥에 깔려 흐르는 안개(f4_mist: 덩이진 흰 안개) · 눈보라에 쓸려 가는 눈가루(f4_drift: 옆으로 길게 쓸린 결). 상하좌우로 이어짐 → client/Floor4Fx 의 F4Mist
+S = 1024
+def tile(seed, cx, cy, o=5, gain=.5):
+    r = np.random.RandomState(seed); a = np.zeros((S, S), F); n = 0
+    for i in range(o):
+        k = 2 ** i; g = r.rand(cy * k, cx * k).astype(F); g = np.tile(g, (3, 3)); q = cv2.resize(g, (S * 3, S * 3), interpolation=cv2.INTER_CUBIC)[S:2 * S, S:2 * S]; a += q * gain ** i; n += gain ** i
+    return a / n
+def warp(a, dx, dy): yy, xx = np.mgrid[0:S, 0:S].astype(F); return cv2.remap(np.tile(a, (3, 3)), xx + S + dx, yy + S + dy, cv2.INTER_LINEAR)
+def save2(name, rgb, a): im = np.dstack([np.clip(rgb, 0, 255)[:, :, ::-1], np.clip(a, 0, 1) * 255]).astype(np.uint8); cv2.imwrite(f"{OUT}/{name}.png", im); bg = np.full((S, S, 3), (90, 84, 74), F); cv2.imwrite(f"{OUT}/{name}.jpg", (bg * (1 - im[:, :, 3:] / 255) + im[:, :, :3] * (im[:, :, 3:] / 255)).astype(np.uint8))
+w1, w2 = tile(21, 4, 4, 3) - .5, tile(22, 4, 4, 3) - .5; n = warp(tile(23, 5, 5, 6, .52), w1 * 260, w2 * 260); big = warp(tile(24, 2, 2, 3), w2 * 120, w1 * 120); bil = 1 - np.abs(2 * warp(tile(25, 7, 7, 4), w1 * 160, w2 * 200) - 1)
+d = n * .62 + big * .38 + .10 * (bil - .6); lo, hi_ = np.percentile(d, 38), np.percentile(d, 93); a = sm(lo, hi_, d); lit = sm(.35, 1, a) * (.6 + .5 * bil); save2("f4_mist", np.stack([196 + 54 * lit, 210 + 40 * lit, 224 + 28 * lit], 2), a * .92)
+n = warp(tile(31, 3, 22, 5, .6), w1 * 200, w2 * 46); big = tile(32, 2, 4, 3); d = n * .7 + big * .3; a = sm(np.percentile(d, 52), np.percentile(d, 97), d); save2("f4_drift", np.stack([226 + 26 * a, 236 + 17 * a, 246 + 9 * a], 2), a * .85)

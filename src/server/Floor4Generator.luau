@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
 local GridMaze = require(script.Parent.GridMaze)
 local K = require(script.Parent.Floor4Kit)
+local SteerNav = require(script.Parent.SteerNav)
 
 local Gen = {}
 local V3, rgb = Vector3.new, Color3.fromRGB
@@ -140,12 +141,13 @@ function Gen.openDoor(door)
 	end
 	door.open = true
 	local color = if door.kind then Floor4.DOORS[door.kind].color else SOUL
+	local k = if door.tint == "F4P" then 0.42 else 1 -- 하얀 석실은 돌이 밝아 약하게
 	K.glow(door.glow, color)
-	K.light(door.folder, door.at(0, 27, -7).Position, color, 20, 1.6)
-	K.move(door.left, { hinge = door.at(-8, 0, 0.4), axis = UP, angle = 104, dur = 2.1, delay = 0.35, ease = "Quad", dir = "InOut" })
-	K.move(door.right, { hinge = door.at(8, 0, 0.4), axis = UP, angle = -104, dur = 2.1, delay = 0.35, ease = "Quad", dir = "InOut" })
-	K.light(door.folder, door.at(0, 15, 14).Position, color, 40, 2.2) -- 계단통에 고인 빛
-	K.light(door.folder, door.at(0, 7, -9).Position, color, 30, 0.9) -- 문 앞 바닥에 흘러나온 빛
+	K.light(door.folder, door.at(0, 26, -13).Position, color, 26, 0.75 * k)
+	K.move(door.left, { hinge = door.at(-8, 0, 0.4), axis = UP, angle = 118, dur = 2.1, delay = 0.35, ease = "Quad", dir = "InOut" })
+	K.move(door.right, { hinge = door.at(8, 0, 0.4), axis = UP, angle = -118, dur = 2.1, delay = 0.35, ease = "Quad", dir = "InOut" })
+	K.light(door.folder, door.at(0, 16, 14).Position, color, 40, 1.5 * k) -- 계단통에 고인 빛
+	K.light(door.folder, door.at(0, 9, -14).Position, color, 32, 0.7 * k) -- 문 앞 바닥에 흘러나온 빛
 	task.delay(1.7, function()
 		if door.block and door.block.Parent then
 			door.block.CanCollide = false
@@ -170,7 +172,8 @@ end
 
 ---------------------------------------------------------------- 석실에 흩어진 것
 local function flame(room, pos: Vector3, size: number?, ringed: boolean?)
-	K.fire(pos, room.flames, "soul", size)
+	local p = K.fire(pos, room.flames, "soul", size)
+	p:SetAttribute("L", room.flameL)
 	if ringed then
 		K.prop("FlameRing", CFrame.new(pos + V3(0, 0.6, 0)) * CFrame.Angles(0, pos.X + pos.Z, 0), room.flames, 0.9)
 	end
@@ -269,6 +272,14 @@ local function doorFlames(room, rng: Random, v: number?)
 	end
 end
 
+-- 바닥에 깔려 흐르는 안개(모양은 client/Floor4Fx). kind = MIST 하얀 석실 · SNOW 눈보라에 쓸려 가는 눈가루
+local function mist(parent: Instance, base: Vector3, size: number, kind: string)
+	local p = K.solid(parent, V3(size, 0.1, size), CFrame.new(base + V3(0, 0.3, 0)))
+	p.Name, p.CanCollide, p.CanQuery = "Mist", false, false
+	p:SetAttribute("Kind", kind)
+	CollectionService:AddTag(p, "F4Mist")
+end
+
 ---------------------------------------------------------------- 1~3 단계: 닫힌 석실(자리 1)
 local LOOKS = {}
 function LOOKS.ROOM(room, rng: Random)
@@ -286,7 +297,7 @@ function LOOKS.ROOM(room, rng: Random)
 			K.prop("CeilBeam", CFrame.new(base + V3(x, H + 0.4, i * 28)) * CFrame.Angles(0, math.pi / 2, 0), room.shell)
 		end
 	end
-	K.prop("FloorSeal", CFrame.new(base - V3(0, 0.14, 0)), room.shell)
+	K.prop("FloorSeal", CFrame.new(base - V3(0, 0.14, 0)), room.shell, 1, { tint = "F4S" })
 	local free = dressWalls(room, rng)
 	rubble(room, rng, rng:NextInteger(1, 2))
 	traces(room, rng, rng:NextInteger(1, 2), free)
@@ -299,10 +310,11 @@ function LOOKS.ROOM(room, rng: Random)
 end
 
 ---------------------------------------------------------------- 4~6 단계: 위로 뚫린 탑 속(자리 2). 벽을 타고 오르다 끊긴 계단
--- 한 줄 = 벽, 시작 u, 시작 높이, 몇 토막, 끝이 끊겼나
+-- 한 줄 = 벽, 시작 u, 시작 높이, 몇 토막, 끝이 끊겼나. 한 토막 = 오른쪽으로 30.8 · 위로 18.2.
+--   문 위 인방(높이 31, |u| < 15)을 가리지 않게, 바닥에서 뛰어 닿지 않게(13 부터)
 local STAIRS = {
-	{ { "W", -14, 16, 2 }, { "N", -46, 54, 1, true }, { "E", 0, 15, 1 }, { "E", 31, 33, 1, true }, { "S", -46, 78, 3 }, { "W", -46, 134, 1, true }, { "N", 8, 96, 1 }, { "E", -46, 116, 2, true } },
-	{ { "E", -16, 17, 2 }, { "S", -46, 56, 2, true }, { "N", -2, 14, 1 }, { "N", 28.8, 32, 1, true }, { "W", -46, 60, 3 }, { "N", -46, 118, 2, true }, { "E", 6, 88, 1 }, { "S", 10, 122, 1, true } },
+	{ { "W", -46, 17, 3 }, { "N", -46, 75, 2, true }, { "N", 15.6, 14, 1, true }, { "E", -46, 38, 3 }, { "S", -46, 96, 2, true }, { "E", 15.6, 13, 1 }, { "W", -46, 112, 2, true }, { "S", -46, 17, 1, true } },
+	{ { "E", -46, 17, 3 }, { "S", -46, 75, 2, true }, { "N", -46, 17, 2, true }, { "W", -46, 40, 3 }, { "N", -46, 98, 2, true }, { "W", 15.6, 13, 1 }, { "E", -46, 114, 2, true }, { "S", 15.6, 14, 1, true } },
 }
 function LOOKS.SHAFT(room, rng: Random)
 	local base, half, H = room.base, room.half, Floor4.SHAFT_H
@@ -311,7 +323,7 @@ function LOOKS.SHAFT(room, rng: Random)
 	corners(room, 48)
 	corners(room, 96)
 	K.dark(room.shell, V3(half * 2 + T * 2, 2, half * 2 + T * 2), CFrame.new(base + V3(0, H + 1, 0)))
-	K.prop("FloorSeal", CFrame.new(base - V3(0, 0.14, 0)), room.shell)
+	K.prop("FloorSeal", CFrame.new(base - V3(0, 0.14, 0)), room.shell, 1, { tint = "F4S" })
 	for _, s in STAIRS[rng:NextInteger(1, #STAIRS)] do
 		local side, u, v = SIDES[s[1]], s[2] :: number, s[3] :: number
 		for i = 1, s[4] do
@@ -326,7 +338,7 @@ function LOOKS.SHAFT(room, rng: Random)
 			K.prop("WallStairEnd", wallCF(base, side, half, u + 7.8, v, 0), room.shell)
 		end
 		if s[3] < 20 then -- 끊긴 계단 밑에 떨어진 돌
-			K.prop("RubbleLow", wallCF(base, side, half, s[2] - 6, 0, -8) * CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0), room.decor)
+			K.prop("RubbleLow", wallCF(base, side, half, s[2] + (if s[2] > 0 then 22 else 7), 0, -8) * CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0), room.decor)
 		end
 	end
 	for _, b in { { 74, 0.3 }, { 118, 1.9 } } do -- 가운데가 끊긴 돌다리 둘
@@ -356,6 +368,7 @@ end
 ---------------------------------------------------------------- 7~9 단계: 하얀 높은 석실(자리 5). 줄지은 큰 기둥 · 벽에 새긴 날개와 구름 · 바닥에 깔린 안개
 function LOOKS.PALE(room, rng: Random)
 	local base, half, H = room.base, room.half, Floor4.PALE_H
+	room.flameL, room.posts = 0.55, {}
 	shell(room, rng, "Pale", H)
 	K.dark(room.shell, V3(half * 2 + T * 2, 2, half * 2 + T * 2), CFrame.new(base + V3(0, H + 1, 0)))
 	room.pillars = {}
@@ -365,6 +378,7 @@ function LOOKS.PALE(room, rng: Random)
 				for _, p in K.prop("PaleColumn", CFrame.new(base + V3(x, 0, z)) * CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0), room.shell, V3(1.45, 1.6, 1.45)) do
 					table.insert(room.pillars, p)
 				end
+				table.insert(room.posts, { base + V3(x, 0, z), 5.4 })
 			end
 		end
 	end
@@ -388,11 +402,13 @@ function LOOKS.PALE(room, rng: Random)
 			flame(room, wallCF(base, SIDES[key], half, s * 33.7, 14, -7).Position, 0.9)
 		end
 	end
+	mist(room.flames, base, half * 2 - 1, "MIST")
 	local free = { { "N", 33 }, { "N", -33 }, { "E", 33 }, { "E", -33 }, { "W", 33 }, { "W", -33 } }
 	traces(room, rng, 1, free)
 end
 
 ---------------------------------------------------------------- 10 단계: 별 뜬 꼭대기의 둥근 홀(자리 6). 한가운데 5층 비석, 쇠창살 문에서 트롤
+local GATE, PIERS = 2, { 0, 3, 5, 7, 10, 12, 14, 16 } -- 벽 열여덟 면(북쪽부터 시계 방향) 가운데 쇠창살 문 · 벽기둥이 서는 이음매
 function LOOKS.TOP(room, rng: Random)
 	local P, base = Floor4.TOP, room.base
 	local n, R, H = P.sides, P.r, P.h
@@ -405,7 +421,7 @@ function LOOKS.TOP(room, rng: Random)
 		local function at(u: number, v: number, w: number): CFrame
 			return wallCF(base, side, R, u, v, w)
 		end
-		if i == 0 then -- 쇠창살 문: 트롤이 갇혀 있던 굴
+		if i == GATE then -- 쇠창살 문: 트롤이 갇혀 있던 굴. 들어서면 비석 오른쪽 뒤로 보임(시안)
 			holedWall(room.shell, "Wall", at, P.side / 2 + 1, H, { 18, 25 })
 			K.prop("GateArch", at(0, 0, 0), room.shell)
 			for _, s in { -1, 1 } do
@@ -425,7 +441,7 @@ function LOOKS.TOP(room, rng: Random)
 				K.prop(if i % 4 == 0 then "Plinth" else "PlinthB", at(0, 0, 0), room.shell, V3(1.3, 1, 1))
 			end
 		end
-		if i % 3 == 1 then -- 벽기둥
+		if table.find(PIERS, i) then -- 벽기둥(문 둘은 피함)
 			local j = a + TAU / n / 2
 			local o2 = V3(math.sin(j), 0, -math.cos(j))
 			K.prop("CornerPillar", CFrame.lookAt(base + o2 * (R - 0.6), base), room.shell, V3(0.62, 0.9, 0.62))
@@ -438,18 +454,23 @@ function LOOKS.TOP(room, rng: Random)
 	for i = 0, 23 do -- 뚫린 자리를 두른 흰 돌(별빛을 받아 밝음)
 		local a = (i + 0.5) / 24 * TAU
 		local o = V3(math.sin(a), 0, -math.cos(a))
-		K.block(room.shell, "Pale", V3(2 * P.eye * math.tan(math.pi / 24) + 0.7, 7 + (i % 5) * 0.35, 3.4), CFrame.lookAt(base + o * (P.eye + 1.2) + V3(0, H + 2.8, 0), base + V3(0, H + 2.8, 0)), { color = rgb(158, 166, 186), collide = false })
+		K.block(room.shell, "Pale", V3(2 * P.eye * math.tan(math.pi / 24) + 0.7, 7 + (i % 5) * 0.35, 3.4), CFrame.lookAt(base + o * (P.eye + 1.2) + V3(0, H + 2.8, 0), base + V3(0, H + 2.8, 0)), { color = rgb(120, 127, 144), collide = false })
 	end
-	K.light(room.flames, base + V3(0, 33, 0), rgb(168, 190, 240), 60, 1.5)
+	K.light(room.flames, base + V3(0, 24, 0), rgb(176, 196, 232), 60, 1.25) -- 뚫린 하늘에서 내려온 별빛
+	for k = 0, 5 do -- 둘레 벽이 새까맣게 묻히지 않게
+		local a = (k + 0.5) / 6 * TAU
+		K.light(room.flames, base + V3(math.sin(a) * 50, 20, -math.cos(a) * 50), rgb(156, 178, 214), 48, 0.55)
+	end
+	room.posts = { { base, 7 } } -- 비석: 몬스터가 돌아가게(SteerNav)
 	-- 끊어진 사슬 · 큰 뼈 · 족쇄
 	local function lay(name: string, deg: number, r: number, scale: number?, tilt: CFrame?)
 		local a = math.rad(deg)
 		local p = base + V3(math.sin(a), 0, -math.cos(a)) * r
 		K.prop(name, K.face(p, base - p) * (tilt or CFrame.identity), room.decor, scale)
 	end
-	lay("BigBones", 52, 56)
+	lay("BigBones", 74, 58)
 	lay("BigBones", 205, 60, 0.9)
-	lay("BrokenShackle", 28, 50, 1.2)
+	lay("BrokenShackle", 14, 52, 1.2)
 	lay("BrokenShackle", 300, 56)
 	lay("BrokenShackle", 130, 58)
 	for _, c in { { 330, 44, 0.4 }, { 75, 52, 1.6 }, { 160, 50, -0.8 }, { 250, 50, 0.9 } } do -- 바닥에 늘어진 사슬
@@ -461,7 +482,7 @@ function LOOKS.TOP(room, rng: Random)
 	lay("RubbleLow", 255, 62)
 	lay("LeanSkeleton", 224, 68.5, 1.25)
 	lay("TornBanner", 140, 64)
-	for _, d in { 40, 140, 220, 320 } do
+	for _, d in { 18, 62, 140, 220, 320 } do
 		local a = math.rad(d)
 		flame(room, base + V3(math.sin(a) * (R - 8), 14, -math.cos(a) * (R - 8)), 1, true)
 	end
@@ -485,6 +506,9 @@ function Gen.room(slot: number, stage: number, seed: number?)
 		room.floor = K.block(room.shell, if look == "PALE" then "PaleFloor" else "Floor", V3(HALF * 2 + T * 2 + 4, 4, HALF * 2 + T * 2 + 4), CFrame.new(base - V3(0, 2, 0)))
 	end
 	LOOKS[look](room, rng)
+	if room.posts then
+		room.nav = SteerNav.new(room.posts)
+	end
 	local half = room.half
 	room.arrive = CFrame.lookAt(base + V3(0, 3, half - 13), base + V3(0, 3, 0))
 	-- 몬스터가 쏟아지는 자리: 남쪽(올라온 쪽)을 빼고 둥글게
@@ -510,6 +534,44 @@ function Gen.burstGate(room): Vector3
 	return g.at(0, 3, -10).Position
 end
 
+---------------------------------------------------------------- 미리 받아 둘 모형(처음 들어설 때 그림이 안 입혀진 흰 돌로 보이지 않게): client/Floor4Fx.preload 가 앞 단계에서 받음
+Gen.PRELOAD = {
+	ROOM = "DoorFrame DoorLeafL DoorLeafR BackDoor StairFlight KeyCourage KeyWisdom KeyEndurance KeyFate Plinth PlinthB Cornice CornerPillar CeilBeam FloorSeal Niche FlameRing StatueGuard RubbleHeap RubbleLow ChainLong ChainBlock ShieldSpear Backpack LeanSkeleton CampPot TallyStone TornBanner StatueFallen BrokenShackle Hourglass HourTop HourBottom TrialChest TrialLid",
+	SHAFT = "WallStair WallStairEnd RuinBridge",
+	HEAT = "PillarHot FireGrate LavaCrack FireVent EmberHeap MeltedCandle", COLD = "PillarFrost IceDoor Icicles IceSpikesB FrozenMan SnowHeap",
+	GRIEF = "OldTable OldChair OldClock CrackMirror LoneDoor RockingHorse Portrait",
+	PALE = "PaleColumn WingWall WingPanel", TOP = "GateArch GateBars GateBent SteleDais FifthStele BigBones",
+}
+function Gen.publishPreload()
+	local kit = game:GetService("ServerStorage"):FindFirstChild("DungeonKit")
+	local props = kit and kit:FindFirstChild("Props")
+	if not props or ReplicatedStorage:FindFirstChild("F4Preload") then
+		return
+	end
+	local f = folder(ReplicatedStorage, "F4Preload")
+	for key, names in Gen.PRELOAD do
+		local lines = {}
+		for _, n in string.split(names, " ") do
+			local m = props:FindFirstChild(n)
+			for _, d in if m then m:GetDescendants() else {} do
+				if d:IsA("MeshPart") then
+					table.insert(lines, d.MeshId .. " " .. d.TextureID)
+				end
+			end
+		end
+		if key == "PALE" then -- 하얀 문 그림
+			for name, id in K.Props.SKIN do
+				if string.sub(name, 1, 4) == "F4P." then
+					table.insert(lines, " " .. id)
+				end
+			end
+		end
+		local v = Instance.new("StringValue")
+		v.Name, v.Value = key, table.concat(lines, "\n")
+		v.Parent = f
+	end
+end
+
 ---------------------------------------------------------------- 시련이 바꿔 놓는 모습(원작: 덥고, 춥고, 슬프다 — 환각). 끝나면 제 모습으로
 local THEME = {}
 local function hidePart(room, p: BasePart, t: number?)
@@ -532,7 +594,7 @@ end
 -- 벽 밑에 번진 빛 · 서리(모양은 client/Floor4Fx): 벽마다 한 장
 local function wallGlow(room, kind: string)
 	for _, key in ORDER do
-		local p = K.solid(room.theme, V3(room.half * 2, 0.2, 0.2), wallCF(room.base, SIDES[key], room.half, 0, 0, -0.5))
+		local p = K.solid(room.theme, V3(room.half * 2, 0.2, 0.2), wallCF(room.base, SIDES[key], room.half, 0, 0, -3.2))
 		p.Name, p.CanCollide, p.CanQuery = "WallGlow", false, false
 		p:SetAttribute("Kind", kind)
 		CollectionService:AddTag(p, "F4WallGlow")
@@ -615,6 +677,7 @@ function THEME.COLD(room, rng: Random)
 		room.floor.Color = room.floor.Color:Lerp(rgb(196, 214, 236), 0.55)
 	end
 	wallGlow(room, "COLD")
+	mist(f, base, room.half * 2 - 1, "SNOW")
 end
 
 -- 슬픔: 벽도 천장도 없는 어둠, 검은 물 같은 바닥에 비친 옛집의 물건들
@@ -631,7 +694,7 @@ function THEME.GRIEF(room, _rng: Random)
 	K.dark(f, V3(R * 2, 1, R * 2), CFrame.new(base + V3(0, 46, 0)))
 	K.dark(f, V3(R * 2, 1, R * 2), CFrame.new(base - V3(0, 21, 0)))
 	for _, d in room.shell:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 1 and d.Position.Y < base.Y + 1.2 then -- 바닥과 바닥 문양만 비움(딛는 것은 그대로)
+		if d:IsA("BasePart") and d.Transparency < 1 and (d:IsA("MeshPart") or d.Position.Y < base.Y + 1.2) then -- 바닥과 벽에서 튀어나온 것(기둥 · 계단 · 들보)만 비움. 딛는 것은 그대로
 			hidePart(room, d)
 		end
 	end
@@ -644,7 +707,7 @@ function THEME.GRIEF(room, _rng: Random)
 	water.Name = "BlackWater"
 	water.Size, water.CFrame = V3(R * 2, 0.1, R * 2), CFrame.new(base + V3(0, 0.02, 0))
 	water.Anchored, water.CanCollide, water.CanQuery, water.CanTouch, water.CastShadow = true, false, false, false, false
-	water.Material, water.Color, water.Transparency = Enum.Material.Glass, rgb(4, 5, 8), 0.34
+	water.Material, water.Color, water.Transparency = Enum.Material.Glass, rgb(3, 4, 6), 0.46
 	water.Parent = f
 	for _, h in HOUSE do
 		local p = base + V3(h[2] :: number, h[6] or 0, h[3] :: number)
@@ -653,8 +716,12 @@ function THEME.GRIEF(room, _rng: Random)
 		local under = CFrame.new(p - V3(0, 2 * (h[6] or 0) :: number, 0)) * (cf.Rotation * CFrame.Angles(0, 0, math.pi)) -- 물에 비친 모습
 		K.prop(h[1] :: string, under, f, h[5], { solid = false })
 		local l = K.light(f, p + V3(0, 9, 0) + cf.LookVector * 5, rgb(216, 220, 226), 20, 1.5)
-		l:SetAttribute("Halo", 7)
-		CollectionService:AddTag(l, "F4Halo")
+		K.light(f, V3(p.X, base.Y * 2 - p.Y - 9, p.Z) + cf.LookVector * 5, rgb(206, 212, 222), 17, 1.7) -- 물에 비친 모습 쪽
+		local halo = K.solid(f, V3(1, 1, 1), CFrame.new(p + V3(0, 6, 0) - cf.LookVector * 3)) -- 물건 뒤에 번진 흰 빛
+		halo.CanCollide, halo.CanQuery, halo.Name = false, false, "Halo"
+		halo:SetAttribute("Halo", 9)
+		CollectionService:AddTag(halo, "F4Halo")
+		l.Name = "HouseLight"
 	end
 end
 
@@ -982,7 +1049,7 @@ function Gen.cell(slot: number, y: number)
 	K.spin(K.prop("FateSpokes", CFrame.new(c), model), CFrame.new(c), 7)
 	K.prop("CellSkeleton", CFrame.lookAt(c + V3(-15.5, 0, -14.5), c + V3(-4, 0, 4)), model, 1.05)
 	K.prop("RustShackles", CFrame.lookAt(c + V3(-15, 0, 10), c + V3(0, 0, 8)), model, 0.95)
-	K.fire(c + V3(0, 11, -5), model, "soulv", 1.3)
+	K.fire(c + V3(0, 11, -5), model, "soulv", 1.15, nil, 0.8)
 	K.light(model, c + V3(0, 23, 0), rgb(176, 200, 224), 34, 1.2)
 	model.Parent = rootFolder()
 	return { model = model, arrive = CFrame.lookAt(c + V3(0, 3.7, 4), c + V3(0, 3.7, -5)) }

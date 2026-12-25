@@ -17,6 +17,9 @@ VfxAssets.tex = {
 	soul_leaf = { id = "rbxassetid://127079003585213", px = 1024, grid = 2, mode = "Static" }, -- 잎 넷
 	soul_drop = { id = "rbxassetid://116037441183777", px = 1024, grid = 2, mode = "Static" }, -- 물방울 넷
 	snowflake = { id = "rbxassetid://72004501805064", px = 1024, grid = 2, mode = "Static" }, -- 싸락눈 넷(tools/floor3_snow.py)
+	f4_soul = { id = "rbxassetid://76009482477658", px = 1024, grid = 4, mode = "Loop" }, -- 4층 떠 있는 푸른 불꽃(끊김 없이 도는 열여섯 칸, tools/floor4_flame.py)
+	f4_soulv = { id = "rbxassetid://131839549227342", px = 1024, grid = 4, mode = "Loop" }, -- 보라(운명의 방)
+	f4_fire = { id = "rbxassetid://115371796437530", px = 1024, grid = 4, mode = "Loop" }, -- 창살 · 벽 구멍에서 솟는 큰 불
 
 	-- 12-18 디테일 층(src/client/VfxDetail.luau)용 Sine VFX 잔 재료 — 작고 또렷한 것만(큰 덩어리 X). 고른 까닭·번호 = docs/research/2026-12-18_sine_vfx_library.md
 	svd_needle = { id = "rbxassetid://18446116513", px = 1024 }, -- 가는 빛 바늘(양끝이 뾰족한 결) — 속도 방향으로 늘여 쏨

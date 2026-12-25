@@ -357,7 +357,7 @@ function DungeonClient.start()
 	RunService.RenderStepped:Connect(function(dt)
 		if zone ~= "F1" then -- 고리별 밝기는 1층 수정동굴만
 			local dir = if zone and string.sub(zone, 1, 2) == "F2" then string.sub(zone, 3) else nil
-			local hand = if dir then (mood > 0.5 and Floor2.HAND_FAR[dir] or Floor2.HAND[dir]) elseif zone == "F3" and third then Floor3.LIGHTING[third].hand else nil
+			local hand = if dir then (mood > 0.5 and Floor2.HAND_FAR[dir] or Floor2.HAND[dir]) elseif zone == "F3" and third then Floor3.LIGHTING[third].hand elseif zone == "F4" then Floor4.HAND[player:GetAttribute("Floor4Zone") or "ROOM"] else nil
 			if Lighting:GetAttribute("DevHold") then -- 시험 도구: 조명을 손으로 만지는 동안
 				return
 			end

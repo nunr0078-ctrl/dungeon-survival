@@ -36,6 +36,7 @@ local function torchAt(cf: CFrame, parent: Instance): Vector3
 end
 
 ---------------------------------------------------------------- 라르카즈의 미로(자리 11~16)
+local TORCH = rgb(255, 194, 140) -- 횃불이 비추는 빛(더 붉으면 벽돌이 온통 주황)
 local CELL, MH, HH = 30, 30, 40 -- 칸 · 통로 높이 · 보스방 높이
 local HEX, APO = 52, 45.03 -- 육각형 보스방: 꼭짓점까지 · 벽까지
 Fields.LARKAZ = { cols = 9, rows = 9, cell = CELL }
@@ -123,7 +124,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 		local cf = CFrame.lookAt(face, face + look)
 		K.prop("TorchPier", cf, decor)
 		if lit then
-			K.fire(torchAt(cf * CFrame.new(0, 7.2, -3.4), decor), decor, "torch", 1, 130)
+			K.fire(torchAt(cf * CFrame.new(0, 7.2, -3.4), decor), decor, "torch", 1, 130, 0.8, TORCH)
 		end
 	end
 	local n = 0
@@ -214,7 +215,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 	local hub = base + V3(0, 0, half + 23)
 	for _, s in { -1, 1 } do
 		K.block(shell, "Brick", V3(3, MH, 48), CFrame.new(hub + V3(s * 47, MH / 2, 0)))
-		K.fire(torchAt(CFrame.lookAt(hub + V3(s * 45.4, 8, -2), hub + V3(0, 8, -2)), decor), decor, "torch", 1.1)
+		K.fire(torchAt(CFrame.lookAt(hub + V3(s * 45.4, 8, -2), hub + V3(0, 8, -2)), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
 	end
 	K.block(shell, "Brick", V3(97, MH, 3), CFrame.new(hub + V3(0, MH / 2, 23)))
 	lid(-49, 49, half, half + 48, MH)
@@ -229,7 +230,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 		K.block(shell, "Brick", V3(26, MH - 25, 3), cf * CFrame.new(0, 25 + (MH - 25) / 2, 1))
 	end
 	for _, s in { -1, 1 } do
-		K.fire(torchAt(CFrame.lookAt(hub + V3(s * 24, 8, 21.4), hub + V3(s * 24, 8, 0)), decor), decor, "torch", 1.1)
+		K.fire(torchAt(CFrame.lookAt(hub + V3(s * 24, 8, 21.4), hub + V3(s * 24, 8, 0)), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
 	end
 
 	-- 육각형 보스방
@@ -261,7 +262,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 			end
 			for _, s in { -1, 1 } do
 				K.prop("IronBrazier", at(s * 20, 0, -7), decor)
-				K.fire(at(s * 20, 6.4, -7).Position, decor, "basket", 1.7)
+				K.fire(at(s * 20, 6.4, -7).Position, decor, "basket", 1.7, nil, 0.8, TORCH)
 			end
 			hall.front = at(0, 3, -12).Position
 			hall.inside = at(0, 3, 9).Position
@@ -270,7 +271,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 			K.prop("HallArch", at(0, 0, 0.6), decor)
 			for _, s in { -1, 1 } do
 				K.solid(shell, V3(4.4, 24, 6), at(s * 10.2, 12, 0.6))
-				K.fire(torchAt(at(s * 17.5, 9, 0), decor), decor, "torch", 1.1)
+				K.fire(torchAt(at(s * 17.5, 9, 0), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
 			end
 			local bars = K.prop("Portcullis", at(0, 24.6, 2.2), decor)
 			local stop = K.solid(shell, V3(17, 24, 1.6), at(0, 12, 2.2))
@@ -280,7 +281,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 			K.block(shell, "Brick", V3(L * 2, HH, 5), at(0, HH / 2, 2.5))
 			K.prop("BullBlock", at(0, 10, -1.6), decor, 1.5)
 			for _, s in { -1, 1 } do
-				K.fire(torchAt(at(s * 14, 9, 0), decor), decor, "torch", 1.1)
+				K.fire(torchAt(at(s * 14, 9, 0), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
 			end
 		end
 		K.prop("BrickRib", at(0, 28.2, -0.6), decor, V3(1.62, 1, 0.8))
@@ -295,9 +296,9 @@ function Fields.larkaz(slot: number, rng: Random): any
 		K.block(shell, "Brick", V3(50, HH, 3), CFrame.new(base + V3(s * 51, HH / 2, -54)))
 		K.block(shell, "Brick", V3(24, HH, 3), CFrame.new(base + V3(s * 63.5, HH / 2, -6)))
 		K.block(shell, "Brick", V3(3, HH, 34), CFrame.new(base + V3(s * 18, HH / 2, 58)))
-		K.fire(torchAt(CFrame.lookAt(base + V3(s * 64, 8, -52.4), base + V3(s * 64, 8, 0)), decor), decor, "torch", 1.1)
+		K.fire(torchAt(CFrame.lookAt(base + V3(s * 64, 8, -52.4), base + V3(s * 64, 8, 0)), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
 	end
-	K.fire(torchAt(CFrame.lookAt(base + V3(-16.4, 8, 60), base + V3(0, 8, 60)), decor), decor, "torch", 1.1)
+	K.fire(torchAt(CFrame.lookAt(base + V3(-16.4, 8, 60), base + V3(0, 8, 60)), decor), decor, "torch", 1.1, nil, 0.62, TORCH)
 
 	-- 돌문 안쪽 토굴: 붉은 보석 「절제된 소망」
 	local S = 0.85
@@ -314,6 +315,11 @@ function Fields.larkaz(slot: number, rng: Random): any
 	local gem = K.prop("RedGem", CFrame.new(gemAt), decor, 1.1)
 	K.spin(gem, CFrame.new(gemAt), 26, 0.5)
 	local gemLight = K.light(decor, gemAt + V3(0, 0, 2), rgb(255, 44, 52), 40, 2.4)
+	for _, l in gemLight:GetDescendants() do
+		if l:IsA("Light") then
+			l.Enabled = false -- 돌문이 열릴 때 켬(빛이 닫힌 돌문을 뚫고 보스방까지 붉게 물들였음)
+		end
+	end
 	gemLight:SetAttribute("Halo", 9)
 	gemLight:SetAttribute("HaloColor", rgb(255, 60, 66))
 	CollectionService:AddTag(gemLight, "F4Halo")
@@ -325,7 +331,7 @@ function Fields.larkaz(slot: number, rng: Random): any
 	for _, a in { -8, 40, 140, 188 } do
 		local r = math.rad(a)
 		local p = cc + V3(math.cos(r) * 23.4, 6.5, -math.sin(r) * 20.4)
-		K.fire(torchAt(CFrame.lookAt(p, V3(cc.X, p.Y, cc.Z)), decor), decor, "torch", 1)
+		K.fire(torchAt(CFrame.lookAt(p, V3(cc.X, p.Y, cc.Z)), decor), decor, "torch", 1, nil, 0.6, TORCH)
 	end
 	for _, e in { { -13, 4 }, { 14, -3 }, { -9, -13 }, { 11, -12 } } do
 		K.prop("ChainLong", CFrame.new(cc + V3(e[1], 24.5, e[2])) * CFrame.Angles(0, e[1], 0), decor, 0.62)
@@ -373,7 +379,7 @@ function Fields.arena(slot: number, rng: Random): any
 		local post = CFrame.lookAt(base + o2 * (AR + 0.7), base)
 		K.prop("ArenaPost", post, decor)
 		if i % 2 == 0 then
-			K.fire(torchAt(post * CFrame.new(0, 9, -2.7), decor), decor, "torch", 1.25)
+			K.fire(torchAt(post * CFrame.new(0, 9, -2.7), decor), decor, "torch", 1.25, nil, 0.95, rgb(255, 206, 160))
 		end
 	end
 	for i = 0, 23 do -- 갓돌 · 관중석 · 뒷벽
@@ -392,6 +398,11 @@ function Fields.arena(slot: number, rng: Random): any
 		end
 	end
 	K.dark(shell, V3(232, 2, 232), CFrame.new(base + V3(0, 80, 0)))
+	K.light(decor, base + V3(0, 26, 0), rgb(255, 234, 208), 60, 1.2) -- 시안: 한가운데 모래판이 환함
+	for i = 0, 7 do -- 석상 관중이 어둠에 묻히지 않게 서늘한 빛
+		local o = dirOf(i * 45 + 22.5)
+		K.light(decor, base + o * 88 + V3(0, 44, 0), rgb(176, 192, 214), 52, 0.9)
+	end
 	-- 석상 관중
 	for t = 0, 3 do
 		local m = 18 + t * 3
@@ -454,7 +465,7 @@ function Fields.garden(slot: number, rng: Random): any
 	for i, isl in islands do -- 섬 위: 꽃밭 · 등불 · 산울타리 · 아치
 		for k = 1, 3 do
 			local a = i * 1.7 + k * 2.1
-			K.prop("FlowerMat", K.yaw(isl.pos + V3(math.cos(a), 0, math.sin(a)) * isl.r * 0.55 + V3(0, 0.25, 0), a), decor, V3(0.85, 1, 0.85))
+			K.prop("FlowerMat", K.yaw(isl.pos + V3(math.cos(a), 0, math.sin(a)) * isl.r * 0.55 - V3(0, 0.17, 0), a), decor, V3(0.85, 1, 0.85)) -- 꽃밭 밑판은 잔디 속에 묻고 꽃만 올라오게
 		end
 		if i % 2 == 1 then
 			local p = isl.pos + V3(isl.r * 0.68, 0.2, -isl.r * 0.2)
@@ -479,6 +490,8 @@ function Fields.garden(slot: number, rng: Random): any
 		if i ~= 0 then -- 남쪽(+Z)은 들어오는 자리
 			K.prop("TerraceRim", yaw, shell)
 			K.solid(shell, V3(24, 9, 5), yaw * CFrame.new(0, 3.5, 43.6))
+		else -- 문턱 돌(바닥 높이에 맞춰 낮춰 놓음): 비워 두면 뜰 밑이 훤히 들여다보임
+			K.prop("TerraceRim", yaw * CFrame.new(0, -2.5, 0), shell)
 		end
 		K.prop("TerraceUnder", yaw, shell)
 	end

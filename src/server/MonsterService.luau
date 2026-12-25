@@ -1641,7 +1641,7 @@ local function pickTarget(rec, now: number): Player?
 	if rec.target then
 		local _, r = validTarget(rec.target, rec)
 		-- 지역 길찾기(협곡 미로)가 있는 무리·영역형(데스핀드)은 집에서 잰다
-		local from = if type(rec.nav) == "table" or rec.def.homeLeash then rec.home else rec.root.Position
+		local from = if (type(rec.nav) == "table" and not rec.nav.always) or rec.def.homeLeash then rec.home else rec.root.Position -- always = 기둥만 피해 가는 길찾기(SteerNav)
 		if r and flatDist(from, r.Position) <= rec.def.leash then
 			return rec.target
 		end
@@ -1672,8 +1672,8 @@ end
 local function moveToward(rec, goal: Vector3)
 	local nav = if rec.nav == false then nil elseif rec.nav then rec.nav else MonsterService.nav
 	local pos = rec.root.Position
-	if nav and not (flatDist(pos, goal) < 30 and hasLOS(eye(rec), goal + Vector3.new(0, 1, 0))) then
-		local wp = nav:nextPoint(pos, goal)
+	if nav and (nav.always or not (flatDist(pos, goal) < 30 and hasLOS(eye(rec), goal + Vector3.new(0, 1, 0)))) then
+		local wp = nav:nextPoint(pos, goal, rec)
 		if wp then
 			rec.hum:MoveTo(wp)
 		else

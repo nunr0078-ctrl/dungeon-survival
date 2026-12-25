@@ -7,6 +7,7 @@
 --   /portal          가장 가까운 포탈 비석 앞으로
 --   /heal            체력·자원 가득
 --   /killall         몬스터 전부 제거 (리스폰 없음)
+--   /slay            둘레 몬스터를 전부 내가 잡은 것으로(문 열림 · 전리품 · 보스 뒤처리 확인용)
 --   /mode soul|soul_stamina   전투 자원 방식 바꾸기
 --   /essence 정수id [색]   정수를 가방에 넣기(흡수할지 물어봄) — 정수 id는 Config/Essences.luau(몬스터 id와 같음, 오크 히어로 OrcHero)
 --   /ecast 액티브id  정수 액티브를 비용·쿨 없이 바로 써 보기(예: E_OrcHero_3)
@@ -1112,6 +1113,12 @@ local function handle(player: Player, message: string)
 		CombatService.refreshStats(player, true)
 	elseif cmd == "killall" then
 		MonsterService.clearAll()
+	elseif cmd == "slay" then -- 진짜로 잡은 것처럼(무리 전멸 · 전리품까지)
+		for _, rec in table.clone(MonsterService.active) do
+			if not rec.def.dummy and not rec.dead then
+				MonsterService.damage(rec, 1e8, player)
+			end
+		end
 	elseif cmd == "mode" then
 		if Combat.MODES[rest] then
 			Workspace:SetAttribute("ResourceMode", rest)

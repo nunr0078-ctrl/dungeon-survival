@@ -100,24 +100,31 @@ local function light(amb: Color3, out: Color3, bright: number, fog: Color3, fs: 
 	return {
 		Ambient = amb, OutdoorAmbient = out, Brightness = bright, ClockTime = 0, FogColor = fog,
 		FogStart = fs, FogEnd = fe, EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0, ExposureCompensation = exp,
+		ColorShift_Top = Color3.new(), ColorShift_Bottom = Color3.new(), -- 마을 저녁 햇빛의 주황이 따라오지 않게(정원 잔디가 누렇게 떴음)
 	}
 end
 local rgb = Color3.fromRGB
-Floor4.LIGHTING = {
-	ROOM = light(rgb(66, 76, 96), rgb(72, 82, 102), 0, rgb(8, 11, 17), 40, 260, 0.35), -- 푸른 불꽃만 떠 있는 닫힌 석실
-	SHAFT = light(rgb(62, 73, 92), rgb(68, 79, 98), 0, rgb(11, 16, 24), 50, 300, 0.35), -- 위로 뚫린 탑 속
-	PALE = light(rgb(92, 104, 122), rgb(98, 110, 128), 0, rgb(30, 38, 52), 40, 260, 0.3), -- 하얀 높은 석실
-	TOP = light(rgb(56, 66, 92), rgb(62, 72, 100), 0, rgb(8, 10, 20), 60, 320, 0.3), -- 별 뜬 꼭대기
-	HEAT = light(rgb(122, 62, 40), rgb(128, 68, 44), 0, rgb(58, 22, 8), 16, 190, 0.3),
-	COLD = light(rgb(104, 126, 156), rgb(110, 132, 162), 0, rgb(120, 146, 178), 14, 190, 0.3),
-	GRIEF = light(rgb(70, 68, 66), rgb(74, 72, 70), 0, rgb(0, 0, 0), 26, 120, 0.2),
-	WISDOM = light(rgb(56, 76, 92), rgb(60, 82, 98), 0, rgb(6, 12, 18), 30, 170, 0.35),
-	LOCKED = light(rgb(66, 62, 84), rgb(70, 66, 90), 0, rgb(8, 7, 12), 24, 120, 0.3),
-	LARKAZ = light(rgb(70, 44, 34), rgb(76, 48, 38), 0, rgb(9, 4, 3), 34, 170, 0.35), -- 횃불 통로
-	ARENA = light(rgb(92, 84, 82), rgb(98, 90, 88), 0, rgb(6, 6, 9), 90, 300, 0.3),
-	GARDEN = light(rgb(150, 150, 168), rgb(168, 170, 190), 2.1, rgb(232, 232, 240), 160, 900, 0.1), -- 발밑이 하늘
+Floor4.LIGHTING = { -- 12-25 밤: 스튜디오에서 시안(자리 1~19)의 색을 재어 맞춤
+	ROOM = light(rgb(116, 124, 134), rgb(116, 124, 134), 0, rgb(26, 36, 44), 40, 230, 0.35), -- 푸른 불꽃만 떠 있는 닫힌 석실
+	SHAFT = light(rgb(112, 121, 131), rgb(112, 121, 131), 0, rgb(34, 46, 55), 50, 260, 0.35), -- 위로 뚫린 탑 속
+	PALE = light(rgb(104, 112, 120), rgb(104, 112, 120), 0, rgb(46, 58, 68), 40, 260, 0.14), -- 하얀 높은 석실
+	TOP = light(rgb(100, 114, 134), rgb(100, 114, 134), 0, rgb(16, 22, 32), 60, 300, 0.3), -- 별 뜬 꼭대기
+	HEAT = light(rgb(158, 104, 76), rgb(158, 104, 76), 0, rgb(122, 62, 24), 12, 180, 0.2),
+	COLD = light(rgb(116, 128, 142), rgb(116, 128, 142), 0, rgb(86, 104, 122), 26, 230, 0.2),
+	GRIEF = light(rgb(76, 76, 76), rgb(76, 76, 76), 0, rgb(0, 0, 0), 30, 130, 0.25),
+	WISDOM = light(rgb(88, 106, 118), rgb(88, 106, 118), 0, rgb(14, 24, 32), 26, 170, 0.3),
+	LOCKED = light(rgb(80, 80, 92), rgb(80, 80, 92), 0, rgb(8, 7, 12), 24, 120, 0.2),
+	LARKAZ = light(rgb(72, 62, 58), rgb(72, 62, 58), 0, rgb(8, 4, 3), 30, 170, 0.1), -- 횃불 통로
+	ARENA = light(rgb(104, 98, 96), rgb(104, 98, 96), 0, rgb(8, 8, 11), 100, 320, 0.05),
+	GARDEN = light(rgb(132, 134, 146), rgb(132, 134, 146), 2.4, rgb(214, 220, 232), 380, 3200, -0.02), -- 발밑이 하늘
 }
 Floor4.LIGHTING.DEFAULT = Floor4.LIGHTING.ROOM
+-- 손불 = 밝기 · 닿는 거리 · 색(기본 0.8 은 얼굴과 팔이 하얗게 탐)
+local COOL, WARM = rgb(206, 220, 236), rgb(255, 214, 170)
+Floor4.HAND = {
+	ROOM = { 0.3, 24, COOL }, SHAFT = { 0.3, 24, COOL }, PALE = { 0.16, 24, COOL }, TOP = { 0.34, 26, COOL }, HEAT = { 0.12, 24, WARM }, COLD = { 0.16, 24, COOL }, GRIEF = { 0.42, 20, COOL },
+	WISDOM = { 0.3, 24, COOL }, LOCKED = { 0.24, 22, COOL }, LARKAZ = { 0.3, 24, WARM }, ARENA = { 0.12, 24, WARM },
+}
 -- 하늘 그림을 쓰는 곳(tools/sky_floor4.py). 밤 시각이면 그림이 새까맣게 꺼지므로 낮 시각에 햇빛만 끈다(2층과 같음)
 Floor4.LIGHTING.TOP.ClockTime = 14
 Floor4.LIGHTING.GARDEN.ClockTime = 15.2
@@ -127,7 +134,7 @@ local function sky(ft: number, bk: number, lf: number, rt: number, up: number, d
 end
 Floor4.SKY = { -- tools/sky_floor4.py (T4 · G4)
 	F4T = sky(120406697532760, 140346997362405, 88087522396624, 89104973271531, 128842693533090, 86543609144207),
-	F4G = sky(70512050059232, 131859059272357, 129685065004445, 102803649727830, 135361036669313, 80228242174955),
+	F4G = sky(80908975961837, 102137391304357, 132974786192451, 124937550880050, 84097707191722, 133947253818079), -- 구름바다: tools/sky_clouds.c
 }
 
 function Floor4.slotOrigin(slot: number): Vector3

@@ -1108,6 +1108,7 @@ def GardenSlab(p):  # 자리 19 섬으로 건너가는 떠 있는 판돌(폭 17,
     p.chunk((17, 7.4, 1.7), at(0, 0, -.85), cuts=9, depth=(.02, .12), bevel=.10, rough=.14, jit=.04, base=False, col=tint(GAR, 1.06)); [p.chunk((U(p, 1.2, 2.2), U(p, 1.0, 1.8), U(p, .7, 1.2)), at(U(p, -6, 6), U(p, -2.4, 2.4), -1.9) @ rz(U(p, 0, 90)), cuts=5, bevel=.12, rough=.2, base=False, col=tint(GAR, .85)) for _ in range(3)]
 @prop(619, False)
 def FountainJet(p):  # 86 거꾸로 솟는 물줄기(밑 = z 0, 높이 15): 가운데 굵은 물기둥과 위로 말려 올라가는 가닥들
+    p.stone(.7, at(0, 0, -1.5), flat=.6, col=GAR)
     for i in range(3): r = .42 - i * .06; pts = [V(math.cos(z * .55 + i * 2.1) * .28, math.sin(z * .55 + i * 2.1) * .28, z) for z in np.linspace(-1.2, 14.6, 13)]; p.tube(pts, [r * (1.25 - .06 * k + .16 * math.sin(k * 1.9 + i)) for k in range(12)] + [.05], sides=7, col=(150, 214, 236), mat="Water", smooth=True)
     for i in range(9): a = TAU * i / 9; d = DIR(a); h = U(p, 7.0, 12.5); o = U(p, 3.2, 4.6); pts = [d * o + V(0, 0, -.9), d * o * .92 + V(0, 0, h * .12), d * o * .62 + V(0, 0, h * .34), d * o * .30 + V(0, 0, h * .62), d * o * .16 + V(0, 0, h * .85), d * o * .20 + V(0, 0, h)]; Q, R_ = resample(pts, [.20, .24, .22, .17, .11, .02], 1.0); p.tube(Q, R_, sides=6, col=(150, 214, 236), mat="Water", smooth=True)
 @prop(616)

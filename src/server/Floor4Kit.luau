@@ -23,12 +23,12 @@ K.MAT = {
 	PaleFloor = { "F4_PaleFloor", rgb(168, 168, 164) },
 	Maze = { "F4_Maze", rgb(108, 110, 120) },
 	MazeFloor = { "F4_MazeFloor", rgb(112, 114, 122) },
-	Brick = { "F4_Brick", rgb(128, 106, 98) },
-	BrickDark = { "F4_Brick", rgb(74, 58, 54) },
-	BrickFloor = { "F4_BrickFloor", rgb(126, 108, 100) },
-	Arena = { "F4_Arena", rgb(168, 156, 142) },
+	Brick = { "F4_Brick", rgb(116, 123, 130) }, -- 붉은 기를 눌러야 횃불 아래에서 갈색 벽돌로 보임(그대로면 주황으로 탐)
+	BrickDark = { "F4_Brick", rgb(68, 68, 72) },
+	BrickFloor = { "F4_BrickFloor", rgb(112, 123, 130) },
+	Arena = { "F4_Arena", rgb(150, 152, 156) },
 	ArenaDark = { "F4_Arena", rgb(98, 94, 102) },
-	Sand = { "F4_Sand", rgb(214, 194, 164) },
+	Sand = { "F4_Sand", rgb(158, 170, 212) }, -- 그림이 노래서 푸른 쪽으로 눌러야 시안의 흐린 모래색이 됨
 	Tally = { "F4_Tally", rgb(112, 113, 122) },
 }
 K.BLACK = rgb(0, 0, 0)
@@ -84,11 +84,12 @@ end
 K.yaw, K.face, K.gleam = Props.yaw, Props.face, Props.gleam
 
 -- 불: kind = soul(공중의 푸른 불꽃) · soulv(보라) · torch · basket · grate(바닥 창살) · vent(벽 구멍) · ember · candle
-function K.fire(pos: Vector3, parent: Instance, kind: string, size: number?, near: number?): BasePart
+--   near = 이 안에 들어와야 타오름, lum = 둘레를 비추는 빛의 배수, tone = 그 빛의 색
+function K.fire(pos: Vector3, parent: Instance, kind: string, size: number?, near: number?, lum: number?, tone: Color3?): BasePart
 	local p = Props.fire(pos, parent, kind, size)
-	if near then
-		p:SetAttribute("Near", near)
-	end
+	p:SetAttribute("Near", near)
+	p:SetAttribute("L", lum)
+	p:SetAttribute("LC", tone)
 	return p
 end
 

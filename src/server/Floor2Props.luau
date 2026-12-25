@@ -33,11 +33,18 @@ P.TINT = {
 	F3TS = { Rock = { M.Slate, rgb(196, 214, 224) } }, -- 사원 바닥 돌판. 1·2층 돌 모형은 면 색이 갈빛이라 푸른 쪽으로 눌러야 회백색이 됨
 	F3P = { Rock = { M.Slate, rgb(140, 160, 170) } }, -- 강어귀 징검돌: 검은 뻘에서 길이 보이게
 	F3O = { Rock = { M.Basalt, rgb(168, 146, 130) }, Earth = { M.Asphalt, rgb(82, 66, 52) }, Dirt = { M.Ground, rgb(170, 140, 116) } }, -- 오크 군락지
-	F4L = { Body = { M.Plaster, rgb(236, 190, 164) } }, -- 4층 라르카즈의 미로: 푸른 돌 소품을 붉은 벽돌 쪽으로
+	F4L = { Body = { M.Plaster, rgb(196, 162, 146) } }, -- 4층 라르카즈의 미로: 푸른 돌 소품을 붉은 벽돌 쪽으로
+	F4S = { Body = { M.Plaster, rgb(196, 204, 220) } }, -- 석실 바닥 문양: 그대로 두면 푸른 바닥 위에서 갈색으로 뜸
 	F3G = { Rock = { M.Basalt, rgb(176, 174, 164) }, Earth = { M.LeafyGrass, rgb(70, 104, 58) }, Moss = { M.Grass, rgb(214, 232, 180) }, Canopy = { M.Plaster, rgb(255, 255, 226) }, Leaf = { M.SmoothPlastic, rgb(236, 255, 206) } }, -- 오두막 꽃밭
 }
 -- 그림이 구워진 모형을 다른 층에서 다른 색으로 쓸 때 갈아 끼우는 그림(원래 그림을 다시 칠한 것, tools/skin_f3.py): 「물들임.모형」
-local SKIN = { ["F3T.StoneFace"] = "rbxassetid://132496599212639", ["F3O.SkullPost"] = "rbxassetid://96153516426261" }
+local SKIN = {
+	["F3T.StoneFace"] = "rbxassetid://132496599212639", ["F3O.SkullPost"] = "rbxassetid://96153516426261",
+	-- 4층 하얀 석실의 문 · 계단(tools/skin_f4.py)
+	["F4P.DoorFrame"] = "rbxassetid://112520180731725", ["F4P.DoorLeafL"] = "rbxassetid://93000099558484", ["F4P.DoorLeafR"] = "rbxassetid://73259132726765", ["F4P.BackDoor"] = "rbxassetid://133516636288601", ["F4P.StairFlight"] = "rbxassetid://79240718633006",
+	["F4P.KeyCourage"] = "rbxassetid://137115651554781", ["F4P.KeyWisdom"] = "rbxassetid://72118738080451", ["F4P.KeyEndurance"] = "rbxassetid://89892960846789", ["F4P.KeyFate"] = "rbxassetid://95311647322145",
+}
+P.SKIN = SKIN
 -- 모형 하나하나에 정해 둔 재질·색(구역 색보다 먼저). 나무줄기는 Wood 로 두면 결이 가로로 누워 합판처럼 보임 → 껍질처럼 거친 Basalt
 local BARK = { M.Basalt, rgb(214, 196, 180) }
 local FIX = {
@@ -47,6 +54,9 @@ local FIX = {
 	["MudPool.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
 	["FishLamp.Glow"] = { M.Neon, rgb(158, 166, 84) }, -- 부레 등불: 더 밝으면 형광으로 번짐
 	["PuddleA.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleB.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 }, ["PuddleC.Water"] = { M.Glass, rgb(255, 255, 255), 0.35 },
+	["IceDoor.Body"] = { M.Plaster, rgb(206, 190, 196) }, ["Icicles.Body"] = { M.Plaster, rgb(206, 190, 196) }, ["IceSpikesB.Body"] = { M.Plaster, rgb(212, 196, 202) }, ["PillarFrost.Body"] = { M.Plaster, rgb(222, 208, 212) }, -- 얼음: 하늘빛이 너무 짙어 회색 쪽으로
+	["PaleColumn.Body"] = { M.Plaster, rgb(208, 206, 216) }, ["WingWall.Body"] = { M.Plaster, rgb(206, 204, 214) }, ["WingPanel.Body"] = { M.Plaster, rgb(206, 204, 214) }, -- 하얀 석실: 누런 기를 누름
+	["EarthCeil.Body"] = { M.Plaster, rgb(255, 206, 172) }, ["GardenLamp.Glow"] = { M.Neon, rgb(206, 140, 66) }, -- 정원: 머리 위 흙은 갈색으로, 한낮의 등불은 은은하게
 	["PuddleA.Stain"] = { M.Mud, rgb(36, 32, 30) }, ["PuddleB.Stain"] = { M.Mud, rgb(36, 32, 30) }, ["PuddleC.Stain"] = { M.Mud, rgb(36, 32, 30) },
 }
 local SINK = { OldTreeT = 0.9 } -- 뿌리가 땅에서 들떠 보이는 것: 크기 1 일 때 이만큼 더 묻음

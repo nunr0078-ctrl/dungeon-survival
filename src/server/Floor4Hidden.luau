@@ -312,8 +312,9 @@ local function runLarkaz(tower, state)
 			local pos = grid:cellPos(node[1], node[2])
 			task.delay(i * 0.09, function()
 				if state.model.Parent then
-					local m = K.dark(state.model, Vector3.new(0.12, 3, 3), CFrame.new(pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.pi / 2))
-					m.Name, m.Shape, m.Color, m.Transparency = "MapMark", Enum.PartType.Cylinder, Color3.fromRGB(255, 176, 92), 0.25
+					-- 길목마다 촛대가 하나씩 켜지며 보스방까지 이어짐
+					K.prop("CandleStand", CFrame.new(pos) * CFrame.Angles(0, i * 1.9, 0), state.model, 0.62, { solid = false })
+					K.fire(pos + Vector3.new(0, 6, 0), state.model, "candle", 1.6, 150, 1.3)
 				end
 			end)
 		end
@@ -325,7 +326,7 @@ local function runLarkaz(tower, state)
 	local function wake(room)
 		room.awake = true
 		for _, at in room.torches do
-			K.fire(at, L.decor, "torch", 1.1, 130)
+			K.fire(at, L.decor, "torch", 1.1, 130, 0.42, Color3.fromRGB(255, 194, 140))
 		end
 		shake(tower, 0.3, 0.7)
 		task.wait(1.1)
@@ -333,7 +334,7 @@ local function runLarkaz(tower, state)
 			return
 		end
 		K.glow(room.circle, Color3.fromRGB(226, 46, 40))
-		local lamp = K.light(L.decor, room.center + Vector3.new(0, 3, 0), Color3.fromRGB(255, 52, 40), 34, 2)
+		local lamp = K.light(L.decor, room.center + Vector3.new(0, 3, 0), Color3.fromRGB(255, 52, 40), 34, 1.1)
 		shake(tower, 0.55, 1.4)
 		task.wait(1.3)
 		if tower.hiddenState ~= token then
@@ -398,6 +399,11 @@ local function runLarkaz(tower, state)
 		end
 		hall.block.CanCollide = false
 		hall.block:SetAttribute("CamBlock", nil)
+		for _, l in L.gemLight:GetDescendants() do
+			if l:IsA("Light") then
+				l.Enabled = true -- 토굴의 붉은 보석 빛이 새어 나옴
+			end
+		end
 		shake(tower, 0.8, 1.6)
 		local g = F4.spawnWave(tower, { "Larkaz" }, { hall.front }, function()
 			if tower.hiddenState ~= token then
