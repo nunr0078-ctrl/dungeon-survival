@@ -464,18 +464,21 @@ function DungeonClient.start()
 
 	-- 3층: 필드마다 조명 · 하늘 · 바람(모양은 client/Floor3Fx)
 	local LERP_KEYS = { "Ambient", "OutdoorAmbient", "FogColor" }
+	local stood: Vector3? = nil -- 마지막으로 서 있던 자리(쓰러져 몸이 없는 사이에도 눈과 물결이 멈추지 않게)
 	RunService.RenderStepped:Connect(function(dt)
 		if zone ~= "F3" then
+			stood = nil
 			ScreenFx.setEye(0)
 			return
 		end
 		local root = rootNow()
-		if not root then
+		stood = if root then root.Position else stood
+		if not stood then
 			return
 		end
-		local key = Floor3Fx.step(dt, root.Position)
+		local key, look = Floor3Fx.step(dt, stood)
 		third = key
-		setSky(if key == "GARDEN" or key == "COTTAGE" then "F3G" else "F3")
+		setSky(look)
 		Workspace.GlobalWind = Workspace.GlobalWind:Lerp(Floor3.WIND[key] or Vector3.zero, math.min(1, dt))
 		ScreenFx.setEye(player:GetAttribute("WitchEye") or 0) -- 마녀의 눈: 한자리에 오래 있을수록 가장자리가 보랏빛으로 차오른다
 	end)

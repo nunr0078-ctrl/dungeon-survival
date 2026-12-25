@@ -1,5 +1,5 @@
 # 3층 화면 효과 그림과 하늘 둘레 모형(12-25)
-#   python3 tools/floor3_fx.py <출력 폴더> [floor3_paint 출력 폴더]   → f3_band · f3_haze(하늘 아래쪽을 안개 색으로 덮는 띠: 옅은 것 · 숲의 짙은 것) · f3_fade(첨탑 위쪽이 어둠 속으로 사라지는 그림: 둘째 인자의 SpireShaft 를 정면에서 찍음) · f3_ripple(물결) · f3_seed(은빛 홀씨) · f3_petal(꽃잎) .png + f3_dome.fbx(하늘 45도 한 쪽 · 첨탑 둘레 상자)
+#   python3 tools/floor3_fx.py <출력 폴더> [floor3_paint 출력 폴더]   → f3_band · f3_haze(하늘 아래쪽을 안개 색으로 덮는 띠: 옅은 것 · 숲의 짙은 것) · f3_fade(첨탑 위쪽이 어둠 속으로 사라지는 그림: 둘째 인자의 SpireShaft 를 정면에서 찍음) · f3_ripple(물결) · f3_petal(꽃잎) .png + f3_dome.fbx(하늘 45도 한 쪽 · 첨탑 둘레 상자)
 #   띠·그러데이션은 흰색 + 투명도만 → 안개 끝 너머에 두면 로블록스가 안개 색으로 칠해 줌(client/Floor3Fx)
 import sys, os, math, random
 import numpy as np, cv2, cairocffi as cairo
@@ -27,20 +27,6 @@ save("f3_haze", np.interp(e + n2 * 26 * smooth(8, 30, e), [0, 12, 26, 42, 60, 80
 S = 512; a = tnoise(S, S, 5, 9, 21, 3, True); b = tnoise(S, S, 7, 13, 22, 3, True); m = tnoise(S, S, 3, 4, 23, 3, True)
 ridge = lambda q, w: np.clip(1 - np.abs(q - .5) / w, 0, 1) ** 2
 save("f3_ripple", np.clip(ridge(a, .055) * .8 + ridge(b, .04) * .55, 0, 1) * smooth(.38, .66, m))
-
-# 은빛 홀씨: 가운데 씨, 가는 솜털 가닥, 끝마다 작은 갓
-def seed(S, sd):
-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, S, S); c = cairo.Context(s); R = random.Random(sd); cx = S / 2
-    g = cairo.RadialGradient(cx, cx, 0, cx, cx, cx * .98); [g.add_color_stop_rgba(p, 1, 1, 1, q) for p, q in ((0, .62), (.16, .36), (.45, .15), (.8, .04), (1, 0))]; c.set_source(g); c.paint()
-    c.set_line_cap(cairo.LINE_CAP_ROUND)
-    for i in range(74):
-        an = i * 2.39996 + R.uniform(-.1, .1); r = cx * math.sqrt((i + 9) / 84) * R.uniform(.70, .80); x, y = cx + math.cos(an) * r, cx + math.sin(an) * r
-        c.set_source_rgba(1, 1, 1, .34); c.set_line_width(S / 300); c.move_to(cx, cx); c.line_to(x, y); c.stroke()
-        for k in range(5):
-            q = an + (k - 2) * .42; c.set_source_rgba(1, 1, 1, .62); c.set_line_width(S / 330); c.move_to(x, y); c.line_to(x + math.cos(q) * S * .034, y + math.sin(q) * S * .034); c.stroke()
-        c.set_source_rgba(1, 1, 1, .9); c.arc(x, y, S / 170, 0, math.tau); c.fill()
-    c.set_source_rgba(1, 1, 1, 1); c.arc(cx, cx, S * .034, 0, math.tau); c.fill(); s.flush(); return np.frombuffer(s.get_data(), np.uint8).reshape(S, S, 4)[..., 3].astype(np.float32) / 255
-save("f3_seed", seed(512, 4))
 
 # 꽃잎 네 가지(2×2)
 S = 256; s = cairo.ImageSurface(cairo.FORMAT_ARGB32, S * 2, S * 2); c = cairo.Context(s)

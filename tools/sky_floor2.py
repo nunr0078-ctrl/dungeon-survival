@@ -95,7 +95,7 @@ def peaks(n, h0, h1, rough=.55, seed=1):  # 뾰족한 산줄기: 큰 봉우리 �
     return rep(f)
 
 
-def stars(img, face, n, seed, size, col, bright, emin=14, clump=None):
+def stars(img, face, n, seed, size, col, bright, emin=14, clump=None, fine=False):  # fine = 하늘에서 둥근 작은 점(면 귀퉁이에서도 안 늘어남) + 밝은 별에만 옅은 빛무리
     H = img.shape[0]; R = np.random.RandomState(seed); d = R.normal(size=(n, 3)).astype(np.float32); d /= np.linalg.norm(d, axis=1, keepdims=True); d[:, 1] = np.abs(d[:, 1]); e = np.degrees(np.arcsin(d[:, 1])); keep = (e > emin) & (R.rand(n) < smooth(emin, emin + 26, e) * .85 + .15)
     if clump: q = fbm(d[:, 0] * 2.1 + 7, d[:, 1] * 2.1, d[:, 2] * 2.1 + 3, 3); keep &= R.rand(n) < smooth(*clump, q) * .84 + .16
     d = d[keep]; b = R.rand(len(d)) ** 5; sz = size * (.55 + 1.5 * b); br = bright * (.28 + .9 * b); tw = R.rand(len(d))
@@ -104,6 +104,14 @@ def stars(img, face, n, seed, size, col, bright, emin=14, clump=None):
     elif face == "Dn": return
     else: w = d[:, ax[2]] * ax[3]; ok = w > 1e-3; d, w, sz, br, tw = d[ok], w[ok], sz[ok], br[ok], tw[ok]; u, v = d[:, ax[0]] * ax[1] / w, -d[:, 1] / w
     ok = (np.abs(u) < 1.02) & (np.abs(v) < 1.02)
+    if fine:
+        for uu, vv, b_, a, t in zip(u[ok].astype(float), v[ok].astype(float), ((sz[ok] / size - .55) / 1.5).astype(float), br[ok], tw[ok]):
+            s = size * (.55 + .62 * b_); g = 1 + uu * uu + vv * vv; a = min(a, .86); x, y = (uu + 1) / 2 * H - .5, (vv + 1) / 2 * H - .5; halo = b_ > .5; r = int((s * 9 if halo else s * 3.2) * g + 2); x0, x1, y0, y1 = max(0, int(x) - r), min(H, int(x) + r + 2), max(0, int(y) - r), min(H, int(y) + r + 2)
+            if x1 <= x0 or y1 <= y0: continue
+            U, V = np.meshgrid((np.arange(x0, x1) + .5) / H * 2 - 1, (np.arange(y0, y1) + .5) / H * 2 - 1); q = 2 * (1 - (U * uu + V * vv + 1) / np.sqrt((1 + U * U + V * V) * g)) / (s * 2 / H) ** 2; k = np.exp(-q / 2)
+            if halo: k = k + .07 * (b_ - .5) * 2 * np.exp(-q / 18)
+            img[y0:y1, x0:x1] += (k[..., None] * a * (np.array(col) * (1 - .35 * t) + 255 * .35 * t)).astype(np.float32)
+        return
     for uu, vv, s, a, t in zip(u[ok], v[ok], sz[ok], br[ok], tw[ok]):
         x, y = (uu + 1) / 2 * H - .5, (vv + 1) / 2 * H - .5; r = int(s * 3 + 2); x0, x1, y0, y1 = max(0, int(x) - r), min(H, int(x) + r + 2), max(0, int(y) - r), min(H, int(y) + r + 2)
         if x1 <= x0 or y1 <= y0: continue
@@ -140,7 +148,7 @@ def paint(key, face, bands):  # 하늘 한 면(실수 그림)
         col, a, b, k = z["cloud"]; s = 1 / (np.maximum(y, .02) + .22); q = fbm(x * s * 1.5 + 11, zz * s * 1.5 + 5, y * 1.2 + 2, 6); q2 = fbm(x * s * 1.5 + 11.25, zz * s * 1.5 + 5.2, y * 1.2 + 2, 6); m_ = smooth(a, b, q) * smooth(3, 22, e) * k; lit = np.clip((q - q2) * 5 + .45, 0, 1); img = img * (1 - m_[..., None] * .75) + m_[..., None] * (C(*col) * lit[..., None] + np.array(z["stops"][-1][1], np.float32) * (1 - lit[..., None])) * .95
     if key == "W": img += (smooth(.48, .8, fbm(x * 1.8 + 2, y * 1.8, zz * 1.8 + 8, 5)) * smooth(18, 50, e))[..., None] * C(12, 13, 26)
     if key == "N": stars(img, face, 15000, 3, .78, (120, 236, 228), 1.0, 14, (.40, .66)); stars(img, face, 160, 9, 1.7, (150, 255, 244), 1.05, 20)
-    if key == "L3": stars(img, face, 9000, 5, .74, (170, 214, 255), .95, 13, (.38, .66)); stars(img, face, 130, 12, 1.6, (186, 226, 255), 1.0, 20)
+    if key == "L3": stars(img, face, 9000, 5, .74, (170, 214, 255), 1.05, 13, (.38, .66), True); stars(img, face, 130, 12, .78, (190, 228, 255), 1.1, 20, None, True)  # 눈 내리는 밤에 큰 별이 뭉툭한 눈송이로 보여 잘게(12-25)
     if key == "W": stars(img, face, 5200, 4, .7, (214, 206, 236), .75, 18, (.40, .72)); stars(img, face, 60, 8, 1.4, (255, 226, 190), .85, 24)
     if key == "E": stars(img, face, 900, 6, .7, (236, 206, 170), .5, 30, (.5, .7))
     for a, col in bands:

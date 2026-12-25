@@ -1,18 +1,20 @@
 -- 3층 순례자의 길 화면(12-25, 시안 assets/floor3 자리 1~20). DungeonClient 가 3층에 있는 동안 enter → 매 프레임 step(dt, 자리) → leave 를 부른다
 --   조명      필드마다(Config/Floor3.LIGHTING) 부드럽게 섞음 · 꽃밭을 드나들 때만 바로 바꿈
 --   안개 띠   하늘 아래쪽을 지금 안개 색으로 덮어 땅과 하늘이 이어지게. 카메라를 따라다니는 하늘 모형(ReplicatedStorage.DungeonFx.F3Dome, 45도씩 여덟 쪽)
---             안개 끝보다 멀리 두면 로블록스가 안개 색으로 칠해 주니 색을 따로 맞추지 않는다. 한 통으로 만들면 가운데가 카메라라 투명한 것 중 맨 나중에 그려져 불꽃·홀씨를 가림 → 여덟 쪽
+--             안개 끝보다 멀리 두면 로블록스가 안개 색으로 칠해 주니 색을 따로 맞추지 않는다. 한 통으로 만들면 가운데가 카메라라 투명한 것 중 맨 나중에 그려져 불꽃·눈을 가림 → 여덟 쪽
 --   첨탑 끝   위로 갈수록 옅어지는 상자(F3Fade). 숲 안에서는 안개가 짧으니 더 아래에서부터 사라짐
 --   지형 색 이 층에 있는 동안 내 화면에서만 바꿈(Floor3.PALETTE)
---   물결 · 숲 위에 고인 보랏빛 안개(밖에서 볼 때) · 필드마다 공기(Floor2Fx.AIR 에 더함) · 은빛 홀씨(Workspace.SilverAt) · 꽃밭 굴뚝 연기
+--   물결 · 숲 위에 고인 보랏빛 안개(밖에서 볼 때) · 필드마다 공기(Floor2Fx.AIR 에 더함) · 강철바위 언덕의 오로라와 눈(client/AuroraFx, 여기서는 조명 · 물에 비친 색을 섞음) · 꽃밭 굴뚝 연기
 local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Device = require(ReplicatedStorage.Shared.Device)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
+local AuroraFx = require(script.Parent.AuroraFx)
 local Kit = require(script.Parent.VfxKit)
 local Floor2Fx = require(script.Parent.Floor2Fx)
 
@@ -22,7 +24,7 @@ local PHONE = Device.PHONE
 local ID = "rbxassetid://"
 local TEX = { -- tools/floor3_fx.py
 	band = ID .. 137198792827314, haze = ID .. 99145254876778, fade = ID .. 96565181926154,
-	ripple = ID .. 118013538726853, seed = ID .. 126848356123028, petal = ID .. 91470702070543,
+	ripple = ID .. 118013538726853, petal = ID .. 91470702070543,
 }
 local ORIGIN, WITCH_R = Floor3.ORIGIN, Floor3.FIELDS.WITCH.r
 local emitter, air, veil = Floor2Fx.emitter, Floor2Fx.air, Floor2Fx.veil
@@ -63,10 +65,10 @@ function AIR.F3_S(box) -- 뻘에 깔린 고약한 안개
 		dots(box, 7, rgb(196, 206, 96), rgb(120, 130, 50), 0.1, 1.3, { Acceleration = V3(0, 0.25, 0), LightEmission = 0.5 }),
 	}
 end
-function AIR.F3_E(box) -- 높은 언덕의 찬 바람
+function AIR.F3_E(box) -- 높은 언덕: 찬 바람에 쓸리는 눈가루(눈이 살랑살랑 내리는 곳이라 느리게)
 	return {
-		air("svd_flock", box, { Rate = 10, Lifetime = NR(1.4, 2.6), Speed = NR(18, 30), EmissionDirection = Enum.NormalId.Right, SpreadAngle = V2(6, 4), Rotation = NR(0, 360), RotSpeed = NR(-40, 40), LightInfluence = 0.4, LightEmission = 0.1, Brightness = 1.4, Color = CS(rgb(190, 208, 240)), Transparency = Kit.seq({ 1, 0.62, 0.7, 1 }), Size = Kit.seq({ 1.3, 2.2 }) }),
-		mistOf(box, 6, rgb(120, 146, 196), 0.8, 12, 21, { Lifetime = NR(2.4, 3.8), Speed = NR(13, 22), EmissionDirection = Enum.NormalId.Right, SpreadAngle = V2(8, 3) }),
+		air("svd_flock", box, { Rate = 6, Lifetime = NR(3, 5.5), Speed = NR(4, 9), EmissionDirection = Enum.NormalId.Right, SpreadAngle = V2(6, 4), Rotation = NR(0, 360), RotSpeed = NR(-40, 40), LightInfluence = 0.4, LightEmission = 0.1, Brightness = 1.4, Color = CS(rgb(206, 222, 246)), Transparency = Kit.seq({ 1, 0.62, 0.7, 1 }), Size = Kit.seq({ 1, 1.7 }) }),
+		mistOf(box, 5, rgb(120, 146, 196), 0.8, 12, 21, { Lifetime = NR(5, 8), Speed = NR(4, 9), EmissionDirection = Enum.NormalId.Right, SpreadAngle = V2(8, 3) }),
 	}
 end
 function AIR.F3_W(box) -- 지는 빛에 떠다니는 흙먼지와 풀씨
@@ -141,13 +143,13 @@ local function ripple(p: Instance)
 		t.Color3, t.Transparency = w[2], w[3]
 		t.Parent = p
 		-- 이웃한 물판과 무늬가 이어지게 모서리 자리만큼 밀어 둠
-		table.insert(list, { t = t, u = w[4], v = w[5], u0 = (p.Position.X - p.Size.X / 2) % w[1], v0 = (p.Position.Z - p.Size.Z / 2) % w[1] })
+		table.insert(list, { t = t, c = w[2], a = w[3], u = w[4], v = w[5], u0 = (p.Position.X - p.Size.X / 2) % w[1], v0 = (p.Position.Z - p.Size.Z / 2) % w[1] })
 	end
 	waves[p] = list
 end
 
 ---------------------------------------------------------------- 하늘 둘레 안개 띠 · 첨탑 끝 · 숲 위에 고인 안개
-local R = 1020 -- 안개 끝(1000)보다 멀게
+local R = 1090 -- 안개 끝(언덕 1000, 오로라 아래 1040)보다 멀게
 local folder: Folder? = nil
 local dome: { any } = {}
 local mist: { ParticleEmitter } = {}
@@ -216,67 +218,6 @@ local function build()
 	end
 end
 
----------------------------------------------------------------- 은빛 홀씨: 땅에서 떠올라 층이 서서히 밝아졌다가 진다
-local seeds: any = nil
-local function smooth(a: number, b: number, x: number): number
-	local t = math.clamp((x - a) / (b - a), 0, 1)
-	return t * t * (3 - 2 * t)
-end
-local function silverNow(): (number, number) -- 밝아진 정도, 지난 초
-	local at = Workspace:GetAttribute("SilverAt")
-	if type(at) ~= "number" then
-		return 0, math.huge
-	end
-	local t, dur = Workspace:GetServerTimeNow() - at, Floor3.SILVER.dur
-	return smooth(1, 13, t) * (1 - smooth(dur - 15, dur, t)), t
-end
-local function seedEmitter(box: BasePart, rate: number, s0: number, s1: number, speed: NumberRange, life: NumberRange): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = TEX.seed
-	e.Shape, e.ShapeStyle, e.EmissionDirection = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume, Enum.NormalId.Top
-	e.Rate, e.Lifetime, e.Speed, e.SpreadAngle = rate * (if PHONE then 0.5 else 1), life, speed, V2(16, 16)
-	e.Acceleration, e.Drag = V3(0.18, 0.05, 0.08), 0.02
-	e.Rotation, e.RotSpeed = NR(0, 360), NR(-14, 14)
-	e.LightInfluence, e.LightEmission, e.Brightness = 0, 0.75, 1.9
-	e.Color = CS(rgb(214, 246, 255), rgb(150, 220, 255))
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.08), NumberSequenceKeypoint.new(0.8, 0.14), NumberSequenceKeypoint.new(1, 1) })
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, s0 * 0.4, 0), NumberSequenceKeypoint.new(0.15, (s0 + s1) / 2, (s1 - s0) / 2), NumberSequenceKeypoint.new(1, (s0 + s1) / 2, (s1 - s0) / 2) })
-	e.Parent = box
-	return e
-end
-local ray = RaycastParams.new()
-ray.FilterType = Enum.RaycastFilterType.Include
-ray.FilterDescendantsInstances = { Workspace.Terrain }
-local function tickSeeds(cam: Vector3, t: number, on: boolean)
-	local rising = on and t >= 0 and t < Floor3.SILVER.dur - 12
-	if rising and not seeds and folder then
-		local near = Kit.part({ Name = "SilverNear", Transparency = 1, Size = V3(170, 2, 170) })
-		local far = Kit.part({ Name = "SilverFar", Transparency = 1, Size = V3(760, 3, 760) })
-		near.Parent, far.Parent = folder, folder
-		seeds = { near = near, far = far, list = {
-			seedEmitter(near, 24, 0.8, 2, NR(1.8, 4), NR(9, 14)),
-			seedEmitter(far, 62, 2, 5, NR(3, 7), NR(12, 18)),
-			emitter("svd_dot", near, { Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Rate = if PHONE then 14 else 34, Lifetime = NR(5, 9), Speed = NR(1.5, 4.5), SpreadAngle = V2(24, 24), LightEmission = 1, Brightness = 2.6, Color = CS(rgb(220, 248, 255), rgb(130, 206, 255)), Transparency = Kit.seq({ 1, 0.1, 0.4, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.14, 0.06), NumberSequenceKeypoint.new(1, 0.06, 0.03) }) }),
-		} }
-	end
-	if not seeds then
-		return
-	end
-	for _, e in seeds.list do
-		e.Enabled = rising
-	end
-	if rising then
-		local hit = Workspace:Raycast(cam + V3(0, 4, 0), V3(0, -140, 0), ray)
-		local y = if hit then hit.Position.Y else cam.Y - 8
-		seeds.near.CFrame = CFrame.new(cam.X, y + 1, cam.Z)
-		seeds.far.CFrame = CFrame.new(cam.X, ORIGIN.Y + 4, cam.Z)
-	elseif t > Floor3.SILVER.dur + 8 or t < 0 then
-		seeds.near:Destroy()
-		seeds.far:Destroy()
-		seeds = nil
-	end
-end
-
 ---------------------------------------------------------------- 꽃밭 굴뚝 연기
 local smokeAt: BasePart? = nil
 local function chimney(on: boolean)
@@ -298,11 +239,11 @@ end
 ---------------------------------------------------------------- 조명
 local COLORS = { "Ambient", "OutdoorAmbient", "ColorShift_Top", "FogColor" }
 local NUMS = { "Brightness", "FogStart", "FogEnd", "ExposureCompensation", "band", "haze" }
-local EXTRA = { band = true, haze = true, hand = true, silver = true }
-local cur: any = nil -- 섞이는 중인 값(은빛 홀씨 몫은 빼고)
+local EXTRA = { band = true, haze = true, hand = true }
+local cur: any = nil -- 섞이는 중인 값(오로라 몫은 빼고)
 local atHome = false
-local SILVER_AMB, SILVER_FOG = rgb(150, 182, 208), rgb(56, 96, 124)
-local slow = 0
+local slow, shone = 0, 0
+local hillSky = false
 
 -- 들어설 때 DungeonClient 가 바로 넣을 조명(원래 값을 적어 두었다가 되돌리므로 Lighting 속성만)
 function Floor3Fx.lightAt(pos: Vector3): { [string]: any }
@@ -344,19 +285,20 @@ function Floor3Fx.leave()
 	cur = nil
 	palette(false)
 	chimney(false)
+	AuroraFx.clear()
 	if folder then
 		folder:Destroy()
 	end
 	for _, d in if tower then tower.shafts else {} do
 		d.LocalTransparencyModifier = 0
 	end
-	folder, tower, seeds, mistOn = nil, nil, nil, false
+	folder, tower, mistOn = nil, nil, false
 	table.clear(dome)
 	table.clear(mist)
 end
 
--- 3층에 있는 동안 매 프레임. 지금 자리 이름을 돌려줌(하늘 · 손불을 DungeonClient 가 고름)
-function Floor3Fx.step(dt: number, pos: Vector3): string
+-- 3층에 있는 동안 매 프레임. 지금 자리 이름(손불)과 하늘 이름(Floor3.SKY)을 돌려줌
+function Floor3Fx.step(dt: number, pos: Vector3): (string, string)
 	local key = Floor3.lookAt(pos)
 	local L = Floor3.LIGHTING[key]
 	local home = key == "GARDEN" or key == "COTTAGE"
@@ -369,7 +311,8 @@ function Floor3Fx.step(dt: number, pos: Vector3): string
 		for _, n in NUMS do
 			cur[n] = L[n]
 		end
-		cur.silver, cur.forest = L.silver, if key == "WITCH" then 1 else 0
+		cur.forest = if key == "WITCH" then 1 else 0
+		AuroraFx.clear()
 	end
 	atHome = home
 	for _, n in COLORS do
@@ -378,22 +321,25 @@ function Floor3Fx.step(dt: number, pos: Vector3): string
 	for _, n in NUMS do
 		cur[n] += ((if n == "FogEnd" then math.min(L[n], FAR) else L[n]) - cur[n]) * k
 	end
-	cur.silver += (L.silver - cur.silver) * k
 	cur.forest += ((if key == "WITCH" then 1 else 0) - cur.forest) * k
-	local cam = Workspace.CurrentCamera.CFrame.Position
-	local s, st = silverNow()
-	tickSeeds(cam, st, not home)
-	s *= cur.silver
+	local eye = Workspace.CurrentCamera.CFrame
+	local cam = eye.Position
+	-- 언덕의 오로라가 보이는 정도. 옮겨 오는 검은 막이 덮인 동안은 조금만 펼쳐 두었다가, 막이 걷히면 눈앞에서 마저 펼쳐짐
+	local want = if home then 0 else Floor3.auroraAt(pos)
+	local cover = want > 0.3 and Players.LocalPlayer.PlayerGui:FindFirstChild("TravelCover")
+	local s = AuroraFx.rise(dt, if cover and cover.Enabled then 0.3 else want)
+	local amb1, top1, fog1, water1 = AuroraFx.look()
 	if not Lighting:GetAttribute("DevHold") then -- 시험 도구: 조명을 손으로 만지는 동안
-		local amb = (cur.Ambient :: Color3):Lerp(SILVER_AMB, 0.75 * s)
+		local amb = (cur.Ambient :: Color3):Lerp(amb1, 0.68 * s)
 		Lighting.Ambient, Lighting.OutdoorAmbient = amb, amb
-		Lighting.ColorShift_Top = cur.ColorShift_Top
-		Lighting.FogColor = (cur.FogColor :: Color3):Lerp(SILVER_FOG, 0.72 * s)
-		Lighting.Brightness = cur.Brightness + 0.5 * s
+		Lighting.ColorShift_Top = (cur.ColorShift_Top :: Color3):Lerp(top1, 0.7 * s)
+		Lighting.FogColor = (cur.FogColor :: Color3):Lerp(fog1, 0.72 * s)
+		Lighting.Brightness = cur.Brightness + 0.3 * s
 		Lighting.FogStart = cur.FogStart * (1 + 0.6 * s)
-		Lighting.FogEnd = cur.FogEnd + (math.min(1000, cur.FogEnd * 1.6) - cur.FogEnd) * s
-		Lighting.ExposureCompensation = cur.ExposureCompensation + 0.12 * s
+		Lighting.FogEnd = cur.FogEnd + (1040 - cur.FogEnd) * s -- 더 멀리 열면 먼 산에 그림자 얼룩이 드러남
+		Lighting.ExposureCompensation = cur.ExposureCompensation + 0.05 * s
 	end
+	AuroraFx.step(dt, eye)
 	-- 안개 띠
 	local parts, cfs = {}, {}
 	for _, d in dome do
@@ -419,12 +365,17 @@ function Floor3Fx.step(dt: number, pos: Vector3): string
 	end
 	slow += dt
 	if slow > 0.05 then
-		local t = os.clock()
+		local now = os.clock()
 		slow = 0
+		local shine = math.abs(s - shone) > 0.004 or s > 0
+		shone = s
 		for _, list in waves do
 			for _, w in list do
-				w.t.OffsetStudsU = (w.u0 - t * w.u) % w.t.StudsPerTileU
-				w.t.OffsetStudsV = (w.v0 - t * w.v) % w.t.StudsPerTileV
+				w.t.OffsetStudsU = (w.u0 - now * w.u) % w.t.StudsPerTileU
+				w.t.OffsetStudsV = (w.v0 - now * w.v) % w.t.StudsPerTileV
+				if shine then -- 오로라가 물에 비침
+					w.t.Color3, w.t.Transparency = w.c:Lerp(water1, 0.8 * s), w.a - 0.22 * s
+				end
 			end
 		end
 		chimney(home)
@@ -446,7 +397,9 @@ function Floor3Fx.step(dt: number, pos: Vector3): string
 			end
 		end
 	end
-	return key
+	-- 언덕 하늘은 별이 잔 그림(큰 별이 눈송이처럼 뭉툭해 보였음). 별 자리는 같아서 오로라가 펼쳐지는 사이에 바꾸면 티가 안 남
+	hillSky = s > (if hillSky then 0.15 else 0.3)
+	return key, if home then "F3G" elseif hillSky then "F3E" else "F3"
 end
 
 function Floor3Fx.start()
@@ -476,8 +429,10 @@ function Floor3Fx.preload()
 				table.insert(list, id)
 			end
 		end
-		for _, id in TEX do
-			table.insert(list, id)
+		for _, set in { TEX, AuroraFx.ART } do
+			for _, id in set do
+				table.insert(list, id)
+			end
 		end
 		pcall(ContentProvider.PreloadAsync, ContentProvider, list)
 	end)

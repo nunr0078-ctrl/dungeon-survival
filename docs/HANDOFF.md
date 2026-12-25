@@ -92,6 +92,10 @@
 - **지금 올라간 것**: 소품 75568696210538 · 나무 120463181628800 · 트리포 106622163697241 · 95178449847800 · 고친 것 134667222007727 · 111348817099551 · 127723992462205 · 128074422782846 · 먼 나무 102707026132974(→ `ReplicatedStorage.DungeonLod`)
 - 하늘: `tools/sky_floor2.py <N|E|S|W|WS>` 여섯 장 → 그림 올리는 법대로(한 번에 6장까지 — 35장을 한꺼번에 올리면 시간 초과) → `Config/Floor2.SKY`. 지평선 색 = 그 구역 `FogColor`(안개는 하늘을 안 물들여서). 직접 올린 하늘은 ClockTime 0 이면 까매짐 → 14 로 두고 밝기를 낮춤
 - `MeshPart:ApplyMesh` 는 처음 쓰는 모형마다 화면이 0.4초씩 멎음 → 모형을 바꿔 보일 땐 미리 복제해 둔 부품을 켜고 끄기(`FarCull`)
+- **3층부터는 표면 그림을 구워서 올림**(12-25, 사용자 「트리포와 같은 품질이거나 더 좋게」): `tools/floor3_props.py`(모양) → `tools/floor3_paint.py <출력> all` → `… merge`(그림 붙은 FBX, 한 파일 18MB 이하) → 올리기 → `tools/floor3_kit.luau`. 먼 모형 `tools/floor3_lod.py`(자잘한 것은 `small`). 시안과 맞대 보기 `tools/floor3_compare.py`. 뒤집힌 면 찾기 `tools/paint/holes.py`(게임은 면의 뒤를 안 그려서 그 자리가 뚫려 보임)
+  - 올라간 것: 소품 127526824458411 · 113583471318564 · 100869867713748 · 트리포 129253807200373 · 먼 모형 80887778083653 · 129443843321656 · 첨탑 74392693102270(먼 것 97747557839454) · 하늘 둘레 91327212758072 · 고친 것 117953898011542(먼 오두막 96620433558913) · 눈송이 판 107136282694211(`ReplicatedStorage.DungeonFx.F3Flake`)
+  - `CollisionFidelity` 는 **게임 안에 넣은 뒤에** 정해야 남음 — 밖에서 정하면 말없이 Default 로 돌아감
+- **판마다 달라지는 층은 한 판만 보고 끝내지 말 것**: `python3 tools/sim/floor3_sim.py` 가 스튜디오 없이 수십 판을 돌려 소품 수 · 길 막힘 · 뜬 것을 찾음. 4층부터도 같은 방법으로
 
 ### 플레이 시험 순서 (이펙트·동작 확인)
 1. `start_stop_play` true
@@ -102,7 +106,8 @@
 6. `video_capture` datamodel_type "Client" is_start true → `Remotes.CombatAction:FireServer("basic", nil, look, pos)` 몇 번 → is_start false
 7. 옆 모습은 Scriptable 카메라를 RenderStepped 로
 8. 영상은 `AppData\Local\Roblox\tmp-capture-storage\mcp\<id>\*.mp4` → 블렌더 파이썬으로 `DungeonAssets\vids\` 에 복사 → `device_stage_files` → `bash tools/vidsheet.sh <mp4> <out.jpg> <시작초> <fps> <장수>` 로 장면 모음
-- **던전 둘러보기 도우미**(12-25): 플레이를 시작한 뒤 `tools/dev_view.luau` 내용을 Client 에서 한 번 실행 → `_G.at`(그 자리에서 보기) · `_G.see`(안 막힌 쪽을 골라 보기) · `_G.use("들어가기")` · `_G.walk` · `_G.perf`(그리는 양). 먼저 서버에서 5초 기다렸다 `/god` — 안 하면 몬스터에 맞아 결산 창과 흐림이 화면을 가림. 구역 이동 `/f2 N|E|S|W`, 다른 층 `/f3 ORC` 처럼
+- **던전 둘러보기 도우미**(12-25): 플레이를 시작한 뒤 `tools/dev_view.luau` 내용을 Client 에서 한 번 실행 → `_G.at`(그 자리에서 보기) · `_G.see`(안 막힌 쪽을 골라 보기) · `_G.use("들어가기")` · `_G.walk` · `_G.perf`(그리는 양). 먼저 서버에서 5초 기다렸다 `/god` — 안 하면 몬스터에 맞아 결산 창과 흐림이 화면을 가림. 구역 이동 `/f2 N|E|S|W`, 다른 층 `/f3 ORC` 처럼. 3층은 `_G.spot(x, z, 보는 x, 보는 z, 뒤, 위, 시야각, 기다림)`(층 가운데 기준) · 하늘 보기 `_G.up(올려다보는 각, 방향 180 = 서쪽)`
+- **폰 화면으로 보기**(12-25): 편집 모드에서 `ReplicatedStorage` 속성 `DevPhone = true` → 플레이(폰용 개수 · 폰용 그리는 거리로 돎, `Shared/Device`). **저장하기 전에 속성을 꼭 지울 것**
 - **대장간 강화 연출 보기**(12-24): `/gearset 4` → `/enh 11 success`(또는 `fail`·`break`, 끝나면 `/enh off`) → 서버에서 캐릭터를 `workspace:GetAttribute("TownNpc_Smith")` 앞 6칸으로 → E → 「장비를 강화한다」. 보호권은 창에서 켜고 `break`
 - **정수 강화 연출 보기**(12-24): `/setess SirenQueen,VolHerchan,Milayel` → `/essenh 6` → `/essinv SirenQueen 5` → `/essres success`(또는 `fail`·`break`, 끝나면 `off`) → `TownNpc_Priest` 앞 6칸 → E → 「정수를 강화한다」. `/snap` 은 서버 메모리에만 남으니 **플레이를 멈추기 전에 꼭 `/restore`**(잊었으면 `PlayerData_v1_studio` 의 이전 판에서 되살림)
 - 갑옷 입히기는 `/gearset 단계`(전사 = 중갑, 나머지 = 경갑) 뒤 `/hands …`
@@ -140,6 +145,7 @@
 - 시작 화면 START 가상 클릭이 안 먹으면 `GuiService.SelectedObject = START 버튼` 후 `Return`. 끝나면 nil.
 - user_mouse_input 좌표 = GUI 좌표(스크린샷보다 y 약 −58). 가상 마우스로는 hover·끌기 시험 불가 → 사용자에게 부탁.
 - 렌더 프레임은 스튜디오 창이 앞에 없으면 15로 묶임(게임 계산은 60).
+- **빔(Beam)으로 하늘을 그릴 때**(12-25 잼, 오로라): ① 하늘 그림만 빼고 모두 안개를 탄다 — 더하기 빔·입자는 안개 끝에서 사라짐 → 카메라를 따라다니게 두고 거리를 안개 안쪽으로 당김 ② 화면에 더해지는 빛 = `Brightness × (그림 불투명도 × (1 − Transparency) × 색)²`, 거리로는 `(1 − 거리/안개 끝)` 쯤 줄어듦 → **옅은 곳이 생각보다 훨씬 어둡게** 나오니 부드럽게 보이려면 그림 불투명도를 제곱근으로 담고, 두 장을 겹쳐 넘길 땐 `1 − √비율` ③ `FaceCamera = false` 면 붙임점 Y 축이 띠의 폭 방향, `Stretch` 에서 `TextureLength` 는 그림이 되풀이되는 수 ④ 투명 그림을 입힌 MeshPart 는 `Transparency` 가 0.02 이상이어야 그림의 투명이 살아남
 - 메뉴 버튼 가상 클릭: 버튼의 `AbsolutePosition + AbsoluteSize/2` 를 그대로 x·y 로(그 좌표 = 스크린샷 y −58). instance_path 는 이름 없는 Frame 이 겹쳐 잘 안 찾음
 - 창을 코드로 열기(12-18 밤): Client 에서 `require(PlayerScripts.Client.SkillWindow).open(require(PlayerScripts.Client.ShoulderCamera), function() end)` — BagWindow·EquipWindow 도 같은 꼴. 메뉴 버튼을 가상 클릭하면 열린 창이 닫히며 꼬이기 쉬움
 - 시험 프로필 가방이 무게 100/100 이라 새 장비가 안 들어감(`/bagtrim` 금지) → 칸 모양 시험은 `ItemCell.cell(부모, {k="gear", it={...}}, 순서)` 로 가짜 칸을 그려서
@@ -153,7 +159,7 @@
 - **새 연출(정수 강화·정수 스킬 절정·보스)**: `VFX_GUIDE` 2-2장 순서대로 — 사용자가 가장 마음에 들어 한 방식(12-24). 본보기 코드 `client/ForgeStage`·`ForgeFx`
 - **UI 새로 만들 때**: HTML 시안은 「다 별로」였음 → 게임 안에서 진짜 `Window`·`UIKit` 로 시안 여러 개. 진행 막대 `UIKit.gauge` · 골드·영혼석 `UIKit.coin`·`UIKit.gem`
 - **픽셀 그림**(재화·게임패스·메뉴): `tools/ui/pixel_coins.py` · `pixel_pass.py` · `pixel_menu.py`(32칸) → 띄울 때 `ResampleMode = Pixelated`, 크기는 32의 배수
-- **화면이 무거운지 보기**: `_G.perf()` 의 삼각형 수. 자동 단계 줄이기(RenderFidelity)는 300칸 안에서는 안 먹으므로 소품을 수백 개 까는 층은 `FarCull` 에 폴더를 더함(지금은 2층만). 한 화면 50만 안쪽을 목표로
+- **화면이 무거운지 보기**: `_G.perf()` 의 삼각형 수. 자동 단계 줄이기(RenderFidelity)는 300칸 안에서는 안 먹으므로 소품을 수백 개 까는 층은 `FarCull` 에 폴더를 더함(지금은 2·3층). 한 화면 50만 안쪽을 목표로
 - **트리포 3D 파일 받기**: 내보내기 링크 서버가 파이썬 요청을 막음(403, 1010). 브라우저인 척 이름을 바꿔 뚫지 말 것 → **내장 브라우저의 트리포 탭**(사용자 로그인)에서 `fetch` → base64 를 `javascript_tool` 결과로 돌려받으면 큰 결과가 작업 공간 파일로 저장됨 → 풀어서 씀. **저장 창이 안 떠서 사용자가 누를 게 없음.** 압축된 GLB 는 `meshoptimizer` 로 한 번 풀고 `tools/cave_tripo.py`
 - **땅에 안 빠지게**(12-24): ① 부품 한 변은 2048 이 끝 — 더 크게 넣으면 말없이 잘려 끝이 빈다 → `SolidGround.tiles` ② 섬·원판 가장자리는 `SolidGround.ring/rect/bed` ③ 지형은 겉만 단단해서 **속으로 들어가면 그대로 밑으로 빠진다** → 캐릭터를 옮기는 코드는 `SafeSpot.near`(자리 찾기)·`SafeSpot.blink`(순간이동 기술)를 거치고 `SafeSpot.stream` 으로 땅을 먼저 보냄 ④ 내 화면에 땅이 늦으면 `TravelCover` 가 붙잡음 ⑤ 층마다 밑판 `SolidGround.start`(새 층이면 한 줄 추가). 확인은 `tools/floor_flood.luau`
 - **포탈 세우기**(12-24): `PortalGate.stand`(땅에 맞춤) · `aside`(도착 자리의 귀환 포탈 — 정면이 아니라 앞쪽 옆) · `slab`+`before`(네모 석판을 오는 쪽으로 돌려 키우고 앞에 포탈) · `at`(폴더가 아직 Workspace 에 없을 때). **지형을 채운 바로 그 틱에는 땅을 못 짚는다** → `task.wait()` 뒤에 레이. 새 포탈은 앞이 트였나·땅 틈·벽 겹침을 재고 실제로 들어가 볼 것

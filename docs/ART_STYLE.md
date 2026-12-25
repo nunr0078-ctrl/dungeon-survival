@@ -29,11 +29,13 @@ Stylized low-poly 3D game model for a grim dark fantasy dungeon survival game. C
 | 재질 | 쓰는 곳 | 색 |
 |---|---|---|
 | Basalt · Slate · Rock · LeafyGrass | 1층(바위·다진 바닥·암흑지대·이끼). Slate 는 2층 소굴 깊은 바닥, LeafyGrass 는 2층 숲도 | (130,116,106) · (116,101,88) · (88,82,96) · (70,104,58) |
-| Ground | 2층 숲 흙 · 3층 일부 | (74,70,46) |
+| Ground | 2층 숲 흙 · 3층 | (74,70,46) |
 | Sandstone · Limestone | 2층 소굴 붉은 절벽·바닥 · 깊은 검은 절벽(Sandstone 은 3층도) | (114,76,57) · (31,32,38) |
 | Mud · Cobblestone | 2층 망자의 땅 남쪽 진흙 · 북쪽 돌바닥(Mud 는 3층 마녀의 숲도) | (56,51,47) · (78,80,84) |
 | Sand | 2층 사막 | (104,82,60) |
-| Grass · Concrete · Snow · Salt · Asphalt | 3층(이끼 · 강철빛 바위 · 검은 펄 · 신전 돌바닥 · 오크 마당) | `Floor3Generator.MAT` |
+| Grass · Snow · Salt · Asphalt | 3층(이끼 · 검은 펄 · 신전 돌바닥 · 오크 마당) | `server/Floor3Land` 의 `colors()` |
+| Sandstone · Slate · Ground · Limestone | 3층에 있는 동안 **내 화면에서만** 다른 색(Limestone = 언덕의 눈 덮인 바위). 층을 나가면 위의 색으로 되돌아감 | `Config/Floor3` 의 `PALETTE` |
+| Concrete | 안 씀(12-25) — 비탈에서 계단처럼 꺾여 보임 | |
 | Brick · CrackedLava · Glacier · Ice | 5층 | `Floor5Generator.MAT` |
 - 6~10층 바닥은 지형이 아니라 부품이라 겹치지 않음(8층 풀밭만 지형 — Grass 라 3층 이끼 색을 따라감)
 - 지형 겉면은 채운 칸보다 **2칸 위**에 생긴다(0 까지 채우면 땅은 2). 구덩이는 4칸 격자에 맞춘 네모(`FillBlock`)로 파야 제 깊이가 나온다(공·원기둥은 얕은 웅덩이)

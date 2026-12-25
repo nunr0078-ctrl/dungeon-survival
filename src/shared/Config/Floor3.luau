@@ -108,8 +108,8 @@ Floor3.WITCH = {
 
 -- 마녀의 오두막 꽃밭: 층과 따로 떨어진 곳(12-25)
 Floor3.GARDEN = { ORIGIN = Vector3.new(-4200, 0, -7000), r = 64 }
--- 은빛 홀씨: 사람이 처음 들어온 뒤 first 초 사이에 한 번, 그 뒤로는 again 초 사이(한 판이 길어야 1시간 → 한 판에 한 번쯤)
-Floor3.SILVER = { dur = 72, first = { 200, 420 }, again = { 2100, 2700 } }
+-- 강철바위 언덕의 오로라와 눈(12-25 사용자: 언덕에서만, 언덕에 가면 언제나). 언덕 가운데에서 r 안쪽, 서 있는 높이 low(비탈 아래) → high(언덕 위)로 올라갈수록 펼쳐진다. 모양은 client/AuroraFx
+Floor3.AURORA = { r = 436, low = 5, high = 38 }
 
 -- 오크 군락지 제단(원작: 오크 대전사의 마석 777개 → 12-03 확정 7개)
 Floor3.ALTAR = { stones = 7, reform = 300 } -- reform = 영웅 셋이 다 쓰러지면 석상이 다시 굳는 시간(설계)
@@ -117,7 +117,7 @@ Floor3.ALTAR = { stones = 7, reform = 300 } -- reform = 영웅 셋이 다 쓰러
 -- 필드마다 내 화면 조명(클라이언트 client/Floor3Fx 가 부드럽게 섞음). 원작: 3층은 대개 너무 어두워 분간하기 어렵다. 색은 12-25 시안 자리 1~20
 --   2층과 같은 방식: 시각은 낮(14시)으로 두고 해를 약하게(밤 시각이면 하늘 그림이 꺼짐)
 --   band · haze = 하늘 아래쪽을 안개 색으로 덮는 정도(0~1): band 지평선 위 12도까지 · haze 머리 위까지 옅어지며(마녀의 숲)
---   hand = 손불 { 밝기, 거리, 색 } · silver = 은빛 홀씨가 떠오를 때 밝아지는 정도
+--   hand = 손불 { 밝기, 거리, 색 }
 local rgb = Color3.fromRGB
 local HAND = rgb(255, 214, 170)
 local function light(amb: Color3, bright: number, top: Color3, fog: Color3, fogStart: number, fogEnd: number, expo: number, o: any)
@@ -125,7 +125,7 @@ local function light(amb: Color3, bright: number, top: Color3, fog: Color3, fogS
 		Ambient = amb, OutdoorAmbient = amb, Brightness = bright, ColorShift_Top = top, ColorShift_Bottom = Color3.new(),
 		ClockTime = 14, GeographicLatitude = 28, FogColor = fog, FogStart = fogStart, FogEnd = fogEnd, ExposureCompensation = expo,
 		EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0.35,
-		band = o.band or 1, haze = o.haze or 0, hand = o.hand or { 0.5, 26, HAND }, silver = o.silver or 1,
+		band = o.band or 1, haze = o.haze or 0, hand = o.hand or { 0.5, 26, HAND },
 	}
 end
 Floor3.LIGHTING = {
@@ -137,9 +137,9 @@ Floor3.LIGHTING = {
 	TEMPLE = light(rgb(112, 122, 144), 1, rgb(80, 104, 150), rgb(27, 35, 51), 30, 340, 0.15, { band = 0.9 }), -- 사원: 차고 흰 빛
 	ORC = light(rgb(86, 76, 80), 0.45, rgb(84, 52, 32), rgb(35, 27, 30), 30, 360, 0.12, { band = 0.9, hand = { 0.35, 24, HAND } }), -- 군락지: 빛은 모닥불이 맡음
 	REED = light(rgb(114, 112, 120), 0.8, rgb(70, 70, 92), rgb(30, 34, 51), 30, 400, 0.15, { band = 0.9 }),
-	WITCH = light(rgb(90, 80, 108), 0.5, rgb(84, 62, 130), rgb(80, 62, 100), 8, 124, 0.12, { band = 1, haze = 1, silver = 0.45, hand = { 0.55, 26, HAND } }), -- 숲: 몇 걸음 앞만 보이는 보랏빛 안개
-	GARDEN = light(rgb(142, 138, 124), 2.3, rgb(255, 214, 150), rgb(186, 196, 160), 70, 460, 0.05, { band = 0, silver = 0, hand = { 0, 20, HAND } }), -- 꽃밭: 밖과 정반대로 따뜻한 낮
-	COTTAGE = light(rgb(98, 78, 64), 0.25, rgb(120, 80, 40), rgb(150, 158, 126), 60, 420, 0.05, { band = 0, silver = 0, hand = { 0.1, 20, HAND } }), -- 오두막 안: 벽난로 빛
+	WITCH = light(rgb(90, 80, 108), 0.5, rgb(84, 62, 130), rgb(80, 62, 100), 8, 124, 0.12, { band = 1, haze = 1, hand = { 0.55, 26, HAND } }), -- 숲: 몇 걸음 앞만 보이는 보랏빛 안개
+	GARDEN = light(rgb(142, 138, 124), 2.3, rgb(255, 214, 150), rgb(186, 196, 160), 70, 460, 0.05, { band = 0, hand = { 0, 20, HAND } }), -- 꽃밭: 밖과 정반대로 따뜻한 낮
+	COTTAGE = light(rgb(98, 78, 64), 0.25, rgb(120, 80, 40), rgb(150, 158, 126), 60, 420, 0.05, { band = 0, hand = { 0.1, 20, HAND } }), -- 오두막 안: 벽난로 빛
 }
 local function sky(ft: number, bk: number, lf: number, rt: number, up: number, dn: number): { [string]: string }
 	local id = "rbxassetid://%d"
@@ -147,6 +147,7 @@ local function sky(ft: number, bk: number, lf: number, rt: number, up: number, d
 end
 Floor3.SKY = { -- tools/sky_floor2.py (L3 · G3)
 	F3 = sky(72827319689855, 124517173814989, 96057828976699, 81401683072046, 114278382023253, 102770480539303),
+	F3E = sky(118994433329911, 100098736130527, 107052684745649, 121657201793927, 70664638689218, 102770480539303), -- 강철바위 언덕: 같은 하늘, 별만 잘게(L3 의 fine)
 	F3G = sky(120537027896027, 82641729657525, 130384787158385, 122258888376286, 131265857716005, 133243116526099),
 }
 -- 지형 재질 색을 3층에 있는 동안 내 화면에서만 바꿈(SetMaterialColor 는 맵 전체에 걸리지만, 클라이언트에서 부르면 그 사람 화면에만 — 떠나면 되돌림). 다른 층이 쓰는 재질도 여기 적으면 이 층 색으로 쓸 수 있다
@@ -154,7 +155,7 @@ Floor3.PALETTE = {
 	Sandstone = rgb(92, 82, 77), -- 비탈길 · 갈대밭 마른 흙(2층에서는 붉은 절벽)
 	Slate = rgb(112, 100, 91), -- 그 위 밟힌 길(1층에서는 다진 바닥)
 	Ground = rgb(78, 71, 56), -- 그냥 땅(2층에서는 풀빛 숲 흙)
-	Limestone = rgb(86, 92, 104), -- 강철바위 언덕(2층에서는 검은 절벽)
+	Limestone = rgb(122, 135, 156), -- 강철바위 언덕에만 쓰는 재질: 눈 덮인 강철빛 바위(2층에서는 검은 절벽)
 }
 Floor3.WIND = { E = Vector3.new(16, 0, 5), W = Vector3.new(9, 0, 2) } -- 나머지는 바람 없음
 
@@ -207,6 +208,16 @@ function Floor3.lookAt(pos: Vector3): string
 		id = "E"
 	end
 	return id or "DEFAULT"
+end
+
+-- 강철바위 언덕에 얼마나 올라와 있나 0~1(오로라와 눈)
+function Floor3.auroraAt(pos: Vector3): number
+	local A = Floor3.AURORA
+	if (rel(pos) - Floor3.FIELDS.E.at).Magnitude > A.r then
+		return 0
+	end
+	local t = math.clamp((pos.Y - Floor3.ORIGIN.Y - A.low) / (A.high - A.low), 0, 1)
+	return t * t * (3 - 2 * t)
 end
 
 function Floor3.fieldName(id: string?): string

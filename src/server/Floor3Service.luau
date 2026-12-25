@@ -2,7 +2,7 @@
 --   2층 지역마다 다른 도착 지점(녹빛꼬리 습지·강철바위 언덕·칠흑의 강어귀·황혼의 비탈길), 도착 지점엔 2층으로 돌아가는 포탈
 --   한가운데 마녀의 숲: 방향치·환청·환각·통각강화, 마녀의 눈(한자리에 오래 있으면 카니바로)
 --   마녀의 오두막(유일한 안전지대): 숲 어딘가의 빛나는 나무에 손을 대면 따로 떨어진 꽃밭으로(12-25 사용자 확정 「가」, 원작). 다섯 명까지, 5분 뒤 닫히고 2분 뒤 다른 자리에
---   은빛 홀씨(12-25 사용자 확정, 원작): 한 판에 한 번 땅에서 민들레 홀씨 같은 빛이 떠올라 1분쯤 층이 밝아진다. 모양은 client/Floor3Fx
+--   강철바위 언덕의 오로라와 눈(12-25 사용자)은 화면에서만: client/AuroraFx
 --   오크 군락지 제단: 대전사의 마석 7개를 바치면 석상에서 오크 히어로 셋이 깨어난다
 --   숲 한가운데 4층 포탈 → 4층 천공의 탑(Floor4Service)
 -- 플레이어 속성(클라이언트가 씀): Floor3Field(지금 필드, 꽃밭은 GARDEN) · Disoriented(방향치) · PainAmp(통각강화 배율) · WitchEye(0~1, 마녀의 눈 차오름)
@@ -380,23 +380,6 @@ end
 
 table.insert(MonsterService.safeChecks, Floor3.inGarden)
 
----------------------------------------------------------------- 은빛 홀씨(원작: 땅에서 민들레씨 같은 은빛 빛 덩이가 떠올라 층이 서서히 밝아지고 1분쯤 뒤 천장에 닿아 사라짐)
-local silverAt: number? = nil -- 다음에 떠오를 때(사람이 처음 들어온 뒤부터 셈)
-function Floor3Service.silver() -- 개발 명령(/silver)에서도 부름
-	Workspace:SetAttribute("SilverAt", Workspace:GetServerTimeNow())
-	silverAt = os.clock() + math.random(Floor3.SILVER.again[1], Floor3.SILVER.again[2])
-end
-local function tickSilver(anyone: boolean)
-	if not anyone then
-		return
-	end
-	if not silverAt then
-		silverAt = os.clock() + math.random(Floor3.SILVER.first[1], Floor3.SILVER.first[2])
-	elseif os.clock() >= silverAt then
-		Floor3Service.silver()
-	end
-end
-
 ---------------------------------------------------------------- 마녀의 숲: 필드 효과·마녀의 눈·움직이는 나무
 local state: { [Player]: any } = {}
 
@@ -434,7 +417,6 @@ end
 
 local function tickPlayers(dt: number)
 	local land = Floor3Service.land
-	local anyone = false
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
 		local st = state[player]
@@ -453,7 +435,6 @@ local function tickPlayers(dt: number)
 			guests[player] = nil
 			player:SetAttribute("InGarden", nil)
 		end
-		anyone = anyone or inside
 		local fieldKey = if inside then (field or "ROAD") elseif garden then "GARDEN" else nil
 		if fieldKey ~= st.field then
 			st.field = fieldKey
@@ -501,7 +482,6 @@ local function tickPlayers(dt: number)
 			st.carnivaro = summonCarnivaro(land, player, r)
 		end
 	end
-	tickSilver(anyone)
 end
 
 -- 움직이는 나무(원작): 숲에 사람이 있으면 근처 나무 몇 그루가 안 보는 사이 자리를 옮긴다
