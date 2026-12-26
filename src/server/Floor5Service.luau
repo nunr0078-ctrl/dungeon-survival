@@ -64,14 +64,14 @@ end
 Floor5Service.prompt = prompt
 
 -- 멀리 순간이동: 바닥을 먼저 불러온다(README 성능 규칙 8)
-local function teleport(player: Player, cf: CFrame)
+local function teleport(player: Player, cf: CFrame, pitch: number?) -- pitch = 도착했을 때 올려다보는 각도(도, 없으면 늘 하던 대로)
 	local ch = player.Character
 	if not ch then
 		return
 	end
 	pcall(player.RequestStreamAroundAsync, player, cf.Position, 3)
 	ch:PivotTo(cf)
-	Remotes.RunEvent:FireClient(player, { t = "face", look = cf.LookVector })
+	Remotes.RunEvent:FireClient(player, { t = "face", look = cf.LookVector, pitch = pitch })
 	Remotes.CombatEvent:FireClient(player, { t = "fade", dur = 0.6 })
 end
 Floor5Service.teleport = teleport
@@ -569,7 +569,7 @@ function Floor5Service.enter(player: Player): boolean
 	if not land or not player.Character then
 		return false
 	end
-	teleport(player, land.start)
+	teleport(player, land.start, Floor5.START_PITCH) -- 천장 구멍과 쏟아지는 빛이 보이게
 	if not DungeonRun.inRun(player) then
 		DungeonRun.start(player)
 	end

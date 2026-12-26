@@ -1,8 +1,8 @@
 -- 5층 대마경 화면(12-26, 시안 assets/floor5 자리 1~24). 서버(Floor5Generator · Floor5Scene · Floor5Mirror)는 자리만 정하고 모양은 여기서
 --   땅 그림     지형 재질 여섯 가지에 5층 그림을 입힘(MaterialService 덮어쓰기, tools/floor5_mats.luau). 5층에 있는 동안 내 화면에서만 — 나가면 되돌림
 --   용암        판이 조금씩 밀렸다가 그림 한 장(64칸)마다 제자리로(F5Lava) · 절벽에서 떨어지는 줄기(F5Fall) · 솟는 불티(F5Heat)
---   빛          자리만 적힌 빛(F5Glow) 가운데 가까운 몇 개만 스르르 켬 · 천장 틈의 붉은 빛기둥(F5Shaft)
---   안개        구덩이 · 낭떠러지 밑(F5Mist) · 거울과 바위 구멍에서 흘러나오는 것(F5Pour)
+--   빛          자리만 적힌 빛(F5Glow) 가운데 가까운 몇 개만 스르르 켬 · 천장 구멍에서 퍼져 내리는 붉은 빛 자락(F5Shaft)
+--   안개        구덩이 · 낭떠러지 밑(F5Mist) · 거울과 바위 구멍에서 흘러나오는 것(F5Pour) · 망령의 협곡에 떠도는 띠(F5Wisp)
 --   거울        거울면에 일렁이는 빛(F5Sheen) · 공중에 멈춘 조각(F5Bob) · 얼음 밑을 도는 큰 그림자(F5Shadow)
 --   조명 · 하늘  look(dt) 를 DungeonClient 가 5층에 있는 동안 매 프레임 부름(Config/Floor5.LIGHTING · SKY)
 local CollectionService = game:GetService("CollectionService")
@@ -27,9 +27,9 @@ local PHONE = Device.PHONE
 local TAU = math.pi * 2
 local player = Players.LocalPlayer
 local terrain = Workspace.Terrain
-local TEX = { -- 앞의 둘은 tools/floor5_fx.py, 나머지는 tools/floor4_fx.py
+local TEX = { -- fall · shadow · ray · wisp = tools/floor5_fx.py, 나머지는 tools/floor4_fx.py
 	fall = "rbxassetid://79733099264509", shadow = "rbxassetid://105135939524498",
-	shaft = "rbxassetid://115981110669718", mist = "rbxassetid://71045858946467", drift = "rbxassetid://70415151846591",
+	ray1 = "rbxassetid://131159223995919", ray2 = "rbxassetid://93656993542162", wisp = "rbxassetid://126913385185375", mist = "rbxassetid://71045858946467", drift = "rbxassetid://70415151846591",
 }
 local emitter, air, veil = Floor2Fx.emitter, Floor2Fx.air, Floor2Fx.veil
 
@@ -58,7 +58,15 @@ local function zoneAt(pos: Vector3): string?
 	if Floor5.inMirror(pos) then
 		return Floor5.mirrorZone(pos)
 	end
-	return Floor5.fieldAt(pos)
+	local field = Floor5.fieldAt(pos)
+	if field == "HELLFIRE" then -- 이프리트의 잠자리만 빛이 다름
+		local land = Workspace:FindFirstChild("Floor5")
+		local at, half = land and land:GetAttribute("DenAt"), land and land:GetAttribute("DenHalf")
+		if at and half and math.abs(pos.X - at.X) < half.X and math.abs(pos.Z - at.Z) < half.Z then
+			return "DEN"
+		end
+	end
+	return field
 end
 local zone = "START"
 function Floor5Fx.zone(): string
@@ -75,6 +83,50 @@ local function group(owner: BasePart, far: number, list: { any })
 end
 local function dropGroup(owner)
 	groups[owner] = nil
+end
+
+-- 큰 띠(빛 자락 · 안개 띠 · 용암 줄기)는 그림이 도착한 뒤에 붙임: 그림 없이 그려지면 허연 판때기로 보임(12-26, 그림이 늦게 오던 날 알게 됨)
+--   PreloadAsync 에 번호만 주면 멀쩡한 그림도 Failure 로 돌아옴 → 화면 구석에 아주 작게 그려 받게 하고(Kit.warm) 상태를 물어봄. 띠는 따로 올라가므로 띠로도 한 번(Kit.warmBands)
+local waiting: { [Instance]: any } = {} -- 기다리는 사이 멀어졌다 돌아온 부품에 두 벌 붙지 않게
+local function withPics(ids: { string }, build: (any) -> ())
+	return function(p)
+		local token = {}
+		waiting[p] = token
+		task.spawn(function()
+			Kit.warm(ids)
+			for _, id in ids do
+				while p.Parent and ContentProvider:GetAssetFetchStatus(id) ~= Enum.AssetFetchStatus.Success do
+					task.wait(0.25)
+				end
+			end
+			Kit.warmBands(ids)
+			if waiting[p] == token then
+				waiting[p] = nil
+				if p.Parent then
+					build(p)
+				end
+			end
+		end)
+	end
+end
+local function fetchOnly(ids: { string }) -- 받아만 두기(하늘 그림): 들고 있으면 무거우므로 받고 나면 놓음
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "F5Fetch", false, true
+	local list = {}
+	for i, id in ids do
+		local l = Instance.new("ImageLabel")
+		l.Size, l.Position, l.BackgroundTransparency, l.ImageTransparency, l.Image = UDim2.fromOffset(1, 1), UDim2.fromOffset(i, 0), 1, 0.95, id
+		l.Parent = gui
+		table.insert(list, l)
+	end
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local t = os.clock()
+	for _, l in list do
+		while not l.IsLoaded and os.clock() - t < 25 do
+			task.wait(0.2)
+		end
+	end
+	gui:Destroy()
 end
 
 ---------------------------------------------------------------- 용암
@@ -196,27 +248,61 @@ local function stepLights(dt: number, t: number)
 	end
 end
 
----------------------------------------------------------------- 천장 틈에서 쏟아지는 빛기둥
+---------------------------------------------------------------- 천장 구멍에서 퍼져 내리는 빛 자락(시안 1): 구멍 둘레를 따라 선 넓은 빛줄기들이 아래로 갈수록 벌어짐
+local rays: { any } = {}
+local function rayFade(q, near: number) -- 카메라가 줄기 속으로 들어오면 그 줄기는 옅어짐(화면이 뿌옇게 덮이지 않게)
+	if math.abs(near - q.near) < 0.04 then
+		return
+	end
+	q.near = near
+	local thin = 1 - (1 - q.thin) * near
+	q.e.Transparency = NumberSequence.new(thin)
+end
 local function addShaft(p: BasePart)
-	local floor, w = p:GetAttribute("Floor") :: Vector3, p:GetAttribute("W") :: number
+	local A, B, drop = p:GetAttribute("A") :: number, p:GetAttribute("B") :: number, p:GetAttribute("Drop") :: number
 	local list = {}
-	for i = 0, if PHONE then 0 else 1 do
+	local function ray(tex: string, t: number, k: number, fan: number, up: number, w0: number, w1: number, thin: number, color: Color3)
+		local d = V3(math.cos(t) * A, 0, math.sin(t) * B)
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Position, b.Position = d * k + V3(0, up, 0), d * (k * fan) - V3(0, drop - 1, 0)
 		a.Parent, b.Parent = p, p
-		local o = V3(i * 5 - 2, 0, i * 6 - 3)
-		a.WorldPosition, b.WorldPosition = p.Position + o * 0.4, floor + o
 		local e = Instance.new("Beam")
 		e.Attachment0, e.Attachment1 = a, b
-		e.Texture, e.TextureMode, e.TextureLength = TEX.shaft, Enum.TextureMode.Stretch, 1
-		e.FaceCamera, e.LightEmission, e.LightInfluence, e.Segments = true, 1, 0, 12
-		e.Width0, e.Width1 = w * (0.7 + i * 0.5), w * (1.15 + i * 0.75)
-		e.Color = CS(if i == 0 then rgb(236, 74, 64) else rgb(180, 34, 34))
-		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7 + i * 0.13), NumberSequenceKeypoint.new(0.72, 0.7 + i * 0.13), NumberSequenceKeypoint.new(1, 1) })
+		e.Texture, e.TextureMode, e.TextureLength, e.TextureSpeed = tex, Enum.TextureMode.Stretch, 1, 0 -- 빠르기의 기본값이 1 이라 적지 않으면 그림이 줄기를 따라 흘러내림
+		e.FaceCamera, e.LightEmission, e.LightInfluence, e.Segments = true, 1, 0, 10
+		e.Width0, e.Width1, e.Color, e.Transparency, e.Brightness = w0, w1, CS(color), NumberSequence.new(thin), 1
 		e.Parent = p
 		table.insert(list, e)
-		TweenService:Create(e, TweenInfo.new(5 + i * 2.3 + math.random() * 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Width1 = e.Width1 * 1.14, Width0 = e.Width0 * 0.9 }):Play()
+		local q = { e = e, thin = thin, near = 1, a = p.Position + a.Position, b = p.Position + b.Position, r = (w0 + w1) / 4, seed = math.random() * 100 }
+		table.insert(rays, q)
+		TweenService:Create(e, TweenInfo.new(6 + math.random() * 5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Width1 = w1 * 1.16, Width0 = w0 * 0.92 }):Play()
 	end
+	local n = if PHONE then 6 else 10
+	for i = 0, n - 1 do -- 둘레의 자락
+		local t = (i + 0.5) / n * TAU
+		ray(if i % 2 == 0 then TEX.ray1 else TEX.ray2, t, 0.84, 1.62, 7, if PHONE then 30 else 24, if PHONE then 54 else 42, if PHONE then 0.48 else 0.62, rgb(226, 66, 56))
+	end
+	for i = 0, if PHONE then 0 else 2 do -- 속의 밝은 줄기
+		ray(if i == 1 then TEX.ray1 else TEX.ray2, i * 2.1 + 0.4, 0.36, 1.5, 7, 26, 40, 0.72, rgb(255, 112, 98))
+	end
+	table.insert(list, emitter("svd_dot", p, { -- 빛 속에 떠다니는 티끌
+		Shape = Enum.ParticleEmitterShape.Cylinder, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Rate = if PHONE then 5 else 14, Lifetime = NR(7, 11), Speed = NR(2.5, 5), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = V2(24, 24), Drag = 0.02,
+		LightEmission = 1, Brightness = 1.6, Color = CS(rgb(255, 176, 160), rgb(255, 92, 76)), Transparency = Kit.seq({ 1, 0.25, 0.5, 0.2, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2, 0.09), NumberSequenceKeypoint.new(1, 0.1) }),
+	}))
+	p.Size = V3(A * 1.5, 1, B * 1.5) -- 티끌이 나오는 넓이
 	group(p, 320, list)
+end
+local function stepRays(here: Vector3)
+	for i = #rays, 1, -1 do
+		local q = rays[i]
+		if not q.e.Parent then
+			table.remove(rays, i)
+			continue
+		end
+		local ab = q.b - q.a
+		local t = math.clamp((here - q.a):Dot(ab) / ab:Dot(ab), 0, 1)
+		rayFade(q, math.clamp(((q.a + ab * t - here).Magnitude - q.r * 0.5) / (q.r * 1.3), 0.12, 1))
+	end
 end
 
 ---------------------------------------------------------------- 안개
@@ -252,6 +338,29 @@ local function addPour(p: BasePart) -- 흘러나와 바닥에 깔림
 	group(p, 170, {
 		emitter("smoke_a", a, { Rate = (if cold then 7 else 4) * (if PHONE then 0.5 else 1), Lifetime = NR(3, 5), Speed = NR(if cold then 4 else 2.4, if cold then 8 else 4.4), SpreadAngle = V2(24, 10), Acceleration = V3(0, if cold then -1.7 else -0.9, 0), Drag = 0.7, LightInfluence = 0.35, LightEmission = 0.12, Color = CS(rgb(184, 206, 222), rgb(120, 140, 160)), Transparency = Kit.seq({ 1, 0.62, 0.78, 1 }), Size = Kit.seq({ if cold then 4 else 2, if cold then 13 else 8 }), Rotation = NR(0, 360), RotSpeed = NR(-16, 16) }),
 	})
+end
+
+-- 망령의 협곡에 떠도는 안개 띠(시안 8): 길을 따라 휘며 느리게 흐름
+local function addWisp(p: BasePart)
+	local L, w, thin = p.Size.X, p:GetAttribute("W") :: number, p:GetAttribute("Thin") or 0.55
+	local list = {}
+	for i = 0, if PHONE then 0 else 1 do
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Position, b.Position = V3(-L / 2, math.random() * 3 - 1.5, i * 3), V3(L / 2, math.random() * 4 - 2, -i * 3)
+		a.CFrame, b.CFrame = CFrame.new(a.Position) * CFrame.Angles(0, math.random() * 0.8 - 0.4, 0.35 + math.random() * 0.3), CFrame.new(b.Position) * CFrame.Angles(0, math.random() * 0.8 - 0.4, 0.35)
+		a.Parent, b.Parent = p, p
+		local e = Instance.new("Beam")
+		e.Attachment0, e.Attachment1, e.CurveSize0, e.CurveSize1 = a, b, L * 0.36, L * 0.36
+		e.Texture, e.TextureMode, e.TextureLength, e.TextureSpeed = TEX.wisp, Enum.TextureMode.Wrap, w * (3.2 + i), 0.035 + i * 0.03
+		e.FaceCamera, e.LightEmission, e.LightInfluence, e.Segments = true, 0.35, 0.25, 20
+		e.Width0, e.Width1, e.Color = w * (1 - i * 0.35), w * (1.2 - i * 0.4), CS(rgb(168, 190, 210))
+		local th = thin + i * 0.12
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, th), NumberSequenceKeypoint.new(0.5, th + 0.1), NumberSequenceKeypoint.new(0.78, th), NumberSequenceKeypoint.new(1, 1) })
+		e.Parent = p
+		table.insert(list, e)
+		TweenService:Create(b, TweenInfo.new(9 + math.random() * 5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = b.Position + V3(0, 3 + math.random() * 2, 4 - math.random() * 8) }):Play()
+	end
+	group(p, 210, list)
 end
 
 -- 골짜기 어귀에 고인 빛 안개: 멀리서 봐도 그 협곡의 빛깔이 배어 나옴(시안 3)
@@ -378,7 +487,8 @@ end
 function AIR.F5_CELLAR(box)
 	return { dots(box, 10, rgb(255, 190, 150), rgb(196, 96, 70), 0.07, 1.6) }
 end
-for k, h in { START = 34, HELLFIRE = 24, WRAITH = 6, FROST = 26, SHARD = 20, WASTE = 20, FOREST = 24, ASH = 28, LAKE = 24, CELLAR = 10 } do
+AIR.F5_DEN = AIR.F5_HELLFIRE
+for k, h in { START = 34, HELLFIRE = 24, DEN = 24, WRAITH = 6, FROST = 26, SHARD = 20, WASTE = 20, FOREST = 24, ASH = 28, LAKE = 24, CELLAR = 10 } do
 	HIGH["F5_" .. k] = h
 end
 
@@ -444,19 +554,28 @@ function Floor5Fx.preload()
 		local list = nil
 		if not first then
 			first, list = true, {}
-			for _, id in TEX do
-				table.insert(list, id)
-			end
-			for _, look in Floor5.SKY do
-				for _, id in look do
-					table.insert(list, id)
-				end
-			end
 			for _, v in MaterialService:GetChildren() do -- 바닥 그림
 				if v:IsA("MaterialVariant") and string.sub(v.Name, 1, 3) == "F5_" then
 					table.insert(list, v)
 				end
 			end
+			task.spawn(function()
+				local ids, seen = {}, {}
+				for _, id in TEX do
+					table.insert(ids, id)
+				end
+				Kit.warm(ids)
+				local sky = {}
+				for _, look in Floor5.SKY do
+					for _, id in look do
+						if not seen[id] then
+							seen[id] = true
+							table.insert(sky, id)
+						end
+					end
+				end
+				fetchOnly(sky)
+			end)
 		end
 		fetch({ "CAMP", "HELLFIRE" }, list)
 	end)
@@ -513,7 +632,7 @@ function Floor5Fx.start()
 	onTag("F5Lava", addLava, function(p)
 		lavas[p] = nil
 	end, true)
-	onTag("F5Fall", addFall, dropGroup)
+	onTag("F5Fall", withPics({ TEX.fall }, addFall), dropGroup)
 	onTag("F5Heat", addHeat, dropGroup)
 	onTag("F5Glow", addGlow, function(p)
 		if glows[p] then
@@ -521,16 +640,17 @@ function Floor5Fx.start()
 			glows[p] = nil
 		end
 	end)
-	onTag("F5Shaft", addShaft, dropGroup)
+	onTag("F5Shaft", withPics({ TEX.ray1, TEX.ray2 }, addShaft), dropGroup)
 	onTag("F5Mist", addMist, function(p)
 		mists[p] = nil
 	end)
 	onTag("F5Pour", addPour, dropGroup)
-	onTag("F5Sheen", addSheen, dropGroup)
+	onTag("F5Sheen", withPics({ TEX.mist }, addSheen), dropGroup)
 	onTag("F5Bob", addBob, function(p)
 		bobs[p] = nil
 	end, true)
 	onTag("F5Haze", addHaze, dropGroup)
+	onTag("F5Wisp", withPics({ TEX.wisp }, addWisp), dropGroup)
 	onTag("F5Shadow", addShadow, function(p)
 		swims[p] = nil
 	end)
@@ -558,6 +678,9 @@ function Floor5Fx.start()
 		end
 		local t = Workspace:GetServerTimeNow() % 86400
 		local here = Workspace.CurrentCamera.CFrame.Position
+		if zone == "START" then
+			stepRays(here)
+		end
 		for p, l in lavas do
 			if (l.home.Position - here).Magnitude < l.r + 320 then
 				p.CFrame = l.home * CFrame.new(l.dir * (t * l.v % TILE - TILE / 2))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""5층 화면 그림: 검은 불꽃(f5_black, 4×4 열여섯 칸 도는 한 바퀴) · 떨어지는 용암의 단 줄기(f5_fall, 위아래로 이어짐) · 얼음 밑을 지나는 큰 그림자(f5_shadow)
+"""5층 화면 그림: 검은 불꽃(f5_black, 4×4 열여섯 칸 도는 한 바퀴) · 떨어지는 용암의 단 줄기(f5_fall, 위아래로 이어짐) · 얼음 밑을 지나는 큰 그림자(f5_shadow) · 천장 구멍의 빛줄기(f5_ray1 · f5_ray2, 위 = 구멍) · 망령의 협곡에 떠도는 안개 띠(f5_wisp, 위아래로 이어짐)
    python3 tools/floor5_fx.py <나갈 폴더>
 """
 import sys, os, math
@@ -54,6 +54,23 @@ def shadow():  # 얼음 밑의 큰 그림자: 지느러미가 달린 긴 몸. �
     a = cv2.GaussianBlur(im, (0, 0), 13).astype(F) / 255 * .6 + cv2.GaussianBlur(im, (0, 0), 30).astype(F) / 255 * .5; e = np.minimum(np.minimum(*np.mgrid[0:H, 0:W][::-1]), np.minimum(*np.mgrid[0:H, 0:W][::-1][:, ::-1, ::-1])).astype(F); a = np.clip(a, 0, 1) * ss(0, 40, e); cv2.imwrite(OUT + "/f5_shadow.png", np.dstack([np.full((H, W), 40), np.full((H, W), 26), np.full((H, W), 12), a * 255]).astype(np.uint8))
 
 
+def ray(name, seed, n):  # 넓고 부드러운 빛 자락 속에 결이 몇 가닥. 옆도 위아래도 스르르 사라져 잘린 데가 안 보임(시안 자리 1)
+    W, H = 512, 1024; r = np.random.RandomState(seed); yy, xx = np.mgrid[0:H, 0:W].astype(F); u, v = xx / (W - 1) * 2 - 1, yy / (H - 1); body = np.clip(1 - np.abs(u) ** 2.0, 0, 1) ** 1.7; st = np.zeros_like(u)
+    for i in range(n): x0 = -.68 + 1.36 * (i + r.uniform(.15, .85)) / n; w = r.uniform(.045, .15); st += r.uniform(.45, 1.0) * np.exp(-((u - x0 - .03 * np.sin(v * 2.1 + i)) / w) ** 2) * (.65 + .35 * np.sin(v * r.uniform(2, 5) + r.uniform(0, 6)))
+    a = body * (.40 + .60 * np.clip(st, 0, 1.25)); a = a * ss(0, .085, v) * (1 - ss(.30, 1.0, v)) ** .85; a = cv2.GaussianBlur(a, (0, 0), 2.2) + (r.rand(H, W).astype(F) - .5) / 255 * 1.6
+    cv2.imwrite(f"{OUT}/{name}.png", np.dstack([np.full((H, W, 3), 255, np.uint8), (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)])); print(name, "가장 진한 데 %.2f · 평균 %.2f" % (a.max(), a.mean()))
+
+
+def wisp():  # 실처럼 풀리는 안개 띠(시안 자리 8): 굵기가 다른 가닥 몇이 꼬이며 흐름. 그림의 세로 = 띠의 길이(이어짐)
+    W, H = 512, 1024; r = np.random.RandomState(8); yy, xx = np.mgrid[0:H, 0:W].astype(F); u, y = xx / W, yy / H * TAU; w = tile(41, 3, 3, W, H, 3) - .5; mid = .5 + .11 * np.sin(y + .5) + .035 * np.sin(2 * y + 2.0) + .10 * w; a = np.zeros_like(u)
+    for i in range(8):
+        o = (i - 3.5) / 3.5 * .20; c = mid + o * (.62 + .38 * np.sin(y + 1.1 * i)); t = r.uniform(.018, .060); a += r.uniform(.25, .60) * np.exp(-((u - c) / t) ** 2) * (.50 + .50 * np.sin(y * (1 + i % 2) + r.uniform(0, 6)))
+    n, st = tile(42, 4, 4, W, H, 4), tile(43, 14, 2, W, H, 3); q = np.exp(-((u - mid) / .24) ** 2); a = (a * .75 + .42 * q * ss(.30, .70, n)) * (.40 + 1.15 * st); a = cv2.GaussianBlur(np.tile(a, (3, 1)), (0, 0), 3.2)[H:2 * H] * np.clip(1 - np.abs(u * 2 - 1) ** 3, 0, 1)
+    cv2.imwrite(OUT + "/f5_wisp.png", np.dstack([np.full((H, W, 3), 255, np.uint8), (np.clip(a * 1.0, 0, 1) * 255 + .5).astype(np.uint8)])); print("f5_wisp 평균 %.2f 최대 %.2f" % (a.mean(), a.max()))
+
+
+ray("f5_ray1", 11, 5); ray("f5_ray2", 23, 7); wisp()
+if len(sys.argv) > 2 and sys.argv[2] == "ray": sys.exit()
 fall(); shadow(); sheet(black, OUT + "/f5_black.png")
 bg = np.full((1024, 1024, 3), (30, 24, 96), F); q = cv2.imread(OUT + "/f5_black.png", -1).astype(F); al = q[:, :, 3:] / 255; o1 = bg * (1 - al) + q[:, :, :3] * al; q = cv2.imread(OUT + "/f5_fall.png", -1).astype(F); al = q[:, :, 3:] / 255; o2 = np.full((1024, 256, 3), (22, 92, 236), F) * (1 - al) + q[:, :, :3] * al; q = cv2.resize(cv2.imread(OUT + "/f5_shadow.png", -1), (512, 256)).astype(F); al = q[:, :, 3:] / 255; o3 = np.zeros((1024, 512, 3), F); o3[:256] = np.full((256, 512, 3), (128, 108, 70), F) * (1 - al) + q[:, :, :3] * al
 cv2.imwrite(OUT + "/fx5.jpg", np.hstack([o1, o2, o3]).astype(np.uint8), [1, 90])

@@ -123,7 +123,7 @@ local function chuteY(t: number): number -- 미끄럼틀 바닥 높이(t = 0 밑
 end
 local CARDINAL = { { dir = V3(1, 0, 0), field = "HELLFIRE" }, { dir = V3(0, 0, -1), field = "WRAITH" }, { dir = V3(-1, 0, 0), field = "FROST" }, { dir = V3(0, 0, 1), field = "SHARD" } }
 Gen.CARDINAL = CARDINAL
-local CRACK = { { -74, -16 }, { -46, -4 }, { -20, 9 }, { 8, -3 }, { 34, 12 }, { 58, 6 }, { 82, 20 }, { 12, -26 }, { 4, -46 } } -- 천장 틈(모형 CRK 의 x, y)
+local HOLE = { x = 0, z = -14, a = 35, b = 27, sky = 104 } -- 천장 구멍(모형 CeilRim 과 같은 자리: 가운데 · 반지름 둘 · 테 밑단 높이)
 
 local function buildTray(folder: Instance, O: Vector3)
 	local T = Floor5.TRAY
@@ -173,18 +173,13 @@ local function buildTray(folder: Instance, O: Vector3)
 			K.solid(f, V3(12, 34, 2), cf * CFrame.new(sd * 17.4, 16, 1))
 		end
 	end
-	-- 천장: 가운데 갈라진 틈에서 붉은 빛이 쏟아짐
-	P.place("CeilVaultA", CFrame.new(O), f, 1, nil, { solid = false })
-	P.place("CeilVaultB", CFrame.new(O), f, 1, nil, { solid = false })
-	for i, q in CRACK do
-		local at = O + V3(-q[1], 128, q[2])
-		local r = V3(-q[1], 0, q[2])
-		if r.Magnitude < 62 then
-			Gen.mark(f, "F5Shaft", CFrame.new(at), Vector3.one, { Floor = top + r * 0.82, W = 20 + (i % 3) * 7 })
-		end
+	-- 천장: 부서진 구멍 너머 분홍빛 하늘에서 빛이 쏟아짐(시안 1)
+	for _, name in { "CeilVaultA", "CeilVaultB", "CeilRimA", "CeilRimB", "CeilSky" } do
+		P.place(name, CFrame.new(O), f, 1, nil, { solid = false })
 	end
-	for _, q in { { 0, 0, 58, 0.52 }, { 36, 30, 46, 0.2 }, { -36, 30, 46, 0.2 }, { 36, -30, 46, 0.2 }, { -36, -30, 46, 0.2 } } do
-		Gen.glow(f, top + V3(q[1], 28, q[2]), rgb(255, 70, 62), q[3], q[4])
+	Gen.mark(f, "F5Shaft", CFrame.new(O + V3(HOLE.x, HOLE.sky, HOLE.z)), Vector3.one, { A = HOLE.a, B = HOLE.b, Drop = HOLE.sky - T.y })
+	for _, q in { { 0, -10, 58, 0.5 }, { 36, 30, 46, 0.15 }, { -36, 30, 46, 0.15 }, { 36, -30, 46, 0.17 }, { -36, -30, 46, 0.17 } } do
+		Gen.glow(f, top + V3(q[1], 28, q[2]), rgb(255, 78, 76), q[3], q[4])
 	end
 	Gen.mark(f, "F5Mist", CFrame.new(O + V3(0, -1.4, 0)), V3(176, 1, 176), { Kind = "PIT" }) -- 쟁반 발치의 어둠에 고인 안개(골짜기마다 다른 것은 Scene.pit)
 	f.Parent = folder
@@ -398,16 +393,20 @@ function Gen.generate(seed: number)
 		end
 	end
 	task.wait()
-	-- 바닥 고르기: 두 번 겹쳐 파낸 이음매는 땅이 두 칸쯤 꺼져 골이 지므로(12-26 걸어 보고 앎) 길바닥 지형을 한 높이로 맞춤
+	-- 바닥 고르기: 두 번 겹쳐 파낸 이음매는 땅이 한두 칸 꺼져 길을 가로지르는 골이 지므로(12-26 걸어 보고 앎. 아예 0 이 된 칸은 빠뜨려 두 줄씩 남아 있던 것을 낮에 다시 고침) 길바닥 지형을 한 높이로 맞춤
 	for k = 0, 3 do
-		local lo = O + V3(if k % 2 == 0 then -Floor5.HALF else 0, -4, if k < 2 then -Floor5.HALF else 0)
-		local region = Region3.new(lo, lo + V3(Floor5.HALF, 8, Floor5.HALF))
+		local lo = O + V3(if k % 2 == 0 then -Floor5.HALF else 0, -8, if k < 2 then -Floor5.HALF else 0)
+		local region = Region3.new(lo, lo + V3(Floor5.HALF, 12, Floor5.HALF))
 		local m, o = terrain:ReadVoxels(region, 4)
 		for x = 1, m.Size.X do
 			for z = 1, m.Size.Z do
-				if o[x][2][z] < 0.2 and o[x][1][z] > 0.04 and o[x][1][z] < 0.98 then
-					o[x][1][z] = 0.4175
-					m[x][2][z], o[x][2][z] = AIR, 0
+				local under, at = o[x][1][z], o[x][2][z]
+				if o[x][3][z] < 0.2 and at < 0.98 and (at > 0.04 or under > 0.9) then -- 바로 밑이 꽉 찬 바위 = 길바닥
+					if at <= 0.04 then
+						m[x][2][z] = m[x][1][z]
+					end
+					o[x][2][z] = 0.4175
+					m[x][3][z], o[x][3][z] = AIR, 0
 				end
 			end
 		end
@@ -480,7 +479,7 @@ function Gen.generate(seed: number)
 			return nil
 		end
 		local d = discOf[c * 100 + r]
-		if falls < 24 and rng:NextNumber() < (if d and d.role == "boss" then 0.45 elseif d then 0.2 else 0.05) then
+		if falls < 24 and rng:NextNumber() < (if d and d.role == "boss" then 0.6 elseif d then 0.2 else 0.05) then
 			falls += 1
 			return "LavaFall"
 		end
@@ -718,7 +717,7 @@ end
 
 ---------------------------------------------------------------- 미리 받아 둘 모형: client/Floor5Fx.preload 가 4층에 있을 때부터 차례로 받음(처음 들어설 때 그림 없는 흰 돌로 보이지 않게)
 Gen.PRELOAD = {
-	CAMP = "TrayRimA TrayRimB StoneSlideA StoneSlideB CeilVaultA CeilVaultB RopeRail RagCairn CampCauldron FurBench BigTent HideTentS CargoPile WeaponStand ClanBanner BedRoll SackCart HideRack MapBoard RedLampPost SoulStele",
+	CAMP = "TrayRimA TrayRimB StoneSlideA StoneSlideB CeilVaultA CeilVaultB CeilRimA CeilRimB CeilSky RopeRail RagCairn CampCauldron FurBench BigTent HideTentS CargoPile WeaponStand ClanBanner BedRoll SackCart HideRack MapBoard RedLampPost SoulStele",
 	HELLFIRE = "HellWallA HellWallB HellWallC HellCornerA HellCornerB HellMossA HellMossB HellMossC HellBrinkA HellBrinkB LavaFall LavaStream LavaPool HellArch HellNeedle HellNeedleB FireVent5 RockBrazier ClawBoulder MirrorPiece BeastBones CrackSlab GreatMirror GlassHot DiscRingH BeastBed GiantHorn MeltChain FallenArms RopePost RopeLine RopeHook BrokenBridge",
 	WRAITH = "WailWallA WailWallB WailWallC WailCornerA WailCornerB WailBrink WailSpan WailCliff LeanRock RockFall MistHole ShroudPole SwordCairn BrokenLance BrokenLanceB HorseArmour GhostLantern CrackGround GlassCold DiscRingW SoulDais SoulChains",
 	FROST = "FrostWallA FrostWallB FrostWallC FrostCornerA FrostCornerB FrostBrink FrostFall IceBridge CaveGate IceColumn IcicleBoulder SnowDrift IceBush SnowSled SnowTent FrozenHearth FrozenMirror BeastInIce",

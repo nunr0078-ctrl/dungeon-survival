@@ -41,6 +41,7 @@ Floor5.TRAY = { r = 66, y = 56, slide = 74, block = { 6, 6, 5, 5 }, pit = 133, t
 Floor5.START_R = 100 -- 안전지대: 바위 위와 미끄럼틀 위쪽(높이 SAFE_Y 위)
 Floor5.SAFE_Y = 20
 Floor5.HALF = Floor5.COLS * Floor5.CELL / 2
+Floor5.START_PITCH = 7 -- 도착했을 때 카메라가 올려다보는 각도(도): 천장 구멍과 쏟아지는 빛이 첫눈에 들어오게
 
 -- 필드(가운데에서 본 방향, 도: 동 0 · 남 90 · 북 −90). 원작 이름
 Floor5.FIELDS = {
@@ -145,6 +146,7 @@ Floor5.SKY = {
 	FROST = sky(88140749279733, 81197543704114, 102348181288783), SHARD = sky(118433920408458, 102083762110668, 138632732768613),
 	WASTE = sky(90317429857301, 101684963593583, 108399440144493), ASH = sky(125345282042088, 106593280691789, 114278707328582),
 }
+Floor5.SKY.DEN = Floor5.SKY.HELLFIRE
 Floor5.SKY.START, Floor5.SKY.FOREST, Floor5.SKY.LAKE, Floor5.SKY.CELLAR = Floor5.SKY.HELLFIRE, Floor5.SKY.WASTE, Floor5.SKY.WASTE, Floor5.SKY.WASTE
 
 -- 필드마다 내 화면 조명(설계)
@@ -156,8 +158,9 @@ local function light(amb: Color3, out: Color3, bright: number, fog: Color3, fs: 
 end
 local rgb = Color3.fromRGB
 Floor5.LIGHTING = { -- 시안(자리 1~24)의 색에 맞춤. 스튜디오에서 재어 고침(12-26: 게임 화면과 시안의 밝기 · 색을 나란히 재서)
-	START = light(rgb(84, 40, 40), rgb(84, 40, 40), 0, rgb(26, 5, 6), 60, 420, 0), -- 천장 틈에서 쏟아지는 붉은 빛(원작 「정육점처럼 빨간 조명」)
+	START = light(rgb(72, 37, 42), rgb(72, 37, 42), 0, rgb(26, 6, 7), 60, 420, 0), -- 천장 구멍에서 쏟아지는 붉은 빛(원작 「정육점처럼 빨간 조명」)
 	HELLFIRE = light(rgb(142, 114, 104), rgb(142, 114, 104), 0, rgb(46, 22, 13), 46, 300, 0),
+	DEN = light(rgb(108, 91, 84), rgb(108, 91, 84), 0, rgb(96, 40, 12), 34, 250, 0), -- 이프리트의 잠자리(시안 7): 바위는 어둡고 먼 데가 주홍빛으로 물듦. 자리는 서버가 Workspace.Floor5 의 DenAt · DenHalf 에 적음
 	WRAITH = light(rgb(108, 111, 114), rgb(108, 111, 114), 0, rgb(19, 26, 34), 28, 240, 0.05),
 	FROST = light(rgb(136, 143, 162), rgb(136, 143, 162), 0, rgb(72, 94, 118), 40, 310, 0.05),
 	SHARD = light(rgb(152, 149, 162), rgb(152, 149, 162), 0, rgb(36, 33, 46), 36, 270, 0.05),
@@ -171,7 +174,7 @@ Floor5.LIGHTING.DEFAULT = Floor5.LIGHTING.HELLFIRE
 Floor5.LIGHTING.MIRROR = Floor5.LIGHTING.WASTE
 local COOL, WARM = rgb(206, 220, 236), rgb(255, 210, 168)
 Floor5.HAND = { -- 손불: 밝기 · 닿는 거리 · 색
-	START = { 0.08, 24, WARM }, HELLFIRE = { 0.12, 26, WARM }, WRAITH = { 0.16, 26, COOL }, FROST = { 0.08, 24, COOL }, SHARD = { 0.12, 26, COOL },
+	START = { 0.08, 24, WARM }, HELLFIRE = { 0.12, 26, WARM }, DEN = { 0.12, 26, WARM }, WRAITH = { 0.16, 26, COOL }, FROST = { 0.08, 24, COOL }, SHARD = { 0.12, 26, COOL },
 	WASTE = { 0.08, 26, WARM }, FOREST = { 0.10, 26, WARM }, ASH = { 0.05, 24, COOL }, LAKE = { 0.06, 24, WARM }, CELLAR = { 0.2, 22, WARM },
 }
 

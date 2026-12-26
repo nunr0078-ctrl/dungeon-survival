@@ -1024,30 +1024,64 @@ def CaveGate(p):  # 16 바위 절벽에 난 동굴 어귀(폭 36, 높이 60, 두
         q = X * (1 + .012 * Y); hole = np.where(Z > 8.6, (np.sqrt((q / 8.7) ** 2 + ((Z - 8.6) / 8.8) ** 2) - 1) * 8.7, np.abs(q) - 8.7 - .06 * (8.6 - Z)); return smax(D, -(hole + .75 * facets(X, Y, Z, (.2, .2, .16), 12, .7, 1.4, .4, .08)), .25)
     vol(p, (-18.9, -13, -1.4), (18.9, 4.6, 64), .5, f, 3600, (66, 68, 74), drop=lambda m, n: m.z < -.9 or (m.y > 2.2 and n.y > .5 and not (abs(m.x) < 10 and m.z < 18.5)))
 def darkin(e, c): P = e["P"]; k = _pb.ss(-8.5, 1.5, P[:, 1]) * (np.abs(P[:, 0]) < 9.8) * (P[:, 2] < 18.8); return c * (1 - .80 * k)[:, None]  # 굴 안쪽은 어두움
-CRK = [(-74, -16, 1), (-46, -4, 9), (-20, 9, 15), (8, -3, 17), (34, 12, 12), (58, 6, 7), (82, 20, 1)]; CRK2 = [(2, 0, 12), (12, -26, 7), (4, -48, 1)]
-def crackd(X, Y):  # 천장 틈까지의 거리(음수 = 틈 속)
-    D = np.full(X.shape, 999, _F)
-    for L in (CRK, CRK2):
-        for (ax, ay, aw), (bx, by, bw) in zip(L, L[1:]): ex, ey = bx - ax, by - ay; t = np.clip(((X - ax) * ex + (Y - ay) * ey) / (ex * ex + ey * ey), 0, 1); D = np.minimum(D, np.hypot(X - ax - t * ex, Y - ay - t * ey) - (aw + (bw - aw) * t))
-    return D
+HOLE = (0.0, -14.0, 35.0, 27.0)  # 천장 구멍(위에서 본 타원: 가운데 x, y, 반지름 둘). 시안 자리 1: 들쭉날쭉 부서진 두꺼운 바위 테 너머로 분홍빛 하늘(12-26 2차. 처음 것은 갈라진 금이라 시안과 달랐음)
+SKYZ = 117.5
+def holed(X, Y):  # 구멍 테두리까지의 거리(음수 = 구멍 속). 둘레가 들쭉날쭉
+    cx, cy, a, b = HOLE; x, y = X - cx, Y - cy; r = np.sqrt((x / a) ** 2 + (y / b) ** 2) + 1e-4; t = np.arctan2(y / b, x / a); g = np.sqrt((x / a / a) ** 2 + (y / b / b) ** 2) + 1e-5
+    return (r - 1) * r / g * (r > .2) - 20 * (r <= .2) + 2.6 * np.sin(t * 5 + .8) * np.sin(t * 2 + 2.2) + 1.5 * np.sin(t * 9 + 4.0)
 def vault_z(X, Y): d = (np.abs(X / 150) ** 4 + np.abs(Y / 150) ** 4) ** .25; return 46 + 74 * np.clip(1 - d ** 2.6, 0, 1) ** .62
-def vault(p, sg):  # 17 스타트 포인트를 덮는 바위 천장 반쪽(300 × 150, 가운데 높이 120, 둘레 46): 가운데 갈라진 틈. 좌표 = 게임 바닥에서 잰 그대로
-    def f(X, Y, Z):
-        u = vault_z(X, Y); q = pts3(X, Y, 0 * Z, (.030, .030, 1)); q = q + .35 * np.stack([_n(q, 1, 2, 1), _n(q, 1, 2, 2), 0 * q[:, 0]], 1); a, b, i, v = _w(q, 1, 1, 7); e = (b - a).reshape(X.shape); hang = 5.5 * (i.reshape(X.shape) - .5) + 4.0 * _pb.ss(0, .10, e) + 11 * _pb.ss(.80, .95, i.reshape(X.shape)) * _pb.ss(.10, .5, e) + 2.0 * grain3(X, Y, 0 * Z, (.09, .09, 1), 3); under = u - hang * _pb.ss(150, 120, np.maximum(np.abs(X), np.abs(Y))); D = np.maximum(under - Z, Z - under - 16); cr = crackd(X, Y) + 5.5 * _n(pts3(X, Y, Z, (.05, .05, .03)), 1, 3, 9).reshape(X.shape) + .18 * (Z - under); return np.maximum.reduce([D, -cr, -sg * Y - 1.2])
-    vol(p, (-152, -152 if sg < 0 else -4, 30), (152, 4 if sg < 0 else 152, 142), 2.6, f, 3400, (70, 64, 66), drop=lambda m, n: n.z > .35 or abs(n.y) > .85 and abs(m.y) < 2.2 or abs(m.x) > 149.5 or abs(m.y) > 149.5)
-def redfall(e, c): P = e["P"]; d = crackd(P[:, 0], P[:, 1]); up_ = _pb.ss(112, 132, P[:, 2]) * (d < 12); k = np.exp(-np.maximum(d, 0) / 20) * (.55 + .8 * _n(P, .06, 3, 4)); return np.clip(c * (1 - .25 * k)[:, None] + _F([.62, .05, .035]) * np.clip(k + up_ * .7, 0, 1.2)[:, None], 0, 1)
+def vault_under(X, Y):  # 천장 밑면의 높이: 둥근 천장에서 거꾸로 매달린 바윗덩이와 금
+    X, Y = np.asarray(X, _F), np.asarray(Y, _F); u = vault_z(X, Y); q = pts3(X, Y, 0 * X, (.030, .030, 1)); q = q + .35 * np.stack([_n(q, 1, 2, 1), _n(q, 1, 2, 2), 0 * q[:, 0]], 1); a, b, i, v = _w(q, 1, 1, 7); e, i = (b - a).reshape(X.shape), i.reshape(X.shape)
+    hang = 5.5 * (i - .5) + 4.0 * _pb.ss(0, .10, e) + 11 * _pb.ss(.80, .95, i) * _pb.ss(.10, .5, e) + 2.0 * grain3(X, Y, 0 * X, (.09, .09, 1), 3); return u - hang * _pb.ss(150, 120, np.maximum(np.abs(X), np.abs(Y))) * _pb.ss(16, 44, holed(X, Y))
+def vault(p, sg):  # 17 스타트 포인트를 덮는 바위 천장 반쪽(300 × 150, 가운데 높이 120, 둘레 46). 가운데 구멍 둘레는 CeilRim 이 가림. 좌표 = 게임 바닥에서 잰 그대로
+    def f(X, Y, Z): under = vault_under(X, Y); return np.maximum.reduce([under - Z, Z - under - 16, 13 - holed(X, Y), -sg * Y - 1.2])
+    top = lambda m: m.z > float(vault_under([[m.x]], [[m.y]])[0, 0]) + 9  # 위 껍질만 뺌(12-26: 위를 보는 면을 모두 뺐더니 밑면 군데군데에 구멍이 나 붉은 하늘이 비쳤음)
+    vol(p, (-152, -152 if sg < 0 else -4, 30), (152, 4 if sg < 0 else 152, 142), 2.6, f, 3400, (70, 64, 66), drop=lambda m, n: abs(n.y) > .85 and abs(m.y) < 2.2 or abs(m.x) > 149.5 or abs(m.y) > 149.5 or top(m))
+def dimrock(c, m=.135): return c * np.minimum(1, m / (c.mean(1) + 1e-3))[:, None]  # 천장은 아래를 보는 면이라 다 어두움: 옆으로 선 조각이 위에서 빛을 받은 것처럼 허옇게 떠 보이지 않게 누름
+def redfall(e, c): c = dimrock(c); P = e["P"]; d = holed(P[:, 0], P[:, 1]) - 26; k = np.exp(-np.maximum(d, 0) / 11) * (.55 + .8 * _n(P, .06, 3, 4)); return np.clip(c * (1 - .25 * k)[:, None] + _F([.17, .034, .030]) * np.clip(k, 0, 1)[:, None], 0, 1)
 @prop(826, False)
-def CeilVaultA(p):  # 틈 위에서 비쳐 드는 붉은 빛판(Glow)도 함께
-    vault(p, -1)
-    for L in (CRK, CRK2): S_ = [(V(a, b, 0), w) for a, b, w in L]; Q, rr = resample([q for q, _ in S_], [w for _, w in S_], 9); nr = [(Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]).cross(V(0, 0, 1)).normalized() for i in range(len(Q))]; vs = [Q[i] + nr[i] * e * (rr[i] + 9) + V(0, 0, 133) for i in range(len(Q)) for e in (-1, 1)]; p.raw("Glow", vs, [[i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2][::e] for i in range(len(Q) - 1) for e in (1, -1)], [(214, 26, 20)] * (2 * len(Q) - 2))
+def CeilVaultA(p): vault(p, -1)
 @prop(827, False)
 def CeilVaultB(p): vault(p, 1)
+def rimblocks():  # 구멍을 두른 바위: 안쪽은 넓적한 벼랑이 이어 붙은 벽(세로로 갈라진 결), 윗단은 하늘을 등지고 들쭉날쭉, 밑단은 자잘하게 부서짐. 바깥 겹은 천장에 묻힘
+    R = random.Random(826); cx, cy, a, b = HOLE; L = []
+    for off, n, w, dep, bot, top, lean, gap, jt, yj in ((3.8, 20, (4.0, 8.0), (2.8, 3.8), (102.5, 106.5), (132, 133), 9, 0, 1.7, 13), (2.6, 26, (1.4, 3.0), (1.6, 2.6), (101.5, 108), (110, 133), 9, .34, 1.2, 20), (10.8, 18, (6, 9), (4.2, 5.2), (105.5, 109.5), (132, 133), 11, 0, 1, 7), (19.5, 17, (6.5, 10), (4.8, 6.0), (109, 113), (132, 133), 14, .04, 1, 7), (28.5, 17, (7, 11), (5, 6.6), (112, 116), (132, 133), 16, .1, 1, 7)):
+        t = R.uniform(0, 1)
+        for i in range(n):
+            f = TAU * (i + t + R.uniform(-.25, .25)) / n; x, y = math.cos(f), math.sin(f); nx, ny = x / a, y / b; k = math.hypot(nx, ny); nx, ny = nx / k, ny / k; o = off + R.uniform(-jt, jt)
+            if R.random() < gap: continue
+            px, py = cx + a * x + nx * o, cy + b * y + ny * o; z0, z1 = R.uniform(*bot), R.uniform(*top); hw, hd = R.uniform(*w), R.uniform(*dep); yaw = math.degrees(math.atan2(ny, nx)) - 90 + R.uniform(-yj, yj); zc = (z0 + z1) / 2; k = (129 - zc) * math.tan(math.radians(lean)) * .55
+            L.append(((px + nx * k, py + ny * k, zc), (hw, hd, (z1 - z0) / 2), rz(yaw) @ rx(-lean * R.uniform(.35, 1.4)) @ ry(R.uniform(-6, 6)), R.uniform(.3, .6), R.uniform(1.62, 1.86), -R.uniform(.0, .10)))
+    return L + [((.6, 18.2, 119), (3.6, 3.4, 14.2), rz(6) @ rx(7), .5, 1.7, 0)]  # 가까운 쪽 테의 빈틈 하나를 메움(네모난 홈으로 보였음)
+def ceilrim(p, sg):  # 1 천장 구멍의 테(지름 128 × 112, 밑 102 ~ 위 130). 왼쪽 · 오른쪽 반쪽(가운데 1.2 씩 겹침)
+    F_ = blocks5(rimblocks(), .25)
+    def f(X, Y, Z):
+        hd = holed(X, Y); core = np.maximum.reduce([4.9 - hd - .10 * (129 - Z), hd - 36, 105.4 + .33 * hd - Z, Z - 132]); D = np.minimum(F_(X, Y, Z), core)
+        D = D + 1.25 * facets(X, Y, Z, (.150, .150, .024), 8, .9, 1.9, .7, .05) + .40 * facets(X, Y, Z, (.36, .36, .10), 3, .4, 1.1, .4, .05, seed=15) + .6 * grain3(X, Y, Z, (.42, .42, .05), 5); return np.maximum(D, -sg * X - 1.2)
+    vol(p, (-3.0 if sg > 0 else -72, -80, 95), (72 if sg > 0 else 3.0, 52, 124), .62, f, 4800, (118, 92, 90), drop=lambda m, n: m.z > 119 or n.z > .5 and m.z > 110 or sg * m.x < -.9)
+def skyrays(P, N, k=12):  # 하늘판에서 받는 빛(0~1): 판 위의 점 열둘에서 오는 빛을 더함
+    cx, cy, a, b = HOLE; E = np.zeros(len(P), _F)
+    for i in range(k):
+        r, t = math.sqrt((i + .5) / k), i * 2.39996; S = _F([cx + a * r * math.cos(t), cy + b * r * math.sin(t), SKYZ + 1.5]); d = S - P; r2 = (d * d).sum(1) + 4; l = d / np.sqrt(r2)[:, None]; E += np.maximum((N * l).sum(1) * .86 + .14, 0) * np.maximum(l[:, 2], 0) / r2
+    return E * a * b / k
+def rimlight(e, c):  # 구멍으로 쏟아지는 빛이 테의 안쪽 벽을 타고 내려옴: 위는 붉게 밝고 밑으로 갈수록 검붉음(시안 색 180·56·48 → 207·65·57). 빛이 안 닿는 밑면은 천장과 같은 바위색
+    P, N = e["P"], e["N"]; E = skyrays(P, N); hd = holed(P[:, 0], P[:, 1]); g = c.mean(1, keepdims=True); q = np.clip(c / .42, .35, 1.7); st = 1 + .34 * _n(P * _F([.55, .55, .05]), 1, 3, 12); q_ = _F([HOLE[0], HOLE[1], 0]) - P * _F([1, 1, 0]); inw = np.clip((N * q_).sum(1) / (np.linalg.norm(q_, axis=1) + 1e-3), 0, 1); li = np.clip(1.30 * E ** .8 + .62 * np.exp(-np.maximum(SKYZ - P[:, 2], 0) / 5.5) * _pb.ss(9, 2, hd) * inw ** .5, 0, 1.0) * st; col = _pb.mx(_F([.50, .125, .105]) + 0 * c, _F([.80, .245, .215]) + 0 * c, _pb.ss(.20, 1.0, li)); under = np.exp(-np.maximum(hd - 3, 0) / 8) * _pb.ss(.2, -.7, N[:, 2]); return np.clip((q ** .8) * col * li[:, None] + _F([.085, .020, .018]) * under[:, None] + dimrock(c * .62) * _F([1.0, .90, .90]), 0, 1)
+@prop(831, False)
+def CeilRimA(p): ceilrim(p, -1)
+@prop(832, False)
+def CeilRimB(p): ceilrim(p, 1)
+def sky5(e, c):  # 구멍 너머 하늘: 분홍빛 구름이 엷게 흐름(시안 색 247·117·108)
+    q = e["P"]; w = np.stack([_n(q, .05, 3, 1), _n(q, .05, 3, 2), 0 * q[:, 0]], 1); a = _n(q + 9 * w, .045, 4, 4); b = _n(q + 16 * w, .12, 3, 6); cx, cy, ra, rb = HOLE; r = np.sqrt(((q[:, 0] - cx) / ra) ** 2 + ((q[:, 1] - cy) / rb) ** 2); v = np.clip(.62 + .75 * a + .30 * b - .22 * r, 0, 1); return _pb.mx(_F([.86, .30, .27]) + 0 * c, _F([1.0, .53, .49]) + 0 * c, v ** 1.1)
+MATS.update(Sky5=.2)
+@prop(833, False)
+def CeilSky(p):  # 1 구멍 너머로 비치는 하늘(판 한 장, 아래를 봄)
+    cx, cy, a, b = HOLE; vs = [V(cx, cy, SKYZ)] + [V(cx + (a + 12) * k * math.cos(TAU * i / 32), cy + (b + 12) * k * math.sin(TAU * i / 32), SKYZ) for k in (.5, 1) for i in range(32)]; fs = [[0, 1 + (i + 1) % 32, 1 + i] for i in range(32)] + [[1 + i, 1 + (i + 1) % 32, 33 + (i + 1) % 32, 33 + i] for i in range(32)]; p.raw("Sky5", vs, fs, [(255, 255, 255)] * len(fs))
 @prop(829)
 def RopeRail(p):  # 18 벼랑 끝 밧줄 난간(반지름 63.5 둘레의 1/16). 기둥 셋 · 다음 조각의 첫 기둥까지 밧줄. 가운데 = +Y 쪽
     A_ = lambda k: (lambda a: V(63.5 * math.sin(a), 63.5 - 63.5 * math.cos(a), 0))(math.pi / 16 * (2 * k - 1)); R = random.Random(9)
     for i in range(3): c = A_(i / 3 + .001); post(p, c + V(0, 0, -.8), c + V(R.uniform(-.12, .12), R.uniform(-.1, .1), 4.6 + R.uniform(-.25, .25)), .72, .68, (110, 92, 66)); lash(p, c + V(0, 0, 3.7), .52, V(0, 0, 1), .13, 3); p.rope([(c + V(0, 0, 3.7)).lerp(A_((i + 1) / 3 + .001) + V(0, 0, 3.7), t / 10) - V(0, 0, 1.0 * math.sin(math.pi * t / 10)) for t in range(11)], .16)
 BASE = dict(size=1024, dirt=.25, wear=1.0, wearw=1.6)
-LOOK5.update(StoneSlideA=dict(BASE, no=14, fit=.6, gain=.90, streak=0, hook=chutepaint), StoneSlideB=dict(BASE, no=14, fit=.6, gain=.90, streak=0, hook=chutepaint), RagCairn=dict(CAMP, no=15, fit=.6), CaveGate=dict(BASE, no=16, far=(22, 52, .5), hook=darkin), CeilVaultA=dict(BASE, see=17, fit=0, light=.72, wear=.6, wearw=4, dirt=0, streak=0, ao=.6, hook=redfall), CeilVaultB=dict(BASE, see=17, fit=0, light=.72, wear=.6, wearw=4, dirt=0, streak=0, ao=.6, hook=redfall), RopeRail=dict(CAMP, no=18, fit=0))
+LOOK5.update(StoneSlideA=dict(BASE, no=14, fit=.6, gain=.90, streak=0, hook=chutepaint), StoneSlideB=dict(BASE, no=14, fit=.6, gain=.90, streak=0, hook=chutepaint), RagCairn=dict(CAMP, no=15, fit=.6), CaveGate=dict(BASE, no=16, far=(22, 52, .5), hook=darkin), CeilVaultA=dict(BASE, see=17, fit=0, light=.72, wear=.6, wearw=4, dirt=0, streak=0, ao=.6, cull=False, hook=redfall), CeilVaultB=dict(BASE, see=17, fit=0, light=.72, wear=.6, wearw=4, dirt=0, streak=0, ao=.6, cull=False, hook=redfall), CeilRimA=dict(BASE, see=17, fit=0, light=1.0, wear=.7, wearw=2.6, dirt=0, streak=.12, ao=.9, clay=28, hook=rimlight), CeilRimB=dict(BASE, see=17, fit=0, light=1.0, wear=.7, wearw=2.6, dirt=0, streak=.12, ao=.9, clay=28, hook=rimlight), CeilSky=dict(see=17, fit=0, size=512, ao=0, dirt=0, streak=0, wear=0, light=1.0, brush=1, cull=False, hook=sky5), RopeRail=dict(CAMP, no=18, fit=0))
 
 # ════════ 불의 거울 너머: 잿빛산맥(61~66) ════════
 def ashneedle(p, seed, PK, H, h=.95, tris=3300):  # 61 하늘로 솟은 재빛 첨봉: 각진 바윗덩이가 어긋나며 켜켜이 쌓여 뾰족해짐, 밑으로 갈수록 버팀돌이 덧붙음. PK = [(x, y, 높이, 밑 반지름)] (12-26 2차: 처음 것은 세로 골이 진 고깔 같았음)

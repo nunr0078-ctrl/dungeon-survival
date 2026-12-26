@@ -1,6 +1,6 @@
 -- 5층 대마경 꾸밈(12-26, 시안 assets/floor5 의 자리 1~13 · 22~24 와 번호 1~60 · 85~90): 쟁반 바위 위 야영지 · 원반 땅 열넷 · 협곡 길가 · 로프 자리
 --   소품 = ServerStorage.DungeonKit.Props (tools/floor5_kit.luau). 놓는 도구는 Floor4Kit · Floor2Props, 땅은 Floor5Generator
---   움직이는 것 · 빛 · 안개는 자리만 정하고 모양은 client/Floor5Fx 가 그림(꼬리표 F5Glow · F5Mist · F5Shaft · F5Fall · F5Bob · F5Sheen · F5Shadow)
+--   움직이는 것 · 빛 · 안개는 자리만 정하고 모양은 client/Floor5Fx 가 그림(꼬리표 F5Glow · F5Mist · F5Shaft · F5Fall · F5Bob · F5Sheen · F5Shadow · F5Haze · F5Wisp)
 local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
@@ -196,7 +196,11 @@ function Scene.pit(land, G)
 			local t = 76 + (i // 2) * 14 + rng:NextNumber(-3, 3)
 			local e = q.props[rng:NextInteger(1, #q.props)]
 			local wide = 23 + (133 - t) * 0.4946
-			put(f, e[1], at(t, s * (wide - rng:NextNumber(9, 13)), -4.4), -side * s + d * rng:NextNumber(-0.6, 0.6), rng:NextNumber(e[2], e[3]), { solid = false })
+			local look = -side * s + d * rng:NextNumber(-0.6, 0.6)
+			if e[1] == "LeanRock" then -- 골짜기 가운데로 기울게(옆 골짜기로 뚫고 나가지 않게)
+				look = V3(0, 1, 0):Cross(side * s) + side * rng:NextNumber(-0.25, 0.25)
+			end
+			put(f, e[1], at(t, s * (wide - rng:NextNumber(9, 13)), -4.4), look, rng:NextNumber(e[2], e[3]), { solid = false })
 		end
 		for _, e in { { 86, 34, 13 }, { 86, -34, 13 }, { 118, 24, 11 }, { 118, -24, 11 } } do
 			glow(f, at(e[1], e[2], e[3]), q.light, 60, q.b, field == "HELLFIRE")
@@ -234,7 +238,7 @@ local function farSide(land, ds): Vector3
 end
 
 -- 둥글게 두른 다듬은 돌 + 고리로 깔린 돌 포장(그림 f5_disc 를 바른 둥근 판). 몬스터는 지형을 디디므로 지형도 한 뼘 돋움
-local PAVE = { HELLFIRE = rgb(208, 166, 146), WRAITH = rgb(178, 188, 198), SHARD = rgb(152, 152, 158) }
+local PAVE = { HELLFIRE = rgb(208, 166, 146), WRAITH = rgb(142, 152, 162), SHARD = rgb(126, 126, 132) } -- 시안과 재어 맞춤(12-26 낮: 망령 · 조각은 바닥만 허옇게 떠서 낮춤)
 local function stage(f: Instance, name: string, c: Vector3, field: string)
 	Gen.pad(c, 29, 1, Gen.MAT[field])
 	P.place(name, CFrame.new(c), f, 1)
@@ -331,12 +335,26 @@ DISC["HELLFIRE.boss"] = function(land, f, ds, rng: Random) -- 자리 7: 이프�
 		put(f, "RockBrazier", p, toArena, 1)
 		P.fire(p + V3(0, 3.8, 0), f, "camp", 1.7)
 	end
-	for _ = 1, 5 do -- 갈라져 벌건 바닥
-		flat(f, "CrackSlab", arena + side * rng:NextNumber(-24, 24) + toArena * rng:NextNumber(-22, 34), side, rng:NextNumber(0.8, 1.35))
+	local slabs: { Vector3 } = {}
+	for _ = 1, 40 do -- 갈라져 벌건 바닥(서로 겹치지 않게)
+		local p = arena + side * rng:NextNumber(-26, 26) + toArena * rng:NextNumber(-22, 36)
+		local far = true
+		for _, q in slabs do
+			far = far and (q - p).Magnitude > 24
+		end
+		if far and #slabs < 5 then
+			table.insert(slabs, p)
+			flat(f, "CrackSlab", p, side, rng:NextNumber(0.8, 1.25))
+		end
 	end
-	glow(f, bed + V3(0, 18, 0) + toArena * 24, FLAME, 56, 0.6, true)
-	glow(f, arena + V3(0, 16, 0), FLAME, 56, 0.5, true)
+	for _, e in { { 0, -32, 96, 0.5, 20 }, { 34, -26, 80, 0.58, 16 }, { -34, -26, 80, 0.58, 16 }, { 47, 8, 66, 0.68, 14 }, { -47, 8, 66, 0.68, 14 }, { 47, 48, 60, 0.76, 12 }, { -47, 48, 60, 0.76, 12 } } do -- 잠자리 뒤와 벽 밑에 고인 주홍빛 열기: 바위와 뿔이 그 앞에 검게 섬(시안 7)
+		mark(f, "F5Haze", CFrame.new(bed + side * e[1] + toArena * e[2] + V3(0, e[5], 0)), V3(30, 14, 30), { C = rgb(255, 108, 32), S = e[3], A = e[4] })
+	end
+	glow(f, bed + V3(0, 18, 0) + toArena * 24, FLAME, 56, 0.42, true)
+	glow(f, arena + V3(0, 16, 0), FLAME, 56, 0.3, true)
 	land.boss.HELLFIRE = { pos = arena, center = arena, r = 40 }
+	land.folder:SetAttribute("DenAt", ds.center) -- 이 안에서는 조명이 달라짐(client/Floor5Fx)
+	land.folder:SetAttribute("DenHalf", V3(ds.hx, 0, ds.hz))
 end
 
 DISC["WRAITH.mirror"] = function(land, f, ds, rng: Random) -- 자리 9: 수의가 걸린 터
@@ -613,6 +631,14 @@ local function corridor(land, f: Instance, c: number, r: number, rng: Random)
 				local along = V3(-v.Z, 0, v.X)
 				drift(at + v * rng:NextNumber(15, 18) + along * rng:NextNumber(-17, 17), rng)
 			end
+		end
+	end
+	if field == "WRAITH" then -- 길을 따라 떠도는 안개 띠(시안 8)
+		local v = opened[1] or DIR4[1]
+		for i = 1, if (c + r) % 2 == 0 then 2 else 1 do
+			local y = if i == 1 then rng:NextNumber(3, 6) else rng:NextNumber(10, 19)
+			local p = at + V3(-v.Z, 0, v.X) * rng:NextNumber(-9, 9) + V3(0, y, 0)
+			mark(f, "F5Wisp", CFrame.fromMatrix(p, CFrame.Angles(0, rng:NextNumber(-0.35, 0.35), 0):VectorToWorldSpace(v), V3(0, 1, 0)), V3(rng:NextNumber(46, 66), 1, 1), { W = rng:NextNumber(5.5, 9), Thin = if i == 1 then 0.5 else 0.62 })
 		end
 	end
 	-- 칸마다 희미한 빛 하나(벽이 새까맣게 묻히지 않게)

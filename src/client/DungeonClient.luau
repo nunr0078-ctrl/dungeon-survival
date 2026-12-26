@@ -122,7 +122,7 @@ local function enterDungeon(z: string)
 		local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 		if look.Magnitude > 0.1 then
 			look = look.Unit
-			ShoulderCamera.lookAlong(look, -22) -- 12-14: 카메라를 직접 움직이게 바뀌어 CFrame 대신 방향으로
+			ShoulderCamera.lookAlong(look, if z == "F5" and Floor5Fx.zone() == "START" then Floor5.START_PITCH else -22) -- 12-14: 카메라를 직접 움직이게 바뀌어 CFrame 대신 방향으로
 		end
 	end
 	saved = {}
@@ -466,7 +466,7 @@ function DungeonClient.start()
 			task.wait(0.1)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
-				ShoulderCamera.lookAlong(look, -18)
+				ShoulderCamera.lookAlong(look, e.pitch or -18)
 				root.CFrame = CFrame.lookAt(root.Position, root.Position + look)
 			end
 		end
