@@ -68,7 +68,7 @@
    ```
    → 찍힌 해시가 sync.log 와 같아야 함
 8. 플레이로 시험 → `save_place` → 두 곳에 퍼블리시 → 문서 → 커밋·푸시
-9. 퍼블리시(스튜디오 화면 조작, 던전 먼저): 전체 화면 제어를 사용자가 승인 → 파일 → 다음으로 게시 → 「던전에서 살아남기」 → **「던전」이 골라졌는지 화면으로 확인**하고 덮어쓰기(40초쯤) → 완료 → 파일 → 게시(마을, 30초쯤) → 화면 제어 돌려주기(스튜디오가 둘째 모니터에 있으면 먼저 그쪽 화면으로 바꿔 봄 · 파일 메뉴는 뒤에서 누르는 방식으로는 안 열려 전체 화면 제어가 꼭 필요). 끝나면 `/assets/v1/assets/<placeId>/versions` 로 둘 다 `published` 인지 확인. 스튜디오는 계속 마을 장소를 연 채로 있음
+9. 퍼블리시(스튜디오 화면 조작, 던전 먼저): 전체 화면 제어를 사용자가 승인 → 파일 → 다음으로 게시 → 「던전에서 살아남기」(목록에 함께 뜨는 「성벽 위의 폭군」·「일단」은 다른 게임이니 고르지 말 것) → **「던전」이 골라졌는지 화면으로 확인**하고 덮어쓰기(40초쯤) → 완료 → 파일 → 게시(마을, 30초쯤) → 화면 제어 돌려주기(스튜디오가 둘째 모니터에 있으면 먼저 그쪽 화면으로 바꿔 봄 · 파일 메뉴는 뒤에서 누르는 방식으로는 안 열려 전체 화면 제어가 꼭 필요). 끝나면 `/assets/v1/assets/<placeId>/versions` 로 둘 다 `published` 인지 확인. 스튜디오는 계속 마을 장소를 연 채로 있음
 - 한두 줄 고칠 땐 `multi_edit` 도 됨. 새 스크립트는 반드시 위 방식.
 
 ### 동작(애니메이션) 올리는 법
@@ -101,6 +101,16 @@
   - 벽은 `GridMaze:build` → `join`(곧은 벽을 한 부품으로: 무늬가 안 끊기고 부품이 줄어듦. 끝은 맞은 벽 속 0.02 에 숨김). 꺾이는 자리는 모서리 돌기둥 `MazePost` 가 덮음
   - 처음 들어갈 때 회색으로 보이지 않게 그림을 미리 받음: `Floor4Generator.PRELOAD` 에 모형 이름을 적음(히든 필드 · 솟는 얼음까지). 새 모형을 만들면 여기에도
   - 출력 창의 `No asset content representation found …` 는 갓 올린 그림의 줄인 판이 아직 없다는 로블록스 쪽 알림(그림은 원본으로 잘 나옴). `could not fetch` 가 한두 개 떠도 그 물건이 실제로 나올 때 다시 받아서 보임(12-25 밤 분수 물줄기 · 전지가위로 확인)
+- **5층 모형**(12-26): 모양 `tools/floor5_props.py` → 굽기 `bash tools/bench/w1.sh 이름,…`(두 개씩, 하나 25~45초) — 처음엔 `tools/bench/README.md` 의 준비부터 → 묶기 `floor5_paint.py <폴더> merge <이름,…> <파일 이름>` → 먼 모형은 `F5_LOW=.2` 로 **따로 구워** `floor5_low.py` → 올리기 → `tools/floor5_kit.luau`(묶음에 있는 것만 갈아 끼움, 올라간 번호는 파일 머리말) · 빛나는 그림 `floor5_glow.py`(`GLOWMAP`) · 바닥 `floor5_tiles.py` → `floor5_mats.luau` · 이끼 `floor5_moss.py` · 색 고르기 `floor5_touch.py` · 하늘 `sky_floor5.py`
+  - 키트를 스튜디오에 넣는 법: `python3 tools/mkrbxm.py <출력> tools/dev_view.luau tools/floor5_kit.luau` → `DungeonAssets\tools\sync\ds_kit.rbxm` → 에셋 106418726895448 에 PATCH → 27초쯤 뒤 `insert_asset`(이름 `ds_kit`) + 묶음 모형들 → `require(SS:FindFirstChild("floor5_kit", true):Clone())` → `ds_kit` 지우기
+  - 그림만 여러 장 올릴 때: `tools/pics_fbx.py`(네모 판마다 그림 한 장 → FBX 하나 → 꽂아서 `TextureID` 읽기)
+  - 색만 누를 때: 키트의 `TINT`(`SurfaceAppearance.Color` 곱하기). `Part.Color` 는 그림 붙은 모형에 안 먹음
+  - 갓 구운 망령 바위의 푸른 기 덜기 `tools/bench/calm.sh <폴더> 이름,…` — **두 번 돌리면 잿빛이 됨**, 갓 구운 것에만
+  - 벽 판 옆이 뚫려 보이면 `tools/bench/holescan.py`(열린 가장자리). 5층 `contour5` 가 첫 칸 면을 빼먹던 버그는 고침 — 2~4층 먼 모형과 벽 옆구리도 같은 흠이 없는지 끌어올릴 때 볼 것
+  - 지형을 뒤로 파내야 눈구멍 · 입처럼 뚫린 데가 까맣게 보임(`Scene.pit` 의 `FillBlock … Air`)
+  - 부품 이름은 `모형.재질`(예: `WailCliff.Body`), 부모는 `Workspace.Floor5.Decor/Walls/Valley`
+- **땅 재질 덮어쓰기는 내 화면에서만**(5층): `MaterialService:SetBaseMaterialOverride(재질, 이름)` 을 그 층에 있는 동안만 켬(`client/Floor5Fx`). 같은 재질을 다른 층이 써도 안 섞임. 앞 층 땅을 바꿀 때도 같은 방법
+- **화면에 기본 재질이 얼마나 남았나**: `tools/surface_scan.luau`(플레이 중 Client). 층을 끝내기 전 100% 인지 볼 것
 - **층을 끝내기 전 두 가지 검사**(12-25 밤): 크기와 밝기(`ART_STYLE` 「크기와 밝기 재는 법」, `tools/tone_check.py`) · 벽을 뚫은 것(`tools/pierce_check.luau`, 플레이 중 Client)
 - **판마다 달라지는 층은 한 판만 보고 끝내지 말 것**: `python3 tools/sim/floor3_sim.py` 가 스튜디오 없이 수십 판을 돌려 소품 수 · 길 막힘 · 뜬 것을 찾음. 4층부터도 같은 방법으로
 
@@ -158,6 +168,9 @@
 - 시작 화면 START 가상 클릭이 안 먹으면 `GuiService.SelectedObject = START 버튼` 후 `Return`. 끝나면 nil.
 - user_mouse_input 좌표 = GUI 좌표(스크린샷보다 y 약 −58). 가상 마우스로는 hover·끌기 시험 불가 → 사용자에게 부탁.
 - 렌더 프레임은 스튜디오 창이 앞에 없으면 15로 묶임(게임 계산은 60).
+- 캐릭터를 코드로 걷게 할 때 `Humanoid:Move` 는 조작 코드가 매 프레임 덮어써서 안 움직임 → `Humanoid:MoveTo` 를 0.1초마다 다시 부르기(12-26 미끄럼틀 시험)
+- 시험 카메라를 벽 · 나무 속에 두면 검은 조각이 보임(모형 뒷면) — 흠이 아님. 층 입구에서는 뒤로 14 가면 벽 속이라 가운데로 나와 찍기
+- **빔 `TextureSpeed` 의 기본값은 1** — 멈춘 그림이면 0 을 꼭 적기. 말풍선(`ProximityPrompt`)을 키 큰 투명 부품 가운데 두면 10 넘게 떨어져 안 뜸 → 사람 키 높이에
 - **빔(Beam)으로 하늘을 그릴 때**(12-25 잼, 오로라): ① 하늘 그림만 빼고 모두 안개를 탄다 — 더하기 빔·입자는 안개 끝에서 사라짐 → 카메라를 따라다니게 두고 거리를 안개 안쪽으로 당김 ② 화면에 더해지는 빛 = `Brightness × (그림 불투명도 × (1 − Transparency) × 색)²`, 거리로는 `(1 − 거리/안개 끝)` 쯤 줄어듦 → **옅은 곳이 생각보다 훨씬 어둡게** 나오니 부드럽게 보이려면 그림 불투명도를 제곱근으로 담고, 두 장을 겹쳐 넘길 땐 `1 − √비율` ③ `FaceCamera = false` 면 붙임점 Y 축이 띠의 폭 방향, `Stretch` 에서 `TextureLength` 는 그림이 되풀이되는 수 ④ 투명 그림을 입힌 MeshPart 는 `Transparency` 가 0.02 이상이어야 그림의 투명이 살아남
 - 메뉴 버튼 가상 클릭: 버튼의 `AbsolutePosition + AbsoluteSize/2` 를 그대로 x·y 로(그 좌표 = 스크린샷 y −58). instance_path 는 이름 없는 Frame 이 겹쳐 잘 안 찾음
 - 창을 코드로 열기(12-18 밤): Client 에서 `require(PlayerScripts.Client.SkillWindow).open(require(PlayerScripts.Client.ShoulderCamera), function() end)` — BagWindow·EquipWindow 도 같은 꼴. 메뉴 버튼을 가상 클릭하면 열린 창이 닫히며 꼬이기 쉬움
