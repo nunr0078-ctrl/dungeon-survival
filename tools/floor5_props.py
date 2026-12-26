@@ -56,7 +56,7 @@ def pillars(R, W, D, top, w=(3.4, 7.4), step=.55, lean=.05, foot=0, dmin=.18, le
     return P
 def pillar_field(P, back=3.0, k=.25, W=28, body=(1.4, 47.5)):  # body = 뒤판(두께, 높이): 기둥 사이로 하늘이 비치지 않게
     def f(X, Y, Z):
-        D = np.maximum.reduce([np.abs(X) - W / 2 - .45, -Y - body[0], Y - back, Z - body[1] - 1.6 * np.sin(X * .7)]).astype(_F)
+        D = np.maximum.reduce([np.abs(X) - W / 2 - .45, -Y - body[0], Y - back, Z - body[1] - (body[2] if len(body) > 2 else 1.6) * np.sin(X * .7)]).astype(_F)
         for c in P:
             x = X - c["lean"] * Z; y = -(Y); a, b, m = c["a"], c["b"], c["m"]; d1, d2, d3 = c["d"]; sb = 0
             for zs, ds in c["step"]: sb = sb + ds * _pb.ss(zs - .8, zs + .8, Z + .35 * (x - m))
@@ -950,8 +950,32 @@ def gnarl5(p, seed, H, r0, col, lean=(0, 0), nl=7, nroot=8, sp=1.0, twigs=2, z0=
         t = lerp(z0, .98, i / (nl - 1)); j = t * 7; q = T_[int(j)].lerp(T_[min(7, int(j) + 1)], j % 1); a = i * 2.399 + R.uniform(-.3, .3) + seed; d = V(math.cos(a) * sp, math.sin(a) * sp, lerp(.15, 1.3, (i / (nl - 1)) ** 1.4)); arm(q, d, H * lerp(.40, .46, R.random()) * lerp(1.0, .92, t), r0 * lerp(.44, .50, t), twigs)
     for i in range(nroot):
         a = TAU * i / nroot + R.uniform(-.25, .25); d = V(math.cos(a), math.sin(a), 0); s_ = V(-d.y, d.x, 0); L_ = r0 * R.uniform(2.6, 4.2); w = [R.uniform(-.5, .5) for _ in range(3)]; bark(p, [T_[0] + d * r0 * .5 + V(0, 0, r0 * 1.7), d * r0 * 1.25 + V(0, 0, r0 * .75), d * (r0 * 1.3 + L_ * .35) + s_ * w[0] * r0 + V(0, 0, r0 * .30), d * (r0 * 1.3 + L_ * .7) + s_ * (w[0] + w[1]) * r0 + V(0, 0, r0 * .16), d * (r0 * 1.3 + L_) + s_ * (w[0] + w[1] + w[2]) * r0 * 1.2 + V(0, 0, -.35)], [r0 * .62, r0 * .50, r0 * .36, r0 * .23, r0 * .05], 6, tint(col, R.uniform(.9, 1.08)), knot=.14)
+def oak5(p, seed, H, r0, col, n=7, twist=1.5, lean=(0, 0), fork=.36, spread=1.0, tris=2600, root=1.0, up=1.0, twigs=3, h=.42, fat=1.0):  # 뒤틀린 고목: 뿌리 → 줄기 → 굵은 가지가 한 가닥으로 이어져 서로 꼬이며 오르고, 가지는 밖으로 처졌다 위로 휘어 갈고리처럼 끝남
+    R = random.Random(seed); sw = R.uniform(0, 6); axis = lambda z: V(lean[0] * z + .50 * r0 * math.sin(z / H * 7 + sw), lean[1] * z + .42 * r0 * math.sin(z / H * 6 + sw * 2), z); S = []; dr = lambda a: V(math.cos(a), math.sin(a), 0)
+    for i in range(n):
+        a = TAU * i / n + R.uniform(-.22, .22); L_ = r0 * R.uniform(2.4, 4.0) * root; w = R.uniform(-.55, .55); zf = H * fork * R.uniform(.72, 1.30); pts, rad = [], []
+        for t, z, q in ((1.0, -.7, .05), (.84, (.30 if i % 2 else .06) * r0, .15), (.64, (.42 if i % 2 else .20) * r0, .25), (.42, .34 * r0, .33), (.20, .74 * r0, .41)): pts.append(dr(a + w * t + .20 * math.sin(t * 7 + i)) * (r0 * .92 + L_ * t) + V(0, 0, z)); rad.append(r0 * q * fat)
+        for u in (0, .2, .4, .6, .8, 1): z = lerp(r0 * 1.35, zf, u); pts.append(axis(z) + dr(a + twist * u) * r0 * lerp(.80, .60, u) * (1 + .12 * math.sin(u * 5 + i * 2.1))); rad.append(r0 * lerp(.40, .36, u) * fat * (1 + .14 * math.sin(u * 7 + i * 1.7)))
+        b = a + twist + R.uniform(-.25, .25); d = (dr(b) * 1.0 * spread + V(0, 0, .55)).normalized(); Lb = (H - zf) * R.uniform(1.02, 1.36); q = pts[-1]; sd = R.choice((-1, 1)); m = 9; B = []
+        for k in range(1, m + 1): t = k / m; d = (d + V(0, 0, (-.16 if t < .30 else .34 * up)) + V(-d.y, d.x, 0) * sd * .42 * math.sin(t * 6.4 + i) + V(R.uniform(-.13, .13), R.uniform(-.13, .13), R.uniform(-.08, .08))).normalized(); q = q + d * Lb / m; pts.append(q); rad.append(r0 * fat * lerp(.37, .085, t ** .72)); B.append((q, Vector(d), rad[-1]))
+        S.append((pts, rad, B, Lb))
+    lo = [min(q[k] for s_ in S for q in s_[0]) - 1.2 for k in range(3)]; hi = [max(q[k] for s_ in S for q in s_[0]) + 1.2 for k in range(3)]; o = seed * 2.3; lo[2] = -1.2; cut = 11  # 굵은 데까지만 덩이로, 가는 가지는 관으로
+    def f(X, Y, Z):
+        D = None
+        for pts, rad, B, L_ in S: q = pathsdf(X, Y, Z, [tuple(v) for v in pts[:cut + 7]], rad[:cut + 7]); D = q if D is None else smin(D, q, .05 * r0)
+        ax = pathsdf(X, Y, Z, [tuple(axis(z)) for z in (0, H * fork * .5, H * fork * .98)], [r0 * .56, r0 * .46, r0 * .26]); D = smin(D, ax, .10 * r0); return D + .36 * min(1, r0 / 2.6) * facets(X, Y, Z, (.62, .62, .12), o, .7, 1.9, .5, .07) + .05 * grain3(X, Y, Z, (1.5, 1.5, .30), o)
+    vol(p, lo, hi, h, f, tris, col, "Wood", zcut=-.9)
+    def arm(a, d, L_, r_, k):
+        pts, rad = [Vector(a)], [r_]; m = 6 if k else 4; d = Vector(d).normalized(); sd = R.choice((-1, 1)); c = R.uniform(0, 6)
+        for i in range(1, m + 1): t = i / m; d = (d + V(-d.y, d.x, 0) * sd * .55 * math.sin(t * 5 + c) + V(R.uniform(-.2, .2), R.uniform(-.2, .2), .30 * up)).normalized(); pts.append(pts[-1] + d * L_ / m * R.uniform(.85, 1.15)); rad.append(max(.06, r_ * lerp(1, .16, t ** .80)))
+        bark(p, pts, rad, 6 if k > 1 else 5 if k else 4, tint(col, R.uniform(.9, 1.1)), knot=.12 if k else .04, caps=not k)
+        if k:
+            for i in ((2, 3, 4) if k > 1 else (1, 3)): b = (pts[i + 1] - pts[i - 1]).normalized(); q = b.cross(V(R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.4, 1))).normalized(); arm(pts[i] - b * rad[i] * .2, (b * .7 + q * .85 + V(0, 0, .25)).normalized(), L_ * R.uniform(.38, .56), rad[i] * R.uniform(.62, .8), k - 1)
+    for pts, rad, B, L_ in S:
+        e_ = pts[-1] + (pts[-1] - pts[-2]) * .9 + V(0, 0, .2); bark(p, pts[cut + 4:] + [e_], [q * 1.02 for q in rad[cut + 4:]] + [.02 * r0], 6, col, knot=.12, caps=False)
+        for j, k in ((2, 1), (4, 1), (6, 1), (7, 0))[:twigs + 1]: q, d, r_ = B[j]; t = d.cross(V(R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.2, 1))).normalized(); arm(q - d * r_ * .3, (d * .55 + t * .9 + V(0, 0, .22 * up)).normalized(), L_ * R.uniform(.26, .40), r_ * R.uniform(.62, .82), min(k, twigs - 1))
 @prop(864)
-def AshTree(p): gnarl5(p, 13, 27, 1.75, (78, 74, 73), nl=8, sp=1.6)  # 63 잿더미에 선 죽은 나무(높이 27)
+def AshTree(p): oak5(p, 13, 27, 1.55, (78, 74, 73), n=5, twist=2.0, fork=.40, spread=.74, tris=2000, root=1.5, h=.30, fat=1.22)  # 63 잿더미에 선 죽은 나무(높이 27)
 def ashtop(e, c):  # 위를 보는 데마다 재가 얹힘
     P, N = e["P"], e["N"]; n = _n(P, .9, 3, 5); m = _pb.ss(.10, .50, N[:, 2] + .45 * n) * (e["m"] != "Ash"); return _pb.mx(c, _F([.68, .66, .63]) * (.86 + .20 * n)[:, None], m * .92)
 @prop(865)
@@ -981,9 +1005,9 @@ def cinder(k=1.0, lo=.78):  # 새까맣게 탄 나무: 갈라진 결과 옹이 �
         P = e["P"]; w_ = np.isin(e["m"], ("Wood", "Rock")); n = _n(P, .45, 3, 3); ln = _n(np.stack([P[:, 0] * 1.5, P[:, 1] * 1.5, P[:, 2] * .30], 1), 1, 3, 7, ridged=1); cr = _pb.ss(lo, lo - .36, e["near"]) * _pb.ss(-.10, .22, n); vein = _pb.ss(.86, .95, ln) * _pb.ss(.02, .28, n); m = np.clip(np.maximum(cr * .9, vein) * k, 0, 1) * w_; c = _pb.mx(c, _F([.72, .20, .06]) + 0 * c, np.clip(m * 1.4, 0, .92)); return _pb.mx(c, _F([1.0, .56, .20]) + 0 * c, _pb.ss(.55, .95, m))
     return f
 @prop(867)
-def BlackFireTree(p): gnarl5(p, 23, 32, 3.3, CIND, nl=9, nroot=10, sp=1.7, z0=.40)  # 67 검은 불꽃 숲의 고목(높이 33). 검은 불꽃은 게임에서 움직이는 그림으로
+def BlackFireTree(p): oak5(p, 23, 32, 3.1, CIND, n=6, twist=2.3, fork=.34, spread=1.0, tris=3000, root=1.15, h=.38, fat=1.12)  # 67 검은 불꽃 숲의 고목(높이 33). 검은 불꽃은 게임에서 움직이는 그림으로
 @prop(868)
-def BlackFireTreeB(p): gnarl5(p, 34, 28, 2.2, CIND, (.62, .04), 6, 8, .9)  # 68 기울어 자란 것
+def BlackFireTreeB(p): oak5(p, 34, 28, 2.2, CIND, n=5, twist=2.0, lean=(.52, .04), fork=.38, spread=.78, tris=2100, h=.34, root=1.25, fat=1.2)  # 68 기울어 자란 것
 @prop(871)
 def BurnStump(p):  # 69 타다 만 그루터기(폭 13, 높이 7.5). 검은 불꽃은 게임에서
     R = random.Random(871)
@@ -1019,7 +1043,7 @@ def WasteRock(p):  # 72 황야의 붉은 바위와 검은 가시덤불(폭 18, �
     egg = lambda X, Y, Z, x, y, z, a, b, c: (np.sqrt(((X - x) / a) ** 2 + ((Y - y) / b) ** 2 + ((Z - z) / c) ** 2) - 1) * min(a, b, c); C_ = (78, 42, 36)
     vol(p, (-9, -7.4, -1), (10, 7.4, 12), .30, lambda X, Y, Z: smin(egg(X, Y, Z, 1.6, .4, 3.8, 5.6, 4.6, 5.6), egg(X, Y, Z, -4.2, -.6, 1.6, 4.0, 3.6, 3.6), .5) + 1.4 * facets(X, Y, Z, (.145, .145, .15), 4, .9, 2.0, .8, .07) + .35 * facets(X, Y, Z, (.42, .42, .42), 2, .4, 1.1, 0, seed=15), 1300, C_, zcut=-.4); R = random.Random(874); [boulder5(p, R, c, d, 13, 3, tint(C_, R.uniform(.85, 1.1)), bevel=.05) for c, d in (((-7.4, -3.6, .6), (1.5, 1.2, 1.1)), ((-2.0, -5.0, .4), (1.1, .9, .8)), ((8.2, 1.0, .8), (1.7, 1.4, 1.5)))]; bush5(p, 5.4, -4.6, 7.4, 5, (50, 44, 44), 10, .17); bush5(p, -5.4, 3.8, 8.6, 6, (50, 44, 44), 10, .17)
 WILD = dict(size=1024, fit=0, dirt=.1, streak=.1)
-LOOK5.update(BlackFireTree=dict(WILD, see=67, hook=cinder(1.0)), BlackFireTreeB=dict(WILD, see=68, hook=cinder(1.0)), BurnStump=dict(WILD, see=69, size=512, hook=cinder(1.2, .86)), ColossalStele=dict(BIG, see=70, no=0, fit=0, cont=1.0, edge=.02, hook=stelehook, far=(26, 72, .6)), StandMirror=dict(size=512, see=71, no=0, fit=0, rust=.15, dirt=.1, paint=dict(Pane5=warm5)), WasteRock=dict(size=512, see=72, no=0, fit=0, dirt=.2, dirtc=(60, 38, 34), cool=.05, lamp=(.60, 1.24)))
+LOOK5.update(BlackFireTree=dict(WILD, see=67, hook=cinder(1.5, .88)), BlackFireTreeB=dict(WILD, see=68, hook=cinder(1.5, .88)), BurnStump=dict(WILD, see=69, size=512, hook=cinder(1.2, .86)), ColossalStele=dict(BIG, see=70, no=0, fit=0, cont=1.0, edge=.02, hook=stelehook, far=(26, 72, .6)), StandMirror=dict(size=512, see=71, no=0, fit=0, rust=.15, dirt=.1, paint=dict(Pane5=warm5)), WasteRock=dict(size=512, see=72, no=0, fit=0, dirt=.2, dirtc=(60, 38, 34), cool=.05, lamp=(.60, 1.24)))
 
 # ════════ 불의 거울 너머: 숲 한복판의 벽돌집(73~78) ════════
 BRK, CHAR = (118, 84, 74), (60, 54, 50)
@@ -1172,6 +1196,84 @@ def IronFireBowl(p):  # 84 세 발 달린 무쇠 화로(지름 9, 높이 6.4). �
     for a, t in ((.3, 30), (1.5, 42), (2.7, 28), (3.9, 38), (5.1, 34)): p.tube([V(math.cos(a) * 2.7, math.sin(a) * 2.7, 4.5), V(-math.cos(a) * .5, -math.sin(a) * .5, 6.0 + t * .012)], [.42, .34], sides=7, col=(56, 44, 40), mat="Wood", cap=(150, 84, 40)); embers(p, (0, 0, 4.4), 2.9, 36, (.16, .42), .9)
 LAKE = dict(size=512, fit=.75, cool=.03, dirt=.12, streak=.1)
 LOOK5.update(HexCauseway=dict(LAKE, no=79, see=79, size=1024, gain=.84), HexCluster=dict(LAKE, no=80, see=80, size=1024), LavaCrust=dict(LAKE, see=81, no=0, fit=0, light=.62, hook=crusthook), DeadAltar=dict(LAKE, no=82, see=82, size=1024, hook=altarhook, fit=.6), AltarGate=dict(LAKE, no=83, see=83, gain=1.05), IronFireBowl=dict(LAKE, no=0, see=84, fit=0, light=.86, rust=.25, glow=((255, 120, 40), 1.4, .5)))
+
+# ════════ 땅에 놓을 때 이어 주는 것: 낭떠러지 가장자리 · 원반 땅 테 · 6층 비석 · 지하실 살림 ════════
+def brink(p, s, col, top_col, D=5.4, tris=1500, mat="Rock", amp=1.0, soft=0.0, k=.25, wd=(3.6, 7.6)):  # 끊긴 길 · 낭떠러지의 가장자리(폭 28, 윗면 = z 0~.5, 아래로 31). 낭떠러지 쪽 = 앞(-Y), 땅 쪽으로 6칸까지 덮음
+    R = random.Random(s); P = pillars(R, 28, D, (30.0, 30.5), w=wd, step=.35, lean=.03, foot=0, ledge=3, lz=(9, 24)); o = s * 3.7
+    for c in P: c["sx"] *= .05; c["sy"] *= .05; c["top"] = R.uniform(30.0, 30.45) if c["top"] > 26 else c["top"]; c["tilt"] *= .5
+    F_ = pillar_field(P, back=6.2, k=k, body=(1.0, 30.12, .06))
+    def f(X, Y, Z): lo = _pb.ss(-.5, -3.4, Z); return F_(X, Y, Z + 30) + lo * (facets(X, Y, Z, (.135, .135, .075), o, 1.0 * amp, 2.6 * amp, .8, .08) + .3 * facets(X, Y, Z, (.36, .36, .2), o + 9, .5, 1.1, 0, seed=15)) + (1 - lo) * (.22 * facets(X, Y, 0 * Z, (.20, .20, 1), o + 4, .8, 1.4, .8, .05) + .05 * grain3(X, Y, Z, (.9, .9, .9), o)) + soft * grain3(X, Y, Z, (.4, .4, .3), o)
+    vol(p, (-14.7, -D - 3.6, -31.4), (14.7, 6.6, 1.6), .46, f, tris, col, mat, drop=lambda m, n: (m.y > 5.6 and n.y > .6) or m.z < -30.6 or (abs(m.x) > 14.2 and abs(n.x) > .8 and m.y > 1), face_col=lambda vs, g: top_col if min(vs[q].z for q in g) > -.75 else col)
+@prop(901, False)
+def HellBrinkA(p): brink(p, 901, BLK, (100, 94, 94))  # 지옥불 협곡의 끊긴 길 · 용암 낭떠러지
+@prop(902, False)
+def HellBrinkB(p): brink(p, 902, BLK, (100, 94, 94))
+@prop(903, False)
+def WailBrink(p): brink(p, 903, WAIL, (112, 126, 146), k=.5, amp=.8, wd=(4.6, 8.6))
+@prop(904, False)
+def FrostBrink(p): brink(p, 904, FICE, SNOW, k=.45, amp=.75, mat="Ice", wd=(4.4, 8.4)); snowtop(p, (-14.4, 14.4, -9, 6.2), -1.2, 904, 20, .22); hangice(p, 9, 904, zr=(-22, -2), W=26, D=8.6, L=(1.2, 4.2))
+@prop(905, False)
+def ShardBrink(p): brink(p, 905, SLT, (112, 104, 128))
+def discring(p, s, col, n=30, r0=30.2, r1=34.4, h=1.15, two=True):  # 원반 땅을 두른 다듬은 돌 한 바퀴(바깥 반지름 34.4, 윗면 = h). 안은 돌판(게임에서 바닥 그림)
+    R = random.Random(s)
+    def blocks(a0, a1, n_, z0, z1, off, j, c):
+        for i in range(n_):
+            g = .10 / a1; t0, t1 = TAU * (i + off) / n_ + g, TAU * (i + 1 + off) / n_ - g; m_ = (t0 + t1) / 2; w_ = (a0 + a1) / 2 * (t1 - t0) * 1.035; dz = R.uniform(-j, j); mt = at(math.cos(m_) * (a0 + a1) / 2, math.sin(m_) * (a0 + a1) / 2, (z0 + z1) / 2 + dz) @ rz(math.degrees(m_) + 90 + R.uniform(-.7, .7)) @ rx(R.uniform(-1.2, 1.2)); p.chunk((w_, a1 - a0 + R.uniform(-.12, .25), z1 - z0), mt, cuts=6, depth=(.02, .14), bevel=.10, jit=.03, rough=0, base=False, col=tint(c, R.uniform(.86, 1.14)))
+    blocks(r0 + 1.3, r1, n, -1.2, h * .56, 0, .05, tint(col, .9)); blocks(r0, r1 - 1.25, n - 6, -1.2, h, .4, .03, col)
+@prop(906, False)
+def DiscRingH(p): discring(p, 906, (92, 84, 82))
+@prop(907, False)
+def DiscRingW(p): discring(p, 907, (104, 118, 138))
+@prop(908, False)
+def DiscRingS(p): discring(p, 908, (106, 98, 122))
+STL = (112, 116, 124)
+@prop(909, False)
+def SoulStele(p):  # 자리 10 의 비석(폭 5.6, 높이 10, 두께 1.8): 모서리가 닳은 두꺼운 돌판. 꼭대기에서 내려오는 금(Glow)은 열리면 빛남
+    vol(p, (-3.4, -1.6, -.7), (3.4, 1.6, 10.6), .17, lambda X, Y, Z: np.maximum.reduce([np.abs(X) - (2.72 - .02 * Z + .05 * np.sin(Z * 1.7)), np.abs(Y) - (.86 - .008 * Z), Z - (9.85 - .10 * np.abs(X) - .12 * np.sin(X * 1.3 + .6)), (np.abs(X) + np.abs(Y)) * .72 - 2.38, -.6 - Z]) + .11 * facets(X, Y, Z, (.55, .55, .36), 7, .8, 2.0, .5, .05) + .05 * facets(X, Y, Z, (1.5, 1.5, 1.0), 3, .5, 1.1, 0, seed=15), 1100, STL)
+    t = p.tree(["Rock"]); R = random.Random(909)
+    def crack(pts, w):
+        q = []
+        for (x0, z0), (x1, z1) in zip(pts, pts[1:]): q += [(lerp(x0, x1, i / 5) + (R.uniform(-.05, .05) if i else 0), lerp(z0, z1, i / 5)) for i in range(5)]
+        q.append(pts[-1])
+        for sd in (-1, 1):
+            vs, fs = [], []
+            for i, (x, z) in enumerate(q): h = t.ray_cast(V(x, 3 * sd, z), V(0, -sd, 0)); y = (h[0].y if h[0] else .85 * sd) + .035 * sd; ww = w * (1 - .78 * i / (len(q) - 1)) * R.uniform(.75, 1.25); vs += [V(x - ww, y, z), V(x + ww, y, z)]
+            for i in range(len(q) - 1): f = [2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2]; fs.append(f if sd < 0 else f[::-1])
+            p.raw("Glow", vs, fs, [(120, 190, 255)] * len(fs))
+    crack([(.10, 9.75), (.32, 8.3), (-.10, 7.1), (.22, 5.7), (.02, 4.4), (.30, 3.3)], .105); crack([(-.06, 7.2), (-.62, 6.5), (-.78, 5.6)], .055); crack([(.20, 5.8), (.80, 5.0), (.92, 4.2)], .05); crack([(.30, 8.4), (.86, 7.9)], .045)
+@prop(910, False)
+def SoulChains(p):  # 비석을 옭아맨 쇠사슬(비석과 같은 자리): 앞뒤에서 엇갈리고 가운데 둥근 자물쇠. 소울이터를 잡으면 끊어져 내림
+    IR = (74, 70, 72); b = 1.12; e = 3.02
+    for a, c in ((7.0, 2.0), (2.2, 7.2)):
+        path = [V(-e, -b, a), V(0, -b - .16, (a + c) / 2), V(e, -b, c), V(e + .12, 0, c - .10), V(e, b, c), V(0, b + .12, (a + c) / 2 + .2), V(-e, b, a), V(-e - .12, 0, a + .10), V(-e, -b, a)]; pts = []
+        for q0, q1 in zip(path, path[1:]): n = max(2, int((q1 - q0).length / .5)); pts += [q0.lerp(q1, i / n) + V(0, 0, -.16 * math.sin(math.pi * i / n) * (1 if (q1 - q0).length > 2 else 0)) for i in range(n)]
+        chain(p, pts, .95, .62, .125, IR)
+    chain(p, [V(-e, -b, 7.0), V(-e - .5, -b - .5, 4.6), V(-e - .9, -b - 1.3, 2.0), V(-e - 1.7, -b - 2.0, .25), V(-e - 3.0, -b - 2.4, .16)], .95, .62, .125, IR); chain(p, [V(e, -b, 7.2), V(e + .6, -b - .6, 4.4), V(e + 1.0, -b - 1.2, 1.8), V(e + 2.0, -b - 1.8, .22), V(e + 3.2, -b - 1.7, .16)], .95, .62, .125, IR)
+    p.lathe([(.05, -.30), (.62, -.30), (.80, -.18), (.80, .18), (.62, .30), (.05, .30)], at(0, -b - .38, 4.55) @ rx(90), n=14, col=tint(IR, 1.1), mat="Iron"); p.lathe([(.05, .30), (.30, .30), (.26, .42), (.05, .44)], at(0, -b - .38, 4.55) @ rx(90), n=10, col=tint(IR, .7), mat="Iron")
+@prop(911, False)
+def SoulDais(p):  # 비석을 받친 둥근 단 셋(지름 26, 높이 3.0)과 앞 계단
+    R = random.Random(911); [ringblocks(p, R, a, b, z0, z1, n, tint((98, 106, 120), k), o) for a, b, z0, z1, n, k, o in ((8.6, 13.0, -1.2, 1.05, 22, .90, 0), (5.2, 10.4, -.4, 2.05, 18, 1.0, .37), (2.6, 8.0, .4, 3.0, 13, 1.08, .2), (.1, 2.7, .4, 2.98, 6, 1.02, .4))]
+    for i in range(3): p.chunk((7.4 - i * .5, 2.2, .98 * (i + 1) + .6), at(0, -13.6 + i * 1.9, (.98 * (i + 1) - .6) / 2), cuts=6, depth=(.02, .10), bevel=.09, jit=.02, rough=0, base=False, col=tint((98, 106, 120), .96 + .05 * i))
+JARS = ((150, 84, 52), (122, 66, 44), (168, 110, 70), (98, 62, 50), (134, 96, 66))
+@prop(912)
+def JarShelf(p):  # 자리 18 지하실의 선반(폭 11, 깊이 2.6, 높이 9): 두꺼운 널 세 칸에 그을린 항아리. 뒤 = +Y 벽
+    R = random.Random(912); W_ = (92, 66, 46)
+    for x in (-5.2, 0, 5.2): post(p, V(x, -.9, -.2), V(x, -.9, 9.0), .62, .55, W_); post(p, V(x, .95, -.2), V(x, .95, 9.0), .62, .55, tint(W_, .85))
+    for z in (1.1, 4.1, 7.0): [plank(p, V(-5.7, y, z), V(5.7, y, z), .92, .30, tint(W_, R.uniform(.86, 1.12))) for y in (-.82, .02, .86)]
+    for z, hi in ((1.28, 2.4), (4.28, 2.3), (7.18, 1.9)):
+        x = -4.9
+        while x < 4.9:
+            r_ = R.uniform(.42, .86); x += r_
+            if x > 4.9: break
+            if abs(abs(x) - 0) > .5 and R.random() < .88: jar(p, x, R.uniform(-.25, .25), z, r_ * .92, min(hi, r_ * R.uniform(1.8, 2.7)), R.choice(JARS), neck=R.uniform(.42, .62), cork=R.random() < .4)
+            x += r_ + R.uniform(.05, .5)
+@prop(913)
+def CellarLadder(p):  # 자리 18 지하실 사다리(폭 3.4, 높이 13): 위로 기댐. 밑 = 앞(-Y) 2.2, 꼭대기 = 뒤 벽(+Y)
+    W_ = (96, 72, 50); [post(p, V(sd * 1.5, -2.0, -.2), V(sd * 1.38, .9, 13.0), .52, .46, W_, bow=.10 * sd) for sd in (-1, 1)]
+    for i in range(9): k = (i + .7) / 9.4; q = V(0, lerp(-2.0, .9, k) - .12, 13 * k); post(p, q + V(-1.95, 0, .06 * math.sin(i * 3)), q + V(1.95, 0, -.05 * math.sin(i * 2)), .36, .34, tint(W_, .9 + .05 * (i % 4)))
+LOOK5.update(HellBrinkA=dict(HELLL, see=22, clay=30), HellBrinkB=dict(HELLL, see=22, clay=30), WailBrink=dict(WAILL, see=42), FrostBrink=dict(LOOK5["FrostWallA"], see=54), ShardBrink=dict(LOOK5["ShardWallA"], see=86, hook=None),
+    DiscRingH=dict(size=1024, no=0, see=36, fit=0, dirt=.12, streak=.05, light=.92), DiscRingW=dict(size=1024, no=0, see=39, fit=0, dirt=.10, streak=.05, cool=.03), DiscRingS=dict(size=1024, no=0, see=88, fit=0, dirt=.10, streak=.05),
+    SoulStele=dict(size=1024, no=0, see=43, fit=0, dirt=.12, streak=.18, cool=.04, glow=((120, 190, 255), .8, .3)), SoulChains=dict(size=512, no=0, see=34, fit=0, rust=.45, dirt=.05), SoulDais=dict(size=1024, no=0, see=39, fit=0, dirt=.12, streak=.10, cool=.03), JarShelf=dict(size=512, no=0, see=78, fit=0, light=.96), CellarLadder=dict(size=512, no=0, see=78, fit=0))
 
 # ════════ 칠하는 법(5층부터): 시안 · 트리포 그림처럼 면은 매끈하게, 빛과 모서리는 또렷하게 ════════
 S2 = dict(style=2)

@@ -1,0 +1,17 @@
+# 5층 소품 그림에서 스스로 빛날 데를 골라냄: 달아오른 금 · 용암(hot) · 거울 조각(silver) · 거울면(pane) → <폴더>/tex/E_<이름>.png(회색, 흴수록 빛남)
+#   python3 tools/floor5_glow.py <굽기 폴더> [이름,…]
+#   E_ 그림은 Image 로 따로 올려 tools/floor5_kit.luau 의 GLOWMAP 에 적음 → SurfaceAppearance.EmissiveMask (FBX 재질의 빛남 그림으로 같이 올리면 마스크 번호가 rbxassetid://3 처럼 깨져서 못 씀, 12-26 확인)
+import sys, os
+import cv2, numpy as np
+F = np.float32; D = sys.argv[1] + "/tex/"; ONLY = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
+HOT = "LavaFall LavaStream LavaPool CrackSlab FireVent5 BeastBed GiantHorn ClawBoulder MeltChain RockBrazier MirrorPiece GreatMirror RopePost GlassHot BlackFireTree BlackFireTreeB BurnStump LavaCrust ColossalStele StandMirror CampCauldron IronFireBowl CeilVaultA CeilVaultB AltarGate HexCauseway".split()
+SILVER = "ShardWallA ShardWallB ShardWallC ShardCornerA ShardCornerB BigShard LeanShardA LeanShardB ShardHeap ShardPole MirrorGate BurstMirror FloatShards".split()
+PANE = "GlassCold GlassHot FrozenMirror".split()
+ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+for n in dict.fromkeys(HOT + SILVER + PANE):
+    if ONLY and n not in ONLY or not os.path.exists(f"{D}T_{n}.jpg"): continue
+    a = cv2.imread(f"{D}T_{n}.jpg").astype(F) / 255; b, g, r = a[..., 0], a[..., 1], a[..., 2]; v = a.max(2); s = (v - a.min(2)) / (v + 1e-3); m = np.zeros_like(v)
+    if n in HOT + SILVER: m = np.maximum(m, ss(.56, .80, s) * ss(.30, .62, r) * (r > g) * (g >= b * .82))
+    if n in SILVER: m = np.maximum(m, ss(.006, .040, g - (r + b) / 2) * ss(.26, .52, v) * (.30 + .70 * v))
+    if n in PANE: m = np.maximum(m, ss(.10, .75, a.mean(2)) * .9 + .1)
+    m = cv2.GaussianBlur(m, (0, 0), .8); q = 512 if a.shape[0] > 600 else 512; m = cv2.resize(m, (q, q), interpolation=cv2.INTER_AREA); cv2.imwrite(f"{D}E_{n}.png", (np.clip(m, 0, 1) * 255 + .5).astype(np.uint8)); print(n, "빛나는 몫 %.1f%%" % (m.mean() * 100), flush=True)
