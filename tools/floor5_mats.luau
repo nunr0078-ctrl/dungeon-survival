@@ -7,7 +7,7 @@ local LIST = {
 	-- 이름, 바탕, 한 장 크기(스터드), 색 그림, 요철 그림, 빛남 그림, 빛남 세기
 	{ "F5_Hell", M.CrackedLava, 32, 121903264275394, 89564112808514, 85657445316954, 1.8 }, -- 지옥불 협곡
 	{ "F5_Wail", M.Limestone, 36, 84084478097080, 85893098132050 }, -- 망령의 협곡
-	{ "F5_Frost", M.Glacier, 40, 93777502866570, 103486502093689 }, -- 서리협곡의 눈
+	{ "F5_Frost", M.Glacier, 40, 106933401992973, 117236126040665 }, -- 서리협곡의 눈
 	{ "F5_Shard", M.Pavement, 34, 110706448712917, 114533231099010 }, -- 깨진 거울 협곡
 	{ "F5_Waste", M.Asphalt, 36, 80102491949494, 81353750052419, 96501994658513, 1.8 }, -- 불의 거울: 황야 · 숲
 	{ "F5_Ash", M.Salt, 40, 83806246804342, 115719506339989 }, -- 불의 거울: 잿빛산맥
@@ -24,5 +24,17 @@ for _, e in LIST do
 		v.EmissiveStrength = e[7]
 	end
 	v.Parent = MS
+end
+-- 지형의 세로 면(절벽 판 사이로 보이는 바위 · 언덕 비탈)은 바닥 그림 대신 쪼개진 바위 그림(tools/floor5_tiles.py rock?)
+local SIDE = {
+	F5_Hell = { 130707166963286, 85885834972332 }, F5_Wail = { 123492955118849, 117638023966461 }, F5_Frost = { 89501121360579, 86315622644982 },
+	F5_Shard = { 111173732241439, 111257591083901 }, F5_Waste = { 109555066364101, 119176615733089 }, F5_Ash = { 131421794944428, 114507866838243 },
+}
+for name, e in SIDE do
+	local v = MS[name]
+	local d = v:FindFirstChild("Side") or Instance.new("TerrainDetail")
+	d.Name, d.Face, d.StudsPerTile, d.MaterialPattern = "Side", Enum.TerrainFace.Side, 34, Enum.MaterialPattern.Regular
+	d.ColorMap, d.NormalMap = "rbxassetid://" .. e[1], "rbxassetid://" .. e[2]
+	d.Parent = v
 end
 return #LIST .. " 재질"
