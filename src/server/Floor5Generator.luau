@@ -566,11 +566,12 @@ function Gen.generate(seed: number)
 			local n = 3
 			local w = (b - a).Magnitude / n
 			for i = 1, n do
-				local cf = P.face(a + along * (i - 0.5) * w - V3(0, 4, 0), out)
-				local size = V3((w + 1.4) / 29.4, rng:NextNumber(1.14, 1.22), 1)
+				local beside = d.field == "WRAITH" and i == 2 -- 해골 옆 판은 조금 넓혀 틈으로 지형이 안 보이게
+				local cf = P.face(a + along * ((i - 0.5) * w - (if beside then 2.5 else 0)) - V3(0, 4, 0), out)
+				local size = V3((w + (if beside then 6 else 1.4)) / 29.4, rng:NextNumber(1.14, 1.22), 1)
 				if d.field == "HELLFIRE" and i == 2 then
 					Gen.lavaFall(walls, cf, size, 2) -- 골짜기의 용암(윗면 -2)에 떨어짐
-				else
+				elseif d.field ~= "WRAITH" or i > 1 then -- 망령의 어귀 쪽 한 장 자리엔 해골 절벽이 섬(Floor5Scene.pit)
 					P.place(if d.field == "FROST" and i == 2 then "FrostFall" else SET[d.field].wall[(i + (if s > 0 then 1 else 0)) % 3 + 1], cf, walls, size)
 				end
 			end

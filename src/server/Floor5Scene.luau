@@ -2,6 +2,7 @@
 --   소품 = ServerStorage.DungeonKit.Props (tools/floor5_kit.luau). 놓는 도구는 Floor4Kit · Floor2Props, 땅은 Floor5Generator
 --   움직이는 것 · 빛 · 안개는 자리만 정하고 모양은 client/Floor5Fx 가 그림(꼬리표 F5Glow · F5Mist · F5Shaft · F5Fall · F5Bob · F5Sheen · F5Shadow · F5Haze · F5Wisp)
 local CollectionService = game:GetService("CollectionService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local K = require(script.Parent.Floor4Kit)
@@ -155,11 +156,23 @@ end
 
 -- 울부짖는 해골 절벽(시안 8 · 37): 처음에는 벽 판 속에 묻혀 파란 덩이만 비어져 나왔음(12-26 저녁) → 벽보다 앞으로 나와 서고, 벌린 입에서 안개가 새고 얼굴에 빛이 어림
 -- skull = 해골 앞면의 밑동, look = 보는 쪽, right = 해골이 보는 사람 오른쪽에 있는 모형인가(나머지 반쪽은 바람구멍이 난 절벽)
-local function howl(f: Instance, skull: Vector3, look: Vector3, k: number, right: boolean, o: any?)
+local function howl(f: Instance, skull: Vector3, look: Vector3, k: number, right: boolean, o: any?, b: number?)
 	local cf = P.face(skull, look)
 	P.place(if right then "WailCliff" else "WailCliffB", cf * CFrame.new(if right then 11 * k else -11 * k, 0, 0), f, k, nil, o)
 	mark(f, "F5Pour", cf * CFrame.new(0, 21 * k, -1), Vector3.one, { Kind = "BREATH" })
-	glow(f, (cf * CFrame.new(0, 27 * k, -16)).Position, rgb(156, 190, 214), 38, 0.5)
+	glow(f, (cf * CFrame.new(0, 27 * k, -16)).Position, rgb(156, 190, 214), 38, b or 0.5)
+end
+-- 해골과 겹치는 얼굴 벽 판은 민무늬 판으로: 구석의 비스듬한 판에도 얼굴이 있어 입 두 개가 포개져 보였음
+local function plain(land, at: Vector3, r: number)
+	local face = ServerStorage.DungeonKit.Props.WailWallB.Body
+	for _, w in land.walls:GetChildren() do
+		if w.Name == "WailWallB.Body" and ((w.Position - at) * V3(1, 0, 1)).Magnitude < r then
+			local s = V3(w.Size.X / face.Size.X, w.Size.Y / face.Size.Y, w.Size.Z / face.Size.Z)
+			local cf = w.CFrame * CFrame.new(-face.Position * s)
+			w:Destroy()
+			P.place("WailWallC", cf, land.walls, s)
+		end
+	end
 end
 -- 원반 땅의 뒤쪽 구석(s = 보는 사람 오른쪽 1 · 왼쪽 -1)이 두 쪽 다 막혀 있는가(backOnly 면 뒤쪽만): 막힌 구석이면 그 꼭짓점과 안쪽 방향을 돌려줌
 local function corner(land, ds, away: Vector3, s: number, backOnly: boolean?): (Vector3?, Vector3)
@@ -176,7 +189,7 @@ end
 ---------------------------------------------------------------- 네 골짜기(시안 3): 쟁반 가장자리에서 내려다보이는 협곡의 어귀. 내려설 수 없는 곳(미끄럼틀로만 지나감)
 local VALLEY = {
 	{ dir = V3(1, 0, 0), field = "HELLFIRE", light = rgb(255, 134, 66), b = 0.95, haze = rgb(255, 104, 36), thin = 0.8, props = { { "HellNeedle", 1.25, 1.7 }, { "HellNeedleB", 1.2, 1.6 }, { "ClawBoulder", 1.1, 1.5 } } },
-	{ dir = V3(0, 0, -1), field = "WRAITH", light = rgb(192, 200, 206), b = 0.8, haze = rgb(112, 142, 172), thin = 0.86, props = { { "LeanRock", 1.8, 2.6 }, { "RockFall", 1.3, 1.8 }, { "LeanRock", 2, 3 } } },
+	{ dir = V3(0, 0, -1), field = "WRAITH", light = rgb(192, 200, 206), b = 0.46, haze = rgb(112, 142, 172), thin = 0.86, props = { { "LeanRock", 1.8, 2.6 }, { "RockFall", 1.3, 1.8 }, { "LeanRock", 2, 3 } } },
 	{ dir = V3(-1, 0, 0), field = "FROST", light = rgb(186, 214, 232), b = 0.75, haze = rgb(136, 200, 230), thin = 0.84, props = { { "IceColumn", 1.5, 2.1 }, { "SnowDrift", 1.5, 2 }, { "IcicleBoulder", 1.2, 1.7 } } },
 	{ dir = V3(0, 0, 1), field = "SHARD", light = rgb(198, 194, 218), b = 0.95, haze = rgb(136, 126, 186), thin = 0.87, props = { { "BigShard", 1.4, 2 }, { "LeanShardA", 1.9, 2.7 }, { "LeanShardB", 1.9, 2.8 } } },
 }
@@ -214,7 +227,7 @@ function Scene.pit(land, G)
 		for i = 0, 7 do -- 절벽 발치에 솟은 것들
 			local s = if i % 2 == 0 then 1 else -1
 			local t = 76 + (i // 2) * 14 + rng:NextNumber(-3, 3)
-			local e = if field == "WRAITH" and i < 6 then q.props[2] else q.props[rng:NextInteger(1, #q.props)] -- 해골 앞은 낮은 돌무더기만
+			local e = if field == "WRAITH" then q.props[2] else q.props[rng:NextInteger(1, #q.props)] -- 해골 앞은 낮은 돌무더기만
 			local wide = 23 + (133 - t) * 0.4946
 			local look = -side * s + d * rng:NextNumber(-0.6, 0.6)
 			if e[1] == "LeanRock" then -- 골짜기 가운데로 기울게(옆 골짜기로 뚫고 나가지 않게)
@@ -222,7 +235,7 @@ function Scene.pit(land, G)
 			end
 			put(f, e[1], at(t, s * (wide - rng:NextNumber(9, 13)), -4.4), look, rng:NextNumber(e[2], e[3]), { solid = false })
 		end
-		if field == "WRAITH" then -- 어귀 양옆 벼랑의 해골: 쟁반에서 내려다볼 때도, 미끄럼틀로 내려가면서도 보임
+		if field == "WRAITH" then -- 어귀 양옆 벼랑 = 울부짖는 해골 절벽(벽 판 한 장 자리, Floor5Generator 가 비워 둠): 미끄럼틀을 내려가는 내내 두 해골이 마주 봄
 			for _, s in { -1, 1 } do
 				local a, b = at(133, s * 16, 0), at(62.4, s * 60.4, 0)
 				local along = (b - a).Unit
@@ -230,7 +243,9 @@ function Scene.pit(land, G)
 				if out:Dot(side * s) > 0 then
 					out = -out
 				end
-				howl(f, a:Lerp(b, 0.52) + out * 13 - V3(0, 7, 0), out - d * 0.75, 1.2, s < 0, { solid = false })
+				local at0 = a:Lerp(b, 0.178) + out * 6 - V3(0, 5, 0)
+				terrain:FillBlock(P.face(at0, out) * CFrame.new(0, 29, 13), V3(31, 58, 22), M.Air) -- 눈구멍 · 입 속으로 지형이 비치지 않게 뒤를 파냄
+				howl(f, at0, out, 1.15, s < 0, { solid = false }, 0.32)
 			end
 		end
 		for i, e in { { 86, 34, 13 }, { 86, -34, 13 }, { 118, 24, 11 }, { 118, -24, 11 } } do
@@ -397,6 +412,7 @@ DISC["WRAITH.mirror"] = function(land, f, ds, rng: Random) -- 자리 9: 수의�
 		local at, n = corner(land, ds, away, s)
 		if at then
 			howl(f, at + n * 21.4 - V3(0, 1.4, 0), n, rng:NextNumber(0.76, 0.86), s < 0)
+			plain(land, at + n * 21.4, 25)
 			has[s] = true
 		end
 	end

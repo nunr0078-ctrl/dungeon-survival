@@ -41,7 +41,7 @@ local GLOWMAP = {
 }
 -- 그림에 곱하는 색: 시안과 재어 보니 게임에서 훨씬 밝던 것(12-26 밤). SurfaceAppearance.Color 로만 곱해짐
 local TINT = {
-	SoulDais = Color3.fromRGB(140, 146, 158), -- 무덤의 단: 시안 10 은 잿빛인데 하얗게 떴음(12-26 저녁)
+	CrackGround = Color3.fromRGB(188, 200, 226), SoulDais = Color3.fromRGB(140, 146, 158), -- 무덤의 단: 시안 10 은 잿빛인데 하얗게 떴음(12-26 저녁)
 	BurntWalls = Color3.fromRGB(188, 178, 172), BurntRoof = Color3.fromRGB(204, 194, 188),
 	AshPathA = Color3.fromRGB(142, 154, 160), AshPathB = Color3.fromRGB(142, 154, 160), AshNeedleA = Color3.fromRGB(230, 240, 250), AshNeedleB = Color3.fromRGB(230, 240, 250),
 	AshArch = Color3.fromRGB(214, 228, 240), AshDrift = Color3.fromRGB(196, 196, 192), AshTree = Color3.fromRGB(138, 140, 144), AshExplorer = Color3.fromRGB(172, 178, 184),
