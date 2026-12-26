@@ -82,6 +82,12 @@ local function build(p: BasePart)
 	local kind = p:GetAttribute("Kind") or "torch"
 	local d = KIND[kind] or KIND.torch
 	local s = (p:GetAttribute("S") or 1) :: number
+	local bare = p:GetAttribute("Bare") == true -- 그림만(불티 · 번짐 · 빛 없음)
+	for _, c in p:GetChildren() do -- 멀어졌다가 다시 흘러든 불: 전에 붙인 것을 치우고 새로
+		if c:IsA("Attachment") or c:IsA("BillboardGui") then
+			c:Destroy()
+		end
+	end
 	local at = Instance.new("Attachment")
 	at.Name = "Flame"
 	at.Parent = p
@@ -114,6 +120,12 @@ local function build(p: BasePart)
 			Rate = 2.2, Lifetime = NR(0.8, 1.2), Speed = NR(0, 0), LightEmission = 1, Brightness = if hues then 1.2 else 0.8, Color = ColorSequence.new(if hues then hues[2] else rgb(255, 142, 62)), Transparency = Kit.seq({ 1, 0.8, 0.8, 1 }), Size = Kit.seq({ z * 2.6, z * 3.2 }), ZOffset = -0.6,
 		}),
 	}
+	if bare then
+		for i = #list, 2, -1 do
+			(list[i] :: ParticleEmitter):Destroy()
+			table.remove(list, i)
+		end
+	end
 	if kind == "candle" then -- 촛불은 불티 없이
 		(list[2] :: ParticleEmitter):Destroy()
 		table.remove(list, 2)
@@ -136,7 +148,7 @@ local function build(p: BasePart)
 	l.Parent = up
 	fires[p] = {
 		paint = if paint then list[1] else nil, rise = tall.Position, next = 0,
-		list = list, light = l, bright = d.bright * (p:GetAttribute("L") or 1), on = false, seed = rng:NextNumber(0, 100), at = at, size = z, rate = d.rate, dim = 0, far = nil :: BillboardGui?, big = (kind == "camp" or kind == "basket" or kind == "torch") and z, near = p:GetAttribute("Near") or NEAR, float = d.float,
+		list = list, light = l, bare = bare, bright = d.bright * (p:GetAttribute("L") or 1), on = false, seed = rng:NextNumber(0, 100), at = at, size = z, rate = d.rate, dim = 0, far = nil :: BillboardGui?, big = (kind == "camp" or kind == "basket" or kind == "torch") and z, near = p:GetAttribute("Near") or NEAR, float = d.float,
 	}
 	for _, e in list do
 		e.Enabled = false
@@ -275,15 +287,17 @@ function Floor2Fx.start()
 			table.sort(near, function(a, b)
 				return a[2] < b[2]
 			end)
-			for i, n in near do
+			local i = 0
+			for _, n in near do
 				local f = n[1]
+				i += if f.bare then 0 else 1
 				if not f.on then
 					f.on, f.next = true, 0
 					for _, e in f.list do
 						e.Enabled = true
 					end
 				end
-				f.light.Enabled = i <= LIGHTS
+				f.light.Enabled = not f.bare and i <= LIGHTS
 			end
 			-- 공기
 			local dir = Floor2.regionAt(here) or (Floor2Fx.more and Floor2Fx.more(here))

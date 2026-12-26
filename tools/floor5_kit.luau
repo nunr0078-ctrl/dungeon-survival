@@ -8,11 +8,16 @@ local REF = {
 	{ "ds_f5_props_3", "TrayRimA__Body", 26.8665, Vector3.new(-0.0252, 24.4358, 4.6204) },
 	{ "ds_f5_tripo", "WailCliff__Body", 47.7, Vector3.new(0, 29.9015, 12) },
 	{ "ds_f5_props_4", "BigShard__Body", 15.3288, Vector3.new(-0.1423, 12.3287, 0.4517) }, -- 127337952628364: 거울 유리를 다시 칠하며 펴진 자리가 달라진 넷(BigShard · BurstMirror · MirrorGate · ColossalStele). 앞의 묶음보다 뒤에 만들어 덮어씀
+	{ "ds_f5_slab", "CrackSlab__Body", 17.737, Vector3.new(-0.2622, 0.1742, 0.1286) }, -- 76516865221114: 갈라진 바닥 다시(판돌이 맞물리고 금은 가늘게)
+	{ "ds_f5_moss", "HellMossA__Body", 25.3866, Vector3.new(-0.868, 23.6265, -4.978) }, -- 81149703068109: 검은 이끼(tools/floor5_moss.py, 투명 그림을 바른 얇은 판)
 }
+local MOSS = "rbxassetid://120625706965223" -- f5_moss.png
 -- 앞 층 모형과 이름이 겹치는 것
 local RENAME = { HouseWalls = "BurntWalls", HouseRoof = "BurntRoof", HouseFloor = "BurntFloor" }
 -- 거울 유리를 다시 칠한 그림(12-26, 모형은 그대로): 처음 것은 거무스름한 금 때문에 돌처럼 보였음. 묶음 ds_f5_pics2b 73606112826290
-local REPAINT = { ShardWallA = 72611954369071, ShardWallB = 95721230256466, ShardWallC = 123632150657069, ShardCornerA = 100251430020339, ShardCornerB = 97548128560204, LeanShardA = 113838279316878, LeanShardB = 101171158166365, ShardHeap = 131535233360131, ShardPole = 132874333030577, FloatShards = 114904353175391 }
+local REPAINT = { ShardWallA = 72611954369071, ShardWallB = 95721230256466, ShardWallC = 123632150657069, ShardCornerA = 100251430020339, ShardCornerB = 97548128560204, LeanShardA = 113838279316878, LeanShardB = 101171158166365, ShardHeap = 131535233360131, ShardPole = 132874333030577, FloatShards = 114904353175391,
+	-- 벼랑 끝 윗면을 바닥 그림으로 · 원반 테두리와 비석을 어둡게(tools/floor5_touch.py, 묶음 ds_f5_touch 130782238236580)
+	HellBrinkA = 117858752380622, HellBrinkB = 87470346215359, WailBrink = 124089009759716, FrostBrink = 129891733155258, ShardBrink = 109629935778918, SoulStele = 125812857648965, DiscRingH = 100253274355526, DiscRingW = 98611394734783, DiscRingS = 90733548278207 }
 -- 스스로 빛날 데(달아오른 금 · 용암 · 거울 조각 · 거울면) 그림과 세기: 있으면 SurfaceAppearance 로 바꿔 단다
 local GLOWMAP = {
 	BeastBed = { 98467742935085, 1.6 }, BlackFireTree = { 72939039103465, 1.5 }, BlackFireTreeB = { 131891465057358, 1.5 }, BurnStump = { 107233607716058, 1.6 }, ClawBoulder = { 115790704703483, 1.7 }, FireVent5 = { 118048345141495, 1.6 },
@@ -46,6 +51,13 @@ local function skin(p: MeshPart, name: string) -- 빛나는 그림이 있으면 
 	local was = p:FindFirstChildOfClass("SurfaceAppearance")
 	if was then
 		was:Destroy()
+	end
+	if string.sub(name, 1, 8) == "HellMoss" then
+		local s = Instance.new("SurfaceAppearance")
+		s.ColorMap, s.AlphaMode = MOSS, Enum.AlphaMode.Transparency
+		s.Parent = p
+		p.DoubleSided = true
+		return
 	end
 	local g = GLOWMAP[name]
 	if not g or p.TextureID == "" then
@@ -179,7 +191,7 @@ for _, src in if lod then lod:GetDescendants() else {} do
 		lodN += 1
 	end
 end
-for _, n in { "ds_f5_props_1", "ds_f5_props_2", "ds_f5_props_3", "ds_f5_props_4", "ds_f5_tripo", "ds_f5_lod", "ds_f5_pics", "ds_f5_pics2a", "ds_f5_pics2b" } do
+for _, n in { "ds_f5_props_1", "ds_f5_props_2", "ds_f5_props_3", "ds_f5_props_4", "ds_f5_tripo", "ds_f5_lod", "ds_f5_pics", "ds_f5_pics2a", "ds_f5_pics2b", "ds_f5_slab", "ds_f5_moss", "ds_f5_touch" } do
 	local m = SS:FindFirstChild(n)
 	if m then
 		m:Destroy()

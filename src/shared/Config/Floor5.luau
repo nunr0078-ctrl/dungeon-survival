@@ -36,8 +36,8 @@ Floor5.CELL = 56
 Floor5.PATH = 28 -- 길 너비(원작 약 10m)
 Floor5.WALL = 21 -- 칸 가운데에서 절벽 판을 세우는 선까지(판은 여기서 길 쪽으로 2~8 나옴)
 Floor5.WALL_H = 46
--- 스타트 포인트: 협곡 벽 꼭대기 높이의 쟁반 바위 + 네 방향 미끄럼틀. 둘레 5×5 칸은 파낸 구덩이
-Floor5.TRAY = { r = 66, y = 56, slide = 74, block = { 6, 6, 5, 5 }, pit = 133 }
+-- 스타트 포인트: 협곡 벽 꼭대기 높이의 쟁반 바위 + 네 방향 미끄럼틀. 둘레 5×5 칸은 네 협곡의 어귀가 부채꼴로 벌어진 골짜기(시안 3)
+Floor5.TRAY = { r = 66, y = 56, slide = 74, block = { 6, 6, 5, 5 }, pit = 133, tip = 59.4 } -- tip: 협곡 사이로 뻗어 온 바위 등성이의 끝(가운데에서 x = z = tip)
 Floor5.START_R = 100 -- 안전지대: 바위 위와 미끄럼틀 위쪽(높이 SAFE_Y 위)
 Floor5.SAFE_Y = 20
 Floor5.HALF = Floor5.COLS * Floor5.CELL / 2
@@ -155,17 +155,17 @@ local function light(amb: Color3, out: Color3, bright: number, fog: Color3, fs: 
 	}
 end
 local rgb = Color3.fromRGB
-Floor5.LIGHTING = { -- 시안(자리 1~24)의 색에 맞춤. 스튜디오에서 재어 고침
-	START = light(rgb(84, 38, 38), rgb(84, 38, 38), 0, rgb(26, 4, 5), 60, 420, 0), -- 천장 틈에서 쏟아지는 붉은 빛(원작 「정육점처럼 빨간 조명」)
-	HELLFIRE = light(rgb(104, 88, 84), rgb(104, 88, 84), 0, rgb(44, 20, 12), 46, 300, 0),
-	WRAITH = light(rgb(78, 90, 108), rgb(78, 90, 108), 0, rgb(14, 22, 32), 26, 230, 0.05),
-	FROST = light(rgb(108, 122, 138), rgb(108, 122, 138), 0, rgb(52, 74, 94), 40, 300, 0.05),
-	SHARD = light(rgb(104, 100, 116), rgb(104, 100, 116), 0, rgb(26, 23, 36), 36, 270, 0.05),
-	WASTE = light(rgb(104, 74, 68), rgb(104, 74, 68), 0, rgb(56, 14, 12), 70, 560, 0),
-	FOREST = light(rgb(92, 68, 70), rgb(92, 68, 70), 0, rgb(58, 14, 16), 50, 430, 0),
-	ASH = light(rgb(140, 137, 138), rgb(140, 137, 138), 0, rgb(100, 97, 98), 40, 400, 0),
-	LAKE = light(rgb(110, 88, 78), rgb(110, 88, 78), 0, rgb(66, 28, 12), 60, 460, 0),
-	CELLAR = light(rgb(116, 92, 80), rgb(116, 92, 80), 0, rgb(18, 8, 6), 20, 120, 0.1),
+Floor5.LIGHTING = { -- 시안(자리 1~24)의 색에 맞춤. 스튜디오에서 재어 고침(12-26: 게임 화면과 시안의 밝기 · 색을 나란히 재서)
+	START = light(rgb(84, 40, 40), rgb(84, 40, 40), 0, rgb(26, 5, 6), 60, 420, 0), -- 천장 틈에서 쏟아지는 붉은 빛(원작 「정육점처럼 빨간 조명」)
+	HELLFIRE = light(rgb(122, 102, 96), rgb(122, 102, 96), 0, rgb(46, 22, 13), 46, 300, 0),
+	WRAITH = light(rgb(90, 97, 106), rgb(90, 97, 106), 0, rgb(17, 24, 32), 28, 236, 0.05),
+	FROST = light(rgb(142, 158, 174), rgb(142, 158, 174), 0, rgb(74, 100, 122), 40, 310, 0.05),
+	SHARD = light(rgb(110, 108, 117), rgb(110, 108, 117), 0, rgb(28, 26, 36), 36, 270, 0.05),
+	WASTE = light(rgb(150, 110, 100), rgb(150, 110, 100), 0, rgb(58, 17, 14), 80, 620, 0),
+	FOREST = light(rgb(122, 90, 90), rgb(122, 90, 90), 0, rgb(60, 16, 17), 56, 450, 0),
+	ASH = light(rgb(136, 140, 151), rgb(136, 140, 151), 0, rgb(104, 107, 115), 40, 400, 0),
+	LAKE = light(rgb(104, 86, 78), rgb(104, 86, 78), 0, rgb(62, 26, 12), 60, 460, 0),
+	CELLAR = light(rgb(92, 78, 70), rgb(92, 78, 70), 0, rgb(18, 9, 7), 20, 120, 0),
 }
 Floor5.LIGHTING.DEFAULT = Floor5.LIGHTING.HELLFIRE
 Floor5.LIGHTING.MIRROR = Floor5.LIGHTING.WASTE
@@ -217,7 +217,7 @@ function Floor5.fieldAt(pos: Vector3): string?
 		return nil
 	end
 	local v = Floor5.rel(pos)
-	if math.max(math.abs(v.X), math.abs(v.Y)) < Floor5.TRAY.pit + 8 then -- 구덩이 안은 모두 스타트 포인트(안전지대는 바위 위만: Floor5Service)
+	if math.max(math.abs(v.X), math.abs(v.Y)) < Floor5.TRAY.pit + 8 then -- 골짜기 어귀는 모두 스타트 포인트(안전지대는 바위 위만: Floor5Service)
 		return "START"
 	end
 	return Floor5.fieldOfAngle(math.deg(math.atan2(v.Y, v.X)))

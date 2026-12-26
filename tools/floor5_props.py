@@ -533,9 +533,29 @@ def slabs5(p, seed, R0, n, sq=1.0, z=.9, gap=.5, col=BLK, gl=True, tilt=.05):  #
     for a, c in cells(p, q, n, gap): prism(p, [(v.x, v.y) for v in c], -.6, z + U(p, -.22, .22), .2, tint(col, U(p, .85, 1.15)), tilt=tilt)
     if gl: k = 20; p.raw("Glow", [V(0, 0, z * .42)] + [V(R0 * .90 * math.cos(TAU * i / k), R0 * sq * .90 * math.sin(TAU * i / k), z * .42) for i in range(k)], [[0, 1 + i, 1 + (i + 1) % k] for i in range(k)], [(255, 120, 40)] * k)
 @prop(753)
-def CrackSlab(p):  # 22 갈라진 바닥(지름 17, 높이 .9): 납작해서 밟고 지나감. 가는 금 사이로 붉은 속
-    def f(X, Y, Z): e_ = np.sqrt((X / 8.4) ** 2 + (Y / 6.9) ** 2) + .06 * np.sin(np.arctan2(Y, X) * 5 + 1) + .035 * np.sin(np.arctan2(Y, X) * 11); q = pts3(X, Y, 0 * Z, (.235, .255, 1), 3); q = q + .22 * np.stack([_n(q, 1.4, 3, 1), _n(q, 1.4, 3, 2), 0 * q[:, 0]], 1); a, b, i, v = _w(q, 1, 1, 9); d = (b - a).reshape(X.shape); w = .055 + .06 * np.exp(-(X ** 2 + Y ** 2) / 12); return np.maximum(Z - (.88 + .14 * (i.reshape(X.shape) - .5) + .10 * facets(X, Y, Z, (.4, .4, .4), 2, .5, 1.0, 0)) + 1.6 * _pb.ss(w * 1.25, w * .75, d), (e_ - .95) * 6)
-    vol(p, (-9.2, -7.8, -.8), (9.2, 7.8, 1.6), .17, f, 2600, BLK, zcut=-.3); k = 22; p.raw("Glow", [V(0, 0, .30)] + [V(7.4 * math.cos(TAU * i / k), 6.0 * math.sin(TAU * i / k), .26) for i in range(k)], [[0, 1 + i, 1 + (i + 1) % k] for i in range(k)], [(255, 112, 34)] * k)
+def CrackSlab(p):  # 22 갈라진 바닥(지름 17, 높이 .9): 납작해서 밟고 지나감. 판돌이 빈틈없이 맞물리고 가는 금 사이로만 붉은 속(12-26 다시: 금을 시안처럼 가늘게, 가운데가 가장 넓게)
+    R = random.Random(22); W2 = lambda x, y: (x + .34 * (float(_n(np.array([[x * .55, y * .55, 1.3]], _F), 1, 3, 4)[0])) * 2, y + .34 * float(_n(np.array([[x * .55, y * .55, 7.7]], _F), 1, 3, 9)[0]) * 2)
+    out = [((8.5 + .55 * math.sin(a * 5 + 1) + .3 * math.sin(a * 11)) * math.cos(a), (6.9 + .45 * math.sin(a * 5 + 1) + .3 * math.sin(a * 9 + 2)) * math.sin(a)) for a in (TAU * i / 40 for i in range(40))]
+    S = [(R.uniform(2.6, 3.4) * math.cos(TAU * (i + R.uniform(-.13, .13)) / 5 + .4), R.uniform(2.1, 2.8) * math.sin(TAU * (i + R.uniform(-.13, .13)) / 5 + .4)) for i in range(5)] + [(R.uniform(6.1, 7.0) * math.cos(TAU * (i + R.uniform(-.2, .2)) / 10), R.uniform(4.9, 5.7) * math.sin(TAU * (i + R.uniform(-.2, .2)) / 10)) for i in range(10)]
+    for i, (sx, sy) in enumerate(S):
+        P = out[:]
+        for j, (tx, ty) in enumerate(S):
+            if i == j: continue
+            nx, ny = tx - sx, ty - sy; L = math.hypot(nx, ny); nx, ny = nx / L, ny / L; mx, my = (sx + tx) / 2, (sy + ty) / 2; g = .075 + .13 * math.exp(-(mx * mx + my * my) / 9); d = nx * mx + ny * my - g; Q = []
+            for (ax, ay), (bx, by) in zip(P, P[1:] + P[:1]):
+                da, db = nx * ax + ny * ay - d, nx * bx + ny * by - d
+                if da <= 0: Q.append((ax, ay))
+                if (da < 0) != (db < 0) and abs(da - db) > 1e-9: t = da / (da - db); Q.append((ax + (bx - ax) * t, ay + (by - ay) * t))
+            P = Q
+            if len(P) < 3: break
+        if len(P) < 3: continue
+        E = []
+        for (ax, ay), (bx, by) in zip(P, P[1:] + P[:1]): k = max(1, int(math.hypot(bx - ax, by - ay) / .62)); E += [(ax + (bx - ax) * q / k, ay + (by - ay) * q / k) for q in range(k)]
+        E = [W2(x, y) for x, y in E]; n = len(E); cx, cy = sum(x for x, _ in E) / n, sum(y for _, y in E) / n; tx, ty, zt = R.uniform(-.016, .016), R.uniform(-.016, .016), .86 + R.uniform(-.09, .09)
+        def ring(k, z, tilt=0): return [V(x - (x - cx) / (math.hypot(x - cx, y - cy) + 1e-6) * k, y - (y - cy) / (math.hypot(x - cx, y - cy) + 1e-6) * k, z + tilt * ((x - cx) * tx + (y - cy) * ty)) for x, y in E]
+        vs = ring(-.05, -.62) + ring(0, .58, 1) + ring(.10, .78, 1) + ring(.34, zt, 1) + [V(cx, cy, zt + .02)]; fs = [[r * n + q, r * n + (q + 1) % n, (r + 1) * n + (q + 1) % n, (r + 1) * n + q] for r in range(3) for q in range(n)] + [[3 * n + q, 3 * n + (q + 1) % n, 4 * n] for q in range(n)]
+        p.raw("Rock", vs, fs, [tint(BLK, R.uniform(.86, 1.16))] * len(fs), True); p.pc[-1].update(kind="clay")
+    k = 28; p.raw("Glow", [V(0, 0, .70)] + [V(*W2(7.7 * math.cos(TAU * i / k), 6.15 * math.sin(TAU * i / k)), .64) for i in range(k)], [[0, 1 + i, 1 + (i + 1) % k] for i in range(k)], [(255, 112, 34)] * k)
 @prop(754)
 def LavaPool(p):  # 23 용암 웅덩이(지름 13): 솟은 검은 테
     vol(p, (-7.6, -6.6, -.8), (7.6, 6.6, 2.4), .22, lambda X, Y, Z: (lambda e: Z - (1.55 * np.exp(-((e - .80) / .115) ** 2) * (1 + .30 * np.sin(np.arctan2(Y, X) * 5 + 1) + .20 * np.sin(np.arctan2(Y, X) * 11)) - .55 * _pb.ss(.93, 1.03, e) - 1.4 * _pb.ss(.70, .58, e)))(np.sqrt((X / 7) ** 2 + (Y / 5.8) ** 2)) + .28 * facets(X, Y, Z, (.45, .45, .5), 3, .7, 1.4, .6, .08), 1300, BLK, zcut=-.4)

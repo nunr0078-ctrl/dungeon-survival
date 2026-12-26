@@ -1,5 +1,5 @@
 -- 5층 대마경 땅 만들기(12-26 새로 씀, 시안 assets/floor5/5층_시안_*.jpg 의 자리 1~13 · 22~24). 원작 근거·설계 구분은 Config/Floor5.luau 머리말
---   가운데 = 쟁반처럼 넓적한 바위(안전지대) + 네 방향 미끄럼틀 + 갈라진 천장. 둘레 5×5 칸은 파낸 구덩이
+--   가운데 = 쟁반처럼 넓적한 바위(안전지대) + 네 방향 미끄럼틀 + 갈라진 천장. 둘레 5×5 칸 = 네 협곡의 어귀가 부채꼴로 벌어진 골짜기, 그 사이로 바위 등성이가 쟁반 가까이까지 뻗음(시안 3)
 --   바깥 = 협곡 미로: 지형으로 바위를 채우고 칸과 길을 파낸 뒤, 벽 선마다 절벽 판(28칸 폭)을 세우고 모서리엔 돌기둥
 --     동 지옥불 · 북 망령 · 서 서리 · 남 깨진 거울. 칸 덩어리 열네 곳은 넓은 원반 땅
 --   길이 끊긴 곳은 로프로 건너고(원작), 지옥불 협곡엔 한쪽이 용암 낭떠러지인 길
@@ -131,7 +131,7 @@ local function buildTray(folder: Instance, O: Vector3)
 	f.Name = "Tray"
 	local top = O + V3(0, T.y, 0)
 	-- 윗면: 보이는 판 하나 + 딛는 판 하나
-	local face = newPart(f, { Name = "TrayTop", Shape = Enum.PartType.Cylinder, Size = V3(4, 116, 116), CFrame = CFrame.new(top - V3(0, 2.05, 0)) * CFrame.Angles(0, 0, math.pi / 2), Material = M.Slate, MaterialVariant = "F5_Tray", Color = rgb(214, 190, 184), CanCollide = false, CanQuery = false, CanTouch = false })
+	local face = newPart(f, { Name = "TrayTop", Shape = Enum.PartType.Cylinder, Size = V3(4, 128.4, 128.4), CFrame = CFrame.new(top - V3(0, 1.88, 0)) * CFrame.Angles(0, 0, math.pi / 2), Material = M.Slate, MaterialVariant = "F5_Tray", Color = rgb(214, 190, 184), CanCollide = false, CanQuery = false, CanTouch = false })
 	face:SetAttribute("Keep", true)
 	K.disc(f, top, 65.5, 6)
 	newPart(f, { Name = "TrayCore", Shape = Enum.PartType.Cylinder, Size = V3(58, 118, 118), CFrame = CFrame.new(O + V3(0, 23, 0)) * CFrame.Angles(0, 0, math.pi / 2), Material = M.Slate, Color = rgb(26, 24, 28), CanTouch = false })
@@ -186,9 +186,7 @@ local function buildTray(folder: Instance, O: Vector3)
 	for _, q in { { 0, 0, 58, 0.62 }, { 36, 30, 46, 0.2 }, { -36, 30, 46, 0.2 }, { 36, -30, 46, 0.2 }, { -36, -30, 46, 0.2 } } do
 		Gen.glow(f, top + V3(q[1], 28, q[2]), rgb(255, 70, 62), q[3], q[4])
 	end
-	-- 둘레 구덩이: 끝이 안 보이는 어둠과 안개
-	K.dark(f, V3(T.pit * 2 + 10, 1, T.pit * 2 + 10), CFrame.new(O - V3(0, 4, 0)), true)
-	Gen.mark(f, "F5Mist", CFrame.new(O + V3(0, 1, 0)), V3(T.pit * 2, 1, T.pit * 2), { Kind = "PIT" })
+	Gen.mark(f, "F5Mist", CFrame.new(O + V3(0, -1.4, 0)), V3(176, 1, 176), { Kind = "PIT" }) -- 쟁반 발치의 어둠에 고인 안개(골짜기마다 다른 것은 Scene.pit)
 	f.Parent = folder
 	return top
 end
@@ -318,8 +316,13 @@ function Gen.generate(seed: number)
 		for r = 0, rows + 1 do
 			local cc, rr = math.clamp(c, 1, cols), math.clamp(r, 1, rows)
 			local p = center(c, r)
-			local h = 57 + rng:NextNumber(0, 4) -- 절벽 판 꼭대기보다 높게: 쟁반 바위에서 내려다보면 판의 빈 등이 아니라 너른 바위 등성이가 보임
-			terrain:FillBlock(CFrame.new(p.X, O.Y + (h - 36) / 2, p.Z), V3(C, h + 36, C), Gen.MAT[cellField(cc, rr)])
+			for i = 0, 3 do -- 칸을 넷으로 나눠 높낮이를 줌. 쟁반 둘레는 절벽 판 꼭대기보다 높게(내려다보면 판의 빈 등이 아니라 너른 바위 등성이가 보이게), 먼 데는 들쭉날쭉(길에서 올려다본 하늘선이 자로 그은 듯하지 않게)
+				local q = p + V3((i % 2 - 0.5) * C / 2, 0, (i // 2 - 0.5) * C / 2)
+				local away = math.max(math.abs(q.X - O.X), math.abs(q.Z - O.Z))
+				local h = if away < 200 then rng:NextNumber(56, 60) else rng:NextNumber(45, 57)
+				local field = if skip(cc, rr) then Floor5.fieldOfAngle(math.deg(math.atan2(q.Z - O.Z, q.X - O.X))) else cellField(cc, rr)
+				terrain:FillBlock(CFrame.new(q.X, O.Y + (h - 36) / 2, q.Z), V3(C / 2, h + 36, C / 2), Gen.MAT[field])
+			end
 		end
 		if c % 3 == 0 then
 			task.wait()
@@ -328,8 +331,42 @@ function Gen.generate(seed: number)
 	local function carve(p: Vector3, sx: number, sz: number, y0: number, y1: number)
 		terrain:FillBlock(CFrame.new(p.X, O.Y + (y0 + y1) / 2, p.Z), V3(sx, y1 - y0, sz), AIR)
 	end
-	local pit = Floor5.TRAY.pit
-	carve(O, pit * 2 + 6, pit * 2 + 6, -8, 70)
+	local pit, tip = Floor5.TRAY.pit, Floor5.TRAY.tip
+	-- 네 골짜기: 어귀(반너비 W + 2)에서 쟁반 쪽으로 부채꼴로 벌어짐. 남은 바위 = 협곡 사이로 뻗은 등성이 넷
+	local function flare(t: number): number
+		return W + 2 + (pit - t) * (tip - W - 2) / (pit - tip)
+	end
+	for k = 0, 3 do
+		local lo = O + V3(if k % 2 == 0 then -136 else 0, -8, if k < 2 then -136 else 0)
+		local region = Region3.new(lo, lo + V3(136, 80, 136))
+		local m, o = terrain:ReadVoxels(region, 4)
+		for x = 1, m.Size.X do
+			for z = 1, m.Size.Z do
+				local dx, dz = math.abs(lo.X + x * 4 - 2 - O.X), math.abs(lo.Z + z * 4 - 2 - O.Z)
+				local gap = math.min(math.sqrt(dx * dx + dz * dz) - tip * 1.4142, math.min(dx, dz) - flare(math.max(dx, dz)) - 3) -- 양수 = 바위
+				local keep = math.clamp(gap / 4 + 0.5, 0, 1)
+				if keep < 1 then
+					for y = 1, m.Size.Y do
+						if keep < 0.05 then
+							m[x][y][z], o[x][y][z] = AIR, 0
+						else
+							o[x][y][z] = math.min(o[x][y][z], keep)
+						end
+					end
+				end
+			end
+		end
+		terrain:WriteVoxels(region, 4, m, o)
+		task.wait()
+	end
+	for k = 0, 3 do -- 등성이 끝에서 쟁반 발치로 흘러내린 바위: 골짜기 넷의 바닥을 가름
+		local a = math.pi / 4 + k * math.pi / 2
+		local d = V3(math.cos(a), 0, math.sin(a))
+		for i = 0, 6 do
+			local top_ = 5 + i * i * 0.9 + rng:NextNumber(0, 3)
+			terrain:FillBlock(CFrame.lookAt(O + d * (62 + i * 4) + V3(0, (top_ - 10) / 2, 0), O + d * 200 + V3(0, (top_ - 10) / 2, 0)), V3(13 + rng:NextNumber(0, 5), top_ + 10, 6), if d.Z < 0 then M.Limestone else M.Pavement)
+		end
+	end
 	local TOP, FLOOR = 70, Gen.LEVEL
 	for c = 1, cols do
 		for r = 1, rows do
@@ -490,13 +527,35 @@ function Gen.generate(seed: number)
 		terrain:FillCylinder(CFrame.new(v + V3(0, H / 2, 0)), H, 5, Gen.MAT[fieldNear(v + V3(2, 0, 2))])
 		column(v, 1.3)
 	end
-	for _, d in CARDINAL do -- 구덩이 안쪽 벽: 어귀 넷만 트임
+	for _, d in CARDINAL do -- 골짜기 양옆의 절벽: 그 협곡의 벽 그대로 쟁반 코앞까지
 		local dir = d.dir :: Vector3
 		local side = V3(-dir.Z, 0, dir.X)
 		for _, s in { -1, 1 } do
-			cliff(O + dir * pit + side * s * (W + 2), O + dir * pit + side * s * (pit - 3), -dir)
+			local a, b = O + dir * pit + side * s * (W + 2), O + dir * (tip + 3) + side * s * (tip + 1)
+			local along = (b - a).Unit
+			local out = V3(-along.Z, 0, along.X)
+			if out:Dot(side * s) > 0 then
+				out = -out
+			end
+			local n = 3
+			local w = (b - a).Magnitude / n
+			for i = 1, n do
+				local cf = P.face(a + along * (i - 0.5) * w - V3(0, 4, 0), out)
+				local size = V3((w + 1.4) / 29.4, rng:NextNumber(1.14, 1.22), 1)
+				if d.field == "HELLFIRE" and i == 2 then
+					Gen.lavaFall(walls, cf, size, 2) -- 골짜기의 용암(윗면 -2)에 떨어짐
+				else
+					P.place(if d.field == "FROST" and i == 2 then "FrostFall" else SET[d.field].wall[(i + (if s > 0 then 1 else 0)) % 3 + 1], cf, walls, size)
+				end
+			end
 			column(O + dir * pit + side * s * W)
 		end
+	end
+	for k = 0, 3 do -- 등성이 끝의 돌기둥
+		local a = math.pi / 4 + k * math.pi / 2
+		local at = O + V3(math.cos(a), 0, math.sin(a)) * (tip * 1.4142 + 3)
+		local list = SET[Floor5.fieldOfAngle(math.deg(a) + (if k % 2 == 0 then -8 else 8))].corner
+		P.place(list[k % #list + 1], P.yaw(at - V3(0, 4, 0), rng:NextNumber(0, TAU)), walls, V3(1.7, 1.16, 1.7))
 	end
 	task.wait()
 
@@ -507,7 +566,7 @@ function Gen.generate(seed: number)
 		local w = len / n
 		local list = SET[field].brink
 		for i = 1, n do
-			P.place(list[rng:NextInteger(1, #list)], P.face(a + (b - a).Unit * (i - 0.5) * w, out), walls, V3((w + 1.4) / 29.4, 1, 1), nil, { solid = false })
+			P.place(list[rng:NextInteger(1, #list)], P.face(a + (b - a).Unit * (i - 0.5) * w - V3(0, 0.35, 0), out), walls, V3((w + 1.4) / 29.4, 1, 1), nil, { solid = false })
 		end
 	end
 	local function lower(field: string, at: Vector3, out: Vector3, w: number) -- 바닥 아래로 이어지는 벽(윗동을 반으로 눌러 씀)
@@ -632,6 +691,7 @@ function Gen.generate(seed: number)
 	land.startPos = top
 	land.start = CFrame.lookAt(top + V3(0, 3.5, 42), top + V3(0, 3.5, 0)) -- 남쪽 가장자리에서 북쪽(빛기둥 · 비석 너머 망령의 협곡)을 보고 섬
 	Scene.camp(land, top)
+	Scene.pit(land, Gen)
 	task.wait()
 	Scene.dress(land, Gen)
 	folder.Parent = Workspace

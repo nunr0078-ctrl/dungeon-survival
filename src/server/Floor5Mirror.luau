@@ -125,21 +125,19 @@ local function house(parent: Instance, base: CFrame)
 		h.CanCollide = false
 	end
 	-- 창으로 새어 나오는 불빛
-	P.fire(at(7, 6, 0.8).Position, f, "ember", 2.2)
-	Gen.glow(f, at(3, 0, 6).Position, rgb(255, 138, 76), 32, 1.1, true)
-	Gen.glow(f, at(0, -4, F1 + 6).Position, rgb(255, 138, 76), 28, 0.9, true)
-	for _, w in { { 5.5, -18.5, 6.6 }, { 0, -18.5, 19.3 } } do
-		Gen.glow(f, at(w[1], w[2] - 3, w[3]).Position, rgb(255, 130, 70), 18, 0.6, true)
+	for i, w in { { 5.5, -13.4, 3.4, 1.5 }, { 0, -13.4, 16, 1.5 }, { 8.6, 6, 0.9, 1.3 }, { -9, -7.5, 4, 1.2 }, { 9.4, 7.4, 16.2, 1.2 }, { -3, 14, 4.2, 1.2 } } do
+		P.fire(at(w[1], w[2], w[3]).Position, f, "camp", w[4], i > 2) -- 창마다 안에서 불길이 너울거림(시안 17)
 	end
+	Gen.glow(f, at(2, 0, 7).Position, rgb(255, 146, 86), 30, 0.9, true)
+	Gen.glow(f, at(0, -2, F1 + 6).Position, rgb(255, 146, 86), 26, 0.8, true)
 
 	---------------- 지하실(원작: 세 평짜리 방, 흰 천 위의 불의 보주). 땅속에 따로 둔 방 — 문으로 오감
 	local cel = base * CFrame.new(0, -44, 0)
 	local S, H = 24, 14
-	local BRICK, FLOOR = rgb(150, 104, 80), rgb(132, 100, 84)
-	K.block(f, "BrickFloor", V3(S + 4, 2, S + 4), cel * CFrame.new(0, -1, 0), { color = FLOOR })
-	K.block(f, "BrickDark", V3(S + 4, 2, S + 4), cel * CFrame.new(0, H + 1, 0), { color = rgb(74, 54, 46) })
+	K.block(f, "CellarFloor", V3(S + 4, 2, S + 4), cel * CFrame.new(0, -1, 0))
+	K.block(f, "Cellar", V3(S + 4, 2, S + 4), cel * CFrame.new(0, H + 1, 0), { color = rgb(74, 66, 62) })
 	for k = 0, 3 do
-		K.block(f, "Brick", V3(S + 4, H, 2), cel * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(0, H / 2, -S / 2 - 1), { color = BRICK })
+		K.block(f, "Cellar", V3(S + 4, H, 2), cel * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(0, H / 2, -S / 2 - 1))
 	end
 	for _, x in { -8, 0, 8 } do -- 그을린 들보
 		Gen.part(f, { Name = "Beam", Size = V3(1.4, 1.4, S), CFrame = cel * CFrame.new(x, H - 0.7, 0), Material = Enum.Material.Wood, Color = rgb(46, 34, 28), CanCollide = false })
@@ -159,8 +157,8 @@ local function house(parent: Instance, base: CFrame)
 	local boxCF = plinth * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, math.pi, 0)
 	local parts = P.place("OrbBox", boxCF, f, 1.05)
 	local orb = K.find(parts, ".Glow") or K.solid(f, V3(1.4, 1.4, 1.4), boxCF * CFrame.new(0, 2.6, 0))
-	Gen.glow(f, orb.Position + V3(0, 1.6, 0), rgb(255, 84, 60), 26, 2.2, true)
-	Gen.glow(f, (cel * CFrame.new(5, 10, 6)).Position, rgb(255, 150, 90), 24, 0.7)
+	Gen.glow(f, orb.Position + V3(0, 3.4, 0), rgb(255, 128, 92), 24, 0.95, true) -- 보주의 붉은 빛: 천이 하얗게 타지 않을 만큼만
+	Gen.glow(f, (cel * CFrame.new(4, 9, 5)).Position, rgb(255, 176, 128), 24, 0.45)
 	f.Parent = parent
 	return {
 		diary = diary, hatch = hatch, orb = orb, up = up,
@@ -325,7 +323,7 @@ local function build(seed: number)
 	P.place("DeadAltar", P.face(altar + toAltar * 4, -toAltar), lake, 1)
 	local gateCF = P.face(altar + toAltar * 31, -toAltar)
 	P.place("AltarGate", gateCF, lake, 1.15)
-	Gen.mark(lake, "F5Sheen", gateCF * CFrame.new(0, 12.4, 0), V3(12.4, 24, 0.2), { Kind = "SOUL" })
+	Gen.mark(lake, "F5Sheen", gateCF * CFrame.new(0, 11.9, 0.2), V3(13.4, 24, 0.2), { Kind = "SOUL" })
 	local gateway = K.solid(lake, V3(12, 20, 2), gateCF * CFrame.new(0, 10, 0))
 	gateway.CanCollide = false
 	for _, s in { -1, 1 } do
@@ -338,10 +336,9 @@ local function build(seed: number)
 	end
 	for i = 0, 7 do
 		local a = i / 8 * TAU
-		Gen.glow(lake, L + V3(math.cos(a) * lr * 0.68, 11, math.sin(a) * lr * 0.68), rgb(255, 142, 78), 58, 0.8, true)
+		Gen.glow(lake, L + V3(math.cos(a) * lr * 0.68, 11, math.sin(a) * lr * 0.68), rgb(255, 142, 78), 58, 0.62, true)
 	end
-	Gen.glow(lake, altar + V3(0, 24, 0) - toAltar * 16, rgb(255, 170, 120), 52, 0.45)
-	Gen.glow(lake, (gateCF * CFrame.new(0, 12, -8)).Position, rgb(170, 90, 255), 38, 1.1)
+	Gen.glow(lake, (gateCF * CFrame.new(0, 13, -7)).Position, rgb(168, 104, 255), 30, 0.8)
 	Gen.mark(lake, "F5Heat", CFrame.new(L), V3(lr * 1.8, 1, lr * 1.8), { Kind = "EMBER" })
 	task.wait()
 
@@ -355,7 +352,10 @@ local function build(seed: number)
 	-- 가장자리: 안개 너머로 보이는 바위 능선 + 안 보이는 울타리
 	P.ridge(folder, O, size, size, rng, function(p: Vector3)
 		return if p.Z < O.Z + M.ASH_Z then ASH else EARTH
-	end, 26, 58, true)
+	end, 26, 58, true, function(p: Vector3) -- 황야 쪽은 낮게: 불타는 숲의 지평선(하늘 그림)이 보이게(시안 15). 숲 쪽은 중간
+		local z = p.Z - O.Z
+		return if z > 190 then 0.24 elseif z > M.ASH_Z then 0.24 + 0.4 * math.clamp((190 - z) / 160, 0, 1) else 1.1
+	end)
 	task.wait()
 
 	---------------- 황야 · 검은 불꽃의 숲(자리 15 · 16 · 17 · 19)
@@ -401,10 +401,8 @@ local function build(seed: number)
 		P.trunk(groundAt(p) + (if b then Vector3.zero else Vector3.zero), (if b then 3 else 4) * s, 14, trees)
 		table.insert(posts, { p, 4.5 * s })
 		-- 검은 불꽃(원작: 1년 내내 타는 검은 불꽃): 갈라진 가지 사이에서 솟음
-		local top = if b then cf * CFrame.new(-8.5 * s, 15 * s, 0) else cf * CFrame.new(0, 13.5 * s, 0)
-		P.fire(top.Position, trees, "black", (if b then 1.05 else 1.3) * s)
-		if not b and i % 2 == 0 then
-			P.fire((cf * CFrame.new(5 * s, 15 * s, 3 * s)).Position, trees, "black", 0.7 * s)
+		for k, q in if b then { { -8, 13, 0, 2.1 }, { -1, 17, 2, 1.5 }, { 4, 12, -2, 1.3 }, { 0, 4, 2.6, 1.1 } } else { { 0, 13, 0, 2.5 }, { 9, 15, 3, 1.7 }, { -9, 14, -3, 1.8 }, { 2, 20, -4, 1.6 }, { 0, 3.5, 3.4, 1.2 } } do
+			P.fire((cf * CFrame.new(q[1] * s, q[2] * s, q[3] * s)).Position, trees, "black", q[4] * s, k > 1)
 		end
 	end)
 	scatter(16, 18, function(p)
@@ -412,7 +410,7 @@ local function build(seed: number)
 	end, -HALF + 20, HALF - 20, M.ASH_Z, 226, function(p)
 		local s = rng:NextNumber(0.7, 1.05)
 		P.place("BurnStump", P.yaw(groundAt(p) - V3(0, 0.3, 0), rng:NextNumber(0, TAU)), trees, s)
-		P.fire(groundAt(p) + V3(0, 4.6 * s, 0), trees, "black", 0.62 * s)
+		P.fire(groundAt(p) + V3(0, 3.4 * s, 0), trees, "black", 1.05 * s)
 		table.insert(posts, { p, 6 * s })
 	end)
 	scatter(18, 46, function(p)
@@ -476,7 +474,7 @@ local function build(seed: number)
 	end
 	for i = 0, 5 do
 		local z = M.ASH_Z - 30 - i * 42
-		Gen.glow(ash, groundAt(V3(trail(z), 0, O.Z + z)) + V3(0, 24, 0), rgb(214, 212, 214), 60, 0.55)
+		Gen.glow(ash, groundAt(V3(trail(z), 0, O.Z + z)) + V3(0, 24, 0), rgb(206, 212, 224), 60, 0.4)
 	end
 	task.wait()
 

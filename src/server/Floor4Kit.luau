@@ -30,6 +30,8 @@ K.MAT = {
 	ArenaDark = { "F4_Arena", rgb(98, 94, 102) },
 	Sand = { "F4_Sand", rgb(168, 180, 220) }, -- 그림이 노래서 푸른 쪽으로 눌러야 시안의 흐린 모래색이 됨
 	Tally = { "F4_Tally", rgb(114, 120, 122) },
+	Cellar = { "F5_Brick", rgb(128, 118, 112) }, -- 5층 벽돌집 지하실: 같은 벽돌 그림을 잘게(tools/floor5_mats.luau)
+	CellarFloor = { "F5_BrickFloor", rgb(122, 114, 108) },
 }
 K.BLACK = rgb(0, 0, 0)
 

@@ -33,11 +33,17 @@ local TEX = { -- 앞의 둘은 tools/floor5_fx.py, 나머지는 tools/floor4_fx.
 }
 local emitter, air, veil = Floor2Fx.emitter, Floor2Fx.air, Floor2Fx.veil
 
-local function onTag(tag: string, add: (any) -> (), drop: ((any) -> ())?)
-	for _, p in CollectionService:GetTagged(tag) do
-		task.spawn(add, p)
+local function onTag(tag: string, add: (any) -> (), drop: ((any) -> ())?, keep: boolean?)
+	local function come(p) -- 멀어졌다가 다시 흘러든 부품엔 전에 붙인 것이 그대로 남아 있음(두 벌이 됨) → 치우고 새로
+		if not keep then
+			p:ClearAllChildren()
+		end
+		add(p)
 	end
-	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+	for _, p in CollectionService:GetTagged(tag) do
+		task.spawn(come, p)
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(come)
 	if drop then
 		CollectionService:GetInstanceRemovedSignal(tag):Connect(drop)
 	end
@@ -89,7 +95,7 @@ local function ribbon(p: BasePart, top: number, bottom: number, w0: number, w1: 
 	end
 	local e = Instance.new("Beam")
 	e.Attachment0, e.Attachment1 = a, b
-	e.Width0, e.Width1, e.FaceCamera, e.Segments, e.LightInfluence = w0, w1, false, 1, 0
+	e.Width0, e.Width1, e.FaceCamera, e.Segments, e.LightInfluence = w0, w1, false, 10, 0 -- 마디가 하나면 양 끝의 투명도만 먹어 통째로 안 보임
 	for k, v in props do
 		(e :: any)[k] = v
 	end
@@ -135,7 +141,7 @@ local function addHeat(p: BasePart)
 end
 
 ---------------------------------------------------------------- 빛 한 점: 가까운 몇 개만. 켜고 끌 때 스르르
-local LIGHTS = if PHONE then 6 else 13
+local LIGHTS = if PHONE then 7 else 16
 local REACH = if PHONE then 110 else 170
 local glows: { [BasePart]: any } = {}
 local lit: { any } = {}
@@ -248,6 +254,15 @@ local function addPour(p: BasePart) -- 흘러나와 바닥에 깔림
 	})
 end
 
+-- 골짜기 어귀에 고인 빛 안개: 멀리서 봐도 그 협곡의 빛깔이 배어 나옴(시안 3)
+local function addHaze(p: BasePart)
+	local s, c, a = p:GetAttribute("S") :: number, p:GetAttribute("C") :: Color3, p:GetAttribute("A") or 0.8
+	group(p, 330, {
+		emitter("glow", p, { Rate = 1.6, Lifetime = NR(3, 4), Speed = NR(0, 0), LightEmission = 1, Brightness = 1, Color = CS(c), Transparency = Kit.seq({ 1, a, a, 1 }), Size = Kit.seq({ s, s * 1.15 }), ZOffset = 2 }),
+		emitter("dust_veil", p, { Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Rate = if PHONE then 2 else 4, Lifetime = NR(5, 8), Speed = NR(0.6, 2), EmissionDirection = Enum.NormalId.Top, SpreadAngle = V2(30, 30), LightInfluence = 0, LightEmission = 0.5, Color = CS(c), Transparency = Kit.seq({ 1, a + 0.05, a + 0.08, 1 }), Size = Kit.seq({ s * 0.4, s * 0.7 }), Rotation = NR(-10, 10), RotSpeed = NR(-5, 5) }),
+	})
+end
+
 ---------------------------------------------------------------- 거울면
 local SHEEN = {
 	HOT = { rgb(255, 104, 62), rgb(255, 176, 96) }, COLD = { rgb(132, 196, 232), rgb(214, 240, 255) }, PALE = { rgb(150, 140, 214), rgb(224, 220, 255) },
@@ -258,10 +273,18 @@ local function addSheen(p: BasePart)
 	local kind = p:GetAttribute("Kind") or "PALE"
 	local c = SHEEN[kind]
 	local w, h = p.Size.X, p.Size.Y
-	local thin = if kind == "SOUL" then 0.25 elseif kind == "PALE" then 0.72 else 0.5
+	local thin = if kind == "PALE" then 0.72 else 0.5
 	local list = {}
-	for i = 0, if PHONE then 0 else 1 do -- 가운데가 밝고 양옆이 스르르 사라지는 두 겹(위아래도 흐려짐)
-		local e = ribbon(p, h / 2, -h / 2, w * (1.15 - i * 0.4), w * (1.15 - i * 0.4), -0.05 - i * 0.12, { Texture = TEX.shaft, TextureMode = Enum.TextureMode.Stretch, TextureLength = 1, LightEmission = 1, Brightness = if kind == "SOUL" then 1.6 else 1, Color = CS(c[1 + i]) })
+	if kind == "SOUL" then -- 제단의 문: 검보라 막 위로 안개가 위아래로 엇갈려 흐름
+		for i, d in { { nil, rgb(46, 14, 84), 0.12, 0, 0.05 }, { "mist", rgb(150, 70, 255), 0.18, 0.045, 0.75 }, { "mist", rgb(226, 160, 255), 0.5, -0.07, 0.9 } } :: { any } do
+			table.insert(list, ribbon(p, h / 2, -h / 2, w, w, 0.1 - i * 0.12, {
+				Texture = if d[1] then TEX[d[1]] else "", TextureMode = Enum.TextureMode.Wrap, TextureLength = w * (if i == 2 then 1.25 else 0.8), TextureSpeed = d[4], LightEmission = d[5], Brightness = if i == 1 then 1 else 1.5, Color = CS(d[2]),
+				Transparency = NumberSequence.new(d[3]),
+			}))
+		end
+	end
+	for i = 0, if kind == "SOUL" then -1 elseif PHONE then 0 else 1 do -- 가운데가 밝고 양옆이 스르르 사라지는 두 겹(위아래도 흐려짐)
+		local e = ribbon(p, h / 2, -h / 2, w * (1.15 - i * 0.4), w * (1.15 - i * 0.4), -0.05 - i * 0.12, { Texture = TEX.shaft, TextureMode = Enum.TextureMode.Stretch, TextureLength = 1, LightEmission = 1, Color = CS(c[1 + i]) })
 		table.insert(list, e)
 		table.insert(breath, { e = e, base = thin + i * 0.12, seed = math.random() * 100 })
 	end
@@ -489,11 +512,14 @@ function Floor5Fx.start()
 	end
 	onTag("F5Lava", addLava, function(p)
 		lavas[p] = nil
-	end)
+	end, true)
 	onTag("F5Fall", addFall, dropGroup)
 	onTag("F5Heat", addHeat, dropGroup)
 	onTag("F5Glow", addGlow, function(p)
-		glows[p] = nil
+		if glows[p] then
+			glows[p].want = 0
+			glows[p] = nil
+		end
 	end)
 	onTag("F5Shaft", addShaft, dropGroup)
 	onTag("F5Mist", addMist, function(p)
@@ -503,7 +529,8 @@ function Floor5Fx.start()
 	onTag("F5Sheen", addSheen, dropGroup)
 	onTag("F5Bob", addBob, function(p)
 		bobs[p] = nil
-	end)
+	end, true)
+	onTag("F5Haze", addHaze, dropGroup)
 	onTag("F5Shadow", addShadow, function(p)
 		swims[p] = nil
 	end)

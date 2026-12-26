@@ -37,4 +37,10 @@ for name, e in SIDE do
 	d.ColorMap, d.NormalMap = "rbxassetid://" .. e[1], "rbxassetid://" .. e[2]
 	d.Parent = v
 end
+-- 벽돌집 지하실: 4층 벽돌 그림을 잘게(시안 18 의 벽돌은 사람 머리만 함)
+for name, e in { F5_Brick = { "F4_Brick", 9 }, F5_BrickFloor = { "F4_BrickFloor", 12 } } do
+	local v = MS:FindFirstChild(name) or MS[e[1]]:Clone()
+	v.Name, v.StudsPerTile = name, e[2]
+	v.Parent = MS
+end
 return #LIST .. " 재질"

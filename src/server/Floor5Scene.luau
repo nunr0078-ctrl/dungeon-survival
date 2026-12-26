@@ -149,6 +149,60 @@ function Scene.camp(land, top: Vector3)
 	f.Parent = land.folder
 end
 
+---------------------------------------------------------------- 네 골짜기(시안 3): 쟁반 가장자리에서 내려다보이는 협곡의 어귀. 내려설 수 없는 곳(미끄럼틀로만 지나감)
+local VALLEY = {
+	{ dir = V3(1, 0, 0), field = "HELLFIRE", light = rgb(255, 124, 56), b = 1.5, haze = rgb(255, 104, 36), thin = 0.76, props = { { "HellNeedle", 1.25, 1.7 }, { "HellNeedleB", 1.2, 1.6 }, { "ClawBoulder", 1.1, 1.5 } } },
+	{ dir = V3(0, 0, -1), field = "WRAITH", light = rgb(150, 186, 220), b = 1.5, haze = rgb(104, 144, 182), thin = 0.84, props = { { "LeanRock", 1.8, 2.6 }, { "RockFall", 1.3, 1.8 }, { "LeanRock", 2, 3 } } },
+	{ dir = V3(-1, 0, 0), field = "FROST", light = rgb(176, 220, 244), b = 1.7, haze = rgb(136, 204, 236), thin = 0.8, props = { { "IceColumn", 1.5, 2.1 }, { "SnowDrift", 1.5, 2 }, { "IcicleBoulder", 1.2, 1.7 } } },
+	{ dir = V3(0, 0, 1), field = "SHARD", light = rgb(186, 178, 226), b = 1.5, haze = rgb(140, 126, 204), thin = 0.85, props = { { "BigShard", 1.4, 2 }, { "LeanShardA", 1.9, 2.7 }, { "LeanShardB", 1.9, 2.8 } } },
+}
+function Scene.pit(land, G)
+	Gen = G
+	local rng: Random = land.rng
+	local O = land.startPos - V3(0, land.startPos.Y - land.center(1, 1).Y, 0)
+	local f = Instance.new("Folder")
+	f.Name = "Valley"
+	local floor = K.dark(land.lavaFolder, V3(276, 1, 276), CFrame.new(O - V3(0, 4, 0)), true) -- 끝이 안 보이는 어둠. 혹시 내려서면 쟁반 위로 되돌림
+	local home = land.start.Position
+	floor:SetAttribute("ReturnA", home)
+	floor:SetAttribute("ReturnB", home)
+	for _, q in VALLEY do
+		local d, field = q.dir :: Vector3, q.field
+		local side = V3(-d.Z, 0, d.X)
+		local alongX = d.X ~= 0
+		local function at(t: number, s: number, y: number): Vector3
+			return O + d * t + side * s + V3(0, y, 0)
+		end
+		if field == "HELLFIRE" then -- 어귀로 흘러드는 용암
+			local lava = Gen.lava(land.lavaFolder, CFrame.new(at(97, 0, -3)), V3(82, 2, 214), V3(0, 0, 2.2))
+			lava:SetAttribute("ReturnA", home)
+			lava:SetAttribute("ReturnB", home)
+			mark(f, "F5Heat", CFrame.new(at(102, 0, -1)), V3(66, 1, 110), nil)
+			for _, e in { { 92, 24, 1.3 }, { 112, -14, 1.05 }, { 84, -30, 1.2 }, { 124, 9, 0.8 } } do
+				P.place("LavaCrust", P.yaw(at(e[1], e[2], -2.6), e[1]), f, e[3], nil, { solid = false })
+			end
+		elseif field == "FROST" then -- 눈 덮인 바닥
+			terrain:FillBlock(CFrame.new(at(102, 0, -7)), V3(72, 6, 156), M.Glacier)
+			mark(f, "F5Mist", CFrame.new(at(100, 0, -1.7)), V3(72, 1, 124), { Kind = "FROST" })
+		else
+			mark(f, "F5Mist", CFrame.new(at(100, 0, if field == "WRAITH" then -1.1 else -0.8)), V3(if alongX then 72 else 124, 1, if alongX then 124 else 72), { Kind = if field == "WRAITH" then "WAIL" else "SHARD" })
+		end
+		for i = 0, 7 do -- 절벽 발치에 솟은 것들
+			local s = if i % 2 == 0 then 1 else -1
+			local t = 76 + (i // 2) * 14 + rng:NextNumber(-3, 3)
+			local e = q.props[rng:NextInteger(1, #q.props)]
+			local wide = 23 + (133 - t) * 0.4946
+			put(f, e[1], at(t, s * (wide - rng:NextNumber(9, 13)), -4.4), -side * s + d * rng:NextNumber(-0.6, 0.6), rng:NextNumber(e[2], e[3]), { solid = false })
+		end
+		for _, e in { { 86, 30, 12 }, { 86, -30, 12 }, { 114, 0, 15 }, { 146, 0, 15 } } do
+			glow(f, at(e[1], e[2], e[3]), q.light, 60, q.b, field == "HELLFIRE")
+		end
+		mark(f, "F5Haze", CFrame.new(at(140, 0, 20)), V3(28, 24, 28), { C = q.haze, S = 62, A = q.thin })
+		mark(f, "F5Haze", CFrame.new(at(104, 0, 6)), V3(44, 10, 44), { C = q.haze, S = 54, A = math.min(0.92, q.thin + 0.07) })
+	end
+	f.Parent = land.folder
+end
+
 ---------------------------------------------------------------- 원반 땅
 local DIR4 = { V3(1, 0, 0), V3(-1, 0, 0), V3(0, 0, 1), V3(0, 0, -1) }
 
@@ -176,7 +230,7 @@ local function farSide(land, ds): Vector3
 end
 
 -- 둥글게 두른 다듬은 돌 + 고리로 깔린 돌 포장(그림 f5_disc 를 바른 둥근 판). 몬스터는 지형을 디디므로 지형도 한 뼘 돋움
-local PAVE = { HELLFIRE = rgb(150, 112, 96), WRAITH = rgb(150, 172, 192), SHARD = rgb(158, 148, 176) }
+local PAVE = { HELLFIRE = rgb(208, 166, 146), WRAITH = rgb(164, 178, 192), SHARD = rgb(146, 143, 156) }
 local function stage(f: Instance, name: string, c: Vector3, field: string)
 	Gen.pad(c, 29, 1, Gen.MAT[field])
 	P.place(name, CFrame.new(c), f, 1)
@@ -205,6 +259,13 @@ local function around(ds, away: Vector3, deg: number, r: number): Vector3
 	return ds.center + CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(away) * r
 end
 
+-- 갈라진 바닥 조각: 땅에 난 금으로 보이게 납작하게 눌러 깔음(높이 한 뼘). CrackGround 는 판돌 사이의 검은 밑판이 땅 위로 나오게 조금 올림
+local THIN = { CrackSlab = { 0.24, 0 }, CrackGround = { 0.26, 0.07 } }
+local function flat(f: Instance, name: string, at: Vector3, look: Vector3, s: number)
+	local t = THIN[name]
+	put(f, name, at + V3(0, if t then t[2] else 0, 0), look, if t then V3(s, t[1], s) else s, { solid = false })
+end
+
 local DISC = {}
 
 local function spawnMirror(land, f: Instance, ds, away: Vector3, kind: string): Vector3 -- 몬스터가 풀려나는 거울(원작: 필드마다 자리함)
@@ -214,7 +275,7 @@ local function spawnMirror(land, f: Instance, ds, away: Vector3, kind: string): 
 	P.place(kind, cf, f, 1.12, nil, { solid = false })
 	local hot = kind == "GlassHot"
 	mark(f, "F5Sheen", cf * CFrame.new(0, 14.8, -0.7), V3(12, 19.6, 0.2), { Kind = if hot then "HOT" else "COLD" })
-	glow(f, (cf * CFrame.new(0, 11, -7)).Position, if hot then rgb(255, 112, 80) else rgb(160, 214, 240), 38, if hot then 0.9 else 1.2)
+	glow(f, (cf * CFrame.new(0, 11, -7)).Position, if hot then rgb(255, 112, 80) else rgb(160, 214, 240), 38, if hot then 0.9 else 1.1)
 	return at - away * 8
 end
 
@@ -236,7 +297,7 @@ DISC["HELLFIRE.mirror"] = function(land, f, ds, rng: Random) -- 자리 5
 		end
 		local _ = i
 	end
-	put(f, "CrackSlab", ds.center + V3(rng:NextNumber(-6, 6), 0.4, rng:NextNumber(-6, 6)), away, rng:NextNumber(0.9, 1.1), { solid = false })
+	glow(f, ds.center + V3(0, 15, 0) - away * 6, rgb(255, 176, 118), 60, 1.15)
 end
 
 DISC["HELLFIRE.boss"] = function(land, f, ds, rng: Random) -- 자리 7: 이프리트의 잠자리. 넓은 쪽 끝에 잠자리, 나머지는 싸울 터
@@ -263,7 +324,7 @@ DISC["HELLFIRE.boss"] = function(land, f, ds, rng: Random) -- 자리 7: 이프�
 		P.fire(p + V3(0, 3.2, 0), f, "camp", 1.35)
 	end
 	for _ = 1, 5 do -- 갈라져 벌건 바닥
-		put(f, "CrackSlab", arena + side * rng:NextNumber(-24, 24) + toArena * rng:NextNumber(-22, 34) - V3(0, 0.7, 0), side, rng:NextNumber(0.8, 1.35), { solid = false })
+		flat(f, "CrackSlab", arena + side * rng:NextNumber(-24, 24) + toArena * rng:NextNumber(-22, 34), side, rng:NextNumber(0.8, 1.35))
 	end
 	glow(f, bed + V3(0, 18, 0) + toArena * 24, FLAME, 56, 0.6, true)
 	glow(f, arena + V3(0, 16, 0), FLAME, 56, 0.5, true)
@@ -312,16 +373,16 @@ DISC["WRAITH.boss"] = function(land, f, ds, rng: Random) -- 자리 10: 기병의
 			put(f, name, p, CFrame.Angles(0, rng:NextNumber(-0.8, 0.8), 0):VectorToWorldSpace(arena - p), rng:NextNumber(0.85, 1.1), if name == "SwordCairn" then nil else { solid = false })
 		end
 	end
-	put(f, "CrackGround", arena + side * 20 - V3(0, 0.7, 0), away, 1.3, { solid = false })
-	put(f, "CrackGround", arena - side * 26 - away * 6 - V3(0, 0.6, 0), side, 1.1, { solid = false })
+	flat(f, "CrackGround", arena + side * 20, away, 1.3)
+	flat(f, "CrackGround", arena - side * 26 - away * 6, side, 1.1)
 	for _, s in { -1, 1 } do
 		local p = dais + side * s * 17 - away * 4
 		local cf = P.face(p, -away)
 		P.place("GhostLantern", cf, f, 1.05, nil, { solid = false })
-		glow(f, (cf * CFrame.new(-3, 7.9, 0)).Position, PALE, 36, 1.5)
+		glow(f, (cf * CFrame.new(-3, 7.9, 0)).Position, PALE, 32, 0.9)
 	end
-	glow(f, dais + V3(0, 12, 0) - away * 10, rgb(150, 200, 240), 48, 1.3)
-	glow(f, arena + V3(0, 14, 0), rgb(120, 160, 210), 56, 0.9)
+	glow(f, dais + V3(0, 13, 0) - away * 12, rgb(186, 206, 222), 46, 0.75)
+	glow(f, arena + V3(0, 14, 0), rgb(166, 182, 200), 58, 0.7)
 	land.boss.WRAITH = { pos = arena, center = arena, r = 36 }
 end
 
@@ -329,18 +390,18 @@ DISC["FROST.lake"] = function(land, f, ds, rng: Random) -- 자리 13: 얼어붙�
 	local away = farSide(land, ds)
 	local side = V3(-away.Z, 0, away.X)
 	local c = ds.center + away * 4
-	terrain:FillCylinder(CFrame.new(c + V3(0, -1.2, 0)), 3.4, 35, M.Air)
+	Gen.pad(c, 35, -0.8, M.Glacier)
 	local ice = Instance.new("Part")
 	ice.Name = "LakeIce"
 	ice.Shape = Enum.PartType.Cylinder
 	ice.Size = V3(3, 76, 76)
-	ice.CFrame = CFrame.new(c + V3(0, -1.95, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	ice.CFrame = CFrame.new(c + V3(0, -1.36, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 	ice.Anchored, ice.CanTouch, ice.CastShadow = true, false, false
-	ice.Material, ice.MaterialVariant, ice.Color = M.Slate, "F5_Ice", rgb(206, 226, 238)
+	ice.Material, ice.MaterialVariant, ice.Color = M.Slate, "F5_Ice", rgb(226, 238, 246)
 	ice.CustomPhysicalProperties = PhysicalProperties.new(1, 0.05, 0)
 	ice.Parent = f
-	mark(f, "F5Shadow", CFrame.new(c + V3(0, -0.4, 0)), V3(66, 0.1, 66), nil) -- 얼음 밑을 도는 큰 그림자
-	local m = c + away * 33 - V3(0, 0.4, 0)
+	mark(f, "F5Shadow", CFrame.new(c + V3(0, 0.14, 0)), V3(66, 0.1, 66), nil) -- 얼음 밑을 도는 큰 그림자
+	local m = c + away * 33
 	put(f, "FrozenMirror", m, -away, 1.12)
 	glow(f, m - away * 9 + V3(0, 13, 0), rgb(170, 214, 238), 40, 1.1)
 	-- 물가의 버려진 야영지
@@ -349,9 +410,9 @@ DISC["FROST.lake"] = function(land, f, ds, rng: Random) -- 자리 13: 얼어붙�
 	put(f, "FrozenHearth", shore + side * 8 - away * 1, away, 0.8)
 	put(f, "SnowSled", shore - side * 9, side, 0.9)
 	put(f, "SnowDrift", shore - side * 25 + away * 4, away, 0.9, { solid = false })
-	for i = 0, 11 do -- 둘레에 밀려 쌓인 눈
-		local a = (i + rng:NextNumber(-0.3, 0.3)) / 12 * TAU
-		local p = c + V3(math.cos(a), 0, math.sin(a)) * rng:NextNumber(38, 42)
+	for i = 0, 17 do -- 둘레에 밀려 쌓인 눈
+		local a = (i + rng:NextNumber(-0.3, 0.3)) / 18 * TAU
+		local p = c + V3(math.cos(a), 0, math.sin(a)) * rng:NextNumber(40, 44)
 		drift(p, rng)
 	end
 	for _, a in { 60, 118, 242, 300 } do
@@ -405,7 +466,7 @@ local function shards(f: Instance, ds, away: Vector3, list: { number }, rng: Ran
 	end
 end
 local function shardGleam(f: Instance, at: Vector3, r: number) -- 조각이 받아 되비치는 희미한 빛
-	glow(f, at, rgb(196, 190, 236), r, 1)
+	glow(f, at, rgb(204, 202, 220), r, 0.8)
 end
 
 DISC["SHARD.burst"] = function(land, f, ds, rng: Random) -- 자리 23: 터져 버린 거울. 조각이 공중에 멈춰 있음
@@ -488,7 +549,7 @@ local function overhead(f: Instance, name: string, at: Vector3, dir: Vector3, rn
 	elseif name == "MirrorGate" then
 		legs(f, cf, 7.6, 18, 16, 6)
 		mark(f, "F5Sheen", cf * CFrame.new(0, 15, 0), V3(20, 26, 0.2), { Kind = "PALE" })
-		glow(f, at + V3(0, 14, 0) + cf.LookVector * 9, rgb(196, 190, 236), 40, 0.9)
+		glow(f, at + V3(0, 14, 0) + cf.LookVector * 9, rgb(204, 202, 220), 40, 0.8)
 	end
 end
 
@@ -533,7 +594,7 @@ local function corridor(land, f: Instance, c: number, r: number, rng: Random)
 		end
 	end
 	if FLAT[field] and rng:NextNumber() < 0.34 then -- 길 위에 깔린 것
-		put(f, FLAT[field], at + V3(rng:NextNumber(-5, 5), if field == "SHARD" then 0 elseif field == "WRAITH" then -0.55 else -0.65, rng:NextNumber(-5, 5)), V3(rng:NextNumber(-1, 1), 0, 1), rng:NextNumber(0.75, 1.05), { solid = false })
+		flat(f, FLAT[field], at + V3(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5)), V3(rng:NextNumber(-1, 1), 0, 1), rng:NextNumber(0.75, 1.05))
 	end
 	if field == "FROST" then -- 벽 밑에 밀려 쌓인 눈
 		for _, v in shut do
@@ -545,8 +606,8 @@ local function corridor(land, f: Instance, c: number, r: number, rng: Random)
 	end
 	-- 칸마다 희미한 빛 하나(벽이 새까맣게 묻히지 않게)
 	if (c + r) % 2 == 0 then
-		local col = if field == "HELLFIRE" then rgb(255, 134, 80) elseif field == "WRAITH" then rgb(134, 164, 204) elseif field == "FROST" then rgb(168, 204, 228) else rgb(178, 172, 206)
-		glow(f, at + V3(0, 17, 0), col, 46, if field == "HELLFIRE" then 0.5 else 0.55)
+		local col = if field == "HELLFIRE" then rgb(255, 134, 80) elseif field == "WRAITH" then rgb(150, 172, 198) elseif field == "FROST" then rgb(176, 206, 226) else rgb(188, 185, 204)
+		glow(f, at + V3(0, 17, 0), col, 46, if field == "FROST" then 0.7 else 0.5)
 	end
 end
 

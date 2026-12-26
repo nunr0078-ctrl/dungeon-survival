@@ -234,23 +234,15 @@ local function dropMirror(at: Vector3)
 		return
 	end
 	local g = land.groundAt(at)
-	local item = Instance.new("Part")
+	local item = Instance.new("Part") -- 자리(안 보임). 모양 = 바위에 박힌 깨진 거울 조각을 작게
 	item.Name = "MilarodonMirror"
-	item.Anchored = true
-	item.CanCollide = false
-	item.Size = Vector3.new(2.6, 3.2, 0.3)
-	item.CFrame = CFrame.new(g + Vector3.new(0, 1.8, 0)) * CFrame.Angles(-0.3, math.random() * 6, 0)
-	item.Material = Enum.Material.Glass
-	item.Reflectance = 0.6
-	item.Color = Color3.fromRGB(255, 150, 110)
-	item.CastShadow = false
+	item.Anchored, item.CanCollide, item.CastShadow, item.Transparency = true, false, false, 1
+	item.Size = Vector3.new(3, 4, 2)
+	item.CFrame = CFrame.new(g + Vector3.new(0, 2, 0)) * CFrame.Angles(0, math.random() * 6, 0)
+	P.place("MirrorPiece", item.CFrame * CFrame.new(0, -2.2, 0), item, 0.34, nil, { solid = false })
+	Gen.mark(item, "F5Sheen", item.CFrame * CFrame.new(0, 1, -0.5), Vector3.new(2.6, 5, 0.2), { Kind = "HOT" })
+	Gen.glow(item, item.Position + Vector3.new(0, 2, 0), Color3.fromRGB(255, 150, 100), 18, 1.4, true)
 	item.Parent = land.folder
-	local l = Instance.new("PointLight")
-	l.Color = Color3.fromRGB(255, 130, 90)
-	l.Range = 14
-	l.Brightness = 1.2
-	l.Shadows = false
-	l.Parent = item
 	local pr = prompt(item, "마력 흘려넣기", "밀라로든의 거울", 1.5)
 	local used = false
 	pr.Triggered:Connect(function(player)

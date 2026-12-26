@@ -198,7 +198,7 @@ end
 
 -- 구역 끝: 반듯한 벽 대신 들쭉날쭉한 능선(안개 속에서 먼 산처럼 보이게). mat(자리) = 지형 재질, low~high = 능선 높이, craggy = 둥근 둔덕 대신 모난 바위
 --   진짜로 막는 것은 보이지 않는 울타리(SolidGround) — 능선을 넘어 맵 밖으로 떨어지지 않게
-function P.ridge(folder: Instance, O: Vector3, W: number, L: number, rng: Random, mat: (Vector3) -> Enum.Material, low: number, high: number, craggy: boolean?)
+function P.ridge(folder: Instance, O: Vector3, W: number, L: number, rng: Random, mat: (Vector3) -> Enum.Material, low: number, high: number, craggy: boolean?, tall: ((Vector3) -> number)?) -- tall(자리) = 높이에 곱할 값(지평선을 보여 줄 데는 낮게)
 	local terrain = Workspace.Terrain
 	local seed = rng:NextNumber(0, 900)
 	for k = 0, 3 do
@@ -210,7 +210,7 @@ function P.ridge(folder: Instance, O: Vector3, W: number, L: number, rng: Random
 		end
 		for t = -half - 60, half + 60, 20 do
 			local n = math.noise(t * 0.011, seed, k * 7.3) + 0.45 * math.noise(t * 0.037, seed + 5, k * 3.1)
-			local h = low + (high - low) * math.clamp(0.5 + n * 0.75, 0, 1)
+			local h = (low + (high - low) * math.clamp(0.5 + n * 0.75, 0, 1)) * (if tall then tall(at(t, 30, 0)) else 1)
 			local p0 = at(t, 30, 0)
 			terrain:FillBlock(CFrame.new(p0 + V3(0, h * 0.42 - 6, 0)), if alongX then V3(24, h * 0.84 + 12, 46) else V3(46, h * 0.84 + 12, 24), mat(p0))
 			if craggy then
@@ -243,7 +243,7 @@ end
 
 ---------------------------------------------------------------- 불(모양은 client/Floor2Fx 가 그림). kind: torch · basket · camp · ember
 P.FIRE_TAG = "VfxFire"
-function P.fire(pos: Vector3, parent: Instance, kind: string, size: number?): BasePart
+function P.fire(pos: Vector3, parent: Instance, kind: string, size: number?, bare: boolean?): BasePart -- bare = 불꽃 그림만(불티 · 빛 없음): 한 나무에 여러 줄기로 덧댈 때
 	local a = Instance.new("Part")
 	a.Name = "Fire"
 	a.Size = Vector3.one
@@ -251,6 +251,9 @@ function P.fire(pos: Vector3, parent: Instance, kind: string, size: number?): Ba
 	a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch, a.CastShadow, a.Transparency = true, false, false, false, false, 1
 	a:SetAttribute("Kind", kind)
 	a:SetAttribute("S", size or 1)
+	if bare then
+		a:SetAttribute("Bare", true)
+	end
 	CollectionService:AddTag(a, P.FIRE_TAG)
 	a.Parent = parent
 	P.made += 1
