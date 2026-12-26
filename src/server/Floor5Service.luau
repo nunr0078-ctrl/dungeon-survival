@@ -1,11 +1,14 @@
 -- 5층 대마경 (원작 근거·설계 구분은 Config/Floor5.luau 머리말)
---   4층 10단계 5층 포탈 → 가운데 스타트 포인트(안전지대). 처음 오면 업적 「5층 도달」
+--   4층 10단계 5층 포탈 → 가운데 쟁반 바위(스타트 포인트, 안전지대). 네 방향 미끄럼틀로 협곡에 내려간다. 처음 오면 업적 「5층 도달」
 --   필드마다 자리한 거울에서 몬스터가 리젠되어 협곡으로 풀려난다(원작). 길이 끊긴 곳은 로프
 --   지옥불 협곡: [잿불낙인] · 용암 낭떠러지 · 가장 깊은 원반에 이프리트(필드 보스) · 드물게 밀라로든(잡으면 거울 → 불의 거울)
 --   망령의 협곡: [지박령] · 땅울림(낙석) · 가장 깊은 원반에 소울이터 — 잡아야 6층 포탈이 열린다(원작)
--- 플레이어 속성(클라이언트가 씀): Floor5Field(START·HELLFIRE·WRAITH·FROST·LAVA·ASH·MIRROR)
+--   깨진 거울 협곡: 조각 틈으로 옆 협곡 몬스터가 조금씩 새어 나온다(설계)
+-- 플레이어 속성(클라이언트가 씀): Floor5Field(START·HELLFIRE·WRAITH·FROST·SHARD·MIRROR)
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
@@ -17,6 +20,7 @@ local AchievementService = require(script.Parent.AchievementService)
 local Gen = require(script.Parent.Floor5Generator)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local PortalGate = require(script.Parent.PortalGate)
+local P = require(script.Parent.Floor2Props)
 
 local Floor5Service = {}
 Floor5Service.land = nil :: any
@@ -75,7 +79,7 @@ Floor5Service.teleport = teleport
 ---------------------------------------------------------------- 스타트 포인트(안전지대)
 local function inStart(pos: Vector3): boolean
 	local land = Floor5Service.land
-	return land ~= nil and flat(pos, land.startPos) <= Floor5.START_R and math.abs(pos.Y - land.startPos.Y) < 20
+	return land ~= nil and pos.Y > Floor5.ORIGIN.Y + Floor5.SAFE_Y and pos.Y < land.startPos.Y + 60 and flat(pos, land.startPos) <= Floor5.START_R -- 바위 위와 미끄럼틀 위쪽
 end
 table.insert(MonsterService.safeChecks, inStart)
 
@@ -125,9 +129,9 @@ local function spawnPack(land, mirror, gen: number)
 		local a = rng:NextNumber(0, math.pi * 2)
 		table.insert(entries, { id = id, pos = land.groundAt(mirror.pos + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(1, 5)) })
 	end
-	Remotes.CombatEvent:FireAllClients({ t = "burst", pos = mirror.pos + Vector3.new(0, 6, 0), r = 5, color = Color3.fromRGB(255, 120, 80), dur = 0.6 })
+	Remotes.CombatEvent:FireAllClients({ t = "burst", pos = mirror.pos + Vector3.new(0, 6, 0), r = 5, color = if mirror.field == "WRAITH" or mirror.field == "SHARD_W" then Color3.fromRGB(150, 210, 240) else Color3.fromRGB(255, 120, 80), dur = 0.6 })
 	local group = MonsterService.spawnMixed(entries, function()
-		task.delay(Floor5.RESPAWN, function()
+		task.delay(if string.sub(mirror.field, 1, 5) == "SHARD" then Floor5.SHARD_RESPAWN else Floor5.RESPAWN, function()
 			if generation == gen then
 				spawnPack(land, mirror, gen)
 			end
@@ -157,11 +161,22 @@ local function setSixth(open: boolean)
 	if open == (s.gate ~= nil) then
 		return
 	end
+	local crack = s.slab:FindFirstChild("Look") and s.slab.Look:FindFirstChild("Glow")
 	if not open then
 		s.gate:Destroy()
 		s.gate = nil
+		for _, c in s.chains do -- 소울이터가 돌아오면 사슬도 다시 감김
+			c.CFrame, c.Transparency = c:GetAttribute("Home"), 0
+		end
+		if crack then
+			crack.Material, crack.Color = Enum.Material.Slate, Color3.fromRGB(58, 62, 72)
+		end
 		return
 	end
+	for i, c in s.chains do -- 감긴 사슬이 풀려 흘러내림
+		TweenService:Create(c, TweenInfo.new(0.9 + i * 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = c.CFrame * CFrame.new(0, -9, 0), Transparency = 1 }):Play()
+	end
+	P.openStele(s.slab)
 	local gate = PortalGate.before(s.slab, true)
 	local pr = Floor5Service.prompt(gate, "들어가기", "6층 · 대해", 0.5)
 	pr.Triggered:Connect(function(player)
@@ -327,23 +342,7 @@ local function setupRopes(land)
 	end
 end
 
----------------------------------------------------------------- 스타트 포인트 포탈 비석 · 6층 포탈
-local function stele(parent: Instance, at: Vector3, look: Vector3, color: Color3)
-	local cf = CFrame.lookAt(at, at + look)
-	local slab = Gen.part(parent, { Name = "Stele", Size = Vector3.new(7, 12, 1.6), CFrame = cf * CFrame.new(0, 6, 0), Color = Color3.fromRGB(46, 40, 42), Material = Enum.Material.Slate })
-	local rune = Gen.part(parent, {
-		Name = "Rune", Size = Vector3.new(4.6, 8, 0.2), CFrame = cf * CFrame.new(0, 6.4, -0.85), Color = color,
-		Material = Enum.Material.Neon, Transparency = 0.9, CanCollide = false, CanQuery = false,
-	})
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Range = 26
-	light.Brightness = 0
-	light.Shadows = false
-	light.Parent = rune
-	return slab, rune, light
-end
-
+---------------------------------------------------------------- 스타트 포인트 비석 · 6층 포탈
 local function goSixth(player: Player)
 	if not sixthOpen() then
 		return
@@ -362,20 +361,16 @@ end
 
 local function setupSteles(land)
 	-- 스타트 포인트: 기다리기(던전이 끝날 때까지) 비석
-	local away = Vector3.new(0, 0, -1)
-	local camp, _, light = stele(land.decor, land.startPos + Vector3.new(0, 0, -20), -away, Color3.fromRGB(255, 90, 80))
-	light.Brightness = 0.8
-	DungeonRun.addWaitPrompt(camp)
-	-- 망령의 협곡 가장 깊은 원반: 6층 포탈(소울이터를 잡아야 열린다)
-	local b = land.boss.WRAITH
-	if b then
-		local dir = Vector3.new(b.center.X - Floor5.ORIGIN.X, 0, b.center.Z - Floor5.ORIGIN.Z).Unit
-		local at = land.groundAt(b.center + dir * (b.r - 10))
-		local slab, rune = stele(land.decor, at, -dir, Color3.fromRGB(120, 170, 255))
-		rune:Destroy()
-		PortalGate.slab(slab, b.center)
+	DungeonRun.addWaitPrompt(land.waitStele)
+	-- 망령의 협곡 가장 깊은 원반: 사슬에 감긴 6층 비석(소울이터를 잡아야 열린다)
+	if land.sixthAt then
+		local slab = P.stele("SoulStele", land.sixthAt, land.decor, 6, "F5")
+		local chains = P.place("SoulChains", land.sixthAt * CFrame.new(0, -0.4, 0), slab, 1.6, nil, { solid = false })
+		for _, c in chains do
+			c:SetAttribute("Home", c.CFrame)
+		end
 		DungeonRun.addWaitPrompt(slab)
-		land.sixth = { slab = slab, enter = goSixth } -- 포탈은 소울이터가 죽으면 setSixth 가 연다
+		land.sixth = { slab = slab, chains = chains, enter = goSixth } -- 포탈은 소울이터가 죽으면 setSixth 가 연다
 	end
 end
 
@@ -402,17 +397,26 @@ local lavaParams = RaycastParams.new()
 lavaParams.FilterType = Enum.RaycastFilterType.Include
 
 local function lavaUnder(r: BasePart): BasePart?
-	local hit = Workspace:Raycast(r.Position, Vector3.new(0, -9, 0), lavaParams)
-	if hit and hit.Instance:GetAttribute("Lava") then
-		return hit.Instance :: BasePart
+	local hit = Workspace:Raycast(r.Position, Vector3.new(0, -5, 0), lavaParams)
+	return if hit then hit.Instance :: BasePart else nil
+end
+-- 데는 것 · 떨어지는 것이 들어 있는 폴더: 협곡의 용암 · 낭떠러지 밑, 불의 거울의 용암호수(Floor5Mirror 가 만들 때마다 다시 부름)
+Floor5Service.mirrorLava = nil :: Instance?
+function Floor5Service.watchLava()
+	local list = {}
+	if Floor5Service.land then
+		table.insert(list, Floor5Service.land.lavaFolder)
 	end
-	return nil
+	if Floor5Service.mirrorLava then
+		table.insert(list, Floor5Service.mirrorLava)
+	end
+	lavaParams.FilterDescendantsInstances = list
 end
 
-local function burnPlayer(player: Player, frac: number, at: Vector3)
+local function burnPlayer(player: Player, frac: number, at: Vector3, element: string?)
 	local hum = humOf(player)
 	if hum and hum.Health > 0 and MonsterService.damagePlayer then
-		MonsterService.damagePlayer(player, hum.MaxHealth * frac, at, { trap = true, element = "fire" })
+		MonsterService.damagePlayer(player, hum.MaxHealth * frac, at, { trap = true, element = element })
 	end
 end
 
@@ -432,13 +436,17 @@ local function tickPlayers(dt: number, now: number)
 		elseif mirrorIn then
 			field = "MIRROR"
 		end
+		local zone = if field == "MIRROR" and r then Floor5.ZONES[Floor5.mirrorZone(r.Position)] or "불의 거울" else nil
+		if field ~= st.field or zone ~= st.zone then
+			if field and DungeonRun.inRun(player) then
+				player:SetAttribute("RunFloorName", if zone then zone else Floor5.NAME .. " · " .. Floor5.fieldName(field))
+			end
+			st.zone = zone
+		end
 		if field ~= st.field then
 			local was = st.field
 			st.field = field
 			player:SetAttribute("Floor5Field", field)
-			if field and DungeonRun.inRun(player) then
-				player:SetAttribute("RunFloorName", if field == "MIRROR" then Floor5.NAME .. " · 불의 거울" else Floor5.NAME .. " · " .. Floor5.fieldName(field))
-			end
 			if FIELD_NOTE[field] then
 				Remotes.CombatEvent:FireClient(player, { t = "note", text = FIELD_NOTE[field] })
 			end
@@ -447,21 +455,22 @@ local function tickPlayers(dt: number, now: number)
 			end
 		end
 		-- 용암·낭떠러지(원작: 용암이 흘러 강한 열기를 내뿜는 낭떠러지)
-		if r and field and field ~= "MIRROR" and now >= st.nextLava and not riding[player] then
+		if r and field and now >= st.nextLava and not riding[player] then
 			local lava = lavaUnder(r)
 			if lava then
 				st.nextLava = now + 0.5
 				local ra, rb = lava:GetAttribute("ReturnA"), lava:GetAttribute("ReturnB")
-				if ra and rb and r.Position.Y < Floor5.ORIGIN.Y - 4 then
-					-- 끊긴 길에서 떨어졌다: 크게 데고 가까운 끝으로 기어오른다
-					burnPlayer(player, Floor5.CHASM_DAMAGE, r.Position)
+				if ra and rb then
+					-- 끊긴 길에서 떨어졌다: 크게 다치고(지옥불은 용암에 덴다) 가까운 끝으로 기어오른다
+					burnPlayer(player, Floor5.CHASM_DAMAGE, r.Position, if lava:GetAttribute("Lava") then "fire" else nil)
+					Remotes.CombatEvent:FireClient(player, { t = "fade", dur = 0.45 })
 					local back = if (r.Position - ra).Magnitude < (r.Position - rb).Magnitude then ra else rb
 					local ch = player.Character
 					if ch then
 						ch:PivotTo(CFrame.new(back) * r.CFrame.Rotation)
 					end
 				else
-					burnPlayer(player, Floor5.LAVA_DAMAGE, r.Position)
+					burnPlayer(player, Floor5.LAVA_DAMAGE, r.Position, "fire")
 				end
 			end
 		end
@@ -508,6 +517,22 @@ local function quake()
 end
 Floor5Service.quake = quake
 
+-- 검은 이끼(원작: 지옥불 협곡 바위에 붙어 있고, 밀라로든이 있는 곳에서는 사라진다)
+local hidden = {} :: { [BasePart]: boolean }
+local function tickMoss()
+	local at = if milarodon and not milarodon.dead and milarodon.root then milarodon.root.Position else nil
+	if not at and next(hidden) == nil then
+		return
+	end
+	for _, m in CollectionService:GetTagged("F5Moss") do
+		local gone = at ~= nil and flat((m :: BasePart).Position, at) < Floor5.MOSS_R
+		if gone ~= (hidden[m :: BasePart] == true) then
+			hidden[m :: BasePart] = if gone then true else nil
+			TweenService:Create(m, TweenInfo.new(1.2), { Transparency = if gone then 1 else 0 }):Play()
+		end
+	end
+end
+
 ---------------------------------------------------------------- 공개 함수
 function Floor5Service.generate(seed: number?)
 	generation += 1
@@ -522,7 +547,8 @@ function Floor5Service.generate(seed: number?)
 	table.clear(bosses)
 	local land = Gen.generate(s)
 	Floor5Service.land = land
-	lavaParams.FilterDescendantsInstances = { land.lavaFolder }
+	table.clear(hidden)
+	Floor5Service.watchLava()
 	setupRopes(land)
 	setupSteles(land)
 	for _, m in land.mirrors do
@@ -556,9 +582,11 @@ function Floor5Service.enter(player: Player): boolean
 end
 
 function Floor5Service.start()
+	task.defer(Gen.publishPreload)
 	Floor5Service.generate()
 	task.spawn(function()
 		local last = os.clock()
+		local nextMoss = 0
 		local nextQuake = os.clock() + math.random(Floor5.QUAKE.every[1], Floor5.QUAKE.every[2])
 		while true do
 			task.wait(0.25)
@@ -568,6 +596,10 @@ function Floor5Service.start()
 			local ok, err = pcall(tickPlayers, dt, now)
 			if not ok then
 				warn("[Floor5] 필드 효과 오류:", err)
+			end
+			if now >= nextMoss then
+				nextMoss = now + 1
+				pcall(tickMoss)
 			end
 			if now >= nextQuake then
 				nextQuake = now + math.random(Floor5.QUAKE.every[1], Floor5.QUAKE.every[2])

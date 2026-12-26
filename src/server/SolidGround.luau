@@ -104,8 +104,8 @@ function SG.start()
 		lay(r.origin, 900, 1000, -12.2)
 	end
 	lay(F3.ORIGIN, F3.RADIUS * 2 + 260, F3.RADIUS * 2 + 260, -12.2)
-	lay(F5.ORIGIN, F5.HALF * 2 + 160, F5.HALF * 2 + 160, -24.2)
-	lay(F5.MIRROR.ORIGIN, F5.MIRROR.HALF * 2 + 160, F5.MIRROR.HALF * 2 + 160, -24.2)
+	lay(F5.ORIGIN, F5.HALF * 2 + 160, F5.HALF * 2 + 160, F5.ABYSS_Y - 1.6) -- 낭떠러지 밑의 용암 · 어둠 바로 아래: 떨어져도 여기 서고, 곧 가까운 끝으로 올려 보냄(Floor5Service)
+	lay(F5.MIRROR.ORIGIN, F5.MIRROR.HALF * 2 + 160, F5.MIRROR.HALF * 2 + 160, -72) -- 벽돌집 지하실(-44)보다 아래
 	lay(F6.ORIGIN, F6.SEA_HALF * 2, F6.SEA_HALF * 2, -30)
 	local D, I = F7.DARK_BOX, F7.ICE_BOX
 	lay(F7.DARK + V3((D.x0 + D.x1) / 2, 0, (D.z0 + D.z1) / 2), D.x1 - D.x0 + 40, D.z1 - D.z0 + 40, -75)

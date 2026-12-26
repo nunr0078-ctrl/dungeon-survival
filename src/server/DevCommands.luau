@@ -32,7 +32,7 @@
 --   /f2 [N]  2층 지역으로 바로(판 시작) · /regen2 [N]  2층 지역 새로 만들기
 --   /f3 [N|E|S|W|WITCH|ORC|TEMPLE|REED]  3층 도착 지점·필드로 바로 · /regen3  3층 새로 만들기
 --   /f4 [단계] [시련]  4층 천공의 탑으로(시련: COURAGE·ENDURANCE·HEAT·COLD·GRIEF·RARE5 / 다음 문: WISDOM·FATE·SPECIAL / 운명 결과: LOCKED·RESET·TRIAL·RARE5FATE / 히든 필드: LARKAZ·ARENA·GARDEN)
---   /f5 [START|HELLFIRE|WRAITH|FROST|LAVA|ASH|IFRIT|SOUL|ROPE|MIRROR|MILA|QUAKE|REGEN]  5층 대마경으로(필드·보스·로프·불의 거울·밀라로든 소환·땅울림·새로 만들기)
+--   /f5 [START|HELLFIRE|WRAITH|FROST|SHARD|LAKE|CAMP|BEAST|BURST|IFRIT|SOUL|ROPE|ROAD|MIRROR|WASTE|FOREST|HOUSE|CELLAR|STELE|ASH|LAVA|ALTAR|MILA|QUAKE|REGEN]  5층 대마경으로(협곡·원반·보스·로프·용암 길 / 불의 거울과 그 안의 자리 / 밀라로든의 거울·땅울림·새로 만들기)
 --   /f6 [RAIMIA|PARUNE|GATE|GRANDROCK|DEEP|ATLANTE|WAVE]  6층 대해 섬으로(DEEP: 붉은 바위섬 해금 건너뛰고 유적지로, ATLANTE: 아틀란테로)
 --   /f7 [CANYON|ESTUARY|PANTELION|DRAGON|GREY|NEST|IMMORTAL|ICE|CAVE|EYE|BOTTOM]  7층 암흑대륙·아이스록 필드로 · /f7raid  쓰러진 레이드 다시
 --   /storm  6층 네 번째 웨이브(스톰거쉬) · /giant  아틀란테 심해 거인
@@ -776,6 +776,8 @@ local function handle(player: Player, message: string)
 			say(player, "5층 없음", "warn")
 		elseif key == "MIRROR" then
 			Floor5Service.mirror.enter({ player })
+		elseif Floor5Service.mirror.place(key) then -- 불의 거울 안의 자리
+			Floor5Service.teleport(player, Floor5Service.mirror.place(key))
 		elseif key == "QUAKE" then
 			Floor5Service.quake()
 		elseif key == "MILA" then
@@ -786,16 +788,23 @@ local function handle(player: Player, message: string)
 		elseif key ~= "START" then
 			local at: Vector3? = nil
 			if key == "IFRIT" and land.boss.HELLFIRE then
-				at = land.boss.HELLFIRE.center + Vector3.new(-30, 0, 0)
+				at = land.boss.HELLFIRE.center
 			elseif key == "SOUL" and land.boss.WRAITH then
-				at = land.boss.WRAITH.center + Vector3.new(0, 0, 30)
+				at = land.boss.WRAITH.center
 			elseif key == "ROPE" and land.ropes[1] then
 				at = land.ropes[1].a
+			elseif key == "ROAD" and land.roads[1] then
+				local l = land.roads[1].l
+				at = (land.center(l.c, l.r) + land.center(l.c2, l.r2)) / 2
 			else
+				for _, ds in land.discs do -- 원반 땅의 이름(lake · camp · beast · burst · leak)
+					if string.upper(ds.def.role) == key then
+						at = ds.center
+					end
+				end
 				for _, m in land.mirrors do
-					if m.field == key then
+					if not at and m.field == key then
 						at = m.pos
-						break
 					end
 				end
 				if not at then

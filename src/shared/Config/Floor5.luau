@@ -14,13 +14,16 @@
 --     몬스터: 8등급 타락한 피조물 · 6등급 커스스톤 · 5등급 혈원귀·다키리온·소울이터
 --   · 소울이터: 희귀종. 6층으로 가려면 꼭 잡고 넘어가야 하는 몬스터. 영혼기병을 소환한다. 미궁이 열렸을 때 한 마리만
 --   · 서리협곡: 얼음 속성 딜러와 시너지가 좋은 정수가 여럿 드롭된다 — 몬스터 정보 없음
---   · 잿빛산맥 · 용암호수: 이름만 — 몬스터 정보 없음(12-03: 원작에 없으면 빈 구역)
+--   · 스타트 포인트는 쟁반처럼 넓적한 바위 하나, 거기서 네 방향으로 미끄럼틀이 뻗음 · 절벽에 난 동굴로 들어가는 필드도 있음
+--   · 검은 이끼: 지옥불 협곡 바위에 붙어 있고 밀라로든이 있는 곳은 사라짐
+--   · 잿빛산맥 · 용암호수 · 망자의 제단(포탈): 이름만. 나무위키 최신판 = 「불의 거울」 안쪽 땅(12-26 사용자 「나무위키 최신판따라가」)
 --   · 이프리트: 온몸이 활활 타오르는 불로 덮인 짐승, 액티브 [불타는 가죽]
 --   · 밀라로든: 희귀종, 등짝에 거울을 단 아이만 한 다람쥐('뀨우?'). 그 거울에 마력을 넣으면 히든 필드 「불의 거울」로 간다
 --
--- 원작 없음·축소 → 설계(12-03 확정): 이프리트 = 지옥불 협곡 가장 깊은 원반의 필드 보스(불기둥·덮치기 패턴, 큰 체력바),
---   필드 배치(가운데 스타트 포인트, 동 지옥불 · 북 망령 · 서 서리 · 남동 용암호수 · 남서 잿빛산맥), 미로 크기·원반 자리,
+-- 원작 없음·축소 → 설계: 이프리트 = 지옥불 협곡 가장 깊은 원반의 필드 보스(불기둥·덮치기 패턴, 큰 체력바),
+--   필드 배치(가운데 스타트 포인트, 동 지옥불 · 북 망령 · 서 서리 · 남 깨진 거울), 미로 크기·원반 자리,
 --   로프 구간 수, 리젠 시간, 잿불낙인·지박령 수치 환산, 땅울림 낙석, 소울이터를 잡으면 6층 포탈이 다시 생길 때까지 열림
+--   깨진 거울 협곡(12-26 사용자 「가로 하자, 가 괜찮네」): 6층으로 가는 네 갈래 가운데 이름이 안 나온 하나를 우리가 지음. 몬스터는 옆 협곡에서 몇 마리만 새어 나옴
 local Floor5 = {}
 
 Floor5.NAME = "대마경"
@@ -30,10 +33,13 @@ Floor5.ORIGIN = Vector3.new(7200, 0, 0) -- 스타트 포인트 바닥 중심
 Floor5.COLS = 15
 Floor5.ROWS = 15
 Floor5.CELL = 56
-Floor5.PATH = 20 -- 길 너비(원작 약 10m)
+Floor5.PATH = 28 -- 길 너비(원작 약 10m)
+Floor5.WALL = 21 -- 칸 가운데에서 절벽 판을 세우는 선까지(판은 여기서 길 쪽으로 2~8 나옴)
 Floor5.WALL_H = 46
-Floor5.ASH_H = 96 -- 잿빛산맥은 벽(산)이 훨씬 높다
-Floor5.START_R = 46
+-- 스타트 포인트: 협곡 벽 꼭대기 높이의 쟁반 바위 + 네 방향 미끄럼틀. 둘레 5×5 칸은 파낸 구덩이
+Floor5.TRAY = { r = 66, y = 56, slide = 74, block = { 6, 6, 5, 5 }, pit = 133 }
+Floor5.START_R = 100 -- 안전지대: 바위 위와 미끄럼틀 위쪽(높이 SAFE_Y 위)
+Floor5.SAFE_Y = 20
 Floor5.HALF = Floor5.COLS * Floor5.CELL / 2
 
 -- 필드(가운데에서 본 방향, 도: 동 0 · 남 90 · 북 −90). 원작 이름
@@ -42,30 +48,29 @@ Floor5.FIELDS = {
 	HELLFIRE = { name = "지옥불 협곡", from = -50, to = 50 },
 	WRAITH = { name = "망령의 협곡", from = -130, to = -50 },
 	FROST = { name = "서리협곡", from = 130, to = 230 },
-	LAVA = { name = "용암호수", from = 50, to = 90 },
-	ASH = { name = "잿빛산맥", from = 90, to = 130 },
+	SHARD = { name = "깨진 거울 협곡", from = 50, to = 130 },
 }
 
 -- 원반 지형(칸 덩어리): c, r = 왼쪽 위 칸, w×h. role: mirror(거울) · boss · lake · plain
 Floor5.DISCS = {
-	{ field = "START", c = 7, r = 7, w = 3, h = 3, role = "start" },
-	{ field = "HELLFIRE", c = 11, r = 8, w = 2, h = 2, role = "mirror" },
+	{ field = "HELLFIRE", c = 12, r = 8, w = 2, h = 2, role = "mirror" },
 	{ field = "HELLFIRE", c = 12, r = 5, w = 2, h = 2, role = "mirror" },
 	{ field = "HELLFIRE", c = 12, r = 11, w = 2, h = 2, role = "mirror" },
 	{ field = "HELLFIRE", c = 14, r = 7, w = 2, h = 3, role = "boss" }, -- 이프리트
-	{ field = "WRAITH", c = 8, r = 4, w = 2, h = 2, role = "mirror" },
+	{ field = "WRAITH", c = 8, r = 3, w = 2, h = 2, role = "mirror" },
 	{ field = "WRAITH", c = 5, r = 3, w = 2, h = 2, role = "mirror" },
 	{ field = "WRAITH", c = 10, r = 2, w = 2, h = 2, role = "mirror" },
 	{ field = "WRAITH", c = 7, r = 1, w = 3, h = 2, role = "boss" }, -- 소울이터 + 6층 포탈
-	{ field = "FROST", c = 3, r = 7, w = 2, h = 2, role = "plain" },
-	{ field = "FROST", c = 2, r = 10, w = 2, h = 2, role = "plain" },
-	{ field = "FROST", c = 2, r = 4, w = 2, h = 2, role = "plain" },
-	{ field = "LAVA", c = 9, r = 11, w = 3, h = 3, role = "lake" },
-	{ field = "ASH", c = 5, r = 12, w = 2, h = 2, role = "plain" },
-	{ field = "ASH", c = 4, r = 14, w = 2, h = 2, role = "plain" },
+	{ field = "FROST", c = 3, r = 7, w = 2, h = 2, role = "lake" }, -- 얼어붙은 호수
+	{ field = "FROST", c = 2, r = 10, w = 2, h = 2, role = "camp" }, -- 버려진 야영지
+	{ field = "FROST", c = 2, r = 4, w = 2, h = 2, role = "beast" }, -- 얼음 속 짐승
+	{ field = "SHARD", c = 8, r = 13, w = 2, h = 2, role = "burst" }, -- 터져 버린 거울
+	{ field = "SHARD", c = 5, r = 12, w = 2, h = 2, role = "leak" }, -- 조각 틈으로 망령이 새어 나옴
+	{ field = "SHARD", c = 11, r = 13, w = 2, h = 2, role = "leak" }, -- 조각 틈으로 지옥불이 새어 나옴
 }
 Floor5.ROPES = 6 -- 길이 끊겨 로프로 건너는 곳(원작)
-Floor5.LAVA_TRENCHES = 10 -- 지옥불 협곡 길가의 용암 낭떠러지(원작 묘사)
+Floor5.LAVA_ROADS = 6 -- 지옥불 협곡의 용암 낭떠러지 길(원작 묘사): 길 한쪽이 꺼지고 맞은편 절벽에서 용암이 떨어짐
+Floor5.ABYSS_Y = -26 -- 낭떠러지 밑(용암 · 어둠)
 
 -- 거울에서 리젠되는 무리(원작 몬스터, 구성·수는 설계) — 12-10 사용자: 무리 크기 줄이고 리젠 60 → 35초
 Floor5.PACKS = {
@@ -83,10 +88,15 @@ Floor5.PACKS = {
 		{ Darkirion = { 1, 1 }, CorruptCreature = { 0, 1 } },
 		{ CurseStone = { 1, 1 } },
 	},
+	-- 깨진 거울 협곡: 조각 틈으로 옆 협곡 것이 한두 마리씩(12-26)
+	SHARD_W = { { CorruptCreature = { 1, 2 } }, { BloodWraith = { 1, 1 } } },
+	SHARD_E = { { FireDead = { 1, 2 } }, { RedMud = { 1, 1 } } },
 }
+Floor5.SHARD_RESPAWN = 60
 Floor5.RESPAWN = 35
 Floor5.BOSS_RESPAWN = 600
 Floor5.MILARODON_CHANCE = 0.08 -- 지옥불 협곡 무리가 리젠될 때 이 확률로 밀라로든(희귀종, 한 번에 하나)
+Floor5.MOSS_R = 60 -- 밀라로든 둘레 이만큼의 검은 이끼가 사라짐
 Floor5.MIRROR_ITEM_LIFE = 120 -- 떨어진 밀라로든의 거울이 남아 있는 시간
 
 -- 필드 효과(원작 수치를 우리 수치로 환산)
@@ -99,30 +109,70 @@ Floor5.CHASM_DAMAGE = 0.12
 -- 히든 필드 불의 거울(원작: 밀라로든의 거울 너머 이면세계, 오픈 월드, 스타트 포인트는 드넓은 황야)
 --   [이면세계]: 마석 드롭률 대폭·정수 드롭률 소폭 증가, 나침반이 듣지 않는다, 몬스터 리젠에 하루(→ 15분, 설계)
 Floor5.MIRROR = {
-	ORIGIN = Vector3.new(7200, 0, 1500),
-	HALF = 300,
+	ORIGIN = Vector3.new(7200, 0, 2000),
+	HALF = 450,
 	MANASTONE_MULT = 2.5,
 	ESSENCE_MULT = 1.3,
 	RESPAWN = 900,
 	BERTAS_CHANCE = 0.15, -- 베르타스(희귀종: 클랜도 1년에 한 번 볼까 말까)
+	-- 안쪽 자리(ORIGIN 에서 x, z). 남 = 도착하는 황야, 가운데 = 검은 불꽃의 숲, 북 = 잿빛산맥, 동 = 용암호수와 망자의 제단
+	START = { 0, 372 }, HOUSE = { -96, 40 }, STELE = { 64, -46 }, LAKE = { 268, -40, 150 }, ALTAR = { 300, -92 }, ASH_Z = -190,
 }
+Floor5.ZONES = { WASTE = "불의 거울 · 황야", FOREST = "불의 거울 · 검은 불꽃 숲", ASH = "불의 거울 · 잿빛산맥", LAKE = "불의 거울 · 용암호수", CELLAR = "불의 거울 · 지하실" }
+-- 안쪽 땅 이름(그 자리의 빛과 공기)
+function Floor5.mirrorZone(pos: Vector3): string
+	local M = Floor5.MIRROR
+	local x, z = pos.X - M.ORIGIN.X, pos.Z - M.ORIGIN.Z
+	if pos.Y < M.ORIGIN.Y - 24 then
+		return "CELLAR"
+	elseif Vector2.new(x - M.LAKE[1], z - M.LAKE[2]).Magnitude < M.LAKE[3] + 16 then
+		return "LAKE"
+	elseif z < M.ASH_Z + 18 * math.sin(x * 0.02) then
+		return "ASH"
+	elseif z < 205 + 16 * math.sin(x * 0.024 + 1) then
+		return "FOREST"
+	end
+	return "WASTE"
+end
+
+-- 하늘(tools/sky_floor5.py): A = 앞 · 뒤, B = 왼 · 오른, Up = 위. 협곡은 절벽 위로 보이는 하늘, 불의 거울은 붉은 하늘과 불타는 숲 지평선
+local function sky(a: number, b: number, up: number)
+	local s = "rbxassetid://%d"
+	return { SkyboxFt = s:format(a), SkyboxBk = s:format(a), SkyboxLf = s:format(b), SkyboxRt = s:format(b), SkyboxUp = s:format(up), SkyboxDn = s:format(up) }
+end
+Floor5.SKY = {
+	HELLFIRE = sky(72412049831210, 132234533805690, 83074689485357), WRAITH = sky(96380882348490, 89310464780357, 89306772303766),
+	FROST = sky(88140749279733, 81197543704114, 102348181288783), SHARD = sky(118433920408458, 102083762110668, 138632732768613),
+	WASTE = sky(81346082206313, 90827392026784, 80818523730030), ASH = sky(125345282042088, 106593280691789, 114278707328582),
+}
+Floor5.SKY.START, Floor5.SKY.FOREST, Floor5.SKY.LAKE, Floor5.SKY.CELLAR = Floor5.SKY.HELLFIRE, Floor5.SKY.WASTE, Floor5.SKY.WASTE, Floor5.SKY.WASTE
 
 -- 필드마다 내 화면 조명(설계)
 local function light(amb: Color3, out: Color3, bright: number, fog: Color3, fs: number, fe: number, exp: number)
 	return {
-		Ambient = amb, OutdoorAmbient = out, Brightness = bright, ClockTime = 0, FogColor = fog,
+		Ambient = amb, OutdoorAmbient = out, Brightness = bright, ClockTime = 14, FogColor = fog, -- 해는 끄고(밝기 0) 시각만 낮: 밤이면 하늘 그림이 새까맣게 나옴
 		FogStart = fs, FogEnd = fe, EnvironmentDiffuseScale = 0, EnvironmentSpecularScale = 0, ExposureCompensation = exp,
 	}
 end
-Floor5.LIGHTING = {
-	DEFAULT = light(Color3.fromRGB(92, 62, 56), Color3.fromRGB(100, 66, 58), 0.2, Color3.fromRGB(30, 14, 10), 40, 230, 0.25),
-	START = light(Color3.fromRGB(150, 60, 56), Color3.fromRGB(160, 64, 58), 0.3, Color3.fromRGB(60, 14, 12), 50, 260, 0.35), -- 정육점 같은 빨간 조명(원작)
-	HELLFIRE = light(Color3.fromRGB(120, 66, 44), Color3.fromRGB(130, 70, 46), 0.25, Color3.fromRGB(60, 20, 8), 30, 200, 0.3),
-	WRAITH = light(Color3.fromRGB(60, 62, 80), Color3.fromRGB(64, 66, 86), 0.1, Color3.fromRGB(8, 10, 16), 12, 110, 0.15),
-	FROST = light(Color3.fromRGB(96, 116, 140), Color3.fromRGB(104, 124, 150), 0.3, Color3.fromRGB(120, 140, 170), 30, 200, 0.3),
-	LAVA = light(Color3.fromRGB(140, 72, 44), Color3.fromRGB(150, 76, 46), 0.3, Color3.fromRGB(80, 28, 10), 40, 260, 0.35),
-	ASH = light(Color3.fromRGB(96, 92, 90), Color3.fromRGB(104, 100, 98), 0.2, Color3.fromRGB(58, 56, 56), 20, 150, 0.2),
-	MIRROR = light(Color3.fromRGB(150, 80, 50), Color3.fromRGB(170, 90, 56), 0.4, Color3.fromRGB(110, 40, 18), 60, 320, 0.35),
+local rgb = Color3.fromRGB
+Floor5.LIGHTING = { -- 시안(자리 1~24)의 색에 맞춤. 스튜디오에서 재어 고침
+	START = light(rgb(84, 38, 38), rgb(84, 38, 38), 0, rgb(26, 4, 5), 60, 420, 0), -- 천장 틈에서 쏟아지는 붉은 빛(원작 「정육점처럼 빨간 조명」)
+	HELLFIRE = light(rgb(104, 88, 84), rgb(104, 88, 84), 0, rgb(44, 20, 12), 46, 300, 0),
+	WRAITH = light(rgb(78, 90, 108), rgb(78, 90, 108), 0, rgb(14, 22, 32), 26, 230, 0.05),
+	FROST = light(rgb(108, 122, 138), rgb(108, 122, 138), 0, rgb(52, 74, 94), 40, 300, 0.05),
+	SHARD = light(rgb(104, 100, 116), rgb(104, 100, 116), 0, rgb(26, 23, 36), 36, 270, 0.05),
+	WASTE = light(rgb(104, 74, 68), rgb(104, 74, 68), 0, rgb(56, 14, 12), 70, 560, 0),
+	FOREST = light(rgb(92, 68, 70), rgb(92, 68, 70), 0, rgb(58, 14, 16), 50, 430, 0),
+	ASH = light(rgb(140, 137, 138), rgb(140, 137, 138), 0, rgb(100, 97, 98), 40, 400, 0),
+	LAKE = light(rgb(110, 88, 78), rgb(110, 88, 78), 0, rgb(66, 28, 12), 60, 460, 0),
+	CELLAR = light(rgb(116, 92, 80), rgb(116, 92, 80), 0, rgb(18, 8, 6), 20, 120, 0.1),
+}
+Floor5.LIGHTING.DEFAULT = Floor5.LIGHTING.HELLFIRE
+Floor5.LIGHTING.MIRROR = Floor5.LIGHTING.WASTE
+local COOL, WARM = rgb(206, 220, 236), rgb(255, 210, 168)
+Floor5.HAND = { -- 손불: 밝기 · 닿는 거리 · 색
+	START = { 0.08, 24, WARM }, HELLFIRE = { 0.12, 26, WARM }, WRAITH = { 0.16, 26, COOL }, FROST = { 0.08, 24, COOL }, SHARD = { 0.12, 26, COOL },
+	WASTE = { 0.08, 26, WARM }, FOREST = { 0.10, 26, WARM }, ASH = { 0.05, 24, COOL }, LAKE = { 0.06, 24, WARM }, CELLAR = { 0.2, 22, WARM },
 }
 
 function Floor5.rel(pos: Vector3): Vector2
@@ -167,7 +217,7 @@ function Floor5.fieldAt(pos: Vector3): string?
 		return nil
 	end
 	local v = Floor5.rel(pos)
-	if v.Magnitude < Floor5.START_R + 10 then
+	if math.max(math.abs(v.X), math.abs(v.Y)) < Floor5.TRAY.pit + 8 then -- 구덩이 안은 모두 스타트 포인트(안전지대는 바위 위만: Floor5Service)
 		return "START"
 	end
 	return Floor5.fieldOfAngle(math.deg(math.atan2(v.Y, v.X)))

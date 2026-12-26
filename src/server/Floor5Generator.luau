@@ -1,27 +1,37 @@
--- 5층 대마경 생성기 (원작 근거·설계 구분은 Config/Floor5.luau 머리말)
--- 협곡 미로(지형): 땅을 통째로 바위로 채운 뒤 칸·길을 파낸다(위는 트임). 칸 덩어리 몇 곳은 넓은 원반 지형.
---   · 가운데 스타트 포인트(안전지대, 야영지, 빨간 조명)
---   · 동 지옥불 협곡(용암 낭떠러지, 거울, 가장 깊은 원반에 이프리트) · 북 망령의 협곡(거울, 가장 깊은 원반에 소울이터·6층 포탈)
---   · 서 서리협곡(얼음 바닥) · 남동 용암호수(용암 호수를 가르는 둑길) · 남서 잿빛산맥(높은 잿빛 산)
---   · 길이 끊긴 곳은 로프로 건넌다(원작). 몬스터는 로프를 못 건넌다
--- 돌려주는 land: folder, grid, nav, start(CFrame), startPos, mirrors[{field, pos, look, out={Vector3}}],
---   boss[field] = {pos, center, disc}, ropes[{a, b, post1, post2}], lavaFolder, lakes, groundAt, rng, cellField(c, r)
+-- 5층 대마경 땅 만들기(12-26 새로 씀, 시안 assets/floor5/5층_시안_*.jpg 의 자리 1~13 · 22~24). 원작 근거·설계 구분은 Config/Floor5.luau 머리말
+--   가운데 = 쟁반처럼 넓적한 바위(안전지대) + 네 방향 미끄럼틀 + 갈라진 천장. 둘레 5×5 칸은 파낸 구덩이
+--   바깥 = 협곡 미로: 지형으로 바위를 채우고 칸과 길을 파낸 뒤, 벽 선마다 절벽 판(28칸 폭)을 세우고 모서리엔 돌기둥
+--     동 지옥불 · 북 망령 · 서 서리 · 남 깨진 거울. 칸 덩어리 열네 곳은 넓은 원반 땅
+--   길이 끊긴 곳은 로프로 건너고(원작), 지옥불 협곡엔 한쪽이 용암 낭떠러지인 길
+--   바닥 그림은 지형 재질마다 정해 둔 것(tools/floor5_mats.luau)을 client/Floor5Fx 가 내 화면에서 입힘. 소품은 Floor5Scene, 히든 필드는 Floor5Mirror
+-- 돌려주는 land: folder · grid · nav · start(CFrame) · startPos · mirrors[{ field, pos, look, out }] · boss[field]{ pos, center, r } · ropes[{ a, b, postA, postB, hang }] · lavaFolder · groundAt · rng · cellField · sixthAt(비석 자리)
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 local GridMaze = require(script.Parent.GridMaze)
+local K = require(script.Parent.Floor4Kit)
+local Scene = require(script.Parent.Floor5Scene)
 
 local Gen = {}
+local P = K.Props
 local terrain = Workspace.Terrain
+local V3, rgb = Vector3.new, Color3.fromRGB
+local M = Enum.Material
+local AIR = M.Air
+local TAU = math.pi * 2
 
--- 지형 재질: SetMaterialColor 는 맵 전체에 걸리므로 다른 층이 안 쓰는 재질만 쓴다
-local MAT = {
-	ROCK = Enum.Material.Brick, -- 협곡 벽·잿빛 산(색을 검은 잿빛으로)
-	FLOOR = Enum.Material.CrackedLava, -- 갈라진 용암 바닥(지옥불·스타트·용암호수)
-	ICE = Enum.Material.Glacier, -- 서리협곡 바닥
-	ICE2 = Enum.Material.Ice, -- 얼음 덩이
+-- 필드마다 지형 재질 · 절벽 판 · 모서리 기둥 · 낭떠러지 가장자리
+Gen.MAT = { START = M.CrackedLava, HELLFIRE = M.CrackedLava, WRAITH = M.Limestone, FROST = M.Glacier, SHARD = M.Pavement }
+local SET = {
+	HELLFIRE = { wall = { "HellWallA", "HellWallB", "HellWallC" }, corner = { "HellCornerA", "HellCornerB" }, brink = { "HellBrinkA", "HellBrinkB" } },
+	WRAITH = { wall = { "WailWallA", "WailWallB", "WailWallC" }, corner = { "WailCornerA", "WailCornerB" }, brink = { "WailBrink" } },
+	FROST = { wall = { "FrostWallA", "FrostWallB", "FrostWallC" }, corner = { "FrostCornerA", "FrostCornerB" }, brink = { "FrostBrink" } },
+	SHARD = { wall = { "ShardWallA", "ShardWallB", "ShardWallC" }, corner = { "ShardCornerA", "ShardCornerB" }, brink = { "ShardBrink" } },
 }
+SET.START = SET.HELLFIRE
+Gen.SET = SET
 
 local function newPart(parent: Instance, props): Part
 	local p = Instance.new("Part")
@@ -37,422 +47,638 @@ local function newPart(parent: Instance, props): Part
 end
 Gen.part = newPart
 
-local function lavaPart(parent: Instance, props): Part
-	props.Material = Enum.Material.Neon
-	props.Color = props.Color or Color3.fromRGB(255, 96, 24)
-	props.CanCollide = false
-	props.CanTouch = false
-	props.CanQuery = true -- 발밑 검사(Floor5Service)가 맞혀야 한다
-	local p = newPart(parent, props)
+-- 용암 판(스스로 빛나는 그림). flow = 흐르는 쪽과 빠르기: 화면이 판을 조금씩 밀다가 그림 한 장(64칸)마다 되돌려 끝없이 흐르게 함 → 흐르는 쪽으로 판이 64칸 더 길어야 끝이 안 보임
+local LAVA_TILE = 64
+function Gen.lava(parent: Instance, cf: CFrame, size: Vector3, flow: Vector3?, walk: boolean?): Part
+	local p = newPart(parent, {
+		Name = "Lava", Size = size, CFrame = cf, Material = M.Slate, MaterialVariant = "F5_Lava", Color = rgb(255, 255, 255),
+		CanCollide = walk == true, CanTouch = false, CanQuery = true, -- 발밑 검사(Floor5Service)가 맞혀야 한다
+	})
 	p:SetAttribute("Lava", true)
+	if flow then
+		p:SetAttribute("Flow", flow)
+		CollectionService:AddTag(p, "F5Lava")
+	end
 	return p
 end
-Gen.lavaPart = lavaPart
 
-local function glow(parent: Instance, color: Color3, range: number, brightness: number)
-	local l = Instance.new("PointLight")
-	l.Color = color
-	l.Range = range
-	l.Brightness = brightness
-	l.Shadows = false
-	l.Parent = parent
-	return l
+-- 빛 한 점: 화면(client/Floor5Fx)이 가까운 것만 켬
+function Gen.glow(parent: Instance, pos: Vector3, color: Color3, range: number, bright: number, flicker: boolean?): Part
+	local p = K.solid(parent, Vector3.one, CFrame.new(pos))
+	p.Name, p.CanCollide, p.CanQuery = "Glow", false, false
+	p:SetAttribute("C", color)
+	p:SetAttribute("R", range)
+	p:SetAttribute("B", bright)
+	p:SetAttribute("Flick", flicker)
+	CollectionService:AddTag(p, "F5Glow")
+	return p
 end
-
--- 거울(원작: 필드마다 자리한 거울에서 몬스터가 리젠된다)
-local function buildMirror(parent: Instance, at: Vector3, look: Vector3): Model
-	local m = Instance.new("Model")
-	m.Name = "SpawnMirror"
-	local cf = CFrame.lookAt(at, at + look)
-	local frame = Color3.fromRGB(40, 32, 30)
-	newPart(m, { Name = "FrameL", Size = Vector3.new(1.2, 14, 1.2), CFrame = cf * CFrame.new(-4, 7, 0), Color = frame, Material = Enum.Material.Metal })
-	newPart(m, { Name = "FrameR", Size = Vector3.new(1.2, 14, 1.2), CFrame = cf * CFrame.new(4, 7, 0), Color = frame, Material = Enum.Material.Metal })
-	newPart(m, { Name = "FrameT", Size = Vector3.new(9.2, 1.2, 1.2), CFrame = cf * CFrame.new(0, 14, 0), Color = frame, Material = Enum.Material.Metal })
-	newPart(m, { Name = "Foot", Size = Vector3.new(10, 1, 3), CFrame = cf * CFrame.new(0, 0.5, 0), Color = frame, Material = Enum.Material.Metal })
-	local glass = newPart(m, {
-		Name = "Glass", Size = Vector3.new(6.8, 12.6, 0.3), CFrame = cf * CFrame.new(0, 7, 0),
-		Color = Color3.fromRGB(120, 40, 36), Material = Enum.Material.Glass, Reflectance = 0.5, Transparency = 0.15,
-	})
-	local sheen = newPart(m, {
-		Name = "Sheen", Size = Vector3.new(6.2, 12, 0.1), CFrame = cf * CFrame.new(0, 7, -0.25),
-		Color = Color3.fromRGB(255, 120, 80), Material = Enum.Material.Neon, Transparency = 0.82, CanCollide = false, CanQuery = false,
-	})
-	glow(sheen, Color3.fromRGB(255, 110, 70), 16, 0.8)
-	local _ = glass
-	m.Parent = parent
-	return m
-end
-
--- 스타트 포인트 야영지(원작: 늘 캠핑장 같은 모습, 정육점처럼 빨간 조명)
-local function buildCamp(parent: Instance, center: Vector3, rng: Random)
-	local camp = Instance.new("Folder")
-	camp.Name = "Camp"
-	camp.Parent = parent
-	local canvas = { Color3.fromRGB(110, 92, 70), Color3.fromRGB(86, 74, 60), Color3.fromRGB(120, 60, 50) }
-	for i = 0, 5 do
-		local a = i / 6 * math.pi * 2 + 0.3
-		local p = center + Vector3.new(math.cos(a), 0, math.sin(a)) * 30
-		local cf = CFrame.lookAt(p, center) * CFrame.Angles(0, math.pi, 0)
-		local col = canvas[i % 3 + 1]
-		newPart(camp, { Name = "TentL", Size = Vector3.new(0.4, 6.4, 9), CFrame = cf * CFrame.new(-2.2, 2.6, 0) * CFrame.Angles(0, 0, 0.6), Color = col, Material = Enum.Material.Fabric })
-		newPart(camp, { Name = "TentR", Size = Vector3.new(0.4, 6.4, 9), CFrame = cf * CFrame.new(2.2, 2.6, 0) * CFrame.Angles(0, 0, -0.6), Color = col, Material = Enum.Material.Fabric })
-		newPart(camp, { Name = "Crate", Size = Vector3.new(2.4, 2.4, 2.4), CFrame = cf * CFrame.new(4.5, 1.2, 3) * CFrame.Angles(0, rng:NextNumber(0, 1), 0), Color = Color3.fromRGB(96, 70, 46), Material = Enum.Material.WoodPlanks })
+-- 화면이 그릴 자리만 알려 주는 부품(안개 · 빛줄기 · 용암 폭포 …)
+function Gen.mark(parent: Instance, tag: string, cf: CFrame, size: Vector3, attrs: { [string]: any }?): Part
+	local p = K.solid(parent, size, cf)
+	p.Name, p.CanCollide, p.CanQuery = tag, false, false
+	for k, v in attrs or {} do
+		p:SetAttribute(k, v)
 	end
-	-- 모닥불 + 빨간 등(정육점 조명)
-	newPart(camp, { Name = "FireRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 7, 7), CFrame = CFrame.new(center + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(50, 44, 42), Material = Enum.Material.Slate })
-	local flame = newPart(camp, { Name = "Campfire", Size = Vector3.new(2.4, 1.6, 2.4), CFrame = CFrame.new(center + Vector3.new(0, 1.2, 0)), Color = Color3.fromRGB(255, 120, 50), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false })
-	local fire = Instance.new("Fire")
-	fire.Size = 5
-	fire.Heat = 7
-	fire.Parent = flame
-	glow(flame, Color3.fromRGB(255, 140, 80), 34, 1.6)
-	for i = 0, 3 do
-		local a = i / 4 * math.pi * 2
-		local p = center + Vector3.new(math.cos(a), 0, math.sin(a)) * 40
-		newPart(camp, { Name = "LampPole", Size = Vector3.new(0.6, 12, 0.6), CFrame = CFrame.new(p + Vector3.new(0, 6, 0)), Color = Color3.fromRGB(40, 34, 32), Material = Enum.Material.Metal })
-		local lamp = newPart(camp, { Name = "RedLamp", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), CFrame = CFrame.new(p + Vector3.new(0, 12.4, 0)), Color = Color3.fromRGB(255, 40, 40), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false })
-		glow(lamp, Color3.fromRGB(255, 30, 30), 46, 2.2)
-	end
+	CollectionService:AddTag(p, tag)
+	return p
 end
 
+-- 지형 높이: 칸(4)을 통째로 채우면 겉면이 윗변보다 2 올라오므로, 겉면을 y 에 맞추려면 y - 2.33 까지만 채우거나 파냄(12-26 잼: 찬 정도 0.25 · 0.5 · 0.75 → 겉면이 칸 밑에서 3.34 · 4.33 · 5.33)
+Gen.LEVEL = -2.33
+-- 둥근 단: 겉면이 딱 top 에 오게. FillCylinder 는 칸을 통째로만 채워 높이가 4 씩 튐
+function Gen.pad(c: Vector3, r: number, top: number, mat: Enum.Material)
+	local lo = V3(math.floor((c.X - r) / 4) * 4, math.floor((top - 2.94) / 4) * 4 - 4, math.floor((c.Z - r) / 4) * 4)
+	local hi = V3(math.ceil((c.X + r) / 4) * 4, lo.Y + 16, math.ceil((c.Z + r) / 4) * 4)
+	local region = Region3.new(lo, hi)
+	local m, o = terrain:ReadVoxels(region, 4)
+	local size = m.Size
+	for x = 1, size.X do
+		for z = 1, size.Z do
+			local dx, dz = lo.X + x * 4 - 2 - c.X, lo.Z + z * 4 - 2 - c.Z
+			if dx * dx + dz * dz <= r * r then
+				for y = 1, size.Y do
+					local fill = math.clamp((top - 2.34 - (lo.Y + (y - 1) * 4)) / 4, 0, 1)
+					m[x][y][z], o[x][y][z] = if fill > 0.02 then mat else AIR, fill
+				end
+			end
+		end
+	end
+	terrain:WriteVoxels(region, 4, m, o)
+end
+
+local HOT = rgb(255, 138, 70)
+-- 용암 폭포가 걸린 절벽 판 하나(판 + 흐르는 줄기 + 빛). cf = 벽 선 위, 앞 = 길 쪽. bottom = 떨어져 닿는 높이
+function Gen.lavaFall(parent: Instance, cf: CFrame, scale: Vector3?, bottom: number)
+	local s = scale or Vector3.one
+	P.place("LavaFall", cf, parent, s)
+	P.place("LavaStream", cf, parent, s, nil, { solid = false })
+	Gen.mark(parent, "F5Fall", cf * CFrame.new(0, 0, -3.4 * s.Z), Vector3.one, { Top = 47 * s.Y, Bottom = bottom, W = 7.2 * s.X })
+	Gen.glow(parent, (cf * CFrame.new(0, 15, -10)).Position, HOT, 44, 0.85, true)
+end
+
+---------------------------------------------------------------- 쟁반 바위 · 미끄럼틀 · 천장
+local function chuteY(t: number): number -- 미끄럼틀 바닥 높이(t = 0 밑 … 1 위). 모형(tools/floor5_props.py chute_z)과 같은 식
+	return Floor5.TRAY.y * (t - 0.035 * math.sin(TAU * t))
+end
+local CARDINAL = { { dir = V3(1, 0, 0), field = "HELLFIRE" }, { dir = V3(0, 0, -1), field = "WRAITH" }, { dir = V3(-1, 0, 0), field = "FROST" }, { dir = V3(0, 0, 1), field = "SHARD" } }
+Gen.CARDINAL = CARDINAL
+local CRACK = { { -74, -16 }, { -46, -4 }, { -20, 9 }, { 8, -3 }, { 34, 12 }, { 58, 6 }, { 82, 20 }, { 12, -26 }, { 4, -46 } } -- 천장 틈(모형 CRK 의 x, y)
+
+local function buildTray(folder: Instance, O: Vector3)
+	local T = Floor5.TRAY
+	local f = Instance.new("Folder")
+	f.Name = "Tray"
+	local top = O + V3(0, T.y, 0)
+	-- 윗면: 보이는 판 하나 + 딛는 판 하나
+	local face = newPart(f, { Name = "TrayTop", Shape = Enum.PartType.Cylinder, Size = V3(4, 116, 116), CFrame = CFrame.new(top - V3(0, 2.05, 0)) * CFrame.Angles(0, 0, math.pi / 2), Material = M.Slate, MaterialVariant = "F5_Tray", Color = rgb(214, 190, 184), CanCollide = false, CanQuery = false, CanTouch = false })
+	face:SetAttribute("Keep", true)
+	K.disc(f, top, 65.5, 6)
+	newPart(f, { Name = "TrayCore", Shape = Enum.PartType.Cylinder, Size = V3(58, 118, 118), CFrame = CFrame.new(O + V3(0, 23, 0)) * CFrame.Angles(0, 0, math.pi / 2), Material = M.Slate, Color = rgb(26, 24, 28), CanTouch = false })
+	for k = 0, 15 do
+		local a = k / 16 * TAU
+		local d = V3(math.cos(a), 0, math.sin(a))
+		P.place(if k % 2 == 0 then "TrayRimA" else "TrayRimB", P.face(O + d * T.r, d), f, 1, nil, { solid = false })
+	end
+	-- 벼랑 끝 울타리(안 보임): 미끄럼틀 머리만 트임
+	for k = 0, 63 do
+		local a = (k + 0.5) / 64 * TAU
+		local off = math.abs((a + math.pi / 4) % (math.pi / 2) - math.pi / 4)
+		if off > math.rad(10.8) then
+			local d = V3(math.cos(a), 0, math.sin(a))
+			K.solid(f, V3(6.9, 26, 2), P.face(top + d * 65.6 + V3(0, 10, 0), d))
+		end
+	end
+	for _, c in CARDINAL do
+		local d = c.dir :: Vector3
+		local bottom = O + d * (T.r + T.slide)
+		local cf = P.face(bottom, d)
+		P.place("StoneSlideA", cf, f, 1, nil, { solid = false })
+		P.place("StoneSlideB", cf, f, 1, nil, { solid = false })
+		local n = 14
+		for i = 1, n do
+			local t0, t1 = (i - 1) / n, i / n
+			local a, b = bottom - d * T.slide * t0 + V3(0, chuteY(t0), 0), bottom - d * T.slide * t1 + V3(0, chuteY(t1), 0)
+			local seg = CFrame.lookAt((a + b) / 2, a) -- 앞 = 내려가는 쪽
+			local len = (a - b).Magnitude + 0.4
+			local s = K.solid(f, V3(24, 2, len), seg * CFrame.new(0, -0.9, 0))
+			s.Name = "Chute"
+			s.CustomPhysicalProperties = PhysicalProperties.new(1, 0.15, 0)
+			s.AssemblyLinearVelocity = seg.LookVector * 14 -- 서 있기만 해도 미끄러져 내려감(거슬러 걸어 올라갈 수는 있음)
+			for _, sd in { -1, 1 } do
+				K.solid(f, V3(2, 20, len), seg * CFrame.new(sd * 12.4, 8, 0))
+			end
+		end
+		for _, sd in { -1, 1 } do -- 밑 끝 옆으로 구덩이에 들어가지 못하게
+			K.solid(f, V3(12, 34, 2), cf * CFrame.new(sd * 17.4, 16, 1))
+		end
+	end
+	-- 천장: 가운데 갈라진 틈에서 붉은 빛이 쏟아짐
+	P.place("CeilVaultA", CFrame.new(O), f, 1, nil, { solid = false })
+	P.place("CeilVaultB", CFrame.new(O), f, 1, nil, { solid = false })
+	for i, q in CRACK do
+		local at = O + V3(-q[1], 128, q[2])
+		local r = V3(-q[1], 0, q[2])
+		if r.Magnitude < 62 then
+			Gen.mark(f, "F5Shaft", CFrame.new(at), Vector3.one, { Floor = top + r * 0.82, W = 20 + (i % 3) * 7 })
+		end
+	end
+	for _, q in { { 0, 0, 58, 0.62 }, { 36, 30, 46, 0.2 }, { -36, 30, 46, 0.2 }, { 36, -30, 46, 0.2 }, { -36, -30, 46, 0.2 } } do
+		Gen.glow(f, top + V3(q[1], 28, q[2]), rgb(255, 70, 62), q[3], q[4])
+	end
+	-- 둘레 구덩이: 끝이 안 보이는 어둠과 안개
+	K.dark(f, V3(T.pit * 2 + 10, 1, T.pit * 2 + 10), CFrame.new(O - V3(0, 4, 0)), true)
+	Gen.mark(f, "F5Mist", CFrame.new(O + V3(0, 1, 0)), V3(T.pit * 2, 1, T.pit * 2), { Kind = "PIT" })
+	f.Parent = folder
+	return top
+end
+
+---------------------------------------------------------------- 협곡
 function Gen.generate(seed: number)
 	local rng = Random.new(seed)
 	local O = Floor5.ORIGIN
-	local cols, rows, C, PW = Floor5.COLS, Floor5.ROWS, Floor5.CELL, Floor5.PATH
-	local H, AH = Floor5.WALL_H, Floor5.ASH_H
-	local W = cols * C
+	local cols, rows, C, W, H = Floor5.COLS, Floor5.ROWS, Floor5.CELL, Floor5.WALL, Floor5.WALL_H
+	local GAP = C - W * 2 -- 이웃한 두 칸의 벽 선 사이
+	local CUT = W + 3 -- 지형은 벽 선보다 3 물려 파냄(지형 면은 판 자리보다 2 튀어나오므로)
+	local ROCK = C - CUT * 2
+	local deep = Floor5.ABYSS_Y
 
 	local old = Workspace:FindFirstChild("Floor5")
 	if old then
 		old:Destroy()
 	end
-	local folder = Instance.new("Folder")
-	folder.Name = "Floor5"
-	local lavaFolder = Instance.new("Folder")
-	lavaFolder.Name = "Lava"
-	lavaFolder.Parent = folder
-	local decor = Instance.new("Folder")
-	decor.Name = "Decor"
-	decor.Parent = folder
+	local function sub(name: string, parent: Instance?): Folder
+		local f = Instance.new("Folder")
+		f.Name = name
+		f.Parent = parent
+		return f
+	end
+	local folder = sub("Floor5")
+	local lavaFolder, walls, decor, ropeFolder = sub("Lava", folder), sub("Walls", folder), sub("Decor", folder), sub("Ropes", folder)
 
 	---------------------------------------------------------------- 미로
 	local grid = GridMaze.new(cols, rows, C, O)
-	local cc, cr = math.ceil(cols / 2), math.ceil(rows / 2)
-	grid:carve(rng, cc, cr, 0.14) -- 고리를 꽤 넣어 갈래가 많다(원작: 여러 갈래 길)
+	local B = Floor5.TRAY.block
+	local mid = math.ceil(cols / 2)
+	local EXIT = { { c = B[1] + B[3], r = mid }, { c = mid, r = B[2] - 1 }, { c = B[1] - 1, r = mid }, { c = mid, r = B[2] + B[4] } } -- 동 · 북 · 서 · 남
+	grid:block(B[1], B[2], B[3], B[4])
+	grid:carve(rng, EXIT[1].c, EXIT[1].r, 0.14) -- 고리를 꽤 넣어 갈래가 많다(원작: 여러 갈래 길)
 	for _, d in Floor5.DISCS do
 		grid:openBlock(d.c, d.r, d.w, d.h)
 	end
-
-	local function cellField(c: number, r: number): string
-		local p = grid:cellPos(c, r)
-		return Floor5.fieldAt(p) or "HELLFIRE"
+	local function center(c: number, r: number): Vector3
+		return grid:cellPos(c, r)
 	end
-	local discOf = {}
-	for i, d in Floor5.DISCS do
+	local function skip(c: number, r: number): boolean
+		return grid.skip[c * 100 + r] == true
+	end
+	local function inGrid(c: number, r: number): boolean
+		return c >= 1 and c <= cols and r >= 1 and r <= rows
+	end
+	local function cellField(c: number, r: number): string
+		local f = Floor5.fieldAt(center(c, r))
+		return if f == nil or f == "START" then "HELLFIRE" else f
+	end
+	local function fieldNear(p: Vector3): string
+		local c, r = grid:cellAt(p)
+		return if skip(c, r) then "START" else cellField(c, r)
+	end
+	local function isExit(c: number, r: number, dc: number, dr: number): boolean -- 미끄럼틀이 닿는 어귀
+		for i, e in EXIT do
+			local d = CARDINAL[i].dir
+			if e.c == c and e.r == r and dc == -d.X and dr == -d.Z then
+				return true
+			end
+		end
+		return false
+	end
+	local function open(c: number, r: number, dc: number, dr: number): boolean -- 눈으로 보기에 트였는가(어귀 포함)
+		return (inGrid(c, r) and not skip(c, r) and (grid:open(c, r, dc, dr) and not skip(c + dc, r + dr) or isExit(c, r, dc, dr)))
+	end
+	local discOf: { [number]: any } = {}
+	for _, d in Floor5.DISCS do
 		for c = d.c, d.c + d.w - 1 do
 			for r = d.r, d.r + d.h - 1 do
-				discOf[c * 100 + r] = i
+				discOf[c * 100 + r] = d
 			end
 		end
 	end
-	local function inDisc(c, r)
-		return discOf[c * 100 + r] ~= nil
-	end
 
-	-- 열린 길(동·남쪽만 세어 한 번씩)
+	---------------------------------------------------------------- 끊긴 길 · 용암 낭떠러지 길 고르기
 	local links = {}
 	for c = 1, cols do
 		for r = 1, rows do
-			if c < cols and grid:open(c, r, 1, 0) then
-				table.insert(links, { c = c, r = r, dc = 1, dr = 0 })
-			end
-			if r < rows and grid:open(c, r, 0, 1) then
-				table.insert(links, { c = c, r = r, dc = 0, dr = 1 })
+			for _, d in { { 1, 0 }, { 0, 1 } } do
+				if not skip(c, r) and open(c, r, d[1], d[2]) and not skip(c + d[1], r + d[2]) then
+					table.insert(links, { c = c, r = r, dc = d[1], dr = d[2], c2 = c + d[1], r2 = r + d[2] })
+				end
 			end
 		end
 	end
-	local function center(c, r)
-		return grid:cellPos(c, r)
-	end
-	local function farFromStart(c, r)
-		return (Vector2.new(c, r) - Vector2.new(cc, cr)).Magnitude > 2.6
-	end
-
-	-- 로프 구간: 원반이 아닌 칸 사이, 가운데에서 먼 길 몇 곳(원작: 길이 끊겨 로프를 타야 하는 곳)
-	local shuffled = table.clone(links)
-	for i = #shuffled, 2, -1 do
+	for i = #links, 2, -1 do
 		local j = rng:NextInteger(1, i)
-		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+		links[i], links[j] = links[j], links[i]
 	end
-	local ropeLinks, trenchLinks = {}, {}
-	local usedCell = {}
-	for _, l in shuffled do
-		local c2, r2 = l.c + l.dc, l.r + l.dr
-		local ok = not inDisc(l.c, l.r) and not inDisc(c2, r2) and farFromStart(l.c, l.r) and farFromStart(c2, r2)
-			and not usedCell[l.c * 100 + l.r] and not usedCell[c2 * 100 + r2]
-		if ok and #ropeLinks < Floor5.ROPES and cellField(l.c, l.r) ~= "LAVA" then
-			table.insert(ropeLinks, l)
-			usedCell[l.c * 100 + l.r], usedCell[c2 * 100 + r2] = true, true
-		elseif ok and #trenchLinks < Floor5.LAVA_TRENCHES and cellField(l.c, l.r) == "HELLFIRE" and cellField(c2, r2) == "HELLFIRE" then
-			table.insert(trenchLinks, l)
-			usedCell[l.c * 100 + l.r], usedCell[c2 * 100 + r2] = true, true
+	local used: { [number]: string } = {} -- 칸마다 무엇이 들어섰나
+	for _, e in EXIT do
+		used[e.c * 100 + e.r] = "exit"
+	end
+	local function free(l): boolean
+		return not (discOf[l.c * 100 + l.r] or discOf[l.c2 * 100 + l.r2] or used[l.c * 100 + l.r] or used[l.c2 * 100 + l.r2])
+	end
+	local function shut(l, s: number): boolean -- 길 옆 s 쪽 벽이 두 칸 다 막혔나
+		return not open(l.c, l.r, -l.dr * s, l.dc * s) and not open(l.c2, l.r2, -l.dr * s, l.dc * s)
+	end
+	local ropeLinks, roads = {}, {}
+	for pass = 1, 2 do -- 먼저 지옥불에 두 곳, 나머지는 아무 데나
+		for _, l in links do
+			local hell = cellField(l.c, l.r) == "HELLFIRE" and cellField(l.c2, l.r2) == "HELLFIRE"
+			if #ropeLinks < (if pass == 1 then 2 else Floor5.ROPES) and (pass == 2 or hell) and free(l) and shut(l, 1) and shut(l, -1) and cellField(l.c, l.r) == cellField(l.c2, l.r2) then
+				table.insert(ropeLinks, l)
+				used[l.c * 100 + l.r], used[l.c2 * 100 + l.r2] = "rope", "rope"
+			end
+		end
+	end
+	for _, l in links do
+		if #roads < Floor5.LAVA_ROADS and free(l) and cellField(l.c, l.r) == "HELLFIRE" and cellField(l.c2, l.r2) == "HELLFIRE" then
+			local s = if shut(l, 1) then 1 elseif shut(l, -1) then -1 else 0
+			-- 맞은편 바위를 6칸 더 파내므로 그 너머가 원반이나 구덩이면 안 됨
+			local a, b = (l.c - l.dr * s) * 100 + l.r + l.dc * s, (l.c2 - l.dr * s) * 100 + l.r2 + l.dc * s
+			if s ~= 0 and not discOf[a] and not discOf[b] then
+				table.insert(roads, { l = l, s = s })
+				used[l.c * 100 + l.r], used[l.c2 * 100 + l.r2] = "road", "road"
+			end
 		end
 	end
 
-	---------------------------------------------------------------- 지형: 채우고 파낸다
-	terrain:SetMaterialColor(MAT.ROCK, Color3.fromRGB(46, 40, 40))
-	terrain:SetMaterialColor(MAT.FLOOR, Color3.fromRGB(86, 50, 40))
-	terrain:SetMaterialColor(MAT.ICE, Color3.fromRGB(176, 200, 220))
-	terrain:SetMaterialColor(MAT.ICE2, Color3.fromRGB(150, 190, 230))
-	local pad = 60
-	local size = W + pad * 2
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, AH / 2 + 20, 0)), Vector3.new(size, AH + 60, size), Enum.Material.Air)
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, -12, 0)), Vector3.new(size, 24, size), MAT.FLOOR) -- 바닥(-24..0)
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, H / 2, 0)), Vector3.new(size, H, size), MAT.ROCK)
-	task.wait()
-	-- 잿빛산맥: 칸마다 높이가 다른 높은 산
+	---------------------------------------------------------------- 지형: 칸마다 그 필드의 재질로 채우고 파낸다
+	local size = cols * C + 120
+	terrain:FillBlock(CFrame.new(O + V3(0, 60, 0)), V3(size, 200, size), AIR)
+	for c = 0, cols + 1 do
+		for r = 0, rows + 1 do
+			local cc, rr = math.clamp(c, 1, cols), math.clamp(r, 1, rows)
+			local p = center(c, r)
+			local h = 57 + rng:NextNumber(0, 4) -- 절벽 판 꼭대기보다 높게: 쟁반 바위에서 내려다보면 판의 빈 등이 아니라 너른 바위 등성이가 보임
+			terrain:FillBlock(CFrame.new(p.X, O.Y + (h - 36) / 2, p.Z), V3(C, h + 36, C), Gen.MAT[cellField(cc, rr)])
+		end
+		if c % 3 == 0 then
+			task.wait()
+		end
+	end
+	local function carve(p: Vector3, sx: number, sz: number, y0: number, y1: number)
+		terrain:FillBlock(CFrame.new(p.X, O.Y + (y0 + y1) / 2, p.Z), V3(sx, y1 - y0, sz), AIR)
+	end
+	local pit = Floor5.TRAY.pit
+	carve(O, pit * 2 + 6, pit * 2 + 6, -8, 70)
+	local TOP, FLOOR = 70, Gen.LEVEL
 	for c = 1, cols do
 		for r = 1, rows do
-			if cellField(c, r) == "ASH" then
+			if not skip(c, r) then
 				local p = center(c, r)
-				local h = rng:NextNumber(H + 20, AH)
-				terrain:FillBlock(CFrame.new(Vector3.new(p.X, O.Y + h / 2, p.Z)), Vector3.new(C + 4, h, C + 4), MAT.ROCK)
-				terrain:FillBall(Vector3.new(p.X + rng:NextNumber(-10, 10), O.Y + h, p.Z + rng:NextNumber(-10, 10)), rng:NextNumber(14, 22), MAT.ROCK)
+				carve(p, CUT * 2, CUT * 2, FLOOR, TOP)
+				for _, d in { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } } do
+					if open(c, r, d[1], d[2]) and (d[1] + d[2] > 0 or isExit(c, r, d[1], d[2])) then
+						carve(p + V3(d[1], 0, d[2]) * C / 2, if d[1] ~= 0 then ROCK + 4 else CUT * 2, if d[2] ~= 0 then ROCK + 4 else CUT * 2, FLOOR, TOP)
+					end
+				end
+			end
+		end
+		task.wait()
+	end
+	-- 네 갈래가 다 트인 모서리의 외톨이 바위: 원반 안이면 없애고, 아니면 가는 심만 남김(둘레는 돌기둥이 가림)
+	local lone = {}
+	for c = 1, cols - 1 do
+		for r = 1, rows - 1 do
+			local a = center(c, r)
+			if not (skip(c, r) or skip(c + 1, r) or skip(c, r + 1) or skip(c + 1, r + 1)) and open(c, r, 1, 0) and open(c, r + 1, 1, 0) and open(c, r, 0, 1) and open(c + 1, r, 0, 1) then
+				local v = a + V3(C / 2, 0, C / 2)
+				carve(v, ROCK + 4, ROCK + 4, FLOOR, TOP)
+				local d = discOf[c * 100 + r]
+				if not (d and d == discOf[(c + 1) * 100 + r + 1]) then
+					table.insert(lone, v)
+				end
 			end
 		end
 	end
 	task.wait()
 
-	local carveH = AH + 40
-	local function carveSquare(p: Vector3, s: number)
-		terrain:FillBlock(CFrame.new(Vector3.new(p.X, O.Y + carveH / 2, p.Z)), Vector3.new(s, carveH, s), Enum.Material.Air)
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Include
+	ray.FilterDescendantsInstances = { terrain }
+	local function groundAt(p: Vector3): Vector3
+		local hit = Workspace:Raycast(V3(p.X, O.Y + 10, p.Z), V3(0, -44, 0), ray)
+		return if hit then hit.Position else V3(p.X, O.Y, p.Z)
 	end
-	local function carveCorridor(a: Vector3, b: Vector3, width: number)
-		local mid = (a + b) / 2
-		local len = (Vector3.new(b.X, 0, b.Z) - Vector3.new(a.X, 0, a.Z)).Magnitude
-		local cf = CFrame.lookAt(Vector3.new(mid.X, O.Y + carveH / 2, mid.Z), Vector3.new(b.X, O.Y + carveH / 2, b.Z))
-		terrain:FillBlock(cf, Vector3.new(width, carveH, len + width * 0.5), Enum.Material.Air)
+
+	---------------------------------------------------------------- 절벽 판
+	local runs = {} -- 소품이 기대 설 벽들 { a, b, out, field }
+	local turn = 0
+	local function cliff(a: Vector3, b: Vector3, out: Vector3, pick: ((Vector3, Vector3) -> string?)?)
+		local len = (b - a).Magnitude
+		if len < 4 then
+			return
+		end
+		local n = math.max(1, math.round(len / 30))
+		local w = len / n
+		local dir = (b - a).Unit
+		for i = 1, n do
+			local at = a + dir * (i - 0.5) * w
+			local f = fieldNear(at + out * 12)
+			turn += rng:NextInteger(1, 2)
+			local name = pick and pick(at, out) or SET[f].wall[turn % 3 + 1]
+			if f == "FROST" and rng:NextNumber() < 0.22 then
+				name = "FrostFall"
+			end
+			local s = V3((w + 1.2) / 29.4, rng:NextNumber(0.88, 1), rng:NextNumber(0.94, 1.08))
+			local cf = P.face(at, out)
+			if name == "LavaFall" then
+				Gen.lavaFall(walls, cf, s, 0)
+				local foot = at + out * 7
+				P.place("LavaPool", P.face(foot, out), walls, V3(1.1, 1, 0.95), nil, { solid = false })
+				local spot = newPart(lavaFolder, { Name = "LavaSpot", Shape = Enum.PartType.Cylinder, Size = V3(1, 10, 10), CFrame = CFrame.new(foot + V3(0, 0.7, 0)) * CFrame.Angles(0, 0, math.pi / 2), Transparency = 1, CanCollide = false, CanTouch = false })
+				spot:SetAttribute("Lava", true)
+			else
+				P.place(name, cf, walls, s)
+				if string.sub(name, 1, 8) == "HellWall" and f ~= "START" and rng:NextNumber() < 0.6 then -- 검은 이끼(원작). 밀라로든이 다가오면 사라짐
+					for _, m in P.place("HellMoss" .. string.sub(name, 9), cf, walls, s, nil, { solid = false }) do
+						CollectionService:AddTag(m, "F5Moss")
+					end
+				end
+			end
+			table.insert(runs, { at = at, out = out, w = w, field = f })
+		end
 	end
-	local n = 0
-	for c = 1, cols do
-		for r = 1, rows do
-			carveSquare(center(c, r), PW + 4 + rng:NextNumber(0, 6))
-			n += 1
-			if n % 30 == 0 then
+	local corners: { [string]: boolean } = {}
+	local function column(at: Vector3, k: number?)
+		local key = string.format("%d:%d", math.round(at.X), math.round(at.Z))
+		if corners[key] then
+			return
+		end
+		corners[key] = true
+		local f = fieldNear(at + (at - O).Unit * 6)
+		local s = (k or 1) * rng:NextNumber(1.18, 1.36)
+		local list = SET[f].corner
+		P.place(list[rng:NextInteger(1, #list)], P.yaw(at, rng:NextNumber(0, TAU)), walls, V3(s, rng:NextNumber(0.88, 0.99), s))
+	end
+	local falls = 0
+	local function pickWall(at: Vector3, out: Vector3): string? -- 지옥불 협곡 벽 몇 곳엔 용암 폭포(시안 21)
+		local c, r = grid:cellAt(at + out * 12)
+		if skip(c, r) or cellField(c, r) ~= "HELLFIRE" or used[c * 100 + r] then
+			return nil
+		end
+		local d = discOf[c * 100 + r]
+		if falls < 24 and rng:NextNumber() < (if d and d.role == "boss" then 0.45 elseif d then 0.2 else 0.05) then
+			falls += 1
+			return "LavaFall"
+		end
+		return nil
+	end
+	-- 가로(동서) 벽 · 세로(남북) 벽을 한 줄씩 이어서: 옆 칸으로 벽이 이어지면 한 판으로
+	local function sweep(alongX: boolean)
+		local n1, n2 = if alongX then rows else cols, if alongX then cols else rows
+		for i = 1, n1 do
+			for _, s in { -1, 1 } do
+				local from: number? = nil
+				local function cell(j: number): (number, number)
+					if alongX then
+						return j, i
+					end
+					return i, j
+				end
+				local function faced(j: number): boolean -- 칸 j 의 s 쪽에 벽이 있나
+					local c, r = cell(j)
+					return inGrid(c, r) and not skip(c, r) and not open(c, r, if alongX then 0 else s, if alongX then s else 0)
+				end
+				local function joined(j: number, k: number): boolean -- j 와 j + k 사이가 트였나
+					local c, r = cell(j)
+					return open(c, r, if alongX then k else 0, if alongX then 0 else k)
+				end
+				local function flush(a: number, b: number)
+					local pa, pb = center(cell(a)), center(cell(b))
+					local dir = if alongX then V3(1, 0, 0) else V3(0, 0, 1)
+					local out = -(if alongX then V3(0, 0, s) else V3(s, 0, 0))
+					local ga, gb = joined(a, -1), joined(b, 1) -- 트인 쪽 끝 = 볼록한 모서리
+					local e0 = pa - dir * (if ga then W + GAP - 1 else W - 3) - out * W
+					local e1 = pb + dir * (if gb then W + GAP - 1 else W - 3) - out * W
+					cliff(e0, e1, out, pickWall)
+					if ga then
+						column(pa - dir * (W + GAP) - out * W)
+					end
+					if gb then
+						column(pb + dir * (W + GAP) - out * W)
+					end
+				end
+				for j = 1, n2 + 1 do
+					local on = j <= n2 and faced(j)
+					if on and from and not joined(j - 1, 1) then
+						flush(from, j - 1)
+						from = j
+					elseif on and not from then
+						from = j
+					elseif not on and from then
+						flush(from, j - 1)
+						from = nil
+					end
+				end
 				task.wait()
 			end
 		end
 	end
-	local ropeSet = {}
-	for _, l in ropeLinks do
-		ropeSet[l.c * 10000 + l.r * 10 + l.dc] = true
+	sweep(true)
+	sweep(false)
+	for _, v in lone do
+		terrain:FillCylinder(CFrame.new(v + V3(0, H / 2, 0)), H, 5, Gen.MAT[fieldNear(v + V3(2, 0, 2))])
+		column(v, 1.3)
 	end
-	for _, l in links do
-		local a, b = center(l.c, l.r), center(l.c + l.dc, l.r + l.dr)
-		carveCorridor(a, b, PW)
-		-- 벽을 울퉁불퉁하게
-		local side = Vector3.new(b.Z - a.Z, 0, a.X - b.X).Unit
-		local t = rng:NextNumber(0.25, 0.75)
-		terrain:FillBall(a:Lerp(b, t) + side * (PW / 2) * (if rng:NextNumber() < 0.5 then 1 else -1) + Vector3.new(0, rng:NextNumber(6, 28), 0), rng:NextNumber(4, 8), Enum.Material.Air)
-		n += 1
-		if n % 30 == 0 then
-			task.wait()
+	for _, d in CARDINAL do -- 구덩이 안쪽 벽: 어귀 넷만 트임
+		local dir = d.dir :: Vector3
+		local side = V3(-dir.Z, 0, dir.X)
+		for _, s in { -1, 1 } do
+			cliff(O + dir * pit + side * s * (W + 2), O + dir * pit + side * s * (pit - 3), -dir)
+			column(O + dir * pit + side * s * W)
 		end
 	end
-	-- 원반 지형
-	local discs = {}
-	for i, d in Floor5.DISCS do
-		local a, b = center(d.c, d.r), center(d.c + d.w - 1, d.r + d.h - 1)
-		local mid = (a + b) / 2
-		local rad = if d.role == "start" then Floor5.START_R + 22 else math.min(d.w, d.h) * C / 2 + 8 + (math.max(d.w, d.h) - math.min(d.w, d.h)) * 10
-		terrain:FillCylinder(CFrame.new(Vector3.new(mid.X, O.Y + carveH / 2, mid.Z)), carveH, rad, Enum.Material.Air)
-		discs[i] = { def = d, center = Vector3.new(mid.X, O.Y, mid.Z), r = rad }
-	end
 	task.wait()
-	-- 바닥 다시 깔기(둥근 구석 메움) + 필드별 바닥
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, -12, 0)), Vector3.new(size, 24, size), MAT.FLOOR)
-	for c = 1, cols do
-		for r = 1, rows do
-			local f = cellField(c, r)
-			if f == "FROST" or f == "WRAITH" or f == "ASH" then
-				local p = center(c, r)
-				terrain:FillBlock(CFrame.new(Vector3.new(p.X, O.Y - 2, p.Z)), Vector3.new(C + 2, 4, C + 2), if f == "FROST" then MAT.ICE else MAT.ROCK)
+
+	---------------------------------------------------------------- 낭떠러지: 밑은 용암(지옥불) 또는 끝 모를 어둠
+	local function brinks(field: string, a: Vector3, b: Vector3, out: Vector3) -- 땅 끝에 덧대는 가장자리(a → b, out = 낭떠러지 쪽)
+		local len = (b - a).Magnitude
+		local n = math.max(1, math.round(len / 27))
+		local w = len / n
+		local list = SET[field].brink
+		for i = 1, n do
+			P.place(list[rng:NextInteger(1, #list)], P.face(a + (b - a).Unit * (i - 0.5) * w, out), walls, V3((w + 1.4) / 29.4, 1, 1), nil, { solid = false })
+		end
+	end
+	local function lower(field: string, at: Vector3, out: Vector3, w: number) -- 바닥 아래로 이어지는 벽(윗동을 반으로 눌러 씀)
+		P.place(SET[field].wall[rng:NextInteger(1, 3)], P.face(at + V3(0, deep - 3, 0), out), walls, V3(w / 29.4, 0.56, 0.86), nil, { solid = false })
+	end
+	local function abyss(field: string, cf: CFrame, size_: Vector3, flow: Vector3, ra: Vector3, rb: Vector3)
+		local p: Part
+		if field == "HELLFIRE" then
+			p = Gen.lava(lavaFolder, cf * CFrame.new(0, deep, 0), V3(size_.X + (if math.abs(flow.X) > 0 then LAVA_TILE else 0), 2, size_.Z + (if math.abs(flow.Z) > 0 then LAVA_TILE else 0)), flow)
+			for k = -1, 1 do
+				Gen.glow(lavaFolder, (cf * CFrame.new(size_.X * 0.32 * k * (if size_.X > size_.Z then 1 else 0), deep + 11, size_.Z * 0.32 * k * (if size_.X > size_.Z then 0 else 1))).Position, HOT, 42, 1.1, true)
 			end
-		end
-	end
-	task.wait()
-
-	local groundParams = RaycastParams.new()
-	groundParams.FilterType = Enum.RaycastFilterType.Include
-	groundParams.FilterDescendantsInstances = { terrain }
-	local function groundAt(p: Vector3): Vector3
-		local hit = Workspace:Raycast(Vector3.new(p.X, O.Y + 10, p.Z), Vector3.new(0, -40, 0), groundParams)
-		return if hit then hit.Position else Vector3.new(p.X, O.Y, p.Z)
-	end
-
-	---------------------------------------------------------------- 로프 구간(끊긴 길)
-	local ropes = {}
-	local ropeFolder = Instance.new("Folder")
-	ropeFolder.Name = "Ropes"
-	ropeFolder.Parent = folder
-	for _, l in ropeLinks do
-		local a, b = center(l.c, l.r), center(l.c + l.dc, l.r + l.dr)
-		local dir = (b - a).Unit
-		local edgeA = a + dir * (PW / 2 + 3)
-		local edgeB = b - dir * (PW / 2 + 3)
-		local gapMid = (edgeA + edgeB) / 2
-		local gapLen = (edgeB - edgeA).Magnitude
-		local cf = CFrame.lookAt(gapMid, gapMid + dir)
-		-- 낭떠러지: 바닥을 깊게 파고, 아래엔 용암
-		terrain:FillBlock(cf * CFrame.new(0, -8, 0), Vector3.new(PW + 6, 18, gapLen), Enum.Material.Air)
-		local pit = lavaPart(lavaFolder, { Name = "ChasmLava", Size = Vector3.new(PW + 6, 1, gapLen), CFrame = cf * CFrame.new(0, -15.5, 0) })
-		pit:SetAttribute("ReturnA", edgeA - dir * 4 + Vector3.new(0, 3, 0))
-		pit:SetAttribute("ReturnB", edgeB + dir * 4 + Vector3.new(0, 3, 0))
-		glow(pit, Color3.fromRGB(255, 110, 40), 30, 1.4)
-		-- 기둥 둘 + 밧줄
-		local postA = newPart(ropeFolder, { Name = "RopePost", Size = Vector3.new(1.2, 9, 1.2), CFrame = CFrame.new(edgeA - dir * 2 + Vector3.new(0, 4.5, 0)), Color = Color3.fromRGB(90, 66, 44), Material = Enum.Material.Wood })
-		local postB = newPart(ropeFolder, { Name = "RopePost", Size = Vector3.new(1.2, 9, 1.2), CFrame = CFrame.new(edgeB + dir * 2 + Vector3.new(0, 4.5, 0)), Color = Color3.fromRGB(90, 66, 44), Material = Enum.Material.Wood })
-		local ta, tb = postA.Position + Vector3.new(0, 3.6, 0), postB.Position + Vector3.new(0, 3.6, 0)
-		local len = (tb - ta).Magnitude
-		newPart(ropeFolder, {
-			Name = "Rope", Size = Vector3.new(0.35, 0.35, len), CFrame = CFrame.lookAt((ta + tb) / 2, tb),
-			Color = Color3.fromRGB(150, 120, 80), Material = Enum.Material.Fabric, CanCollide = false, CanQuery = false,
-		})
-		table.insert(ropes, { a = edgeA - dir * 3 + Vector3.new(0, 3, 0), b = edgeB + dir * 3 + Vector3.new(0, 3, 0), postA = postA, postB = postB, hang = { ta - Vector3.new(0, 3.2, 0), tb - Vector3.new(0, 3.2, 0) } })
-		-- 몬스터 길찾기에서는 막힌 길(로프를 못 건넌다)
-		if l.dc == 1 then
-			grid.v[l.c + 1][l.r] = true
+			Gen.mark(lavaFolder, "F5Heat", cf * CFrame.new(0, deep + 2, 0), size_, { Kind = "EMBER" })
 		else
-			grid.h[l.c][l.r + 1] = true
+			p = newPart(lavaFolder, { Name = "Abyss", Size = V3(size_.X + 6, 2, size_.Z + 6), CFrame = cf * CFrame.new(0, deep - 1, 0), Material = M.Neon, Color = K.BLACK, CanCollide = false, CanTouch = false })
+			Gen.mark(lavaFolder, "F5Mist", cf * CFrame.new(0, deep + 8, 0), V3(size_.X - 2, 1, size_.Z - 2), { Kind = if field == "FROST" then "FROST" elseif field == "SHARD" then "SHARD" else "WAIL" })
 		end
+		p:SetAttribute("ReturnA", ra + V3(0, 3, 0))
+		p:SetAttribute("ReturnB", rb + V3(0, 3, 0))
+	end
+	local ropes = {}
+	for _, l in ropeLinks do
+		local f = cellField(l.c, l.r)
+		local a, b = center(l.c, l.r), center(l.c2, l.r2)
+		local dir, side = V3(l.dc, 0, l.dr), V3(-l.dr, 0, l.dc)
+		local m = (a + b) / 2
+		local half = GAP -- 끊긴 길이의 반(온 길이 28)
+		carve(m, if l.dc ~= 0 then half * 2 + 5 else CUT * 2, if l.dr ~= 0 then half * 2 + 5 else CUT * 2, deep - 4, 2)
+		local ea, eb = m - dir * half, m + dir * half
+		brinks(f, ea - side * (W + 3), ea + side * (W + 3), dir)
+		brinks(f, eb + side * (W + 3), eb - side * (W + 3), -dir)
+		for _, s in { -1, 1 } do
+			lower(f, m + side * s * W, -side * s, half * 2 + 6)
+		end
+		-- 용암은 길을 가로질러 흐름. cf 의 X 축 = side, Z 축 = 길
+		abyss(f, CFrame.fromMatrix(V3(m.X, O.Y, m.Z), side, Vector3.yAxis), V3(W * 2 + 4, 0, half * 2 + 4), V3(2.2, 0, 0), ea - dir * 9, eb + dir * 9)
+		table.insert(ropes, Scene.rope(ropeFolder, f, ea, eb, dir, side, rng))
+		grid[if l.dc == 1 then "v" else "h"][l.c + l.dc][l.r + l.dr] = true -- 몬스터 길찾기에서는 막힌 길(로프를 못 건넌다)
+	end
+	task.wait()
+	for _, q in roads do
+		local l, s = q.l, q.s
+		local a, b = center(l.c, l.r), center(l.c2, l.r2)
+		local dir, side = V3(l.dc, 0, l.dr), V3(-l.dr * s, 0, l.dc * s)
+		local m = (a + b) / 2
+		local E, F, half = 8, W + 6, 42 -- 길 끝 · 맞은편 벽 선 · 길이의 반
+		local cm = m + side * (E + F) / 2
+		carve(cm, if l.dc ~= 0 then half * 2 + 5 else F - E + 5, if l.dr ~= 0 then half * 2 + 5 else F - E + 5, deep - 4, TOP)
+		for _, d in walls:GetDescendants() do -- 이 자리에 미리 세운 벽 판은 거둠(맞은편 벽을 6칸 물려 새로 세움)
+			if d:IsA("BasePart") then
+				local v = d.Position - m
+				local x, z = v:Dot(dir), v:Dot(side)
+				if math.abs(x) < half + 4 and z > W - 12 and z < F + 3 then
+					d:Destroy()
+				end
+			end
+		end
+		brinks("HELLFIRE", m - dir * half + side * E, m + dir * half + side * E, side)
+		for _, e in { -1, 1 } do
+			brinks("HELLFIRE", m + dir * e * half + side * (E - 3), m + dir * e * half + side * (F + 3), -dir * e)
+		end
+		for i = -1, 1 do
+			local at = m + dir * i * 28 + side * F
+			if i ~= 0 or rng:NextNumber() < 0.35 then
+				Gen.lavaFall(walls, P.face(at, -side), V3(1.02, rng:NextNumber(0.9, 1), 1), deep)
+			else
+				P.place(SET.HELLFIRE.wall[rng:NextInteger(1, 3)], P.face(at, -side), walls, V3(1.02, 1, 1))
+				lower("HELLFIRE", at, -side, 30)
+			end
+		end
+		column(m - dir * (half + 1) + side * (W + 2), 0.9)
+		column(m + dir * (half + 1) + side * (W + 2), 0.9)
+		abyss("HELLFIRE", CFrame.fromMatrix(V3(cm.X, O.Y, cm.Z), dir, Vector3.yAxis), V3(half * 2 + 2, 0, F - E + 8), V3(3, 0, 0), m - dir * 20 - side * 5, m + dir * 20 - side * 5)
 	end
 	task.wait()
 
-	---------------------------------------------------------------- 지옥불 협곡: 용암이 흐르는 낭떠러지(길가 도랑)
-	for _, l in trenchLinks do
-		local a, b = center(l.c, l.r), center(l.c + l.dc, l.r + l.dr)
-		local dir = (b - a).Unit
-		local side = Vector3.new(-dir.Z, 0, dir.X) * (if rng:NextNumber() < 0.5 then 1 else -1)
-		local mid = (a + b) / 2 + side * (PW / 2 + 4)
-		local cf = CFrame.lookAt(mid, mid + dir)
-		local len = C - PW - 6
-		terrain:FillBlock(cf * CFrame.new(0, carveH / 2, 0), Vector3.new(8, carveH, len), Enum.Material.Air) -- 길을 옆으로 넓히고
-		terrain:FillBlock(cf * CFrame.new(0, -2, 0), Vector3.new(8, 4, len), Enum.Material.Air) -- 한 칸 꺼진 도랑
-		local lava = lavaPart(lavaFolder, { Name = "TrenchLava", Size = Vector3.new(8, 0.6, len), CFrame = cf * CFrame.new(0, -3.4, 0) })
-		glow(lava, Color3.fromRGB(255, 110, 40), 24, 1.2)
+	---------------------------------------------------------------- 원반 땅
+	local discs = {}
+	for _, d in Floor5.DISCS do
+		local a, b = center(d.c, d.r), center(d.c + d.w - 1, d.r + d.h - 1)
+		local ds = { def = d, center = (a + b) / 2, hx = (b.X - a.X) / 2 + W, hz = (b.Z - a.Z) / 2 + W, r = math.min(b.X - a.X, b.Z - a.Z) / 2 + W - 7 }
+		-- 네 귀퉁이를 둥글린다(그 귀퉁이의 두 바깥벽이 모두 막힌 곳만)
+		for _, e in { { d.c, d.r, -1, -1 }, { d.c + d.w - 1, d.r, 1, -1 }, { d.c, d.r + d.h - 1, -1, 1 }, { d.c + d.w - 1, d.r + d.h - 1, 1, 1 } } do
+			if not open(e[1], e[2], e[3], 0) and not open(e[1], e[2], 0, e[4]) then
+				local out = V3(-e[3], 0, -e[4]).Unit
+				local corner = center(e[1], e[2]) + V3(e[3], 0, e[4]) * W
+				P.place(SET[d.field].wall[rng:NextInteger(1, 3)], P.face(corner + out * 9, out), walls, V3(1.12, rng:NextNumber(0.9, 1), 1))
+			end
+		end
+		table.insert(discs, ds)
 	end
+
+	---------------------------------------------------------------- 거울에서 나온 몬스터가 걸어 닿는 칸(로프 너머는 못 감)
+	local function reachable(from: Vector3, field: string, far: number): { Vector3 }
+		local sc, sr = grid:cellAt(from)
+		local seen, q, head, out = { [sc * 100 + sr] = true }, { { sc, sr } }, 1, {}
+		while head <= #q do
+			local cur = q[head]
+			head += 1
+			for _, dd in GridMaze.DIRS do
+				local nc, nr = cur[1] + dd[1], cur[2] + dd[2]
+				if inGrid(nc, nr) and not skip(nc, nr) and not seen[nc * 100 + nr] and grid:open(cur[1], cur[2], dd[1], dd[2]) then
+					seen[nc * 100 + nr] = true
+					table.insert(q, { nc, nr })
+					local p = center(nc, nr)
+					local mark = used[nc * 100 + nr]
+					if not discOf[nc * 100 + nr] and mark ~= "rope" and mark ~= "road" and cellField(nc, nr) == field and V3(p.X - from.X, 0, p.Z - from.Z).Magnitude < far then
+						table.insert(out, groundAt(p))
+					end
+				end
+			end
+		end
+		return out
+	end
+
+	local land = {
+		folder = folder, decor = decor, walls = walls, lavaFolder = lavaFolder, grid = grid, nav = grid:nav(), rng = rng, seed = seed,
+		mirrors = {} :: { any }, boss = {} :: { [string]: any }, ropes = ropes, discs = discs, links = links, roads = roads, runs = runs, used = used, discOf = discOf, exits = EXIT,
+		groundAt = groundAt, cellField = cellField, reachable = reachable, center = center, open = open, skip = skip,
+	} :: any
+	local top = buildTray(folder, O)
+	land.startPos = top
+	land.start = CFrame.lookAt(top + V3(0, 3.5, 42), top + V3(0, 3.5, 0)) -- 남쪽 가장자리에서 북쪽(빛기둥 · 비석 너머 망령의 협곡)을 보고 섬
+	Scene.camp(land, top)
 	task.wait()
-
-	---------------------------------------------------------------- 원반별 꾸밈 · 거울 · 보스 자리
-	local mirrors, boss, lakes = {}, {}, {}
-	local startPos, startCF
-	for _, ds in discs do
-		local d = ds.def
-		local c0 = groundAt(ds.center)
-		if d.role == "start" then
-			startPos = c0
-			startCF = CFrame.lookAt(c0 + Vector3.new(0, 3.5, 14), c0 + Vector3.new(0, 3.5, 30)) -- 남쪽을 보고 선다(모닥불이 등 뒤)
-			buildCamp(decor, c0, rng)
-		elseif d.role == "mirror" then
-			-- 원반 가장자리, 가운데(스타트) 반대쪽에 거울
-			local away = Vector3.new(ds.center.X - O.X, 0, ds.center.Z - O.Z).Unit
-			local mpos = groundAt(ds.center + away * (ds.r - 12))
-			buildMirror(decor, mpos, -away)
-			-- 풀려나는 곳: 같은 필드, 원반 밖 칸 중 가까운 곳들
-			-- 몬스터가 걸어서 닿는 칸만(로프 너머는 못 간다)
-			local reach = {}
-			do
-				local sc, sr = grid:cellAt(ds.center)
-				reach[sc * 100 + sr] = true
-				local q, head = { { sc, sr } }, 1
-				while head <= #q do
-					local cur = q[head]
-					head += 1
-					for _, dd in GridMaze.DIRS do
-						local nc, nr = cur[1] + dd[1], cur[2] + dd[2]
-						if not reach[nc * 100 + nr] and nc >= 1 and nc <= cols and nr >= 1 and nr <= rows and grid:open(cur[1], cur[2], dd[1], dd[2]) then
-							reach[nc * 100 + nr] = true
-							table.insert(q, { nc, nr })
-						end
-					end
-				end
-			end
-			local out = {}
-			for c = 1, cols do
-				for r = 1, rows do
-					if not inDisc(c, r) and reach[c * 100 + r] and cellField(c, r) == d.field then
-						local p = center(c, r)
-						local dist = (Vector3.new(p.X, 0, p.Z) - ds.center).Magnitude
-						if dist < C * 3.2 then
-							table.insert(out, groundAt(p))
-						end
-					end
-				end
-			end
-			table.insert(mirrors, { field = d.field, pos = mpos - away * 5, look = -away, out = out })
-		elseif d.role == "boss" then
-			boss[d.field] = { pos = c0, center = ds.center, r = ds.r }
-			if d.field == "HELLFIRE" then
-				-- 이프리트가 사는 그을린 원반: 바닥의 불 갈라진 틈
-				for k = 1, 7 do
-					local a = rng:NextNumber(0, math.pi * 2)
-					local p = c0 + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(8, ds.r - 10)
-					lavaPart(lavaFolder, { Name = "Crack", Size = Vector3.new(1.4, 0.2, rng:NextNumber(8, 16)), CFrame = CFrame.new(p + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0), Color = Color3.fromRGB(255, 120, 40) }):SetAttribute("Lava", nil)
-					local _ = k
-				end
-			end
-		elseif d.role == "lake" then
-			-- 용암호수: 원반 바닥을 한 칸 낮춰 용암을 깔고, 둑길이 가로지른다
-			local rad = ds.r - 4
-			terrain:FillCylinder(CFrame.new(ds.center + Vector3.new(0, -2, 0)), 4, rad, Enum.Material.Air)
-			local lava = lavaPart(lavaFolder, { Name = "LakeLava", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, rad * 2, rad * 2), CFrame = CFrame.new(ds.center + Vector3.new(0, -3.2, 0)) * CFrame.Angles(0, 0, math.pi / 2) })
-			for _, off in { Vector3.new(rad * 0.5, 0, 0), Vector3.new(-rad * 0.5, 0, 0), Vector3.new(0, 0, 0) } do
-				glow(newPart(decor, { Name = "LakeGlow", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false, CanQuery = false, CFrame = CFrame.new(ds.center + off + Vector3.new(0, 2, 0)) }), Color3.fromRGB(255, 110, 40), 60, 1.8)
-			end
-			-- 둑길(+자) + 섬 셋
-			terrain:FillBlock(CFrame.new(ds.center + Vector3.new(0, -2, 0)), Vector3.new(rad * 2, 4, 12), MAT.FLOOR)
-			terrain:FillBlock(CFrame.new(ds.center + Vector3.new(0, -2, 0)), Vector3.new(12, 4, rad * 2), MAT.FLOOR)
-			for _ = 1, 3 do
-				local a = rng:NextNumber(0, math.pi * 2)
-				terrain:FillCylinder(CFrame.new(ds.center + Vector3.new(math.cos(a), 0, math.sin(a)) * rad * 0.6 + Vector3.new(0, -2, 0)), 4, rng:NextNumber(6, 10), MAT.FLOOR)
-			end
-			table.insert(lakes, { center = ds.center, r = rad, lava = lava })
-		elseif d.field == "FROST" then
-			-- 서리협곡: 얼음 덩이
-			for _ = 1, 5 do
-				local a = rng:NextNumber(0, math.pi * 2)
-				local p = ds.center + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(10, ds.r - 8)
-				terrain:FillBall(p + Vector3.new(0, rng:NextNumber(0, 3), 0), rng:NextNumber(3, 6), MAT.ICE2)
-			end
-		end
-	end
-	-- 서리협곡 길가 얼음 기둥
-	for c = 1, cols do
-		for r = 1, rows do
-			if cellField(c, r) == "FROST" and not inDisc(c, r) and rng:NextNumber() < 0.35 then
-				local p = center(c, r)
-				terrain:FillBall(p + Vector3.new(rng:NextNumber(-6, 6), 2, rng:NextNumber(-6, 6)), rng:NextNumber(2.5, 4.5), MAT.ICE2)
-			end
-		end
-	end
-
+	Scene.dress(land, Gen)
 	folder.Parent = Workspace
-	return {
-		folder = folder,
-		decor = decor,
-		lavaFolder = lavaFolder,
-		grid = grid,
-		nav = grid:nav(),
-		start = startCF,
-		startPos = startPos,
-		mirrors = mirrors,
-		boss = boss,
-		ropes = ropes,
-		lakes = lakes,
-		groundAt = groundAt,
-		rng = rng,
-		cellField = cellField,
-	}
+	return land
+end
+
+---------------------------------------------------------------- 미리 받아 둘 모형: client/Floor5Fx.preload 가 4층에 있을 때부터 차례로 받음(처음 들어설 때 그림 없는 흰 돌로 보이지 않게)
+Gen.PRELOAD = {
+	CAMP = "TrayRimA TrayRimB StoneSlideA StoneSlideB CeilVaultA CeilVaultB RopeRail RagCairn CampCauldron FurBench BigTent HideTentS CargoPile WeaponStand ClanBanner BedRoll SackCart HideRack MapBoard RedLampPost SoulStele",
+	HELLFIRE = "HellWallA HellWallB HellWallC HellCornerA HellCornerB HellMossA HellMossB HellMossC HellBrinkA HellBrinkB LavaFall LavaStream LavaPool HellArch HellNeedle HellNeedleB FireVent5 RockBrazier ClawBoulder MirrorPiece BeastBones CrackSlab GreatMirror GlassHot DiscRingH BeastBed GiantHorn MeltChain FallenArms RopePost RopeLine RopeHook BrokenBridge",
+	WRAITH = "WailWallA WailWallB WailWallC WailCornerA WailCornerB WailBrink WailSpan WailCliff LeanRock RockFall MistHole ShroudPole SwordCairn BrokenLance BrokenLanceB HorseArmour GhostLantern CrackGround GlassCold DiscRingW SoulDais SoulChains",
+	FROST = "FrostWallA FrostWallB FrostWallC FrostCornerA FrostCornerB FrostBrink FrostFall IceBridge CaveGate IceColumn IcicleBoulder SnowDrift IceBush SnowSled SnowTent FrozenHearth FrozenMirror BeastInIce",
+	SHARD = "ShardWallA ShardWallB ShardWallC ShardCornerA ShardCornerB ShardBrink MirrorGate BigShard LeanShardA LeanShardB ShardHeap ShardPole BurstMirror FloatShards DiscRingS",
+	MIRROR = "StandMirror WasteRock BlackFireTree BlackFireTreeB BurnStump BurntWalls BurntRoof BurntFloor BurntDoor BurntTable BurntBed DiaryDesk ColossalStele AshNeedleA AshNeedleB AshArch AshDrift AshCart AshTree AshExplorer HexCauseway HexCluster LavaCrust DeadAltar AltarGate IronFireBowl JarShelf CellarLadder OrbBox",
+}
+function Gen.publishPreload()
+	local kit = game:GetService("ServerStorage"):FindFirstChild("DungeonKit")
+	local props = kit and kit:FindFirstChild("Props")
+	if not props or ReplicatedStorage:FindFirstChild("F5Preload") then
+		return
+	end
+	local f = Instance.new("Folder")
+	f.Name = "F5Preload"
+	for key, names in Gen.PRELOAD do
+		local lines = {}
+		for _, n in string.split(names, " ") do
+			local m = props:FindFirstChild(n)
+			if not m then
+				warn("[Floor5] 모형 없음:", n)
+				continue
+			end
+			for _, d in m:GetDescendants() do
+				if d:IsA("MeshPart") then
+					table.insert(lines, d.MeshId .. " " .. d.TextureID)
+				elseif d:IsA("SurfaceAppearance") then -- 빛나는 데를 고른 그림
+					local uri = (d :: any).EmissiveMaskContent.Uri
+					if uri then
+						table.insert(lines, " " .. uri)
+					end
+				end
+			end
+		end
+		local v = Instance.new("StringValue")
+		v.Name, v.Value = key, table.concat(lines, "\n")
+		v.Parent = f
+	end
+	f.Parent = ReplicatedStorage
 end
 
 return Gen

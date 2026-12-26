@@ -1,8 +1,9 @@
--- 5층 히든 필드 「불의 거울」 (원작 근거·설계 구분은 Config/Floor5.luau 머리말)
+-- 5층 히든 필드 「불의 거울」 (원작 근거·설계 구분은 Config/Floor5.luau 머리말, 시안 assets/floor5 의 자리 14~21 과 번호 61~84). 12-26 새로 씀
 --   원작: 밀라로든 등짝의 거울에 마력을 넣으면 가는 이면세계. 오픈 월드, 스타트 포인트는 드넓은 황야.
 --     [이면세계]: 마석 드롭률 대폭·정수 드롭률 소폭 증가 / 나침반이 듣지 않는다 / 몬스터 리젠에 하루
---     불타는 나무 숲 · 불에 그을린 벽돌집과 일기장 · 지하실의 불의 보주 · 숲 사이 거대한 비석
---   설계: 지형 배치·크기, 일기장 글(우리 말), 불의 보주 업적 보상(화염 내성 +10), 리젠 15분, 몬스터 배치·수치
+--     검은 불꽃이 타는 숲 · 불에 그을린 벽돌집과 일기장 · 지하실의 불의 보주 · 숲 사이 거대한 비석 · 잿빛산맥 · 용암호수 · 망자의 제단(포탈)
+--   설계: 자리 배치·크기, 일기장 글(우리 말), 불의 보주 업적 보상(화염 내성 +10), 리젠 15분, 몬스터 배치·수치, 제단의 문 = 5층으로 돌아가는 또 하나의 길
+--   땅 = 지형(바닥 그림은 client/Floor5Fx 가 입힘). 남 황야 → 가운데 숲 → 북 잿빛산맥, 동쪽에 용암호수와 제단 섬
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -14,13 +15,17 @@ local SpawnPool = require(script.Parent.SpawnPool)
 local AchievementService = require(script.Parent.AchievementService)
 local DungeonRun = require(script.Parent.DungeonRunService)
 local Gen = require(script.Parent.Floor5Generator)
+local K = require(script.Parent.Floor4Kit)
+local SteerNav = require(script.Parent.SteerNav)
 
 local Mirror = {}
 local F5 = nil :: any -- Floor5Service
 local field = nil :: any -- 지금 만들어진 불의 거울
 local generation = 0
 local terrain = Workspace.Terrain
-local part = Gen.part
+local P = K.Props
+local V3, rgb = Vector3.new, Color3.fromRGB
+local TAU = math.pi * 2
 
 local M = Floor5.MIRROR
 local DIARY = {
@@ -34,88 +39,133 @@ local function notify(player: Player, text: string, kind: string?)
 	Remotes.Notify:FireClient(player, text, kind)
 end
 
--- 불타는 나무(원작: 불타는 나무 숲). Fire 효과는 몇 그루에만(성능)
-local function burningTree(parent: Instance, at: Vector3, rng: Random, fire: boolean)
-	local h = rng:NextNumber(14, 24)
-	local trunk = part(parent, {
-		Name = "Trunk", Size = Vector3.new(1.8, h, 1.8), CFrame = CFrame.new(at + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, rng:NextNumber(0, 3), rng:NextNumber(-0.08, 0.08)),
-		Color = Color3.fromRGB(34, 26, 24), Material = Enum.Material.Wood,
-	})
-	local crown = part(parent, {
-		Name = "Crown", Shape = Enum.PartType.Ball, Size = Vector3.new(9, 8, 9) * rng:NextNumber(0.8, 1.2), CFrame = CFrame.new(at + Vector3.new(0, h + 2, 0)),
-		Color = Color3.fromRGB(200, 70, 24), Material = Enum.Material.Neon, Transparency = 0.25, CanCollide = false, CanQuery = false,
-	})
-	if fire then
-		local f = Instance.new("Fire")
-		f.Size = 9
-		f.Heat = 12
-		f.Color = Color3.fromRGB(255, 110, 40)
-		f.SecondaryColor = Color3.fromRGB(255, 200, 90)
-		f.Parent = crown
-		local l = Instance.new("PointLight")
-		l.Color = Color3.fromRGB(255, 120, 50)
-		l.Range = 28
-		l.Brightness = 1.2
-		l.Shadows = false
-		l.Parent = crown
+---------------------------------------------------------------- 벽돌집(시안 73~78, 자리 17 · 18). 모형 좌표(블렌더 x, y, z)를 그대로 씀: 앞 = -y
+local OPEN = { -- 벽에 뚫린 데(벽을 따라 a, b, 밑, 위) — tools/floor5_props.py OPEN 과 같은 값
+	front = { { -7.6, -1.0, 0, 10.6 }, { 3.4, 7.6, 4.2, 9.0 }, { -2.4, 2.4, 16.2, 22.4 } },
+	back = { { -5.0, -1.0, 4.4, 9.2 }, { 3.2, 7.2, 16.6, 21.4 } },
+	left = { { -9.6, -5.4, 4.2, 9.2 }, { -1.8, 2.4, 16.4, 21.4 }, { 7.6, 11.6, 16.4, 21.4 } },
+	right = { { -9.0, -4.8, 16.4, 21.4 }, { 4.6, 8.8, 4.2, 9.2 }, { 5.4, 9.8, 16.4, 21.4 } },
+}
+local HX, HY, HT, F1, F2 = 13, 17, 1.5, 13, 25
+local function house(parent: Instance, base: CFrame)
+	local f = Instance.new("Folder")
+	f.Name = "BurntHouse"
+	local function at(x: number, y: number, z: number): CFrame
+		return base * CFrame.new(-x, z, y)
 	end
-	local _ = trunk
-end
+	local function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number)
+		K.solid(f, V3(x1 - x0, z1 - z0, y1 - y0), at((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), true)
+	end
+	for _, n in { "BurntWalls", "BurntRoof", "BurntFloor" } do
+		P.place(n, base, f, 1, nil, { solid = false })
+	end
+	-- 부딪히는 벽: 뚫린 데를 빼고 네모로
+	for side, holes in OPEN do
+		local W = if side == "front" or side == "back" then HX else HY
+		local cuts = { -W, W }
+		for _, o in holes do
+			table.insert(cuts, o[1])
+			table.insert(cuts, o[2])
+		end
+		table.sort(cuts)
+		for i = 1, #cuts - 1 do
+			local a, b = cuts[i], cuts[i + 1]
+			if b - a > 0.05 then
+				local spans, z = {}, -1
+				local list = {}
+				for _, o in holes do
+					if o[1] <= a + 0.01 and b <= o[2] + 0.01 then
+						table.insert(list, o)
+					end
+				end
+				table.sort(list, function(p, q)
+					return p[3] < q[3]
+				end)
+				for _, o in list do
+					if o[3] > z + 0.1 then
+						table.insert(spans, { z, o[3] })
+					end
+					z = o[4]
+				end
+				table.insert(spans, { z, F2 + 6 })
+				for _, q in spans do
+					if side == "front" then
+						box(a, b, -HY, -HY + HT, q[1], q[2])
+					elseif side == "back" then
+						box(a, b, HY - HT, HY, q[1], q[2])
+					elseif side == "left" then
+						box(-HX, -HX + HT, a, b, q[1], q[2])
+					else
+						box(HX - HT, HX, a, b, q[1], q[2])
+					end
+				end
+			end
+		end
+	end
+	box(-HX, HX, -HY, HY, -1, 0.5)
+	-- 2층 마루(가운데 불타 꺼진 데와 층계 구멍은 비움) · 층계
+	box(-11.5, 2, -15.4, 9.6, F1 - 0.2, F1 + 0.5)
+	box(6.8, 11.5, -15.4, 9.6, F1 - 0.2, F1 + 0.5)
+	box(2, 6.8, -15.4, -6.6, F1 - 0.2, F1 + 0.5)
+	box(2, 6.8, -2, 9.6, F1 - 0.2, F1 + 0.5)
+	local a, b = at(-10.4, 12.5, 0.4).Position, at(6.6, 12.5, F1 + 0.5).Position
+	K.solid(f, V3(5.6, 1, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -0.5, 0))
+	box(6.6, 11.5, 9.6, 15.4, F1 - 0.2, F1 + 0.5)
+	-- 살림
+	P.place("BurntTable", at(4.6, -4, 0.5), f, 0.92)
+	P.place("BurntBed", at(-7.6, 3.4, F1 + 0.5), f, 0.95)
+	local desk = at(-5.6, -12.4, F1 + 0.5) * CFrame.Angles(0, math.pi, 0)
+	P.place("DiaryDesk", desk, f, 0.95)
+	local diary = K.solid(f, V3(1.6, 0.8, 1.6), desk * CFrame.new(0.4, 5, -0.6))
+	local door = at(-10.2, 2.6, 0.5) * CFrame.Angles(0, -math.pi / 2, 0) -- 지하실로 내려가는 문: 왼쪽 벽
+	P.place("BurntDoor", door, f, 0.72, nil, { solid = false })
+	K.solid(f, V3(10, 12, 1), door * CFrame.new(0, 6, 0.4))
+	local hatch = K.solid(f, V3(3, 3, 1), door * CFrame.new(0, 4, -1.4))
+	for _, h in { diary, hatch } do
+		h.CanCollide = false
+	end
+	-- 창으로 새어 나오는 불빛
+	P.fire(at(7, 6, 0.8).Position, f, "ember", 2.2)
+	Gen.glow(f, at(3, 0, 6).Position, rgb(255, 138, 76), 32, 1.1, true)
+	Gen.glow(f, at(0, -4, F1 + 6).Position, rgb(255, 138, 76), 28, 0.9, true)
+	for _, w in { { 5.5, -18.5, 6.6 }, { 0, -18.5, 19.3 } } do
+		Gen.glow(f, at(w[1], w[2] - 3, w[3]).Position, rgb(255, 130, 70), 18, 0.6, true)
+	end
 
--- 불에 그을린 벽돌집(원작) + 지하실(불의 보주). 돌려주는 값: 지하실 바닥 자리, 문 자리
-local function burntHouse(parent: Instance, at: Vector3)
-	local model = Instance.new("Model")
-	model.Name = "BurntHouse"
-	local brick = Color3.fromRGB(70, 44, 36)
-	local base = CFrame.new(at)
-	local function wall(name, size, off)
-		part(model, { Name = name, Size = size, CFrame = base * off, Color = brick, Material = Enum.Material.Brick })
+	---------------- 지하실(원작: 세 평짜리 방, 흰 천 위의 불의 보주). 땅속에 따로 둔 방 — 문으로 오감
+	local cel = base * CFrame.new(0, -44, 0)
+	local S, H = 24, 14
+	local BRICK, FLOOR = rgb(150, 104, 80), rgb(132, 100, 84)
+	K.block(f, "BrickFloor", V3(S + 4, 2, S + 4), cel * CFrame.new(0, -1, 0), { color = FLOOR })
+	K.block(f, "BrickDark", V3(S + 4, 2, S + 4), cel * CFrame.new(0, H + 1, 0), { color = rgb(74, 54, 46) })
+	for k = 0, 3 do
+		K.block(f, "Brick", V3(S + 4, H, 2), cel * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(0, H / 2, -S / 2 - 1), { color = BRICK })
 	end
-	part(model, { Name = "Floor", Size = Vector3.new(26, 0.8, 22), CFrame = base * CFrame.new(0, 0.4, 0), Color = Color3.fromRGB(46, 34, 30), Material = Enum.Material.WoodPlanks })
-	wall("WallBack", Vector3.new(26, 12, 1.2), CFrame.new(0, 6, -11))
-	wall("WallL", Vector3.new(1.2, 12, 22), CFrame.new(-13, 6, 0))
-	wall("WallR", Vector3.new(1.2, 9, 22), CFrame.new(13, 4.5, 0)) -- 무너진 쪽
-	wall("WallFrontL", Vector3.new(9.5, 12, 1.2), CFrame.new(-8.25, 6, 11))
-	wall("WallFrontR", Vector3.new(9.5, 12, 1.2), CFrame.new(8.25, 6, 11))
-	wall("Lintel", Vector3.new(7, 3, 1.2), CFrame.new(0, 10.5, 11))
-	part(model, { Name = "Beam", Size = Vector3.new(28, 1, 1), CFrame = base * CFrame.new(0, 12.5, 0) * CFrame.Angles(0, 0, 0.12), Color = Color3.fromRGB(24, 18, 16), Material = Enum.Material.Wood })
-	local tbl = part(model, { Name = "Table", Size = Vector3.new(5, 0.4, 3), CFrame = base * CFrame.new(-7, 3.2, -6), Color = Color3.fromRGB(60, 42, 32), Material = Enum.Material.Wood })
-	part(model, { Name = "TableLeg", Size = Vector3.new(4.6, 2.8, 2.6), CFrame = base * CFrame.new(-7, 1.6, -6), Color = Color3.fromRGB(50, 36, 28), Material = Enum.Material.Wood, Transparency = 0 })
-	local diary = part(model, { Name = "Diary", Size = Vector3.new(1.4, 0.3, 1.0), CFrame = tbl.CFrame * CFrame.new(0, 0.35, 0) * CFrame.Angles(0, 0.3, 0), Color = Color3.fromRGB(120, 80, 50), Material = Enum.Material.Fabric })
-	local hatch = part(model, { Name = "Hatch", Size = Vector3.new(4, 0.3, 4), CFrame = base * CFrame.new(7, 0.9, -5), Color = Color3.fromRGB(56, 40, 30), Material = Enum.Material.WoodPlanks })
-	local ember = part(model, { Name = "Ember", Size = Vector3.new(2, 0.5, 2), CFrame = base * CFrame.new(10, 1, 6), Color = Color3.fromRGB(255, 110, 40), Material = Enum.Material.Neon, CanCollide = false, CanQuery = false })
-	local l = Instance.new("PointLight")
-	l.Color = Color3.fromRGB(255, 130, 60)
-	l.Range = 22
-	l.Brightness = 1.2
-	l.Shadows = false
-	l.Parent = ember
-	-- 지하실: 땅속 방(지형 아래 따로 둔 방 — 문으로 오간다)
-	local cellar = base * CFrame.new(0, -40, 0)
-	local stone = Color3.fromRGB(40, 32, 30)
-	part(model, { Name = "CellarFloor", Size = Vector3.new(20, 1, 20), CFrame = cellar * CFrame.new(0, -0.5, 0), Color = stone, Material = Enum.Material.Slate })
-	part(model, { Name = "CellarRoof", Size = Vector3.new(20, 1, 20), CFrame = cellar * CFrame.new(0, 12.5, 0), Color = stone, Material = Enum.Material.Slate })
-	for _, w in { { Vector3.new(20, 12, 1), CFrame.new(0, 6, -10) }, { Vector3.new(20, 12, 1), CFrame.new(0, 6, 10) }, { Vector3.new(1, 12, 20), CFrame.new(-10, 6, 0) }, { Vector3.new(1, 12, 20), CFrame.new(10, 6, 0) } } do
-		part(model, { Name = "CellarWall", Size = w[1], CFrame = cellar * w[2], Color = stone, Material = Enum.Material.Brick })
+	for _, x in { -8, 0, 8 } do -- 그을린 들보
+		Gen.part(f, { Name = "Beam", Size = V3(1.4, 1.4, S), CFrame = cel * CFrame.new(x, H - 0.7, 0), Material = Enum.Material.Wood, Color = rgb(46, 34, 28), CanCollide = false })
 	end
-	local pedestal = part(model, { Name = "Pedestal", Size = Vector3.new(3, 3, 3), CFrame = cellar * CFrame.new(0, 1.5, -5), Color = Color3.fromRGB(60, 50, 46), Material = Enum.Material.Slate })
-	local orb = part(model, {
-		Name = "FireOrb", Shape = Enum.PartType.Ball, Size = Vector3.new(2.2, 2.2, 2.2), CFrame = cellar * CFrame.new(0, 4.2, -5),
-		Color = Color3.fromRGB(255, 120, 40), Material = Enum.Material.Neon, CanCollide = false,
-	})
-	local ol = Instance.new("PointLight")
-	ol.Color = Color3.fromRGB(255, 130, 50)
-	ol.Range = 24
-	ol.Brightness = 2
-	ol.Shadows = false
-	ol.Parent = orb
-	local up = part(model, { Name = "Ladder", Size = Vector3.new(3, 9, 0.5), CFrame = cellar * CFrame.new(6, 4.5, 9.2), Color = Color3.fromRGB(80, 60, 40), Material = Enum.Material.Wood })
-	local _ = pedestal
-	model.Parent = parent
+	for _, x in { -6, 6 } do
+		P.place("JarShelf", cel * CFrame.new(x, 0, -S / 2 + 1.5) * CFrame.Angles(0, math.pi, 0), f, 1)
+	end
+	P.place("JarShelf", cel * CFrame.new(-S / 2 + 1.5, 0, 3) * CFrame.Angles(0, -math.pi / 2, 0), f, 0.95)
+	local ladder = cel * CFrame.new(S / 2 - 1.4, 0, 5) * CFrame.Angles(0, math.pi / 2, 0)
+	P.place("CellarLadder", ladder, f, 1)
+	Gen.part(f, { Name = "Hatch", Size = V3(5, 0.5, 6), CFrame = cel * CFrame.new(S / 2 - 3.4, H - 0.2, 5), Material = Enum.Material.WoodPlanks, Color = rgb(74, 52, 38) })
+	local up = K.solid(f, V3(3, 6, 2), ladder * CFrame.new(0, 3.5, -1.6))
+	up.CanCollide = false
+	local plinth = cel * CFrame.new(0, 0, -3.6)
+	P.place("SoulDais", plinth, f, V3(0.32, 0.5, 0.32))
+	K.disc(f, (plinth * CFrame.new(0, 1.5, 0)).Position, 3.4, 1.5)
+	local boxCF = plinth * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, math.pi, 0)
+	local parts = P.place("OrbBox", boxCF, f, 1.05)
+	local orb = K.find(parts, ".Glow") or K.solid(f, V3(1.4, 1.4, 1.4), boxCF * CFrame.new(0, 2.6, 0))
+	Gen.glow(f, orb.Position + V3(0, 1.6, 0), rgb(255, 84, 60), 26, 2.2, true)
+	Gen.glow(f, (cel * CFrame.new(5, 10, 6)).Position, rgb(255, 150, 90), 24, 0.7)
+	f.Parent = parent
 	return {
 		diary = diary, hatch = hatch, orb = orb, up = up,
-		cellarIn = (cellar * CFrame.new(5, 3.5, 6)) * CFrame.Angles(0, math.pi, 0),
-		houseIn = (base * CFrame.new(7, 3.5, -1)),
+		cellarIn = (cel * CFrame.new(S / 2 - 6, 3.4, 6)) * CFrame.Angles(0, 0.7, 0),
+		houseIn = at(-4.6, 2.6, 4) * CFrame.Angles(0, -math.pi / 2, 0),
 	}
 end
 
@@ -153,7 +203,7 @@ local function spawnPack(f, spot: Vector3, gen: number, pool, index: number)
 				spawnPack(f, s2, gen, pool, i2)
 			end
 		end)
-	end, { noNav = true })
+	end, { nav = f.nav })
 	mark(group.members)
 	table.insert(f.groups, group)
 end
@@ -173,71 +223,288 @@ local function build(seed: number)
 		field.folder:Destroy()
 	end
 	local rng = Random.new(seed)
-	local O = M.ORIGIN
-	local size = M.HALF * 2
+	local O, HALF = M.ORIGIN, M.HALF
+	local size = HALF * 2
 	local folder = Instance.new("Folder")
 	folder.Name = "Floor5Mirror"
-	-- 땅: 그을린 황야(5층 바닥과 같은 갈라진 용암 재질)
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, 40, 0)), Vector3.new(size + 40, 100, size + 40), Enum.Material.Air)
-	terrain:FillBlock(CFrame.new(O + Vector3.new(0, -8, 0)), Vector3.new(size + 40, 16, size + 40), Enum.Material.CrackedLava)
-	-- 가장자리: 낮은 불벽(넘어가지 못하게)
-	for _, e in { { Vector3.new(size + 40, 30, 8), Vector3.new(0, 15, -M.HALF - 16) }, { Vector3.new(size + 40, 30, 8), Vector3.new(0, 15, M.HALF + 16) },
-		{ Vector3.new(8, 30, size + 40), Vector3.new(-M.HALF - 16, 15, 0) }, { Vector3.new(8, 30, size + 40), Vector3.new(M.HALF + 16, 15, 0) } } do
-		part(folder, { Name = "Edge", Size = e[1], CFrame = CFrame.new(O + e[2]), Color = Color3.fromRGB(255, 90, 30), Material = Enum.Material.Neon, Transparency = 0.55, CanQuery = false })
+	local function sub(name: string): Folder
+		local q = Instance.new("Folder")
+		q.Name = name
+		q.Parent = folder
+		return q
 	end
-	-- 언덕 몇
-	for _ = 1, 10 do
-		local p = O + Vector3.new(rng:NextNumber(-M.HALF + 30, M.HALF - 30), -6, rng:NextNumber(-M.HALF + 30, M.HALF - 30))
-		terrain:FillBall(p, rng:NextNumber(12, 22), Enum.Material.CrackedLava)
+	local wild, trees, lake, ash = sub("Wild"), sub("Trees"), sub("Lake"), sub("Ash")
+	local function V(x: number, z: number): Vector3
+		return O + V3(x, 0, z)
 	end
-	task.wait()
-	local groundParams = RaycastParams.new()
-	groundParams.FilterType = Enum.RaycastFilterType.Include
-	groundParams.FilterDescendantsInstances = { terrain }
-	local function groundAt(p: Vector3): Vector3
-		local hit = Workspace:Raycast(Vector3.new(p.X, O.Y + 40, p.Z), Vector3.new(0, -80, 0), groundParams)
-		return if hit then hit.Position else Vector3.new(p.X, O.Y, p.Z)
+	local function zone(p: Vector3): string
+		return Floor5.mirrorZone(p)
 	end
-	-- 숲: 북쪽 2/3(스타트 포인트 황야는 남쪽)
-	local trees = Instance.new("Folder")
-	trees.Name = "Trees"
-	trees.Parent = folder
-	local houseAt = groundAt(O + Vector3.new(-40, 0, -110))
-	local steleAt = groundAt(O + Vector3.new(160, 0, -170))
-	local fires = 0
-	for _ = 1, 150 do
-		local p = O + Vector3.new(rng:NextNumber(-M.HALF + 12, M.HALF - 12), 0, rng:NextNumber(-M.HALF + 12, M.HALF * 0.35))
-		if (Vector3.new(p.X, 0, p.Z) - Vector3.new(houseAt.X, 0, houseAt.Z)).Magnitude > 26 and (Vector3.new(p.X, 0, p.Z) - Vector3.new(steleAt.X, 0, steleAt.Z)).Magnitude > 20 then
-			local fire = fires < 14 and rng:NextNumber() < 0.12
-			if fire then
-				fires += 1
-			end
-			burningTree(trees, groundAt(p), rng, fire)
+	---------------- 땅: 황야 · 숲은 검붉게 갈라진 흙, 북쪽은 재
+	local EARTH, ASH = Enum.Material.Asphalt, Enum.Material.Salt
+	terrain:FillBlock(CFrame.new(O + V3(0, 60, 0)), V3(size + 160, 180, size + 160), Enum.Material.Air)
+	for x = -HALF - 60, HALF + 40, 20 do
+		for z = -HALF - 60, HALF + 40, 20 do
+			local p = V(x + 10, z + 10)
+			terrain:FillBlock(CFrame.new(p + V3(0, Gen.LEVEL - 10, 0)), V3(20, 20, 20), if zone(p) == "ASH" then ASH else EARTH)
+		end
+		if x % 100 == 0 then
+			task.wait()
 		end
 	end
-	-- 벽돌집 + 지하실
-	local house = burntHouse(folder, houseAt)
-	-- 숲 사이 거대한 비석(원작)
-	local stele = part(folder, { Name = "GiantStele", Size = Vector3.new(14, 34, 4), CFrame = CFrame.new(steleAt + Vector3.new(0, 16, 0)) * CFrame.Angles(0, 0.4, 0.04), Color = Color3.fromRGB(40, 32, 30), Material = Enum.Material.Slate })
-	local glyph = part(folder, { Name = "Glyph", Size = Vector3.new(9, 24, 0.2), CFrame = stele.CFrame * CFrame.new(0, 2, -2.1), Color = Color3.fromRGB(255, 120, 50), Material = Enum.Material.Neon, Transparency = 0.4, CanCollide = false, CanQuery = false })
-	local _ = glyph
-	-- 스타트 포인트(황야) + 돌아가는 거울
-	local startAt = groundAt(O + Vector3.new(0, 0, M.HALF - 50))
-	local back = part(folder, { Name = "ReturnMirror", Size = Vector3.new(7, 12, 0.6), CFrame = CFrame.lookAt(startAt + Vector3.new(0, 6, 8), startAt + Vector3.new(0, 6, 20)), Color = Color3.fromRGB(255, 150, 110), Material = Enum.Material.Glass, Reflectance = 0.6 })
-	local bl = Instance.new("PointLight")
-	bl.Color = Color3.fromRGB(255, 140, 100)
-	bl.Range = 20
-	bl.Brightness = 1.2
-	bl.Shadows = false
-	bl.Parent = back
+	local L, lr = V(M.LAKE[1], M.LAKE[2]), M.LAKE[3]
+	for _ = 1, 34 do -- 얕은 둔덕(큰 공의 윗부분만)
+		local p = V(rng:NextNumber(-HALF + 30, HALF - 30), rng:NextNumber(M.ASH_Z + 40, HALF - 30))
+		if (p - L).Magnitude > lr + 50 then
+			local r = rng:NextNumber(50, 90)
+			terrain:FillBall(p - V3(0, r + rng:NextNumber(-1.6, 0.4), 0), r, EARTH)
+		end
+	end
+	for _ = 1, 46 do -- 재 언덕
+		local p = V(rng:NextNumber(-HALF + 20, HALF - 20), rng:NextNumber(-HALF + 20, M.ASH_Z - 26))
+		local mid = math.abs(p.X - O.X - 26 * math.sin(p.Z * 0.02)) -- 가운데로 난 산길은 낮게
+		local r = rng:NextNumber(46, 84)
+		if mid > 66 then
+			terrain:FillBall(p - V3(0, r - rng:NextNumber(3, 10), 0), r, ASH)
+		elseif mid > 24 then
+			terrain:FillBall(p - V3(0, r + rng:NextNumber(-1.4, 0.6), 0), r, ASH)
+		end
+	end
+	task.wait()
+	-- 둔덕 공의 아래쪽(땅속)은 비움: 벽돌집 지하실이 그 안에 있음
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			terrain:FillBlock(CFrame.new(O + V3(sx * (size + 160) / 4, -114, sz * (size + 160) / 4)), V3((size + 160) / 2, 180, (size + 160) / 2), Enum.Material.Air)
+			task.wait()
+		end
+	end
+	---------------- 용암호수와 제단 섬(자리 20 · 21)
+	terrain:FillCylinder(CFrame.new(L + V3(0, 8, 0)), 30, lr, Enum.Material.Air)
+	terrain:FillCylinder(CFrame.new(L - V3(0, 8, 0)), 4, lr + 4, Enum.Material.CrackedLava)
+	local lava = Gen.lava(lake, CFrame.new(L - V3(0, 2.4, 0)), V3(lr * 2 + 70, 2, lr * 2 + 6), V3(1.6, 0, 0), true)
+	lava.Name = "LakeLava"
+	F5.mirrorLava = lava
+	F5.watchLava()
+	local altar = V(M.ALTAR[1], M.ALTAR[2])
+	local IR = 46
+	terrain:FillCylinder(CFrame.new(altar - V3(0, 6, 0)), 4, IR, Enum.Material.CrackedLava)
+	Gen.pad(altar, IR, 0.2, Enum.Material.CrackedLava)
+	local shore = V(M.LAKE[1] - lr - 2, M.LAKE[2] + 34) -- 둑길이 시작되는 서쪽 물가
+	local toAltar = ((altar - shore) * V3(1, 0, 1)).Unit
+	local far = ((altar - shore) * V3(1, 0, 1)).Magnitude - IR + 6
+	local n = math.max(1, math.round(far / 56))
+	for i = 1, n do
+		P.place("HexCauseway", P.face(shore + toAltar * (i - 0.5) * far / n + V3(0, 0.1, 0), toAltar), lake, V3(0.92, 1, far / n / 57), nil)
+	end
+	-- 물가를 두른 육각 돌기둥: 둑길 어귀만 트임. 제단 뒤는 높게
+	for i = 0, 35 do
+		local a = (i + rng:NextNumber(-0.2, 0.2)) / 36 * TAU
+		local d = V3(math.cos(a), 0, math.sin(a))
+		local p = L + d * (lr + rng:NextNumber(3, 9))
+		if (p - shore).Magnitude > 34 then
+			local back = d:Dot((altar - L).Unit)
+			P.place("HexCluster", P.face(p - V3(0, rng:NextNumber(1, 4), 0), -d), lake, V3(rng:NextNumber(0.9, 1.15), (if back > 0.3 then rng:NextNumber(1.3, 2) else rng:NextNumber(0.55, 1.05)), rng:NextNumber(0.9, 1.1)))
+		end
+	end
+	for i = 0, 10 do -- 제단 섬 둘레
+		local a = i / 11 * TAU + 0.2
+		local d = V3(math.cos(a), 0, math.sin(a))
+		if d:Dot(-toAltar) < 0.72 then
+			P.place("HexCluster", P.face(altar + d * (IR + 2) - V3(0, 6, 0), -d), lake, V3(0.75, if d:Dot(toAltar) > 0.2 then rng:NextNumber(1.1, 1.5) else rng:NextNumber(0.35, 0.5), 0.75))
+		end
+	end
+	for _ = 1, 13 do -- 떠 있는 용암 딱지
+		local a, q = rng:NextNumber(0, TAU), rng:NextNumber(24, lr - 26)
+		local p = L + V3(math.cos(a), 0, math.sin(a)) * q
+		local along = (p - shore):Dot(toAltar)
+		local off = ((p - shore) - toAltar * along).Magnitude
+		if (p - altar).Magnitude > IR + 20 and (off > 34 or along < 0 or along > far) then
+			P.place("LavaCrust", P.yaw(p - V3(0, 1.0, 0), rng:NextNumber(0, TAU)), lake, rng:NextNumber(0.8, 1.35), nil, { solid = false })
+		end
+	end
+	P.place("DeadAltar", P.face(altar + toAltar * 4, -toAltar), lake, 1)
+	local gateCF = P.face(altar + toAltar * 31, -toAltar)
+	P.place("AltarGate", gateCF, lake, 1.15)
+	Gen.mark(lake, "F5Sheen", gateCF * CFrame.new(0, 12.4, 0), V3(12.4, 24, 0.2), { Kind = "SOUL" })
+	local gateway = K.solid(lake, V3(12, 20, 2), gateCF * CFrame.new(0, 10, 0))
+	gateway.CanCollide = false
+	for _, s in { -1, 1 } do
+		local p = altar - toAltar * 25 + V3(-toAltar.Z, 0, toAltar.X) * s * 19
+		P.place("IronFireBowl", P.yaw(p, s), lake, 1.15)
+		K.fire(p + V3(0, 6, 0), lake, "basket", 1.3, nil, 0.6)
+		local q = altar + toAltar * 14 + V3(-toAltar.Z, 0, toAltar.X) * s * 25
+		P.place("IronFireBowl", P.yaw(q, s), lake, 0.95)
+		K.fire(q + V3(0, 5, 0), lake, "basket", 1, nil, 0.6)
+	end
+	for i = 0, 7 do
+		local a = i / 8 * TAU
+		Gen.glow(lake, L + V3(math.cos(a) * lr * 0.68, 11, math.sin(a) * lr * 0.68), rgb(255, 142, 78), 58, 0.8, true)
+	end
+	Gen.glow(lake, altar + V3(0, 24, 0) - toAltar * 16, rgb(255, 170, 120), 52, 0.45)
+	Gen.glow(lake, (gateCF * CFrame.new(0, 12, -8)).Position, rgb(170, 90, 255), 38, 1.1)
+	Gen.mark(lake, "F5Heat", CFrame.new(L), V3(lr * 1.8, 1, lr * 1.8), { Kind = "EMBER" })
+	task.wait()
+
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Include
+	ray.FilterDescendantsInstances = { terrain }
+	local function groundAt(p: Vector3): Vector3
+		local hit = Workspace:Raycast(V3(p.X, O.Y + 90, p.Z), V3(0, -130, 0), ray)
+		return if hit then hit.Position else V3(p.X, O.Y, p.Z)
+	end
+	-- 가장자리: 안개 너머로 보이는 바위 능선 + 안 보이는 울타리
+	P.ridge(folder, O, size, size, rng, function(p: Vector3)
+		return if p.Z < O.Z + M.ASH_Z then ASH else EARTH
+	end, 26, 58, true)
+	task.wait()
+
+	---------------- 황야 · 검은 불꽃의 숲(자리 15 · 16 · 17 · 19)
+	local posts = {} -- 몬스터가 비켜 갈 것
+	local houseAt = groundAt(V(M.HOUSE[1], M.HOUSE[2]))
+	local steleAt = groundAt(V(M.STELE[1], M.STELE[2]))
+	local startAt = groundAt(V(M.START[1], M.START[2]))
+	Gen.pad(houseAt, 30, houseAt.Y, EARTH) -- 집터를 고름
+	local home = house(folder, P.face(houseAt - V3(0, 0.4, 0), V3(0, 0, 1)))
+	table.insert(posts, { houseAt, 23 })
+	P.place("ColossalStele", P.face(steleAt - V3(0, 1, 0), CFrame.Angles(0, 0.22, 0):VectorToWorldSpace(V3(0, 0, 1))), wild, 1)
+	Gen.glow(wild, steleAt + V3(4, 16, 30), rgb(255, 110, 70), 50, 1.1)
+	table.insert(posts, { steleAt, 18 })
+	local spots: { Vector3 } = {}
+	local function scatter(count: number, gap: number, area: (Vector3) -> boolean, x0: number, x1: number, z0: number, z1: number, fn: (Vector3, number) -> ())
+		local made, tries = 0, 0
+		while made < count and tries < count * 40 do
+			tries += 1
+			local p = V(rng:NextNumber(x0, x1), rng:NextNumber(z0, z1))
+			local ok = area(p)
+			for _, q in spots do
+				if ok and ((q - p) * V3(1, 0, 1)).Magnitude < gap then
+					ok = false
+				end
+			end
+			if ok then
+				made += 1
+				table.insert(spots, p)
+				fn(p, made)
+			end
+		end
+	end
+	local function clear(p: Vector3, z: string): boolean
+		return zone(p) == z and (p - houseAt).Magnitude > 40 and (p - steleAt).Magnitude > 38 and (p - startAt).Magnitude > 60 and (p - L).Magnitude > lr + 22
+	end
+	scatter(44, 33, function(p)
+		return clear(p, "FOREST")
+	end, -HALF + 20, HALF - 20, M.ASH_Z, 226, function(p, i)
+		local b = i % 3 == 0
+		local s = rng:NextNumber(0.92, 1.35)
+		local cf = P.yaw(groundAt(p) - V3(0, 0.7, 0), rng:NextNumber(0, TAU))
+		P.place(if b then "BlackFireTreeB" else "BlackFireTree", cf, trees, s)
+		P.trunk(groundAt(p) + (if b then Vector3.zero else Vector3.zero), (if b then 3 else 4) * s, 14, trees)
+		table.insert(posts, { p, 4.5 * s })
+		-- 검은 불꽃(원작: 1년 내내 타는 검은 불꽃): 갈라진 가지 사이에서 솟음
+		local top = if b then cf * CFrame.new(-8.5 * s, 15 * s, 0) else cf * CFrame.new(0, 13.5 * s, 0)
+		P.fire(top.Position, trees, "black", (if b then 1.05 else 1.3) * s)
+		if not b and i % 2 == 0 then
+			P.fire((cf * CFrame.new(5 * s, 15 * s, 3 * s)).Position, trees, "black", 0.7 * s)
+		end
+	end)
+	scatter(16, 18, function(p)
+		return clear(p, "FOREST")
+	end, -HALF + 20, HALF - 20, M.ASH_Z, 226, function(p)
+		local s = rng:NextNumber(0.7, 1.05)
+		P.place("BurnStump", P.yaw(groundAt(p) - V3(0, 0.3, 0), rng:NextNumber(0, TAU)), trees, s)
+		P.fire(groundAt(p) + V3(0, 4.6 * s, 0), trees, "black", 0.62 * s)
+		table.insert(posts, { p, 6 * s })
+	end)
+	scatter(18, 46, function(p)
+		return clear(p, "WASTE")
+	end, -HALF + 24, HALF - 24, 190, HALF - 24, function(p)
+		local s = rng:NextNumber(0.7, 1.4)
+		P.place("WasteRock", P.yaw(groundAt(p) - V3(0, 0.8, 0), rng:NextNumber(0, TAU)), wild, s)
+		table.insert(posts, { p, 9 * s })
+	end)
+	task.wait()
+
+	---------------- 잿빛산맥(자리 14): 바늘 같은 봉우리 사이로 난 길
+	local function trail(z: number): number
+		return O.X + 26 * math.sin(z * 0.02)
+	end
+	for i = 0, 11 do -- 길 양옆의 첨봉
+		local z = M.ASH_Z - 34 - math.floor(i / 2) * 42 + rng:NextNumber(-8, 8)
+		local sd = if i % 2 == 0 then 1 else -1
+		local p = groundAt(V3(trail(z) + sd * rng:NextNumber(66, 96), 0, O.Z + z))
+		local s = rng:NextNumber(0.8, 1.2)
+		P.place(if rng:NextNumber() < 0.55 then "AshNeedleA" else "AshNeedleB", P.yaw(p - V3(0, 2, 0), rng:NextNumber(0, TAU)), ash, V3(s, s * rng:NextNumber(0.9, 1.25), s))
+		table.insert(spots, p)
+		table.insert(posts, { p, 24 * s })
+	end
+	scatter(14, 70, function(p)
+		return zone(p) == "ASH" and math.abs(p.X - trail(p.Z - O.Z)) > 120
+	end, -HALF + 26, HALF - 26, -HALF + 26, M.ASH_Z - 26, function(p)
+		local s = rng:NextNumber(0.75, 1.4)
+		P.place(if rng:NextNumber() < 0.5 then "AshNeedleA" else "AshNeedleB", P.yaw(groundAt(p) - V3(0, 2, 0), rng:NextNumber(0, TAU)), ash, V3(s, s * rng:NextNumber(0.8, 1.2), s))
+		table.insert(posts, { p, 24 * s })
+	end)
+	for _, z in { M.ASH_Z - 22, M.ASH_Z - 168 } do -- 켜켜이 쌓인 바위 문
+		local p = groundAt(V3(trail(z), 0, O.Z + z))
+		local cf = P.face(p - V3(0, 0.8, 0), V3(26 * 0.02 * math.cos(z * 0.02), 0, 1))
+		P.place("AshArch", cf, ash, 1.12, nil, { solid = false })
+		for _, sd in { -1, 1 } do
+			K.solid(ash, V3(14, 28, 10), cf * CFrame.new(sd * 16.4, 13, 0))
+			table.insert(posts, { (cf * CFrame.new(sd * 16.4, 0, 0)).Position, 8 })
+		end
+	end
+	scatter(20, 30, function(p)
+		return zone(p) == "ASH" and math.abs(p.X - trail(p.Z - O.Z)) > 22
+	end, -230, 260, -HALF + 30, M.ASH_Z - 16, function(p, i)
+		local g = groundAt(p)
+		if i % 5 == 0 then
+			P.place("AshCart", P.yaw(g - V3(0, 0.4, 0), rng:NextNumber(0, TAU)), ash, rng:NextNumber(0.95, 1.1))
+			table.insert(posts, { p, 8 })
+		elseif i % 5 == 2 then
+			P.place("AshDrift", P.yaw(g - V3(0, 1.2, 0), rng:NextNumber(0, TAU)), ash, rng:NextNumber(0.7, 1.05), nil, { solid = false })
+		else
+			local s = rng:NextNumber(0.85, 1.2)
+			P.place("AshTree", P.yaw(g - V3(0, 0.6, 0), rng:NextNumber(0, TAU)), ash, s)
+			P.trunk(g, 2 * s, 12, ash)
+			table.insert(posts, { p, 3 * s })
+		end
+	end)
+	for i = 1, 7 do -- 재로 굳은 탐험가들: 산길을 오르다 멈춘 채
+		local z = M.ASH_Z - 40 - i * 26 + rng:NextNumber(-6, 6)
+		local p = groundAt(V3(trail(z) + rng:NextNumber(-15, 15), 0, O.Z + z))
+		P.place("AshExplorer", P.face(p - V3(0, 0.2, 0), V3(rng:NextNumber(-0.7, 0.7), 0, if rng:NextNumber() < 0.75 then -1 else 1)), ash, rng:NextNumber(1, 1.12))
+	end
+	for i = 0, 5 do
+		local z = M.ASH_Z - 30 - i * 42
+		Gen.glow(ash, groundAt(V3(trail(z), 0, O.Z + z)) + V3(0, 24, 0), rgb(214, 212, 214), 60, 0.55)
+	end
+	task.wait()
+
+	---------------- 스타트 포인트(황야) + 돌아가는 거울(자리 15)
+	local mirrorCF = P.face(startAt + V3(0, 0, 11), V3(0, 0, -1))
+	P.place("StandMirror", mirrorCF, wild, 1.12)
+	Gen.mark(wild, "F5Sheen", mirrorCF * CFrame.new(0, 7.2, -0.6), V3(6, 10, 0.2), { Kind = "WARM" })
+	Gen.glow(wild, (mirrorCF * CFrame.new(0, 7, -5)).Position, rgb(255, 160, 96), 32, 1.2)
+	local back = K.solid(wild, V3(8, 12, 2), mirrorCF * CFrame.new(0, 6, 0))
+	back.CanCollide = false
 	folder.Parent = Workspace
 
 	local f = {
-		folder = folder, rng = rng, groundAt = groundAt, groups = {}, house = house,
-		start = CFrame.lookAt(startAt + Vector3.new(0, 3.5, -6), startAt + Vector3.new(0, 3.5, -30)), -- 숲 쪽(북)을 본다
+		folder = folder, rng = rng, groundAt = groundAt, groups = {}, house = home, nav = SteerNav.new(posts),
+		start = CFrame.lookAt(startAt + V3(0, 3.5, 0), startAt + V3(0, 3.5, -30)), -- 숲 쪽(북)을 본다
 		orbTaken = {} :: { [number]: boolean },
 	}
+	local function spot(at: Vector3, look: Vector3): CFrame
+		local g = groundAt(at) + V3(0, 3.5, 0)
+		return CFrame.lookAt(g, V3(look.X, g.Y, look.Z))
+	end
+	f.places = { -- 개발자 명령 /f5 가 가는 자리
+		WASTE = f.start, FOREST = spot(V(0, 170), V(0, 0)), HOUSE = spot(houseAt + V3(-4, 0, 34), houseAt), CELLAR = home.cellarIn,
+		STELE = spot(steleAt + V3(6, 0, 62), steleAt), ASH = spot(V3(trail(M.ASH_Z - 6), 0, O.Z + M.ASH_Z - 6), V3(trail(M.ASH_Z - 90), 0, O.Z + M.ASH_Z - 90)),
+		LAVA = spot(shore - toAltar * 14, altar), ALTAR = spot(altar - toAltar * 38, altar),
+	}
 	field = f
+	local house = home
 
 	-- 읽기·문·보주·돌아가기
 	local pr = F5.prompt(house.diary, "읽기", "그을린 일기장", 0)
@@ -262,27 +529,41 @@ local function build(seed: number)
 		Remotes.CombatEvent:FireClient(player, { t = "burst", pos = house.orb.Position, r = 4, color = Color3.fromRGB(255, 130, 50), dur = 0.6 })
 		AchievementService.unlock(player, "fireOrb")
 	end)
-	local backPr = F5.prompt(back, "돌아가기", "5층 · 대마경", 0.5)
-	backPr.Triggered:Connect(function(player)
-		Mirror.leave(player)
-	end)
+	for _, q in { back, gateway } do -- 서 있는 거울 · 망자의 제단의 문
+		local backPr = F5.prompt(q, "돌아가기", "5층 · 대마경", 0.5)
+		backPr.Triggered:Connect(function(player)
+			Mirror.leave(player)
+		end)
+	end
 	DungeonRun.addWaitPrompt(back)
 
-	-- 몬스터: 숲 곳곳(남쪽 황야는 비워 둔다)
-	local spots = {}
-	for _ = 1, 7 do
-		local p = O + Vector3.new(rng:NextNumber(-M.HALF + 30, M.HALF - 30), 0, rng:NextNumber(-M.HALF + 30, M.HALF * 0.3))
-		table.insert(spots, groundAt(p))
+	-- 몬스터: 숲 곳곳과 산길(남쪽 황야 · 용암호수는 비워 둔다)
+	local dens = {}
+	for i = 1, 9 do
+		for _ = 1, 30 do
+			local p = if i <= 7 then V(rng:NextNumber(-HALF + 60, HALF - 60), rng:NextNumber(M.ASH_Z + 20, 190)) else groundAt(V3(trail(M.ASH_Z - 60 - (i - 8) * 110), 0, O.Z + M.ASH_Z - 60 - (i - 8) * 110))
+			local ok = i > 7 or clear(p, "FOREST")
+			for _, q in posts do
+				ok = ok and ((q[1] - p) * V3(1, 0, 1)).Magnitude > q[2] + 9
+			end
+			for _, q in dens do
+				ok = ok and (q - p).Magnitude > 70
+			end
+			if ok then
+				table.insert(dens, groundAt(p))
+				break
+			end
+		end
 	end
-	local pool = SpawnPool.new(spots)
+	local pool = SpawnPool.new(dens)
 	pool:fill(function(sp, i)
 		spawnPack(f, sp, gen, pool, i)
 	end)
 	-- 베르타스(원작 희귀종: 클랜도 1년에 한 번 볼까 말까): 거대한 비석 곁에 드물게
 	if rng:NextNumber() < (Workspace:GetAttribute("BertasChance") or M.BERTAS_CHANCE) then
-		local rec = MonsterService.spawn("Bertas", groundAt(steleAt + Vector3.new(0, 0, 24)), false)
+		local rec = MonsterService.spawn("Bertas", groundAt(steleAt + Vector3.new(0, 0, 34)), false)
 		if rec then
-			rec.nav = false
+			rec.nav = f.nav
 			mark({ rec })
 			table.insert(f.groups, { members = { rec } })
 		end
@@ -293,7 +574,7 @@ local function build(seed: number)
 			parts += 1
 		end
 	end
-	print(string.format("[Floor5Mirror] 생성 seed=%d, 부품 %d, 불 효과 %d", seed, parts, fires))
+	print(string.format("[Floor5Mirror] 생성 seed=%d, 부품 %d, 나무 · 바위 %d, 몬스터 자리 %d", seed, parts, #posts, #dens))
 	return f
 end
 
@@ -313,6 +594,10 @@ function Mirror.leave(player: Player)
 	if land then
 		F5.teleport(player, land.start)
 	end
+end
+
+function Mirror.place(key: string): CFrame?
+	return field and field.places[key]
 end
 
 function Mirror.regen(seed: number?)

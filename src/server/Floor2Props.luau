@@ -85,6 +85,14 @@ for _, n in { "Plinth", "PlinthB", "CornerPillar", "PaleColumn", "Niche", "Statu
 	"ArenaPost", "BronzeGong", "Hedge", "VineBench", "GardenShears", "TerraceRim", "Arcade", "FlowerArch" } do -- 투기장 · 정원
 	SOLID[n] = true
 end
+for _, n in { "HellWallA", "HellWallB", "HellWallC", "WailWallA", "WailWallB", "WailWallC", "FrostWallA", "FrostWallB", "FrostWallC", "ShardWallA", "ShardWallB", "ShardWallC", "FrostFall", "LavaFall", "WailCliff", -- 5층: 절벽
+	"HellCornerA", "HellCornerB", "WailCornerA", "WailCornerB", "FrostCornerA", "FrostCornerB", "ShardCornerA", "ShardCornerB",
+	"HellNeedle", "HellNeedleB", "FireVent5", "RockBrazier", "ClawBoulder", "MirrorPiece", "GiantHorn", "FallenArms", "GreatMirror", "FrozenMirror", "BurstMirror", -- 협곡
+	"LeanRock", "RockFall", "MistHole", "SwordCairn", "IceColumn", "IcicleBoulder", "BeastInIce", "SnowTent", "FrozenHearth", "SnowSled", "BigShard", "LeanShardA", "LeanShardB", "SoulDais", "DiscRingH", "DiscRingW", "DiscRingS",
+	"BigTent", "HideTentS", "CampCauldron", "WeaponStand", "CargoPile", "FurBench", "MapBoard", "SackCart", "HideRack", "RagCairn", -- 야영지
+	"StandMirror", "WasteRock", "BurnStump", "ColossalStele", "AshNeedleA", "AshNeedleB", "AshCart", "HexCluster", "HexCauseway", "DeadAltar", "AltarGate", "IronFireBowl", "BurntTable", "BurntBed", "DiaryDesk", "OrbBox", "JarShelf" } do -- 불의 거울
+	SOLID[n] = true
+end
 local HARD_PART = { Rock = true, Body = true, Bone = true }
 local WOOD_HARD = { HollowLog = true, Stump = true, StickCage = true, StakeFence = true, SpikeLog = true, OldWell = true }
 

@@ -27,6 +27,7 @@ local ScreenFx = require(script.Parent.ScreenFx)
 local ShoulderCamera = require(script.Parent.ShoulderCamera)
 local Floor3Fx = require(script.Parent.Floor3Fx)
 local Floor4Fx = require(script.Parent.Floor4Fx)
+local Floor5Fx = require(script.Parent.Floor5Fx)
 
 local player = Players.LocalPlayer
 local DungeonClient = {}
@@ -61,7 +62,7 @@ local function setSky(key: string?)
 		return
 	end
 	skyKey = key
-	local look = key and (Floor2.SKY[key] or Floor3.SKY[key] or Floor4.SKY[key])
+	local look = key and (Floor2.SKY[key] or Floor3.SKY[key] or Floor4.SKY[key] or (string.sub(key, 1, 3) == "F5_" and Floor5.SKY[string.sub(key, 4)]))
 	if zoneSky then
 		zoneSky:Destroy()
 		zoneSky = nil
@@ -110,6 +111,8 @@ local function enterDungeon(z: string)
 		Floor3Fx.preload()
 	elseif z == "F3" then
 		Floor4Fx.preload()
+	elseif z == "F4" then
+		Floor5Fx.preload()
 	end
 	ScreenFx.setDungeon(true)
 	-- 들어서자마자 카메라를 캐릭터가 보는 쪽(갈 방향) 뒤로 돌린다. 예전 카메라 방향이 남아 있으면
@@ -126,7 +129,7 @@ local function enterDungeon(z: string)
 	local lighting = if z == "F1" then DUNGEON_LIGHTING
 		elseif z == "F3" then Floor3Fx.lightAt(if root then root.Position else Floor3.ORIGIN)
 		elseif z == "F4" then Floor4.LIGHTING[player:GetAttribute("Floor4Zone") or "ROOM"] or Floor4.LIGHTING.ROOM
-		elseif z == "F5" then Floor5.LIGHTING.DEFAULT
+		elseif z == "F5" then Floor5Fx.lightAt(if root then root.Position else nil)
 		elseif z == "F6" then Floor6.LIGHTING
 		elseif z == "F7" then Floor7.LIGHTING.DEFAULT
 		elseif z == "F8" then Floor8.LIGHTING
@@ -166,7 +169,7 @@ local function enterDungeon(z: string)
 	elseif z == "F3" then
 		Floor3Fx.enter()
 	end
-	if f2 or z == "F3" or z == "F4" then
+	if f2 or z == "F3" or z == "F4" or z == "F5" then
 		local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
 		if clouds and clouds.Enabled then
 			clouds.Enabled = false
@@ -181,6 +184,8 @@ local function leaveDungeon()
 		third = nil
 	elseif zone == "F4" then
 		Floor4Fx.leave()
+	elseif zone == "F5" then
+		Floor5Fx.leave()
 	end
 	inside = false
 	zone = nil
@@ -357,7 +362,7 @@ function DungeonClient.start()
 	RunService.RenderStepped:Connect(function(dt)
 		if zone ~= "F1" then -- 고리별 밝기는 1층 수정동굴만
 			local dir = if zone and string.sub(zone, 1, 2) == "F2" then string.sub(zone, 3) else nil
-			local hand = if dir then (mood > 0.5 and Floor2.HAND_FAR[dir] or Floor2.HAND[dir]) elseif zone == "F3" and third then Floor3.LIGHTING[third].hand elseif zone == "F4" then Floor4.HAND[player:GetAttribute("Floor4Zone") or "ROOM"] else nil
+			local hand = if dir then (mood > 0.5 and Floor2.HAND_FAR[dir] or Floor2.HAND[dir]) elseif zone == "F3" and third then Floor3.LIGHTING[third].hand elseif zone == "F4" then Floor4.HAND[player:GetAttribute("Floor4Zone") or "ROOM"] elseif zone == "F5" then Floor5.HAND[Floor5Fx.zone()] else nil
 			if Lighting:GetAttribute("DevHold") then -- 시험 도구: 조명을 손으로 만지는 동안
 				return
 			end
@@ -489,7 +494,7 @@ function DungeonClient.start()
 	end)
 
 	local challengerAura: Part? = nil -- 6층 아틀란테 [도전자]
-	-- 5~10층 · 균열의 눈 · 불티 · 재(4층은 12-25 부터 Floor4Fx)
+	-- 6~10층 · 균열의 눈 · 불티 · 재(4 · 5층은 Floor4Fx · Floor5Fx)
 	local towerFx: Part? = nil
 	local function towerParticles(kind: string?)
 		if not towerFx then
@@ -672,36 +677,14 @@ function DungeonClient.start()
 			end
 			return
 		end
-		if zone == "F5" then
-			-- 5층 대마경: 필드마다 조명(스타트 포인트는 정육점 같은 빨간 조명 — 원작), 지옥불·용암·불의 거울엔 불티, 서리엔 눈, 잿빛산맥엔 재
-			local f = player:GetAttribute("Floor5Field")
-			local L = Floor5.LIGHTING[f or "DEFAULT"] or Floor5.LIGHTING.DEFAULT
-			local k = math.min(1, dt * 1.2)
-			for _, key in LERP_KEYS do
-				(Lighting :: any)[key] = ((Lighting :: any)[key] :: Color3):Lerp(L[key], k)
-			end
-			Lighting.FogStart += (L.FogStart - Lighting.FogStart) * k
-			Lighting.FogEnd += (L.FogEnd - Lighting.FogEnd) * k
-			Lighting.Brightness += (L.Brightness - Lighting.Brightness) * k
-			Lighting.ExposureCompensation += (L.ExposureCompensation - Lighting.ExposureCompensation) * k
-			local kind = if f == "HELLFIRE" or f == "LAVA" or f == "MIRROR" then "HEAT" elseif f == "FROST" then "COLD" elseif f == "ASH" then "ASH" else nil
-			towerParticles(kind)
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if root and towerFx then
-				towerFx.CFrame = CFrame.new(root.Position + Vector3.new(0, if kind == "HEAT" then -2 else 18, 0))
-			end
-			return
-		end
-		if zone ~= "F4" then
-			if towerFx then
-				towerParticles(nil)
-			end
-			return
-		end
 		if towerFx then
 			towerParticles(nil)
 		end
-		setSky(Floor4Fx.look(dt)) -- 석실 모습 · 시련 · 히든 필드마다 조명과 하늘(공기는 Floor2Fx.AIR 의 F4_*)
+		if zone == "F4" then
+			setSky(Floor4Fx.look(dt)) -- 석실 모습 · 시련 · 히든 필드마다 조명과 하늘(공기는 Floor2Fx.AIR 의 F4_*)
+		elseif zone == "F5" then
+			setSky(Floor5Fx.look(dt)) -- 네 협곡 · 쟁반 바위 · 불의 거울 안의 자리마다
+		end
 	end)
 
 	-- 마녀의 숲 「환각」(원작): 안개 너머에 몬스터 그림자가 서 있다가, 다가가면 사라진다(내 화면에서만)

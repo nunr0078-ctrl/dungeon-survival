@@ -1,4 +1,4 @@
--- 2·3·4층처럼 소품이 수천 개인 곳에서 이 화면이 그릴 필요 없는 것 빼기(12-25, 폰에서도 돌아가게)
+-- 2~5층처럼 소품이 수천 개인 곳에서 이 화면이 그릴 필요 없는 것 빼기(12-25, 폰에서도 돌아가게)
 --   안개에 완전히 묻힌 것 · 멀리 있는 자잘한 것(풀 · 낙엽 · 자갈)은 서서히 숨기고, 큰 나무는 멀면 가벼운 모형으로 바꿔 끼운다
 --   (요정의 숲 도착 자리에서 그리는 삼각형 144만 → 30만쯤. 로블록스의 자동 단계 줄이기는 300칸 안에서는 안 먹는다)
 --   서버 부품은 그대로 두고 내 화면에서만 LocalTransparencyModifier 로 숨기고, 먼 나무 자리에는 가벼운 모형(ReplicatedStorage.DungeonLod ← tools/floor2_lod.py · floor3_lod.py, 이름 「모형.부품」)을 세운다
@@ -17,11 +17,12 @@ local Floor1 = require(ReplicatedStorage.Shared.Config.Floor1)
 local Floor2 = require(ReplicatedStorage.Shared.Config.Floor2)
 local Floor3 = require(ReplicatedStorage.Shared.Config.Floor3)
 local Floor4 = require(ReplicatedStorage.Shared.Config.Floor4)
+local Floor5 = require(ReplicatedStorage.Shared.Config.Floor5)
 
 local FarCull = {}
 local PHONE = Device.PHONE
 local K = if PHONE then 0.7 else 1
-local TALL = { N = 1, E = 1.35, S = 1.8, W = 1.8, F3 = 1.25, F3G = 1, F4 = 1.05 }
+local TALL = { N = 1, E = 1.35, S = 1.8, W = 1.8, F3 = 1.25, F3G = 1, F4 = 1.05, F5 = 1.15, F5M = 1.3 }
 local SWAP, SWAP_SMALL = 95 * K, 46 * K -- 이보다 멀면 가벼운 모형(큰 나무 · 갈대처럼 작은 것)
 local FADE = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local GAP = 9 -- 경계에서 깜빡이지 않게
@@ -227,6 +228,10 @@ local function areaAt(cam: Vector3): (string?, string)
 		return "F3G", "Floor3Garden"
 	elseif Floor4.contains(cam) then -- 천공의 탑: 미로 벽 너머 · 정원 먼 섬
 		return "F4", "Floor4"
+	elseif Floor5.contains(cam) then
+		return "F5", "Floor5"
+	elseif Floor5.inMirror(cam) then -- 불의 거울
+		return "F5M", "Floor5Mirror"
 	end
 	return nil, ""
 end

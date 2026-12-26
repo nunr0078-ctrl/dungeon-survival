@@ -2,6 +2,7 @@
 --   불: 서버(Floor2Props.fire)가 꼬리표 VfxFire 로 자리만 알려 준다(속성 Kind torch · basket · camp · ember, S 크기, Near = 이 안에서만 타오름). 가까운 것만 켠다(빛은 가장 가까운 몇 개만 — 폰)
 --     3층(12-25): candle 촛불 · hearth 벽난로(속성 Dim 만큼 꺼져 감). 멀리 트인 곳(3층 언덕)에서는 먼 모닥불을 빛 점으로만
 --     4층(12-25): soul 공중에 뜬 푸르스름한 불꽃(원작) · soulv 운명의 방 보라 불꽃 · grate 바닥 창살에서 솟는 불 · vent 벽 구멍의 불
+--     5층(12-26): black 불의 거울 숲에서 1년 내내 타는 검은 불꽃(원작)
 --   공기: 카메라를 따라다니는 큰 상자에서 — 숲 별가루 티끌 · 협곡 흙먼지 바람 · 망자의 땅 낮은 안개 · 사막 모래 바람. 3층 필드는 client/Floor3Fx 가 AIR · HIGH · more 에 더함
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -53,9 +54,11 @@ local KIND = { -- 불꽃 크기 · 빈도 · 빛 닿는 거리 · 빛 세기
 	soulv = { size = 2.6, rate = 10, range = 44, bright = 1.3, high = 1.4, calm = true, float = 0.5 },
 	grate = { size = 3.4, rate = 26, range = 46, bright = 1.35, high = 3.4, calm = true },
 	vent = { size = 2.4, rate = 16, range = 34, bright = 1.2, high = 1.6, calm = true },
+	black = { size = 2.6, rate = 12, range = 34, bright = 0.9, high = 1.6, calm = true },
 }
 -- 4층 시안의 그린 불꽃(tools/floor4_flame.py 열여섯 칸이 끊김 없이 돎): 두 바퀴 사는 그림 한 장을 한 바퀴마다 겹쳐 내보내면 같은 칸끼리 포개져 이어져 보임
-local PAINT = { -- 그림 · 한 변(칸) · 가운데를 올릴 만큼(그림 속 불꽃 뿌리가 자리에 오게)
+local PAINT = { -- 그림 · 한 변(칸) · 가운데를 올릴 만큼(그림 속 불꽃 뿌리가 자리에 오게) · emit = 스스로 빛나는 정도(검은 불꽃은 0 이라야 검게 보임)
+	black = { tex = "f5_black", size = 10.5, up = 0.34, emit = 0 },
 	soul = { tex = "f4_soul", size = 8.2, up = 0.2 },
 	soulv = { tex = "f4_soulv", size = 9, up = 0.2 },
 	grate = { tex = "f4_fire", size = 10.4, up = 0.36 },
@@ -70,6 +73,7 @@ end
 local HUE = {
 	soul = { hue(rgb(236, 255, 255), rgb(112, 218, 255), rgb(24, 96, 200)), rgb(84, 190, 255), rgb(184, 218, 238), rgb(196, 244, 255) },
 	soulv = { hue(rgb(255, 240, 255), rgb(196, 124, 255), rgb(88, 34, 190)), rgb(160, 92, 255), rgb(190, 150, 250), rgb(236, 206, 255) },
+	black = { hue(rgb(255, 170, 90), rgb(150, 70, 190), rgb(40, 20, 60)), rgb(150, 52, 104), rgb(255, 122, 96), rgb(255, 178, 110) },
 }
 local fires: { [BasePart]: any } = {}
 local rng = Random.new()
@@ -96,7 +100,7 @@ local function build(p: BasePart)
 	local list = {
 		if paint then emitter(paint.tex, tall, {
 			Rate = 0, Lifetime = NR(LOOP * 2), Speed = NR(0, 0), FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NR(16 / LOOP), FlipbookBlendFrames = true, FlipbookStartRandom = false,
-			LightEmission = if hues then 0.3 else 0.18, Brightness = if hues then 1.15 else 1, Transparency = STEADY, -- 불은 세면 밑동이 하얗게 뭉개짐
+			LightEmission = paint.emit or (if hues then 0.3 else 0.18), Brightness = if hues then 1.15 else 1, Transparency = STEADY, -- 불은 세면 밑동이 하얗게 뭉개짐
  Size = NumberSequence.new(paint.size * s / 2), ZOffset = 0.4,
 		}) else emitter("sv_flame", at, { -- 불 혀(맨 앞: Dim 이 이 불꽃을 줄임)
 			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s * up_, 3.2 * s * up_), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s * up_, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,
@@ -195,7 +199,7 @@ local function veil(box: BasePart, props) -- 바람에 쓸린 옅은 장막
 end
 Floor2Fx.emitter, Floor2Fx.air, Floor2Fx.veil, Floor2Fx.AIR = emitter, air, veil, AIR
 Floor2Fx.more = nil :: ((Vector3) -> string?)? -- 2층이 아닌 곳의 공기 이름(Floor3Fx · Floor4Fx)
-Floor2Fx.floorAt = nil :: ((Vector3) -> number?)? -- 지형이 없는 층의 바닥 높이(Floor4Fx)
+Floor2Fx.floorAt = nil :: ((Vector3) -> number?)? -- 발밑이 지형이 아닌 곳의 바닥 높이(Floor4Fx · Floor5Fx). 지형 위면 nil
 function AIR.N(box)
 	return {
 		air("svd_dot", box, { Rate = 26, Lifetime = NR(4, 8), Speed = NR(0.3, 1.1), SpreadAngle = Vector2.new(180, 180), Acceleration = V3(0, 0.05, 0), LightEmission = 0.9, Brightness = 2.4, Color = ColorSequence.new(rgb(190, 255, 244), rgb(84, 214, 200)), Transparency = Kit.seq({ 1, 0.15, 0.6, 0.15, 1 }), Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.11, 0.05), NumberSequenceKeypoint.new(1, 0.09, 0.04) }) }),
@@ -302,7 +306,7 @@ function Floor2Fx.start()
 			end
 			if box and dir then
 				local hit = Workspace:Raycast(here, V3(0, -80, 0), ray)
-				local y = if hit then hit.Position.Y else (Floor2Fx.floorAt and Floor2Fx.floorAt(here)) or here.Y - 8
+				local y = (Floor2Fx.floorAt and Floor2Fx.floorAt(here)) or (if hit then hit.Position.Y else here.Y - 8)
 				box.CFrame = CFrame.new(here.X, y + HIGH[dir] / 2 + 0.5, here.Z) * CFrame.Angles(0, if dir == "E" then -0.21 elseif dir == "W" then 0.32 else 0, 0)
 				if dir == "W" then
 					local storm = Workspace:GetAttribute("SandstormW") == true

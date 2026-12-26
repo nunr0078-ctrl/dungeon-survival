@@ -75,6 +75,7 @@ require(script.Parent.PortalFx).start() -- 12-24 포탈 모양(마을·던전 �
 require(script.Parent.RiftFx).start() -- 12-24 균열 입구 모양(찢어진 틈 + 깨진 유리)
 require(script.Parent.Floor2Fx).start() -- 12-25 2층 불꽃·공기(횃불·흙먼지·안개·별가루)
 require(script.Parent.Floor3Fx).start() -- 12-25 3층 조명·안개·물결·언덕의 오로라와 눈(들어가 있는 동안은 DungeonClient 가 부름)
+require(script.Parent.Floor5Fx).start() -- 12-26 5층 대마경: 땅 그림 · 용암 · 빛기둥 · 안개 · 거울면 · 공기, 필드마다 조명과 하늘
 require(script.Parent.Floor4Fx).start() -- 12-25 4층 천공의 탑: 문·함정·모래시계 움직임, 빛줄기·서리·공기, 조명·하늘
 require(script.Parent.CompanionFx).start() -- 12-25 영혼수·정령: 서버는 자리만, 모형·움직임·연기는 여기
 require(script.Parent.FarCull).start() -- 12-25 2·3층 소품: 안개 너머 안 그리기 · 먼 나무는 가벼운 모형
