@@ -54,7 +54,7 @@ local KIND = { -- 불꽃 크기 · 빈도 · 빛 닿는 거리 · 빛 세기
 	soulv = { size = 2.6, rate = 10, range = 44, bright = 1.3, high = 1.4, calm = true, float = 0.5 },
 	grate = { size = 3.4, rate = 26, range = 46, bright = 1.35, high = 3.4, calm = true },
 	vent = { size = 2.4, rate = 16, range = 34, bright = 1.2, high = 1.6, calm = true },
-	black = { size = 2.6, rate = 12, range = 34, bright = 0.7, high = 1.6, calm = true },
+	black = { size = 2.6, rate = 12, range = 34, bright = 0.42, high = 1.6, calm = true }, -- 검은 불이라 둘레를 크게 비추지 않음(시안 16 보다 땅이 배로 밝았음, 12-26)
 }
 -- 4층 시안의 그린 불꽃(tools/floor4_flame.py 열여섯 칸이 끊김 없이 돎): 두 바퀴 사는 그림 한 장을 한 바퀴마다 겹쳐 내보내면 같은 칸끼리 포개져 이어져 보임
 local PAINT = { -- 그림 · 한 변(칸) · 가운데를 올릴 만큼(그림 속 불꽃 뿌리가 자리에 오게) · emit = 스스로 빛나는 정도(검은 불꽃은 0 이라야 검게 보임)

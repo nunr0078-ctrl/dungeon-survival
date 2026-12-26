@@ -66,13 +66,13 @@ def T_tray():  # 쟁반 바위 윗면: 넓게 갈라진 매끈한 너럭바위
 
 def T_waste():  # 불의 거울 황야: 검붉게 마른 땅, 거미줄처럼 갈라지고 틈 깊은 데 불씨가 남음
     t = 36; c, H, w, I, lf, md, fi = slabs(t, 6.6, 71, (142, 88, 72), var=.13, tilt=.12, gap=.13, bevel=.6, depth=.40, wear=.30, warp=.5, ws=2.6, sub=.65); c = mx(c, rgb(44, 24, 22) + 0 * c, 1 - ss(-.05, .07, w)); st = ss(.2, 1.5, per(72, 9, t, 4)); c = mx(c, c * rgb(176, 160, 160), st * .7); hot = ss(.75, 1.5, per(73, 8, t, 3)); q = (1 - ss(-.06, .10, w)) * hot; gl = np.exp(-np.maximum(w, 0) / .5) * hot; c = np.clip(c + rgb(170, 44, 12) * (gl * .5)[..., None], 0, 1); c = mx(c, rgb(255, 128, 44) + 0 * c, q * .95); finish("f5_waste", t, c, H, em=np.clip(q + gl * .14, 0, 1))
-def T_ash():  # 고운 재: 바람에 쓸린 부드러운 결 위에 드문드문 부스러기
-    t = 40; lf, md, fi = per(91, 20, t, 2), per(92, 8, t, 2, .7, 2.0), per(93, 1.8, t, 2); dr = per(94, 11, t, 2, .5, 2.2); H = .30 * lf + .24 * np.tanh(dr * 1.2) + .05 * md + .010 * fi; c = rgb(176, 171, 166) * (1 + .05 * lf + .03 * md + .012 * fi)[..., None]; c = mx(c, rgb(134, 129, 127) + 0 * c, ss(.1, 1.5, -dr) * .55); R = np.random.default_rng(95); m = np.zeros((N, N), F); px = N / t
-    for _ in range(320):
-        x, y, s = R.integers(0, N), R.integers(0, N), R.choice([.07, .12, .22], p=[.6, .3, .1]) * px
+def T_ash():  # 눈처럼 쌓인 고운 재(자리 14): 넓고 부드러운 결, 옅은 푸른 그늘, 드문드문 부스러기. 12-26 밤 다시(처음 것은 모래 물결이 짙어 사막처럼 보였음)
+    t = 44; lf, md, fi = per(91, 22, t, 2), per(92, 10, t, 2, .9, 1.25), per(93, 1.6, t, 2); dr = per(94, 15, t, 2, .85, 1.25); H = .24 * lf + .12 * np.tanh(dr * 1.0) + .03 * md + .006 * fi; c = rgb(192, 200, 207) * (1 + .018 * lf + .018 * md + .010 * fi)[..., None]; c = mx(c, rgb(166, 176, 187) + 0 * c, ss(.0, 1.9, -dr) * .40); c = mx(c, rgb(206, 212, 218) + 0 * c, ss(.3, 2.2, dr) * .30); R = np.random.default_rng(95); m = np.zeros((N, N), F); px = N / t
+    for _ in range(190):
+        x, y, s = R.integers(0, N), R.integers(0, N), R.choice([.05, .09, .17], p=[.6, .3, .1]) * px
         for ox in (-N, 0, N):
             for oy in (-N, 0, N): cv2.ellipse(m, (int(x + ox), int(y + oy)), (max(1, int(s)), max(1, int(s * .6))), float(R.uniform(0, 180)), 0, 360, float(R.uniform(.4, 1)), -1, cv2.LINE_AA)
-    c = mx(c, rgb(92, 87, 86) + 0 * c, m * .8); H = H + .05 * m; finish("f5_ash", t, c, H, up=.20)
+    c = mx(c, rgb(112, 114, 120) + 0 * c, m * .6); H = H + .03 * m; finish("f5_ash", t, c, H, up=.12)
 def T_lava():  # 용암: 노랗게 단 줄기가 넓게 엉켜 흐르고, 식어 가는 데는 검붉은 껍질이 갈라져 떠 있음. 그림 전체가 빛남
     t = 64; c0 = (np.arange(N) + .5) / N * t; X, Y = np.meshgrid(c0, c0); px = N / t
     def warp(q, A, a, b): mx_, my_ = ((X + A * a) * px).astype(F) % N, ((Y + A * b) * px).astype(F) % N; return cv2.remap(np.pad(q, 4, mode="wrap"), mx_ + 4, my_ + 4, cv2.INTER_LINEAR)

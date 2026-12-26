@@ -23,7 +23,7 @@ for n, (tile, st, col) in [q for q in TOP.items() if HAS(q[0])]:
     base = cv2.GaussianBlur(a, (0, 0), 14); det_ = np.clip((a.mean(2) + 6) / (base.mean(2) + 6), .78, 1.35)[..., None]; m = cv2.GaussianBlur((M > 0).astype(F), (0, 0), .8)[..., None]; out = a * (1 - m) + g * det_ * m
     print(n, "윗면 %.0f%%" % ((M == 2).mean() * 100), "전", a[M == 2].mean(0).round(), "뒤", out[M == 2].mean(0).round()); cv2.imwrite(f"{OUT}/T_{n}.png", np.clip(out, 0, 255).astype(np.uint8))
 # 망령의 협곡 바위: 게임 화면에서 재니 시안보다 푸른 기가 배쯤 셌음(12-26) → 채도만 덜어냄
-CALM = {"WailWallA": .42, "WailWallB": .42, "WailWallC": .42, "WailCornerA": .60, "WailCornerB": .60, "WailBrink": .66, "WailSpan": .42, "LeanRock": .60, "RockFall": .50, "MistHole": .60, "SwordCairn": .66}
+CALM = {"WailCliff": .42, "WailCliffB": .42, "WailWallA": .42, "WailWallB": .42, "WailWallC": .42, "WailCornerA": .60, "WailCornerB": .60, "WailBrink": .66, "WailSpan": .42, "LeanRock": .60, "RockFall": .50, "MistHole": .60, "SwordCairn": .66}
 for n, k in [q for q in CALM.items() if HAS(q[0])]:
     p = f"{OUT}/T_{n}.png" if n in TOP else f"{FIN}/tex/T_{n}.jpg"; l = cv2.cvtColor(cv2.imread(p).astype(F) / 255, cv2.COLOR_BGR2LAB); m0 = l.reshape(-1, 3).mean(0); l[..., 1:] *= k; l[..., 1] += .6 * (l[..., 0] > 4); print(n, "a b", m0[1:].round(1), "→", l.reshape(-1, 3).mean(0)[1:].round(1)); cv2.imwrite(f"{OUT}/T_{n}.png", (np.clip(cv2.cvtColor(l, cv2.COLOR_LAB2BGR), 0, 1) * 255 + .5).astype(np.uint8))
 for n, c in [q for q in TINT.items() if HAS(q[0])]:

@@ -117,7 +117,7 @@ Floor5.MIRROR = {
 	RESPAWN = 900,
 	BERTAS_CHANCE = 0.15, -- 베르타스(희귀종: 클랜도 1년에 한 번 볼까 말까)
 	-- 안쪽 자리(ORIGIN 에서 x, z). 남 = 도착하는 황야, 가운데 = 검은 불꽃의 숲, 북 = 잿빛산맥, 동 = 용암호수와 망자의 제단
-	START = { 0, 372 }, HOUSE = { -96, 40 }, STELE = { 64, -46 }, LAKE = { 268, -40, 150 }, ALTAR = { 300, -92 }, ASH_Z = -190,
+	START = { 0, 372 }, HOUSE = { -96, 40 }, STELE = { 24, -64 }, LAKE = { 268, -40, 150 }, ALTAR = { 300, -92 }, ASH_Z = -190,
 }
 Floor5.ZONES = { WASTE = "불의 거울 · 황야", FOREST = "불의 거울 · 검은 불꽃 숲", ASH = "불의 거울 · 잿빛산맥", LAKE = "불의 거울 · 용암호수", CELLAR = "불의 거울 · 지하실" }
 -- 안쪽 땅 이름(그 자리의 빛과 공기)
@@ -144,10 +144,10 @@ end
 Floor5.SKY = {
 	HELLFIRE = sky(72412049831210, 132234533805690, 83074689485357), WRAITH = sky(96380882348490, 89310464780357, 89306772303766),
 	FROST = sky(88140749279733, 81197543704114, 102348181288783), SHARD = sky(118433920408458, 102083762110668, 138632732768613),
-	WASTE = sky(90317429857301, 101684963593583, 108399440144493), ASH = sky(125345282042088, 106593280691789, 114278707328582),
+	WASTE = sky(90317429857301, 101684963593583, 108399440144493), ASH = sky(76367417865920, 127511982255970, 70897918231264),
 }
 Floor5.SKY.DEN = Floor5.SKY.HELLFIRE
-Floor5.SKY.START, Floor5.SKY.FOREST, Floor5.SKY.LAKE, Floor5.SKY.CELLAR = Floor5.SKY.HELLFIRE, Floor5.SKY.WASTE, Floor5.SKY.WASTE, Floor5.SKY.WASTE
+Floor5.SKY.START, Floor5.SKY.FOREST, Floor5.SKY.LAKE, Floor5.SKY.CELLAR = Floor5.SKY.HELLFIRE, Floor5.SKY.WASTE, Floor5.SKY.HELLFIRE, Floor5.SKY.WASTE -- 용암호수는 벼랑 위로 주홍 연기가 오르는 어두운 하늘(시안 20)
 
 -- 필드마다 내 화면 조명(설계)
 local function light(amb: Color3, out: Color3, bright: number, fog: Color3, fs: number, fe: number, exp: number)
@@ -159,15 +159,15 @@ end
 local rgb = Color3.fromRGB
 Floor5.LIGHTING = { -- 시안(자리 1~24)의 색에 맞춤. 스튜디오에서 재어 고침(12-26: 게임 화면과 시안의 밝기 · 색을 나란히 재서)
 	START = light(rgb(72, 37, 42), rgb(72, 37, 42), 0, rgb(26, 6, 7), 60, 420, 0), -- 천장 구멍에서 쏟아지는 붉은 빛(원작 「정육점처럼 빨간 조명」)
-	HELLFIRE = light(rgb(142, 114, 104), rgb(142, 114, 104), 0, rgb(46, 22, 13), 46, 300, 0),
-	DEN = light(rgb(108, 91, 84), rgb(108, 91, 84), 0, rgb(96, 40, 12), 34, 250, 0), -- 이프리트의 잠자리(시안 7): 바위는 어둡고 먼 데가 주홍빛으로 물듦. 자리는 서버가 Workspace.Floor5 의 DenAt · DenHalf 에 적음
-	WRAITH = light(rgb(108, 111, 114), rgb(108, 111, 114), 0, rgb(19, 26, 34), 28, 240, 0.05),
+	HELLFIRE = light(rgb(147, 118, 107), rgb(147, 118, 107), 0, rgb(46, 22, 13), 46, 300, 0),
+	DEN = light(rgb(116, 97, 88), rgb(116, 97, 88), 0, rgb(112, 47, 14), 30, 240, 0), -- 이프리트의 잠자리(시안 7): 바위는 어둡고 먼 데가 주홍빛으로 물듦. 자리는 서버가 Workspace.Floor5 의 DenAt · DenHalf 에 적음
+	WRAITH = light(rgb(120, 124, 130), rgb(120, 124, 130), 0, rgb(23, 32, 44), 26, 230, 0.05),
 	FROST = light(rgb(136, 143, 162), rgb(136, 143, 162), 0, rgb(72, 94, 118), 40, 310, 0.05),
 	SHARD = light(rgb(152, 149, 162), rgb(152, 149, 162), 0, rgb(36, 33, 46), 36, 270, 0.05),
 	WASTE = light(rgb(176, 140, 128), rgb(176, 140, 128), 0, rgb(50, 20, 16), 80, 620, 0),
-	FOREST = light(rgb(132, 106, 104), rgb(132, 106, 104), 0, rgb(50, 19, 18), 56, 450, 0),
-	ASH = light(rgb(136, 140, 151), rgb(136, 140, 151), 0, rgb(104, 107, 115), 40, 400, 0),
-	LAKE = light(rgb(104, 88, 82), rgb(104, 88, 82), 0, rgb(54, 26, 15), 60, 460, 0),
+	FOREST = light(rgb(140, 126, 126), rgb(140, 126, 126), 0, rgb(54, 24, 22), 56, 450, 0),
+	ASH = light(rgb(166, 170, 180), rgb(166, 170, 180), 0, rgb(134, 144, 152), 46, 420, 0),
+	LAKE = light(rgb(104, 92, 88), rgb(104, 92, 88), 0, rgb(72, 38, 20), 70, 420, 0),
 	CELLAR = light(rgb(92, 78, 70), rgb(92, 78, 70), 0, rgb(18, 9, 7), 20, 120, 0),
 }
 Floor5.LIGHTING.DEFAULT = Floor5.LIGHTING.HELLFIRE

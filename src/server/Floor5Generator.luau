@@ -114,7 +114,7 @@ function Gen.lavaFall(parent: Instance, cf: CFrame, scale: Vector3?, bottom: num
 	P.place("LavaFall", cf, parent, s)
 	P.place("LavaStream", cf, parent, s, nil, { solid = false })
 	Gen.mark(parent, "F5Fall", cf * CFrame.new(0, 0, -3.4 * s.Z), Vector3.one, { Top = 47 * s.Y, Bottom = bottom, W = 7.2 * s.X })
-	Gen.glow(parent, (cf * CFrame.new(0, 15, -10)).Position, HOT, 44, 0.85, true)
+	Gen.glow(parent, (cf * CFrame.new(0, 15, -10)).Position, HOT, 60, 0.25, true) -- 넓고 약하게: 좁고 세면 겹치는 길목에서 사람 얼굴만 하얗게 날아감(검은 바위는 그대로 어두워서)
 end
 
 ---------------------------------------------------------------- 쟁반 바위 · 미끄럼틀 · 천장
@@ -235,6 +235,9 @@ function Gen.generate(seed: number)
 	local function fieldNear(p: Vector3): string
 		local c, r = grid:cellAt(p)
 		return if skip(c, r) then "START" else cellField(c, r)
+	end
+	local function fieldToward(p: Vector3): string -- 가운데에서 본 방향의 협곡(네 골짜기 어귀의 돌기둥이 옆 협곡 것이 되지 않게)
+		return Floor5.fieldOfAngle(math.deg(math.atan2(p.Z - O.Z, p.X - O.X)))
 	end
 	local function isExit(c: number, r: number, dc: number, dr: number): boolean -- 미끄럼틀이 닿는 어귀
 		for i, e in EXIT do
@@ -468,19 +471,27 @@ function Gen.generate(seed: number)
 		end
 		corners[key] = true
 		local f = field or fieldNear(at + (at - O).Unit * 6)
+		if f == "START" then
+			f = fieldToward(at)
+		end
 		local s = (k or 1) * rng:NextNumber(1.18, 1.36)
 		local list = SET[f].corner
 		P.place(list[rng:NextInteger(1, #list)], P.yaw(at, rng:NextNumber(0, TAU)), walls, V3(s, rng:NextNumber(0.88, 0.99), s))
 	end
 	local falls = 0
+	local fallsOn = {} -- 원반 땅마다 몇 줄기인지: 거울 앞은 둘까지만(다섯 줄기가 한꺼번에 걸린 판은 시안보다 배로 밝았음)
 	local function pickWall(at: Vector3, out: Vector3): string? -- 지옥불 협곡 벽 몇 곳엔 용암 폭포(시안 21)
 		local c, r = grid:cellAt(at + out * 12)
 		if skip(c, r) or cellField(c, r) ~= "HELLFIRE" or used[c * 100 + r] then
 			return nil
 		end
 		local d = discOf[c * 100 + r]
-		if falls < 24 and rng:NextNumber() < (if d and d.role == "boss" then 0.6 elseif d then 0.2 else 0.05) then
+		local here = d and (fallsOn[d] or 0) or 0
+		if falls < 24 and here < (if d and d.role == "boss" then 7 else 2) and rng:NextNumber() < (if d and d.role == "boss" then 0.6 elseif d then 0.2 else 0.05) then
 			falls += 1
+			if d then
+				fallsOn[d] = here + 1
+			end
 			return "LavaFall"
 		end
 		return nil
@@ -592,9 +603,18 @@ function Gen.generate(seed: number)
 		if field == "HELLFIRE" then
 			p = Gen.lava(lavaFolder, cf * CFrame.new(0, deep, 0), V3(size_.X + (if math.abs(flow.X) > 0 then LAVA_TILE else 0), 2, size_.Z + (if math.abs(flow.Z) > 0 then LAVA_TILE else 0)), flow)
 			for k = -1, 1 do
-				Gen.glow(lavaFolder, (cf * CFrame.new(size_.X * 0.32 * k * (if size_.X > size_.Z then 1 else 0), deep + 14, size_.Z * 0.32 * k * (if size_.X > size_.Z then 0 else 1))).Position, HOT, 46, 1.2, true)
+				Gen.glow(lavaFolder, (cf * CFrame.new(size_.X * 0.32 * k * (if size_.X > size_.Z then 1 else 0), deep + 14, size_.Z * 0.32 * k * (if size_.X > size_.Z then 0 else 1))).Position, HOT, 60, 0.3, true)
 			end
-			Gen.mark(lavaFolder, "F5Haze", cf * CFrame.new(0, deep + 16, 0), V3(size_.X * 0.6, 10, size_.Z * 0.6), { C = rgb(255, 104, 36), S = 40, A = 0.86 })
+			-- 용암에서 피어올라 길 위까지 번지는 주홍 열기: 맞은편 벼랑이 그 앞에 검게 섬(시안 4 · 6)
+			local wide = size_.X > size_.Z
+			local n = math.max(1, math.round((if wide then size_.X else size_.Z) / 44))
+			for i = 1, n do
+				local t = (i - 0.5) / n - 0.5
+				local o = if wide then V3(size_.X * t, 0, 0) else V3(0, 0, size_.Z * t)
+				Gen.mark(lavaFolder, "F5Haze", cf * CFrame.new(o.X, deep + 13, o.Z), V3(24, 10, 24), { C = rgb(255, 108, 34), S = 58, A = 0.6 })
+				Gen.mark(lavaFolder, "F5Haze", cf * CFrame.new(o.X, -2, o.Z), V3(24, 10, 24), { C = rgb(255, 100, 32), S = 50, A = 0.74 })
+				Gen.glow(lavaFolder, (cf * CFrame.new(o.X, 2, o.Z)).Position, HOT, 34, 0.2, true)
+			end
 			Gen.mark(lavaFolder, "F5Heat", cf * CFrame.new(0, deep + 2, 0), size_, { Kind = "EMBER" })
 		else
 			p = newPart(lavaFolder, { Name = "Abyss", Size = V3(size_.X + 6, 2, size_.Z + 6), CFrame = cf * CFrame.new(0, deep - 1, 0), Material = M.Neon, Color = K.BLACK, CanCollide = false, CanTouch = false })
@@ -720,9 +740,9 @@ Gen.PRELOAD = {
 	CAMP = "TrayRimA TrayRimB StoneSlideA StoneSlideB CeilVaultA CeilVaultB CeilRimA CeilRimB CeilSky RopeRail RagCairn CampCauldron FurBench BigTent HideTentS CargoPile WeaponStand ClanBanner BedRoll SackCart HideRack MapBoard RedLampPost SoulStele",
 	HELLFIRE = "HellWallA HellWallB HellWallC HellCornerA HellCornerB HellMossA HellMossB HellMossC HellBrinkA HellBrinkB LavaFall LavaStream LavaPool HellArch HellNeedle HellNeedleB FireVent5 RockBrazier ClawBoulder MirrorPiece BeastBones CrackSlab GreatMirror GlassHot DiscRingH BeastBed GiantHorn MeltChain FallenArms RopePost RopeLine RopeHook BrokenBridge",
 	WRAITH = "WailWallA WailWallB WailWallC WailCornerA WailCornerB WailBrink WailSpan WailCliff LeanRock RockFall MistHole ShroudPole SwordCairn BrokenLance BrokenLanceB HorseArmour GhostLantern CrackGround GlassCold DiscRingW SoulDais SoulChains",
-	FROST = "FrostWallA FrostWallB FrostWallC FrostCornerA FrostCornerB FrostBrink FrostFall IceBridge CaveGate IceColumn IcicleBoulder SnowDrift IceBush SnowSled SnowTent FrozenHearth FrozenMirror BeastInIce",
+	FROST = "FrostWallA FrostWallB FrostWallC FrostCornerA FrostCornerB FrostBrink FrostFall IceBridge CaveGate CaveIce IceColumn IcicleBoulder SnowDrift IceBush SnowSled SnowTent FrozenHearth FrozenMirror BeastInIce",
 	SHARD = "ShardWallA ShardWallB ShardWallC ShardCornerA ShardCornerB ShardBrink MirrorGate BigShard LeanShardA LeanShardB ShardHeap ShardPole BurstMirror FloatShards DiscRingS",
-	MIRROR = "StandMirror WasteRock BlackFireTree BlackFireTreeB BurnStump BurntWalls BurntRoof BurntFloor BurntDoor BurntTable BurntBed DiaryDesk ColossalStele AshNeedleA AshNeedleB AshArch AshDrift AshCart AshTree AshExplorer HexCauseway HexCluster LavaCrust DeadAltar AltarGate IronFireBowl JarShelf CellarLadder OrbBox",
+	MIRROR = "StandMirror WasteRock BlackFireTree BlackFireTreeB BurnStump BurntWalls BurntRoof BurntFloor BurntDoor BurntTable BurntBed DiaryDesk ColossalStele AshNeedleA AshNeedleB AshPathA AshPathB AshArch AshDrift AshCart AshTree AshExplorer HexCauseway HexCluster HexCliffA HexCliffB LavaCrust DeadAltar AltarCandles AltarGate IronFireBowl JarShelf CellarLadder OrbBox",
 }
 function Gen.publishPreload()
 	local kit = game:GetService("ServerStorage"):FindFirstChild("DungeonKit")

@@ -1,12 +1,13 @@
 # 먼 자리용 모형 둘째 묶음(12-26): 다 구운 모형의 면을 억지로 줄이면 그림이 찢어져 46 스터드 앞에서 흉했음 →
 #   ① 바위 · 벽 · 얼음(F5_LOW=.2 python3 tools/floor5_paint.py <low 폴더> 이름,…): 같은 식으로 면 2할로 다시 빚어 256 그림으로 따로 구운 것
 #   ② 조각을 이어 만든 것(수레 · 짐 · 기둥바위 …): 그림의 이음매를 지키며 줄임(meshoptimizer)
-#   python3 tools/floor5_low.py <본 굽기 폴더> <low 폴더> <출력 폴더>  → floor5_low.fbx(①, 제 그림) · floor5_low2.fbx(②, 본 그림을 같이 씀)   크기 상자는 본 모형과 똑같게 맞춤(client/FarCull 이 같은 크기로 세움)
+#   python3 tools/floor5_low.py <본 굽기 폴더> <low 폴더> <출력 폴더> [이름=비율,…]  → floor5_low.fbx(①, 제 그림) · floor5_low2.fbx(②, 본 그림을 같이 씀)   크기 상자는 본 모형과 똑같게 맞춤(client/FarCull 이 같은 크기로 세움)
 import sys, os, glob, ctypes as ct
 import bpy, numpy as np
 from meshoptimizer._loader import lib
 FULL, LOW, OUT = sys.argv[1:4]; os.makedirs(OUT, exist_ok=True); F = np.float32
 KEEP = dict(CargoPile=.36, SackCart=.36, HouseRoof=.30, BurstMirror=.26, MeltChain=.40, HexCauseway=.42, HexCluster=.45, CrackGround=.42, IronFireBowl=.45, FallenArms=.32, TrayRimA=.45, TrayRimB=.45, SwordCairn=.34, IceBush=.42, FrozenHearth=.34, SnowSled=.30)
+if len(sys.argv) > 4: KEEP = {a.split('=')[0]: float(a.split('=')[1]) for a in sys.argv[4].split(',')}  # 새로 만든 것만
 def tris(q):
     st = np.concatenate([[0], np.cumsum(q["n"])[:-1]]); T = np.array([(a, a + j, a + j + 1) for a, k in zip(st, q["n"]) for j in range(1, k - 1)]); return q["f"][T], q["uv"].reshape(-1, 2)[T]
 def boxed(P, lo, hi):  # 본 모형의 상자 안으로 누르고 두 모서리에 티끌 세모를 둠

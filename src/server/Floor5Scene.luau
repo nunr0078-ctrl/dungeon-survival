@@ -202,8 +202,9 @@ function Scene.pit(land, G)
 			end
 			put(f, e[1], at(t, s * (wide - rng:NextNumber(9, 13)), -4.4), look, rng:NextNumber(e[2], e[3]), { solid = false })
 		end
-		for _, e in { { 86, 34, 13 }, { 86, -34, 13 }, { 118, 24, 11 }, { 118, -24, 11 } } do
-			glow(f, at(e[1], e[2], e[3]), q.light, 60, q.b, field == "HELLFIRE")
+		for i, e in { { 86, 34, 13 }, { 86, -34, 13 }, { 118, 24, 11 }, { 118, -24, 11 } } do
+			-- 어귀 쪽 둘은 약하게: 눈벽 코앞이라 미끄럼틀을 내려가며 보면 하얗게 날아갔음(시안 11 보다 배로 밝았음)
+			glow(f, at(e[1], e[2], e[3]), q.light, 60, if i > 2 and field == "FROST" then q.b * 0.5 else q.b, field == "HELLFIRE")
 		end
 		mark(f, "F5Haze", CFrame.new(at(140, 0, 20)), V3(28, 24, 28), { C = q.haze, S = 62, A = q.thin })
 		mark(f, "F5Haze", CFrame.new(at(104, 0, 6)), V3(44, 10, 44), { C = q.haze, S = 54, A = math.min(0.92, q.thin + 0.07) })
@@ -280,9 +281,9 @@ local DISC = {}
 local function spawnMirror(land, f: Instance, ds, away: Vector3, kind: string): Vector3 -- 몬스터가 풀려나는 거울(원작: 필드마다 자리함)
 	local at = ds.center + away * 30.5 + V3(0, 1, 0)
 	local cf = P.face(at, -away)
-	put(f, "GreatMirror", at, -away, 1.12)
-	P.place(kind, cf, f, 1.12, nil, { solid = false })
 	local hot = kind == "GlassHot"
+	put(f, "GreatMirror", at, -away, 1.12, if hot then nil else { skip = "Seam" }) -- 돌 틈의 불빛은 지옥불 쪽만(시안 25 · 43)
+	P.place(kind, cf, f, 1.12, nil, { solid = false })
 	mark(f, "F5Sheen", cf * CFrame.new(0, 14.8, -0.7), V3(12, 19.6, 0.2), { Kind = if hot then "HOT" else "COLD" })
 	glow(f, (cf * CFrame.new(0, 11, -7)).Position, if hot then rgb(255, 112, 80) else rgb(160, 214, 240), 38, if hot then 0.9 else 1.1)
 	return at - away * 8
@@ -347,7 +348,7 @@ DISC["HELLFIRE.boss"] = function(land, f, ds, rng: Random) -- 자리 7: 이프�
 			flat(f, "CrackSlab", p, side, rng:NextNumber(0.8, 1.25))
 		end
 	end
-	for _, e in { { 0, -32, 96, 0.5, 20 }, { 34, -26, 80, 0.58, 16 }, { -34, -26, 80, 0.58, 16 }, { 47, 8, 66, 0.68, 14 }, { -47, 8, 66, 0.68, 14 }, { 47, 48, 60, 0.76, 12 }, { -47, 48, 60, 0.76, 12 } } do -- 잠자리 뒤와 벽 밑에 고인 주홍빛 열기: 바위와 뿔이 그 앞에 검게 섬(시안 7)
+	for _, e in { { 0, -32, 100, 0.4, 20 }, { 34, -26, 84, 0.5, 16 }, { -34, -26, 84, 0.5, 16 }, { 18, -34, 110, 0.6, 46 }, { -18, -34, 110, 0.6, 46 }, { 47, 8, 70, 0.6, 14 }, { -47, 8, 70, 0.6, 14 }, { 47, 48, 62, 0.72, 12 }, { -47, 48, 62, 0.72, 12 } } do -- 잠자리 뒤와 벽 밑에 고인 주홍빛 열기: 바위와 뿔이 그 앞에 검게 섬(시안 7)
 		mark(f, "F5Haze", CFrame.new(bed + side * e[1] + toArena * e[2] + V3(0, e[5], 0)), V3(30, 14, 30), { C = rgb(255, 108, 32), S = e[3], A = e[4] })
 	end
 	glow(f, bed + V3(0, 18, 0) + toArena * 24, FLAME, 56, 0.42, true)
@@ -424,7 +425,7 @@ DISC["FROST.lake"] = function(land, f, ds, rng: Random) -- 자리 13: 얼어붙�
 	ice.Size = V3(3, 76, 76)
 	ice.CFrame = CFrame.new(c + V3(0, -1.36, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 	ice.Anchored, ice.CanTouch, ice.CastShadow = true, false, false
-	ice.Material, ice.MaterialVariant, ice.Color = M.Slate, "F5_Ice", rgb(226, 238, 246)
+	ice.Material, ice.MaterialVariant, ice.Color = M.Slate, "F5_Ice", rgb(255, 208, 180) -- 붉은 쪽을 올려 푸른 기를 덜어냄: 게임의 찬 빛 아래에선 시안 13 보다 훨씬 파랬음(144 → 99)
 	ice.CustomPhysicalProperties = PhysicalProperties.new(1, 0.05, 0)
 	ice.Parent = f
 	mark(f, "F5Shadow", CFrame.new(c + V3(0, 0.14, 0)), V3(66, 0.1, 66), nil) -- 얼음 밑을 도는 큰 그림자
@@ -665,11 +666,14 @@ function Scene.dress(land, G)
 	overhead(f, "WailSpan", O + V3(0, 0, -148), V3(0, 0, -1), rng)
 	overhead(f, "MirrorGate", O + V3(0, 0, 150), V3(0, 0, 1), rng)
 	local w = O + V3(-151, 0, 0) -- 서리협곡은 절벽 동굴을 지나 들어감(자리 11)
-	P.place("CaveGate", P.face(w, V3(1, 0, 0)), f, V3(1.16, 1, 1), nil, { solid = false })
-	P.place("CaveGate", P.face(w - V3(9.4, 0, 0), V3(-1, 0, 0)), f, V3(1.16, 1, 1), nil, { solid = false })
-	legs(f, P.face(w - V3(4.7, 0, 0), V3(1, 0, 0)), 9.6, 22, 40, 22)
-	glow(f, w - V3(24, -12, 0), ICE, 44, 0.75)
-	glow(f, w + V3(-5, 9, 0), ICE, 20, 0.5) -- 굴 속은 푸르스름하게(시안 11)
+	for _, e in { { w, 1 }, { w - V3(9.4, 0, 0), -1 } } do -- 앞뒤로 맞댄 두 어귀. 검은 바위가 여기서부터 얼음으로 바뀜: 굴 속은 옥빛 얼음 목(CaveIce)
+		for _, n in { "CaveGate", "CaveIce" } do
+			P.place(n, P.face(e[1], V3(e[2], 0, 0)), f, V3(1.16, 1, 1), nil, { solid = false })
+		end
+	end
+	legs(f, P.face(w - V3(4.7, 0, 0), V3(1, 0, 0)), 8.6, 22, 40, 22)
+	glow(f, w - V3(24, -12, 0), ICE, 40, 0.5)
+	glow(f, w + V3(-4.7, 8, 0), rgb(120, 226, 238), 24, 0.7) -- 굴 속에서 새어 나오는 옥빛(시안 11)
 	-- 필드가 바뀌는 길목과 곧은 길 몇 곳에 머리 위로 걸리는 것
 	local n = { HELLFIRE = 0, WRAITH = 0, FROST = 0, SHARD = 0 }
 	local taken: { Vector3 } = {}

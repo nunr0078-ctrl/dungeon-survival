@@ -495,7 +495,7 @@ end
 ---------------------------------------------------------------- 땅 그림: 지형 재질 → 5층 그림과 색(그림에 곱해짐)
 local GROUND = {
 	{ M.CrackedLava, "F5_Hell", rgb(186, 180, 178) }, { M.Limestone, "F5_Wail", rgb(160, 164, 168) }, { M.Glacier, "F5_Frost", rgb(210, 218, 226) }, { M.Pavement, "F5_Shard", rgb(192, 200, 186) },
-	{ M.Asphalt, "F5_Waste", rgb(186, 176, 172) }, { M.Salt, "F5_Ash", rgb(206, 204, 202) },
+	{ M.Asphalt, "F5_Waste", rgb(186, 176, 172) }, { M.Salt, "F5_Ash", rgb(182, 182, 177) },
 }
 local before: { any }? = nil
 local function dressGround(on: boolean)
