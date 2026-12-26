@@ -234,6 +234,11 @@ local function dropMirror(at: Vector3)
 		return
 	end
 	local g = land.groundAt(at)
+	for _, top in CollectionService:GetTagged("F5Paved") do
+		if flat(at, top.Position) < 31 then
+			g = Vector3.new(g.X, math.max(g.Y, top.Position.Y + 0.05), g.Z)
+		end
+	end
 	local item = Instance.new("Part") -- 자리(안 보임). 모양 = 바위에 박힌 깨진 거울 조각을 작게
 	item.Name = "MilarodonMirror"
 	item.Anchored, item.CanCollide, item.CastShadow, item.Transparency = true, false, false, 1

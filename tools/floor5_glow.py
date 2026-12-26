@@ -15,4 +15,4 @@ for n in dict.fromkeys(HOT + SILVER + PANE):
     if n in SILVER: m = np.maximum(m, ss(.008, .032, g - r) * ss(.26, .52, v) * (.25 + .75 * v))  # 유리는 초록이 빨강보다 셈, 보랏빛 바위는 그 반대
     if n in SILVER: m = np.maximum(m, ss(.26, .50, s) * ss(.50, .78, r) * (r > g) * (g > b)); m = np.maximum(m, ss(.22, .42, (b - r) / (v + 1e-3)) * ss(.52, .78, b) * .9)  # 유리에 비친 불빛 · 얼음빛
     if n in PANE: m = np.maximum(m, ss(.10, .75, a.mean(2)) * .9 + .1)
-    m = cv2.GaussianBlur(m, (0, 0), .8); q = 512 if a.shape[0] > 600 else 512; m = cv2.resize(m, (q, q), interpolation=cv2.INTER_AREA); cv2.imwrite(f"{D}E_{n}.png", (np.clip(m, 0, 1) * 255 + .5).astype(np.uint8)); print(n, "빛나는 몫 %.1f%%" % (m.mean() * 100), flush=True)
+    m = cv2.GaussianBlur(m, (0, 0), .8); q = 512 if a.shape[0] > 300 else 256; m = cv2.resize(m, (q, q), interpolation=cv2.INTER_AREA); cv2.imwrite(f"{D}E_{n}.png", (np.clip(m, 0, 1) * 255 + .5).astype(np.uint8)); print(n, "빛나는 몫 %.1f%%" % (m.mean() * 100), flush=True)

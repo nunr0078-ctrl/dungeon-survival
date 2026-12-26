@@ -772,7 +772,10 @@ local function handle(player: Player, message: string)
 			key = "START"
 		end
 		local land = Floor5Service.land
-		if not land or not Floor5Service.enter(player) then
+		local here = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if key == "MILA" and land and here then -- 지금 서 있는 자리 앞에 떨어뜨림
+			Floor5Service.dropMirror(here.Position + here.CFrame.LookVector * 8)
+		elseif not land or not Floor5Service.enter(player) then
 			say(player, "5층 없음", "warn")
 		elseif key == "MIRROR" then
 			Floor5Service.mirror.enter({ player })
@@ -780,11 +783,6 @@ local function handle(player: Player, message: string)
 			Floor5Service.teleport(player, Floor5Service.mirror.place(key))
 		elseif key == "QUAKE" then
 			Floor5Service.quake()
-		elseif key == "MILA" then
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if root then
-				Floor5Service.dropMirror(root.Position + root.CFrame.LookVector * 8)
-			end
 		elseif key ~= "START" then
 			local at: Vector3? = nil
 			if key == "IFRIT" and land.boss.HELLFIRE then

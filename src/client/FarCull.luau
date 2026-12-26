@@ -97,7 +97,10 @@ local function lookTree(r: Rec, d: number, off: boolean) -- 큰 나무: 원래 �
 	local g = r.ghost
 	if want and not g then
 		local n = (r.lod :: MeshPart):Clone()
-		n.Size, n.CFrame, n.Material, n.Color, n.TextureID = r.p.Size, r.p.CFrame, r.p.Material, r.p.Color, r.p.TextureID
+		n.Size, n.CFrame, n.Material, n.Color = r.p.Size, r.p.CFrame, r.p.Material, r.p.Color
+		if not n:GetAttribute("Own") then -- 제 그림을 따로 구운 먼 모형(5층 바위 · 벽)은 그대로
+			n.TextureID = r.p.TextureID
+		end
 		n.Parent = ghosts
 		r.ghost, g = n, n
 	end

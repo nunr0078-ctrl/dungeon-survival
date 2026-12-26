@@ -7,6 +7,7 @@ os.chdir("/home/claude/dungeon-survival")
 out=sys.argv[1]
 names=[];srcs=[]
 for p in sys.argv[2:]:
+    if p.startswith("tools/"): names.append(os.path.basename(p)[:-5].encode()); srcs.append(open(p,"rb").read())  # 스튜디오에서 한 번 돌릴 도구(소품 상자 만들기 따위): ds_kit 자산 → require
     for r,base in roots.items():
         if p.startswith(r+"/"):
             rel=p[len(r)+1:-5]; cls="ModuleScript"

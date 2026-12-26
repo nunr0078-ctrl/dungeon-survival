@@ -240,6 +240,7 @@ local function stage(f: Instance, name: string, c: Vector3, field: string)
 	P.place(name, CFrame.new(c), f, 1)
 	for _, p in P.place("DiscTop", P.yaw(c, (c.X + c.Z) % 7), f, 1, nil, { solid = false }) do
 		p.Color = PAVE[field]
+		CollectionService:AddTag(p, "F5Paved") -- 땅보다 살짝 높은 돌바닥(떨어지는 물건의 높이)
 		local s = p:FindFirstChildOfClass("SurfaceAppearance")
 		if s then
 			s.Color = PAVE[field]
@@ -312,11 +313,14 @@ DISC["HELLFIRE.boss"] = function(land, f, ds, rng: Random) -- 자리 7: 이프�
 	local s = if (ds.center - O):Dot(axis) >= 0 then 1 else -1
 	local bed = ds.center + axis * s * (half - 38)
 	local toArena = -axis * s
-	P.place("BeastBed", P.face(bed - V3(0, 1.3, 0), CFrame.Angles(0, math.rad(-62), 0):VectorToWorldSpace(toArena)), f, 0.96, nil, { solid = false })
+	P.place("BeastBed", P.face(bed - V3(0, 1.3, 0), toArena), f, 0.96, nil, { solid = false }) -- 낮은 앞쪽이 싸움터를 봄
 	K.disc(f, bed + V3(0, 26, 0), 27, 27).Name = "BedBlock" -- 속으로는 못 들어감
 	local side = V3(-toArena.Z, 0, toArena.X)
-	P.place("GiantHorn", P.face(bed + side * 15 + toArena * 12 + V3(0, 3.4, 0), toArena), f, 1.05, nil, { solid = false })
-	P.place("GiantHorn", P.face(bed - side * 15 + toArena * 12 + V3(0, 3.4, 0), -toArena), f, 1.05, nil, { solid = false })
+	for _, x in { 1, -1 } do -- 앞 양옆에 꽂힌 뿔 한 쌍: 끝이 서로를 보고 휨
+		local p = bed + side * x * 23 + toArena * 20
+		P.place("GiantHorn", P.face(p - V3(0, 0.6, 0), toArena * x), f, 1.05, nil, { solid = false })
+		K.disc(f, p + V3(0, 13, 0), 9, 13)
+	end
 	local arena = ds.center - axis * s * 20
 	for _, e in { { 34, 31, "ClawBoulder", 0.95 }, { -33, 34, "MeltChain", 0.85 }, { 36, 4, "FallenArms", 0.85 }, { -36, 8, "ClawBoulder", 0.8 }, { 37, -30, "MeltChain", 0.7 }, { -37, -28, "FallenArms", 0.9 } } do
 		local p = arena + side * e[1] + toArena * (e[2] :: number)
@@ -325,7 +329,7 @@ DISC["HELLFIRE.boss"] = function(land, f, ds, rng: Random) -- 자리 7: 이프�
 	for _, x in { 25, -25 } do
 		local p = arena + side * x - toArena * 17
 		put(f, "RockBrazier", p, toArena, 1)
-		P.fire(p + V3(0, 3.2, 0), f, "camp", 1.35)
+		P.fire(p + V3(0, 3.8, 0), f, "camp", 1.7)
 	end
 	for _ = 1, 5 do -- 갈라져 벌건 바닥
 		flat(f, "CrackSlab", arena + side * rng:NextNumber(-24, 24) + toArena * rng:NextNumber(-22, 34), side, rng:NextNumber(0.8, 1.35))
@@ -551,6 +555,8 @@ local function overhead(f: Instance, name: string, at: Vector3, dir: Vector3, rn
 	P.place(name, cf, f, if name == "HellArch" then V3(0.98, rng:NextNumber(0.95, 1.1), 1) else V3(1.03, 1, 1), nil, { solid = false })
 	if name == "HellArch" then
 		legs(f, cf, 14.5, 25, 18, 8)
+	elseif name == "IceBridge" then -- 땅까지 흘러내린 굵은 얼음 기둥
+		legs(f, cf, 13.4, 23, 20, 12)
 	elseif name == "MirrorGate" then
 		legs(f, cf, 7.6, 18, 16, 6)
 		mark(f, "F5Sheen", cf * CFrame.new(0, 15, 0), V3(20, 26, 0.2), { Kind = "PALE" })
@@ -584,7 +590,7 @@ local function corridor(land, f: Instance, c: number, r: number, rng: Random)
 			local look = CFrame.Angles(0, rng:NextNumber(-0.7, 0.7), 0):VectorToWorldSpace(-v)
 			put(f, name, p, look, s, if SOFT[name] then { solid = false } else nil)
 			if name == "RockBrazier" then
-				P.fire(p + V3(0, 3.1 * s, 0), f, "camp", 1.05 * s)
+				P.fire(p + V3(0, 3.8 * s, 0), f, "camp", 1.35 * s)
 			elseif name == "FireVent5" then
 				P.fire(p + V3(0, 9 * s, 0), f, "ember", 2.4 * s)
 				glow(f, p + V3(0, 11 * s, 0), FLAME, 26, 1.1, true)

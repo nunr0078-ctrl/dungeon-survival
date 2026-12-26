@@ -1,5 +1,7 @@
 -- 5층 소품 모형을 ServerStorage.DungeonKit.Props 에 만든다(스튜디오 Edit 에서 한 번 실행). 앞서 아래 모델을 ServerStorage 에 같은 이름으로 넣어 둔다
 --   ds_f5_props_1 135888539727087 · _2 105602022562567 · _3 109260039465304 (tools/floor5_paint.py merge) · ds_f5_tripo 138792556717195 (tools/floor5_tripo.py) · ds_f5_lod 106468394303854 (tools/floor5_lod.py)
+--   다시 만든 것 ds_f5r_props 92067985639027 · ds_f5r_lod 121410655863137 · ds_f5r_moss 121608421093954 · ds_f5r_pics 122215781695247(빛나는 그림 열 · CrackGround)
+--   먼 모형 ds_f5_low 78482534771956(제 그림) · ds_f5_low2 135818902013480(본 그림) (tools/floor5_low.py)
 --   그림 묶음 ds_f5_pics 85084680351702 (tools/pics_fbx.py: 빛나는 데를 고른 그림 E_* · 하늘 sky_*) — 번호는 아래 GLOWMAP 과 Config/Floor5.SKY 에 적음
 -- 4층(tools/floor4_kit.luau)과 같은 방법: 로블록스가 크기를 제멋대로 바꾸므로 아는 부품 하나로 배율과 원점을 되짚음. 블렌더 (x, y, z) → 로블록스 (-x, z, y)
 local REF = {
@@ -9,25 +11,30 @@ local REF = {
 	{ "ds_f5_tripo", "WailCliff__Body", 47.7, Vector3.new(0, 29.9015, 12) },
 	{ "ds_f5_props_4", "BigShard__Body", 15.3288, Vector3.new(-0.1423, 12.3287, 0.4517) }, -- 127337952628364: 거울 유리를 다시 칠하며 펴진 자리가 달라진 넷(BigShard · BurstMirror · MirrorGate · ColossalStele). 앞의 묶음보다 뒤에 만들어 덮어씀
 	{ "ds_f5_slab", "CrackSlab__Body", 17.737, Vector3.new(-0.2622, 0.1742, 0.1286) }, -- 76516865221114: 갈라진 바닥 다시(판돌이 맞물리고 금은 가늘게)
-	{ "ds_f5_moss", "HellMossA__Body", 25.3866, Vector3.new(-0.868, 23.6265, -4.978) }, -- 81149703068109: 검은 이끼(tools/floor5_moss.py, 투명 그림을 바른 얇은 판)
+	{ "ds_f5r_props", "HellArch__Body", 55.4311, Vector3.new(-0.185, 17.7929, -0.276) }, -- 92067985639027: 시안과 견줘 약한 것 마흔 가지를 다시 만듦(12-26 2차: 네 협곡의 벽 · 서리 소품 · 나무 · 첨봉 · 천막 · 제단 …). 앞의 묶음보다 뒤에
+	{ "ds_f5r_moss", "HellMossA__Body", 27.7528, Vector3.new(0.0236, 22.7954, -6.0788) }, -- 121608421093954: 검은 이끼(tools/floor5_moss.py, 투명 그림을 바른 얇은 판. 절벽 판이 바뀌면 이것도 다시). 처음 것 81149703068109
 }
 local MOSS = "rbxassetid://120625706965223" -- f5_moss.png
 -- 앞 층 모형과 이름이 겹치는 것
 local RENAME = { HouseWalls = "BurntWalls", HouseRoof = "BurntRoof", HouseFloor = "BurntFloor" }
 -- 거울 유리를 다시 칠한 그림(12-26, 모형은 그대로): 처음 것은 거무스름한 금 때문에 돌처럼 보였음. 묶음 ds_f5_pics2b 73606112826290
-local REPAINT = { ShardWallA = 72611954369071, ShardWallB = 95721230256466, ShardWallC = 123632150657069, ShardCornerA = 100251430020339, ShardCornerB = 97548128560204, LeanShardA = 113838279316878, LeanShardB = 101171158166365, ShardHeap = 131535233360131, ShardPole = 132874333030577, FloatShards = 114904353175391,
+local REPAINT = { ShardCornerA = 100251430020339, ShardCornerB = 97548128560204, LeanShardA = 113838279316878, LeanShardB = 101171158166365, ShardHeap = 131535233360131, ShardPole = 132874333030577, FloatShards = 114904353175391,
 	-- 벼랑 끝 윗면을 바닥 그림으로 · 원반 테두리와 비석을 어둡게(tools/floor5_touch.py, 묶음 ds_f5_touch 130782238236580)
-	HellBrinkA = 117858752380622, HellBrinkB = 87470346215359, FrostBrink = 129891733155258, ShardBrink = 109629935778918, SoulStele = 125812857648965,
-	DiscRingH = 130423027561180, DiscRingW = 82270464793420, DiscRingS = 113344522331186, CrackGround = 124534744617015, TrayRimA = 100254701010192, TrayRimB = 126347122819950, -- 둘째 묶음 ds_f5_touch2 82581078375533
+	HellBrinkA = 117858752380622, HellBrinkB = 87470346215359, ShardBrink = 109629935778918, SoulStele = 125812857648965,
+	DiscRingH = 130423027561180, DiscRingW = 82270464793420, DiscRingS = 113344522331186, CrackGround = 109442859790222, TrayRimA = 100254701010192, TrayRimB = 126347122819950, -- 둘째 묶음 ds_f5_touch2 82581078375533
 	-- 망령의 협곡 바위의 푸른 기를 덜어냄(셋째 묶음 ds_f5_touch3 74017974865145). 붉은 하늘 석 장은 ds_f5_sky7 123700639201493(Config/Floor5.SKY.WASTE)
-	LeanRock = 103718923795450, MistHole = 130877657892311, RockFall = 96013930515628, SwordCairn = 87359654603947, WailBrink = 105827286059588, WailCornerA = 72711566857408, WailCornerB = 110325257178316, WailSpan = 91028066537997, WailWallA = 119269575109115, WailWallB = 100451137510454, WailWallC = 80976959986677 }
+	LeanRock = 103718923795450, MistHole = 130877657892311, SwordCairn = 87359654603947, WailBrink = 105827286059588, WailCornerA = 72711566857408, WailCornerB = 110325257178316 }
 -- 스스로 빛날 데(달아오른 금 · 용암 · 거울 조각 · 거울면) 그림과 세기: 있으면 SurfaceAppearance 로 바꿔 단다
 local GLOWMAP = {
-	BeastBed = { 98467742935085, 1.6 }, BlackFireTree = { 72939039103465, 1.5 }, BlackFireTreeB = { 131891465057358, 1.5 }, BurnStump = { 107233607716058, 1.6 }, ClawBoulder = { 115790704703483, 1.7 }, FireVent5 = { 118048345141495, 1.6 },
-	LavaCrust = { 131268668999411, 1.5 }, LavaFall = { 98692001776105, 1.5 }, LavaPool = { 74070202316616, 1.0 }, LavaStream = { 123220086369660, 1.0 }, MeltChain = { 73217556012105, 1.4 }, MirrorPiece = { 119193903275442, 1.0 }, RockBrazier = { 71808623956449, 1.4 },
-	GlassHot = { 84667567013901, 0.9 }, GlassCold = { 115447496899886, 0.55 }, FrozenMirror = { 76334589938867, 0.28 }, StandMirror = { 133832520080074, 0.9 }, CeilVaultA = { 102413320761843, 1.1 }, CeilVaultB = { 80162816821804, 1.1 },
-	ShardWallA = { 88315239623536, 0.7 }, ShardWallB = { 77566858427065, 0.7 }, ShardWallC = { 82409194887061, 0.7 }, BigShard = { 134091491901261, 0.7 }, LeanShardA = { 128314922621263, 0.7 }, LeanShardB = { 121759715561097, 0.7 }, ShardHeap = { 109301030431141, 0.6 }, ShardPole = { 76588149647657, 0.7 },
-	MirrorGate = { 109477092472156, 0.7 }, BurstMirror = { 103040601768331, 0.7 }, FloatShards = { 136234426205673, 0.9 }, ShardCornerA = { 81719222260710, 0.7 }, ShardCornerB = { 115605417137728, 0.7 },
+	BeastBed = { 132052768794488, 1.6 }, BlackFireTree = { 116961070559960, 1.1 }, BlackFireTreeB = { 81250681700790, 1.1 }, BurnStump = { 107233607716058, 1.6 }, ClawBoulder = { 115790704703483, 1.7 }, FireVent5 = { 118048345141495, 1.6 },
+	LavaCrust = { 131268668999411, 1.5 }, LavaFall = { 98692001776105, 1.5 }, LavaPool = { 74070202316616, 1.0 }, LavaStream = { 123220086369660, 1.0 }, MeltChain = { 73217556012105, 1.4 }, MirrorPiece = { 133378039925982, 1.0 }, RockBrazier = { 72019252081150, 1.4 },
+	GlassHot = { 84667567013901, 0.9 }, GlassCold = { 115447496899886, 0.55 }, FrozenMirror = { 71074784985056, 0.28 }, StandMirror = { 133832520080074, 0.9 }, CeilVaultA = { 102413320761843, 1.1 }, CeilVaultB = { 80162816821804, 1.1 },
+	ShardWallA = { 83872125718399, 0.35 }, ShardWallB = { 129091151852405, 0.35 }, ShardWallC = { 123089165565945, 0.35 }, BigShard = { 134091491901261, 0.45 }, LeanShardA = { 128314922621263, 0.5 }, LeanShardB = { 121759715561097, 0.5 }, ShardHeap = { 109301030431141, 0.45 }, ShardPole = { 76588149647657, 0.5 },
+	GiantHorn = { 80171809214172, 1.4 }, MirrorGate = { 109477092472156, 0.45 }, BurstMirror = { 103040601768331, 0.5 }, FloatShards = { 136234426205673, 0.7 }, ShardCornerA = { 81719222260710, 0.45 }, ShardCornerB = { 115605417137728, 0.45 },
+}
+local LOWGLOW = { -- 먼 모형의 제 그림에 맞춘 빛남 그림(묶음 ds_f5_lowe 89862279939774)
+	BeastBed = 100037708854754, BigShard = 116671353456560, BurnStump = 128077527078443, ClawBoulder = 82272320078620, ColossalStele = 101288898350971, FireVent5 = 122652970778763, LavaPool = 137204302082822, MirrorPiece = 97183357033763,
+	RockBrazier = 124952802337606, ShardCornerA = 110895605882477, ShardCornerB = 95618221173029, ShardWallA = 76970993556725, ShardWallB = 136521265327739, ShardWallC = 79907472143436,
 }
 local M = Enum.Material
 local rgb = Color3.fromRGB
@@ -138,7 +145,7 @@ for name in REPAINT do
 	if m then
 		skin(m.Body, name)
 	end
-	if far then
+	if far and not far:GetAttribute("Own") then
 		skin(far, name)
 	end
 end
@@ -168,8 +175,14 @@ end
 -- 먼 자리용 가벼운 모형 → ReplicatedStorage.DungeonLod 「모형.Body」
 local lodN = 0
 local dst = RS:FindFirstChild("DungeonLod")
-local lod = SS:FindFirstChild("ds_f5_lod")
-for _, src in if lod then lod:GetDescendants() else {} do
+local lods = {}
+for _, n in { "ds_f5_lod", "ds_f5r_lod", "ds_f5_low", "ds_f5_low2" } do -- 둘째 = 다시 만든 마흔 가지(121410655863137) · 셋째 = 제 그림을 따로 구운 바위와 벽 · 넷째 = 이음매를 지켜 줄인 것(tools/floor5_low.py). 뒤의 것이 앞의 것을 갈아 끼움
+	local m = SS:FindFirstChild(n)
+	if m then
+		table.move(m:GetDescendants(), 1, #m:GetDescendants(), #lods + 1, lods)
+	end
+end
+for _, src in lods do
 	local raw, mat = string.match(src.Name, "^(.-)__(.+)$")
 	local name = raw and (RENAME[raw] or raw)
 	local ref = name and src:IsA("MeshPart") and props:FindFirstChild(name) and props[name]:FindFirstChild(mat)
@@ -183,18 +196,28 @@ for _, src in if lod then lod:GetDescendants() else {} do
 		c:ClearAllChildren()
 		c.Name = key
 		c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
-		c.Size, c.TextureID, c.Material, c.Color = ref.Size, ref.TextureID, ref.Material, ref.Color
+		local own = src:FindFirstAncestor("ds_f5_low") ~= nil
+		c.Size, c.Material, c.Color = ref.Size, ref.Material, ref.Color
+		c:SetAttribute("Own", own or nil)
+		if not own then
+			c.TextureID = ref.TextureID
+		end
 		c.CFrame = CFrame.new(0, -900, 0)
 		local s = ref:FindFirstChildOfClass("SurfaceAppearance")
-		if s then
-			s:Clone().Parent = c
+		if s and (not own or LOWGLOW[name]) then
+			s = s:Clone()
+			if own then
+				s.ColorMap = c.TextureID
+				;(s :: any).EmissiveMaskContent = Content.fromUri("rbxassetid://" .. LOWGLOW[name])
+			end
+			s.Parent = c
 		end
 		c.Parent = dst
 		c.CollisionFidelity = CF.Box
 		lodN += 1
 	end
 end
-for _, n in { "ds_f5_props_1", "ds_f5_props_2", "ds_f5_props_3", "ds_f5_props_4", "ds_f5_tripo", "ds_f5_lod", "ds_f5_pics", "ds_f5_pics2a", "ds_f5_pics2b", "ds_f5_slab", "ds_f5_moss", "ds_f5_touch", "ds_f5_touch2", "ds_f5_touch3" } do
+for _, n in { "ds_f5_props_1", "ds_f5_props_2", "ds_f5_props_3", "ds_f5_props_4", "ds_f5_tripo", "ds_f5_lod", "ds_f5_pics", "ds_f5_pics2a", "ds_f5_pics2b", "ds_f5_slab", "ds_f5_moss", "ds_f5_touch", "ds_f5_touch2", "ds_f5_touch3", "ds_f5r_props", "ds_f5r_lod", "ds_f5r_moss", "ds_f5r_pics", "ds_f5_low", "ds_f5_low2", "ds_f5_lowe" } do
 	local m = SS:FindFirstChild(n)
 	if m then
 		m:Destroy()

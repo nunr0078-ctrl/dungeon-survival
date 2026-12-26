@@ -338,7 +338,7 @@ function AIR.F5_START(box) -- 붉은 빛 속에 떠도는 먼지와 야영지 �
 	return { dots(box, 26, rgb(255, 176, 150), rgb(255, 84, 66), 0.09, 2, { Acceleration = V3(0, -0.08, 0) }), mistOf(box, 4, rgb(120, 40, 34), 0.86, 14, 26) }
 end
 function AIR.F5_HELLFIRE(box)
-	return { dots(box, 42, rgb(255, 206, 120), rgb(255, 84, 26), 0.15, 3.2, RISE), mistOf(box, 6, rgb(150, 60, 26), 0.85, 14, 26, { LightEmission = 0.3, Speed = NR(1, 3) }) }
+	return { dots(box, 64, rgb(255, 206, 120), rgb(255, 84, 26), 0.26, 3.2, RISE), mistOf(box, 6, rgb(150, 60, 26), 0.85, 14, 26, { LightEmission = 0.3, Speed = NR(1, 3) }) }
 end
 function AIR.F5_WRAITH(box) -- 바닥에 깔려 흐르는 안개와 떠도는 넋
 	return {
@@ -362,12 +362,12 @@ end
 function AIR.F5_WASTE(box) -- 붉은 바람에 쓸리는 불티와 먼지
 	local W = { EmissionDirection = Enum.NormalId.Right, SpreadAngle = V2(14, 10) }
 	return {
-		dots(box, 34, rgb(255, 196, 112), rgb(255, 78, 26), 0.14, 3, { Lifetime = NR(2, 4), Speed = NR(7, 15), EmissionDirection = W.EmissionDirection, SpreadAngle = W.SpreadAngle, Acceleration = V3(0, 0.7, 0), Transparency = Kit.seq({ 0.4, 0.05, 0.3, 1 }) }),
+		dots(box, 72, rgb(255, 196, 112), rgb(255, 78, 26), 0.32, 3, { Lifetime = NR(2, 4), Speed = NR(7, 15), EmissionDirection = W.EmissionDirection, SpreadAngle = W.SpreadAngle, Acceleration = V3(0, 0.7, 0), Transparency = Kit.seq({ 0.4, 0.05, 0.3, 1 }) }),
 		mistOf(box, 9, rgb(140, 62, 44), 0.76, 13, 24, { Lifetime = NR(3, 5), Speed = NR(8, 15), EmissionDirection = W.EmissionDirection, SpreadAngle = V2(8, 3) }),
 	}
 end
 function AIR.F5_FOREST(box) -- 검은 재와 불티
-	return { flakes(box, 26, rgb(34, 26, 34), rgb(16, 12, 16), 0.32), dots(box, 26, rgb(255, 186, 104), rgb(255, 70, 30), 0.13, 3, RISE), mistOf(box, 7, rgb(98, 34, 36), 0.8, 14, 26) }
+	return { flakes(box, 26, rgb(34, 26, 34), rgb(16, 12, 16), 0.32), dots(box, 76, rgb(255, 186, 104), rgb(255, 70, 30), 0.34, 3, RISE), mistOf(box, 7, rgb(98, 34, 36), 0.8, 14, 26) }
 end
 function AIR.F5_ASH(box) -- 눈처럼 내리는 재
 	return { flakes(box, 110, rgb(196, 192, 188), rgb(120, 116, 114), 0.24), mistOf(box, 12, rgb(170, 166, 164), 0.7, 14, 28, { Speed = NR(2, 5), EmissionDirection = Enum.NormalId.Right, SpreadAngle = V2(10, 4), LightInfluence = 0.6 }) }

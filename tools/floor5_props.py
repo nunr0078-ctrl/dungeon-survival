@@ -4,7 +4,7 @@
 import sys, os, math, random
 _h5 = os.path.dirname(os.path.abspath(__file__)); _s4 = open(os.path.join(_h5, "floor4_props.py"), encoding="utf-8").read()
 exec(compile(_s4, "floor4_props", "exec"))
-PROPS.clear(); LOOK5 = {}
+PROPS.clear(); LOOK5 = {}; LOW = float(os.environ.get("F5_LOW", 0))  # F5_LOW=.2 = 먼 자리용 모형: 같은 모양을 면 2할로 다시 빚고 256 그림으로 따로 구움(12-26: 다 구운 모형의 면을 줄이면 그림이 찢어져 가까이서 흉했음)
 BLK, BLK_L = (62, 58, 58), (92, 86, 84); WAIL, WAIL_D = (74, 98, 124), (46, 62, 82); FICE, FICE_D = (150, 184, 196), (104, 138, 152); SLT, SLT_L = (92, 82, 108), (126, 116, 142); ASHC, ASHC_L = (150, 145, 138), (186, 180, 172); MOSSB = (92, 82, 66)
 _w = _pb.worley; _n = _pb.fbm
 
@@ -23,11 +23,25 @@ def contour5(D, field, lo, h):
         B[:, a] = np.bincount(ii, g4[:, a] * dd, n)
         for b in range(3): A[:, a, b] = np.bincount(ii, g4[:, a] * g4[:, b], n)
     A += np.eye(3) * (.05 * w)[:, None, None]; x = np.linalg.solve(A, B[:, :, None])[:, :, 0]; ck, cj, ci = ids // (nx * ny), (ids // nx) % ny, ids % nx; cc = np.stack([ci + .5, cj + .5, ck + .5], 1) * h + lo; x = np.clip(mp + x, cc - h * .55, cc + h * .55); return x, inv[ok]
+def reduce5(X, f, tris):  # 면 줄이기(12-26 2차): 블렌더의 줄이기는 면이 겹쳐 만나는 데서 멈춰 목표의 두세 배가 남고 모양이 구겨짐 → meshoptimizer 로 목표 수까지 고르게(pip install meshoptimizer)
+    import ctypes as ct
+    from meshoptimizer._loader import lib
+    F = lib.meshopt_simplify; F.restype = ct.c_size_t; z = ct.c_size_t; fp, ip = ct.POINTER(ct.c_float), ct.POINTER(ct.c_uint); F.argtypes = [ip, ip, z, fp, z, z, z, ct.c_float, ct.c_uint, fp]
+    P = np.ascontiguousarray(np.asarray(X, np.float32)); q = np.asarray(f, np.uint32); a, c = np.linalg.norm(P[q[:, 0]] - P[q[:, 2]], axis=1), np.linalg.norm(P[q[:, 1]] - P[q[:, 3]], axis=1); I = np.ascontiguousarray(np.where((a <= c)[:, None], q[:, [0, 1, 2, 0, 2, 3]], q[:, [0, 1, 3, 1, 2, 3]]).ravel()); out = np.zeros_like(I); e = ct.c_float(0)
+    k = F(out.ctypes.data_as(ip), I.ctypes.data_as(ip), len(I), P.ctypes.data_as(fp), len(P), 12, int(tris) * 3, .25, 0, ct.byref(e)); T = out[:k].reshape(-1, 3); u, inv = np.unique(T, return_inverse=True); return P[u].astype(float).tolist(), inv.reshape(-1, 3).tolist()
+def solid5(X, f, size):  # 덩이마다 부피를 재어, 속에 갇힌 빈 데(뒤집힌 것)와 떨어져 나온 부스러기를 뺌: 안 보이는 데에 면을 쓰지 않게(면을 줄이기 전에)
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    f = np.asarray(f, np.int64); n = len(X); m = f.shape[1]; e = np.concatenate([f[:, [k, (k + 1) % m]] for k in range(m)]); c, lab = connected_components(coo_matrix((np.ones(len(e), np.int8), (e[:, 0], e[:, 1])), (n, n)), directed=False)
+    if c < 2: return f
+    lf = lab[f[:, 0]]; P = np.asarray(X, float); v = sum((np.cross(P[f[:, 0]], P[f[:, k]]) * P[f[:, k + 1]]).sum(1) for k in range(1, m - 1)); vol_ = np.bincount(lf, v, minlength=c) / 6; lo = np.full((c, 3), 1e9); hi = np.full((c, 3), -1e9); np.minimum.at(lo, lab, P); np.maximum.at(hi, lab, P); ok = (np.linalg.norm(hi - lo, axis=1) > size) & (vol_ > 0)
+    return f[ok[lf]] if ok.any() else f
 def vol(p, lo, hi, h, field, tris, col, mat="Rock", drop=None, zcut=None, kind="clay", face_col=None):  # field(X, Y, Z) < 0 = 속. drop(면 가운데, 법선) = 뺄 면(벽 속)
+    if LOW: tris = max(150, int(tris * LOW))
     lo, hi = np.array(lo, float), np.array(hi, float); n = np.ceil((hi - lo) / h).astype(int) + 1; Zg, Yg, Xg = np.meshgrid(*(lo[a] + np.arange(n[a], dtype=_F) * h for a in (2, 1, 0)), indexing="ij"); D = np.asarray(field(Xg, Yg, Zg), _F)
     for a in range(3): s0, s1 = [slice(None)] * 3, [slice(None)] * 3; s0[a], s1[a] = 0, -1; D[tuple(s0)] = np.maximum(D[tuple(s0)], .3); D[tuple(s1)] = np.maximum(D[tuple(s1)], .3)
     X, f = contour5(D, field, lo, h)
-    vs, fs = lessen(X.tolist(), f.tolist(), tris); vs = [Vector(q) for q in vs]
+    f = solid5(X, f, max(6.5 * h, .10 * float(np.max(hi - lo))) if LOW else 6.5 * h); vs, fs = reduce5(X, f, tris); vs = [Vector(q) for q in vs]
     if drop or zcut is not None:
         keep = []
         for g in fs:
@@ -119,9 +133,9 @@ def rows5(p, R, W, rows, col=BLK, mat="Rock", back=(1.6, 47), **k):  # 기둥을
             w = R.uniform(*ws); w = min(w, W / 2 + .4 - x) if W / 2 - x < ws[0] * 1.6 else w; c = x + w / 2; x += w * .84
             if R.random() < skip: continue
             t = R.uniform(*tops); col5(p, R, c, y + R.uniform(-.7, .7), w * .60, t, (R.uniform(-ln, ln), R.uniform(0, ln * 1.4)), R.uniform(.04, .16), -3, sq, col=col, mat=mat, **k)
-def hellwall(p, seed, W=28, D=7.6, top=(49, 60), tris=2900, **k):  # 19 새까만 화산 절벽: 모난 돌기둥이 겹겹이 · 가로 턱 · 깊은 금
-    R = random.Random(seed); P = pillars(R, W, D, top, foot=3, ledge=4, **k); F_ = pillar_field(P, W=W); o = seed * 3.7
-    vol(p, (-W / 2 - .7, -D - 3.2, -1.4), (W / 2 + .7, 3.4, top[1] + 5), .46, lambda X, Y, Z: F_(X, Y, Z) + facets(X, Y, Z, (.135, .135, .062), o, 1.0, 3.0, .9, .08) + facets(X, Y, Z, (.36, .36, .19), o + 9, .3, .55, 0, seed=15), tris, BLK, drop=BACK)
+def hellwall(p, seed, W=28, D=7.6, top=(47, 61), tris=2900):  # 19 새까만 화산 절벽: 각진 큰 바윗덩이가 층층이 어긋나 턱을 이룸 · 깊은 금(12-26 2차: 서리 벽과 같은 방법)
+    R = random.Random(seed); F_ = blocks5(wallrows(R, W, (((5.6, 9.6), -.7, top, (3.3, 4.5), 0), ((5.0, 9.0), -3.8, (20, 46), (2.6, 3.5), .15), ((4.6, 8.4), -5.7, (9, 24), (2.1, 2.8), .20), ((3.2, 6.4), -7.1, (2.6, 8.5), (1.7, 2.3), .26)), yaw=13, tilt=2.2, seg=(7, 16), rd=(.25, .5), ch=(1.36, 1.62), tp=.07), .12); o = seed * 3.7
+    vol(p, (-W / 2 - .7, -D - 3.2, -1.4), (W / 2 + .7, 3.4, top[1] + 5), .46, lambda X, Y, Z: np.maximum(F_(X, Y, Z) + 1.25 * facets(X, Y, Z, (.125, .125, .090), o, .9, 2.0, .55, .06) + .34 * facets(X, Y, Z, (.34, .34, .24), o + 9, .4, 1.0, 0, seed=15), np.maximum(np.abs(X) - W / 2 - .45, Y - 3)), tris, BLK, drop=BACK)
 def strip5(p, pts, w, col, mat="Moss", up=(0, -1, 0)):  # 가는 띠 한 가닥(양면, 끝이 뾰족)
     vs, fs = [], []; n = len(pts)
     for i, q in enumerate(pts): d = (Vector(pts[min(i + 1, n - 1)]) - Vector(pts[max(i - 1, 0)])).normalized(); sd = d.cross(Vector(up)); sd = sd.normalized() if sd.length > .05 else V(1, 0, 0); k = w * (1 - .85 * i / (n - 1)) / 2; vs += [Vector(q) + sd * k, Vector(q) - sd * k]
@@ -172,6 +186,48 @@ HELLL = dict(BIG, no=20, see=19, gain=1.0, sat=.55)
 walls("HellWall", (11, 27, 43), hellwall, HellMoss, far=(16, 52, .5), **HELLL)
 
 
+def blocks5(L, k=.3):  # 모서리를 둥글린 덩이들을 붙인 모양(12-26 2차: 시안처럼 덩이가 하나하나 보이게). L = [(가운데, 반크기, 돌림, 둥글림, 네 모서리 깎음 1.2~2, 위로 좁아짐)]
+    Q = [(c, d, np.array(M.to_3x3().inverted(), _F), r, ch, tp, math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) * (1 + abs(tp)) + 2.5) for c, d, M, r, ch, tp in L]
+    def f(X, Y, Z):
+        X, Y, Z = np.broadcast_arrays(X, Y, Z); D = np.full(X.shape, 40, _F)
+        for c, d, m, r, ch, tp, rr in Q:
+            x, y, z = X - c[0], Y - c[1], Z - c[2]; i = x * x + y * y + z * z < rr * rr
+            if not i.any(): continue
+            x, y, z = x[i], y[i], z[i]; u, v, w = (m[j, 0] * x + m[j, 1] * y + m[j, 2] * z for j in range(3)); s_ = 1 - tp * np.clip(w / d[2], -1, 1); u, v = np.abs(u), np.abs(v); qx, qy, qz = u - d[0] * s_ + r, v - d[1] * s_ + r, np.abs(w) - d[2] + r
+            g = np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2 + np.maximum(qz, 0) ** 2) + np.minimum(np.maximum.reduce([qx, qy, qz]), 0) - r
+            D[i] = smin(D[i], np.maximum(g, (u / d[0] + v / d[1] - ch * s_) * min(d[0], d[1]) * .75) if ch else g, k)
+        return D
+    return f
+def wallrows(R, W, rows, yaw=10, tilt=1.6, seg=(9, 20), rd=(.7, 1.2), ch=(1.42, 1.7), tp=.05):  # 절벽 = 앞뒤로 겹쳐 선 돌기둥 줄. 기둥은 토막마다 조금씩 어긋남. rows = [(폭, y, 꼭대기, 앞뒤 반두께, 빠질 확률)]
+    L = [((0, .9, 23), (W / 2 + 1, 2.4, 25), Matrix(), .2, 0, 0)]
+    for ws, y, tops, dy, gap in rows:
+        x = -W / 2 - R.uniform(0, 2)
+        while x < W / 2:
+            w = R.uniform(*ws); h, d, z = R.uniform(*tops), R.uniform(*dy), -3
+            if R.random() >= gap:
+                ln = R.uniform(-tilt, tilt) * 1.2
+                while z < h - .5: l = R.uniform(*seg); l = h - z if h - z - l < 6 else l; L.append(((x + w / 2 + R.uniform(-.3, .3) + math.tan(math.radians(ln)) * (z + l / 2 - h / 2), y + R.uniform(-.4, .4), z + l / 2), (w / 2 * R.uniform(.95, 1.05), d * R.uniform(.92, 1.06), l / 2 + .4), rz(R.uniform(-yaw, yaw)) @ rx(R.uniform(-1.6, 1.6)) @ ry(ln + R.uniform(-.8, .8)), R.uniform(*rd), R.uniform(*ch), R.uniform(0, tp))); z += l
+            x += w * R.uniform(.88, .98)
+    return L
+def front5(F, x, z, y0=-11.5, n=80): ys = np.linspace(y0, 2, n, dtype=_F); D = F(np.full(n, x, _F), ys, np.full(n, z, _F)); i = np.nonzero(D < 0)[0]; return float(ys[i[0]]) if len(i) else 3.0  # 앞(-Y)에서 보아 처음 닿는 자리
+def polysd(u, v, P):  # 여러모꼴까지의 거리(속 = 음수)
+    d = np.full(u.shape, 99, _F); ins = np.zeros(u.shape, bool); k = len(P)
+    for i in range(k):
+        (ax, ay), (bx, by) = P[i], P[(i + 1) % k]; ex, ey = bx - ax, by - ay; t = np.clip(((u - ax) * ex + (v - ay) * ey) / max(1e-6, ex * ex + ey * ey), 0, 1); d = np.minimum(d, np.hypot(u - ax - t * ex, v - ay - t * ey)); c = (ay > v) != (by > v); ins ^= c & (u < ex * (v - ay) / (ey if abs(ey) > 1e-9 else 1e-9) + ax)
+    return np.where(ins, -d, d)
+def chunky(p, seed, L, tris, h, col, mat="Rock", lo=None, hi=None, k=.12, a=.75, s=(.21, .21, .16), b=1.9, crack=.4, fine=.28, soft=0.0, extra=None, zcut=-.35, drop=None):  # 덩이들 + 깨진 면
+    F_ = blocks5(L, k); o = seed * 1.7; pd = 1.6 + a; q = [(c, math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2)) for c, d, *_ in L]; lo = lo or tuple(min(c[j] - r for c, r in q) - pd for j in range(3)); hi = hi or tuple(max(c[j] + r for c, r in q) + pd for j in range(3)); lo = (lo[0], lo[1], max(lo[2], (zcut if zcut is not None else -99) - 2 * h))
+    def f(X, Y, Z):
+        D = F_(X, Y, Z) + a * facets(X, Y, Z, s, o, .9, b, crack, .05) + fine * facets(X, Y, Z, tuple(q * 2.4 for q in s), o + 2, .4, 1.0, 0, seed=15); D = D + soft * grain3(X, Y, Z, (.5, .5, .2), o) if soft else D
+        return extra(D, X, Y, Z) if extra else D
+    return vol(p, lo, hi, h, f, tris, col, mat, zcut=zcut, drop=drop)
+def flow5(e, i, L0, L1, up=.62, cell=.55, s=1.0, seed=0, ins=(.2, .6, 1.1, 1.7)):  # 위쪽 턱에서 흘러내린 눈 · 서리 자국: 위를 보는 면 바로 밑 옆면에 길이가 들쭉날쭉한 혀 모양(0..1)
+    P, N = e["P"][i], e["N"][i]; t = N[:, 2] > up; out = np.zeros(len(P), _F)
+    if not t.any(): return out
+    ky = lambda x, y: (np.floor(x / cell).astype(np.int64) + 4000) * 8000 + np.floor(y / cell).astype(np.int64) + 4000; T_ = np.unique(np.stack([ky(P[t, 0], P[t, 1]), np.round((P[t, 2] + 50) * 4).astype(np.int64)], 1), axis=0); K = np.sort(T_[:, 0] * 4096 + T_[:, 1]); best = np.full(len(P), 1e3, _F); z = np.round((P[:, 2] + 50) * 4).astype(np.int64)
+    jx, jy = (.55 * cell * _n(P * (1.1 / cell ** .5), 1, 2, 90 + k_ + seed) for k_ in (0, 1)); tx, ty = -N[:, 1], N[:, 0]
+    for g, h_ in [(g, h_) for g in ins for h_ in (-.6, 0, .6)]: c = ky(P[:, 0] - N[:, 0] * g + tx * h_ * cell + jx, P[:, 1] - N[:, 1] * g + ty * h_ * cell + jy); q = np.searchsorted(K, c * 4096 + z); q = np.minimum(q, len(K) - 1); ok = (K[q] // 4096) == c; best = np.minimum(best, np.where(ok, (K[q] % 4096 - z) / 4, 1e3))
+    n = _n(np.stack([P[:, 0] * s, P[:, 1] * s, P[:, 2] * .05 * s], 1), 1, 3, 71 + seed); n2 = _n(np.stack([P[:, 0] * s * 2.6, P[:, 1] * s * 2.6, P[:, 2] * .05 * s], 1), 1, 2, 72 + seed); L_ = L0 + (L1 - L0) * np.clip(.30 + 1.3 * n + .55 * n2, 0, 1) ** 1.5; return _pb.ss(0, .22, 1 - best / np.maximum(L_, .05)) * (best < 900)
 def crags(L, k=.3):  # 모난 기둥 여럿을 붙인 덩어리: L = [(x, y, 반지름, 꼭대기, 기울기(x, y), 뾰족함, 밑, 옆면 수, 돌림)]
     def f(X, Y, Z):
         D = np.full(X.shape, 50, _F)
@@ -200,15 +256,15 @@ def dents(D, X, Y, Z, H, k=.9):  # 움푹 파인 구멍 [(x, y, z, 반지름 셋
     for x, y, z, (a, b, c), ro in H: ca, sa = math.cos(math.radians(ro)), math.sin(math.radians(ro)); u, w = (X - x) * ca + (Z - z) * sa, -(X - x) * sa + (Z - z) * ca; D = smax(D, -(np.sqrt((u / a) ** 2 + ((Y - y) / b) ** 2 + (w / c) ** 2) - 1) * min(a, b, c), k)
     return D
 def wailwall(p, seed, W=28, D=7.4, top=(48, 58), tris=2300):  # 37 바람에 깎인 푸른 절벽: 넓은 돌기둥과 턱, 휑하게 뚫린 구멍. B 는 울부짖는 얼굴
-    R = random.Random(seed); P = pillars(R, W, D, top, w=(4.6, 8.4), foot=2, ledge=3, lz=(12, 34), lean=.03, step=.4); F0 = pillar_field(P, k=.55, W=W); o = seed * 3.7; H = []; face = seed % 3 == 1
+    R = random.Random(seed); F1 = blocks5(wallrows(R, W, (((5.6, 9.4), -.8, top, (3.4, 4.6), 0), ((5.0, 8.6), -3.8, (18, 46), (2.6, 3.4), .22), ((4.4, 7.6), -5.4, (7, 20), (2.0, 2.6), .34)), yaw=9, tilt=2.4, seg=(10, 24), rd=(1.5, 2.4), ch=(1.5, 1.78), tp=.08), .9); fl = lambda X, Y, Z: .75 * (np.abs(np.sin(X * .62 + Y * .5 + 4.0 * _n(pts3(X, Y, Z, (.05, .05, .030), seed), 1, 2, 5).reshape(np.shape(X)))) - .5); F0 = lambda X, Y, Z: np.maximum(F1(X, Y, Z) - fl(X, Y, Z), np.maximum(np.abs(X) - W / 2 - .45, Y - 3)); o = seed * 3.7; H = []; face = seed % 3 == 1
     if face: cx, cz = R.uniform(-2, 2), R.uniform(19, 23); H += [(cx - 3.7, -7.8, cz + 10.0, (2.1, 4.6, 2.3), 16), (cx + 3.7, -7.8, cz + 10.2, (2.2, 4.6, 2.2), -16), (cx + R.uniform(-.4, .4), -8.2, cz, (3.1, 5.4, 5.8), R.uniform(-4, 4)), (cx - .55, -10.4, cz + 6.9, (.55, 2.6, 1.0), 12), (cx + .55, -10.4, cz + 6.9, (.55, 2.6, 1.0), -12)]
-    sk = lambda X, Y, Z: smin(smin((np.sqrt(((X - cx) / 7.6) ** 2 + ((Y + 1.2) / 8.6) ** 2 + ((Z - cz - 6.5) / 11.0) ** 2) - 1) * 7.6, (np.sqrt(((X - cx) / 5.4) ** 2 + ((Y + 1.4) / 7.8) ** 2 + ((Z - cz + 2.5) / 9.5) ** 2) - 1) * 5.4, 1.6), (np.sqrt(((X - cx) / 6.8) ** 2 + ((Y + 7.4) / 2.6) ** 2 + ((Z - cz - 13.0 + .10 * np.abs(X - cx) ** 1.3) / 1.6) ** 2) - 1) * 1.6, .9)
+    sk = lambda X, Y, Z: smin(smin((np.sqrt(((X - cx) / 7.6) ** 2 + ((Y + 1.2) / 8.6) ** 2 + ((Z - cz - 6.5) / 11.0) ** 2) - 1) * 7.6, (np.sqrt(((X - cx) / 5.4) ** 2 + ((Y + 1.4) / 7.8) ** 2 + ((Z - cz + 2.5) / 9.5) ** 2) - 1) * 5.4, 1.6), (np.sqrt(((X - cx) / 6.8) ** 2 + ((Y + 6.2) / 2.9) ** 2 + ((Z - cz - 13.0 + .10 * np.abs(X - cx) ** 1.3) / 2.0) ** 2) - 1) * 2.0, 1.6)
     F_ = (lambda X, Y, Z: smin(F0(X, Y, Z), sk(X, Y, Z), 1.2)) if face else F0
     for i in range(0 if face else R.randint(3, 4)): r = R.uniform(1.6, 3.4); H.append((lerp(-W / 2 + 4.5, W / 2 - 4.5, R.random()), -5.6, R.uniform(9, 44), (r, R.uniform(4.2, 5.2), r * R.uniform(1.1, 1.7)), R.uniform(-22, 22)))
     def teeth(D, X, Y, Z):  # 벌린 입 위아래의 들쭉날쭉한 이
-        for i in range(5): x = cx - 2.0 + i * 1.0; D = np.minimum(D, np.maximum.reduce([np.abs(X - x) - .42 * np.clip((Z - (cz + 2.6 - .5 * (i % 2))) / 2.2, 0, 1), np.abs(Y + 8.6) - .5, Z - cz - 5.6])); D = np.minimum(D, np.maximum.reduce([np.abs(X - x + .3) - .40 * np.clip(((cz - 3.0 + .5 * (i % 2)) - Z) / 2.0, 0, 1), np.abs(Y + 8.4) - .5, cz - 5.6 - Z]))
+        for i in range(5): x = cx - 2.0 + i * 1.0; mo = (np.sqrt(((X - cx) / 3.15) ** 2 + ((Z - cz) / 5.9) ** 2) - 1) * 3; D = np.minimum(D, np.maximum.reduce([np.abs(X - x) - .46 * np.clip((Z - (cz + 2.4 - .6 * (i % 2))) / 2.4, 0, 1), np.abs(Y + 7.4) - .55, mo])); D = np.minimum(D, np.maximum.reduce([np.abs(X - x + .3) - .44 * np.clip(((cz - 2.8 + .6 * (i % 2)) - Z) / 2.2, 0, 1), np.abs(Y + 7.2) - .55, mo]))
         return D
-    def f(X, Y, Z): D = F_(X, Y, Z) + facets(X, Y, Z, (.115, .115, .052), o, .8, 2.1, .7, .07); D = dents(D, X, Y, Z, H, .45) + .22 * facets(X, Y, Z, (.34, .34, .17), o + 5, .4, 1.1, 0, seed=15); return teeth(D, X, Y, Z) if face else D
+    def f(X, Y, Z): D = F_(X, Y, Z) + .75 * facets(X, Y, Z, (.115, .115, .052), o, .7, 1.8, .7, .07); D = dents(D, X, Y, Z, H, .45) + .22 * facets(X, Y, Z, (.34, .34, .17), o + 5, .4, 1.1, 0, seed=15); return teeth(D, X, Y, Z) if face else D
     vol(p, (-W / 2 - .7, -D - 4.6, -1.4), (W / 2 + .7, 3.4, top[1] + 5), .46, f, tris, WAIL, drop=BACK)
 WAILL = dict(BIG, wear=.35, wearw=3.4, no=37, clay=30, brushy=.14, ao=.72, streak=.08, dirt=.08, gain=1.10, crease=.6)
 walls("WailWall", (12, 28, 44), wailwall, far=(16, 52, .5), **WAILL)
@@ -228,17 +284,17 @@ def hangice(p, n, seed, zr=(6, 52), W=26, D=10.5, L=(1.2, 6.5), mats=("Ice",), p
             g = t.ray_cast(V(x, ed - .25, h[0].z + 1.2), down)
             if not g[0] or g[0].z < h[0].z - 1.0: break
             ed -= .25
-        for _ in range(R.randint(*per)): a = x + R.uniform(-2.6, 2.6); g = t.ray_cast(V(a, ed + .35, h[0].z + 2), down); z = g[0].z if g[0] and abs(g[0].z - h[0].z) < 1.6 else h[0].z; l = lerp(L[0], L[1], R.random() ** 1.7); shard(p, (a, ed + .12, z - .1), (a + R.uniform(-.1, .1), ed - .05, z - .5 - l), .30 + .085 * l, 6, tint(ICE, R.uniform(.92, 1.08)), 0, 4)
+        for _ in range(R.randint(*per)): a = x + R.uniform(-2.6, 2.6); g = t.ray_cast(V(a, ed + .35, h[0].z + 2), down); z = g[0].z if g[0] and abs(g[0].z - h[0].z) < 1.6 else h[0].z; l = lerp(L[0], L[1], R.random() ** 1.7); shard(p, (a, ed + .12, z - .1), (a + R.uniform(-.1, .1), ed - .05, z - .5 - l), .30 + .085 * l, 5, tint(ICE, R.uniform(.92, 1.08)), 0, 2)
         c += 1
-def frostwall(p, seed, W=28, D=7.4, top=(49, 60), tris=2300):  # 49 묵은 얼음이 덮은 절벽: 모서리가 닳은 넓은 얼음 기둥, 턱마다 고드름
-    R = random.Random(seed); P = pillars(R, W, D, top, w=(5.4, 9.4), foot=2, ledge=4, lean=.02, step=.6, lz=(10, 40)); F_ = pillar_field(P, k=.9, W=W); o = seed * 3.7
-    vol(p, (-W / 2 - .7, -D - 3.2, -1.4), (W / 2 + .7, 3.4, top[1] + 4), .46, lambda X, Y, Z: F_(X, Y, Z) + facets(X, Y, Z, (.105, .105, .050), o, .7, 1.7, .8, .06) + .16 * grain3(X, Y, Z, (.35, .35, .12), o + 5, 3), tris, FICE, "Ice", drop=BACK); hangice(p, 14, seed + 3)
+def frostwall(p, seed, W=28, D=7.4, top=(49, 60), tris=2700):  # 49 묵은 얼음이 덮은 절벽: 모서리가 닳은 굵은 얼음 기둥이 앞뒤로 서고, 토막마다 어긋남 · 발치에 둥근 덩이 · 턱마다 고드름(12-26 2차: 처음 것은 판판한 벽에 금만 그은 것 같았음)
+    R = random.Random(seed); F_ = blocks5(wallrows(R, W, (((5.4, 8.6), -.8, top, (3.4, 4.6), 0), ((4.4, 7.4), -4.0, (22, 45), (2.6, 3.4), .20), ((4.0, 6.6), -5.8, (9, 21), (2.1, 2.7), .28), ((3.0, 5.4), -7.2, (2.6, 7.0), (1.7, 2.2), .30))), .35); o = seed * 3.7
+    vol(p, (-W / 2 - .7, -D - 3.2, -1.4), (W / 2 + .7, 3.4, top[1] + 4), .46, lambda X, Y, Z: np.maximum(F_(X, Y, Z) + .80 * facets(X, Y, Z, (.12, .12, .070), o, .7, 1.7, .20, .045) + .16 * grain3(X, Y, Z, (.35, .35, .12), o + 5, 3), np.maximum(np.abs(X) - W / 2 - .45, Y - 3)), tris, FICE, "Ice", drop=BACK); hangice(p, 16, seed + 3, W=24)
 def oldice(e, c, lo=(.20, .32, .36), hi=(.50, .66, .69), snow=(.80, .88, .91), up=.42, fr=1.0, ck=1.0):  # 묵은 얼음: 청록빛 속살 · 속에 비치는 금 · 모서리마다 하얗게 낀 서리 · 턱 밑으로 흘러내린 흰 눈
     P, N = e["P"], e["N"]; i = np.nonzero(e["m"] == "Ice")[0]; ed = e.get("edge"); ed = np.zeros(len(P), _F) if ed is None else ed
     if len(i):
-        Q = P[i]; lu = c[i] @ _F([.3, .59, .11]); a, b = np.percentile(lu, (4, 95)); t = np.clip((lu - a) / max(.03, b - a), 0, 1).astype(_F); sz = max(1.0, float(np.ptp(P[:, 2])) / 24); q = _pb.mx(np.broadcast_to(_F(lo), (len(i), 3)), np.broadcast_to(_F(hi), (len(i), 3)), t)
-        d1, d2, _, _ = _w(Q / sz * _F([.22, .22, .13]) + .22 * np.stack([_n(Q / sz, .5, 2, k) for k in (1, 2, 3)], 1), 1, 1, 51); m = _pb.ss(-.10, .10, _n(Q / sz, .16, 2, 52)); g = d2 - d1; q = q * (1 - .34 * ck * (1 - _pb.ss(.008, .034, g)) * m)[:, None]; q = _pb.mx(q, _F(snow) + 0 * q, (1 - _pb.ss(.030, .075, g)) * _pb.ss(.020, .045, g) * m * .45 * ck)
-        n = _n(Q / sz, .35, 3, 41) * .5 + _n(np.stack([Q[:, 0] / sz * 1.1, Q[:, 1] / sz * 1.1, Q[:, 2] / sz * .22], 1), 1, 3, 42) * .7; tp = _pb.ss(up - .16, up + .2, N[i][:, 2] + n * .75); er = _pb.ss(.03, .26, ed[i] + .10 * _n(Q / sz, .8, 3, 43)); f = np.maximum(tp * .95, er * .82 * fr); c[i] = _pb.mx(q, _F(snow) * (.84 + .22 * t[:, None]), f)
+        Q = P[i]; lu = c[i] @ _F([.3, .59, .11]); a, b = np.percentile(lu, (4, 95)); t = np.clip((lu - a) / max(.03, b - a), 0, 1).astype(_F); hgt = float(np.ptp(P[:, 2])); sz = max(1.0, hgt / 24); q = _pb.mx(np.broadcast_to(_F(lo), (len(i), 3)), np.broadcast_to(_F(hi), (len(i), 3)), t)
+        d1, d2, _, _ = _w(Q / sz * _F([.22, .22, .13]) + .22 * np.stack([_n(Q / sz, .5, 2, k) for k in (1, 2, 3)], 1), 1, 1, 51); m = _pb.ss(-.10, .10, _n(Q / sz, .16, 2, 52)); g = (d2 - d1) * sz ** .8; q = q * (1 - .24 * ck * (1 - _pb.ss(.004, .018, g)) * m)[:, None]; q = _pb.mx(q, _F(snow) + 0 * q, (1 - _pb.ss(.018, .055, g)) * _pb.ss(.010, .024, g) * m * .24 * ck)
+        fl = flow5(e, i, .03 * hgt, .17 * hgt, s=1.0 / sz ** .6, cell=.35 + .012 * hgt); n = _n(Q / sz, .35, 3, 41) * .5 + _n(np.stack([Q[:, 0] / sz * 1.1, Q[:, 1] / sz * 1.1, Q[:, 2] / sz * .22], 1), 1, 3, 42) * .7; tp = _pb.ss(up - .16, up + .2, N[i][:, 2] + n * .75); er = _pb.ss(.03, .26, ed[i] + .10 * _n(Q / sz, .8, 3, 43)); f = np.maximum.reduce([tp * .95, er * .82 * fr, fl * .88]); c[i] = _pb.mx(q, _F(snow) * (.84 + .22 * t[:, None]), f)
     j = np.nonzero(e["m"] == "Snow")[0]
     if len(j): lu = c[j] @ _F([.3, .59, .11]); a, b = np.percentile(lu, (6, 94)); t = np.clip((lu - a) / max(.03, b - a), 0, 1).astype(_F); c[j] = _pb.mx(np.broadcast_to(_F([.48, .60, .67]), (len(j), 3)), np.broadcast_to(_F([.82, .89, .915]), (len(j), 3)), t)
     return c
@@ -260,23 +316,37 @@ def mirror5(t):  # 거울 조각(시안 85~90): 매끈한 은빛 유리. 비스�
     a, b, i, v_ = _w(q + .5 * _n(q, .5, 2, 7)[:, None], .13, 1, 8); ck = 1 - _pb.ss(.0015, .008, b - a); sh = _pb.ss(.030, .008, b - a) * (1 - ck); on = _pb.ss(-.10, .12, _n(q, .16, 2, 10)); c = _pb.mx(c, _F([.97, .99, 1.0]) + 0 * c, sh * on * .42); c = c * (1 - .62 * ck * on)[:, None]; return c, -.02 * ck * on
 _pb.PAINT.update(Mirror=mirror5); MATS.update(Mirror=.25)
 MIR, MIR_F, MIR_I = (200, 206, 210), (200, 206, 188), (186, 206, 210)
-def plate5(p, M, L, w, th=.34, n=7, seed=0, tip=1.0, col=MIR):  # 거울 조각 한 장: 길쭉한 다각형 판. M = 놓을 자리(밑 가운데 = 원점, 길이 = +Z, 앞 = -Y)
+def platepoly(L, w, n=7, seed=0, tip=1.0):
     R = random.Random(seed); L_, R_ = [], []; m = n // 2 + 1
     for i in range(m): t = i / m; q = w / 2 * (1 - .82 * tip * t ** 1.5) * R.uniform(.80, 1.18); L_.append((-q + R.uniform(-.08, .08) * w, L * (t + R.uniform(-.05, .05) if i else 0))); R_.append((q * R.uniform(.8, 1.1), L * (t + R.uniform(-.05, .05) if i else R.uniform(0, .06))))
-    P = L_ + [(R.uniform(-.2, .2) * w, L)] + R_[::-1]; k = len(P); cx, cz = sum(a for a, _ in P) / k, sum(b for _, b in P) / k; ins = lambda q, e: (cx + (q[0] - cx) * e, cz + (q[1] - cz) * e)
+    P = L_ + [(R.uniform(-.2, .2) * w, L)] + R_[::-1]; return P
+def plate5(p, M, L, w, th=.34, n=7, seed=0, tip=1.0, col=MIR):  # 거울 조각 한 장: 길쭉한 다각형 판. M = 놓을 자리(밑 가운데 = 원점, 길이 = +Z, 앞 = -Y)
+    P = platepoly(L, w, n, seed, tip); k = len(P); cx, cz = sum(a for a, _ in P) / k, sum(b for _, b in P) / k; ins = lambda q, e: (cx + (q[0] - cx) * e, cz + (q[1] - cz) * e)
     f, b = [M @ V(a, -th / 2, z) for a, z in [ins(q, .965) for q in P]], [M @ V(a, th / 2, z) for a, z in [ins(q, .965) for q in P]]; e = [M @ V(a, 0, z) for a, z in P]; vs = f + e + b; fs = [list(range(k))]; a_, b_, c_ = vs[0], vs[k // 3], vs[2 * k // 3]; flip = (b_ - a_).cross(c_ - a_).dot(M.to_3x3() @ V(0, -1, 0)) < 0
     fs += [[2 * k + i for i in range(k)][::-1]] + [[i, k + i, k + (i + 1) % k, (i + 1) % k] for i in range(k)] + [[k + i, 2 * k + i, 2 * k + (i + 1) % k, k + (i + 1) % k] for i in range(k)]; p.raw("Mirror", vs, [g[::-1] for g in fs] if flip else fs, [col] * len(fs)); return P
-def shardin(p, n, seed, zr=(5, 44), W=23, size=(6.0, 14.0), mats=("Rock",)):  # 절벽에 박힌 조각들
-    R = random.Random(seed); t = p.tree(list(mats)); done = []; tries = 0
-    while len(done) < n and tries < 500:
-        tries += 1; x, z = R.uniform(-W / 2, W / 2), R.uniform(*zr); h = t.ray_cast(V(x, -30, z), V(0, 1, 0))
-        if not h[0] or h[1].y > -.55 or any((h[0] - q).length < 7.5 for q in done): continue
-        L = lerp(*size, R.random() ** 1.5); w = L * R.uniform(.34, .6); q = h[1]; f = (-q).to_track_quat("Y", "Z").to_matrix().to_4x4(); done.append(h[0].copy()); plate5(p, Matrix.Translation(h[0] + q * .32) @ f @ ry(R.uniform(-32, 32)) @ rx(R.uniform(-7, 7)) @ at(0, 0, -L * .45), L, w, seed=R.randint(0, 9999), tip=R.uniform(.5, 1.1), col=R.choice((MIR, MIR, MIR, MIR_F, MIR_I)))
-def shardwall(p, seed, W=28, D=7.2, top=(49, 60), tris=2500):
-    R = random.Random(seed); P = pillars(R, W, D, top, w=(3.0, 6.4), foot=3, ledge=3, lean=.07, step=.45)
-    for c in P: c["sx"] *= 1.9
-    F_ = pillar_field(P, W=W); o = seed * 3.7
-    vol(p, (-W / 2 - .7, -D - 3.2, -1.4), (W / 2 + .7, 3.4, top[1] + 6), .46, lambda X, Y, Z: F_(X + .10 * Z * 0, Y, Z) + facets(X, Y, Z, (.15, .15, .060), o, .7, 1.4, .55, .07) + facets(X, Y, Z, (.36, .36, .16), o + 9, .12, .30, .10, .08, seed=15), tris, SLT, drop=BACK); shardin(p, 6, seed + 2)
+def shardbeds(R, F, n, W=23, zr=(8, 45), size=(8.0, 17.0)):  # 거울 조각이 박힐 자리: 벽이 고른 데를 골라 둘레에 바위 테를 두르고 그 속을 판다. → [(놓을 자리, 여러모꼴, 길이, 폭, 씨앗)]
+    B, tries = [], 0
+    while len(B) < n and tries < 900:
+        tries += 1; L = lerp(*size, R.random() ** 1.2) * (1 if tries < 500 else .72); w = L * R.uniform(.46, .68); x, z = R.uniform(-W / 2, W / 2), R.uniform(*zr); a = R.uniform(-24, 24); ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        if abs(x) + w * .5 > W / 2 + 1.6 or z - L / 2 < 3.5 or z + L / 2 > 52 or any(math.hypot(x - q[0], (z - q[2]) * .8) < (L + q[4]) * .5 + 1.4 for q in B): continue
+        ys = [front5(F, x + u * w * ca + v * L * sa, z - u * w * sa + v * L * ca, n=54) for u, v in ((0, 0), (-.42, -.42), (.42, -.42), (-.40, .40), (.40, .40), (0, .25), (0, -.25))]
+        if max(ys) - min(ys) > 3.4: continue
+        B.append((x, min(ys) - .15, z, a, L, w, R.randint(0, 9999)))
+    return B
+def shardfield(F, B, k=.25):  # 벽 + 조각마다 바위 테 - 조각 자리
+    Q = blocks5([((x, y + 2.0, z), (w / 2 + 1.25, 2.15, L / 2 + 1.25), ry(a), .55, 1.62, 0) for x, y, z, a, L, w, sd in B], .1); PL = [platepoly(L, w, 7, sd, .55) for x, y, z, a, L, w, sd in B]
+    def f(X, Y, Z):
+        D = smin(F(X, Y, Z), Q(X, Y, Z), k)
+        for (x, y, z, a, L, w, sd), P in zip(B, PL):
+            i = (np.abs(X - x) < L) & (np.abs(Z - z) < L) & (np.abs(Y - y) < 3)
+            if not i.any(): continue
+            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a)); dx, dz = X[i] - x, Z[i] - z; u, v = dx * ca - dz * sa, dx * sa + dz * ca + L * .5; D[i] = np.maximum(D[i], -np.maximum(polysd(u, v, P) - .22, np.maximum(Y[i] - (y + .75), (y - 3) - Y[i])))
+        return D
+    return f
+def shardwall(p, seed, W=28, D=7.2, top=(47, 61), tris=2900):  # 86 보랏빛 점판암 절벽에 박힌 커다란 거울 조각: 비스듬한 돌기둥, 조각마다 바위 테가 둘러 물고 있음(12-26 2차: 조각을 시안만큼 키움)
+    R = random.Random(seed); F_ = blocks5(wallrows(R, W, (((5.4, 9.4), -.8, top, (3.4, 4.6), 0), ((4.8, 8.4), -3.8, (18, 46), (2.6, 3.4), .24), ((3.8, 7.0), -5.6, (6, 19), (2.0, 2.7), .30), ((2.8, 5.4), -7.0, (2.4, 7), (1.6, 2.2), .30)), yaw=12, tilt=3.4, seg=(9, 20), rd=(.3, .6), ch=(1.36, 1.64), tp=.09), .14); B = shardbeds(R, F_, 7); G_ = shardfield(F_, B); o = seed * 3.7
+    vol(p, (-W / 2 - .7, -D - 3.6, -1.4), (W / 2 + .7, 3.4, top[1] + 5), .46, lambda X, Y, Z: np.maximum(G_(X, Y, Z) + .62 * facets(X, Y, Z, (.14, .14, .070), o, .8, 1.7, .45, .06) + .20 * facets(X, Y, Z, (.36, .36, .18), o + 9, .3, .8, 0, seed=15), np.maximum(np.abs(X) - W / 2 - .45, Y - 3)), tris, SLT, drop=BACK)
+    for x, y, z, a, L, w, sd in B: plate5(p, at(x, y + .22, z) @ ry(a) @ at(0, 0, -L * .5), L, w, seed=sd, tip=.55, col=R.choice((MIR, MIR, MIR, MIR_F, MIR_I)))
 def silver(e, c):  # 거울 조각은 은빛으로(시안색 맞추기에 물든 것을 되돌림). 불빛 · 얼음빛이 비친 자리는 남김
     i = np.nonzero(e["m"] == "Mirror")[0]
     if len(i): lu = c[i] @ _F([.3, .59, .11]); a, b = np.percentile(lu, (3, 97)); t = np.clip((lu - a) / max(.03, b - a), 0, 1).astype(_F); d = c[i] - lu[:, None]; d = d - np.median(d, 0); s_ = _pb.ss(.05, .16, np.abs(d).max(1)); c[i] = np.clip((.27 + .62 * t)[:, None] * _F([.94, .995, 1.0]) + d * (1.7 * s_)[:, None], 0, 1)
@@ -311,21 +381,32 @@ def span(p, seed, pts, rad, tris, h=.42, col=BLK, amp=1.6, s=(.15, .15, .11), ma
     def f(X, Y, Z): D = pathsdf(X, Y * sq, Z, [(a, b * sq, c) for a, b, c in pts], rad) + amp * facets(X, Y, Z, s, o, .7, 1.4, crack, .08) + fine * facets(X, Y, Z, (.4, .4, .3), o + 9, .5, 1.1, .4, .10, seed=15) + soft * grain3(X, Y, Z, (.5, .5, .4), o); return extra(D, X, Y, Z) if extra else D
     return vol(p, P.min(0) - r, P.max(0) + r, h, f, tris, col, mat, zcut=zcut)
 @prop(703)
-def HellArch(p):  # 24 검은 바위 아치(다리 사이 27, 높이 36): 길을 가로지름
-    span(p, 703, [(-18.5, .4, -2), (-18, .2, 12), (-15, 0, 23), (-7, -.4, 30.5), (3, .2, 32), (12, .4, 27), (17.4, .2, 15), (19, 0, -2)], [5.4, 4.6, 4.2, 3.4, 3.2, 3.9, 4.6, 5.6], 2600, .48, amp=2.0); R = random.Random(3); [crag(p, 90 + i, [cg(R, x, y, r, z, .1, .5), cg(R, x + 1.4, y - .8, r * .7, z * .6, .1, .5)], 260, .4, amp=.7) for i, (x, y, r, z) in enumerate(((-15, -4.4, 2.2, 5), (15.4, -4.2, 2.4, 6), (20.8, 3.6, 2.2, 4)))]
+def HellArch(p):  # 24 검은 바위 아치(다리 사이 26, 높이 38): 길을 가로지름. 모난 바윗덩이가 겹겹이 물려 이어짐
+    P = [(-19.8, .4, -2), (-19.0, .2, 10), (-16.6, 0, 21), (-8.4, -.4, 30.4), (2.4, .2, 32.8), (12.8, .4, 28), (18.8, .2, 15.5), (20.6, 0, -2)]; rr = [6.2, 5.2, 4.7, 4.1, 3.8, 4.5, 5.2, 6.6]; Q, q = resample([V(*a) for a in P], rr, 2.5); R = random.Random(703); L = []
+    for a, r in zip(Q, q):
+        for j in range(2): o_ = V(R.uniform(-.34, .34), R.uniform(-.38, .38), R.uniform(-.3, .3)) * r * (j * 1.5); k = R.uniform(.60, .86) * (1 if not j else .78); L.append((tuple(a + o_), (r * k, r * k * R.uniform(.8, 1.1), r * k * R.uniform(.75, 1.15)), rz(R.uniform(0, 90)) @ rx(R.uniform(-32, 32)) @ ry(R.uniform(-32, 32)), .35, R.uniform(1.4, 1.7), R.uniform(0, .14)))
+    for x, y, r, h in ((-15.4, -5.6, 2.2, 5), (-22.6, -4.2, 2.4, 6.5), (16.4, -5.4, 2.5, 6), (24.0, 3.8, 2.3, 5), (-15.6, 5.0, 2.2, 4)): L.append(((x, y, h * .4), (r, r * .9, h * .62), rz(R.uniform(0, 90)) @ rx(R.uniform(-12, 12)) @ ry(R.uniform(-12, 12)), .3, 1.5, .24))
+    chunky(p, 703, L, 3600, .46, BLK, k=.10, a=.95, s=(.19, .19, .17), b=1.8, crack=.35, fine=.34)
 @prop(704, False)
-def WailSpan(p):  # 42 머리 위로 걸린 끊긴 돌다리(두 벽 사이 40, 높이 28~36): 두툼한 판돌이 양쪽에서 뻗다 가운데가 부러짐
+def WailSpan(p):  # 42 머리 위로 걸린 끊긴 돌다리(두 벽 사이 42, 높이 24~37): 벽에서 두툼하게 뻗어 나온 바위 선반 둘이 가운데에서 부러짐. 층층이 갈라진 켜(12-26 다시: 뿌리를 두껍게)
     def f(X, Y, Z):
-        a = np.abs(X + 1.2); hw = 5.4 + .9 * np.sin(X * .33) + .0; bot = 33.0 - 9.5 * _pb.ss(8, 22, a) ** 1.3 - 1.2 * np.sin(X * .5 + Y * .4); D = np.maximum.reduce([np.abs(Y) - hw, Z - 36.3 - .5 * np.sin(X * .4), bot - Z, 4.2 + .55 * (Z - 34) * np.sign(X + 1.2) + 1.5 * np.sin(Y * .9 + np.sign(X)) - a]); D = D + 1.0 * facets(X, Y, Z, (.15, .15, .17), 4, .8, 2.0, 0, .07) * _pb.ss(36.6, 35.4, Z) + .4 * facets(X, Y, Z, (.13, .13, .13), 9, .5, 1.0, .5, .05) + .3 * facets(X, Y, Z, (.4, .4, .4), 2, .4, 1.1, 0, seed=15); return np.maximum(D, np.abs(X) - 20.8)
-    vol(p, (-22, -8.5, 20), (22, 8.5, 38.5), .44, f, 2000, WAIL)
+        a = np.abs(X + 1.2); hw = 5.8 + .9 * np.sin(X * .33) + 1.2 * _pb.ss(12, 21, a); bot = 33.4 - 19.0 * _pb.ss(7.5, 22.5, a) ** 1.35 - 1.0 * np.sin(X * .55 + Y * .4); D = np.maximum.reduce([np.abs(Y) - hw, Z - 36.6 - .5 * np.sin(X * .4), bot - Z, 4.0 + .55 * (Z - 34) * np.sign(X + 1.2) + 1.5 * np.sin(Y * .9 + np.sign(X)) - a])
+        lay = .45 * np.abs(((Z + .8 * grain3(X, Y, 0 * Z, (.10, .10, 1), 6) * 3) * .34) % 1 - .5); D = D + lay * _pb.ss(36.2, 34.8, Z) + 1.25 * facets(X, Y, Z, (.13, .13, .17), 4, .9, 2.1, .5, .06) * _pb.ss(36.9, 35.6, Z) + .35 * facets(X, Y, Z, (.12, .12, .12), 9, .5, 1.0, .6, .05) + .3 * facets(X, Y, Z, (.4, .4, .4), 2, .4, 1.1, 0, seed=15); D = smin(D, np.maximum.reduce([21.2 - np.abs(X), np.abs(Y) - 6.2, Z - 36, 15.5 - Z]), .6); return np.maximum(D, np.abs(X) - 22.6)
+    vol(p, (-23.6, -9.4, 10), (23.6, 9.4, 39), .46, f, 2600, WAIL)
 @prop(705)
 def LeanRock(p):  # 38 비스듬히 기운 판바위(폭 9, 높이 21)
     ca, sa = math.cos(math.radians(24)), math.sin(math.radians(24)); R = random.Random(705)
     def f(X, Y, Z): u, w = X * ca - Z * sa, X * sa + Z * ca; k = np.clip(w / 23, 0, 1); D = np.maximum.reduce([np.abs(u - .3) - (4.3 - 1.0 * k), np.abs(Y - .2) - (2.7 - .7 * k), w - 21.6 + .55 * (u + 2) - .2 * Y, -2 - Z, (np.abs(u - 1.8) + np.abs(Y + 1.6)) * .72 - (3.9 - .8 * k)]); return D + 1.05 * facets(X, Y, Z, (.15, .15, .10), 3, .8, 1.9, .30, .05) + .3 * facets(X, Y, Z, (.42, .42, .30), 6, .4, 1.1, 0, seed=15)
     vol(p, (-6.5, -4.6, -1.2), (15, 4.8, 23.5), .32, f, 1300, WAIL, zcut=-.4); [boulder5(p, R, c, d, 16, 4, tint(WAIL, R.uniform(.88, 1.1)), bevel=.04) for c, d in (((-3.6, -1.6, .9), (2.6, 1.9, 1.9)), ((-1.0, -3.0, .7), (1.9, 1.5, 1.5)), ((5.6, -1.4, 1.2), (2.2, 2.0, 2.5)), ((4.0, 2.8, 1.0), (2.2, 1.7, 2.0)), ((7.6, -2.6, .4), (1.1, .9, .8)), ((-5.6, -2.8, .3), (.8, .7, .6)))]
 @prop(706)
-def RockFall(p):  # 40 떨어진 바위 더미(폭 16, 높이 8.5): 모난 덩이가 서로 기대고 틈마다 작은 돌
-    R = random.Random(706); [boulder5(p, R, c, d, n, 8, tint(WAIL, R.uniform(.88, 1.12)), bevel=.035, m=rz(t) @ rx(u) @ ry(w)) for c, d, n, t, u, w in (((-2.0, 1.4, 3.6), (2.9, 2.3, 5.2), 12, 20, -8, 26), ((2.6, 1.6, 2.6), (2.5, 2.2, 4.2), 12, -30, 6, -28), ((-5.2, .8, 1.8), (2.6, 2.2, 3.2), 11, 40, 0, 8), ((5.8, -.2, 1.6), (2.9, 2.5, 2.5), 12, 20, 12, 10), ((.6, -1.4, 1.6), (2.4, 2.1, 2.2), 11, 60, 0, 0), ((-3.0, -2.2, 1.1), (2.6, 2.0, 1.8), 11, 0, 10, 5), ((3.2, -2.8, 1.0), (2.3, 1.9, 1.7), 11, 80, 0, 8), ((-6.2, -2.0, .7), (1.8, 1.6, 1.3), 10, 30, 0, 0), ((.2, -3.8, .6), (1.6, 1.3, 1.1), 10, 0, 0, 0), ((5.8, -3.6, .4), (1.2, 1.0, .8), 10, 0, 0, 0), ((-4.0, -4.2, .3), (1.1, .9, .7), 10, 0, 0, 0), ((8.0, 1.4, .6), (1.5, 1.2, 1.2), 10, 0, 0, 0))]; [boulder5(p, R, (R.uniform(-8, 9), R.uniform(-5.8, -3.6), .15), (R.uniform(.3, .6),) * 3, 10, 1, WAIL) for _ in range(6)]
+def RockFall(p):  # 40 떨어진 바위 더미(폭 16, 높이 9): 각진 토막들이 서로 기대어 쌓임 · 틈마다 부스러기(12-26 다시: 처음 것은 둥근 자갈 같았음)
+    R = random.Random(706); L = [((-1.8, 1.6, 3.9), (2.1, 1.8, 5.4), 18, -7, 20), ((2.6, 1.4, 3.0), (1.9, 1.7, 4.4), -26, 6, -24), ((-5.2, .8, 1.9), (2.0, 1.8, 3.4), 40, 3, 12), ((5.9, .2, 1.8), (2.1, 1.9, 3.0), 22, 10, 16), ((.4, -1.6, 1.7), (2.0, 1.7, 2.3), 55, -6, 10), ((-3.4, -2.4, 1.0), (2.3, 1.6, 1.5), 8, 10, 8), ((3.5, -2.9, 1.0), (2.0, 1.5, 1.4), 74, 4, 12), ((-6.8, -2.2, .6), (1.5, 1.2, 1.1), 30, 0, 14), ((.2, -4.2, .5), (1.4, 1.0, .9), 12, 8, 0), ((7.9, -2.2, .5), (1.3, 1.1, 1.0), 48, 0, 8)]
+    Q = [(rz(-t), np.array((rz(t) @ rx(u) @ ry(w)).inverted().to_3x3(), _F), c, d) for c, d, t, u, w in L]
+    def f(X, Y, Z):
+        D = np.full(X.shape, 50, _F)
+        for _, m, c, d in Q: x, y, z = X - c[0], Y - c[1], Z - c[2]; u, v, w = (m[k, 0] * x + m[k, 1] * y + m[k, 2] * z for k in range(3)); D = np.minimum(D, np.maximum.reduce([np.abs(u) - d[0] * (1 - .10 * w / d[2]), np.abs(v) - d[1], np.abs(w) - d[2] + .22 * u, (np.abs(u) / d[0] + np.abs(v) / d[1] - 1.62) * min(d[0], d[1])]))
+        return D + .75 * facets(X, Y, Z, (.21, .21, .16), 5, .9, 1.9, .4, .05) + .28 * facets(X, Y, Z, (.5, .5, .4), 2, .4, 1.0, 0, seed=15)
+    vol(p, (-9.6, -6.4, -1), (10, 5.6, 11.4), .26, f, 1900, WAIL, zcut=-.35); [boulder5(p, R, (R.uniform(-8.6, 9.4), R.uniform(-6.2, -4.0), .15), (R.uniform(.35, .75), R.uniform(.3, .6), R.uniform(.3, .5)), 11, 2, tint(WAIL, R.uniform(.85, 1.1))) for _ in range(9)]
 @prop(707)
 def MistHole(p):  # 41 안개가 새어 나오는 작은 굴(폭 11, 높이 8.6). 구멍 = 앞(-Y), 가운데 (0, -3, 3)
     R = random.Random(707); crag(p, 707, [(0, .6, 5.0, 8.4, (0, .03), .45, -2, 6, .3, (0, .1)), (-3.6, 0, 2.6, 5.0, (-.05, 0), .4, -2, 5, 1, (.2, 0)), (3.7, .2, 2.7, 5.6, (.06, 0), .4, -2, 5, 2, (-.2, 0))] + ring(R, 5, 4.6, 5.6, (1.0, 1.6), (1.0, 2.2), lean=.1, tap=.4), 1500, .28, WAIL, .7, (.24, .24, .2), k=.8, fine=.12, soft=.25, extra=lambda D, X, Y, Z: dents(D, X, Y, Z, [(0, -3.4, 2.6, (2.5, 5.6, 2.9), 8)], .7))
@@ -335,7 +416,7 @@ def CrackGround(p):  # 39 갈라진 땅(폭 19 × 14): 밟고 지나가는 납�
     def f(X, Y, Z): e_ = np.maximum(np.abs(X) / 9.2, np.abs(Y) / 6.8) + .05 * np.sin(np.arctan2(Y, X) * 7 + 1); q = pts3(X, Y, 0 * Z, (.17, .19, 1), 5); q = q + .30 * np.stack([_n(q, 1.2, 3, 1), _n(q, 1.2, 3, 2), 0 * q[:, 0]], 1); a, b, i, v = _w(q, 1, 1, 9); d = (b - a).reshape(X.shape); return np.maximum(Z - (.62 + .34 * (i.reshape(X.shape) - .5)) + 1.5 * _pb.ss(.075, .030, d) + .10 * facets(X, Y, Z, (.3, .3, .3), 3, .5, 1.0, 0), (e_ - .95) * 6)
     vol(p, (-9.9, -7.4, -.8), (9.9, 7.4, 1.4), .22, f, 1500, WAIL, zcut=-.25); [boulder5(p, R, (x + R.uniform(-.4, .4), y + R.uniform(-.4, .4), .7), (R.uniform(.9, 1.7), R.uniform(.8, 1.3), R.uniform(.7, 1.6)), 15, 3, tint(WAIL, R.uniform(.88, 1.1))) for x, y in ((-8.6, 6.0), (-6.4, 6.6), (-8.8, 3.8), (8.4, 6.2), (8.8, 3.6), (6.2, 6.6), (-8.8, -5.6), (8.6, -6.0), (6.6, -6.4))]; p.raw("Dark", [V(-8.6, -6.3, .02), V(8.6, -6.3, .02), V(8.6, 6.3, .02), V(-8.6, 6.3, .02)], [[0, 1, 2, 3]], [(9, 11, 17)])
 WAILS = dict(WAILL, wear=.5, wearw=1.8, dirt=.2, clay=24, gain=1.0, ao=.85)
-LOOK5.update(HellNeedle=dict(HELLL, see=20, wearw=1.8, size=512), HellNeedleB=dict(HELLL, see=20, wearw=1.8, size=512), HellArch=dict(HELLL, see=24), WailSpan=dict(WAILL, see=42), LeanRock=dict(WAILS, no=38, size=512), RockFall=dict(WAILS, no=40, size=512), MistHole=dict(WAILS, no=41, size=512), CrackGround=dict(WAILS, no=39, size=512, fit=.5, gain=.72))
+LOOK5.update(HellNeedle=dict(HELLL, see=20, wearw=1.8, size=512), HellNeedleB=dict(HELLL, see=20, wearw=1.8, size=512), HellArch=dict(HELLL, see=24, light=.80), WailSpan=dict(WAILL, see=42), LeanRock=dict(WAILS, no=38, size=512), RockFall=dict(WAILS, no=40, size=512), MistHole=dict(WAILS, no=41, size=512), CrackGround=dict(WAILS, no=39, size=512, fit=.5, gain=.72))
 
 
 # ──── 서리협곡 · 깨진 거울 협곡의 큰 것
@@ -362,30 +443,39 @@ def IceColumn(p):  # 51 묵은 얼음을 깎아 세운 기둥(지름 11, 높이 
     def f(X, Y, Z): q = np.sqrt(X * X + Y * Y); th = np.arctan2(Y, X); D = np.maximum(q - np.interp(Z, zz, rr) - .10 * np.sin(th * 3 + Z * .3), Z - 23.6 - .25 * np.sin(th * 2)); return D + .55 * facets(X, Y, Z, (.17, .17, .13), 3, .7, 1.7, .9, .06) + .10 * grain3(X, Y, Z, (.7, .7, .2), 2)
     vol(p, (-6.4, -6.4, -1.2), (6.4, 6.4, 24.6), .28, f, 1500, FICE, "Ice", zcut=-.4); [shard(p, (math.cos(a) * 5.0, math.sin(a) * 5.0, 20.5), (math.cos(a) * 5.05, math.sin(a) * 5.05, 20.1 - R.uniform(.7, 1) * R.choice((1.0, 1.8, 3.4))), R.uniform(.22, .42), 5, ICE, 0, 3) for a in [TAU * i / 20 + R.uniform(-.12, .12) for i in range(20)]]; p.ground_patch(6.6, .8, col=SNOW, n=20, rings=3, mat="Snow")
 @prop(723)
-def IcicleBoulder(p):  # 52 눈을 이고 고드름이 줄줄이 달린 바위(지름 14, 높이 11)
-    R = random.Random(723); egg = lambda X, Y, Z, x, y, z, a, b, c: (np.sqrt(((X - x) / a) ** 2 + ((Y - y) / b) ** 2 + ((Z - z) / c) ** 2) - 1) * min(a, b, c); brow = lambda X, Y: 5.3 + .8 * np.sin(X * .8 + 1) + .6 * np.sin(Y * 1.1 + X * .5)
-    def f(X, Y, Z): D = smin(egg(X, Y, Z, -.4, .2, 5.6, 6.0, 5.2, 5.4), egg(X, Y, Z, 3.4, -.6, 4.6, 3.9, 3.8, 4.0), .6) + 1.15 * facets(X, Y, Z, (.17, .17, .16), 5, .8, 2.0, .9, .07) + .35 * facets(X, Y, Z, (.42, .42, .4), 2, .5, 1.1, 0, seed=15); return D - .75 * _pb.ss(-.25, .35, Z - brow(X, Y))
-    vol(p, (-8.4, -7.4, -1), (9, 7.4, 13), .28, f, 1500, (92, 100, 106), zcut=-.4); t = p.tree(["Rock"])
-    for i in range(44):
-        a = TAU * i / 44 + R.uniform(-.06, .06); d = V(math.cos(a), math.sin(a), 0); h = t.ray_cast(d * 14 + V(0, 0, float(brow(np.array(d.x * 6), np.array(d.y * 5))) + .15), -d)
-        if h[0]: q = h[0] - d * .28; l = lerp(.6, 4.4, R.random() ** 1.7); shard(p, (q.x, q.y, q.z + .35), (q.x + d.x * .1, q.y + d.y * .1, max(.2, q.z - l)), .24 + .085 * l, 6, ICE, 0, 4)
-    p.ground_patch(7.0, .7, col=SNOW, n=22, rings=3, mat="Snow")
-def snowrock(e, c):  # 턱 위로는 눈이 두껍게 덮이고, 군데군데 바위가 드러남
-    P, N = e["P"], e["N"]; i = e["m"] == "Rock"; b = 5.3 + .8 * np.sin(P[:, 0] * .8 + 1) + .6 * np.sin(P[:, 1] * 1.1 + P[:, 0] * .5); n = _n(P, .55, 3, 5); m = _pb.ss(-.30, .10, P[:, 2] - b + .5 * n) * _pb.ss(-.35, .05, N[:, 2] + .5 * n + .25) * i; lu = np.clip((c @ _F([.3, .59, .11])) * 1.9, 0, 1); c = _pb.mx(c, _pb.mx(np.broadcast_to(_F([.46, .57, .64]), c.shape), np.broadcast_to(_F([.84, .90, .925]), c.shape), lu.astype(_F)), m); return oldice(e, c)
+def IcicleBoulder(p):  # 52 고드름이 줄줄이 달린 바위(지름 14, 높이 11): 밑이 좁고 위가 부푼 회색 바위에 모난 얼음 · 눈이 두껍게 얹히고, 처마처럼 나온 가장자리마다 긴 고드름
+    R = random.Random(723); L = [((0, .1, 3.0), (3.9, 3.5, 3.9), rz(20), 1.4, 1.7, -.20), ((-3.0, -.6, 3.0), (2.2, 2.4, 3.0), rz(-15) @ ry(-10), .8, 1.6, -.12), ((3.2, -.6, 2.8), (2.3, 2.4, 2.9), rz(35) @ ry(12), .8, 1.6, -.12), ((.4, -2.4, 2.4), (2.6, 1.7, 2.5), rz(8) @ rx(10), .7, 1.6, -.1)]
+    chunky(p, 723, L, 900, .28, (84, 92, 99), k=.25, a=.80, s=(.20, .20, .20), b=1.8, crack=.4, fine=.26); C = [((0, .2, 6.9), (5.9, 5.2, 3.0), rz(12), 2.4, 1.72, .10), ((-2.6, -.6, 7.2), (3.6, 3.4, 2.5), rz(48), 1.5, 1.65, .10), ((2.8, .6, 7.6), (3.4, 3.4, 2.7), rz(-20), 1.5, 1.65, .10), ((.5, .3, 9.1), (3.4, 3.0, 1.9), rz(30), 1.2, 1.65, .14)]; F_ = blocks5(C, .7)
+    brow = lambda X, Y: (lambda x, y: 5.1 + .55 * np.sin(x * .8 + 1) + .45 * np.sin(y * 1.0 + x * .4) + 1.1 * _n(pts3(x, y, 0 * x, (.42, .42, 1), 3), 1, 2, 8).reshape(x.shape))(np.atleast_1d(np.asarray(X, _F)), np.atleast_1d(np.asarray(Y, _F)))
+    vol(p, (-8.4, -7.8, 2.4), (8.4, 7.8, 12.8), .26, lambda X, Y, Z: np.maximum(F_(X, Y, Z) + .95 * facets(X, Y, Z, (.215, .215, .23), 9, .9, 1.9, 0) + .24 * facets(X, Y, Z, (.55, .55, .55), 4, .4, 1.0, 0, seed=15), (brow(X, Y).reshape(np.shape(X)) - Z) * .75), 1500, FICE, "Ice"); t = p.tree(["Ice"])
+    for i in range(112):
+        a = TAU * i / 112 + R.uniform(-.05, .05); d = V(math.cos(a), math.sin(a), 0); lo = None
+        for k in range(26):
+            h = t.ray_cast(d * 14 + V(0, 0, 3.0 + k * .18), -d)
+            if h[0] and math.hypot(h[0].x, h[0].y) > 4.4: lo = h[0]; break
+        if lo and R.random() < .88: q = lo - d * .26; l = lerp(.9, 4.8, R.random() ** 1.15); shard(p, (q.x, q.y, q.z + .45), (q.x + d.x * .06, q.y + d.y * .06, max(.1, q.z - l)), .20 + .085 * l, 5, ICE, 0, 2)
+def snowrock(e, c):  # 위를 보는 면에만 눈이 얹히고 옆은 서리 낀 바위
+    P, N = e["P"], e["N"]; i = e["m"] == "Rock"; n = _n(P, .55, 3, 5); m = _pb.ss(.38, .72, N[:, 2] + .55 * n) * _pb.ss(.6, 2.2, P[:, 2]) * i; lu = np.clip((c @ _F([.3, .59, .11])) * 1.9, 0, 1); c = _pb.mx(c, _pb.mx(np.broadcast_to(_F([.46, .57, .64]), c.shape), np.broadcast_to(_F([.84, .90, .925]), c.shape), lu.astype(_F)), m); fr = _pb.ss(.10, .34, _n(P, .30, 3, 9) + .25 * N[:, 2]) * i * (1 - m) * .30; return oldice(e, _pb.mx(c, _F([.66, .75, .79]) + 0 * c, fr))
 @prop(724, False)
-def IceBridge(p):  # 53 머리 위 얼음 다리(두 벽 사이 40, 가운데 밑 높이 31): 위가 평평한 두꺼운 얼음판, 양끝은 기둥처럼 흘러내리고 밑에 고드름
-    R = random.Random(4); S = [([(x, y, 34), (x + R.uniform(-.4, .4), y - .3, 34 - l * .5), (x + R.uniform(-.6, .6), y - .3, 34 - l)], [r_, r_ * .9, r_ * (.75 if l > 14 else .25)]) for x, y, l, r_ in ((-19.0, -.6, 18, 4.6), (-15.0, 1.6, 10, 2.6), (-12.0, -2.4, 6, 1.6), (18.8, .4, 18, 4.8), (14.6, -1.6, 10, 2.6), (11.4, 1.6, 6, 1.4), (-7.5, .8, 4.6, 1.2), (5.6, -1.4, 5.0, 1.2), (.6, 1.8, 3.8, 1.0))]
-    def f(X, Y, Z): hw = 4.6 + .7 * np.sin(X * .31 + 1) + 1.0 * _pb.ss(12, 21, np.abs(X)); D = np.maximum.reduce([np.abs(Y) - hw, Z - 37.0 - .45 * np.sin(X * .33), 32.6 - .9 * np.sin(X * .45) - Z]); return smin(D, drips(X, Y, Z, S, .8), .9) + .75 * facets(X, Y, Z, (.13, .13, .10), 4, .7, 1.7, .8, .06) + .14 * grain3(X, Y, Z, (.5, .5, .14), 3)
-    vol(p, (-21.5, -7.5, 17), (21.5, 7.5, 39), .44, f, 2000, FICE, "Ice"); t = p.tree(["Ice"])
-    for i in range(34):
-        x, y = R.uniform(-16, 16), R.uniform(-4.0, 3.6); h = t.ray_cast(V(x, y, 12), V(0, 0, 1))
-        if h[0]: l = lerp(.8, 6.0, R.random() ** 1.7); shard(p, (x, y, h[0].z + .3), (x, y, h[0].z - l), .30 + .085 * l, 6, ICE, 0, 4)
-    snowtop(p, (-20, -5, 20, 5), 34, n=22, off=.6)
+def IceBridge(p):  # 53 길을 가로지른 얼음 아치(두 벽 사이 42, 트인 데 폭 28 · 높이 30): 양끝은 땅까지 겹겹이 흘러내린 굵은 얼음 덩이, 오른쪽이 한 단 높음. 밑에 고드름
+    R = random.Random(4); L = []
+    for sd, H in ((-1, 34.5), (1, 37.0)):
+        for x, y, w, d, h in ((18.6, 0, 4.4, 5.6, H), (16.4, -3.4, 2.7, 2.6, H - 9), (20.4, -4.4, 2.8, 2.4, H - 17), (16.6, 3.6, 2.6, 2.4, H - 7), (20.2, 4.4, 2.8, 2.4, H - 14), (15.6, -5.0, 2.3, 2.0, 9.5), (19.0, -6.0, 2.5, 2.0, 7.0), (15.4, .2, 2.0, 3.4, 14), (15.8, 5.2, 2.2, 1.9, 8.0), (13.9, -3.0, 1.7, 1.9, 3.4), (14.0, 2.4, 1.8, 2.0, 4.6)):
+            z = -2
+            while z < h - .4: l = R.uniform(8, 15); l = h - z if h - z - l < 5 else l; L.append(((sd * x + R.uniform(-.35, .35), y + R.uniform(-.4, .4), z + l / 2), (w * R.uniform(.94, 1.06), d * R.uniform(.94, 1.06), l / 2 + .45), rz(R.uniform(-14, 14)) @ rx(R.uniform(-2, 2)), R.uniform(.7, 1.1), R.uniform(1.4, 1.7), R.uniform(0, .07))); z += l
+        L += [((sd * 13.6, 0, H - 4.6), (3.6, 4.7, 3.4), ry(sd * 24), 1.2, 1.7, 0), ((sd * 11.0, -.3, H - 3.0), (3.6, 4.4, 2.4), ry(sd * 15), 1.0, 1.7, 0)]
+    for x, z, w, d in ((-13, 34.4, 4.6, 5.0), (-7.2, 33.9, 4.4, 4.5), (-1.6, 34.6, 4.2, 4.7), (3.8, 34.4, 4.0, 4.3), (9.2, 36.2, 4.4, 4.9), (14.8, 36.6, 4.2, 5.2)): L.append(((x, R.uniform(-.4, .4), z), (w, d, 2.15), rz(R.uniform(-9, 9)) @ ry(R.uniform(-4, 4)), .8, 1.6, 0))
+    chunky(p, 4, L, 3200, .48, FICE, "Ice", (-23, -9.4, -1.5), (23, 9.4, 41), k=.45, a=.80, s=(.14, .14, .075), b=1.7, crack=.3, fine=0, soft=.22, extra=lambda D, X, Y, Z: np.maximum(D, np.abs(X) - 22.2), zcut=-.5); t = p.tree(["Ice"])
+    for i in range(44):
+        x, y = R.uniform(-13, 13), R.uniform(-4.4, 4.2); h = t.ray_cast(V(x, y, 14), V(0, 0, 1))
+        if h[0] and h[0].z > 20: l = lerp(.8, 6.0, R.random() ** 1.6); shard(p, (x, y, h[0].z + .35), (x + R.uniform(-.1, .1), y, h[0].z - l), .30 + .085 * l, 6, ICE, 0, 4)
 @prop(725)
-def SnowDrift(p):  # 54 켜켜이 솟은 얼음판과 그 위로 쓸려 쌓인 눈(폭 18, 높이 9)
-    R = random.Random(725); hz = lambda X, Y: 5.6 * np.exp(-((X - 1.2 + .25 * Y) / 4.6) ** 2 - ((Y - 1.6) / 3.4) ** 2) + 2.6 * np.exp(-((X + 4.6) / 4.2) ** 2 - ((Y + .4) / 2.8) ** 2) + 2.0 * np.exp(-((X - 6.4) / 2.8) ** 2 - ((Y + 1.2) / 2.4) ** 2)
-    vol(p, (-10, -7, -.8), (10, 7, 8), .30, lambda X, Y, Z: Z - (hz(X, Y) + .30 * grain3(X, Y, 0 * Z, (.35, .5, 1), 1) - .95 * _pb.ss(.72, 1.05, np.sqrt((X / 9.4) ** 2 + (Y / 6.6) ** 2)) - .12), 900, SNOW, "Snow", zcut=-.3)
-    for x, y, z, w, d, h, tz, tx, ty in ((-5.6, -3.4, .9, 7.0, 4.6, 1.2, 8, 7, -6), (-4.0, -2.4, 2.2, 6.0, 4.4, 1.1, -6, 9, -10), (4.4, -2.8, 1.5, 6.4, 4.2, 1.3, -14, 14, 16), (5.0, -1.8, 3.2, 5.6, 4.0, 1.2, -8, 16, 22), (4.4, -.8, 5.0, 5.2, 3.8, 1.2, -20, 20, 30), (2.8, .6, 7.0, 5.0, 3.4, 1.1, -12, 26, 40), (8.4, -3.2, .6, 3.4, 2.6, .9, 20, 6, 10)): p.chunk((w, d, h), at(x, y, z) @ rz(tz) @ rx(tx) @ ry(-ty), cuts=9, depth=(.03, .16), bevel=.14, jit=.05, rough=0, base=False, col=FICE, mat="Ice")
+def SnowDrift(p):  # 54 켜켜이 솟은 얼음 판돌(폭 19, 높이 8.5)과 그 위로 쓸려 쌓인 눈: 등마루는 칼날처럼 서고 앞은 오목하게 흘러내림
+    R = random.Random(725); cr = lambda x: 1.2 + 1.3 * np.sin(x * .36 + .2); hr = lambda x: .5 + 7.0 * _pb.ss(-9.5, 4.4, x) ** 1.25 * _pb.ss(10.4, 4.8, x)
+    hz = lambda X, Y: (lambda t, h: h * np.where(t < 0, np.exp(-np.abs(t) / (2.0 + .32 * h)), np.exp(-(t / 1.9) ** 2)))(Y - cr(X), hr(X)) + 1.5 * np.exp(-((X + 6.2) / 3.4) ** 2 - ((Y + 2.4) / 2.4) ** 2) + 1.0 * np.exp(-((X - 6.4) / 3.0) ** 2 - ((Y + 3.4) / 2.0) ** 2)
+    vol(p, (-10.4, -7.6, -.8), (10.4, 6.6, 9.2), .26, lambda X, Y, Z: Z - (hz(X, Y) + .20 * grain3(X, Y, 0 * Z, (.20, .60, 1), 1) - 1.05 * _pb.ss(.70, 1.04, np.sqrt((X / 9.8) ** 2 + (Y / 6.8) ** 2)) - .10), 1300, SNOW, "Snow", zcut=-.3); L = []
+    for c, d, tz, tx, ty in (((-6.2, -3.8, .7), (3.5, 2.3, .72), 8, 5, 4), ((-5.0, -2.9, 1.95), (3.0, 2.0, .66), -8, 7, 6), ((4.8, -3.0, .9), (3.6, 2.3, .80), -10, 8, -10), ((5.6, -2.2, 2.35), (3.4, 2.2, .76), -2, 9, -17), ((5.4, -1.4, 3.9), (3.3, 2.1, .76), -14, 10, -25), ((4.8, -.5, 5.5), (3.2, 2.0, .74), -8, 10, -33), ((3.8, .3, 7.1), (3.1, 1.8, .70), -14, 10, -40), ((9.0, -4.2, .3), (1.5, 1.2, .5), 24, 6, -8), ((-1.4, -5.6, .2), (1.6, 1.2, .5), -14, 8, 6)): L.append((c, d, rz(tz) @ rx(tx) @ ry(ty), .16, 1.5, 0))
+    chunky(p, 725, L, 1100, .24, FICE, "Ice", k=.05, a=.34, s=(.26, .26, .30), b=1.5, crack=.25, fine=.10, zcut=-.3)
 @prop(726)
 def BigShard(p):  # 85 보랏빛 바위 첨탑에 통째로 박힌 거울(폭 13, 높이 25). 거울면 = 앞(-Y)
     R = random.Random(726); L = [(-.4, 1.2, 4.8, 25.5, (-.02, .01), .86, -3, 6, .4, (.2, 0)), (2.6, 1.0, 3.6, 15.5, (.02, 0), .72, -3, 5, 1.2, (-.4, 0)), (-3.6, .8, 2.6, 11.0, (-.03, 0), .70, -3, 5, 2, (.4, 0)), (-5.0, -.6, 1.7, 7.6, (-.05, 0), .85, -3, 5, .3, (.3, 0)), (5.6, -.4, 1.9, 5.6, (.06, 0), .85, -3, 5, 1.4, (-.3, 0))]; F_ = crags(L, .3)
@@ -423,7 +513,7 @@ def ShardPole(p):  # 90 거울 조각을 매단 길 표시 장대(높이 14): �
     for i, (x, l, L_) in enumerate(((-3.3, 3.0, 2.1), (-2.5, 5.2, 1.9), (-1.6, 2.0, 1.4), (-.9, 3.8, 1.2), (1.4, 3.2, 2.0), (2.1, 5.4, 1.5), (2.9, 1.7, 1.3), (3.7, 3.6, 1.7))): z = 12.45 - x * .20 + (.1 if x < 0 else 0); p.rope([V(x, -.25, z + .25), V(x + .05, -.32, z - l * .5), V(x + .02, -.3, z - l)], .05); plate5(p, at(x + .02, -.3, z - l + .15) @ rx(180) @ rz(R.uniform(-40, 40)), L_, L_ * .62, .13, 6, i + 50, .85); lash(p, (x, -.22, z + .02), .26, V(1, 0, -.2), .035, 2)
 FROSTS = dict(size=1024, wear=.6, wearw=1.6, dirt=0, streak=.08, ao=.85, hook=oldice, fit=0, edge=.045, clay=34, brushy=.18)
 SHARDS = dict(size=512, lamp=(.68, 1.22), sat=.66, cool=.02, gain=.86, wear=.8, wearw=1.6, cont=1.05, dirt=.2, dirtc=(60, 54, 66), streak=.2, hook=silver)
-LOOK5.update(FrostFall=dict(FROSTS, see=50, far=(16, 52, .5), hook=lambda e, c: oldice(e, c, (.18, .30, .34), (.62, .76, .79), up=.50, fr=.30, ck=0)), IceColumn=dict(FROSTS, see=51, size=512), IcicleBoulder=dict(FROSTS, see=52, size=512, clay=24, hook=snowrock), IceBridge=dict(FROSTS, see=53), SnowDrift=dict(FROSTS, see=54, size=512), BigShard=dict(SHARDS, no=85, size=1024), LeanShardA=dict(SHARDS, no=85), LeanShardB=dict(SHARDS, no=85), ShardHeap=dict(SHARDS, no=88), MirrorGate=dict(SHARDS, no=89, size=1024, fit=.3), ShardPole=dict(SHARDS, no=90, size=256))
+LOOK5.update(FrostFall=dict(FROSTS, see=50, far=(16, 52, .5), hook=lambda e, c: oldice(e, c, (.18, .30, .34), (.62, .76, .79), up=.50, fr=.30, ck=0)), IceColumn=dict(FROSTS, see=51, size=512), IcicleBoulder=dict(FROSTS, see=52, size=512, clay=24), IceBridge=dict(FROSTS, see=53), SnowDrift=dict(FROSTS, see=54, size=512), BigShard=dict(SHARDS, no=85, size=1024), LeanShardA=dict(SHARDS, no=85), LeanShardB=dict(SHARDS, no=85), ShardHeap=dict(SHARDS, no=88), MirrorGate=dict(SHARDS, no=89, size=1024, fit=.3), ShardPole=dict(SHARDS, no=90, size=256))
 
 
 # ════════ 거울 · 용암 · 이프리트의 잠자리 ════════
@@ -478,11 +568,12 @@ def FloatShards(p):  # 87 허공에 멈춘 조각들(반원으로 흩어짐, 폭
     R = random.Random(746)
     for i in range(26): a = lerp(-.25, math.pi + .25, (i + R.random()) / 26); q = R.uniform(8.5, 20); L_ = lerp(1.4, 5.0, R.random() ** 1.4); plate5(p, at(math.cos(a) * q, -R.uniform(1, 11), 12 + math.sin(a) * q * .62 + R.uniform(-3, 2)) @ rz(R.uniform(-50, 50)) @ ry(R.uniform(0, 360)) @ rx(R.uniform(-30, 30)) @ at(0, 0, -L_ / 2), L_, L_ * R.uniform(.4, .7), .24, 6, i + 90, 1.1)
 @prop(747)
-def MirrorPiece(p):  # 26 용암 바위에 비스듬히 박힌 거울 조각: 오른쪽과 위는 틀이 남고 왼쪽은 깨짐(폭 14, 높이 13)
-    R = random.Random(747); M = at(.4, .2, .2) @ ry(-13) @ rx(-9); G_ = [(-3.6, -.5), (3.4, -.5), (3.6, 11.6), (.4, 12.0), (-.7, 9.2), (-2.6, 7.4), (-2.9, 5.0), (-4.2, 3.6)]; poly5(p, G_, M, .5, "Hot", (255, 255, 255), .05)
-    for a, b_, w, d, c, mt, y in (((4.2, -1), (4.4, 13), 1.0, 1.5, DKS, "Rock", 0), ((4.6, 12.6), (.6, 13.0), 1.1, 1.5, DKS, "Rock", 0), ((3.55, -.6), (3.75, 12.2), .7, .5, (66, 58, 56), "Iron", -.8), ((3.9, 11.9), (.6, 12.2), .7, .5, (66, 58, 56), "Iron", -.8), ((-4.5, -1), (-4.7, 4.4), 1.1, 1.5, DKS, "Rock", 0)): bar5(p, a, b_, w, d, M, c, mt, y, 8, R if mt == "Rock" else None, .10)
-    p.chunk((2.0, 2.2, 1.8), M @ at(4.3, 0, 13.0), cuts=7, depth=(.03, .14), bevel=.14, rough=.16, base=False, col=DKS); [rivet(p, 0, 0, 0, .17, M @ at(3.66, -1.12, z), (100, 88, 84)) for z in (1.5, 3.8, 6.1, 8.4, 10.7)]
-    lavarock(p, 748, 7.4, 2.6, [(0, 0, 3.4), (-3.4, -.6, 2.8), (3.6, .2, 3.0)])
+def MirrorPiece(p):  # 26 용암 바위 더미에 비스듬히 박힌 거울 조각: 오른쪽과 위는 틀이 남고 왼쪽 위는 깨짐(폭 14, 높이 13)
+    R = random.Random(747); M = at(.4, .2, .2) @ ry(-13) @ rx(-9); G_ = [(-4.4, -.5), (3.6, -.5), (3.9, 11.9), (.2, 12.3), (-1.0, 11.0), (-1.7, 8.6), (-3.2, 8.2), (-3.7, 6.2), (-4.4, 5.2)]; poly5(p, G_, M, .32, "Hot", (255, 255, 255), .03)
+    for a, b_, w, d, c, mt, y in (((4.4, -1), (4.7, 13), 1.05, 1.5, DKS, "Rock", 0), ((4.9, 12.7), (.4, 13.1), 1.1, 1.5, DKS, "Rock", 0), ((3.72, -.6), (3.95, 12.2), .66, .5, (66, 58, 56), "Iron", -.8), ((4.1, 12.0), (.4, 12.35), .66, .5, (66, 58, 56), "Iron", -.8), ((-4.9, -1), (-5.1, 5.0), 1.1, 1.5, DKS, "Rock", 0), ((-4.35, -.6), (-4.5, 4.6), .5, .5, (66, 58, 56), "Iron", -.8)): bar5(p, a, b_, w, d, M, c, mt, y, 8, R if mt == "Rock" else None, .10)
+    p.chunk((2.0, 2.2, 1.8), M @ at(4.6, 0, 13.1), cuts=7, depth=(.03, .14), bevel=.14, rough=.16, base=False, col=DKS); [rivet(p, 0, 0, 0, .17, M @ at(3.86, -1.12, z), (100, 88, 84)) for z in (1.5, 3.8, 6.1, 8.4, 10.7)]
+    hz = lambda x, y: 3.6 * np.exp(-((x / 4.6) ** 2 + (y / 3.4) ** 2)); ed = lambda x, y: np.sqrt((x / 8.2) ** 2 + (y / 6.2) ** 2)
+    vol(p, (-9, -7, -.8), (9, 7, 6.4), .26, lambda X, Y, Z: (Z - (hz(X, Y) + .8 - 1.5 * _pb.ss(.60, 1.05, ed(X, Y)))) * .85 + 1.0 * facets(X, Y, Z, (.40, .40, .40), 2, 1.0, 2.0, 1.1, .16) + .24 * facets(X, Y, Z, (.95, .95, .95), 6, .5, 1.0, 0, seed=15), 2000, (38, 35, 36), zcut=-.3); n = 24; ring = lambda k: [V(math.cos(TAU * i / n) * 8.0 * k, math.sin(TAU * i / n) * 6.0 * k, float(hz(math.cos(TAU * i / n) * 8.0 * k, math.sin(TAU * i / n) * 6.0 * k)) + .18 - .9 * float(_pb.ss(.55, 1.0, np.array(k)))) for i in range(n)]; vs = [V(0, 0, 3.8)] + [q for k in (.2, .4, .6, .8) for q in ring(k)]; p.raw("Glow", vs, [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n] for j in range(3) for i in range(n)], [(255, 116, 36)] * (4 * n))
 def lavarock(p, seed, R0, H, bumps=(), tris=1100, h=.26, sq=.8, col=BLK, gl=1.0):  # 식다 만 용암 바위 더미: 금 사이로 붉은 속(Glow)
     o = seed * 1.7
     def hgt(X, Y): e = np.sqrt((X / R0) ** 2 + (Y / (R0 * sq)) ** 2); z = H * .42 * (1 - e ** 2.2); z = z + sum(q * np.exp(-(((X - a) / 2.3) ** 2 + ((Y - b) / 1.9) ** 2)) * .55 for a, b, q in bumps); return z - 1.6 * _pb.ss(.86, 1.06, e)
@@ -496,10 +587,11 @@ def lavarock(p, seed, R0, H, bumps=(), tris=1100, h=.26, sq=.8, col=BLK, gl=1.0)
                 if max(math.hypot(vs[k].x / R0, vs[k].y / (R0 * sq)) for k in q) < .84: fs.append(q)
         p.raw("Glow", vs, fs, [(255, 116, 36)] * len(fs))
 hot5, cold5 = glass5("hot"), glass5("cold")
+def hot5c(t): t = _pb.T(t); q = t.p; w = _n(q, .30, 3, 2); e = np.maximum(np.abs(q[:, 0] + 1.1 + (q[:, 2] - 6) * .23) / 4.7, np.abs(q[:, 2] - 6.0) / 6.8); a = _n(q + 1.6 * np.stack([w, w, w], 1), .24, 4, 4); v = np.clip(.44 + 1.2 * a, 0, 1); c = _pb.mx(_F([.13, .13, .13]) + 0 * t.c, _F([.46, .46, .44]) + 0 * t.c, v ** 1.3); low = np.maximum(_pb.ss(8.5, 1.5, q[:, 2] + 4 * a), _pb.ss(.66, 1.02, e + .14 * a)); c = _pb.mx(c, _F([.62, .16, .12]) * (.55 + .75 * v)[:, None], np.clip(low * .92, 0, .94)); return _pb.mx(c, _F([1.0, .36, .22]) + 0 * c, _pb.ss(.90, 1.04, e + .08 * a) * .85), 0 * a
 def hot5b(t): t = _pb.T(t); t["p"] = (t.p - _F([1.2, 0, 6.0])) * _F([1.5, 1, 1.4]) + _F([0, 0, 12.6]); return hot5(t)
 _pb.PAINT.update(Hot=hot5b); MATS.update(Hot=.2)
 def hell_ref(num, **k): return dict(dict(HELLL, no=num, see=num, wearw=1.8, size=512), **k)
-LOOK5.update(GreatMirror=dict(no=87, see=25, size=1024, wear=1.0, wearw=1.6, rust=.9, dirt=.3, dirtc=(50, 44, 44), gain=1.0, fit=.8), GlassHot=dict(see=25, fit=0, size=512, ao=0, dirt=0, streak=0, wear=0, light=1.0, brush=1, paint=dict(Pane5=hot5)), GlassCold=dict(see=43, fit=0, size=512, ao=0, dirt=0, streak=0, wear=0, brush=1, paint=dict(Pane5=cold5)), FrozenMirror=dict(FROSTS, see=55, rust=.6), BurstMirror=dict(SHARDS, no=87, size=1024, fit=.8, rust=.9), FloatShards=dict(SHARDS, see=87, fit=0, dirt=0, ao=.3), MirrorPiece=hell_ref(26, no=20, fit=.0, glow=((255, 96, 30), .45, .5)))
+LOOK5.update(GreatMirror=dict(no=87, see=25, size=1024, wear=1.0, wearw=1.6, rust=.9, dirt=.3, dirtc=(50, 44, 44), gain=1.0, fit=.8), GlassHot=dict(see=25, fit=0, size=512, ao=0, dirt=0, streak=0, wear=0, light=1.0, brush=1, paint=dict(Pane5=hot5)), GlassCold=dict(see=43, fit=0, size=512, ao=0, dirt=0, streak=0, wear=0, brush=1, paint=dict(Pane5=cold5)), FrozenMirror=dict(FROSTS, see=55, rust=.6), BurstMirror=dict(SHARDS, no=87, size=1024, fit=.8, rust=.9), FloatShards=dict(SHARDS, see=87, fit=0, dirt=0, ao=.3), MirrorPiece=hell_ref(26, no=20, fit=.0, glow=((255, 96, 30), .45, .5), size=512, light=.80, paint=dict(Hot=hot5c)))
 
 
 # ──── 용암
@@ -575,34 +667,47 @@ def postburn(e, c): z = e["P"][:, 2]; w_ = e["m"] == "Wood"; n = _n(e["P"] * _F(
 def RopeLine(p):  # 27 팽팽한 굵은 밧줄 한 토막(길이 10 = X, 이어 붙임)
     p.rope([V(-5 + i, .02 * math.sin(i * 1.7), 0) for i in range(11)], .30)
 @prop(758, False)
-def RopeHook(p):  # 27 밧줄에 걸린 쇠갈고리와 손잡이 끈(길이 4.6). 밧줄 = z 0
-    p.tube([V(-.55, 0, -.45), V(-.55, 0, .30), V(-.25, 0, .62), V(.25, 0, .62), V(.55, 0, .30), V(.55, 0, -.45)], .16, sides=6, col=(96, 92, 92), mat="Iron"); p.tube([V(-.75, 0, -.5), V(.75, 0, -.5)], .18, sides=6, col=(88, 84, 84), mat="Iron"); p.tube([V(0, 0, -.5), V(0, 0, -1.9)], .13, sides=5, col=(96, 92, 92), mat="Iron"); p.tube([V(0, 0, -1.9), V(.55, 0, -2.3), V(.62, 0, -2.9), V(.1, 0, -3.3), V(-.45, 0, -3.0), V(-.42, 0, -2.6)], [.15, .15, .15, .14, .11, .04], sides=6, col=(110, 106, 106), mat="Iron"); p.tube([V(-.12, .1, -1.0), V(-.75, .12, -2.4), V(-.55, .12, -4.2), V(.35, .12, -4.3), V(.62, .1, -2.6), V(.12, .1, -1.0)], .14, sides=4, col=LEA, mat="Cloth")
+def RopeHook(p):  # 27 밧줄에 가죽띠로 매단 쇠갈고리(길이 4.4). 밧줄 = z 0
+    vs, fs = [], []; L = [(-.30, -1.55), (-.34, -.6), (-.30, .10), (-.14, .34), (.14, .34), (.30, .10), (.34, -.6), (.30, -1.55)]  # 밧줄을 감아 내려온 넓은 가죽띠
+    for k, (y, z) in enumerate(L):
+        for x, o in ((-.25, 0), (.25, 0), (.25, .09), (-.25, .09)): d = math.hypot(y, z + .1) or 1; vs.append(V(x, y * (1 + o / max(.2, abs(y)) * .8), z + (o if z > .05 else 0)))
+    for k in range(len(L) - 1):
+        for j in range(4): fs.append([k * 4 + j, k * 4 + (j + 1) % 4, (k + 1) * 4 + (j + 1) % 4, (k + 1) * 4 + j]); fs.append(fs[-1][::-1])
+    p.raw("Cloth", vs, fs, [(72, 50, 36)] * len(fs)); [rivet(p, 0, 0, 0, .10, at(0, -.42, z), (120, 100, 74)) for z in (-1.3, -.8, -.3)]
+    ring = [V(.34 * math.cos(a), 0, -1.78 + .34 * math.sin(a)) for a in [TAU * i / 12 for i in range(13)]]; p.tube(ring, .11, sides=6, col=(92, 88, 88), mat="Iron"); hk = [V(0, 0, -2.02), V(0, 0, -2.45)] + [V(.02 + .62 * math.cos(a) + .10, 0, -3.35 + .74 * math.sin(a)) for a in [math.radians(q) for q in (112, 80, 45, 10, -25, -60, -95, -130, -165, -195)]]; p.tube(hk, [.15, .17, .19, .20, .21, .21, .21, .20, .18, .15, .11, .04], sides=7, col=(104, 100, 100), mat="Iron")
 @prop(759, False)
-def BrokenBridge(p):  # 28 끊어져 늘어진 밧줄 다리(폭 9, 매단 자리 = z 0 · y 0, 아래로 18)
-    R = random.Random(759); f = lambda x, t: V(x + .3 * math.sin(t * 5 + x), -.5 - 2.6 * math.sin(min(1, t * 1.4) * 1.5) * .6 + 1.4 * t, -18 * t)
-    [p.rope([f(x, i / 12) + V(0, dy, 0) for i in range(n + 1)], .17) for x, dy, n in ((-4, 0, 12), (4, 0, 11), (-4.2, -1.6, 9), (4.2, -1.7, 10))]
-    for i in range(14):
-        t = (i + .6) / 15
-        if i in (6, 9, 12): continue
-        a, b = f(-4, t), f(4, t); k = R.uniform(-.25, .25); L_ = R.uniform(.55, .9) if i in (4, 8, 11, 13) else 1; plank(p, a + V(-.5, -.2, k), a.lerp(b, L_) + V(.5 * (L_ == 1), -.2, -k), 1.45, .34, (96, 78, 60), roll=R.uniform(-25, 25))
-    [post(p, V(x, .6, -1.2), V(x, .4, 5.6), .8, .75, (94, 72, 56)) for x in (-4.6, 4.6)]
+def BrokenBridge(p):  # 28 끊어진 밧줄 다리(폭 9): 말뚝에서 나와 처지다가 끊겨 아래로 늘어짐. 널빤지는 군데군데 빠지고 난간 밧줄도 끊김. 매단 자리 = z 0 · y 0, 앞(-Y)으로 8, 아래로 14
+    R = random.Random(759); path = lambda t: V(0, -.4 - 8.0 * math.sin(min(1.0, t * 1.25) * 1.45), -14.5 * max(0.0, t - .10) ** 1.7 - 1.1 * t); f = lambda x, t: path(t) + V(x + .25 * math.sin(t * 6 + x), 0, 0)
+    [p.rope([f(x, i / 14) for i in range(n + 1)], .18) for x, n in ((-4, 14), (4, 13))]
+    for sd, n in ((-1, 9), (1, 7)):  # 난간 밧줄과 이어 맨 세로줄
+        H = lambda t: f(sd * 4.3, t) + V(0, -.2, 3.6 * (1 - t * .75)); p.rope([V(sd * 4.6, .4, 4.6)] + [H(i / 14) for i in range(1, n + 1)] + [H(n / 14) + V(sd * .3, -.4, -2.2)], .14); [p.rope([H(i / 14), f(sd * 4, i / 14)], .09) for i in range(2, n + 1, 2)]
+    for i in range(17):
+        t = (i + .5) / 17.5
+        if i in (4, 7, 8, 12, 15): continue
+        a, b = f(-4.1, t), f(4.1, t); k = R.uniform(-.18, .18); L_ = R.uniform(.45, .8) if i in (5, 10, 13) else 1; d = (path(min(1, t + .02)) - path(t - .02)).normalized(); plank(p, a + V(-.5, 0, k + .12), a.lerp(b, L_) + V(.5 * (L_ == 1), 0, -k + .12), 1.25, .30, tint((92, 74, 56), R.uniform(.8, 1.15)), roll=math.degrees(math.atan2(-d.z, -d.y)) + R.uniform(-14, 14))
+    [post(p, V(x, .6, -1.4), V(x * 1.03, .3, 5.6), .85, .72, (88, 67, 52)) for x in (-4.6, 4.6)]; [p.rope([V(x + .5 * math.cos(a), .45 + .5 * math.sin(a), 4.4 + .05 * i) for i, a in enumerate([TAU * j / 8 for j in range(17)])], .10) for x in (-4.7, 4.7)]
 # ──── 이프리트의 잠자리(31~36)
 @prop(761, False)
-def BeastBed(p):  # 31 헬베르드가 웅크려 자는 잠자리(지름 58): 들쭉날쭉한 검은 바위 둔덕이 둘러서고 속은 오목한 재. 바위 틈은 벌겋게 달아 있음
+def BeastBed(p):  # 31 헬베르드가 웅크려 자는 잠자리(지름 62): 두툼하게 둘러선 검은 바위 둔덕. 바깥은 비스듬히 기대 선 큰 바윗덩이, 틈마다 벌겋게 달아 있음. 속은 매끈하게 패인 재. 앞은 낮음
+    R = random.Random(761); L = []; gate = lambda a: math.exp(-(((a + math.pi / 2 + math.pi) % TAU - math.pi) / .36) ** 2)
+    for i in range(20): a = TAU * i / 20 + R.uniform(-.06, .06); g = 1 - .58 * gate(a); h = R.uniform(8.0, 10.4) * g; L.append(((math.cos(a) * 24.2, math.sin(a) * 24.2, h * .36), (R.uniform(3.6, 4.6), R.uniform(3.0, 4.0), h * .62), rz(math.degrees(a) + R.uniform(-10, 10)) @ ry(R.uniform(-26, -14)) @ rx(R.uniform(-7, 7)), .9, R.uniform(1.5, 1.7), .16))
+    for i in range(24): a = TAU * i / 24 + R.uniform(-.08, .08); g = 1 - .5 * gate(a); h = R.uniform(3.2, 6.0) * g; q = 27.8 + R.uniform(-.6, .8); L.append(((math.cos(a) * q, math.sin(a) * q, h * .26), (R.uniform(2.6, 3.6), R.uniform(2.4, 3.4), h * .64), rz(math.degrees(a) + R.uniform(-20, 20)) @ ry(R.uniform(-30, -14)) @ rx(R.uniform(-10, 10)), .7, R.uniform(1.45, 1.65), .14))
+    F_ = blocks5(L, .22)
     def f(X, Y, Z):
-        q = np.sqrt(X * X + Y * Y); a = np.arctan2(Y, X); top = 9.4 + 1.9 * np.sin(a * 5 + .6) + 1.2 * np.sin(a * 9 + 2) + .8 * np.sin(a * 17); gate = sum(np.exp(-(np.angle(np.exp(1j * (a - g_))) / .24) ** 2) for g_ in (-1.571, .60, 2.62)); top = top * (1 - .90 * np.clip(gate, 0, 1)) ; d = q - 22.4 - .7 * np.sin(a * 7); prof = np.where(d < 0, top * np.clip(1 + d / 5.2, 0, 1) ** .8, top * np.clip(1 - d / 7.4, 0, 1) ** 1.2); rib = 1.5 * (np.abs(np.sin(a * 14 + 1.2 * np.sin(a * 4) + .16 * Z)) - .5) * _pb.ss(-.5, 2.4, d); return np.maximum((Z - prof + .4) * .62 + rib + 1.35 * facets(X, Y, Z, (.19, .19, .15), 5, .8, 1.9, .35, .06) + .35 * facets(X, Y, Z, (.45, .45, .40), 3, .4, 1.1, 0, seed=15), -1.1 - Z)
-    vol(p, (-31, -31, -1.6), (31, 31, 15), .56, f, 4600, BLK, drop=lambda m, n: m.z < -.5 or math.hypot(m.x, m.y) < 16.6)
-    n, m = 36, 9; hz = lambda x, y: (lambda q: 1.0 + 3.2 * (q / 21) ** 2.6 + .5 * noise.noise(V(x * .10, y * .10, 3)) + .32 * math.sin(x * .32 + 2.2 * noise.noise(V(x * .05, y * .05, 1))) * (1 - q / 24))(math.hypot(x, y)); vs = [V(0, 0, hz(0, 0))] + [V(x, y, hz(x, y)) for j in range(1, m + 1) for x, y in [(math.cos(TAU * i / n) * 21.0 * j / m, math.sin(TAU * i / n) * 21.0 * j / m) for i in range(n)]]; p.raw("Ash", vs, [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n] for j in range(m - 1) for i in range(n)], [(134, 124, 110)] * (n * m), True); R = random.Random(761); [boulder5(p, R, (math.cos(a) * q, math.sin(a) * q, .3), (R.uniform(.7, 1.8), R.uniform(.6, 1.5), R.uniform(.5, 1.2)), 12, 2, BLK) for a, q in [(R.uniform(0, TAU), R.uniform(28.6, 30.6)) for _ in range(16)]]
-def bedhook(e, c):  # 바깥 바위 틈이 벌겋게 달아 있음
-    P = e["P"]; q = np.hypot(P[:, 0], P[:, 1]); a = np.arctan2(P[:, 1], P[:, 0]); n = _n(P, .22, 3, 61); r_ = (e["m"] == "Rock"); m = _pb.ss(.86, .52, e["near"]) * _pb.ss(-.02, .22, n) * _pb.ss(6.5, 1.5, P[:, 2]) * r_ * (q > 19); c = _pb.mx(c, _F([.80, .20, .05]) + 0 * c, np.clip(m * 1.2, 0, .9)); return _pb.mx(c, _F([1.0, .56, .16]) + 0 * c, _pb.ss(.62, .95, m))
+        q = np.sqrt(X * X + Y * Y); a = np.arctan2(Y, X); gt = np.exp(-(np.angle(np.exp(1j * (a + 1.571))) / .36) ** 2); top = (8.6 + .9 * np.sin(a * 5 + .6)) * (1 - .60 * gt); d = q - 22.4; prof = np.where(d < 0, top * np.clip(1 + d / 6.0, 0, 1) ** .8, top * np.clip(1 - d / 8.4, 0, 1) ** .9) - 2.2 * _pb.ss(6.6, 8.6, d); return smin(F_(X, Y, Z), np.maximum((Z - prof + .3) * .70, -1.4 - Z), .9) + .95 * facets(X, Y, Z, (.145, .145, .145), 5, .9, 1.9, .5, .06) + .22 * facets(X, Y, Z, (.42, .42, .42), 3, .4, 1.0, 0, seed=15)
+    vol(p, (-33, -33, -1.6), (33, 33, 14.5), .54, f, 6200, BLK, zcut=-.6, drop=lambda m, n: math.hypot(m.x, m.y) < 18.2 and m.z < 3.2)
+    n, m = 44, 11; hz = lambda x, y: (lambda q, a: 1.0 + 5.8 * (q / 22) ** 2.6 * (1 - .60 * gate(a)) + .4 * noise.noise(V(x * .10, y * .10, 3)) + .26 * math.sin(x * .32 + 2.2 * noise.noise(V(x * .05, y * .05, 1))) * (1 - q / 24))(math.hypot(x, y), math.atan2(y, x)); vs = [V(0, 0, hz(0, 0))] + [V(x, y, hz(x, y)) for j in range(1, m + 1) for x, y in [(math.cos(TAU * i / n) * 21.6 * j / m, math.sin(TAU * i / n) * 21.6 * j / m) for i in range(n)]]; p.raw("Ash", vs, [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n] for j in range(m - 1) for i in range(n)], [(124, 114, 99)] * (n * m), True); [boulder5(p, R, (math.cos(a) * q, math.sin(a) * q, .3), (R.uniform(.7, 1.6), R.uniform(.6, 1.4), R.uniform(.5, 1.1)), 11, 1, BLK, bevel=0) for a, q in [(R.uniform(0, TAU), R.uniform(30.4, 32.4)) for _ in range(16)]]
+def bedhook(e, c):  # 바깥 바위 틈이 벌겋게 달아 있고, 안쪽 테에는 재가 얹힘
+    P, N = e["P"], e["N"]; q = np.hypot(P[:, 0], P[:, 1]); n = _n(P, .20, 3, 61); r_ = (e["m"] == "Rock"); ash = _pb.ss(24.2, 21.6, q + 1.5 * n) * _pb.ss(-.1, .45, N[:, 2] + .5 * n) * r_; c = _pb.mx(c, _F([.42, .385, .335]) + 0 * c, ash * .80); m = _pb.ss(.93, .62, e["near"]) * _pb.ss(-.12, .14, n) * _pb.ss(7.0, 1.2, P[:, 2]) * r_ * (q > 22.5); c = _pb.mx(c, _F([.80, .20, .05]) + 0 * c, np.clip(m * 1.3, 0, .94)); return _pb.mx(c, _F([1.0, .56, .16]) + 0 * c, _pb.ss(.55, .92, m))
 @prop(762)
-def GiantHorn(p):  # 32 잿더미에 꽂힌 거대한 뿔(높이 27, 끝이 +X 로 휨): 밑은 닳은 뼛빛, 끝은 새까맘
-    P = [V(-3.4, 0, -1), V(-3.6, .1, 5), V(-2.2, .2, 11.5), V(1.2, .1, 17.8), V(5.6, -.1, 23.2), V(8.4, -.2, 27.2)]; Q, rr = resample(P, [4.3, 4.0, 3.2, 2.3, 1.25, .10], .8); n = 16; vs, fs = [], []; A = frames(Q)
-    for i, (q, k) in enumerate(zip(Q, rr)): u, w = A[i]; vs += [q + (u * math.cos(TAU * j / n) + w * math.sin(TAU * j / n)) * k * (1 + .035 * (1 if j % 2 else -1) * (1 - i / len(Q)) + .04 * noise.noise(V(j * .9, i * .22, 3))) for j in range(n)]
+def GiantHorn(p):  # 32 숯더미에 꽂힌 거대한 뿔(높이 27): 굵은 밑동은 그을린 뼛빛, 위로 갈수록 새까맣고 크게 휘어 돌아옴. 세로 골과 가로 금. 수북한 숯 · 돌더미
+    P = [V(-4.6, 0, -1), V(-2.0, .1, 4.5), V(1.2, .2, 10.5), V(3.0, .1, 16.8), V(2.6, -.1, 22.4), V(-.4, -.2, 27.4)]; Q, rr = resample(P, [5.0, 4.7, 3.9, 2.9, 1.7, .10], .7); n = 18; vs, fs = [], []; A = frames(Q)
+    for i, (q, k) in enumerate(zip(Q, rr)): u, w = A[i]; g = 1 + .05 * math.sin(i * 1.15) * (1 - i / len(Q)); vs += [q + (u * math.cos(TAU * j / n) + w * math.sin(TAU * j / n)) * k * g * (1 + .05 * (1 if j % 2 else -1) * (1 - i / len(Q)) + .06 * noise.noise(V(j * .9, i * .22, 3))) for j in range(n)]
     for i in range(len(Q) - 1): fs += [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for j in range(n)]
-    a, b, c = (vs[fs[0][j]] for j in range(3)); fs = fs if (b - a).cross(c - a).dot(a - Q[0]) > 0 else [t[::-1] for t in fs]; p.raw("Bone", vs, fs, [mix((134, 120, 104), (40, 37, 40), min(1, max(0, (f[0] // n) / len(Q) * 1.7 - .22))) for f in fs], True)
-    vol(p, (-14, -11, -.8), (11, 10, 7), .5, lambda X, Y, Z: Z - (5.0 * np.exp(-(((X + 3.2) / 5.4) ** 2 + ((Y + .4) / 4.4) ** 2)) - 1.2 * _pb.ss(.75, 1.05, np.sqrt(((X + 2.4) / 10.5) ** 2 + (Y / 8.6) ** 2)) - .1) + .5 * facets(X, Y, Z, (.3, .3, .3), 2, .8, 1.8, 0), 700, (40, 38, 40), zcut=-.35); R = random.Random(762)
-    for i in range(64): a, q = R.uniform(0, TAU), R.random() ** .6; x, y = -2.6 + math.cos(a) * q * 10.4, math.sin(a) * q * 8.4; z = 5.0 * math.exp(-(((x + 3.2) / 5.4) ** 2 + ((y + .4) / 4.4) ** 2)); s_ = R.uniform(.45, 1.35) * (1.1 - .3 * q); math.hypot(x + 3.2, y) > 4.4 and boulder5(p, R, (x, y, z + .05), (s_ * R.uniform(.9, 1.4), s_, s_ * R.uniform(.6, 1.0)), 11, 1, tint(BLK, R.uniform(.7, 1.05)))
+    a, b, c = (vs[fs[0][j]] for j in range(3)); fs = fs if (b - a).cross(c - a).dot(a - Q[0]) > 0 else [t[::-1] for t in fs]; p.raw("Bone", vs, fs, [mix((112, 100, 86), (30, 29, 32), min(1, max(0, (f[0] // n) / len(Q) * 2.0 - .22))) for f in fs], True)
+    hz = lambda x, y: 6.6 * np.exp(-(((x + 5.2) / 6.6) ** 2 + ((y + .2) / 5.4) ** 2)); ed = lambda x, y: np.sqrt(((x + 3.0) / 11.8) ** 2 + (y / 9.6) ** 2)
+    vol(p, (-16.5, -11.4, -.8), (10.5, 11.4, 9.4), .40, lambda X, Y, Z: (Z - (hz(X, Y) + .9 - 1.7 * _pb.ss(.62, 1.05, ed(X, Y)))) * .85 + 1.35 * facets(X, Y, Z, (.42, .42, .42), 2, 1.0, 2.2, .7, .10) + .35 * facets(X, Y, Z, (.95, .95, .95), 6, .5, 1.0, 0, seed=15), 2300, (36, 34, 36), zcut=-.35); R = random.Random(762)
+    for i in range(46): a, q = R.uniform(0, TAU), .35 + .72 * R.random() ** .7; x, y = -3.0 + math.cos(a) * q * 11.4, math.sin(a) * q * 9.2; z = float(hz(x, y)) * .9 + .9 * max(0, 1 - q); k = R.uniform(.5, 1.5) * (1.1 - .4 * q); math.hypot(x + 2.6, y) > 4.9 and boulder5(p, R, (x, y, z + .1), (k * R.uniform(.9, 1.4), k, k * R.uniform(.6, 1.0)), 10, 1, tint(BLK, R.uniform(.6, 1.0)), bevel=0)
 def hornhook(e, c): i = e["m"] == "Bone"; P = e["P"]; cr = _n(np.stack([P[:, 0] * .9, P[:, 1] * .9, P[:, 2] * .12], 1), .8, 3, 31, ridged=1); c = _pb.mx(c, c * .35, _pb.ss(.72, .9, cr) * i * .8); return _pb.mx(c, _F([1.0, .42, .12]) + 0 * c, _pb.ss(.78, .93, cr) * i * _pb.ss(9, 4.5, P[:, 2] + 3 * _n(P, .2, 2, 5)) * .8)
 CLAW = [((.4, 9.6), (-3.2, 5.0)), ((2.6, 9.8), (-1.9, 3.4)), ((3.6, 7.8), (.6, 3.2))]  # 발톱 자국 세 줄(앞에서 본 x, z)
 def clawd(x, z):  # 자국까지의 거리 ÷ 그 자리 폭(1 = 가장자리)
@@ -641,10 +746,14 @@ def FallenArms(p):  # 35 쓰러진 원정대의 무기(지름 14): 잿더미에 
     for x, y, z, r_, a, b in ((-3.4, -2.6, 1.7, 2.3, 58, -18), (3.4, -2.8, 1.3, 2.0, 66, 26), (.4, 2.4, 2.4, 2.2, 40, 160)):
         M = at(x, y, z) @ rz(b) @ rx(a - 90); [board(p, M @ V(-math.sqrt(max(.1, r_ * r_ - q * q)), 0, q), M @ V(math.sqrt(max(.1, r_ * r_ - q * q)) * (1 if i % 3 else .55), 0, q), r_ * .42, .28, (92, 72, 58)) for i, q in enumerate([r_ * k_ for k_ in (-.8, -.4, 0, .4, .8)])]; p.tube([M @ V(math.cos(t_) * r_, -.05, math.sin(t_) * r_) for t_ in [TAU * i / 16 for i in range(14)]], .16, sides=5, col=(84, 72, 68), mat="Iron"); p.ball((0, -.25, 0), .5, M, col=(96, 84, 80), mat="Iron", squash=(1, .5, 1))
 @prop(766)
-def RockBrazier(p):  # 36 저절로 패인 바위 화로(지름 11, 높이 5.4): 반으로 깨진 알처럼 우묵함. 불자리 = (0, 0, 3.2)
-    ell = lambda X, Y, Z, a, b, c, z: (np.sqrt((X / a) ** 2 + (Y / b) ** 2 + ((Z - z) / c) ** 2) - 1) * min(a, b, c)
-    def f(X, Y, Z): a = np.arctan2(Y, X); D = ell(X, Y, Z, 5.4, 4.6, 5.0, 4.4) + (.95 * facets(X, Y, Z, (.19, .19, .17), 5, .8, 2.0, .3, .05)) + .3 * facets(X, Y, Z, (.5, .5, .5), 2, .4, 1.1, 0, seed=15); D = np.maximum(D, Z - (4.4 + .75 * np.sin(a + .5) + .35 * np.sin(a * 3 + 1) + .18 * np.sin(a * 8))); return smax(D, -ell(X, Y, Z, 4.35, 3.55, 3.5, 5.4), .25)
-    vol(p, (-6.4, -5.6, -1.2), (6.4, 5.6, 7), .25, f, 1500, BLK, zcut=-.4); R = random.Random(5); [p.tube([V(math.cos(a) * 2.6, math.sin(a) * 2.0, 2.5), V(-math.cos(a + .5) * 1.3, -math.sin(a + .5) * 1.0, 3.7 + R.uniform(-.3, .5))], [.36, .28], sides=6, col=(52, 42, 40), mat="Wood") for a in (.2, 1.3, 2.5, 3.6, 4.9)]; embers(p, (0, 0, 2.35), 2.7, 34, (.16, .38), .8); p.scatter(6, 4.6, 6.2, (.3, .8), col=BLK)
+def RockBrazier(p):  # 36 저절로 패인 바위 화로(지름 12, 높이 6.4): 알이 깨진 듯한 두꺼운 바위 그릇. 테는 들쭉날쭉(뒤 · 오른쪽이 높음), 속엔 숯과 불붙은 장작. 불자리 = (0, 0, 3.2)
+    R = random.Random(5); ell = lambda X, Y, Z, a, b, c, z: (np.sqrt((X / a) ** 2 + (Y / b) ** 2 + ((Z - z) / c) ** 2) - 1) * min(a, b, c)
+    def f(X, Y, Z):
+        a = np.arctan2(Y, X); D = ell(X, Y, Z, 5.9, 5.0, 4.9, 4.2) + 1.25 * facets(X, Y, Z, (.19, .19, .20), 5, .95, 2.1, .5, .06) + .30 * facets(X, Y, Z, (.45, .45, .45), 2, .4, 1.0, 0, seed=15)
+        rim = 4.55 + 1.15 * np.sin(a * .98 - .25) + 1.5 * facets(X, Y, 0 * Z, (.26, .26, 1), 11, 1.0, 1.9, 0, seed=31); D = np.maximum(D, (Z - rim) * .8); return smax(D, -ell(X, Y, Z, 4.2, 3.4, 3.3, 5.3) - .30 * facets(X, Y, Z, (.33, .33, .33), 8, .6, 1.2, 0), .16)
+    vol(p, (-7.2, -6.4, -1.2), (7.2, 6.4, 8), .24, f, 2000, BLK, zcut=-.4)
+    p.raw("Glow", [V(0, 0, 2.95)] + [V(math.cos(TAU * i / 16) * 3.0, math.sin(TAU * i / 16) * 2.4, 2.85) for i in range(16)], [[0, 1 + i, 1 + (i + 1) % 16] for i in range(16)], [(255, 120, 36)] * 16); [boulder5(p, R, (math.cos(a) * q * 2.9, math.sin(a) * q * 2.3, 2.95 + .22 * (1 - q)), (R.uniform(.36, .62), R.uniform(.32, .52), R.uniform(.24, .36)), 9, 1, tint((40, 33, 32), R.uniform(.7, 1.2)), bevel=0) for a, q in [(i * 2.4, math.sqrt((i + .5) / 24)) for i in range(24)]]
+    [bark(p, [V(math.cos(a) * 2.8, math.sin(a) * 2.2, 3.0), V(math.cos(a) * .8, math.sin(a) * .7, 3.6 + .2 * i), V(-math.cos(a) * 1.4, -math.sin(a) * 1.1, 3.9 + .3 * i)], [.42, .38, .33], 7, (46, 36, 34), knot=.1) for i, a in enumerate((.3, 2.3, 4.2))]; embers(p, (0, 0, 3.05), 2.6, 16, (.14, .30), .8); p.scatter(7, 5.2, 7.0, (.3, .9), col=BLK)
 def bowlglow(e, c): P = e["P"]; q = np.sqrt((P[:, 0] / 4.6) ** 2 + (P[:, 1] / 3.8) ** 2); m = _pb.ss(1.0, .5, q) * (P[:, 2] > 1.4) * (e["N"][:, 2] > .05); return np.clip(c + _F([.85, .34, .08]) * (m * (.45 + .4 * _n(P, .5, 3, 3)) * np.exp(-np.maximum(P[:, 2] - 2.2, 0) / 1.8))[:, None], 0, 1)
 LAVAL = dict(fit=0, ao=0, dirt=0, streak=0, wear=0, brush=2)
 DARKR = dict(fit=0, light=.56, tint=(.96, .99, 1.05), dirt=.2, dirtc=(44, 41, 44))  # 불 · 용암이 든 것은 시안 평균색으로 맞추면 바위가 물듦 → 바탕색 그대로
@@ -757,18 +866,18 @@ def ash5(t):  # 고운 재: 바람에 쓸려 넓고 부드러운 결
 _pb.PAINT.update(Ash=ash5, Canv=canvas5, Skin=skin5, Pelt=pelt5, Fur=fur5); MATS.update(Flame=1, Ash=1, Canv=1, Skin=1, Pelt=1, Fur=1)
 @prop(801)
 def BigTent(p):  # 1 앞이 트인 큰 천막(폭 17, 깊이 16, 높이 12.8): 가로보 위 세모 막 · 양옆으로 걷은 문자락 · 기운 자국 · 당김줄. 앞 = -Y
-    hw, hd, wz, rzz = 6.8, 7.4, 6.6, 12.0
+    hw, hd, wz, rzz = 6.8, 7.4, 7.7, 13.4
     for y in (-hd - .35, hd + .2):
         [post(p, V(s_ * hw, y, -.4), V(s_ * hw, y, wz + .1), .5, .46, TWOOD) for s_ in (-1, 1)]; post(p, V(-hw - 1.3, y - .1, wz), V(hw + 1.3, y - .1, wz + .1), .55, .5, TWOOD); [post(p, V(s_ * (hw + .7), y, wz - .5), V(-s_ * .7, y, rzz + 1.0), .42, .40, TWOOD) for s_ in (-1, 1)]
     post(p, V(0, -hd - 1.3, rzz + .25), V(0, hd + 1.1, rzz + .15), .5, .48, TWOOD); post(p, V(0, hd - .4, -.4), V(0, hd - .4, rzz), .5, .5, TWOOD)
-    rf = lambda s_, u, v: V(s_ * lerp(-.1, hw + 1.7, v), lerp(-hd - 1.0, hd + .9, u) + .2 * math.sin(v * 7 + u * 3), lerp(rzz + .7, wz - .9, v) - .75 * math.sin(v * math.pi) * (.5 + .5 * math.sin(u * 9.4) ** 2) - (.45 * abs(math.sin(u * 15.7)) if v > .93 else 0))
+    rf = lambda s_, u, v: V(s_ * lerp(-.1, hw + 1.2, v), lerp(-hd - .8, hd + .8, u) + .2 * math.sin(v * 7 + u * 3), lerp(rzz + .7, wz - .7, v) - .75 * math.sin(v * math.pi) * (.5 + .5 * math.sin(u * 9.4) ** 2) - (.45 * abs(math.sin(u * 15.7)) if v > .93 else 0))
     for s_ in (-1, 1):
         cl(p, lambda u, v, s_=s_: rf(s_, u, v), 16, 10, col=CANV, th=.12, ragged=.30, mat="Canv")
         cl(p, lambda u, v, s_=s_: V(s_ * (hw + .1 + 1.2 * v + .24 * math.sin(u * 24) * (.4 + v)), lerp(-hd, hd, u), lerp(wz - .1, .02, v)), 18, 6, col=tint(CANV, .86), th=.10, ragged=.25, mat="Canv")
         cl(p, lambda u, v, s_=s_: V(s_ * lerp(hw + .9 * v, 2.3 + 1.5 * v, u), -hd - .45 - .34 * math.sin(u * 17) * (.5 + .6 * v) - .5 * v, lerp(wz - .1, .05, v) - .25 * abs(math.sin(u * 9)) * (v > .95)), 14, 9, col=tint(CANV, .94), th=.10, ragged=.35, mat="Canv")
         cl(p, lambda u, v, s_=s_: V(s_ * lerp(hw, .06, u), -hd - .15 - .15 * math.sin(u * 7 + v * 3), lerp(lerp(wz + .1, rzz + .3, u), wz - .05, v)), 8, 5, col=tint(CANV, .80), th=.08, ragged=0, mat="Canv")
         cl(p, lambda u, v, s_=s_: V(s_ * lerp(hw + .9 * v, 0, u), hd + .12 * math.sin(u * 15), lerp(lerp(wz, rzz, u), .05, v)), 7, 6, col=CANV_D, th=.10, ragged=.1, mat="Canv")
-    [p.tube([V(-.42, -hd - .42, z), V(.42, -hd - .46, z - .28)], .07, sides=4, col=(74, 58, 46), mat="Cloth") for z in (7.4, 8.3, 9.2, 10.1)]; R = random.Random(801)
+    [p.tube([V(-.42, -hd - .42, z), V(.42, -hd - .46, z - .28)], .07, sides=4, col=(74, 58, 46), mat="Cloth") for z in (8.7, 9.6, 10.5, 11.4)]; R = random.Random(801)
     for s_, u, v, w, h in ((-1, .30, .34, 2.6, .20), (-1, .66, .66, 2.4, .24), (1, .42, .40, 2.8, .20), (1, .74, .70, 2.2, .18), (-1, .16, .72, 2.0, .16), (1, .16, .22, 2.0, .18)): cl(p, lambda a, b, s_=s_, u=u, v=v, w=w, h=h: rf(s_, u + (a - .5) * w / 16.7, v + (b - .5) * h) + V(s_ * .10, 0, .13), 5, 4, col=mix(CANV, (112, 92, 74), R.uniform(.3, .9)), th=.05, ragged=.15, mat="Canv")
     for s_ in (-1, 1): [(p.rope([V(s_ * (hw + 1.5), y, wz - .85), V(s_ * (hw + 4.4), y * 1.12, .3)], .07), post(p, V(s_ * (hw + 4.2), y * 1.12, -.5), V(s_ * (hw + 4.7), y * 1.13, 1.0), .3, .3, TWOOD)) for y in (-hd - .5, 0, hd + .4)]
 @prop(802)
@@ -871,7 +980,7 @@ def HideRack(p):  # 12 짐승 가죽을 널어 말리는 틀(폭 12, 높이 11.4
         half = lambda v, s_, w=w, sg=sg: w * (.52 + .50 * math.sin(min(1, max(0, v)) * math.pi) + .85 * G5(v, .13 + .02 * s_ * sg, .055) + .95 * G5(v, .80 - .03 * s_ * sg, .06) - .16 * G5(v, .45, .12)) * (1 if v < .90 else max(.12, 1 - (v - .90) * 9.5))
         cl(p, lambda u, v, x=x, L_=L_, half=half: V(x + (u - .5) * 2 * half(v, 1 if u > .5 else -1), -.32 - .20 * math.sin(u * 6 + x) * (.3 + v), 9.8 - L_ * v - .55 * (abs(u - .5) * 2) ** 2 * (G5(v, .13, .1) + G5(v, .80, .1))), 8, 26, col=col, th=.10, ragged=.10, mat="Pelt"); [p.rope([V(x + a, 0, 10.45), V(x + a * 1.02, -.2, 9.5)], .06) for a in (-1.2, -.4, .4, 1.2)]
 CAMP = dict(size=512, dirt=.35, wear=.8, wearw=1.0, dirtc=(70, 56, 50), gain=.80, sat=.82, cool=.05, lamp=(.64, 1.26))
-LOOK5.update(BigTent=dict(CAMP, no=1, size=1024, fit=.6), HideTentS=dict(CAMP, no=2, size=1024), CampCauldron=dict(CAMP, no=3, fit=.6, rust=.12), RedLampPost=dict(CAMP, no=4, fit=.6, rust=.35, glow=((255, 60, 40), 1.4, .35)), WeaponStand=dict(CAMP, no=5, rust=.2), CargoPile=dict(CAMP, no=6, size=1024), FurBench=dict(CAMP, no=7), ClanBanner=dict(CAMP, no=8, fit=.6), MapBoard=dict(CAMP, no=9, fit=.7), SackCart=dict(CAMP, no=10, size=1024), BedRoll=dict(CAMP, no=11), HideRack=dict(CAMP, no=12))
+LOOK5.update(BigTent=dict(CAMP, no=1, size=1024, fit=.6, light=.74, sat=1.0), HideTentS=dict(CAMP, no=2, size=1024), CampCauldron=dict(CAMP, no=3, fit=.6, rust=.12), RedLampPost=dict(CAMP, no=4, fit=.6, rust=.35, glow=((255, 60, 40), 1.4, .35)), WeaponStand=dict(CAMP, no=5, rust=.2), CargoPile=dict(CAMP, no=6, size=1024), FurBench=dict(CAMP, no=7), ClanBanner=dict(CAMP, no=8, fit=.6), MapBoard=dict(CAMP, no=9, fit=.7), SackCart=dict(CAMP, no=10, size=1024), BedRoll=dict(CAMP, no=11), HideRack=dict(CAMP, no=12))
 
 
 # ════════ 스타트 포인트의 바위(13~18) ════════
@@ -941,13 +1050,16 @@ BASE = dict(size=1024, dirt=.25, wear=1.0, wearw=1.6)
 LOOK5.update(StoneSlideA=dict(BASE, no=14, fit=.6, gain=.90, streak=0, hook=chutepaint), StoneSlideB=dict(BASE, no=14, fit=.6, gain=.90, streak=0, hook=chutepaint), RagCairn=dict(CAMP, no=15, fit=.6), CaveGate=dict(BASE, no=16, far=(22, 52, .5), hook=darkin), CeilVaultA=dict(BASE, see=17, fit=0, light=.72, wear=.6, wearw=4, dirt=0, streak=0, ao=.6, hook=redfall), CeilVaultB=dict(BASE, see=17, fit=0, light=.72, wear=.6, wearw=4, dirt=0, streak=0, ao=.6, hook=redfall), RopeRail=dict(CAMP, no=18, fit=0))
 
 # ════════ 불의 거울 너머: 잿빛산맥(61~66) ════════
-def ashneedle(p, seed, PK, H, h=.95, tris=2900):  # 61 하늘로 솟은 재빛 첨봉: 세로로 갈라진 바위 결이 밑으로 갈수록 퍼짐. PK = [(x, y, 높이, 밑 반지름)]
-    o = seed * 1.9; R0 = max(math.hypot(x, y) + r_ for x, y, _, r_ in PK) + 5
-    def f(X, Y, Z):
-        D = np.full(X.shape, 99, _F)
-        for i, (x, y, tp, r_) in enumerate(PK): a = np.arctan2(Y - y, X - x); t = np.clip(Z / tp, -.1, 1.05); R_ = (.075 + .925 * np.clip(1 - t, 0, 1.1) ** 1.12) * r_; rib = np.abs(np.sin(a * 3.5 + i + .9 * np.sin(Z * .045 + i))) ** .7 - .55; D = smin(D, np.maximum((np.hypot(X - x - 1.4 * np.sin(Z * .05 + i), Y - y) - R_ * (1 + .26 * rib)) * .9, (Z - tp) * .7), 1.2)
-        return D + 3.6 * facets(X, Y, Z, (.062, .062, .021), o, .9, 1.9, .55, .05, .7) + 1.1 * facets(X, Y, Z, (.15, .15, .055), o + 4, .4, 1.5, .2, .05, seed=15)
-    vol(p, (-R0, -R0, -3), (R0, R0, H + 4), h, f, tris, ASHC_L, zcut=-1.2)
+def ashneedle(p, seed, PK, H, h=.95, tris=3300):  # 61 하늘로 솟은 재빛 첨봉: 각진 바윗덩이가 어긋나며 켜켜이 쌓여 뾰족해짐, 밑으로 갈수록 버팀돌이 덧붙음. PK = [(x, y, 높이, 밑 반지름)] (12-26 2차: 처음 것은 세로 골이 진 고깔 같았음)
+    R = random.Random(seed); o = seed * 1.9; R0 = max(math.hypot(x, y) + r_ for x, y, _, r_ in PK) + 6; L = []
+    for i, (x, y, tp, r_) in enumerate(PK):
+        z = -4.0
+        while z < tp - 1:
+            t = max(0, z / tp); r = r_ * (.08 + .92 * (1 - t) ** 1.12); l = min(tp * R.uniform(.22, .36), tp - z); w = 1.4 * math.sin(z * .05 + i); sl = math.degrees(math.atan2(r_, tp))
+            L.append(((x + w + R.uniform(-.10, .10) * r, y + R.uniform(-.10, .10) * r, z + l * .55), (r * R.uniform(.66, .80), r * R.uniform(.66, .80), l * .80), rz(R.uniform(0, 90)) @ rx(R.uniform(-3, 3)) @ ry(R.uniform(-3, 3)), .10 * r + .2, R.uniform(1.42, 1.62), R.uniform(.16, .26)))
+            for _ in range(4 if t < .5 else 2): a = R.uniform(0, TAU); k = R.uniform(.30, .46) * r; L.append(((x + w + math.cos(a) * r * .66, y + math.sin(a) * r * .66, z + l * R.uniform(.1, .5)), (k, k * R.uniform(.8, 1.1), l * R.uniform(.80, 1.35)), rz(math.degrees(a)) @ ry(-sl * R.uniform(.8, 1.2)), .10 * r + .1, R.uniform(1.4, 1.6), R.uniform(.25, .45)))
+            z += l * .8
+    F_ = blocks5(L, .35); vol(p, (-R0, -R0, -3), (R0, R0, H + 5), h, lambda X, Y, Z: F_(X, Y, Z) + 2.5 * facets(X, Y, Z, (.075, .075, .024), o, .9, 1.9, .5, .05, .6) + .75 * facets(X, Y, Z, (.18, .18, .065), o + 4, .4, 1.3, .2, .05, seed=15), tris, ASHC_L, zcut=-1.2)
 @prop(861, False)
 def AshNeedleA(p): ashneedle(p, 861, [(0, 0, 102, 20), (-13, -4, 52, 11), (12, 5, 45, 11), (4, -13, 33, 9), (-6, 12, 38, 10)], 102)  # 61 잿빛산맥의 첨봉(둘레 50, 높이 100)
 @prop(862, False)
@@ -955,9 +1067,9 @@ def AshNeedleB(p): ashneedle(p, 862, [(-7, 0, 76, 16), (11, 2, 60, 14), (-20, -3
 def dune5(p, z, rx_, ry_, n=40, m=11, col=(168, 162, 153), sink=1.1):  # 둥근 재 언덕: z(x, y) = 높이, 가장자리는 땅속으로
     q = [V(0, 0, z(0, 0))] + [V(x, y, z(x, y) * (1 - .0 * k) - sink * float(_pb.ss(.72, 1.0, np.array(k))) - .02) for k in [((j + 1) / m) ** .9 for j in range(m)] for x, y in [(math.cos(TAU * i / n) * rx_ * k * (1 + .06 * math.sin(i * 1.3) * k), math.sin(TAU * i / n) * ry_ * k * (1 + .06 * math.cos(i * 1.7) * k)) for i in range(n)]]; p.raw("Ash", q, [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n] for j in range(m - 1) for i in range(n)], [col] * (n * m), True)
 @prop(863, False)
-def AshDrift(p):  # 62 바람에 쌓인 재 언덕(폭 48, 깊이 34, 높이 10): 등마루가 굽고 한쪽이 가파름
-    cr = lambda x: 4.2 * math.sin(x * .13 + .5) + 1.2 * math.sin(x * .31); sd = lambda t, a, b: math.exp(-(t / a) ** 2) if t < 0 else math.exp(-(t / b) ** 2)
-    dune5(p, lambda x, y: max(10.5 * math.exp(-(x / 13) ** 2) * sd(cr(x) + 1.5 - y, 10.5, 4.2), 5.0 * math.exp(-((x - 5) / 8) ** 2) * sd(-8.5 + 2.6 * math.sin(x * .19 + 2) - y, 6, 2.6)) + .22 * noise.noise(V(x * .2, y * .4, 1)), 24, 17, 48, 15)
+def AshDrift(p):  # 62 바람에 쌓인 재 언덕(폭 48, 깊이 34, 높이 9): 에스 자로 굽은 칼날 등마루, 앞은 우묵하게 그늘지고 뒤는 길게 흐름. 앞자락에 낮은 초승달 하나 더
+    cr = lambda x: 3.4 * math.sin(x * .13 + .4) + .5; hr = lambda x, c, w, h: h * math.exp(-abs((x - c) / w) ** 2.4); sd = lambda t, a, b: math.exp(-(-t / a) ** 1.6) if t < 0 else math.exp(-(t / b) ** 1.3)
+    dune5(p, lambda x, y: max(hr(x, -1, 17, 9.4) * sd(y - cr(x), 4.4, 10.5), hr(x, 5, 11, 4.8) * sd(y - cr(x * .9 + 9) + 9.0, 2.6, 6.5)) + .06 * math.sin(y * 1.5 + 1.6 * math.sin(x * .2)), 24, 17, 72, 28)
 def gnarl5(p, seed, H, r0, col, lean=(0, 0), nl=7, nroot=8, sp=1.0, twigs=2, z0=.40):  # 비틀린 죽은 나무: 굵은 줄기가 꼬여 오르고, 가지는 옆으로 뻗다 위로 휘며 마디마다 꺾임
     R = random.Random(seed); T_ = [V(lean[0] * H * t + .55 * r0 * math.sin(t * 5 + seed), lean[1] * H * t + .45 * r0 * math.sin(t * 4 + seed * 2), lerp(-.5, H * .56, t)) for t in [i / 7 for i in range(8)]]; rt = [r0 * q for q in (1.45, 1.08, .92, .86, .84, .80, .72, .52)]
     for k in range(3): o = TAU * k / 3; bark(p, [q + V(math.cos(o + i * .42), math.sin(o + i * .42), 0) * rt[i] * .44 for i, q in enumerate(T_)], [w * .74 for w in rt], 8, tint(col, R.uniform(.92, 1.08)), knot=.17, twist=.24, caps=False)
@@ -972,15 +1084,17 @@ def gnarl5(p, seed, H, r0, col, lean=(0, 0), nl=7, nroot=8, sp=1.0, twigs=2, z0=
         t = lerp(z0, .98, i / (nl - 1)); j = t * 7; q = T_[int(j)].lerp(T_[min(7, int(j) + 1)], j % 1); a = i * 2.399 + R.uniform(-.3, .3) + seed; d = V(math.cos(a) * sp, math.sin(a) * sp, lerp(.15, 1.3, (i / (nl - 1)) ** 1.4)); arm(q, d, H * lerp(.40, .46, R.random()) * lerp(1.0, .92, t), r0 * lerp(.44, .50, t), twigs)
     for i in range(nroot):
         a = TAU * i / nroot + R.uniform(-.25, .25); d = V(math.cos(a), math.sin(a), 0); s_ = V(-d.y, d.x, 0); L_ = r0 * R.uniform(2.6, 4.2); w = [R.uniform(-.5, .5) for _ in range(3)]; bark(p, [T_[0] + d * r0 * .5 + V(0, 0, r0 * 1.7), d * r0 * 1.25 + V(0, 0, r0 * .75), d * (r0 * 1.3 + L_ * .35) + s_ * w[0] * r0 + V(0, 0, r0 * .30), d * (r0 * 1.3 + L_ * .7) + s_ * (w[0] + w[1]) * r0 + V(0, 0, r0 * .16), d * (r0 * 1.3 + L_) + s_ * (w[0] + w[1] + w[2]) * r0 * 1.2 + V(0, 0, -.35)], [r0 * .62, r0 * .50, r0 * .36, r0 * .23, r0 * .05], 6, tint(col, R.uniform(.9, 1.08)), knot=.14)
-def oak5(p, seed, H, r0, col, n=7, twist=1.5, lean=(0, 0), fork=.36, spread=1.0, tris=2600, root=1.0, up=1.0, twigs=3, h=.42, fat=1.0):  # 뒤틀린 고목: 뿌리 → 줄기 → 굵은 가지가 한 가닥으로 이어져 서로 꼬이며 오르고, 가지는 밖으로 처졌다 위로 휘어 갈고리처럼 끝남
+VEIN = {}  # 이름 → 꼬인 가닥 사이 골을 따라간 길(불씨가 비치는 자리)
+def oak5(p, seed, H, r0, col, n=7, twist=1.5, lean=(0, 0), fork=.36, spread=1.0, tris=2600, root=1.0, up=1.0, twigs=3, h=.42, fat=1.0, reach=1.0, tip=.085, thick=1.0, vein=None):  # 뒤틀린 고목: 뿌리 → 줄기 → 굵은 가지가 한 가닥으로 이어져 서로 꼬이며 오르고, 가지는 밖으로 처졌다 위로 휘어 갈고리처럼 끝남
     R = random.Random(seed); sw = R.uniform(0, 6); axis = lambda z: V(lean[0] * z + .50 * r0 * math.sin(z / H * 7 + sw), lean[1] * z + .42 * r0 * math.sin(z / H * 6 + sw * 2), z); S = []; dr = lambda a: V(math.cos(a), math.sin(a), 0)
     for i in range(n):
         a = TAU * i / n + R.uniform(-.22, .22); L_ = r0 * R.uniform(2.4, 4.0) * root; w = R.uniform(-.55, .55); zf = H * fork * R.uniform(.72, 1.30); pts, rad = [], []
         for t, z, q in ((1.0, -.7, .05), (.84, (.30 if i % 2 else .06) * r0, .15), (.64, (.42 if i % 2 else .20) * r0, .25), (.42, .34 * r0, .33), (.20, .74 * r0, .41)): pts.append(dr(a + w * t + .20 * math.sin(t * 7 + i)) * (r0 * .92 + L_ * t) + V(0, 0, z)); rad.append(r0 * q * fat)
         for u in (0, .2, .4, .6, .8, 1): z = lerp(r0 * 1.35, zf, u); pts.append(axis(z) + dr(a + twist * u) * r0 * lerp(.80, .60, u) * (1 + .12 * math.sin(u * 5 + i * 2.1))); rad.append(r0 * lerp(.40, .36, u) * fat * (1 + .14 * math.sin(u * 7 + i * 1.7)))
-        b = a + twist + R.uniform(-.25, .25); d = (dr(b) * 1.0 * spread + V(0, 0, .55)).normalized(); Lb = (H - zf) * R.uniform(1.02, 1.36); q = pts[-1]; sd = R.choice((-1, 1)); m = 9; B = []
-        for k in range(1, m + 1): t = k / m; d = (d + V(0, 0, (-.16 if t < .30 else .34 * up)) + V(-d.y, d.x, 0) * sd * .42 * math.sin(t * 6.4 + i) + V(R.uniform(-.13, .13), R.uniform(-.13, .13), R.uniform(-.08, .08))).normalized(); q = q + d * Lb / m; pts.append(q); rad.append(r0 * fat * lerp(.37, .085, t ** .72)); B.append((q, Vector(d), rad[-1]))
+        b = a + twist + R.uniform(-.25, .25); d = (dr(b) * 1.0 * spread + V(0, 0, .55)).normalized(); Lb = (H - zf) * R.uniform(1.02, 1.36) * reach; q = pts[-1]; sd = R.choice((-1, 1)); m = 9; B = []
+        for k in range(1, m + 1): t = k / m; d = (d + V(0, 0, (-.16 if t < .30 else .34 * up)) + V(-d.y, d.x, 0) * sd * .42 * math.sin(t * 6.4 + i) + V(R.uniform(-.13, .13), R.uniform(-.13, .13), R.uniform(-.08, .08))).normalized(); q = q + d * Lb / m; pts.append(q); rad.append(r0 * fat * lerp(.37, tip, t ** .72)); B.append((q, Vector(d), rad[-1]))
         S.append((pts, rad, B, Lb))
+    if vein: VEIN[vein] = [([tuple((S[i][0][j] + S[(i + 1) % n][0][j]) / 2) for j in range(3, 11)], r0) for i in range(n)] + [([tuple(q) for q in S[i][0][10:17]], -r0) for i in range(n)]
     lo = [min(q[k] for s_ in S for q in s_[0]) - 1.2 for k in range(3)]; hi = [max(q[k] for s_ in S for q in s_[0]) + 1.2 for k in range(3)]; o = seed * 2.3; lo[2] = -1.2; cut = 11  # 굵은 데까지만 덩이로, 가는 가지는 관으로
     def f(X, Y, Z):
         D = None
@@ -995,9 +1109,11 @@ def oak5(p, seed, H, r0, col, n=7, twist=1.5, lean=(0, 0), fork=.36, spread=1.0,
             for i in ((2, 3, 4) if k > 1 else (1, 3)): b = (pts[i + 1] - pts[i - 1]).normalized(); q = b.cross(V(R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.4, 1))).normalized(); arm(pts[i] - b * rad[i] * .2, (b * .7 + q * .85 + V(0, 0, .25)).normalized(), L_ * R.uniform(.38, .56), rad[i] * R.uniform(.62, .8), k - 1)
     for pts, rad, B, L_ in S:
         e_ = pts[-1] + (pts[-1] - pts[-2]) * .9 + V(0, 0, .2); bark(p, pts[cut + 4:] + [e_], [q * 1.02 for q in rad[cut + 4:]] + [.02 * r0], 6, col, knot=.12, caps=False)
-        for j, k in ((2, 1), (4, 1), (6, 1), (7, 0))[:twigs + 1]: q, d, r_ = B[j]; t = d.cross(V(R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.2, 1))).normalized(); arm(q - d * r_ * .3, (d * .55 + t * .9 + V(0, 0, .22 * up)).normalized(), L_ * R.uniform(.26, .40), r_ * R.uniform(.62, .82), min(k, twigs - 1))
+        for j, k in ((2, 1), (4, 1), (6, 1), (7, 0))[:twigs + 1]: q, d, r_ = B[j]; t = d.cross(V(R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-.2, 1))).normalized(); arm(q - d * r_ * .3, (d * .55 + t * .9 + V(0, 0, .22 * up)).normalized(), L_ * R.uniform(.26, .40), min(r_ * .97, r_ * R.uniform(.62, .82) * thick), min(k, twigs - 1))
 @prop(864)
-def AshTree(p): oak5(p, 13, 27, 1.55, (78, 74, 73), n=5, twist=2.0, fork=.40, spread=.74, tris=2000, root=1.5, h=.30, fat=1.22)  # 63 잿더미에 선 죽은 나무(높이 27)
+def AshTree(p): oak5(p, 13, 27, 2.0, (78, 74, 73), n=6, twist=1.9, fork=.42, spread=.86, tris=2500, root=1.05, h=.30, fat=1.05, reach=.80, tip=.12, thick=1.2)  # 63 잿더미에 선 죽은 나무(높이 27)
+def leehook(e, c):  # 등마루가 또렷하게: 바람 받는 쪽은 밝고 너머는 그늘
+    N = e["N"]; q = N[:, 0] * -.42 + N[:, 1] * .52 + N[:, 2] * .74; return c * (.52 + .52 * _pb.ss(.18, .90, q))[:, None]
 def ashtop(e, c):  # 위를 보는 데마다 재가 얹힘
     P, N = e["P"], e["N"]; n = _n(P, .9, 3, 5); m = _pb.ss(.10, .50, N[:, 2] + .45 * n) * (e["m"] != "Ash"); return _pb.mx(c, _F([.68, .66, .63]) * (.86 + .20 * n)[:, None], m * .92)
 @prop(865)
@@ -1018,18 +1134,24 @@ def cart5(p, M, col=(104, 84, 64), wheel=(1, 1), sack=0):  # 두 바퀴 손수�
 def AshCart(p):  # 66 재에 반쯤 묻힌 부서진 수레(폭 20)
     cart5(p, at(.6, .6, -.5) @ rz(18) @ ry(-13) @ rx(9), (128, 106, 84), (1, 0)); g = lambda x, y, a, b, c, d: math.exp(-((x - a) / c) ** 2 - ((y - b) / d) ** 2); dune5(p, lambda x, y: 2.6 * g(x, y, 3.4, 1.0, 4.4, 3.4) + 1.7 * g(x, y, -5.0, -1.6, 3.6, 2.6) + 1.0 * g(x, y, -1, -4.6, 5, 2.0) + .14 * noise.noise(V(x * .5, y * .8, 2)), 10.6, 8.2, 34, 10)
 ASHL = dict(BIG, no=61, see=61, sat=.75, cool=.04, lamp=(.66, 1.20), streak=.12, dirt=.12, dirtc=(120, 114, 108), gain=1.0)
-LOOK5.update(AshNeedleA=dict(ASHL, far=(24, 80, .4)), AshNeedleB=dict(ASHL, far=(24, 64, .4)), AshDrift=dict(ASHL, no=62, see=62, size=512, fit=.5, lamp=(.52, 1.16), ltilt=1.1, brushy=.10, gain=.96), AshTree=dict(ASHL, no=0, see=63, fit=0, light=.92, hook=ashtop), AshArch=dict(ASHL, no=65, see=65), AshCart=dict(ASHL, no=66, see=66, size=512, fit=.35, gain=.86, ltilt=.5, hook=ashtop, dirtc=(150, 144, 138), dirt=.3))
+LOOK5.update(AshNeedleA=dict(ASHL, far=(24, 80, .4)), AshNeedleB=dict(ASHL, far=(24, 64, .4)), AshDrift=dict(ASHL, no=62, see=62, size=512, fit=.5, lamp=(.52, 1.16), ltilt=1.1, brushy=.05, gain=1.0, dirt=0, streak=0, wear=0, hook=leehook), AshTree=dict(ASHL, no=0, see=63, fit=0, light=.92, hook=ashtop), AshArch=dict(ASHL, no=65, see=65), AshCart=dict(ASHL, no=66, see=66, size=512, fit=.35, gain=.86, ltilt=.5, hook=ashtop, dirtc=(150, 144, 138), dirt=.3))
 
 # ════════ 불의 거울 너머: 검은 불꽃 숲과 황야(67~72) ════════
 CIND = (46, 42, 43)
-def cinder(k=1.0, lo=.78):  # 새까맣게 탄 나무: 갈라진 결과 옹이 틈으로 주황 불씨 줄
+def cinder(k=1.0, lo=.78, vein=None):  # 새까맣게 탄 나무: 갈라진 결과 옹이 틈 · 꼬인 가닥 사이 골로 주황 불씨 줄
     def f(e, c):
-        P = e["P"]; w_ = np.isin(e["m"], ("Wood", "Rock")); n = _n(P, .45, 3, 3); ln = _n(np.stack([P[:, 0] * 1.5, P[:, 1] * 1.5, P[:, 2] * .30], 1), 1, 3, 7, ridged=1); cr = _pb.ss(lo, lo - .36, e["near"]) * _pb.ss(-.10, .22, n); vein = _pb.ss(.86, .95, ln) * _pb.ss(.02, .28, n); m = np.clip(np.maximum(cr * .9, vein) * k, 0, 1) * w_; c = _pb.mx(c, _F([.72, .20, .06]) + 0 * c, np.clip(m * 1.4, 0, .92)); return _pb.mx(c, _F([1.0, .56, .20]) + 0 * c, _pb.ss(.55, .95, m))
+        P = e["P"]; w_ = np.isin(e["m"], ("Wood", "Rock")); n = _n(P, .45, 3, 3); ln = _n(np.stack([P[:, 0] * 1.5, P[:, 1] * 1.5, P[:, 2] * .30], 1), 1, 3, 7, ridged=1); cr = _pb.ss(lo, lo - .36, e["near"]) * _pb.ss(-.10, .22, n); v = _pb.ss(.86, .95, ln) * _pb.ss(.02, .28, n); m = np.maximum(cr * .9, v)
+        if vein: c = c * .80; m = m * .75
+        for pts, r0 in VEIN.get(vein, ()):
+            d = np.full(len(P), 99, _F); q = P + .16 * abs(r0) * np.stack([_n(P, .55, 2, 5), _n(P, .55, 2, 6), _n(P, .55, 2, 7)], 1)
+            for a, b in zip(pts, pts[1:]): a, b = _F(a), _F(b); g = b - a; t = np.clip(((q - a) @ g) / float(g @ g), 0, 1); d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * g, axis=1))
+            m = np.maximum(m, _pb.ss(.27 * r0, .07 * r0, d) * _pb.ss(-.28, .06, n) if r0 > 0 else 0)
+        m = np.clip(m * k, 0, 1) * w_; c = _pb.mx(c, _F([.72, .20, .06]) + 0 * c, np.clip(m * 1.4, 0, .92)); return _pb.mx(c, _F([1.0, .56, .20]) + 0 * c, _pb.ss(.55, .95, m))
     return f
 @prop(867)
-def BlackFireTree(p): oak5(p, 23, 32, 3.1, CIND, n=6, twist=2.3, fork=.34, spread=1.0, tris=3000, root=1.15, h=.38, fat=1.12)  # 67 검은 불꽃 숲의 고목(높이 33). 검은 불꽃은 게임에서 움직이는 그림으로
+def BlackFireTree(p): oak5(p, 23, 32, 3.3, CIND, n=6, twist=2.3, fork=.38, spread=1.0, tris=3300, root=1.1, h=.38, fat=1.16, reach=.80, tip=.15, thick=1.3, vein="BlackFireTree")  # 67 검은 불꽃 숲의 고목(높이 33). 검은 불꽃은 게임에서 움직이는 그림으로
 @prop(868)
-def BlackFireTreeB(p): oak5(p, 34, 28, 2.2, CIND, n=5, twist=2.0, lean=(.52, .04), fork=.38, spread=.78, tris=2100, h=.34, root=1.25, fat=1.2)  # 68 기울어 자란 것
+def BlackFireTreeB(p): oak5(p, 34, 28, 2.4, CIND, n=5, twist=2.0, lean=(.52, .04), fork=.42, spread=.80, tris=2400, h=.34, root=1.2, fat=1.2, reach=.80, tip=.14, thick=1.3, vein="BlackFireTreeB")  # 68 기울어 자란 것
 @prop(871)
 def BurnStump(p):  # 69 타다 만 그루터기(폭 13, 높이 7.5). 검은 불꽃은 게임에서
     R = random.Random(871)
@@ -1053,20 +1175,20 @@ def StandMirror(p):  # 71 황야에 덩그러니 선 전신 거울(폭 7.6, 높�
     for s_ in (-1, 1): p.tube([V(s_ * 3.35, 0, 1.0), V(s_ * 3.45, 0, 4.0), V(s_ * 3.40, 0, 7.4), V(s_ * 3.55, 0, 8.2)], [.24, .22, .20, .12], sides=6, col=I_, mat="Iron"); p.ball((s_ * 3.05, 0, 6.7), .34, col=I_, mat="Iron"); [p.tube([V(s_ * 3.35, 0, 1.4), V(s_ * 3.4, y * .9, 1.0), V(s_ * 3.5, y * 1.9, .35), V(s_ * 3.6, y * 2.4, .12), V(s_ * 3.6, y * 2.7, .35)], [.24, .22, .20, .20, .12], sides=6, col=I_, mat="Iron") for y in (-1, 1)]; p.ball((s_ * 2.6, -.05, 11.95), .36, col=I_, mat="Iron")
     p.tube([V(-3.3, 0, 1.0), V(3.3, 0, 1.0)], .17, sides=5, col=I_, mat="Iron")
 def warm5(t): q = t.p; n = _n(q, .34, 4, 1); k = np.clip((q[:, 2] - 1.7) / 9.6, 0, 1); st = _pb.ss(.05, .30, _n(np.stack([q[:, 0] * .6 + q[:, 2] * .32, 0 * k, q[:, 2] * .10], 1), 1, 2, 4)); ed = _pb.ss(1.2, 2.3, np.abs(q[:, 0])); c = _pb.mx(_F([.86, .40, .16]) + 0 * t.c, _F([.99, .70, .42]) + 0 * t.c, np.clip(.35 + .9 * n + .35 * k, 0, 1)); c = _pb.mx(c, _F([1.0, .86, .62]) + 0 * c, st * .35); return c * (1 - .32 * ed)[:, None], 0 * n
-def bush5(p, x, y, h, seed, col, n=9, r_=.12):  # 메마른 가시덤불: 가는 가지가 둥글게 얽히고 가시가 돋음
+def bush5(p, x, y, h, seed, col, n=8, r_=.24):  # 메마른 가시덤불: 굵은 밑가지에서 산호처럼 거듭 갈라짐
     R = random.Random(seed)
     def br(a, d, l, q, k):
         pts = [Vector(a)]
-        for i in range(3): d = (d + V(R.uniform(-.5, .5), R.uniform(-.5, .5), R.uniform(-.22, .24))).normalized(); pts.append(pts[-1] + d * l / 3)
-        p.tube(pts, [q, q * .8, q * .6, q * .25], sides=3, col=tint(col, R.uniform(.85, 1.2)), mat="Wood", caps=False)
-        if k: [br(pts[i], (d + V(R.uniform(-1.3, 1.3), R.uniform(-1.3, 1.3), R.uniform(-.5, .8))).normalized(), l * R.uniform(.5, .74), q * .7, k - 1) for i in ((1, 2, 3) if k > 1 else (1, 3))]
-    for i in range(n): a = TAU * i / n + R.uniform(-.3, .3); br((x, y, -.2), V(math.cos(a) * 1.1, math.sin(a) * 1.1, R.uniform(.5, 1.3)).normalized(), h * R.uniform(.50, .66), r_, 2)
+        for i in range(3): d = (d + V(R.uniform(-.40, .40), R.uniform(-.40, .40), R.uniform(-.14, .30))).normalized(); pts.append(pts[-1] + d * l / 3)
+        p.tube(pts, [q, q * .86, q * .74, q * .42], sides=3, col=tint(col, R.uniform(.85, 1.2)), mat="Wood", caps=False)
+        if k: [br(pts[i], (d + V(R.uniform(-1.2, 1.2), R.uniform(-1.2, 1.2), R.uniform(-.35, .75))).normalized(), l * R.uniform(.54, .74), q * .72, k - 1) for i in ((1, 2, 3) if k > 1 else (1, 3))]
+    for i in range(n): a = TAU * i / n + R.uniform(-.3, .3); k = .5 if i % 3 == 0 else 1.15; br((x + math.cos(a) * .4, y + math.sin(a) * .4, -.2), V(math.cos(a) * k, math.sin(a) * k, 1).normalized(), h * R.uniform(.44, .56), r_, 2)
 @prop(874)
-def WasteRock(p):  # 72 황야의 붉은 바위와 검은 가시덤불(폭 18, 높이 9.5)
-    egg = lambda X, Y, Z, x, y, z, a, b, c: (np.sqrt(((X - x) / a) ** 2 + ((Y - y) / b) ** 2 + ((Z - z) / c) ** 2) - 1) * min(a, b, c); C_ = (78, 42, 36)
-    vol(p, (-9, -7.4, -1), (10, 7.4, 12), .30, lambda X, Y, Z: smin(egg(X, Y, Z, 1.6, .4, 3.8, 5.6, 4.6, 5.6), egg(X, Y, Z, -4.2, -.6, 1.6, 4.0, 3.6, 3.6), .5) + 1.4 * facets(X, Y, Z, (.145, .145, .15), 4, .9, 2.0, .8, .07) + .35 * facets(X, Y, Z, (.42, .42, .42), 2, .4, 1.1, 0, seed=15), 1300, C_, zcut=-.4); R = random.Random(874); [boulder5(p, R, c, d, 13, 3, tint(C_, R.uniform(.85, 1.1)), bevel=.05) for c, d in (((-7.4, -3.6, .6), (1.5, 1.2, 1.1)), ((-2.0, -5.0, .4), (1.1, .9, .8)), ((8.2, 1.0, .8), (1.7, 1.4, 1.5)))]; bush5(p, 5.4, -4.6, 7.4, 5, (50, 44, 44), 10, .17); bush5(p, -5.4, 3.8, 8.6, 6, (50, 44, 44), 10, .17)
+def WasteRock(p):  # 72 황야의 검붉은 바위(폭 17, 높이 9)와 새까만 가시덤불 둘: 각진 덩이가 겹치고 금이 깊음
+    C_ = (62, 35, 31); R = random.Random(874); L = [((1.4, .6, 3.4), (4.4, 3.8, 4.6), rz(18) @ rx(-6) @ ry(16), .7, 1.6, .10), ((-3.6, -.2, 2.0), (3.6, 3.2, 3.0), rz(-14) @ rx(6) @ ry(6), .6, 1.6, .08), ((4.8, -1.2, 1.4), (2.8, 2.5, 2.4), rz(38) @ ry(-10), .5, 1.55, .1), ((-1.0, -2.8, 1.2), (3.0, 1.9, 1.9), rz(6) @ rx(12), .5, 1.6, .1), ((1.0, 2.2, 5.2), (2.8, 2.2, 3.4), rz(50) @ ry(12), .6, 1.6, .16), ((-7.6, -3.0, .5), (1.4, 1.1, 1.0), rz(20), .3, 1.5, 0), ((7.8, 1.6, .6), (1.5, 1.2, 1.2), rz(60), .3, 1.5, 0)]
+    chunky(p, 874, L, 1500, .28, C_, k=.10, a=.85, s=(.17, .17, .17), b=1.9, crack=.9, fine=.26); bush5(p, 5.6, -3.8, 8.4, 5, (34, 29, 31)); bush5(p, -5.4, 3.6, 10.0, 6, (34, 29, 31)); bush5(p, -6.4, -3.6, 5.0, 8, (34, 29, 31), 5, .18)
 WILD = dict(size=1024, fit=0, dirt=.1, streak=.1)
-LOOK5.update(BlackFireTree=dict(WILD, see=67, hook=cinder(1.5, .88)), BlackFireTreeB=dict(WILD, see=68, hook=cinder(1.5, .88)), BurnStump=dict(WILD, see=69, size=512, hook=cinder(1.2, .86)), ColossalStele=dict(BIG, see=70, no=0, fit=0, cont=1.0, edge=.02, hook=stelehook, far=(26, 72, .6)), StandMirror=dict(size=512, see=71, no=0, fit=0, rust=.15, dirt=.1, paint=dict(Pane5=warm5)), WasteRock=dict(size=512, see=72, no=0, fit=0, dirt=.2, dirtc=(60, 38, 34), cool=.05, lamp=(.60, 1.24)))
+LOOK5.update(BlackFireTree=dict(WILD, see=67, hook=cinder(1.5, .88, "BlackFireTree")), BlackFireTreeB=dict(WILD, see=68, hook=cinder(1.5, .88, "BlackFireTreeB")), BurnStump=dict(WILD, see=69, size=512, hook=cinder(1.2, .86)), ColossalStele=dict(BIG, see=70, no=0, fit=0, cont=1.0, edge=.02, hook=stelehook, far=(26, 72, .6)), StandMirror=dict(size=512, see=71, no=0, fit=0, rust=.15, dirt=.1, paint=dict(Pane5=warm5)), WasteRock=dict(size=512, see=72, no=0, fit=0, dirt=.2, dirtc=(60, 38, 34), cool=.05, lamp=(.60, 1.24)))
 
 # ════════ 불의 거울 너머: 숲 한복판의 벽돌집(73~78) ════════
 BRK, CHAR = (118, 84, 74), (60, 54, 50)
@@ -1191,7 +1313,7 @@ def LavaCrust(p):  # 81 용암 위에 뜬 굳은 껍질(폭 22, 두께 7): 윗�
     def f(X, Y, Z): a = np.arctan2(Y, X); R_ = 10.6 + 1.0 * np.sin(a * 3 + .5) + .6 * np.sin(a * 7 + 1) + .35 * np.sin(a * 13); q = np.sqrt(X * X + (Y * 1.16) ** 2); d = np.clip(-Z / 7.0, 0, 1.2); return np.maximum((q - R_ * np.sqrt(np.clip(1 - d ** 1.35, 0, 1)) - .01) * .8, Z - .12 * np.sin(X * .7) * np.sin(Y * .8)) + .95 * facets(X, Y, Z, (.2, .2, .22), 4, .8, 1.9, .5, .06) * _pb.ss(-.1, -1.4, Z) + .22 * facets(X, Y, Z, (.24, .24, .3), 8, .4, 1.0, 1.2, .05)
     vol(p, (-13, -11.5, -8.6), (13, 11.5, 1.4), .32, f, 1900, BLK)
 def crusthook(e, c): P, N = e["P"], e["N"]; n = _n(P, .28, 3, 3); d1, d2, _, _ = _w(P * _F([.16, .16, .20]) + .3 * np.stack([_n(P, .3, 2, k) for k in (1, 2, 3)], 1), 1, 1, 9); ck = _pb.ss(.055, .010, d2 - d1) * _pb.ss(-.18, .05, n) * _pb.ss(12.5, 8.5, np.hypot(P[:, 0], P[:, 1] * 1.16) * (N[:, 2] > .5)); band = _pb.ss(1.15, .30, np.abs(P[:, 2] + 1.9 + 1.0 * n)) * (N[:, 2] < .6); bot = _pb.ss(-3.6, -6.4, P[:, 2]) * .55; m = np.clip(np.maximum(np.maximum(ck, band), bot), 0, 1); c = np.clip(c + _F([.42, .10, .02]) * _pb.ss(.9, -2.6, P[:, 2])[:, None] * .35, 0, 1); c = _pb.mx(c, _F([.86, .24, .05]) + 0 * c, _pb.ss(.08, .5, m)); return _pb.mx(c, _F([1.0, .62, .18]) + 0 * c, _pb.ss(.6, 1.0, m))
-def ringblocks(p, R, r0, r1, z0, z1, n, col, off=0.0, mat="Rock", j=.06):  # 둥글게 돌려 쌓은 석재 한 단
+def ringblocks(p, R, r0, r1, z0, z1, n, col, off=0.0, mat="Rock", j=.06, b=.16):  # 둥글게 돌려 쌓은 석재 한 단
     for i in range(n):
         g = .012; a0, a1 = TAU * (i + off) / n + g, TAU * (i + 1 + off) / n - g; o, t = R.uniform(-j, j) * 2, R.uniform(-j, j); k = 3; b = .16; vs = []; fs = []
         for (ri, ro, z) in ((r0, r1 + o, z0), (r0, r1 + o, z1 + t - b), (r0, r1 + o - b, z1 + t)): vs += [V(math.cos(lerp(a0, a1, u / k)) * r_, math.sin(lerp(a0, a1, u / k)) * r_, z) for r_ in (ri, ro) for u in range(k + 1)]
@@ -1199,11 +1321,13 @@ def ringblocks(p, R, r0, r1, z0, z1, n, col, off=0.0, mat="Rock", j=.06):  # 둥
         for l in (0, 1): fs += [[I(l, 1, u), I(l, 1, u + 1), I(l + 1, 1, u + 1), I(l + 1, 1, u)] for u in range(k)]; fs += [[I(l, 0, 0), I(l, 1, 0), I(l + 1, 1, 0), I(l + 1, 0, 0)], [I(l, 1, k), I(l, 0, k), I(l + 1, 0, k), I(l + 1, 1, k)]]
         fs += [[I(2, 0, u), I(2, 1, u), I(2, 1, u + 1), I(2, 0, u + 1)] for u in range(k)]; p.raw(mat, vs, fs, [tint(col, R.uniform(.86, 1.12))] * len(fs))
 @prop(894, False)
-def DeadAltar(p):  # 82 망자의 제단(지름 38, 높이 10): 둥근 계단 넷 위의 둥근 단, 단 둘레에 해골. 윗면 = z 10
+def DeadAltar(p):  # 82 망자의 제단(지름 38, 높이 10): 닳은 큰 돌로 쌓은 둥근 계단 넷 위의 둥근 단, 단 둘레 띠에 해골, 맨 위는 통짜 돌판. 윗면 = z 10
     R = random.Random(894)
-    for i, (r_, z0, z1, n) in enumerate(((19.0, -1, 1.5, 22), (16.2, 1.2, 3.0, 20), (13.4, 2.7, 4.5, 18), (11.2, 4.2, 5.8, 16))): ringblocks(p, R, r_ - 3.4, r_, z0, z1, n, SAND, i * .37)
-    ringblocks(p, R, 6.5, 9.4, 5.5, 8.7, 18, tint(SAND, .72), .2, j=.02); ringblocks(p, R, 7.0, 10.1, 8.6, 10.0, 14, SAND, .5); ringblocks(p, R, 3.4, 7.1, 8.6, 9.93, 9, tint(SAND, 1.05), .1, j=.03); ringblocks(p, R, .05, 3.5, 8.6, 9.96, 5, tint(SAND, 1.0), .3, j=.02)
-    for i in range(16): a = TAU * i / 16; skull4(p, at(math.cos(a) * 9.6, math.sin(a) * 9.6, 7.10) @ rz(math.degrees(a) + 90) @ rx(R.uniform(-6, 4)) @ rz(R.uniform(-8, 8)), 1.22, False)
+    for i, (r_, z0, z1, n) in enumerate(((19.0, -1, 1.5, 15), (16.2, 1.2, 3.0, 13), (13.4, 2.7, 4.5, 12), (11.2, 4.2, 5.8, 11))): ringblocks(p, R, r_ - 3.4, r_, z0, z1, n, SAND, i * .37, j=.09, b=.30)
+    ringblocks(p, R, 6.5, 9.2, 5.5, 8.5, 12, tint(SAND, .62), .2, j=.03, b=.10); n = 48; vs, fs = [], []
+    for r_, z in ((9.6, 8.3), (10.2, 8.55), (10.25, 9.45), (9.85, 9.98), (8.55, 10.0), (8.4, 9.90), (8.1, 9.90), (7.95, 10.0), (4.0, 10.0)): vs += [V(math.cos(TAU * j / n) * r_ * (1 + .010 * math.sin(j * 1.9) * (z < 9.9)), math.sin(TAU * j / n) * r_ * (1 + .010 * math.cos(j * 2.3) * (z < 9.9)), z + .05 * noise.noise(V(math.cos(TAU * j / n) * 3, math.sin(TAU * j / n) * 3, z)) * (z < 9.9)) for j in range(n)]
+    vs.append(V(0, 0, 10.0)); fs = [[k * n + j, k * n + (j + 1) % n, (k + 1) * n + (j + 1) % n, (k + 1) * n + j] for k in range(8) for j in range(n)] + [[8 * n + j, 8 * n + (j + 1) % n, 9 * n] for j in range(n)]; p.raw("Rock", vs, fs, [SAND] * len(fs), True)
+    for i in range(16): a = TAU * i / 16; skull4(p, at(math.cos(a) * 9.5, math.sin(a) * 9.5, 7.0) @ rz(math.degrees(a) + 90) @ rx(R.uniform(-6, 4)) @ rz(R.uniform(-8, 8)), 1.28, False)
 def altarhook(e, c): P, N = e["P"], e["N"]; q = np.hypot(P[:, 0], P[:, 1]); t = (N[:, 2] > .6) * (P[:, 2] > 9); g = (_pb.ss(.20, .08, np.abs(q - 8.3)) + _pb.ss(.12, .04, np.abs(q - 7.75))) * t; n = _n(P, .16, 4, 5); st = _pb.ss(-.05, .35, n) * (q < 7.2) * t; c = c * (1 - .52 * np.clip(g, 0, 1))[:, None]; return _pb.mx(c, c * _F([.66, .56, .50]), st * .75)
 @prop(895, False)
 def AltarGate(p):  # 83 제단 앞에 선 검은 돌문(폭 18, 높이 27, 지나는 틈 = 폭 11 높이 21)
@@ -1218,7 +1342,7 @@ def IronFireBowl(p):  # 84 세 발 달린 무쇠 화로(지름 9, 높이 6.4). �
     for i in range(4): a = TAU * (i + .5) / 4; d = V(math.cos(a), math.sin(a), 0); post(p, d * 2.7 + V(0, 0, 3.4), d * 3.7 + V(0, 0, .35), .75, .65, I_); p.chunk((1.2, .95, .45), Matrix.Translation(d * 3.95 + V(0, 0, .22)) @ rz(math.degrees(a)), cuts=4, depth=(.02, .08), bevel=.2, base=False, col=I_, mat="Iron")
     for a, t in ((.3, 30), (1.5, 42), (2.7, 28), (3.9, 38), (5.1, 34)): p.tube([V(math.cos(a) * 2.7, math.sin(a) * 2.7, 4.5), V(-math.cos(a) * .5, -math.sin(a) * .5, 6.0 + t * .012)], [.42, .34], sides=7, col=(56, 44, 40), mat="Wood", cap=(150, 84, 40)); embers(p, (0, 0, 4.4), 2.9, 36, (.16, .42), .9)
 LAKE = dict(size=512, fit=.75, cool=.03, dirt=.12, streak=.1)
-LOOK5.update(HexCauseway=dict(LAKE, no=79, see=79, size=1024, gain=.84), HexCluster=dict(LAKE, no=80, see=80, size=1024), LavaCrust=dict(LAKE, see=81, no=0, fit=0, light=.62, hook=crusthook), DeadAltar=dict(LAKE, no=82, see=82, size=1024, hook=altarhook, fit=.6), AltarGate=dict(LAKE, no=83, see=83, gain=1.05), IronFireBowl=dict(LAKE, no=0, see=84, fit=0, light=.86, rust=.25, glow=((255, 120, 40), 1.4, .5)))
+LOOK5.update(HexCauseway=dict(LAKE, no=79, see=79, size=1024, gain=.84), HexCluster=dict(LAKE, no=80, see=80, size=1024), LavaCrust=dict(LAKE, see=81, no=0, fit=0, light=.62, hook=crusthook), DeadAltar=dict(LAKE, no=82, see=82, size=1024, hook=altarhook, fit=.6, light=.66, wear=1.2, wearw=2.0), AltarGate=dict(LAKE, no=83, see=83, gain=1.05), IronFireBowl=dict(LAKE, no=0, see=84, fit=0, light=.86, rust=.25, glow=((255, 120, 40), 1.4, .5)))
 
 # ════════ 땅에 놓을 때 이어 주는 것: 낭떠러지 가장자리 · 원반 땅 테 · 6층 비석 · 지하실 살림 ════════
 def brink(p, s, col, top_col, D=5.4, tris=1500, mat="Rock", amp=1.0, soft=0.0, k=.25, wd=(3.6, 7.6)):  # 끊긴 길 · 낭떠러지의 가장자리(폭 28, 윗면 = z 0~.5, 아래로 31). 낭떠러지 쪽 = 앞(-Y), 땅 쪽으로 6칸까지 덮음
@@ -1301,3 +1425,18 @@ LOOK5.update(HellBrinkA=dict(HELLL, see=22, clay=30), HellBrinkB=dict(HELLL, see
 # ════════ 칠하는 법(5층부터): 시안 · 트리포 그림처럼 면은 매끈하게, 빛과 모서리는 또렷하게 ════════
 S2 = dict(style=2)
 for _k, _v in LOOK5.items(): _v.setdefault("style", 2)
+
+# ════════ 먼 자리용(F5_LOW) ════════
+if LOW:
+    _shard, _boulder5, _tube = shard, boulder5, None
+    def shard(p, b, t, r, n=6, col=ICE, bulge=.28, seg=4):
+        if (Vector(t) - Vector(b)).length > 2.6: _shard(p, b, t, r * 1.3, 3, col, bulge, 1)
+    def boulder5(p, R, c, d, n=30, cuts=6, col=BLK, mat="Rock", bevel=.03, m=None, bumps=0, flat=.25):
+        if max(d) > 1.25: _boulder5(p, R, c, d, min(n, 9), min(cuts, 1), col, mat, 0, m, 0, flat)
+    def embers(*a, **k): pass
+    def bush5(p, x, y, h, seed, col, n=8, r_=.24):  # 굵은 가지 몇 가닥만
+        R = random.Random(seed)
+        for i in range(n):
+            a = TAU * i / n + R.uniform(-.3, .3); k = .5 if i % 3 == 0 else 1.15; d = V(math.cos(a) * k, math.sin(a) * k, 1).normalized(); q = V(x, y, -.2) + d * h * .34; p.tube([V(x, y, -.2), q, q + (d + V(R.uniform(-.5, .5), R.uniform(-.5, .5), .2)).normalized() * h * .34], [r_ * 1.4, r_ * 1.2, r_ * .5], sides=3, col=col, mat="Wood", caps=False)
+            for _ in range(2): p.tube([q, q + (d + V(R.uniform(-1.2, 1.2), R.uniform(-1.2, 1.2), R.uniform(-.3, .6))).normalized() * h * .30], [r_ * 1.0, r_ * .4], sides=3, col=col, mat="Wood", caps=False)
+    for _v in LOOK5.values(): _v["size"] = 256
