@@ -181,7 +181,7 @@ local function buildTray(folder: Instance, O: Vector3)
 	for _, q in { { 0, -10, 58, 0.5 }, { 36, 30, 46, 0.15 }, { -36, 30, 46, 0.15 }, { 36, -30, 46, 0.17 }, { -36, -30, 46, 0.17 } } do
 		Gen.glow(f, top + V3(q[1], 28, q[2]), rgb(255, 78, 76), q[3], q[4])
 	end
-	Gen.mark(f, "F5Mist", CFrame.new(O + V3(0, -1.4, 0)), V3(176, 1, 176), { Kind = "PIT" }) -- 쟁반 발치의 어둠에 고인 안개(골짜기마다 다른 것은 Scene.pit)
+	Gen.mark(f, "F5Mist", CFrame.new(O + V3(0, -2.2, 0)), V3(104, 1, 104), { Kind = "PIT" }) -- 쟁반 발치의 어둠에 고인 안개(골짜기마다 다른 것은 Scene.pit). 골짜기 안개 밑에서 끝나게: 넓게 깔면 미끄럼틀을 내려갈 때 붉은 판의 곧은 가장자리가 보였음
 	f.Parent = folder
 	return top
 end
@@ -739,7 +739,7 @@ end
 Gen.PRELOAD = {
 	CAMP = "TrayRimA TrayRimB StoneSlideA StoneSlideB CeilVaultA CeilVaultB CeilRimA CeilRimB CeilSky RopeRail RagCairn CampCauldron FurBench BigTent HideTentS CargoPile WeaponStand ClanBanner BedRoll SackCart HideRack MapBoard RedLampPost SoulStele",
 	HELLFIRE = "HellWallA HellWallB HellWallC HellCornerA HellCornerB HellMossA HellMossB HellMossC HellBrinkA HellBrinkB LavaFall LavaStream LavaPool HellArch HellNeedle HellNeedleB FireVent5 RockBrazier ClawBoulder MirrorPiece BeastBones CrackSlab GreatMirror GlassHot DiscRingH BeastBed GiantHorn MeltChain FallenArms RopePost RopeLine RopeHook BrokenBridge",
-	WRAITH = "WailWallA WailWallB WailWallC WailCornerA WailCornerB WailBrink WailSpan WailCliff LeanRock RockFall MistHole ShroudPole SwordCairn BrokenLance BrokenLanceB HorseArmour GhostLantern CrackGround GlassCold DiscRingW SoulDais SoulChains",
+	WRAITH = "WailWallA WailWallB WailWallC WailCornerA WailCornerB WailBrink WailSpan WailCliff WailCliffB LeanRock RockFall MistHole ShroudPole SwordCairn BrokenLance BrokenLanceB HorseArmour GhostLantern CrackGround GlassCold DiscRingW SoulDais SoulChains",
 	FROST = "FrostWallA FrostWallB FrostWallC FrostCornerA FrostCornerB FrostBrink FrostFall IceBridge CaveGate CaveIce IceColumn IcicleBoulder SnowDrift IceBush SnowSled SnowTent FrozenHearth FrozenMirror BeastInIce",
 	SHARD = "ShardWallA ShardWallB ShardWallC ShardCornerA ShardCornerB ShardBrink MirrorGate BigShard LeanShardA LeanShardB ShardHeap ShardPole BurstMirror FloatShards DiscRingS",
 	MIRROR = "StandMirror WasteRock BlackFireTree BlackFireTreeB BurnStump BurntWalls BurntRoof BurntFloor BurntDoor BurntTable BurntBed DiaryDesk ColossalStele AshNeedleA AshNeedleB AshPathA AshPathB AshArch AshDrift AshCart AshTree AshExplorer HexCauseway HexCluster HexCliffA HexCliffB LavaCrust DeadAltar AltarCandles AltarGate IronFireBowl JarShelf CellarLadder OrbBox",

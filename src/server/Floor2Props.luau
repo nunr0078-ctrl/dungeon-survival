@@ -85,7 +85,7 @@ for _, n in { "Plinth", "PlinthB", "CornerPillar", "PaleColumn", "Niche", "Statu
 	"ArenaPost", "BronzeGong", "Hedge", "VineBench", "GardenShears", "TerraceRim", "Arcade", "FlowerArch" } do -- 투기장 · 정원
 	SOLID[n] = true
 end
-for _, n in { "HellWallA", "HellWallB", "HellWallC", "WailWallA", "WailWallB", "WailWallC", "FrostWallA", "FrostWallB", "FrostWallC", "ShardWallA", "ShardWallB", "ShardWallC", "FrostFall", "LavaFall", "WailCliff", -- 5층: 절벽
+for _, n in { "HellWallA", "HellWallB", "HellWallC", "WailWallA", "WailWallB", "WailWallC", "FrostWallA", "FrostWallB", "FrostWallC", "ShardWallA", "ShardWallB", "ShardWallC", "FrostFall", "LavaFall", "WailCliff", "WailCliffB", -- 5층: 절벽
 	"HellCornerA", "HellCornerB", "WailCornerA", "WailCornerB", "FrostCornerA", "FrostCornerB", "ShardCornerA", "ShardCornerB",
 	"HellNeedle", "HellNeedleB", "FireVent5", "RockBrazier", "ClawBoulder", "MirrorPiece", "GiantHorn", "FallenArms", "GreatMirror", "FrozenMirror", "BurstMirror", -- 협곡
 	"LeanRock", "RockFall", "MistHole", "SwordCairn", "IceColumn", "IcicleBoulder", "BeastInIce", "SnowTent", "FrozenHearth", "SnowSled", "BigShard", "LeanShardA", "LeanShardB", "SoulDais", "DiscRingH", "DiscRingW", "DiscRingS",

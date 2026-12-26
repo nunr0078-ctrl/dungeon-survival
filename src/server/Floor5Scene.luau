@@ -153,6 +153,26 @@ function Scene.camp(land, top: Vector3)
 	f.Parent = land.folder
 end
 
+-- 울부짖는 해골 절벽(시안 8 · 37): 처음에는 벽 판 속에 묻혀 파란 덩이만 비어져 나왔음(12-26 저녁) → 벽보다 앞으로 나와 서고, 벌린 입에서 안개가 새고 얼굴에 빛이 어림
+-- skull = 해골 앞면의 밑동, look = 보는 쪽, right = 해골이 보는 사람 오른쪽에 있는 모형인가(나머지 반쪽은 바람구멍이 난 절벽)
+local function howl(f: Instance, skull: Vector3, look: Vector3, k: number, right: boolean, o: any?)
+	local cf = P.face(skull, look)
+	P.place(if right then "WailCliff" else "WailCliffB", cf * CFrame.new(if right then 11 * k else -11 * k, 0, 0), f, k, nil, o)
+	mark(f, "F5Pour", cf * CFrame.new(0, 21 * k, -1), Vector3.one, { Kind = "BREATH" })
+	glow(f, (cf * CFrame.new(0, 27 * k, -16)).Position, rgb(156, 190, 214), 38, 0.5)
+end
+-- 원반 땅의 뒤쪽 구석(s = 보는 사람 오른쪽 1 · 왼쪽 -1)이 두 쪽 다 막혀 있는가(backOnly 면 뒤쪽만): 막힌 구석이면 그 꼭짓점과 안쪽 방향을 돌려줌
+local function corner(land, ds, away: Vector3, s: number, backOnly: boolean?): (Vector3?, Vector3)
+	local d = ds.def
+	local q = away + V3(-away.Z, 0, away.X) * s
+	local c, r = if q.X > 0 then d.c + d.w - 1 else d.c, if q.Z > 0 then d.r + d.h - 1 else d.r
+	local ox, oz = land.open(c, r, q.X, 0), land.open(c, r, 0, q.Z)
+	if (ox and (away.X ~= 0 or not backOnly)) or (oz and (away.Z ~= 0 or not backOnly)) then
+		return nil, -q.Unit
+	end
+	return ds.center + V3(q.X * ds.hx, 0, q.Z * ds.hz), -q.Unit
+end
+
 ---------------------------------------------------------------- 네 골짜기(시안 3): 쟁반 가장자리에서 내려다보이는 협곡의 어귀. 내려설 수 없는 곳(미끄럼틀로만 지나감)
 local VALLEY = {
 	{ dir = V3(1, 0, 0), field = "HELLFIRE", light = rgb(255, 134, 66), b = 0.95, haze = rgb(255, 104, 36), thin = 0.8, props = { { "HellNeedle", 1.25, 1.7 }, { "HellNeedleB", 1.2, 1.6 }, { "ClawBoulder", 1.1, 1.5 } } },
@@ -194,13 +214,24 @@ function Scene.pit(land, G)
 		for i = 0, 7 do -- 절벽 발치에 솟은 것들
 			local s = if i % 2 == 0 then 1 else -1
 			local t = 76 + (i // 2) * 14 + rng:NextNumber(-3, 3)
-			local e = q.props[rng:NextInteger(1, #q.props)]
+			local e = if field == "WRAITH" and i < 6 then q.props[2] else q.props[rng:NextInteger(1, #q.props)] -- 해골 앞은 낮은 돌무더기만
 			local wide = 23 + (133 - t) * 0.4946
 			local look = -side * s + d * rng:NextNumber(-0.6, 0.6)
 			if e[1] == "LeanRock" then -- 골짜기 가운데로 기울게(옆 골짜기로 뚫고 나가지 않게)
 				look = V3(0, 1, 0):Cross(side * s) + side * rng:NextNumber(-0.25, 0.25)
 			end
 			put(f, e[1], at(t, s * (wide - rng:NextNumber(9, 13)), -4.4), look, rng:NextNumber(e[2], e[3]), { solid = false })
+		end
+		if field == "WRAITH" then -- 어귀 양옆 벼랑의 해골: 쟁반에서 내려다볼 때도, 미끄럼틀로 내려가면서도 보임
+			for _, s in { -1, 1 } do
+				local a, b = at(133, s * 16, 0), at(62.4, s * 60.4, 0)
+				local along = (b - a).Unit
+				local out = V3(-along.Z, 0, along.X)
+				if out:Dot(side * s) > 0 then
+					out = -out
+				end
+				howl(f, a:Lerp(b, 0.52) + out * 13 - V3(0, 7, 0), out - d * 0.75, 1.2, s < 0, { solid = false })
+			end
 		end
 		for i, e in { { 86, 34, 13 }, { 86, -34, 13 }, { 118, 24, 11 }, { 118, -24, 11 } } do
 			-- 어귀 쪽 둘은 약하게: 눈벽 코앞이라 미끄럼틀을 내려가며 보면 하얗게 날아갔음(시안 11 보다 배로 밝았음)
@@ -361,12 +392,20 @@ end
 DISC["WRAITH.mirror"] = function(land, f, ds, rng: Random) -- 자리 9: 수의가 걸린 터
 	local away = farSide(land, ds)
 	stage(f, "DiscRingW", ds.center, "WRAITH")
-	put(f, "WailCliff", ds.center + away * 40 - V3(0, 0.6, 0), -away, rng:NextNumber(0.94, 1.04)) -- 거울 뒤의 우는 절벽
+	local has = {} -- 거울 양옆 구석의 우는 절벽
+	for _, s in { -1, 1 } do
+		local at, n = corner(land, ds, away, s)
+		if at then
+			howl(f, at + n * 21.4 - V3(0, 1.4, 0), n, rng:NextNumber(0.76, 0.86), s < 0)
+			has[s] = true
+		end
+	end
 	local pos = spawnMirror(land, f, ds, away, "GlassCold")
 	table.insert(land.mirrors, { field = "WRAITH", pos = pos, look = -away, out = land.reachable(ds.center, "WRAITH", 56 * 3.2) })
 	mark(f, "F5Pour", P.face(pos + V3(0, 6, 0), -away), Vector3.one, { Kind = "COLD" }) -- 거울에서 흘러나오는 안개
 	for _, a in { 38, 66, 98, 140, 220, 262, 294, 322 } do
-		if rng:NextNumber() < 0.85 then
+		local hidden = has[if a < 180 then -1 else 1] and (a < 70 or a > 290) -- 해골 앞은 비움
+		if rng:NextNumber() < 0.85 and not hidden then
 			local p = around(ds, away, a + rng:NextNumber(-7, 7), rng:NextNumber(34.5, 39.5))
 			local name = if rng:NextNumber() < 0.62 then "ShroudPole" else "SwordCairn"
 			put(f, name, p, ds.center - p, rng:NextNumber(0.85, 1.05), if name == "ShroudPole" then { solid = false } else nil)
@@ -386,30 +425,33 @@ DISC["WRAITH.boss"] = function(land, f, ds, rng: Random) -- 자리 10: 기병의
 	local side = V3(-away.Z, 0, away.X)
 	local depth = if away.X ~= 0 then ds.hx else ds.hz
 	local dais = ds.center + away * (depth - 26)
-	put(f, "WailCliff", ds.center + away * (depth - 9.5) - V3(0, 0.6, 0), -away, 1.05)
+	for _, s in { -1, 1 } do -- 두 해골 절벽이 무덤을 굽어봄
+		if corner(land, ds, away, s, true) then
+			howl(f, ds.center + away * (depth - 17) + side * s * 34 - V3(0, 1.2, 0), -away - side * s * 0.16, 0.96, s < 0)
+		end
+	end
 	P.place("SoulDais", P.face(dais, -away), f, 1)
 	land.sixthAt = P.face(dais + V3(0, 3, 0) + away * 1, -away)
 	local arena = ds.center - away * 8
 	local wide = if away.X ~= 0 then ds.hz else ds.hx
-	local n = 14
-	for i = 0, n - 1 do -- 부러진 기병창과 녹슨 말 갑옷이 원을 이룸
-		local a = (i + rng:NextNumber(-0.25, 0.25)) / n * TAU
-		local p = arena + side * math.cos(a) * (wide - 20) + away * math.sin(a) * 26
+	local n = 24
+	for i = 0, n - 1 do -- 부러진 기병창과 녹슨 말 갑옷이 두 겹으로 원을 이룸(시안 10)
+		local a = (i + rng:NextNumber(-0.3, 0.3)) / n * TAU
+		local k = if i % 2 == 0 then 1 else 0.68
+		local p = arena + side * math.cos(a) * (wide - 20) * k + away * math.sin(a) * 26 * k
 		if (p - dais).Magnitude > 19 then
 			local r = rng:NextNumber()
 			local name = if r < 0.42 then "BrokenLance" elseif r < 0.62 then "BrokenLanceB" elseif r < 0.86 then "HorseArmour" else "SwordCairn"
 			put(f, name, p, CFrame.Angles(0, rng:NextNumber(-0.8, 0.8), 0):VectorToWorldSpace(arena - p), rng:NextNumber(0.85, 1.1), if name == "SwordCairn" then nil else { solid = false })
 		end
 	end
-	flat(f, "CrackGround", arena + side * 20, away, 1.3)
-	flat(f, "CrackGround", arena - side * 26 - away * 6, side, 1.1)
 	for _, s in { -1, 1 } do
 		local p = dais + side * s * 17 - away * 4
 		local cf = P.face(p, -away)
 		P.place("GhostLantern", cf, f, 1.05, nil, { solid = false })
-		glow(f, (cf * CFrame.new(-3, 7.9, 0)).Position, PALE, 32, 0.9)
+		glow(f, (cf * CFrame.new(-3, 7.9, 0)).Position, PALE, 32, 0.55)
 	end
-	glow(f, dais + V3(0, 15, 0) - away * 10, rgb(186, 206, 222), 46, 0.6)
+	glow(f, dais + V3(0, 15, 0) - away * 12, rgb(186, 206, 222), 46, 0.3)
 	glow(f, arena + V3(0, 22, 0), rgb(166, 182, 200), 60, 0.5)
 	land.boss.WRAITH = { pos = arena, center = arena, r = 36 }
 end

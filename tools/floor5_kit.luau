@@ -4,7 +4,7 @@
 --   먼 모형 ds_f5_low 78482534771956(제 그림) · ds_f5_low2 135818902013480(본 그림) (tools/floor5_low.py)
 --   천장 구멍 ds_f5r_ceil 83846884693211(CeilRimA · B · CeilSky · CeilVaultA · B) · 빛나는 그림 ds_f5r_ceilpics 128344964448280
 --   12-26 밤에 더한 것 ds_f5s_props 128227258177722 · 먼 모형 ds_f5s_low 114483112819501 · ds_f5s_low2 77085974606821 · 그림 ds_f5s_pics 70706830635450(CaveIce 의 빛나는 그림 · 재 바닥 · 잿빛 하늘)
---   12-26 저녁 벽 판 다시 ds_f5t_props 138144227140444 · 먼 모형 ds_f5t_low 114873849376639 · 빛나는 그림 ds_f5t_pics 101869967420021
+--   12-26 저녁 벽 판 다시 ds_f5t_props 138144227140444 · 먼 모형 ds_f5t_low 114873849376639 · 빛나는 그림 ds_f5t_pics 101869967420021 · 71921855831422(용암 폭포) · 114686734496725(갈라진 땅)
 --   그림 묶음 ds_f5_pics 85084680351702 (tools/pics_fbx.py: 빛나는 데를 고른 그림 E_* · 하늘 sky_*) — 번호는 아래 GLOWMAP 과 Config/Floor5.SKY 에 적음
 -- 4층(tools/floor4_kit.luau)과 같은 방법: 로블록스가 크기를 제멋대로 바꾸므로 아는 부품 하나로 배율과 원점을 되짚음. 블렌더 (x, y, z) → 로블록스 (-x, z, y)
 local REF = {
@@ -27,20 +27,21 @@ local RENAME = { HouseWalls = "BurntWalls", HouseRoof = "BurntRoof", HouseFloor 
 local REPAINT = { ShardCornerA = 100251430020339, ShardCornerB = 97548128560204, LeanShardA = 113838279316878, LeanShardB = 101171158166365, ShardHeap = 131535233360131, ShardPole = 132874333030577, FloatShards = 114904353175391,
 	-- 벼랑 끝 윗면을 바닥 그림으로 · 원반 테두리와 비석을 어둡게(tools/floor5_touch.py, 묶음 ds_f5_touch 130782238236580)
 	HellBrinkA = 117858752380622, HellBrinkB = 87470346215359, ShardBrink = 109629935778918, SoulStele = 125812857648965,
-	DiscRingH = 130423027561180, DiscRingW = 82270464793420, DiscRingS = 113344522331186, CrackGround = 109442859790222, TrayRimA = 100254701010192, TrayRimB = 126347122819950, -- 둘째 묶음 ds_f5_touch2 82581078375533
+	DiscRingH = 130423027561180, DiscRingW = 82270464793420, DiscRingS = 113344522331186, CrackGround = 100121972255840, TrayRimA = 100254701010192, TrayRimB = 126347122819950, -- 둘째 묶음 ds_f5_touch2 82581078375533
 	-- 망령의 협곡 바위의 푸른 기를 덜어냄(셋째 묶음 ds_f5_touch3 74017974865145). 붉은 하늘 석 장은 ds_f5_sky7 123700639201493(Config/Floor5.SKY.WASTE)
 	LeanRock = 103718923795450, MistHole = 130877657892311, SwordCairn = 87359654603947, WailBrink = 105827286059588, WailCornerA = 72711566857408, WailCornerB = 110325257178316,
 	AshExplorer = 72709740196709 } -- 재로 굳은 탐험가: 숯덩이처럼 까맣던 것을 시안 64 의 잿빛 돌로
 -- 스스로 빛날 데(달아오른 금 · 용암 · 거울 조각 · 거울면) 그림과 세기: 있으면 SurfaceAppearance 로 바꿔 단다
 local GLOWMAP = {
 	BeastBed = { 132052768794488, 1.6 }, BlackFireTree = { 116961070559960, 1.1 }, BlackFireTreeB = { 81250681700790, 1.1 }, BurnStump = { 107233607716058, 1.6 }, ClawBoulder = { 115790704703483, 1.7 }, FireVent5 = { 118048345141495, 1.6 },
-	LavaCrust = { 131268668999411, 1.5 }, LavaFall = { 133117184189555, 1.5 }, LavaPool = { 74070202316616, 1.0 }, LavaStream = { 123220086369660, 1.0 }, MeltChain = { 73217556012105, 1.4 }, MirrorPiece = { 133378039925982, 1.0 }, RockBrazier = { 72019252081150, 1.4 },
+	LavaCrust = { 131268668999411, 1.5 }, LavaFall = { 139543054404618, 1.5 }, LavaPool = { 74070202316616, 1.0 }, LavaStream = { 123220086369660, 1.0 }, MeltChain = { 73217556012105, 1.4 }, MirrorPiece = { 133378039925982, 1.0 }, RockBrazier = { 72019252081150, 1.4 },
 	GlassHot = { 84667567013901, 0.9 }, GlassCold = { 115447496899886, 0.55 }, FrozenMirror = { 71074784985056, 0.28 }, StandMirror = { 133832520080074, 0.9 }, CeilRimA = { 134092249851546, 0.72 }, CeilRimB = { 91041787080967, 0.72 }, CeilSky = { 84937730643634, 0.75 }, CaveIce = { 131051623305855, 0.55 },
 	ShardWallA = { 101581375065968, 0.35 }, ShardWallB = { 119815749009515, 0.35 }, ShardWallC = { 113580505598250, 0.35 }, BigShard = { 134091491901261, 0.45 }, LeanShardA = { 128314922621263, 0.5 }, LeanShardB = { 121759715561097, 0.5 }, ShardHeap = { 109301030431141, 0.45 }, ShardPole = { 76588149647657, 0.5 },
 	GiantHorn = { 80171809214172, 1.4 }, MirrorGate = { 109477092472156, 0.45 }, BurstMirror = { 103040601768331, 0.5 }, FloatShards = { 136234426205673, 0.7 }, ShardCornerA = { 81719222260710, 0.45 }, ShardCornerB = { 115605417137728, 0.45 },
 }
 -- 그림에 곱하는 색: 시안과 재어 보니 게임에서 훨씬 밝던 것(12-26 밤). SurfaceAppearance.Color 로만 곱해짐
 local TINT = {
+	SoulDais = Color3.fromRGB(140, 146, 158), -- 무덤의 단: 시안 10 은 잿빛인데 하얗게 떴음(12-26 저녁)
 	BurntWalls = Color3.fromRGB(188, 178, 172), BurntRoof = Color3.fromRGB(204, 194, 188),
 	AshPathA = Color3.fromRGB(142, 154, 160), AshPathB = Color3.fromRGB(142, 154, 160), AshNeedleA = Color3.fromRGB(230, 240, 250), AshNeedleB = Color3.fromRGB(230, 240, 250),
 	AshArch = Color3.fromRGB(214, 228, 240), AshDrift = Color3.fromRGB(196, 196, 192), AshTree = Color3.fromRGB(138, 140, 144), AshExplorer = Color3.fromRGB(172, 178, 184),

@@ -308,7 +308,7 @@ end
 ---------------------------------------------------------------- 안개
 local mists: { [BasePart]: { any } } = {}
 local MIST = { -- 높이 · 그림 한 장 너비 · 흐르는 빠르기 · 투명도
-	PIT = { tex = "mist", color = rgb(118, 42, 38), { 0.6, 120, 120, 1.6, 0.6, 0.12 }, { 3.4, 96, 96, -1.2, 1, 0.42 }, { 7.5, 150, 150, 0.8, -1.5, 0.66 } },
+	PIT = { tex = "mist", color = rgb(118, 42, 38), { 0, 120, 120, 1.6, 0.6, 0.12 }, { 2, 96, 96, -1.2, 1, 0.42 }, { 4.6, 150, 150, 0.8, -1.5, 0.66 } },
 	WAIL = { tex = "mist", color = rgb(136, 156, 176), { 0, 92, 92, 1.5, 0.5, 0.2 }, { 3, 74, 74, -1.1, 0.9, 0.45 }, { 6.5, 118, 118, 0.7, -1.3, 0.68 } },
 	FROST = { tex = "mist", color = rgb(196, 214, 230), { 0, 92, 92, 1.5, 0.5, 0.2 }, { 3, 74, 74, -1.1, 0.9, 0.45 }, { 6.5, 118, 118, 0.7, -1.3, 0.68 } },
 	SHARD = { tex = "mist", color = rgb(132, 118, 168), { 0, 92, 92, 1.5, 0.5, 0.2 }, { 3, 74, 74, -1.1, 0.9, 0.45 }, { 6.5, 118, 118, 0.7, -1.3, 0.68 } },
@@ -331,12 +331,12 @@ local function addMist(p: BasePart)
 	mists[p] = list
 end
 local function addPour(p: BasePart) -- 흘러나와 바닥에 깔림
-	local cold = p:GetAttribute("Kind") == "COLD"
+	local cold, soft = p:GetAttribute("Kind") == "COLD", p:GetAttribute("Kind") == "BREATH" -- BREATH: 해골 절벽의 벌린 입에서 새는 옅은 입김
 	local a = Instance.new("Attachment")
 	a.CFrame = CFrame.Angles(-math.pi / 2, 0, 0) -- 내보내는 쪽(+Y)이 앞을 보게
 	a.Parent = p
 	group(p, 170, {
-		emitter("smoke_a", a, { Rate = (if cold then 7 else 4) * (if PHONE then 0.5 else 1), Lifetime = NR(3, 5), Speed = NR(if cold then 4 else 2.4, if cold then 8 else 4.4), SpreadAngle = V2(24, 10), Acceleration = V3(0, if cold then -1.7 else -0.9, 0), Drag = 0.7, LightInfluence = 0.35, LightEmission = 0.12, Color = CS(rgb(184, 206, 222), rgb(120, 140, 160)), Transparency = Kit.seq({ 1, 0.62, 0.78, 1 }), Size = Kit.seq({ if cold then 4 else 2, if cold then 13 else 8 }), Rotation = NR(0, 360), RotSpeed = NR(-16, 16) }),
+		emitter("smoke_a", a, { Rate = (if cold then 7 elseif soft then 2.6 else 4) * (if PHONE then 0.5 else 1), Lifetime = NR(3, 5), Speed = NR(if cold then 4 elseif soft then 3 else 2.4, if cold then 8 elseif soft then 6 else 4.4), SpreadAngle = V2(24, 10), Acceleration = V3(0, if cold then -1.7 else -0.9, 0), Drag = 0.7, LightInfluence = 0.35, LightEmission = 0.12, Color = if soft then CS(rgb(132, 156, 176), rgb(92, 112, 132)) else CS(rgb(184, 206, 222), rgb(120, 140, 160)), Transparency = Kit.seq(if soft then { 1, 0.8, 0.88, 1 } else { 1, 0.62, 0.78, 1 }), Size = Kit.seq({ if cold then 4 elseif soft then 3 else 2, if cold or soft then 13 else 8 }), Rotation = NR(0, 360), RotSpeed = NR(-16, 16) }),
 	})
 end
 
