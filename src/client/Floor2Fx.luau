@@ -54,11 +54,11 @@ local KIND = { -- 불꽃 크기 · 빈도 · 빛 닿는 거리 · 빛 세기
 	soulv = { size = 2.6, rate = 10, range = 44, bright = 1.3, high = 1.4, calm = true, float = 0.5 },
 	grate = { size = 3.4, rate = 26, range = 46, bright = 1.35, high = 3.4, calm = true },
 	vent = { size = 2.4, rate = 16, range = 34, bright = 1.2, high = 1.6, calm = true },
-	black = { size = 2.6, rate = 12, range = 34, bright = 0.9, high = 1.6, calm = true },
+	black = { size = 2.6, rate = 12, range = 34, bright = 0.7, high = 1.6, calm = true },
 }
 -- 4층 시안의 그린 불꽃(tools/floor4_flame.py 열여섯 칸이 끊김 없이 돎): 두 바퀴 사는 그림 한 장을 한 바퀴마다 겹쳐 내보내면 같은 칸끼리 포개져 이어져 보임
 local PAINT = { -- 그림 · 한 변(칸) · 가운데를 올릴 만큼(그림 속 불꽃 뿌리가 자리에 오게) · emit = 스스로 빛나는 정도(검은 불꽃은 0 이라야 검게 보임)
-	black = { tex = "f5_black", size = 10.5, up = 0.34, emit = 0 },
+	black = { tex = "f5_black", size = 10.5, up = 0.34, emit = 0, tint = rgb(255, 184, 206) }, -- tint: 그림에 곱하는 색(파란 기를 덜어 시안의 검보라로)
 	soul = { tex = "f4_soul", size = 8.2, up = 0.2 },
 	soulv = { tex = "f4_soulv", size = 9, up = 0.2 },
 	grate = { tex = "f4_fire", size = 10.4, up = 0.36 },
@@ -73,7 +73,7 @@ end
 local HUE = {
 	soul = { hue(rgb(236, 255, 255), rgb(112, 218, 255), rgb(24, 96, 200)), rgb(84, 190, 255), rgb(184, 218, 238), rgb(196, 244, 255) },
 	soulv = { hue(rgb(255, 240, 255), rgb(196, 124, 255), rgb(88, 34, 190)), rgb(160, 92, 255), rgb(190, 150, 250), rgb(236, 206, 255) },
-	black = { hue(rgb(255, 170, 90), rgb(150, 70, 190), rgb(40, 20, 60)), rgb(150, 52, 104), rgb(255, 122, 96), rgb(255, 178, 110) },
+	black = { hue(rgb(255, 170, 90), rgb(150, 70, 190), rgb(40, 20, 60)), rgb(150, 52, 104), rgb(255, 158, 138), rgb(255, 178, 110) },
 }
 local fires: { [BasePart]: any } = {}
 local rng = Random.new()
@@ -106,7 +106,7 @@ local function build(p: BasePart)
 	local list = {
 		if paint then emitter(paint.tex, tall, {
 			Rate = 0, Lifetime = NR(LOOP * 2), Speed = NR(0, 0), FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NR(16 / LOOP), FlipbookBlendFrames = true, FlipbookStartRandom = false,
-			LightEmission = paint.emit or (if hues then 0.3 else 0.18), Brightness = if hues then 1.15 else 1, Transparency = STEADY, -- 불은 세면 밑동이 하얗게 뭉개짐
+			LightEmission = paint.emit or (if hues then 0.3 else 0.18), Color = ColorSequence.new(paint.tint or Color3.new(1, 1, 1)), Brightness = if hues then 1.15 else 1, Transparency = STEADY, -- 불은 세면 밑동이 하얗게 뭉개짐
  Size = NumberSequence.new(paint.size * s / 2), ZOffset = 0.4,
 		}) else emitter("sv_flame", at, { -- 불 혀(맨 앞: Dim 이 이 불꽃을 줄임)
 			Rate = d.rate, Lifetime = NR(0.42, 0.72), Speed = NR(1.6 * s * up_, 3.2 * s * up_), SpreadAngle = Vector2.new(9, 9), Acceleration = V3(0, 2.2, 0) * s * up_, Rotation = NR(-10, 10), RotSpeed = NR(-24, 24), Drag = 0.6,

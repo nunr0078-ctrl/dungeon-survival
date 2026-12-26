@@ -17,7 +17,10 @@ local RENAME = { HouseWalls = "BurntWalls", HouseRoof = "BurntRoof", HouseFloor 
 -- 거울 유리를 다시 칠한 그림(12-26, 모형은 그대로): 처음 것은 거무스름한 금 때문에 돌처럼 보였음. 묶음 ds_f5_pics2b 73606112826290
 local REPAINT = { ShardWallA = 72611954369071, ShardWallB = 95721230256466, ShardWallC = 123632150657069, ShardCornerA = 100251430020339, ShardCornerB = 97548128560204, LeanShardA = 113838279316878, LeanShardB = 101171158166365, ShardHeap = 131535233360131, ShardPole = 132874333030577, FloatShards = 114904353175391,
 	-- 벼랑 끝 윗면을 바닥 그림으로 · 원반 테두리와 비석을 어둡게(tools/floor5_touch.py, 묶음 ds_f5_touch 130782238236580)
-	HellBrinkA = 117858752380622, HellBrinkB = 87470346215359, WailBrink = 124089009759716, FrostBrink = 129891733155258, ShardBrink = 109629935778918, SoulStele = 125812857648965, DiscRingH = 100253274355526, DiscRingW = 98611394734783, DiscRingS = 90733548278207 }
+	HellBrinkA = 117858752380622, HellBrinkB = 87470346215359, FrostBrink = 129891733155258, ShardBrink = 109629935778918, SoulStele = 125812857648965,
+	DiscRingH = 130423027561180, DiscRingW = 82270464793420, DiscRingS = 113344522331186, CrackGround = 124534744617015, TrayRimA = 100254701010192, TrayRimB = 126347122819950, -- 둘째 묶음 ds_f5_touch2 82581078375533
+	-- 망령의 협곡 바위의 푸른 기를 덜어냄(셋째 묶음 ds_f5_touch3 74017974865145). 붉은 하늘 석 장은 ds_f5_sky7 123700639201493(Config/Floor5.SKY.WASTE)
+	LeanRock = 103718923795450, MistHole = 130877657892311, RockFall = 96013930515628, SwordCairn = 87359654603947, WailBrink = 105827286059588, WailCornerA = 72711566857408, WailCornerB = 110325257178316, WailSpan = 91028066537997, WailWallA = 119269575109115, WailWallB = 100451137510454, WailWallC = 80976959986677 }
 -- 스스로 빛날 데(달아오른 금 · 용암 · 거울 조각 · 거울면) 그림과 세기: 있으면 SurfaceAppearance 로 바꿔 단다
 local GLOWMAP = {
 	BeastBed = { 98467742935085, 1.6 }, BlackFireTree = { 72939039103465, 1.5 }, BlackFireTreeB = { 131891465057358, 1.5 }, BurnStump = { 107233607716058, 1.6 }, ClawBoulder = { 115790704703483, 1.7 }, FireVent5 = { 118048345141495, 1.6 },
@@ -29,7 +32,7 @@ local GLOWMAP = {
 local M = Enum.Material
 local rgb = Color3.fromRGB
 local FIRE, SHUT = rgb(255, 116, 36), rgb(38, 38, 44)
-local GLOW = { BurnStump = FIRE, CampCauldron = FIRE, CeilVaultA = rgb(255, 60, 50), ClawBoulder = FIRE, CrackSlab = FIRE, FireVent5 = FIRE, GreatMirror = rgb(96, 60, 46), IronFireBowl = FIRE, MirrorPiece = FIRE, OrbBox = rgb(255, 70, 60), RockBrazier = FIRE, GhostLantern = rgb(150, 224, 255), RedLampPost = rgb(255, 66, 48), SoulStele = SHUT }
+local GLOW = { BurnStump = FIRE, CampCauldron = FIRE, CeilVaultA = rgb(255, 60, 50), ClawBoulder = FIRE, CrackSlab = rgb(232, 78, 20), FireVent5 = FIRE, GreatMirror = rgb(96, 60, 46), IronFireBowl = FIRE, MirrorPiece = FIRE, OrbBox = rgb(255, 70, 60), RockBrazier = FIRE, GhostLantern = rgb(150, 224, 255), RedLampPost = rgb(255, 66, 48), SoulStele = SHUT }
 local PANE = { GhostLantern = rgb(150, 214, 236), RedLampPost = rgb(255, 70, 56) }
 local LOOK = {
 	Body = { M.Plaster, Color3.new(0.91, 0.886, 0.878) }, -- 그림이 구워진 몸. 앞 층 모형과 같은 밝기
@@ -191,7 +194,7 @@ for _, src in if lod then lod:GetDescendants() else {} do
 		lodN += 1
 	end
 end
-for _, n in { "ds_f5_props_1", "ds_f5_props_2", "ds_f5_props_3", "ds_f5_props_4", "ds_f5_tripo", "ds_f5_lod", "ds_f5_pics", "ds_f5_pics2a", "ds_f5_pics2b", "ds_f5_slab", "ds_f5_moss", "ds_f5_touch" } do
+for _, n in { "ds_f5_props_1", "ds_f5_props_2", "ds_f5_props_3", "ds_f5_props_4", "ds_f5_tripo", "ds_f5_lod", "ds_f5_pics", "ds_f5_pics2a", "ds_f5_pics2b", "ds_f5_slab", "ds_f5_moss", "ds_f5_touch", "ds_f5_touch2", "ds_f5_touch3" } do
 	local m = SS:FindFirstChild(n)
 	if m then
 		m:Destroy()

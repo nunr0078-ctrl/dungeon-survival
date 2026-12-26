@@ -4,13 +4,14 @@ import sys, os
 import cv2, numpy as np
 FIN, T0, T1, OUT = sys.argv[1:5]; F = np.float32; os.makedirs(OUT, exist_ok=True)
 TOP = { # 이름: 바닥 그림, 한 장 크기(스터드, floor5_mats.luau), 지형 색(client/Floor5Fx GROUND)
-    "HellBrinkA": ("hell", 32, (186, 180, 178)), "HellBrinkB": ("hell", 32, (186, 180, 178)), "WailBrink": ("wail", 36, (196, 202, 208)), "FrostBrink": ("frost", 40, (210, 218, 226)), "ShardBrink": ("shard", 34, (190, 190, 194))}
-TINT = {"SoulStele": (.56, .56, .60), "DiscRingH": (1, .90, .86), "DiscRingW": (.68, .65, .62), "DiscRingS": (.58, .62, .57)}  # 테두리는 돌 포장(Floor5Scene PAVE)과 윗면 밝기가 같게
+    "HellBrinkA": ("hell", 32, (186, 180, 178)), "HellBrinkB": ("hell", 32, (186, 180, 178)), "WailBrink": ("wail", 36, (196, 202, 208)), "FrostBrink": ("frost", 40, (210, 218, 226)), "ShardBrink": ("shard", 34, (190, 190, 194)),
+    "TrayRimA": ("tray", 44, (214, 190, 184)), "TrayRimB": ("tray", 44, (214, 190, 184))}  # 쟁반 바위 둘레의 윗면도 쟁반 그림으로
+TINT = {"SoulStele": (.56, .56, .60), "DiscRingH": (.70, .62, .58), "DiscRingW": (.62, .60, .58), "DiscRingS": (.50, .52, .49), "CrackGround": (.55, .57, .62)}  # 테두리는 돌 포장(Floor5Scene PAVE)과 윗면 밝기가 같게
 for n, (tile, st, col) in TOP.items():
     a = cv2.imread(f"{FIN}/tex/T_{n}.jpg").astype(F); H, W = a.shape[:2]; p = f"{T1}/f5_{tile}.png"; t = cv2.imread(p if os.path.exists(p) else f"{T0}/f5_{tile}.png").astype(F); th = t.shape[0]
     d = np.load(f"{FIN}/mesh/{n}__Body.npz"); co, f, uv = d["co"], d["f"].reshape(-1, 3), d["uv"].reshape(-1, 3, 2); v = co[f]; nn = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
     X, Y, M = np.zeros((H, W), F), np.zeros((H, W), F), np.zeros((H, W), np.uint8)
-    for k in np.nonzero((nn[:, 2] > .55) & (v[:, :, 2].min(1) > -2.2))[0]:
+    for k in np.nonzero((nn[:, 2] > .55) & (v[:, :, 2].min(1) > co[:, 2].max() - 3.0))[0]:
         q = np.stack([uv[k, :, 0] * W, (1 - uv[k, :, 1]) * H], 1); lo, hi = np.floor(q.min(0) - 3).astype(int), np.ceil(q.max(0) + 3).astype(int); lo = np.maximum(lo, 0); hi = np.minimum(hi, (W - 1, H - 1))
         if (hi <= lo).any(): continue
         xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + 1) + .5, np.arange(lo[1], hi[1] + 1) + .5); e1, e2 = q[1] - q[0], q[2] - q[0]; det = e1[0] * e2[1] - e1[1] * e2[0]
@@ -20,5 +21,9 @@ for n, (tile, st, col) in TOP.items():
     g = cv2.remap(t, (X / st % 1 * th).astype(F), (Y / st % 1 * th).astype(F), cv2.INTER_AREA if False else cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP) * (np.array(col[::-1], F) / 255)
     base = cv2.GaussianBlur(a, (0, 0), 14); det_ = np.clip((a.mean(2) + 6) / (base.mean(2) + 6), .78, 1.35)[..., None]; m = cv2.GaussianBlur((M > 0).astype(F), (0, 0), .8)[..., None]; out = a * (1 - m) + g * det_ * m
     print(n, "윗면 %.0f%%" % ((M == 2).mean() * 100), "전", a[M == 2].mean(0).round(), "뒤", out[M == 2].mean(0).round()); cv2.imwrite(f"{OUT}/T_{n}.png", np.clip(out, 0, 255).astype(np.uint8))
+# 망령의 협곡 바위: 게임 화면에서 재니 시안보다 푸른 기가 배쯤 셌음(12-26) → 채도만 덜어냄
+CALM = {"WailWallA": .60, "WailWallB": .60, "WailWallC": .60, "WailCornerA": .60, "WailCornerB": .60, "WailBrink": .66, "WailSpan": .60, "LeanRock": .60, "RockFall": .60, "MistHole": .60, "SwordCairn": .66}
+for n, k in CALM.items():
+    p = f"{OUT}/T_{n}.png" if n in TOP else f"{FIN}/tex/T_{n}.jpg"; l = cv2.cvtColor(cv2.imread(p).astype(F) / 255, cv2.COLOR_BGR2LAB); m0 = l.reshape(-1, 3).mean(0); l[..., 1:] *= k; l[..., 1] += .6 * (l[..., 0] > 4); print(n, "a b", m0[1:].round(1), "→", l.reshape(-1, 3).mean(0)[1:].round(1)); cv2.imwrite(f"{OUT}/T_{n}.png", (np.clip(cv2.cvtColor(l, cv2.COLOR_LAB2BGR), 0, 1) * 255 + .5).astype(np.uint8))
 for n, c in TINT.items():
     a = cv2.imread(f"{FIN}/tex/T_{n}.jpg").astype(F); o = a * np.array(c[::-1], F); print(n, a.mean((0, 1)).round(), "→", o.mean((0, 1)).round()); cv2.imwrite(f"{OUT}/T_{n}.png", np.clip(o, 0, 255).astype(np.uint8))

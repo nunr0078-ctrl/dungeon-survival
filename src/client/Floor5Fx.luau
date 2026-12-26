@@ -208,10 +208,10 @@ local function addShaft(p: BasePart)
 		local e = Instance.new("Beam")
 		e.Attachment0, e.Attachment1 = a, b
 		e.Texture, e.TextureMode, e.TextureLength = TEX.shaft, Enum.TextureMode.Stretch, 1
-		e.FaceCamera, e.LightEmission, e.LightInfluence, e.Segments = true, 1, 0, 6
+		e.FaceCamera, e.LightEmission, e.LightInfluence, e.Segments = true, 1, 0, 12
 		e.Width0, e.Width1 = w * (0.7 + i * 0.5), w * (1.15 + i * 0.75)
 		e.Color = CS(if i == 0 then rgb(236, 74, 64) else rgb(180, 34, 34))
-		e.Transparency = NumberSequence.new(0.7 + i * 0.13)
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7 + i * 0.13), NumberSequenceKeypoint.new(0.72, 0.7 + i * 0.13), NumberSequenceKeypoint.new(1, 1) })
 		e.Parent = p
 		table.insert(list, e)
 		TweenService:Create(e, TweenInfo.new(5 + i * 2.3 + math.random() * 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Width1 = e.Width1 * 1.14, Width0 = e.Width0 * 0.9 }):Play()
@@ -258,8 +258,8 @@ end
 local function addHaze(p: BasePart)
 	local s, c, a = p:GetAttribute("S") :: number, p:GetAttribute("C") :: Color3, p:GetAttribute("A") or 0.8
 	group(p, 330, {
-		emitter("glow", p, { Rate = 1.6, Lifetime = NR(3, 4), Speed = NR(0, 0), LightEmission = 1, Brightness = 1, Color = CS(c), Transparency = Kit.seq({ 1, a, a, 1 }), Size = Kit.seq({ s, s * 1.15 }), ZOffset = 2 }),
-		emitter("dust_veil", p, { Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Rate = if PHONE then 2 else 4, Lifetime = NR(5, 8), Speed = NR(0.6, 2), EmissionDirection = Enum.NormalId.Top, SpreadAngle = V2(30, 30), LightInfluence = 0, LightEmission = 0.5, Color = CS(c), Transparency = Kit.seq({ 1, a + 0.05, a + 0.08, 1 }), Size = Kit.seq({ s * 0.4, s * 0.7 }), Rotation = NR(-10, 10), RotSpeed = NR(-5, 5) }),
+		emitter("glow", p, { Rate = 0.6, Lifetime = NR(3, 4), Speed = NR(0, 0), LightEmission = 1, Brightness = 1, Color = CS(c), Transparency = Kit.seq({ 1, a, a, 1 }), Size = Kit.seq({ s, s * 1.15 }), ZOffset = 2 }),
+		emitter("dust_veil", p, { Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, Rate = if PHONE then 1 else 2, Lifetime = NR(5, 8), Speed = NR(0.6, 2), EmissionDirection = Enum.NormalId.Top, SpreadAngle = V2(30, 30), LightInfluence = 0, LightEmission = 0.5, Color = CS(c), Transparency = Kit.seq({ 1, a + 0.05, a + 0.08, 1 }), Size = Kit.seq({ s * 0.4, s * 0.7 }), Rotation = NR(-10, 10), RotSpeed = NR(-5, 5) }),
 	})
 end
 
@@ -273,7 +273,7 @@ local function addSheen(p: BasePart)
 	local kind = p:GetAttribute("Kind") or "PALE"
 	local c = SHEEN[kind]
 	local w, h = p.Size.X, p.Size.Y
-	local thin = if kind == "PALE" then 0.72 else 0.5
+	local thin = if kind == "PALE" then 0.82 elseif kind == "WARM" then 0.62 else 0.55
 	local list = {}
 	if kind == "SOUL" then -- 제단의 문: 검보라 막 위로 안개가 위아래로 엇갈려 흐름
 		for i, d in { { nil, rgb(46, 14, 84), 0.12, 0, 0.05 }, { "mist", rgb(150, 70, 255), 0.18, 0.045, 0.75 }, { "mist", rgb(226, 160, 255), 0.5, -0.07, 0.9 } } :: { any } do
@@ -283,8 +283,8 @@ local function addSheen(p: BasePart)
 			}))
 		end
 	end
-	for i = 0, if kind == "SOUL" then -1 elseif PHONE then 0 else 1 do -- 가운데가 밝고 양옆이 스르르 사라지는 두 겹(위아래도 흐려짐)
-		local e = ribbon(p, h / 2, -h / 2, w * (1.15 - i * 0.4), w * (1.15 - i * 0.4), -0.05 - i * 0.12, { Texture = TEX.shaft, TextureMode = Enum.TextureMode.Stretch, TextureLength = 1, LightEmission = 1, Color = CS(c[1 + i]) })
+	for i = 0, if kind == "SOUL" then -1 elseif PHONE then 0 else 1 do -- 유리 속에서 위아래로 엇갈려 감도는 연기 두 겹(위아래 끝은 흐려짐)
+		local e = ribbon(p, h / 2, -h / 2, w * 0.97, w * 0.97, -0.05 - i * 0.12, { Texture = TEX.mist, TextureMode = Enum.TextureMode.Wrap, TextureLength = w * (1.5 - i * 0.6), TextureSpeed = if i == 0 then 0.035 else -0.055, LightEmission = 0.8, Brightness = 1.2, Color = CS(c[1 + i]) })
 		table.insert(list, e)
 		table.insert(breath, { e = e, base = thin + i * 0.12, seed = math.random() * 100 })
 	end
@@ -384,7 +384,7 @@ end
 
 ---------------------------------------------------------------- 땅 그림: 지형 재질 → 5층 그림과 색(그림에 곱해짐)
 local GROUND = {
-	{ M.CrackedLava, "F5_Hell", rgb(186, 180, 178) }, { M.Limestone, "F5_Wail", rgb(196, 202, 208) }, { M.Glacier, "F5_Frost", rgb(210, 218, 226) }, { M.Pavement, "F5_Shard", rgb(190, 190, 194) },
+	{ M.CrackedLava, "F5_Hell", rgb(186, 180, 178) }, { M.Limestone, "F5_Wail", rgb(160, 164, 168) }, { M.Glacier, "F5_Frost", rgb(210, 218, 226) }, { M.Pavement, "F5_Shard", rgb(192, 200, 186) },
 	{ M.Asphalt, "F5_Waste", rgb(186, 176, 172) }, { M.Salt, "F5_Ash", rgb(206, 204, 202) },
 }
 local before: { any }? = nil

@@ -51,7 +51,7 @@ Gen.part = newPart
 local LAVA_TILE = 64
 function Gen.lava(parent: Instance, cf: CFrame, size: Vector3, flow: Vector3?, walk: boolean?): Part
 	local p = newPart(parent, {
-		Name = "Lava", Size = size, CFrame = cf, Material = M.Slate, MaterialVariant = "F5_Lava", Color = rgb(255, 255, 255),
+		Name = "Lava", Size = size, CFrame = cf, Material = M.Slate, MaterialVariant = "F5_Lava", Color = rgb(255, 216, 188),
 		CanCollide = walk == true, CanTouch = false, CanQuery = true, -- 발밑 검사(Floor5Service)가 맞혀야 한다
 	})
 	p:SetAttribute("Lava", true)
@@ -183,7 +183,7 @@ local function buildTray(folder: Instance, O: Vector3)
 			Gen.mark(f, "F5Shaft", CFrame.new(at), Vector3.one, { Floor = top + r * 0.82, W = 20 + (i % 3) * 7 })
 		end
 	end
-	for _, q in { { 0, 0, 58, 0.62 }, { 36, 30, 46, 0.2 }, { -36, 30, 46, 0.2 }, { 36, -30, 46, 0.2 }, { -36, -30, 46, 0.2 } } do
+	for _, q in { { 0, 0, 58, 0.52 }, { 36, 30, 46, 0.2 }, { -36, 30, 46, 0.2 }, { 36, -30, 46, 0.2 }, { -36, -30, 46, 0.2 } } do
 		Gen.glow(f, top + V3(q[1], 28, q[2]), rgb(255, 70, 62), q[3], q[4])
 	end
 	Gen.mark(f, "F5Mist", CFrame.new(O + V3(0, -1.4, 0)), V3(176, 1, 176), { Kind = "PIT" }) -- 쟁반 발치의 어둠에 고인 안개(골짜기마다 다른 것은 Scene.pit)
@@ -398,6 +398,22 @@ function Gen.generate(seed: number)
 		end
 	end
 	task.wait()
+	-- 바닥 고르기: 두 번 겹쳐 파낸 이음매는 땅이 두 칸쯤 꺼져 골이 지므로(12-26 걸어 보고 앎) 길바닥 지형을 한 높이로 맞춤
+	for k = 0, 3 do
+		local lo = O + V3(if k % 2 == 0 then -Floor5.HALF else 0, -4, if k < 2 then -Floor5.HALF else 0)
+		local region = Region3.new(lo, lo + V3(Floor5.HALF, 8, Floor5.HALF))
+		local m, o = terrain:ReadVoxels(region, 4)
+		for x = 1, m.Size.X do
+			for z = 1, m.Size.Z do
+				if o[x][2][z] < 0.2 and o[x][1][z] > 0.04 and o[x][1][z] < 0.98 then
+					o[x][1][z] = 0.4175
+					m[x][2][z], o[x][2][z] = AIR, 0
+				end
+			end
+		end
+		terrain:WriteVoxels(region, 4, m, o)
+		task.wait()
+	end
 
 	local ray = RaycastParams.new()
 	ray.FilterType = Enum.RaycastFilterType.Include
@@ -446,13 +462,13 @@ function Gen.generate(seed: number)
 		end
 	end
 	local corners: { [string]: boolean } = {}
-	local function column(at: Vector3, k: number?)
+	local function column(at: Vector3, k: number?, field: string?)
 		local key = string.format("%d:%d", math.round(at.X), math.round(at.Z))
 		if corners[key] then
 			return
 		end
 		corners[key] = true
-		local f = fieldNear(at + (at - O).Unit * 6)
+		local f = field or fieldNear(at + (at - O).Unit * 6)
 		local s = (k or 1) * rng:NextNumber(1.18, 1.36)
 		local list = SET[f].corner
 		P.place(list[rng:NextInteger(1, #list)], P.yaw(at, rng:NextNumber(0, TAU)), walls, V3(s, rng:NextNumber(0.88, 0.99), s))
@@ -548,7 +564,7 @@ function Gen.generate(seed: number)
 					P.place(if d.field == "FROST" and i == 2 then "FrostFall" else SET[d.field].wall[(i + (if s > 0 then 1 else 0)) % 3 + 1], cf, walls, size)
 				end
 			end
-			column(O + dir * pit + side * s * W)
+			column(O + dir * pit + side * s * W, nil, d.field)
 		end
 	end
 	for k = 0, 3 do -- 등성이 끝의 돌기둥
@@ -566,7 +582,7 @@ function Gen.generate(seed: number)
 		local w = len / n
 		local list = SET[field].brink
 		for i = 1, n do
-			P.place(list[rng:NextInteger(1, #list)], P.face(a + (b - a).Unit * (i - 0.5) * w - V3(0, 0.35, 0), out), walls, V3((w + 1.4) / 29.4, 1, 1), nil, { solid = false })
+			P.place(list[rng:NextInteger(1, #list)], P.face(a + (b - a).Unit * (i - 0.5) * w - V3(0, 0.22, 0), out), walls, V3((w + 1.4) / 29.4, 1, 1), nil, { solid = false })
 		end
 	end
 	local function lower(field: string, at: Vector3, out: Vector3, w: number) -- 바닥 아래로 이어지는 벽(윗동을 반으로 눌러 씀)
@@ -577,8 +593,9 @@ function Gen.generate(seed: number)
 		if field == "HELLFIRE" then
 			p = Gen.lava(lavaFolder, cf * CFrame.new(0, deep, 0), V3(size_.X + (if math.abs(flow.X) > 0 then LAVA_TILE else 0), 2, size_.Z + (if math.abs(flow.Z) > 0 then LAVA_TILE else 0)), flow)
 			for k = -1, 1 do
-				Gen.glow(lavaFolder, (cf * CFrame.new(size_.X * 0.32 * k * (if size_.X > size_.Z then 1 else 0), deep + 11, size_.Z * 0.32 * k * (if size_.X > size_.Z then 0 else 1))).Position, HOT, 42, 1.1, true)
+				Gen.glow(lavaFolder, (cf * CFrame.new(size_.X * 0.32 * k * (if size_.X > size_.Z then 1 else 0), deep + 14, size_.Z * 0.32 * k * (if size_.X > size_.Z then 0 else 1))).Position, HOT, 46, 1.2, true)
 			end
+			Gen.mark(lavaFolder, "F5Haze", cf * CFrame.new(0, deep + 16, 0), V3(size_.X * 0.6, 10, size_.Z * 0.6), { C = rgb(255, 104, 36), S = 40, A = 0.86 })
 			Gen.mark(lavaFolder, "F5Heat", cf * CFrame.new(0, deep + 2, 0), size_, { Kind = "EMBER" })
 		else
 			p = newPart(lavaFolder, { Name = "Abyss", Size = V3(size_.X + 6, 2, size_.Z + 6), CFrame = cf * CFrame.new(0, deep - 1, 0), Material = M.Neon, Color = K.BLACK, CanCollide = false, CanTouch = false })
@@ -594,7 +611,7 @@ function Gen.generate(seed: number)
 		local dir, side = V3(l.dc, 0, l.dr), V3(-l.dr, 0, l.dc)
 		local m = (a + b) / 2
 		local half = GAP -- 끊긴 길이의 반(온 길이 28)
-		carve(m, if l.dc ~= 0 then half * 2 + 5 else CUT * 2, if l.dr ~= 0 then half * 2 + 5 else CUT * 2, deep - 4, 2)
+		carve(m, if l.dc ~= 0 then half * 2 else CUT * 2, if l.dr ~= 0 then half * 2 else CUT * 2, deep - 4, 2)
 		local ea, eb = m - dir * half, m + dir * half
 		brinks(f, ea - side * (W + 3), ea + side * (W + 3), dir)
 		brinks(f, eb + side * (W + 3), eb - side * (W + 3), -dir)
@@ -614,7 +631,8 @@ function Gen.generate(seed: number)
 		local m = (a + b) / 2
 		local E, F, half = 8, W + 6, 42 -- 길 끝 · 맞은편 벽 선 · 길이의 반
 		local cm = m + side * (E + F) / 2
-		carve(cm, if l.dc ~= 0 then half * 2 + 5 else F - E + 5, if l.dr ~= 0 then half * 2 + 5 else F - E + 5, deep - 4, TOP)
+		local cut = F + 2.5 - E -- 맞은편 벽 쪽으로만 더 물려 팜
+		carve(m + side * (E + F + 2.5) / 2, if l.dc ~= 0 then half * 2 else cut, if l.dr ~= 0 then half * 2 else cut, deep - 4, TOP)
 		for _, d in walls:GetDescendants() do -- 이 자리에 미리 세운 벽 판은 거둠(맞은편 벽을 6칸 물려 새로 세움)
 			if d:IsA("BasePart") then
 				local v = d.Position - m

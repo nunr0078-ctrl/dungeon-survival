@@ -157,8 +157,10 @@ local function house(parent: Instance, base: CFrame)
 	local boxCF = plinth * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, math.pi, 0)
 	local parts = P.place("OrbBox", boxCF, f, 1.05)
 	local orb = K.find(parts, ".Glow") or K.solid(f, V3(1.4, 1.4, 1.4), boxCF * CFrame.new(0, 2.6, 0))
-	Gen.glow(f, orb.Position + V3(0, 3.4, 0), rgb(255, 128, 92), 24, 0.95, true) -- 보주의 붉은 빛: 천이 하얗게 타지 않을 만큼만
-	Gen.glow(f, (cel * CFrame.new(4, 9, 5)).Position, rgb(255, 176, 128), 24, 0.45)
+	orb.Color = rgb(206, 48, 38)
+	P.fire(orb.Position + V3(0, 0.3, 0), f, "camp", 0.42, true) -- 보주 위에 일렁이는 불
+	Gen.glow(f, orb.Position + V3(0, 3.4, 0), rgb(255, 156, 122), 24, 0.85, true) -- 보주의 붉은 빛: 천이 하얗게 타지 않을 만큼만
+	Gen.glow(f, (cel * CFrame.new(4, 9, 5)).Position, rgb(255, 204, 168), 24, 0.4)
 	f.Parent = parent
 	return {
 		diary = diary, hatch = hatch, orb = orb, up = up,
@@ -241,8 +243,8 @@ local function build(seed: number)
 	---------------- 땅: 황야 · 숲은 검붉게 갈라진 흙, 북쪽은 재
 	local EARTH, ASH = Enum.Material.Asphalt, Enum.Material.Salt
 	terrain:FillBlock(CFrame.new(O + V3(0, 60, 0)), V3(size + 160, 180, size + 160), Enum.Material.Air)
-	for x = -HALF - 60, HALF + 40, 20 do
-		for z = -HALF - 60, HALF + 40, 20 do
+	for x = -HALF - 62, HALF + 42, 20 do -- 4의 배수에 맞춤(지형 칸 가운데서 만나면 이음매마다 골이 짐)
+		for z = -HALF - 62, HALF + 42, 20 do
 			local p = V(x + 10, z + 10)
 			terrain:FillBlock(CFrame.new(p + V3(0, Gen.LEVEL - 10, 0)), V3(20, 20, 20), if zone(p) == "ASH" then ASH else EARTH)
 		end
